@@ -36,6 +36,7 @@ are not mapped yet: in scope only if the author says so.
 | 14 | "Sem scripts" (the author in `atmos-lang`) also for `.claude/bin/docs.sh` | decided 2026-11-28 ("#14a"): deleted; raw git commands only |
 | 15 | `papers/` moves to `fsantanna/papers`, private, with its history | decided 2026-11-28 ("#15a. Já criei"); done: `git subtree split` of the 78 commits pushed as `main` of `fsantanna/papers` (e135414 = lang c1dd8b6), `papers/` removed from lang. The paper sessions are told through `atmos`; their TODOs stay in `.claude/plans/` of lang until they move them |
 | 16 | The landing page of the site (`env-web/site/index.html`): the section "Academic papers" becomes "Research", the keywords of the example in bold, a "print" of the example | moved to `env-web` 2026-11-28 (the author: "Mande pra env-web. Mais nada aqui"); closed here |
+| 17 | To remember (the author, 2026-11-28: "Lembrar de incluir pin na entrada e tb que gostei do SRC da landing page"): include `pin` on the landing page; he liked "Structured Reactive Concurrency" (SRC), the title of the landing page | noted here only ("#17b"), not sent to `env-web`; to remind him |
 | 3 | After his version: automatic sessions edit directly, or write to a pending list | settled 2026-11-28 by the author in `atmos-lang` ("O ideal seria passar tudo por lá. Sem scripts"): sessions send the text here, see "Incoming" |
 | 4 | Landing pages in other repositories: which are in scope | to ask after #3 |
 
