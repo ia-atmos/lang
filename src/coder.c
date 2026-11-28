@@ -3044,13 +3044,16 @@ static Opnd gen_expr (Unit* u, Expr* e) {
         case E_CLK: {
             // a clock is a number of units of time (microseconds or
             // milliseconds): an integer, which must fit the integer of
-            // the build, or a float if it has a fraction of the unit
+            // the build, with no fraction of the unit
             double t = OPT_TIME_MS ? e->tk.clk/1000 : e->tk.clk;
             if (t >= (OPT_INT32 ? 2147483648.0 : 9223372036854775808.0)) {
                 err(e->tk, "invalid clock : out of range");
             }
             if (t != floor(t)) {
-                return opnd_c(xfmt("a_num(%.17g)", t));
+                // time has no fraction of the unit
+                err(e->tk, OPT_TIME_MS ?
+                    "invalid clock : expected a whole number of milliseconds" :
+                    "invalid clock : expected a whole number of microseconds");
             }
             return opnd_c(xfmt("a_int((AInt)%.0f)", t));
         }

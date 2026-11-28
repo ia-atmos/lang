@@ -1,0 +1,28 @@
+;; time is a whole number of units; a float with no fraction is accepted
+spawn {
+    val late = await(0.5 * 1s)              ;; 500000.0: whole
+    print(:a, late)                         ;; --> a 0
+}
+emit @:global 500000.0
+spawn {
+    val late = await(math.floor(0.1 * 1s))  ;; rounded by the program
+    print(:b, late)                         ;; --> b 0
+}
+emit @:global 100000
+
+;; timers that expire at the same instant do so together (env-web#77)
+var lost = 0
+spawn {
+    loop in 3 {
+        watching 5s {
+            loop i {
+                if i == 5 { set lost = lost + 1 }
+                await 1s
+            }
+        }
+    }
+}
+loop in 15 {
+    emit @:global 1s
+}
+print(lost)                                 ;; --> 0

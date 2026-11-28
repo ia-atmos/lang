@@ -6,6 +6,7 @@
 #define _POSIX_C_SOURCE 199309L
 
 #include <stdio.h>
+#include <math.h>
 #include <time.h>
 
 #include "atmos.h"
@@ -43,8 +44,13 @@ static AStatus run_clock (AStatus st) {
         ts.tv_sec  = (time_t) (us / 1e6);
         ts.tv_nsec = (long) ((us - ts.tv_sec*1e6) * 1e3);
         nanosleep(&ts, NULL);
+        // whole units: the fraction waits for the next tick
+        static double carry = 0;
         double dt = now() - t0;
-        st = atm_emit(a_num((dt > nxt) ? dt : nxt));
+        dt = ((dt > nxt) ? dt : nxt) + carry;
+        double whole = floor(dt);
+        carry = dt - whole;
+        st = atm_emit(a_int((AInt)whole));
     }
     return st;
 }
