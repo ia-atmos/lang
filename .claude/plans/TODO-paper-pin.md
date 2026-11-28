@@ -21,7 +21,7 @@ outside as paper-pin#18. Resumed on
 
 | # | Item | State |
 |---|------|-------|
-| #1 | Name and title | Closed: decided 2026-11-15 |
+| #1 | Name and title | Changed 2026-11-28: "Lexical Pinning: Structured Memory for Dynamic Values" (for now); to apply in fsantanna/papers |
 | #2 | Section 4 follows the approved rules | Closed: done, kept current |
 | #3 | SNKRX bullet in Section 9 is a guess | Closed: 2026-11-19 |
 | #4 | Sections 7 and 8 against the implementation | Closed: done 2026-11-15 |
@@ -152,7 +152,12 @@ outside as paper-pin#18. Resumed on
       when the rules were declared stable;
     - #7b still open, above.
 
-- **#1 Name and title** (was A1). Decided 2026-11-15: "Dynamic Values
+- **#1 Name and title** (was A1). Changed by the author on 2026-11-28
+  ("2 por enquanto"): "Lexical Pinning: Structured Memory for Dynamic
+  Values", provisional. To apply to `pin.md` and `pin-draft.md`, now in
+  `fsantanna/papers` (atmos#46); waiting for access to that repository.
+  Before:
+Decided 2026-11-15: "Dynamic Values
   Deserve a Home: Structured Memory with Lexical Pins". The mechanism
   is "structured memory"; the construct is the "lexical pin".
 - **#2 Section 4, the rules** (was A2). Approved 2026-11-15; Section 4
