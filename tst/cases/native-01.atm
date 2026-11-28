@@ -1,6 +1,7 @@
 ```:prelude.c
 #include <math.h>
 #include <string.h>
+#include <stdio.h>
 static int twice (int x) {
     return 2 * x;
 }

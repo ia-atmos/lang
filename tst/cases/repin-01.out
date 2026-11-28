@@ -8,8 +8,8 @@ close	c
 in
 close	d
 2
-false	invalid escape : table pinned at repin-01.atm:40
-false	invalid assignment : unexpected pinned value : table pinned at repin-01.atm:43
+false	invalid escape : table pinned at repin-01.atm:42
+false	invalid assignment : unexpected pinned value : table pinned at repin-01.atm:45
 3
 end	1
 in
