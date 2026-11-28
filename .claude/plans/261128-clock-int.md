@@ -115,7 +115,7 @@ approximate):
 | Where | Count | Effect |
 |---|---|---|
 | clock literals with a fraction in code (`2.5s`) | 0 (about 50 in comments of sdl-snxkx) | none; a literal with a fraction becomes a compile error (`500us` under `ms` too) |
-| durations computed with a float (`await (dt * 1ms)`, `secs * 1s`) | about 58: sdl-snxkx 48, env-pico 6, env-sdl 2, iup 1, pico-frescogo 1 | a run-time error when the product has a fraction (`0.1 * 1s` is `100000.00000000001`); each needs a rounding (`math.floor`), or the language rounds |
+| durations computed with a float (`await (dt * 1ms)`, `secs * 1s`) | about 58: sdl-snxkx 48, env-pico 6, env-sdl 2, iup 1, pico-frescogo 1 | a run-time error only when the product has a fraction: `0.1 * 1s`, `16.7 * 1ms` are whole in floats (`100000.0`, `16700.0`), but `(1000/60) * 1ms` is `16666.67`; such a place needs a rounding (`math.floor`), or the language rounds. (Corrected: I had written that `0.1 * 1s` gives a fraction; it does not.) |
 | environments that emit time | env-sdl, env-pico, env-ray, env-uv, env-esp32, env-web already emit integers (`a_int(...)`) | none |
 | the default environment `rt/main.c` | emits `a_num(dt)` with the fractions of `clock_gettime` | must emit whole units and keep the fraction itself |
 | `emit @:global <float>` in programs and tests | to count on Wednesday | an error |
@@ -123,3 +123,19 @@ approximate):
 Open for Wednesday: whether a computed duration with a fraction is an
 error (as 2 says) or is rounded by the language; with an error, the 58
 places of the ports must round.
+
+## 7. The prototype (2026-11-28, asked by the author: "Pode implementar aqui em uma branch e testar sem passar aos ambientes?")
+
+Branch `clock-int` (fa674cf), not merged, the environments not told:
+- the countdowns, the nearest timer and the delay are `int64_t` of the
+  unit, whatever `ATMOS_INTEGER` is (so `us` does not wrap at 35 min
+  inside the runtime under 32-bit integers);
+- a clock literal with a fraction of the unit (`2.5us`, `500us` under
+  `ms`) is a compile error;
+- `await(x)` and `emit @:global x` take an integer or a float with no
+  fraction (`0.5 * 1s` is `500000.0`: accepted); otherwise
+  `invalid await|emit : expected a whole number of units of time`;
+- `rt/main.c` emits whole units and keeps the fraction of its clock.
+Cases: `clock-whole-01` (the tie of `env-web#77` included),
+`clock-frac-err-01` to `03`, `time-ms-03`; `int-03` and `time-ms-02`
+adapted (they printed `2.5us` and `500us` under `ms` as floats).
