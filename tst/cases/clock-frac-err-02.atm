@@ -1,4 +1,4 @@
 spawn {
-    await(0.1 * 1s)       ;; 100000.00000000001: not a whole number
+    await(2.5 * 1us)      ;; 2.5 units: not a whole number
 }
 emit @:global 1s
