@@ -2,7 +2,7 @@
 
 TODO: add Try
 
-***Structured Event-Driven Concurrency***
+***Structured Reactive Concurrency***
 
 **Experimental: work in progress.**
 
@@ -17,7 +17,7 @@ Stable branch is [`v0.10`](https://github.com/ia-atmos/lang/tree/v0.10).
 [
     [About](#about)                 |
     [Hello World!](#hello-world)    |
-    [Install & Run](#install--run)  |
+    [Install](#install)             |
     [Documentation](#documentation) |
     [Environments](#environments)
 ]
@@ -28,7 +28,7 @@ Stable branch is [`v0.10`](https://github.com/ia-atmos/lang/tree/v0.10).
 
 Atmos is a programming language that combines *[Structured Concurrency][sc]*
 and *[Event-Driven Programming][events]*, extending classical structured
-programming towards "Structured Reactive Concurrency":
+programming towards *Structured Reactive Concurrency*:
 
 - Structured:
     tasks live in hierarchical blocks, which constrain their life cycles.
@@ -78,20 +78,20 @@ print "Bye!"
 The program body is a task in Atmos that behaves as follows:
 
 - The `watching` clause aborts its nested block after 5 seconds.
-- The `loop` prints a tick and awaits 1 before each new iteration.
-- After 5 seconds, the programs prints a final "Bye!" and terminates.
+- The `loop` prints a tick and then awaits 1 second.
+- After 5 seconds, the program prints a final "Bye!" and terminates.
 
-# Compile & Install & Run
+# Install
 
-Atmos requires `make` and a C compiler (also `python3` for tests).
+## Dependencies
 
-- Install the dependencies:
+A C compiler and `make`, `git` to clone, and `python3` for the tests:
 
 ```
 sudo apt install git build-essential python3
 ```
 
-- Compile:
+## Compile
 
 ```
 git clone https://github.com/ia-atmos/lang
@@ -100,23 +100,31 @@ make
 make test # runs all tests
 ```
 
-- Install:
+## Local
 
 TODO
 
-- Run:
+## Global
+
+TODO
+
+## Run
 
 ```
 ./atmos --env=clock exs/hello.atm
 ```
 
-We run the introductory "Hello World!" and rely on the builtin `clock`
-environment, which provides timers to applications.
+Runs "Hello World!" with the `clock` environment, which provides timers.
 
 # Documentation
 
-- [Guide](doc/guide.md)
-- [Manual](doc/manual.md)
+- [Guide][guide]
+- [Manual][manual]
+- [Website][website]: publications, resources, and news
+
+[guide]:    doc/guide.md
+[manual]:   doc/manual.md
+[website]:  https://ceu-lang.org/new/atmos/
 
 # Environments
 
@@ -128,22 +136,26 @@ experiment with time.
 
 All other environments are available as separate packages:
 
-- Graphical:
-    Graphical environments for window, mouse, key, and timer events.
-    - [Pico](https://github.com/ia-atmos/env-pico/):
-        Provides layers, anchors, and relative positioning.
-    - [SDL](https://github.com/ia-atmos/env-sdl/):
-        Supports the [Simple DirectMedia Layer][sdl] library.
-    - [Ray](https://github.com/ia-atmos/env-ray/):
-        Supports the [raylib][raylib] library.
-- [IUP](https://github.com/ia-atmos/env-iup/):
-    Supports the [IUP][iup] library to provide graphical user interfaces (GUIs).
-- [UV](https://github.com/ia-atmos/env-uv/):
-    Supports the [libuv][libuv] library to provide network communication.
-- [Web](https://github.com/ia-atmos/env-web/):
-    Provides DOM and `pico` events for web pages.
+- [Pico][env-pico]:
+    2D graphics with layers and anchors, with [pico-sdl][pico].
+    - Alternatives, for users of their libraries:
+        [SDL][env-sdl] ([SDL][sdl]) and [Ray][env-ray] ([raylib][raylib]).
+- [Web][env-web]:
+    web pages, with the browser DOM.
+- [UV][env-uv]:
+    network communication, with [libuv][libuv].
+- [IUP][env-iup]:
+    graphical user interfaces, with [IUP][iup].
 
+[pico]:     https://github.com/fsantanna/pico-sdl
 [sdl]:      https://www.libsdl.org/
 [raylib]:   https://www.raylib.com/
-[iup]:      https://www.tecgraf.puc-rio.br/iup/
 [libuv]:    https://libuv.org/
+[iup]:      https://www.tecgraf.puc-rio.br/iup/
+
+[env-pico]: https://github.com/ia-atmos/env-pico/
+[env-sdl]:  https://github.com/ia-atmos/env-sdl/
+[env-ray]:  https://github.com/ia-atmos/env-ray/
+[env-web]:  https://github.com/ia-atmos/env-web/
+[env-uv]:   https://github.com/ia-atmos/env-uv/
+[env-iup]:  https://github.com/ia-atmos/env-iup/
