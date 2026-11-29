@@ -1,5 +1,7 @@
 # Guide
 
+A tour of Atmos in short sections:
+
 1. [Tasks & Events](#1-tasks--events)
 2. [External Environments](#2-external-environments)
 3. [Lexical Structure](#3-lexical-structure)
