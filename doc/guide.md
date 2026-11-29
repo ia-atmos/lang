@@ -15,9 +15,7 @@ A tour of Atmos in short sections:
     - [5.3. Task Toggling](#53-task-toggling)
 6. [Errors](#6-errors)
     - [6.1. Bidimensional Stack Traces](#61-bidimensional-stack-traces)
-7. [Complementary Concurrency Models](#7-complementary-concurrency-models)
-    - [7.1. Functional Streams](#71-functional-streams)
-    - [7.2. Asynchronous Parallelism](#72-asynchronous-parallelism)
+7. [Multithreading Parallelism](#7-multithreading-parallelism)
 
 # 1. Tasks & Events
 
@@ -487,98 +485,10 @@ line 8, before throwing the error in line 3:
 ==> error
 ```
 
-# 7. Complementary Concurrency Models
+# 7. Multithreading Parallelism
 
-Atmos complements its core synchronous concurrency model with two
-additional mechanisms:
-    functional streams for reactive data processing, and
-    asynchronous parallelism for CPU-bound computations.
-
-## 7.1. Functional Streams
-
-Functional data streams represent incoming values over continuous time, and can
-be combined a pipeline for real-time processing.
-Atmos extends the [f-streams][f-streams] library to interoperate with tasks
-and events.
-
-The next example creates a stream that awaits occurrences of event `:V`:
-
-```
-val S = require "atmos.streams"
-val X = require "atmos.x"
-spawn {
-    S.on(:V)
-        ::tap(X.print)
-        ::filter \{ (it.v % 2) == 1 }
-        ::map \{ it.v }
-        ::tap(print)
-        ::to()
-}
-loop i in 10 {
-    await 1ms
-    emit :V [v=i]
-}
-```
-
-We spawn a dedicated task for the stream pipeline with source
-`S.on(:V)`, which runs concurrently with a loop that generates events
-`:V` carrying field `v=i` on every second.
-The pipeline filters only odd occurrences of `v`, then maps to these values,
-and prints them.
-The syntax `\{ ... }` creates an anonymous function with a single parameter
-`it`.
-The call to sink `to()` activates the stream and starts to pull values from
-the source, making the task to await.
-The loop takes 10 seconds to emit `1,2,...,10`, whereas the stream takes 10
-seconds to print `1,3,...,9`.
-
-The full stream pipeline of the example is analogous to an awaiting loop as
-follows:
-
-```
-loop {
-    print(map(filter(await(:V))))
-}
-```
-
-Atmos also provides stateful streams by supporting tasks as stream sources.
-The next example creates a task stream that packs awaits to `:X` and `:Y` in
-sequence:
-
-```
-task T () {
-    await :X
-    await :Y
-}
-spawn {
-    S.on(T)                 ;; XY, XY, ...
-        ::zip(S.from(1))    ;; {XY,1}, {XY,2} , ...
-        ::map \{ it@2 }     ;; 1, 2, ...
-        ::take(2)           ;; 1, 2
-        ::tap(print)
-        ::to()
-}
-emit :X
-emit :X
-emit :Y     ;; 1
-emit :X
-emit :Y     ;; 2
-emit :Y
-```
-
-In the example, `S.on(T)` is a stream of complete executions of task `T`.
-Therefore, each item is generated only after `X` and `Y` occur in sequence.
-The pipeline is zipped with an increasing sequence of numbers, and then mapped
-to only generate the numbers.
-The example only takes the first two numbers, prints them, and terminates.
-
-[f-streams]: https://github.com/lua-atmos/f-streams/tree/v0.2
-
-`TODO: better task example (deb?)`
-
-`TODO: safe finalization of stateful (task-based) streams`
-
-## 7.2. Asynchronous Parallelism
+Atmos complements its core synchronous concurrency model with asynchronous
+parallelism for CPU-bound computations.
 
 The `thread` primitive offloads a computation to an isolated OS thread,
 allowing CPU-bound work without blocking the Atmos cooperative scheduler.
