@@ -57,6 +57,23 @@ emit :X
     ;; "task 2 awakes on X"
 ```
 
+<!-- tst/guide/01-tasks.atm
+task T (i) {
+    await :X
+    print("task " ++ i ++ " awakes on X")
+}
+spawn T(1)
+spawn T(2)
+emit :X
+    ;; "task 1 awakes on X"
+    ;; "task 2 awakes on X"
+-->
+
+<!-- tst/guide/01-tasks.out
+task 1 awakes on X
+task 2 awakes on X
+-->
+
 Therefore, based on the `await` and `emit` primitives, Atmos supports
 *reactive scheduling* for tasks.
 
@@ -79,19 +96,29 @@ events from the real world and forwards them to Atmos through `emit` calls.
 The main body of the program is an anonymous task that can await and react to
 the environment.
 
-The next example relies on the built-in [clock environment](atmos/env/clock/)
-to count 5 seconds:
+The next example relies on the `clock` environment, which comes with Atmos
+(`atmos --env=clock`), to count 5 seconds:
+
+<!-- tst/guide/02-clock.atm -->
 
 ```
-require "atmos.env.clock"
-
 print "Counts 5 seconds:"
-loop _ in 5 {
+loop in 5 {
     await 1s
     print "1 second..."
 }
 print "5 seconds elapsed."
 ```
+
+<!-- tst/guide/02-clock.out
+Counts 5 seconds:
+1 second...
+1 second...
+1 second...
+1 second...
+1 second...
+5 seconds elapsed.
+-->
 
 In the example, `1s` is a [clock duration](manual-out.md#literals), a
 unit-suffixed number of microseconds, allowing Atmos to await time.
