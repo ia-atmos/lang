@@ -91,7 +91,7 @@ A C compiler and `make`, `git` to clone, and `python3` for the tests:
 sudo apt install git build-essential python3
 ```
 
-## Compile
+## Build
 
 ```
 git clone https://github.com/ia-atmos/lang
@@ -141,7 +141,7 @@ All other environments are available as separate packages:
     - Alternatives, for users of their libraries:
         [SDL][env-sdl] ([SDL][sdl]) and [Ray][env-ray] ([raylib][raylib]).
 - [Web][env-web]:
-    web pages, with the browser DOM.
+    web pages, with the browser DOM or the [pico-sdl][pico] API.
 - [UV][env-uv]:
     network communication, with [libuv][libuv].
 - [IUP][env-iup]:
