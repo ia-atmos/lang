@@ -5,12 +5,19 @@ A tour of Atmos in short sections:
 1. [Tasks & Events](#1-tasks--events)
 2. [External Environments](#2-external-environments)
 3. [Lexical Structure](#3-lexical-structure)
+    - [3.1. Lexical Scheduling](#31-lexical-scheduling)
+    - [3.2. Lexical Hierarchy](#32-lexical-hierarchy)
+    - [3.3. Lexical Pins](#33-lexical-pins)
 4. [Compound Statements](#4-compound-statements)
 5. [More about Tasks](#5-more-about-tasks)
+    - [5.1. Public Data](#51-public-data)
+    - [5.2. Task Pools](#52-task-pools)
+    - [5.3. Task Toggling](#53-task-toggling)
 6. [Errors](#6-errors)
+    - [6.1. Bidimensional Stack Traces](#61-bidimensional-stack-traces)
 7. [Complementary Concurrency Models](#7-complementary-concurrency-models)
-    - [Functional Streams](#71-functional-streams)
-    - [Asynchronous Parallelism](#72-asynchronous-parallelism)
+    - [7.1. Functional Streams](#71-functional-streams)
+    - [7.2. Asynchronous Parallelism](#72-asynchronous-parallelism)
 
 # 1. Tasks & Events
 
@@ -221,8 +228,6 @@ emit :X
 emit :Y
 ```
 
-`TODO: pin (not for anon/compounds)`
-
 ### 3.2.1. Deferred Statements
 
 A task can register deferred statements to execute when they terminate or abort
@@ -263,6 +268,10 @@ executes the deferred statement.
 The aborted task may also have pending defers, which also execute immediately.
 The defers execute in the reverse order in which they appear in the source
 code.
+
+## 3.3. Lexical Pins
+
+`TODO: pin (not for anon/compounds)`
 
 # 4. Compound Statements
 
