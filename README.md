@@ -111,7 +111,7 @@ TODO
 ## Run
 
 ```
-./atmos --env=clock exs/hello.atm
+atmos --env=clock exs/hello.atm
 ```
 
 Runs "Hello World!" with the `clock` environment, which provides timers.

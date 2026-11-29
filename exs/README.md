@@ -1,21 +1,17 @@
 # Examples
 
-```bash
-make
-./atmos exs/hello.atm
-printf 'one\ntwo\nquit\nthree\n' | ./atmos exs/stdin.atm
+```
+atmos --env=clock exs/hello.atm
+printf 'one\ntwo\nquit\nthree\n' | atmos exs/stdin.atm
 ```
 
-- `hello.atm`: timers over the default driver, which follows the real
-  clock.
-- `stdin.atm`: an environment written in the program itself. A native
-  block defines the driver, which emits each line of the standard
-  input as an event.
+- `hello.atm`:
+    counts ticks during 5 seconds, with the `clock` environment.
+- `stdin.atm`:
+    an environment written in the program itself, which emits each line of
+    the standard input as an event.
 
-The game "Rocks!", over SDL, lives with its environment, in
-[`ia-atmos/env-sdl`](https://github.com/ia-atmos/env-sdl), `exs/rocks/`.
+Other examples live with their environments, such as the game "Rocks!" in
+[`env-pico`][rocks].
 
-The examples of the reference implementation that are not here depend
-on what this version leaves out: the functional streams (`rx.atm`,
-`rx-behavior.atm`) and the `pico-sdl` environment (`clicks.atm`,
-`click-drag-cancel.atm`).
+[rocks]:    https://github.com/ia-atmos/env-pico/tree/main/exs/rocks
