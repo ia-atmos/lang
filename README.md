@@ -1,5 +1,7 @@
 # The Programming Language Atmos
 
+TODO: add Try
+
 ***Structured Event-Driven Concurrency***
 
 **Experimental: work in progress.**
@@ -80,19 +82,35 @@ The program body is a task in Atmos that behaves as follows:
 - The `loop` prints a tick and awaits 1 before each new iteration.
 - After 5 seconds, the programs prints a final "Bye!" and terminates.
 
-# Install & Run
+# Compile & Install & Run
 
-Atmos requires a C compiler and `make`:
+Atmos requires `make` and a C compiler (also `python3` for tests).
+
+- Install the dependencies:
+
+```
+sudo apt install git build-essential python3
+```
+
+- Compile:
 
 ```
 git clone https://github.com/ia-atmos/lang
 cd lang/
 make
-./atmos exs/hello.atm
+make test # runs all tests
 ```
 
-The `make` builds the compiler `./atmos` and the runtime libraries in
-`build/`.
+- Install:
+
+TODO
+
+- Run:
+
+```
+./atmos -e clock exs/hello.atm
+```
+
 
 The compiler translates a program to C, builds it, and runs it:
 
@@ -103,15 +121,6 @@ The compiler translates a program to C, builds it, and runs it:
 ./atmos -t hello.atm        # enables test blocks
 ./atmos -e env.atm game.atm # includes an environment first
 ```
-
-Environment variables:
-
-- `ATMOS_CC`: C compiler (default `cc`).
-- `ATMOS_CFLAGS`: C flags (default `-O1`).
-- `ATMOS_LDFLAGS`: linker flags, which go after the program
-  (e.g. `-lSDL2`).
-- `ATMOS_ASAN`: if set, builds the program with the address sanitizer.
-- `ATMOS_FLOAT`: if `32`, a float is a C `float` with 32 bits.
 
 # Documentation
 
