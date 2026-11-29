@@ -19,8 +19,7 @@ Stable branch is [`v0.10`](https://github.com/ia-atmos/lang/tree/v0.10).
     [Hello World!](#hello-world)    |
     [Install & Run](#install--run)  |
     [Documentation](#documentation) |
-    [Environments](#environments)   |
-    [Resources](#resources)
+    [Environments](#environments)
 ]
 
 <img src="atmos-logo.png" width="250" align="right">
@@ -108,67 +107,43 @@ TODO
 - Run:
 
 ```
-./atmos -e clock exs/hello.atm
+./atmos --env=clock exs/hello.atm
 ```
 
-
-The compiler translates a program to C, builds it, and runs it:
-
-```
-./atmos hello.atm [args]    # compiles, builds, and runs
-./atmos -c hello.atm        # emits C only, to the standard output
-./atmos -o hello hello.atm  # builds only
-./atmos -t hello.atm        # enables test blocks
-./atmos -e env.atm game.atm # includes an environment first
-```
+We run the introductory "Hello World!" and rely on the builtin `clock`
+environment, which provides timers to applications.
 
 # Documentation
 
-- [Guide](doc/guide.md): a tour in short steps, each a program that runs
+- [Guide](doc/guide.md)
 - [Manual](doc/manual.md)
-- [Examples](exs/)
 
 # Environments
 
 An environment is an external component that bridges input events from the real
 world into an Atmos application.
 
-The default environment only deals with time: it follows the real clock, and
-terminates the program when there is nothing left to awake.
+The standard distribution of Atmos provides a simple `clock` environment to
+experiment with time.
 
-Other environments are written in C, in the Atmos program itself or in a file
-that it includes:
+All other environments are available as separate packages:
 
-- [`sdl.atm`](https://github.com/ia-atmos/env-sdl):
-    An environment that relies on [SDL][sdl], with a window, keys, mouse,
-    images, text, sounds, and timers.
-- [`ray.atm`](https://github.com/ia-atmos/env-ray):
-    An environment that relies on [raylib][raylib], with keys, mouse,
-    textures, sounds, and fonts.
-- [`pico.atm`](https://github.com/ia-atmos/env-pico):
-    An environment that relies on [pico-sdl][pico], with layers, anchors,
-    and positions relative to the window.
+- Graphical:
+    Graphical environments for window, mouse, key, and timer events.
+    - [Pico](https://github.com/ia-atmos/env-pico/):
+        Provides layers, anchors, and relative positioning.
+    - [SDL](https://github.com/ia-atmos/env-sdl/):
+        Supports the [Simple DirectMedia Layer][sdl] library.
+    - [Ray](https://github.com/ia-atmos/env-ray/):
+        Supports the [raylib][raylib] library.
+- [IUP](https://github.com/ia-atmos/env-iup/):
+    Supports the [IUP][iup] library to provide graphical user interfaces (GUIs).
+- [UV](https://github.com/ia-atmos/env-uv/):
+    Supports the [libuv][libuv] library to provide network communication.
+- [Web](https://github.com/ia-atmos/env-web/):
+    Provides DOM and `pico` events for web pages.
 
-Each has a test mode with no screen, with a fixed number of frames and
-scripted input.
-
-An environment may have a compiler of its own, such as `atmos-pico`, so that a
-program needs no `include`: `make env` builds one (see the
-[manual](doc/manual.md#environments)).
-
-[sdl]:          https://www.libsdl.org/
-[raylib]:       https://www.raylib.com/
-[pico]:         https://github.com/fsantanna/pico-sdl
-
-# Resources
-
-- [A toy problem][toy]: Drag, Click, or Cancel
-- A simple but complete 2D game in Atmos:
-    - [`exs/rocks/`](https://github.com/ia-atmos/env-sdl/tree/main/exs/rocks)
-      of `env-sdl`
-- Academic publications (Céu):
-    - http://ceu-lang.org/chico/#ceu
-- Mailing list (Céu & Atmos):
-    - https://groups.google.com/g/ceu-lang
-
-[toy]: https://fsantanna.github.io/toy.html
+[sdl]:      https://www.libsdl.org/
+[raylib]:   https://www.raylib.com/
+[iup]:      https://www.tecgraf.puc-rio.br/iup/
+[libuv]:    https://libuv.org/
