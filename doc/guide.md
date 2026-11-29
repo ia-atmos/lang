@@ -60,12 +60,6 @@ emit :X
 Therefore, based on the `await` and `emit` primitives, Atmos supports
 *reactive scheduling* for tasks.
 
-<!--
-Although explicit suspension points are still required, note that Atmos
-provides *reactive scheduling* for tasks based on `await` and `emit`
-primitives.
--->
-
 # 2. External Environments
 
 An environment is the external component that bridges input events from the
@@ -73,13 +67,11 @@ real world into an Atmos application.
 These events can be timers, key presses, network packets, or other kinds of
 inputs, depending on the environment.
 
-The environment is loaded through `require`, making the application ready to
-handle events:
+A program specifies its environment at compile time (`atmos --env=x`), making
+the application ready to handle events:
 
 ```
-require "x"         ;; environment "x" with events X.A, X.B, ...
-
-await :X.A          ;; awakes when "x" emits "X.A"
+await :X.A          ;; awakes when environment "x" emits "X.A"
 ```
 
 The environment internally executes a continuous loop that polls external
