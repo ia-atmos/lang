@@ -71,8 +71,8 @@ the environment.
 After it starts, the environment runs a continuous loop that waits for
 external input and forwards it to the program as events.
 
-The default environment only deals with time.
-The next example relies on it to count 3 seconds:
+The `clock` environment, which comes with Atmos, only deals with time.
+The next example relies on it (`atmos --env=clock`) to count 3 seconds:
 
 <!-- tst/guide/02-clock.atm -->
 

@@ -537,7 +537,8 @@ The following environment variables affect the build:
 An environment connects a program with the outside world:
 it waits for external input, and delivers it to the program as events.
 
-The default environment only deals with time.
+The `clock` environment, which comes with Atmos (`--env=clock`), only deals
+with time.
 After the main chunk executes, it sleeps until the nearest
 [timer](#await) expires, and then lets the time pass in the program.
 It terminates the program when the main chunk terminates, or when there are no
