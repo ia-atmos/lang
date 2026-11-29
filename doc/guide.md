@@ -35,12 +35,6 @@ pin t2 = spawn T(...)   ;; starts `t2`
 The [`pin`](manual-out.md#declarations-and-assignments) declaration, which we
 detail further, limits the task lifetime within the current scope.
 
-<!--
-Tasks are based on Lua coroutines, meaning that they rely on cooperative
-scheduling with explicit suspension points.
-The key difference is that tasks can react to each other through events.
--->
-
 The `await` primitive suspends a task until a matching event occurs:
 
 ```
