@@ -487,7 +487,7 @@ line 8, before throwing the error in line 3:
 
 # 7. Multithreading Parallelism
 
-Atmos complements its core synchronous concurrency model with asynchronous
+Atmos complements its core deterministic concurrency model with multithreading
 parallelism for CPU-bound computations.
 
 The `thread` primitive offloads a computation to an isolated OS thread,

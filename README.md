@@ -37,10 +37,8 @@ programming towards *Structured Reactive Concurrency*:
 - Concurrency:
     tasks await side by side, with deterministic scheduling.
 
-<!--
-Atmos complements its core synchronous and deterministic concurrency model with
-[Multithreading Parallelism][threads].
--->
+Atmos complements its core deterministic concurrency model with
+*[Multithreading Parallelism][threads]* for CPU-bound computations.
 
 Atmos is inspired by [Lua][lua] and [synchronous programming languages][sync]
 like [Céu][ceu] and [Esterel][esterel].
@@ -53,9 +51,7 @@ like [Céu][ceu] and [Esterel][esterel].
 
 [sc]:           https://en.wikipedia.org/wiki/Structured_concurrency
 [events]:       https://en.wikipedia.org/wiki/Event-driven_programming
-<!--
 [threads]:      https://en.wikipedia.org/wiki/Thread_(computing)
--->
 [lua]:          https://www.lua.org/
 [sync]:         https://fsantanna.github.io/sc.html
 [ceu]:          http://www.ceu-lang.org/
