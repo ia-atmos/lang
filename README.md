@@ -2,6 +2,16 @@
 
 ***Structured Event-Driven Concurrency***
 
+**Experimental: work in progress.**
+
+<!--
+[
+    [`v0.10`](https://github.com/ia-atmos/lang/tree/v0.10)
+]
+
+Stable branch is [`v0.10`](https://github.com/ia-atmos/lang/tree/v0.10).
+-->
+
 [
     [About](#about)                 |
     [Hello World!](#hello-world)    |
@@ -15,73 +25,60 @@
 
 # About
 
-Atmos is a programming language that reconciles *[Structured Concurrency][sc]*
+Atmos is a programming language that combines *[Structured Concurrency][sc]*
 and *[Event-Driven Programming][events]*, extending classical structured
-programming with two main functionalities:
+programming towards "Structured Reactive Concurrency":
 
-- Structured Deterministic Concurrency:
-    - A `task` primitive with deterministic scheduling provides predictable
-      behavior and safe abortion.
-    - A `tasks` container primitive holds attached tasks and controls their
-      lifecycle.
-    - A `pin` declaration attaches a task or tasks to its enclosing lexical
-      scope.
-    - Structured primitives (e.g., `par`) compose concurrent tasks with lexical
-      scope.
-- Event Signaling Mechanisms:
-    - An `await` primitive suspends a task and waits for events.
-    - An `emit` primitive signals events and awakes awaiting tasks.
+- Structured:
+    tasks live in hierarchical blocks, which constrain their life cycles.
+- Reactive:
+    tasks communicate through events, with await and emit.
+- Concurrency:
+    tasks await side by side, with deterministic scheduling.
 
-Atmos is inspired by [synchronous programming languages][sync] like [Céu][ceu]
-and [Esterel][esterel].
+<!--
+Atmos complements its core synchronous and deterministic concurrency model with
+[Multithreading Parallelism][threads].
+-->
 
-This repository is the implementation of Atmos that compiles to C:
+Atmos is inspired by [Lua][lua] and [synchronous programming languages][sync]
+like [Céu][ceu] and [Esterel][esterel].
 
-- No virtual machine, no interpreter, and no tracing garbage collector.
-- The whole program becomes a single C file, which a C compiler builds.
-- Tasks have no stacks of their own: a task is a record with its variables
-  and the point where it resumes.
-- Memory is reclaimed by reference counting, and by the lexical scope of
-  `pin` declarations.
-
-The original implementation of Atmos, which compiles to [Lua][lua], is at
-[atmos-lang/atmos][atmos-lua].
-The two differ in some points, which are [listed below](#differences).
-The functional streams and the threads of the original are not part of this
-implementation.
-
-**Experimental: work in progress.**
+<!--
+- compiles to C, no VM, no interpreter
+- lexical pins, reference counting, no tracing garbage collector
+- stackless tasks with a record with its variables and point to resume
+-->
 
 [sc]:           https://en.wikipedia.org/wiki/Structured_concurrency
 [events]:       https://en.wikipedia.org/wiki/Event-driven_programming
-
+<!--
+[threads]:      https://en.wikipedia.org/wiki/Thread_(computing)
+-->
+[lua]:          https://www.lua.org/
 [sync]:         https://fsantanna.github.io/sc.html
 [ceu]:          http://www.ceu-lang.org/
 [esterel]:      https://en.wikipedia.org/wiki/Esterel
-[lua]:          https://www.lua.org/
-[atmos-lua]:    https://github.com/atmos-lang/atmos/
 
 # Hello World!
 
-During 5 seconds, displays `Hello World!` every second:
+During 5 seconds, counts endless ticks, one per second:
 
 ```
 watching 5s {
-    loop on 1s {
-        print "Hello World!"
+    loop i {
+        print("Tick " ++ i)
+        await 1s
     }
 }
+print "Bye!"
 ```
 
 The program body is a task in Atmos that behaves as follows:
 
-- The `watching` command will execute its block during 5 seconds.
-- The `loop on` will execute its block every second.
-- Once the `watching` terminates, the body reaches its end, and the program
-  exits cleanly.
-
-Time is part of the language: with no environment, a program follows the real
-clock.
+- The `watching` clause aborts its nested block after 5 seconds.
+- The `loop` prints a tick and awaits 1 before each new iteration.
+- After 5 seconds, the programs prints a final "Bye!" and terminates.
 
 # Install & Run
 
