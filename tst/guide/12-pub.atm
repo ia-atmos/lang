@@ -1,5 +1,6 @@
-task T () {
-    set pub = 10    ;; exposes `pub` to the outside
+task T (i) {
+    set pub = i         ;; public `pub` variable
 }
-pin t = spawn T()
-print t.pub         ;; reads `pub` of `t` (10)
+val t1 = spawn T 10     ;; starts `t1`
+val t2 = spawn T 20     ;; starts `t2`
+print(t1.pub, t2.pub)   ;; 10  20

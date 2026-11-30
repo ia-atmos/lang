@@ -10,9 +10,8 @@ A tour of Atmos in short sections:
     - [3.3. Lexical Pins](#33-lexical-pins)
 4. [Reactive Statements](#4-reactive-statements)
 5. [More about Tasks](#5-more-about-tasks)
-    - [5.1. Public Data](#51-public-data)
-    - [5.2. Task Pools](#52-task-pools)
-    - [5.3. Task Muting](#53-task-muting)
+    - [5.1. Task Pools](#51-task-pools)
+    - [5.2. Task Muting](#52-task-muting)
 6. [Errors](#6-errors)
 <!--
     - [6.1. Bidimensional Stack Traces](#61-bidimensional-stack-traces)
@@ -30,12 +29,25 @@ task T (i) {
     set pub = i         ;; public `pub` variable
     ...
 }
-val t1 = spawn T(10)    ;; starts `t1`
-val t2 = spawn T(20)    ;; starts `t2`
-print(t1.pub, t2.pub)   ;; shows 10, 20
+val t1 = spawn T 10     ;; starts `t1`
+val t2 = spawn T 20     ;; starts `t2`
+print(t1.pub, t2.pub)   ;; 10  20
 ```
 
 Each task has a special variable `pub` that is visible from outside.
+
+<!-- tst/guide/12-pub.atm
+task T (i) {
+    set pub = i         ;; public `pub` variable
+}
+val t1 = spawn T 10     ;; starts `t1`
+val t2 = spawn T 20     ;; starts `t2`
+print(t1.pub, t2.pub)   ;; 10  20
+-->
+
+<!-- tst/guide/12-pub.out
+10	20
+-->
 
 The `await` primitive suspends a task until a matching event occurs:
 
@@ -488,7 +500,7 @@ X, Y, and Z occurred
 
 # 5. More about Tasks
 
-## 5.2. Task Pools
+## 5.1. Task Pools
 
 A task pool, created with the `tasks` primitive, allows that multiple tasks
 share a parent container in the hierarchy.
@@ -564,7 +576,7 @@ pending	3
 done
 -->
 
-## 5.3. Task Muting
+## 5.2. Task Muting
 
 A task can be muted (and unmuted) to remain alive but unresponsive (and back
 to responsive) to upcoming events:
