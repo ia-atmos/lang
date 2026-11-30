@@ -1,6 +1,9 @@
 # The Programming Language Atmos
 
-TODO: add Try
+<p align="right">
+<img src="atmos-logo.png" width="250"><br>
+<a href="https://ceu-lang.org/new/atmos/guide/hello/"><b>Try Atmos online &rarr;</b></a>
+</p>
 
 ***Structured Reactive Concurrency***
 
@@ -21,8 +24,6 @@ Stable branch is [`v0.10`](https://github.com/ia-atmos/lang/tree/v0.10).
     [Documentation](#documentation) |
     [Environments](#environments)
 ]
-
-<img src="atmos-logo.png" width="250" align="right">
 
 # About
 
