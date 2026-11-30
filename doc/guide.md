@@ -487,6 +487,8 @@ X, Y, and Z occurred
 
 Each task has a special variable `pub` to expose public data to the outside:
 
+<!-- tst/guide/12-pub.atm -->
+
 ```
 task T () {
     set pub = 10    ;; exposes `pub` to the outside
@@ -494,6 +496,10 @@ task T () {
 pin t = spawn T()
 print(t.pub)        ;; reads `pub` of `t` (10)
 ```
+
+<!-- tst/guide/12-pub.out
+10
+-->
 
 ## 5.2. Task Pools
 
