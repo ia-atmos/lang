@@ -3,8 +3,8 @@ spawn {
         defer {
             print "nested task aborted"
         }
-        await false     ;; never awakes
+        await(false) ;; never awakes
     }
     await :X
-}                       ;; on :X, aborts the nested task
+} ;; on :X, aborts the nested task and executes the defer clause
 emit :X

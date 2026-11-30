@@ -263,22 +263,31 @@ tasks.
 In the next example, the outer task terminates and aborts the inner task before
 it has the chance to awake:
 
+<!-- tst/guide/05-hierarchy.atm -->
+
 ```
 spawn {
     spawn {
-        await :Y    ;; never awakes after :X occurs
-        print "never prints"
+        await :Y    ;; never awakes: aborted when :X occurs
+        print "inner never prints"
     }
-    await :X        ;; awakes and aborts the whole task hierarchy
+    await :X        ;; awakes, terminates, and aborts the nested task
+    print "outer terminates"
 }
 emit :X
 emit :Y
 ```
 
+<!-- tst/guide/05-hierarchy.out
+outer terminates
+-->
+
 ### 3.2.1. Deferred Statements
 
 A task can register deferred statements to execute when they terminate or abort
 within its hierarchy:
+
+<!-- tst/guide/07-defer.atm -->
 
 ```
 spawn {
@@ -288,8 +297,14 @@ spawn {
         }
         await(false) ;; never awakes
     }
-} ;; aborts the nested task and executes the defer clause
+    await :X
+} ;; on :X, aborts the nested task and executes the defer clause
+emit :X
 ```
+
+<!-- tst/guide/07-defer.out
+nested task aborted
+-->
 
 The nested spawned task never awakes, but executes its `defer` clause when
 its enclosing hierarchy terminates.
