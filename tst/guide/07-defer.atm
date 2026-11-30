@@ -6,4 +6,4 @@ spawn {
         await false ;; never awakes
     }
     print "outer terminates"
-} ;; aborts the nested task and executes the defer clause
+} ;; aborts the nested trail and executes the defer clause

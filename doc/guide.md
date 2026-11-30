@@ -21,22 +21,22 @@ A tour of Atmos in short sections:
 
 # 1. Events
 
-An `await` suspends a block until a matching event occurs:
+An `await` suspends a trail until a matching event occurs:
 
 ```
 spawn {
     await :X
-    print "block awakes after the emit"
+    print "trail awakes after the emit"
 }
 emit :X
 ```
 
-The `spawn` starts the block, which executes until the `await`, suspending and
+The `spawn` starts a trail, which executes until the `await`, suspending and
 returning control.
-The `emit` that follows awakes the block, which prints the message.
+The `emit` that follows awakes the trail, which prints the message.
 
-An `await` affects only its own block, while an `emit` broadcasts the
-event, awaking all blocks awaiting it, and continues after they react.
+An `await` affects only its own trail, while an `emit` broadcasts the
+event, awaking all trails awaiting it, and continues after they react.
 
 ## 1.1. Environments
 
@@ -164,20 +164,20 @@ The reactive scheduler of Atmos is deterministic and cooperative:
     When a task spawns or awakes, it takes full control of the application and
     executes until it awaits or terminates.
 
-Consider the following code, which spawns two anonymous tasks concurrently
-that await the same event `:X`:
+Consider the following code, which spawns two trails concurrently that await
+the same event `:X`:
 
 <table>
 <tr><td>
 <pre>
 print "1"
-spawn {         ;; task #1
+spawn {         ;; trail #1
     print "a1"
     await :X
     print "a2"
 }
 print "2"
-spawn {         ;; task #2
+spawn {         ;; trail #2
     print "b1"
     await :X
     print "b2"
@@ -203,13 +203,13 @@ print "4"
 
 <!-- tst/guide/03-scheduling.atm
 print "1"
-spawn {         ;; task #1
+spawn {         ;; trail #1
     print "a1"
     await :X
     print "a2"
 }
 print "2"
-spawn {         ;; task #2
+spawn {         ;; trail #2
     print "b1"
     await :X
     print "b2"
@@ -232,14 +232,14 @@ b2
 
 In the example, the scheduling behaves as follows:
 
-- Main application prints `1` and spawns the first task.
-- The first task takes control, prints `a1`, and suspends, returning the
+- Main application prints `1` and spawns the first trail.
+- The first trail takes control, prints `a1`, and suspends, returning the
   control back to the main application.
-- The main application prints `2` and spawns the second task.
-- The second task starts, prints `b1`, and suspends.
+- The main application prints `2` and spawns the second trail.
+- The second trail starts, prints `b1`, and suspends.
 - The main application prints `3`, and broadcasts `:X`.
-- The first task awakes, prints `a2`, and terminates.
-- The second task awakes, prints `b2`, and terminates.
+- The first trail awakes, prints `a2`, and terminates.
+- The second trail awakes, prints `b2`, and terminates.
 - The main application prints `4`.
 
 ### 3.1.1. Synchronous Timers
@@ -284,8 +284,8 @@ Tasks form a hierarchy based on the source position in which they are spawned.
 Therefore, the lexical structure of the program determines the lifetime of
 tasks.
 
-In the next example, the outer task terminates and aborts the inner task before
-it has the chance to awake:
+In the next example, the outer trail terminates and aborts the inner trail
+before it has the chance to awake:
 
 <!-- tst/guide/05-hierarchy.atm -->
 
@@ -295,7 +295,7 @@ spawn {
         await :Y    ;; never awakes: aborted when :X occurs
         print "inner never prints"
     }
-    await :X        ;; awakes, terminates, and aborts the nested task
+    await :X        ;; awakes, terminates, and aborts the nested trail
     print "outer terminates"
 }
 emit :X
@@ -322,7 +322,7 @@ spawn {
         await false ;; never awakes
     }
     print "outer terminates"
-} ;; aborts the nested task and executes the defer clause
+} ;; aborts the nested trail and executes the defer clause
 ```
 
 <!-- tst/guide/07-defer.out
@@ -330,7 +330,7 @@ outer terminates
 nested task aborted
 -->
 
-The nested spawned task never awakes, but executes its `defer` clause when
+The nested trail never awakes, but executes its `defer` clause when
 its enclosing hierarchy terminates.
 
 Tasks and deferred statements can also be attached to the scope of explicit
@@ -345,13 +345,13 @@ do {
         <...>   ;; aborted with the enclosing `do`
     }
     <...>
-} ;; executes defer clauses in the block and in nested tasks
+} ;; executes defer clauses in the block and in nested trails
 ```
 
 We attach a `spawn` and a `defer` to an explicit block.
-When the block goes out of scope, it automatically aborts the task and also
+When the block goes out of scope, it automatically aborts the trail and also
 executes the deferred statement.
-The aborted task may also have pending defers, which also execute immediately.
+The aborted trail may also have pending defers, which also execute immediately.
 The defers execute in the reverse order in which they appear in the source
 code.
 
@@ -413,7 +413,8 @@ loop {
 
 # 4. Advanced Statements
 
-Atmos provides advanced statements built on top of tasks.
+Atmos provides advanced statements to compose trails and control how they
+react.
 
 ## 4.1. Reactive Statements
 
@@ -469,10 +470,10 @@ X happens before 1s
 watching terminates
 -->
 
-- A `par` spawns multiple bodies concurrently and rejoins depending on its tag
+- A `par` spawns multiple trails concurrently and rejoins depending on its tag
   suffix:
-    - a `par :all` rejoins after all bodies terminate,
-    - a `par :any` rejoins after any body terminates, and
+    - a `par :all` rejoins after all trails terminate,
+    - a `par :any` rejoins after any trail terminates, and
     - a `par` without any suffix never rejoins.
 
 ```
@@ -682,9 +683,9 @@ false	Y
 -->
 
 In the example, we spawn a parent task that catches errors of type `:Y`.
-Then we spawn a named task `T`, which spawns an anonymous task, which awaits
-`:X` to finally throw `:Y`.
-Outside the task hierarchy, we `emit :X`, which only awakes the nested task.
+Then we spawn a named task `T`, which spawns a trail, which awaits `:X` to
+finally throw `:Y`.
+Outside the task hierarchy, we `emit :X`, which only awakes the nested trail.
 Nevertheless, the error propagates up in the task hierarchy until it is caught
 by the top-level task, returning `false` and the error `:Y`.
 
