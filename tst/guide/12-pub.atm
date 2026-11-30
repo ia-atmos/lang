@@ -2,4 +2,4 @@ task T () {
     set pub = 10    ;; exposes `pub` to the outside
 }
 pin t = spawn T()
-print(t.pub)        ;; reads `pub` of `t` (10)
+print t.pub         ;; reads `pub` of `t` (10)

@@ -47,8 +47,8 @@ identifies the event.
 The `emit` primitive broadcasts an event, awaking all tasks awaiting it:
 
 ```
-spawn T(1)
-spawn T(2)
+spawn T 1
+spawn T 2
 emit :X
     ;; "task 1 awakes on X"
     ;; "task 2 awakes on X"
@@ -59,8 +59,8 @@ task T (i) {
     await :X
     print("task " ++ i ++ " awakes on X")
 }
-spawn T(1)
-spawn T(2)
+spawn T 1
+spawn T 2
 emit :X
     ;; "task 1 awakes on X"
     ;; "task 2 awakes on X"
@@ -292,7 +292,7 @@ spawn {
         defer {
             print "nested task aborted"
         }
-        await(false) ;; never awakes
+        await false ;; never awakes
     }
     print "outer terminates"
 } ;; aborts the nested task and executes the defer clause
@@ -494,7 +494,7 @@ task T () {
     set pub = 10    ;; exposes `pub` to the outside
 }
 pin t = spawn T()
-print(t.pub)        ;; reads `pub` of `t` (10)
+print t.pub         ;; reads `pub` of `t` (10)
 ```
 
 <!-- tst/guide/12-pub.out
@@ -537,7 +537,7 @@ tasks:
 
 ```
 loop _,t in ts {
-    print(t.pub)
+    print t.pub
 }
 ```
 
@@ -618,10 +618,10 @@ spawn {
     }
 }
 print 'off'
-emit(:X [true])    ;; body above is muted
+emit :X [true]    ;; body above is muted
 await 1s
 print 'on'
-emit(:X [false])   ;; body above is unmuted
+emit :X [false]   ;; body above is unmuted
 await 1s
 ```
 
@@ -635,10 +635,10 @@ spawn {
 }
 await 250ms
 print "pause"
-emit(:Pause [true])     ;; mutes the block above
+emit :Pause [true]      ;; mutes the block above
 await 300ms             ;; nothing prints
 print "resume"
-emit(:Pause [false])    ;; gives it the events back
+emit :Pause [false]     ;; gives it the events back
 await 200ms
 -->
 
@@ -665,13 +665,13 @@ task T () {
         await :X
         throw :Y
     }
-    await(false)
+    await false
 }
 
 spawn {
     val ok, err = catch :Y {
         spawn T()
-        await(false)
+        await false
     }
     print(ok, err)
 }
@@ -708,16 +708,16 @@ Only this task awakes and generates an uncaught error:
 
 ```
 task T (id) {
-    await(:X [id])
+    await :X [id]
     throw :error
 }
 
 pin ts = tasks()
-spawn @ts T(1)
-spawn @ts T(2)
-spawn @ts T(3)
+spawn @ts T 1
+spawn @ts T 2
+spawn @ts T 3
 
-emit(:X [2])
+emit :X [2]
 ```
 
 The stack trace identifies that the task lives in `ts` in line 6 and spawns in
@@ -756,19 +756,19 @@ val func cpu (max) {
 val t = watching 20s {
     par :any {
         val v = thread {
-            cpu(math.random(10000000000))
+            cpu(math.random 10000000000)
         }
         [worker="A", value=v]
     } with {
         val v = thread {
-            cpu(math.random(10000000000))
+            cpu(math.random 10000000000)
         }
         [worker="B", value=v]
     }
 }
 
 if t ?? :number {    ;; timeout
-    print("Computation timeout...")
+    print "Computation timeout..."
 } else {
     print(t.worker ++ " yields " ++ t.value)
 }

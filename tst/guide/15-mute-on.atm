@@ -7,8 +7,8 @@ spawn {
 }
 await 250ms
 print "pause"
-emit(:Pause [true])     ;; mutes the block above
+emit :Pause [true]      ;; mutes the block above
 await 300ms             ;; nothing prints
 print "resume"
-emit(:Pause [false])    ;; gives it the events back
+emit :Pause [false]     ;; gives it the events back
 await 200ms

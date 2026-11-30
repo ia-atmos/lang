@@ -3,13 +3,13 @@ task T () {
         await :X
         throw :Y
     }
-    await(false)
+    await false
 }
 
 spawn {
     val ok, err = catch :Y {
         spawn T()
-        await(false)
+        await false
     }
     print(ok, err)
 }

@@ -2,8 +2,8 @@ task T (i) {
     await :X
     print("task " ++ i ++ " awakes on X")
 }
-spawn T(1)
-spawn T(2)
+spawn T 1
+spawn T 2
 emit :X
     ;; "task 1 awakes on X"
     ;; "task 2 awakes on X"
