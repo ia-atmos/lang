@@ -297,12 +297,12 @@ spawn {
         }
         await(false) ;; never awakes
     }
-    await :X
-} ;; on :X, aborts the nested task and executes the defer clause
-emit :X
+    print "outer terminates"
+} ;; aborts the nested task and executes the defer clause
 ```
 
 <!-- tst/guide/07-defer.out
+outer terminates
 nested task aborted
 -->
 

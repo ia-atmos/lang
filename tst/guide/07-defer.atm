@@ -5,6 +5,5 @@ spawn {
         }
         await(false) ;; never awakes
     }
-    await :X
-} ;; on :X, aborts the nested task and executes the defer clause
-emit :X
+    print "outer terminates"
+} ;; aborts the nested task and executes the defer clause
