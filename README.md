@@ -1,10 +1,5 @@
 # The Programming Language Atmos
 
-<p align="right">
-<img src="atmos-logo.png" width="250"><br>
-<a href="https://ceu-lang.org/new/atmos/guide/hello/"><b>Try Atmos online &rarr;</b></a>
-</p>
-
 ***Structured Reactive Concurrency***
 
 **Experimental: work in progress.**
@@ -24,6 +19,11 @@ Stable branch is [`v0.10`](https://github.com/ia-atmos/lang/tree/v0.10).
     [Documentation](#documentation) |
     [Environments](#environments)
 ]
+
+<p>
+<img src="atmos-logo.png" width="250"><br>
+<a href="https://ceu-lang.org/new/atmos/guide/hello/"><kbd>Try Atmos online &rarr;</kbd></a>
+</p>
 
 # About
 
