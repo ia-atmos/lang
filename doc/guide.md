@@ -116,78 +116,29 @@ order.
 
 ## 2.1. Pools
 
-A task pool, created with the `tasks` primitive, allows that multiple tasks
-share a parent container in the hierarchy.
-When the pool goes out of scope, all attached tasks are aborted.
-When a task terminates, it is automatically removed from the pool but only
-between environment steps.
+A pool, created with `tasks`, holds multiple tasks in the same scope.
+A task leaves the pool when it terminates:
+
+<!-- tst/guide/13-pools.atm -->
 
 ```
-task T (id, ms) {
-    set pub = id
-    print(:start, id, ms)
+task T (ms) {
+    set pub = ms
     await (ms * 1ms)
-    print(:stop, id, ms)
 }
-
-do {
-    pin ts = tasks()
-    loop i in 10 {
-        spawn @ts T(i, math.random(500,1500))
-    }
-    await 1s
-}
-```
-
-In the example, we first create a pool `ts`.
-Then we use `spawn @ts` to spawn and attach 10 tasks into the pool.
-Each task sleeps between `500ms` and `1500ms` before terminating.
-After `1s`, the `ts` block goes out of scope, aborting all tasks that did not
-complete.
-
-It is possible to iterate over a task pool to traverse its currently attached
-tasks:
-
-```
+val ts = tasks()
+spawn @ts T 100
+spawn @ts T 200
+spawn @ts T 300
+await 150ms
 loop _,t in ts {
-    print t.pub
+    print t.pub     ;; 200, 300
 }
 ```
-
-If we include this loop after the `await 1s` in the previous example, it will
-print the task ids that did not awake.
-
-<!-- tst/guide/13-pools.atm
-task T (id, ms) {
-    set pub = id
-    print(:start, id, ms)
-    await (ms * 1ms)
-    print(:stop, id, ms)
-}
-
-do {
-    pin ts = tasks()
-    loop i in 4 {
-        spawn @ts T(i, (i+1) * 100)
-    }
-    await 250ms
-    loop _, t in ts {
-        print(:pending, t.pub)
-    }
-}                   ;; aborts the tasks still in the pool
-print "done"
--->
 
 <!-- tst/guide/13-pools.out
-start	0	100
-start	1	200
-start	2	300
-start	3	400
-stop	0	100
-stop	1	200
-pending	2
-pending	3
-done
+200
+300
 -->
 
 # 3. Lexical Structure

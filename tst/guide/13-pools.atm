@@ -1,18 +1,12 @@
-task T (id, ms) {
-    set pub = id
-    print(:start, id, ms)
+task T (ms) {
+    set pub = ms
     await (ms * 1ms)
-    print(:stop, id, ms)
 }
-
-do {
-    pin ts = tasks()
-    loop i in 4 {
-        spawn @ts T(i, (i+1) * 100)
-    }
-    await 250ms
-    loop _, t in ts {
-        print(:pending, t.pub)
-    }
-}                   ;; aborts the tasks still in the pool
-print "done"
+val ts = tasks()
+spawn @ts T 100
+spawn @ts T 200
+spawn @ts T 300
+await 150ms
+loop _,t in ts {
+    print t.pub     ;; 200, 300
+}
