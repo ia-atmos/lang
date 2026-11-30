@@ -2,21 +2,22 @@
 
 A tour of Atmos in short sections:
 
-1. [Tasks & Events](#1-tasks--events)
-2. [External Environments](#2-external-environments)
+1. [Events](#1-events)
+    - [1.1. Environments](#11-environments)
+2. [Tasks](#2-tasks)
+    - [2.1. Pools](#21-pools)
 3. [Lexical Structure](#3-lexical-structure)
     - [3.1. Lexical Scheduling](#31-lexical-scheduling)
     - [3.2. Lexical Hierarchy](#32-lexical-hierarchy)
     - [3.3. Lexical Pins](#33-lexical-pins)
-4. [Reactive Statements](#4-reactive-statements)
-5. [More about Tasks](#5-more-about-tasks)
-    - [5.1. Task Pools](#51-task-pools)
-    - [5.2. Task Muting](#52-task-muting)
-6. [Errors](#6-errors)
+4. [Advanced Statements](#4-advanced-statements)
+    - [4.1. Reactive Statements](#41-reactive-statements)
+    - [4.2. Reaction Control](#42-reaction-control)
+    - [4.3. Asynchronous Threads](#43-asynchronous-threads)
+5. [Errors](#5-errors)
 <!--
-    - [6.1. Bidimensional Stack Traces](#61-bidimensional-stack-traces)
+    - [5.1. Bidimensional Stack Traces](#51-bidimensional-stack-traces)
 -->
-7. [Multithreading Parallelism](#7-multithreading-parallelism)
 
 # 1. Tasks & Events
 
