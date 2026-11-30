@@ -27,13 +27,10 @@ The `spawn` primitive starts a task from a task prototype:
 task T (...) {
     ...
 }
-pin t1 = spawn T(...)   ;; starts `t1`
-pin t2 = spawn T(...)   ;; starts `t2`
+val t1 = spawn T(...)   ;; starts `t1`
+val t2 = spawn T(...)   ;; starts `t2`
 ...                     ;; t1 & t2 started and are now waiting
 ```
-
-The [`pin`](manual-out.md#declarations-and-assignments) declaration, which we
-detail further, limits the task lifetime within the current scope.
 
 The `await` primitive suspends a task until a matching event occurs:
 
@@ -358,7 +355,34 @@ task aborted
 
 ## 3.3. Lexical Pins
 
-`TODO: pin (not for anon/compounds)`
+The `pin` declaration attaches dynamic values, such as tasks and tables, to
+its enclosing block:
+
+```
+task T () {
+    pin pos = [x=0, y=0]    ;; attached to the task body
+    ...
+}
+watching 1s {
+    pin t = spawn T()       ;; attached to the `watching` block
+    ...
+}                           ;; after 1s, aborts `t`, which reclaims `pos`
+```
+
+A pin is enforced: a pinned value terminates exactly with its block, and
+cannot escape it (`invalid escape`), which is verified when the program
+executes.
+
+Reference counting still works for all values, pinned or not: a value is
+reclaimed as soon as nothing refers to it:
+
+```
+var t
+loop {
+    set t = [...]   ;; the previous table is reclaimed at once
+    ...
+}
+```
 
 # 4. Compound Statements
 
