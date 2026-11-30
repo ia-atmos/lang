@@ -34,6 +34,24 @@ val t2 = spawn T(...)   ;; starts `t2`
 ...                     ;; t1 & t2 started and are now waiting
 ```
 
+## 5.1. Public Data
+
+Each task has a special variable `pub` to expose public data to the outside:
+
+<!-- tst/guide/12-pub.atm -->
+
+```
+task T () {
+    set pub = 10    ;; exposes `pub` to the outside
+}
+pin t = spawn T()
+print t.pub         ;; reads `pub` of `t` (10)
+```
+
+<!-- tst/guide/12-pub.out
+10
+-->
+
 The `await` primitive suspends a task until a matching event occurs:
 
 ```
@@ -484,24 +502,6 @@ X, Y, and Z occurred
 -->
 
 # 5. More about Tasks
-
-## 5.1. Public Data
-
-Each task has a special variable `pub` to expose public data to the outside:
-
-<!-- tst/guide/12-pub.atm -->
-
-```
-task T () {
-    set pub = 10    ;; exposes `pub` to the outside
-}
-pin t = spawn T()
-print t.pub         ;; reads `pub` of `t` (10)
-```
-
-<!-- tst/guide/12-pub.out
-10
--->
 
 ## 5.2. Task Pools
 
