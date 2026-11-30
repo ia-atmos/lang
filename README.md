@@ -2,6 +2,16 @@
 
 ***Structured Reactive Concurrency***
 
+* Structured: tasks live in hierarchical blocks, which constrain their life cycles.
+* Reactive: tasks communicate through events, with await and emit.
+* Concurrency: tasks await side by side, with deterministic scheduling.
+
+<p>
+<img src="atmos-logo.png" width="250" align="middle">
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<a href="https://ceu-lang.org/new/atmos/guide/hello/"><kbd><big><big><b>Try Atmos online &rarr;</b></big></big></kbd></a>
+</p>
+
 **Experimental: work in progress.**
 
 <!--
@@ -19,11 +29,6 @@ Stable branch is [`v0.10`](https://github.com/ia-atmos/lang/tree/v0.10).
     [Documentation](#documentation) |
     [Environments](#environments)
 ]
-
-<p>
-<img src="atmos-logo.png" width="250" align="middle">
-<a href="https://ceu-lang.org/new/atmos/guide/hello/"><kbd>Try Atmos online &rarr;</kbd></a>
-</p>
 
 # About
 
