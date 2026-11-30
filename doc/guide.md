@@ -19,80 +19,29 @@ A tour of Atmos in short sections:
     - [5.1. Bidimensional Stack Traces](#51-bidimensional-stack-traces)
 -->
 
-# 1. Tasks & Events
+# 1. Events
 
-Tasks are the basic units of execution in Atmos.
-
-The `spawn` primitive starts a task from a task prototype:
+An `await` suspends a block until a matching event occurs:
 
 ```
-task T (i) {
-    set pub = i         ;; public `pub` variable
-    ...
-}
-val t1 = spawn T 10     ;; starts `t1`
-val t2 = spawn T 20     ;; starts `t2`
-print(t1.pub, t2.pub)   ;; 10  20
-```
-
-Each task has a special variable `pub` that is visible from outside.
-
-<!-- tst/guide/12-pub.atm
-task T (i) {
-    set pub = i         ;; public `pub` variable
-}
-val t1 = spawn T 10     ;; starts `t1`
-val t2 = spawn T 20     ;; starts `t2`
-print(t1.pub, t2.pub)   ;; 10  20
--->
-
-<!-- tst/guide/12-pub.out
-10	20
--->
-
-The `await` primitive suspends a task until a matching event occurs:
-
-```
-task T (i) {
+spawn {
     await :X
-    print("task " ++ i ++ " awakes on X")
+    print("block awakes after the emit")
 }
-```
-
-In the example, `:X` is a [tag](manual-out.md#hierarchical-tags) that
-identifies the event.
-
-The `emit` primitive broadcasts an event, awaking all tasks awaiting it:
-
-```
-spawn T 1
-spawn T 2
 emit :X
-    ;; "task 1 awakes on X"
-    ;; "task 2 awakes on X"
 ```
 
-<!-- tst/guide/01-tasks.atm
-task T (i) {
-    await :X
-    print("task " ++ i ++ " awakes on X")
-}
-spawn T 1
-spawn T 2
-emit :X
-    ;; "task 1 awakes on X"
-    ;; "task 2 awakes on X"
--->
+The `spawn` starts the block, which executes until the `await`, suspending and
+returning control.
+The `emit` that follows awakes the block, which prints the message.
 
-<!-- tst/guide/01-tasks.out
-task 1 awakes on X
-task 2 awakes on X
--->
+The identifier `:X` is a [tag](manual-out.md#hierarchical-tags) that identifies
+the event.
 
-Therefore, based on the `await` and `emit` primitives, Atmos supports
-*reactive scheduling* for tasks.
+An `await` affects only its own block, while an `emit` broadcasts the
+event, awaking all blocks awaiting it, and continues after they react.
 
-# 2. External Environments
+# 1.1. Environments
 
 An environment is the external component that bridges input events from the
 real world into an Atmos application.
@@ -137,6 +86,65 @@ Counts 5 seconds:
 
 In the example, `1s` is a [clock duration](manual-out.md#literals), a
 unit-suffixed number of microseconds, allowing Atmos to await time.
+
+# 2. Tasks
+
+Tasks are the basic units of execution in Atmos.
+
+The `spawn` primitive starts a task from a task prototype:
+
+```
+task T (i) {
+    set pub = i         ;; public `pub` variable
+    ...
+}
+val t1 = spawn T 10     ;; starts `t1`
+val t2 = spawn T 20     ;; starts `t2`
+print(t1.pub, t2.pub)   ;; 10  20
+```
+
+Each task has a special variable `pub` that is visible from outside.
+
+<!-- tst/guide/12-pub.atm
+task T (i) {
+    set pub = i         ;; public `pub` variable
+}
+val t1 = spawn T 10     ;; starts `t1`
+val t2 = spawn T 20     ;; starts `t2`
+print(t1.pub, t2.pub)   ;; 10  20
+-->
+
+<!-- tst/guide/12-pub.out
+10	20
+-->
+
+```
+spawn T 1
+spawn T 2
+emit :X
+    ;; "task 1 awakes on X"
+    ;; "task 2 awakes on X"
+```
+
+<!-- tst/guide/01-tasks.atm
+task T (i) {
+    await :X
+    print("task " ++ i ++ " awakes on X")
+}
+spawn T 1
+spawn T 2
+emit :X
+    ;; "task 1 awakes on X"
+    ;; "task 2 awakes on X"
+-->
+
+<!-- tst/guide/01-tasks.out
+task 1 awakes on X
+task 2 awakes on X
+-->
+
+Therefore, based on the `await` and `emit` primitives, Atmos supports
+*reactive scheduling* for tasks.
 
 # 3. Lexical Structure
 
