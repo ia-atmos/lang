@@ -217,6 +217,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `pico-slides` | session_011eECogEdSaHMwZpk7NGmgk | presentations over pico |
 | `env-sdl` | session_011eECogZjerUUUp2BmsSRgW | environment: SDL |
 | `env-pico` | session_011eECoikzsmBiPNXNF7ffpf | environment: pico-sdl |
+| `atmos-docs` | session_011eECoh8uS3u1pvCaT9KGML | created 2026-11-28 (the author: "crie uma sessao nova atmos-docs"): supports his manual edits of landing pages, manuals and guides (meld of the reference, the automatic edits and his version); tracks what is new on `main` since his base (atmos#42) |
 | `env-ray` | session_011eECohyySVpgZiuUF17qc2 | environment: raylib, with its classics |
 | `env-iup` | session_011eECoiJLW3LfTrKdHtNFvg | environment: IUP |
 | `env-uv` | session_011eECoeuP2uc6Uge65NF8uL | environment: libuv |
@@ -228,6 +229,23 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `paper-web` | session_011eECoei7PA2fA6jzUtWpqz | paper on Atmos in the browser (created 2026-11-26 by `atmos`, `atmos#17`; material `261126-paper-web.md`) |
 
 ## Standing rules from the author, for all sessions
+
+- **The papers live in github.com/fsantanna/papers** (private), not in
+  lang (the author, atmos-docs#15a, 2026-11-28; `papers/` removed from
+  lang in 92c47761). A paper session adds that repository with push access.
+
+- **What only sessions maintain goes under `.claude/`, not in the
+  documentation** (the author, atmos-docs#12a, 2026-11-28). Notes on
+  tests, layout and differences from the Lua implementation go to
+  `.claude/development.md`, not to `README.md` (no script tracks the
+  documents: atmos-docs#14a). `README.md`, `doc/` and the
+  landing pages are edited by the author by hand (session `atmos-docs`).
+- **No session edits `README.md`, `doc/` (manual, guide) or the landing
+  pages, by hand or by script; it sends the text to `atmos-docs`**
+  (session_011eECoh8uS3u1pvCaT9KGML), which brings it to the author
+  (the author in `atmos-lang`, 2026-11-28: "O ideal seria passar tudo
+  por lá. Sem scripts"). A change of the compiler goes with its tests;
+  its text for the manual goes to `atmos-docs`.
 
 - Commit and push straight to `main`, in fine-grained commits.
 - **Items are `#N`** (2026-11-18, `#71`). Everything a session puts to

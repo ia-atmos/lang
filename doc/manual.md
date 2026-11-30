@@ -526,13 +526,19 @@ The following environment variables affect the build:
 - `ATMOS_HOME`: the directory with the runtime (`rt/` and `build/`).
   By default, it is the directory of the compiler itself, so a checkout may be
   moved after it is built.
+- `TMPDIR`: the directory where a program that runs at once (no `-o`) is
+  built and executed, in a temporary subdirectory removed at the end (default
+  `/tmp`). A host that mounts `/tmp` with no right to execute needs another
+  one, e.g. `TMPDIR=$HOME/tmp`; otherwise the compiler reports
+  `cannot run ... : Permission denied` and exits with `126`.
 
 ## Environments
 
 An environment connects a program with the outside world:
 it waits for external input, and delivers it to the program as events.
 
-The default environment only deals with time.
+The `clock` environment, which comes with Atmos (`--env=clock`), only deals
+with time.
 After the main chunk executes, it sleeps until the nearest
 [timer](#await) expires, and then lets the time pass in the program.
 It terminates the program when the main chunk terminates, or when there are no

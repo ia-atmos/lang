@@ -1,0 +1,77 @@
+# TODO of the session `atmos-docs`
+
+Supports the author while he edits the documentation by hand (a meld of
+the reference, the automatic edits, and his version). This session does
+not write the documentation and never commits his version for him.
+
+Last update: 2026-11-28.
+
+## Documents in scope (map of 2026-11-28, `main` at ef93083)
+
+| Document | Reference | First automatic commit | Automatic commits since the reference | Lines (reference to `main`) |
+|---|---|---|---|---|
+| `doc/manual.md` | atmos-lang/atmos@5977b07:doc/manual.md, copied unchanged in a31920b | ac02de2 (2026-11-10) | 153, plus 53 merges; last 6aa2014 (2026-11-27) | +2759 -749 |
+| `doc/guide.md` | atmos-lang/atmos@5977b07:doc/guide.md (last changed there in a9fac62, same as their `main`) | 5d5ad76 (2026-11-26), a rewrite, not a copy | 1 after the port (15e51f0) | +5 since the port |
+| `README.md` | none copied: written here in 3eb3e3e (over the author's initial commit a7d4a61); it "follows" atmos-lang/atmos's README | 3eb3e3e (2026-11-10) | 41 | +228 -36 |
+
+Constraints: the examples of the guide are `tst/guide/*.atm`, checked by
+`make test-guide`; env-web's step player needs the lead-in before each
+example to end with a colon. Other repositories (env-web, env-* READMEs)
+are not mapped yet: in scope only if the author says so.
+
+## Items
+
+| # | Item | State |
+|---|------|-------|
+| 1 | Map of the documents (above) | reported 2026-11-28 |
+| 2 | Tracking scheme: a base commit per document, a status command, three files for meld | approved 2026-11-28 ("a"); built: `etc/docs.sh`, moved to `.claude/bin/docs.sh` by #12, the table "Bases" below |
+| 5 | The commit of `main` that his merge in progress started from (to set the bases; until then the bases are the first versions, so the status lists every automatic commit) | asked 2026-11-28 |
+| 6 | Three states per document: pending (his version differs from the "compared" commit, the commit of `main` he compared against; not "seen", his correction), new (`git diff <compared>..main`), done | in discussion 2026-11-28, step by step; `.claude/bin/docs.sh` to be adapted once settled |
+| 7 | The reference (base) of `README.md` | decided 2026-11-28: atmos-lang/atmos@5977b07:README.md ("a"), not a7d4a61 (one line, `# ceu-atmos`) |
+| 9 | The reference of every document is the `main` of atmos-lang/atmos (the author: the "truth"), today a06998a. 5977b07 is 4 commits ahead of it on the branch `ccr-438e7160-xrby3i`, with changes only in plans: `doc/` and `README.md` are identical in both | reported 2026-11-28 |
+| 10 | An `ia/` directory for material that only sessions maintain: the section "Development" of the README as `ia/development.md`, `etc/docs.sh` as `ia/docs.sh`; `.claude/plans/`, `tst/`, `src/`, `rt/`, `doc/` stay | replaced by #12 |
+| 11 | Move `src/` and `rt/` under `src/` (`src/compiler/`, `src/runtime/`), done by `atmos-lang` with every dependent repository updated at once | decided 2026-11-28 ("#11b, mas nao hoje"): not today; remind him on Wednesday 2026-12-02 (a reminder is scheduled in this session) |
+| 12 | Instead of `ia/`, `.claude/` holds what only sessions maintain: the section "Development" of the README (Test, Layout, Differences) as `.claude/development.md`, `etc/docs.sh` as `.claude/bin/docs.sh` | decided 2026-11-28 ("#12a"); done (744fee70); the section removed from `README.md` too, at his word ("pode mexer em README.md tb"), in 77c96766 |
+| 13 | `papers/` to leave the repository root too | done by #15 |
+| 14 | "Sem scripts" (the author in `atmos-lang`) also for `.claude/bin/docs.sh` | decided 2026-11-28 ("#14a"): deleted; raw git commands only |
+| 15 | `papers/` moves to `fsantanna/papers`, private, with its history | decided 2026-11-28 ("#15a. Já criei"); done: `git subtree split` of the 78 commits pushed as `main` of `fsantanna/papers` (e135414 = lang c1dd8b6), `papers/` removed from lang. The paper sessions are told through `atmos`; their TODOs stay in `.claude/plans/` of lang until they move them |
+| 16 | The landing page of the site (`env-web/site/index.html`): the section "Academic papers" becomes "Research", the keywords of the example in bold, a "print" of the example | moved to `env-web` 2026-11-28 (the author: "Mande pra env-web. Mais nada aqui"); closed here |
+| 17 | To remember (the author, 2026-11-28: "Lembrar de incluir pin na entrada e tb que gostei do SRC da landing page"): include `pin` on the landing page; he liked "Structured Reactive Concurrency" (SRC), the title of the landing page | noted here only ("#17b"), not sent to `env-web`; to remind him |
+| 18 | The test badge of `README.md`, lost because lang has no CI | decided 2026-11-28 ("a. docs tb"); `atmos-lang` added `.github/workflows/test.yml` ("Tests", 8222e1b; jobs `test`: `make test`, `docs`: `make test-guide`), green from run #3 (b098594). Badge lines handed to the author for his README: `[![Tests][badge]][test]`, `[badge]: https://github.com/ia-atmos/lang/actions/workflows/test.yml/badge.svg`, `[test]:  https://github.com/ia-atmos/lang/actions/workflows/test.yml`. No check of `doc/manual.md` exists: its examples are fragments, not programs with outputs |
+| 19 | The workflow for `README.md` (the author, 2026-11-29): `main` stays with this session, which commits and pushes there as usual (the texts other sessions send it); he works on the branch `261128-docs-readme` and pushes it himself; when ready he merges `main` into it, adjusts, and merges it into `main`. This session never touches his branch. What is new for him: `git log origin/261128-docs-readme..origin/main -- README.md` | adopted 2026-11-29 |
+| 20 | His `README.md` is merged into `main` (60516d7, 2026-11-29). Where it is ahead of the compiler: `atmos --env=clock exs/hello.atm` (no `--env` option, only `-e <file>`; no `clock` environment, time is built in; `atmos` on the PATH needs the "Global" install, a TODO); also open in it: "TODO: add Try", Install "Local" and "Global" (TODO); no test badge (#18 lines not used) | reported 2026-11-29 |
+| 21 | Tell `atmos-envs` that his README already uses `atmos --env=clock` and a `clock` environment, for its #17 on Wednesday | decided 2026-11-29 ("a"); sent, as information only |
+| 22 | The next document: `doc/guide.md` (then `doc/manual.md`) | the author took the guide, 2026-11-29 |
+| 23 | The guide: he copied the reference over `doc/guide.md` locally and wants the minimum taken back from the current one; `atmos-docs` lists the suggestions (`261129-guide-suggestions.md`, S0 to S10, each tested against `main`), and `casa-atmos-docs` presents them one at a time; he answers there | sent to `casa-atmos-docs` 2026-11-29; S0 (the tests of the guide) is his first decision |
+| 24 | README: the logo and a "Try Atmos online" button (`<kbd>`, linking https://ceu-lang.org/new/atmos/guide/hello/) before About, aligned to the left | done at his word, bea756a, 304c8af |
+| 25 | README: the Try button beside the logo, centered vertically (`<img align="middle">`; if GitHub ignores it, a table with `valign`) | applied bb6770c, waiting for his look |
+| 3 | After his version: automatic sessions edit directly, or write to a pending list | settled 2026-11-28 by the author in `atmos-lang` ("O ideal seria passar tudo por lá. Sem scripts"): sessions send the text here, see "Incoming" |
+| 4 | Landing pages in other repositories: which are in scope | to ask after #3 |
+
+## Bases
+
+Was read by `.claude/bin/docs.sh` (atmos-docs#2), deleted by #14; kept as the record of the bases. The base is the last commit of
+`main` whose version the author has taken into his merge; a trailer
+`Docs-Base: <doc> <sha>` in a commit of his overrides it when newer. The
+pass is `first` until his first merge of the document (meld then shows
+the reference, his version, and `main`), then `next` (the base, his
+version, and `main`). This session updates the table on his word.
+
+| Document | Base | Reference | Pass |
+|---|---|---|---|
+| `doc/manual.md` | a31920b | a31920b | first |
+| `doc/guide.md` | 5d5ad76 | https://github.com/atmos-lang/atmos@5977b076d1adee4263c6cd6b3879d0c73da2d26c:doc/guide.md | first |
+| `README.md` | a7d4a61 | https://github.com/atmos-lang/atmos@5977b076d1adee4263c6cd6b3879d0c73da2d26c:README.md | first |
+
+## Incoming
+
+Since 2026-11-28 changes to `doc/manual.md`, `doc/guide.md` and
+`README.md` go through this session (the author, in `atmos-lang`: "O
+ideal seria passar tudo por lá. Sem scripts"): other sessions send the
+text and where it goes, and do not edit those files.
+
+| From | What | State |
+|---|---|---|
+| `atmos-lang` | Last edits to `doc/manual.md` before the rule, already on `main`: `watching` with two values (80ed120), `loop x on ... until` naming the event (9d4561a), `val e = await ... until e` (82560da), a tag pattern matching a string (82d6653), calls and awaits with no parentheses as operands (0e270fa, 1cac84e, 659d7b2), leading zeros decimal (cb316fd), TMPDIR in "Execution" (9ed7439) | on `main`; part of the "pos" of the manual |
+| `atmos-lang` | A line for `iter.fields(t)` in the list of `iter` (branch `fields`, not merged) | to come when the author merges it |
+| `paper-web` | The author's request for the landing page of the site (`ia-atmos/env-web`, `site/index.html`): "Academic papers -> Research"; "bold para keywords do exemplo. Incluir print"; "Go ahead" (2026-11-28) | sent to `env-web` (#16); nothing more here |
