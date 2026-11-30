@@ -240,12 +240,14 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
   `.claude/development.md`, not to `README.md` (no script tracks the
   documents: atmos-docs#14a). `README.md`, `doc/` and the
   landing pages are edited by the author by hand (session `atmos-docs`).
-- **No session edits `README.md`, `doc/` (manual, guide) or the landing
-  pages, by hand or by script; it sends the text to `atmos-docs`**
-  (session_011eECoh8uS3u1pvCaT9KGML), which brings it to the author
-  (the author in `atmos-lang`, 2026-11-28: "O ideal seria passar tudo
-  por lá. Sem scripts"). A change of the compiler goes with its tests;
-  its text for the manual goes to `atmos-docs`.
+- **`main` stays with `atmos-lang`, the author's documentation on his
+  branch `261128-docs-readme`** (the author in `atmos-lang`, 2026-11-29:
+  "your main continues in your possession. you commit/push normally. I
+  work on branch 261128-docs-readme ... when im ready, i merge yours and
+  do the final adjusts. finally I merge mine into main"; 2026-11-30, on a
+  fix of the manual: "faz direto e só avisa ao atmos-docs"). So
+  `atmos-lang` edits `doc/manual.md` on `main` itself and tells
+  `atmos-docs`. Replaces the rule of atmos#45 ("passar tudo por lá").
 
 - Commit and push straight to `main`, in fine-grained commits.
 - **Items are `#N`** (2026-11-18, `#71`). Everything a session puts to
