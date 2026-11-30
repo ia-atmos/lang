@@ -1,11 +1,5 @@
 # The Programming Language Atmos
 
-***Structured Reactive Concurrency***
-
-* Structured: tasks live in hierarchical blocks, which constrain their life cycles.
-* Reactive: tasks communicate through events, with await and emit.
-* Concurrency: tasks await side by side, with deterministic scheduling.
-
 <p>
 <img src="atmos-logo.png" width="250" align="middle">
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
