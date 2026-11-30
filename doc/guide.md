@@ -26,31 +26,16 @@ Tasks are the basic units of execution in Atmos.
 The `spawn` primitive starts a task from a task prototype:
 
 ```
-task T (...) {
+task T (i) {
+    set pub = i         ;; public `pub` variable
     ...
 }
-val t1 = spawn T(...)   ;; starts `t1`
-val t2 = spawn T(...)   ;; starts `t2`
-...                     ;; t1 & t2 started and are now waiting
+val t1 = spawn T(10)    ;; starts `t1`
+val t2 = spawn T(20)    ;; starts `t2`
+print(t1.pub, t2.pub)   ;; shows 10, 20
 ```
 
-## 5.1. Public Data
-
-Each task has a special variable `pub` to expose public data to the outside:
-
-<!-- tst/guide/12-pub.atm -->
-
-```
-task T () {
-    set pub = 10    ;; exposes `pub` to the outside
-}
-pin t = spawn T()
-print t.pub         ;; reads `pub` of `t` (10)
-```
-
-<!-- tst/guide/12-pub.out
-10
--->
+Each task has a special variable `pub` that is visible from outside.
 
 The `await` primitive suspends a task until a matching event occurs:
 
