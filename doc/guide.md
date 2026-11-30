@@ -655,7 +655,9 @@ resume
 
 Atmos provides `throw` and `catch` primitives to handle errors, which take in
 consideration the task hierarchy, i.e., a parent task catches errors from child
-tasks.
+tasks:
+
+<!-- tst/guide/16-errors.atm -->
 
 ```
 task T () {
@@ -675,9 +677,11 @@ spawn {
 }
 
 emit :X
-
-;; "false, Y"
 ```
+
+<!-- tst/guide/16-errors.out
+false	Y
+-->
 
 In the example, we spawn a parent task that catches errors of type `:Y`.
 Then we spawn a named task `T`, which spawns an anonymous task, which awaits
