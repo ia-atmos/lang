@@ -747,8 +747,6 @@ allowing CPU-bound work without blocking the Atmos cooperative scheduler.
 The next example spawns two threads to calculate heavy `cpu` sums:
 
 ```
-require "atmos.env.clock"
-
 math.randomseed()
 
 val func cpu (max) {
