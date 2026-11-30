@@ -1,5 +1,7 @@
 # Guide
 
+<a href="https://ceu-lang.org/new/atmos/guide/atmos/"><kbd><big>Try Atmos online &rarr;</big></kbd></a>
+
 A tour of Atmos in short sections:
 
 1. [Events](#1-events)
