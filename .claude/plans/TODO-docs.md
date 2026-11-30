@@ -44,7 +44,8 @@ are not mapped yet: in scope only if the author says so.
 | 22 | The next document: `doc/guide.md` (then `doc/manual.md`) | the author took the guide, 2026-11-29 |
 | 23 | The guide: he copied the reference over `doc/guide.md` locally and wants the minimum taken back from the current one; `atmos-docs` lists the suggestions (`261129-guide-suggestions.md`, S0 to S10, each tested against `main`), and `casa-atmos-docs` presents them one at a time; he answers there | sent to `casa-atmos-docs` 2026-11-29; S0 (the tests of the guide) is his first decision |
 | 24 | README: the logo and a "Try Atmos online" button (`<kbd>`, linking https://ceu-lang.org/new/atmos/guide/hello/) before About, aligned to the left | done at his word, bea756a, 304c8af |
-| 25 | README: the Try button beside the logo, centered vertically (`<img align="middle">`; if GitHub ignores it, a table with `valign`) | applied bb6770c, waiting for his look |
+| 25 | README: the top is the title, then the logo (a link to https://ceu-lang.org/new/atmos/) with the Try button beside it (`<img align="middle">`), then Experimental and the bar; the tagline and the three points stay only in About | done at his word, bb6770c to 3b85f3c, cde4a4e |
+| 26 | README: the Try button as a shields.io badge | tried ("a", 764ec5b), then reverted at his word to `<kbd><big>` (1654fb0); settled ("ok") |
 | 3 | After his version: automatic sessions edit directly, or write to a pending list | settled 2026-11-28 by the author in `atmos-lang` ("O ideal seria passar tudo por lá. Sem scripts"): sessions send the text here, see "Incoming" |
 | 4 | Landing pages in other repositories: which are in scope | to ask after #3 |
 
