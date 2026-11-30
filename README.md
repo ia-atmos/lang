@@ -3,7 +3,7 @@
 <p>
 <a href="https://ceu-lang.org/new/atmos/"><img src="atmos-logo.png" width="250" align="middle"></a>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-<a href="https://ceu-lang.org/new/atmos/guide/hello/"><kbd><big><big><big><big><big><big><b>Try Atmos online &rarr;</b></big></big></big></big></big></big></kbd></a>
+<a href="https://ceu-lang.org/new/atmos/guide/hello/"><img src="https://img.shields.io/badge/Try_Atmos_online-%E2%86%92-0645ad?style=for-the-badge" height="50" align="middle" alt="Try Atmos online"></a>
 </p>
 
 **Experimental: work in progress.**
