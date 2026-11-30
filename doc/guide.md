@@ -8,7 +8,7 @@ A tour of Atmos in short sections:
     - [3.1. Lexical Scheduling](#31-lexical-scheduling)
     - [3.2. Lexical Hierarchy](#32-lexical-hierarchy)
     - [3.3. Lexical Pins](#33-lexical-pins)
-4. [Compound Statements](#4-compound-statements)
+4. [Reactive Statements](#4-reactive-statements)
 5. [More about Tasks](#5-more-about-tasks)
     - [5.1. Public Data](#51-public-data)
     - [5.2. Task Pools](#52-task-pools)
@@ -386,7 +386,7 @@ loop {
 }
 ```
 
-# 4. Compound Statements
+# 4. Reactive Statements
 
 Atmos provides many compound statements built on top of tasks:
 
