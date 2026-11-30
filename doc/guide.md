@@ -373,8 +373,8 @@ code.
 A pinned value terminates exactly with its block, and cannot escape it, which
 is verified during program execution.
 
-Atmos relies on reference counting to reclaim values that are recreated within
-their own blocks:
+Atmos relies on reference counting to reclaim values that are recreated while
+in scope:
 
 ```
 var t
@@ -396,6 +396,22 @@ loop on 1s {
 }
 ```
 
+<!-- tst/guide/09-loop-on.atm
+watching 350ms {
+    loop on 100ms {
+        print "100ms elapse"    ;; prints every 100ms
+    }
+}
+print "done"
+-->
+
+<!-- tst/guide/09-loop-on.out
+100ms elapse
+100ms elapse
+100ms elapse
+done
+-->
+
 - A `watching` awaits the given body to terminate, or aborts when its first
   argument occurs:
 
@@ -405,6 +421,22 @@ watching 1s {
     print "X happens before 1s" ;; prints unless 1 second elapses
 }
 ```
+
+<!-- tst/guide/10-watching.atm
+spawn {
+    watching 1s {
+        await :X
+        print "X happens before 1s"
+    }
+    print "watching terminates"
+}
+emit :X
+-->
+
+<!-- tst/guide/10-watching.out
+X happens before 1s
+watching terminates
+-->
 
 - A `par` spawns multiple bodies concurrently and rejoins depending on its tag
   suffix:
@@ -422,6 +454,32 @@ par :all {
 }
 print "X, Y, and Z occurred"
 ```
+
+<!-- tst/guide/11-par-all.atm
+spawn {
+    par :all {
+        await :X
+        print "X"
+    } with {
+        await :Y
+        print "Y"
+    } with {
+        await :Z
+        print "Z"
+    }
+    print "X, Y, and Z occurred"
+}
+emit :Z
+emit :X
+emit :Y
+-->
+
+<!-- tst/guide/11-par-all.out
+Z
+X
+Y
+X, Y, and Z occurred
+-->
 
 # 5. More about Tasks
 
