@@ -355,26 +355,26 @@ task aborted
 
 ## 3.3. Lexical Pins
 
-The `pin` declaration attaches dynamic values, such as tasks and tables, to
-its enclosing block:
+The `pin` declaration attaches dynamic values to its enclosing block:
 
 ```
 task T () {
-    pin pos = [x=0, y=0]    ;; attached to the task body
+    pin pos = [x=0, y=0]    ;; attaches `pos` to the task body
     ...
 }
 watching 1s {
-    pin t = spawn T()       ;; attached to the `watching` block
+    pin t = spawn T()       ;; attaches `t` to the `watching` block
     ...
-}                           ;; after 1s, aborts `t`, which reclaims `pos`
+}                           ;; after 1s, aborts and reclaims `t`, which reclaims `pos`
 ```
 
-A pin is enforced: a pinned value terminates exactly with its block, and
-cannot escape it (`invalid escape`), which is verified when the program
-executes.
+Pin declarations make the lifetimes of dynamic values explicit in the source
+code.
+A pinned value terminates exactly with its block, and cannot escape it, which
+is verified during program execution.
 
-Reference counting still works for all values, pinned or not: a value is
-reclaimed as soon as nothing refers to it:
+Atmos relies on reference counting to reclaim values that are recreated within
+their own blocks:
 
 ```
 var t
