@@ -117,29 +117,35 @@ order.
 ## 2.1. Pools
 
 A pool, created with `tasks`, holds multiple tasks in the same scope.
-A task leaves the pool when it terminates:
+A task leaves the pool automatically when it terminates:
 
 <!-- tst/guide/13-pools.atm -->
 
 ```
 task T (ms) {
     set pub = ms
-    await (ms * 1ms)
+    await ms
 }
+
 val ts = tasks()
-spawn @ts T 100
-spawn @ts T 200
-spawn @ts T 300
+spawn @ts T 100ms
+spawn @ts T 200ms
+spawn @ts T 300ms
+
 await 150ms
 loop _,t in ts {
-    print t.pub     ;; 200, 300
+    print t.pub     ;; 200000, 300000 (us)
 }
 ```
 
 <!-- tst/guide/13-pools.out
-200
-300
+200000
+300000
 -->
+
+We spawn three tasks into the pool `ts`, each waiting for a different period of
+time.
+We then await `150ms` and iterate over the pool to check which are still alive.
 
 # 3. Lexical Structure
 
