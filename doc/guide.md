@@ -331,6 +331,31 @@ The aborted task may also have pending defers, which also execute immediately.
 The defers execute in the reverse order in which they appear in the source
 code.
 
+<!-- tst/guide/08-defer-block.atm
+do {
+    spawn {
+        defer {
+            print "task aborted"
+        }
+        await false
+    }
+    defer {
+        print "first defer"
+    }
+    defer {
+        print "second defer"
+    }
+    print "block terminates"
+}
+-->
+
+<!-- tst/guide/08-defer-block.out
+block terminates
+second defer
+first defer
+task aborted
+-->
+
 ## 3.3. Lexical Pins
 
 `TODO: pin (not for anon/compounds)`
