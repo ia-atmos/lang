@@ -413,9 +413,11 @@ loop {
 
 # 4. Advanced Statements
 
+Atmos provides advanced statements built on top of tasks.
+
 ## 4.1. Reactive Statements
 
-Atmos provides many compound statements built on top of tasks:
+Reactive statements await events in a structured way:
 
 - A `loop on` awaits an event at the beginning of each iteration:
 
@@ -510,9 +512,9 @@ Y
 X, Y, and Z occurred
 -->
 
-## 4.2. Reactive Control
+## 4.2. Reaction Control
 
-## 4.2.1. Mute
+### 4.2.1. Mute
 
 A task can be muted (and unmuted) to remain alive but unresponsive (and back
 to responsive) to upcoming events:
@@ -586,11 +588,15 @@ resume
 100ms elapse
 -->
 
-## 4.2.2. Solo
+### 4.2.2. Solo
 
-## 4.2.3. Context
+`TODO: solo`
 
-# 4.3. Asynchronous Threads
+### 4.2.3. Context
+
+`TODO: context`
+
+## 4.3. Asynchronous Threads
 
 Atmos complements its core deterministic concurrency model with multithreading
 parallelism for CPU-bound computations.
@@ -643,7 +649,7 @@ enclosing timeout `watching`.
 Threads are isolated: they may receive copies of upvalues, but cannot use
 Atmos standard primitives like `await`, `emit`, or `spawn`.
 
-# 6. Errors
+# 5. Errors
 
 Atmos provides `throw` and `catch` primitives to handle errors, which take in
 consideration the task hierarchy, i.e., a parent task catches errors from child
@@ -684,7 +690,7 @@ by the top-level task, returning `false` and the error `:Y`.
 
 <!-- TODO: #13, cross-task trace
 
-## 6.1. Bidimensional Stack Traces
+## 5.1. Bidimensional Stack Traces
 
 An error trace may cross multiple tasks from a series of emits and awaits,
 e.g.: an `emit` in one task awakes an `await` in another task, which may `emit`
