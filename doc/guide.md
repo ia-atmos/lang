@@ -84,61 +84,111 @@ Counts 5 seconds:
 # 2. Tasks
 
 Tasks are the basic units of execution in Atmos.
+A `spawn` starts a task from a prototype:
 
-The `spawn` primitive starts a task from a task prototype:
+<!-- tst/guide/01-tasks.atm -->
 
 ```
 task T (i) {
     set pub = i         ;; public `pub` variable
-    ...
-}
-val t1 = spawn T 10     ;; starts `t1`
-val t2 = spawn T 20     ;; starts `t2`
-print(t1.pub, t2.pub)   ;; 10  20
-```
-
-Each task has a special variable `pub` that is visible from outside.
-
-<!-- tst/guide/12-pub.atm
-task T (i) {
-    set pub = i         ;; public `pub` variable
-}
-val t1 = spawn T 10     ;; starts `t1`
-val t2 = spawn T 20     ;; starts `t2`
-print(t1.pub, t2.pub)   ;; 10  20
--->
-
-<!-- tst/guide/12-pub.out
-10	20
--->
-
-```
-spawn T 1
-spawn T 2
-emit :X
-    ;; "task 1 awakes on X"
-    ;; "task 2 awakes on X"
-```
-
-<!-- tst/guide/01-tasks.atm
-task T (i) {
     await :X
-    print("task " ++ i ++ " awakes on X")
+    print("task awakes: " ++ pub)
 }
-spawn T 1
-spawn T 2
+
+val t1 = spawn T 1     ;; starts `t1`
+val t2 = spawn T 2     ;; starts `t2`
+print(t1.pub, t2.pub)  ;; 1  2
 emit :X
-    ;; "task 1 awakes on X"
-    ;; "task 2 awakes on X"
--->
+    ;; task awakes: 1
+    ;; task awakes: 2
+```
 
 <!-- tst/guide/01-tasks.out
-task 1 awakes on X
-task 2 awakes on X
+1	2
+task awakes: 1
+task awakes: 2
 -->
 
-Therefore, based on the `await` and `emit` primitives, Atmos supports
-*reactive scheduling* for tasks.
+We start each task `t1` and `t2` with a different argument, which we expose
+with the special `pub` field.
+The single `emit :X` awakes both tasks, which print the messages in spawn
+order.
+
+## 2.1. Pools
+
+A task pool, created with the `tasks` primitive, allows that multiple tasks
+share a parent container in the hierarchy.
+When the pool goes out of scope, all attached tasks are aborted.
+When a task terminates, it is automatically removed from the pool but only
+between environment steps.
+
+```
+task T (id, ms) {
+    set pub = id
+    print(:start, id, ms)
+    await (ms * 1ms)
+    print(:stop, id, ms)
+}
+
+do {
+    pin ts = tasks()
+    loop i in 10 {
+        spawn @ts T(i, math.random(500,1500))
+    }
+    await 1s
+}
+```
+
+In the example, we first create a pool `ts`.
+Then we use `spawn @ts` to spawn and attach 10 tasks into the pool.
+Each task sleeps between `500ms` and `1500ms` before terminating.
+After `1s`, the `ts` block goes out of scope, aborting all tasks that did not
+complete.
+
+It is possible to iterate over a task pool to traverse its currently attached
+tasks:
+
+```
+loop _,t in ts {
+    print t.pub
+}
+```
+
+If we include this loop after the `await 1s` in the previous example, it will
+print the task ids that did not awake.
+
+<!-- tst/guide/13-pools.atm
+task T (id, ms) {
+    set pub = id
+    print(:start, id, ms)
+    await (ms * 1ms)
+    print(:stop, id, ms)
+}
+
+do {
+    pin ts = tasks()
+    loop i in 4 {
+        spawn @ts T(i, (i+1) * 100)
+    }
+    await 250ms
+    loop _, t in ts {
+        print(:pending, t.pub)
+    }
+}                   ;; aborts the tasks still in the pool
+print "done"
+-->
+
+<!-- tst/guide/13-pools.out
+start	0	100
+start	1	200
+start	2	300
+start	3	400
+stop	0	100
+stop	1	200
+pending	2
+pending	3
+done
+-->
 
 # 3. Lexical Structure
 
@@ -502,82 +552,6 @@ X, Y, and Z occurred
 -->
 
 # 5. More about Tasks
-
-## 5.1. Task Pools
-
-A task pool, created with the `tasks` primitive, allows that multiple tasks
-share a parent container in the hierarchy.
-When the pool goes out of scope, all attached tasks are aborted.
-When a task terminates, it is automatically removed from the pool but only
-between environment steps.
-
-```
-task T (id, ms) {
-    set pub = id
-    print(:start, id, ms)
-    await (ms * 1ms)
-    print(:stop, id, ms)
-}
-
-do {
-    pin ts = tasks()
-    loop i in 10 {
-        spawn @ts T(i, math.random(500,1500))
-    }
-    await 1s
-}
-```
-
-In the example, we first create a pool `ts`.
-Then we use `spawn @ts` to spawn and attach 10 tasks into the pool.
-Each task sleeps between `500ms` and `1500ms` before terminating.
-After `1s`, the `ts` block goes out of scope, aborting all tasks that did not
-complete.
-
-It is possible to iterate over a task pool to traverse its currently attached
-tasks:
-
-```
-loop _,t in ts {
-    print t.pub
-}
-```
-
-If we include this loop after the `await 1s` in the previous example, it will
-print the task ids that did not awake.
-
-<!-- tst/guide/13-pools.atm
-task T (id, ms) {
-    set pub = id
-    print(:start, id, ms)
-    await (ms * 1ms)
-    print(:stop, id, ms)
-}
-
-do {
-    pin ts = tasks()
-    loop i in 4 {
-        spawn @ts T(i, (i+1) * 100)
-    }
-    await 250ms
-    loop _, t in ts {
-        print(:pending, t.pub)
-    }
-}                   ;; aborts the tasks still in the pool
-print "done"
--->
-
-<!-- tst/guide/13-pools.out
-start	0	100
-start	1	200
-start	2	300
-start	3	400
-stop	0	100
-stop	1	200
-pending	2
-pending	3
-done
--->
 
 ## 5.2. Task Muting
 
