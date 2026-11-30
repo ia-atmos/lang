@@ -12,7 +12,7 @@ A tour of Atmos in short sections:
 5. [More about Tasks](#5-more-about-tasks)
     - [5.1. Public Data](#51-public-data)
     - [5.2. Task Pools](#52-task-pools)
-    - [5.3. Task Toggling](#53-task-toggling)
+    - [5.3. Task Muting](#53-task-muting)
 6. [Errors](#6-errors)
     - [6.1. Bidimensional Stack Traces](#61-bidimensional-stack-traces)
 7. [Multithreading Parallelism](#7-multithreading-parallelism)
@@ -577,10 +577,12 @@ pending	3
 done
 -->
 
-## 5.3. Task Toggling
+## 5.3. Task Muting
 
-A task can be toggled off (and back to on) to remain alive but unresponsive
-(and back to responsive) to upcoming events:
+A task can be muted (and unmuted) to remain alive but unresponsive (and back
+to responsive) to upcoming events:
+
+<!-- tst/guide/14-mute.atm -->
 
 ```
 task T () {
@@ -588,37 +590,66 @@ task T () {
     print "awakes from X"
 }
 pin t = spawn T()
-toggle t(false)
+mute t(true)
 emit :X     ;; ignored
-toggle t(true)
+mute t(false)
 emit :X     ;; awakes
 ```
 
-Just after we spawn the task, we toggle it off, making it unresponsive to
-events.
-Therefore, the first `emit :X` is ignored by the task.
-Then, we toggle the task back to on, and the second `emit` awakes the task.
+<!-- tst/guide/14-mute.out
+awakes from X
+-->
 
-Atmos also provides a `toggle` statement, which awaits the given body to
+Just after we spawn the task, we mute it, making it unresponsive to events.
+Therefore, the first `emit :X` is ignored by the task.
+Then, we unmute the task, and the second `emit` awakes the task.
+
+Atmos also provides a `mute on` statement, which awaits the given body to
 terminate, while also observing its first argument as a boolean event:
-When receiving `false`, the body toggles off.
-When receiving `true`, the body toggles on.
+When receiving `true`, the body is muted.
+When receiving `false`, the body is unmuted.
 
 ```
 spawn {
-    toggle on :X {
+    mute on :X {
         loop on 100ms {
             print "100ms elapses"
         }
     }
 }
 print 'off'
-emit(:X [false])   ;; body above toggles off
+emit(:X [true])    ;; body above is muted
 await 1s
 print 'on'
-emit(:X [true])    ;; body above toggles on
+emit(:X [false])   ;; body above is unmuted
 await 1s
 ```
+
+<!-- tst/guide/15-mute-on.atm
+spawn {
+    mute on :Pause {
+        loop on 100ms {
+            print "100ms elapse"
+        }
+    }
+}
+await 250ms
+print "pause"
+emit(:Pause [true])     ;; mutes the block above
+await 300ms             ;; nothing prints
+print "resume"
+emit(:Pause [false])    ;; gives it the events back
+await 200ms
+-->
+
+<!-- tst/guide/15-mute-on.out
+100ms elapse
+100ms elapse
+pause
+resume
+100ms elapse
+100ms elapse
+-->
 
 # 6. Errors
 

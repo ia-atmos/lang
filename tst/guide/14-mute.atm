@@ -4,7 +4,6 @@ task T () {
 }
 pin t = spawn T()
 mute t(true)
-emit :X         ;; ignored
-print "muted"
+emit :X     ;; ignored
 mute t(false)
-emit :X         ;; awakes
+emit :X     ;; awakes
