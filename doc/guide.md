@@ -544,6 +544,39 @@ loop _,t in ts {
 If we include this loop after the `await 1s` in the previous example, it will
 print the task ids that did not awake.
 
+<!-- tst/guide/13-pools.atm
+task T (id, ms) {
+    set pub = id
+    print(:start, id, ms)
+    await (ms * 1ms)
+    print(:stop, id, ms)
+}
+
+do {
+    pin ts = tasks()
+    loop i in 4 {
+        spawn @ts T(i, (i+1) * 100)
+    }
+    await 250ms
+    loop _, t in ts {
+        print(:pending, t.pub)
+    }
+}                   ;; aborts the tasks still in the pool
+print "done"
+-->
+
+<!-- tst/guide/13-pools.out
+start	0	100
+start	1	200
+start	2	300
+start	3	400
+stop	0	100
+stop	1	200
+pending	2
+pending	3
+done
+-->
+
 ## 5.3. Task Toggling
 
 A task can be toggled off (and back to on) to remain alive but unresponsive
