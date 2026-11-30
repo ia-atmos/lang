@@ -1,9 +1,9 @@
 # The Programming Language Atmos
 
 <p>
-<img src="atmos-logo.png" width="250" align="middle">
+<a href="https://ceu-lang.org/new/atmos/"><img src="atmos-logo.png" width="250" align="middle"></a>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-<a href="https://ceu-lang.org/new/atmos/guide/hello/"><kbd><big><big><big><big><b>Try Atmos online &rarr;</b></big></big></big></big></kbd></a>
+<a href="https://ceu-lang.org/new/atmos/guide/hello/"><kbd><big><big><big><big><big><big><b>Try Atmos online &rarr;</b></big></big></big></big></big></big></kbd></a>
 </p>
 
 **Experimental: work in progress.**
