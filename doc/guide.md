@@ -413,8 +413,8 @@ loop {
 
 # 4. Advanced Statements
 
-Atmos provides advanced statements to compose trails and control how they
-react.
+Atmos provides advanced statements to compose trails and tasks, and control
+how they react.
 
 ## 4.1. Reactive Statements
 
