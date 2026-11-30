@@ -411,7 +411,9 @@ loop {
 }
 ```
 
-# 4. Reactive Statements
+# 4. Advanced Statements
+
+## 4.1. Reactive Statements
 
 Atmos provides many compound statements built on top of tasks:
 
@@ -508,9 +510,9 @@ Y
 X, Y, and Z occurred
 -->
 
-# 5. More about Tasks
+## 4.2. Reactive Control
 
-## 5.2. Task Muting
+## 4.2.1. Mute
 
 A task can be muted (and unmuted) to remain alive but unresponsive (and back
 to responsive) to upcoming events:
@@ -583,6 +585,63 @@ resume
 100ms elapse
 100ms elapse
 -->
+
+## 4.2.2. Solo
+
+## 4.2.3. Context
+
+# 4.3. Asynchronous Threads
+
+Atmos complements its core deterministic concurrency model with multithreading
+parallelism for CPU-bound computations.
+
+The `thread` primitive offloads a computation to an isolated OS thread,
+allowing CPU-bound work without blocking the Atmos cooperative scheduler.
+
+The next example spawns two threads to calculate heavy `cpu` sums:
+
+```
+math.randomseed()
+
+val func cpu (max) {
+    var sum = 0
+    loop i in max {
+        set sum = sum + i
+    }
+    sum
+}
+
+val t = watching 20s {
+    par :any {
+        val v = thread {
+            cpu(math.random 10000000000)
+        }
+        [worker="A", value=v]
+    } with {
+        val v = thread {
+            cpu(math.random 10000000000)
+        }
+        [worker="B", value=v]
+    }
+}
+
+if t ?? :number {    ;; timeout
+    print "Computation timeout..."
+} else {
+    print(t.worker ++ " yields " ++ t.value)
+}
+```
+
+A `thread` suspends the calling task until it terminates.
+In the meantime, the other tasks can react to events normally.
+
+In the example, the program terminates when either thread completes with the
+result, aborting the other thread.
+Also, if none of the threads complete, they are automatically aborted by the
+enclosing timeout `watching`.
+
+Threads are isolated: they may receive copies of upvalues, but cannot use
+Atmos standard primitives like `await`, `emit`, or `spawn`.
 
 # 6. Errors
 
@@ -666,56 +725,3 @@ line 8, before throwing the error in line 3:
 ```
 
 -->
-
-# 7. Multithreading Parallelism
-
-Atmos complements its core deterministic concurrency model with multithreading
-parallelism for CPU-bound computations.
-
-The `thread` primitive offloads a computation to an isolated OS thread,
-allowing CPU-bound work without blocking the Atmos cooperative scheduler.
-
-The next example spawns two threads to calculate heavy `cpu` sums:
-
-```
-math.randomseed()
-
-val func cpu (max) {
-    var sum = 0
-    loop i in max {
-        set sum = sum + i
-    }
-    sum
-}
-
-val t = watching 20s {
-    par :any {
-        val v = thread {
-            cpu(math.random 10000000000)
-        }
-        [worker="A", value=v]
-    } with {
-        val v = thread {
-            cpu(math.random 10000000000)
-        }
-        [worker="B", value=v]
-    }
-}
-
-if t ?? :number {    ;; timeout
-    print "Computation timeout..."
-} else {
-    print(t.worker ++ " yields " ++ t.value)
-}
-```
-
-A `thread` suspends the calling task until it terminates.
-In the meantime, the other tasks can react to events normally.
-
-In the example, the program terminates when either thread completes with the
-result, aborting the other thread.
-Also, if none of the threads complete, they are automatically aborted by the
-enclosing timeout `watching`.
-
-Threads are isolated: they may receive copies of upvalues, but cannot use
-Atmos standard primitives like `await`, `emit`, or `spawn`.
