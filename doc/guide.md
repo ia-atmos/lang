@@ -14,7 +14,9 @@ A tour of Atmos in short sections:
     - [5.2. Task Pools](#52-task-pools)
     - [5.3. Task Muting](#53-task-muting)
 6. [Errors](#6-errors)
+<!--
     - [6.1. Bidimensional Stack Traces](#61-bidimensional-stack-traces)
+-->
 7. [Multithreading Parallelism](#7-multithreading-parallelism)
 
 # 1. Tasks & Events
@@ -690,6 +692,8 @@ Outside the task hierarchy, we `emit :X`, which only awakes the nested task.
 Nevertheless, the error propagates up in the task hierarchy until it is caught
 by the top-level task, returning `false` and the error `:Y`.
 
+<!-- TODO: #13, cross-task trace
+
 ## 6.1. Bidimensional Stack Traces
 
 An error trace may cross multiple tasks from a series of emits and awaits,
@@ -729,6 +733,8 @@ line 8, before throwing the error in line 3:
  v  x.lua:3 (throw) <- x.lua:8 (task) <- x.lua:6 (tasks)
 ==> error
 ```
+
+-->
 
 # 7. Multithreading Parallelism
 
