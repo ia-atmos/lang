@@ -226,6 +226,8 @@ The scheduler guarantees that timers in concurrent tasks respect the
 specification and awake in perfect synchrony, regardless of the granularity of
 ticks:
 
+<!-- tst/guide/04-timers.atm -->
+
 ```
 spawn {
     par :any {
@@ -238,8 +240,13 @@ spawn {
         print "15ms"        ;; prints, aborts the other branch
     }
 }
-emit @:global 30ms
+emit @:global 30ms          ;; 30ms elapse at once
 ```
+
+<!-- tst/guide/04-timers.out
+10ms
+15ms
+-->
 
 Although the `await` in the first branch appears first in the source and
 matches the `emit`, both `await`s in the second branch expire first
