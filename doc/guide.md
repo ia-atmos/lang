@@ -26,7 +26,7 @@ An `await` suspends a block until a matching event occurs:
 ```
 spawn {
     await :X
-    print("block awakes after the emit")
+    print "block awakes after the emit"
 }
 emit :X
 ```
@@ -35,33 +35,16 @@ The `spawn` starts the block, which executes until the `await`, suspending and
 returning control.
 The `emit` that follows awakes the block, which prints the message.
 
-The identifier `:X` is a [tag](manual-out.md#hierarchical-tags) that identifies
-the event.
-
 An `await` affects only its own block, while an `emit` broadcasts the
 event, awaking all blocks awaiting it, and continues after they react.
 
-# 1.1. Environments
+## 1.1. Environments
 
-An environment is the external component that bridges input events from the
-real world into an Atmos application.
-These events can be timers, key presses, network packets, or other kinds of
-inputs, depending on the environment.
+An environment is an external component that generates concrete input events to
+an application, such as key presses, network packets, and the passage of time.
 
-A program specifies its environment at compile time (`atmos --env=x`), making
-the application ready to handle events:
-
-```
-await :X.A          ;; awakes when environment "x" emits "X.A"
-```
-
-The environment internally executes a continuous loop that polls external
-events from the real world and forwards them to Atmos through `emit` calls.
-The main body of the program is an anonymous task that can await and react to
-the environment.
-
-The next example relies on the `clock` environment, which comes with Atmos
-(`atmos --env=clock`), to count 5 seconds:
+Since time is central in reactive applications, Atmos supports a convenient
+syntax for durations (e.g., `1s`):
 
 <!-- tst/guide/02-clock.atm -->
 
@@ -84,8 +67,19 @@ Counts 5 seconds:
 5 seconds elapsed.
 -->
 
-In the example, `1s` is a [clock duration](manual-out.md#literals), a
-unit-suffixed number of microseconds, allowing Atmos to await time.
+A program specifies its environment at compile time, and Atmos provides a
+standard `clock` environment to run the example above (`count.atm`):
+
+```
+$ atmos --env=clock count.atm
+Counts 5 seconds:
+1 second...
+1 second...
+1 second...
+1 second...
+1 second...
+5 seconds elapsed.
+```
 
 # 2. Tasks
 
