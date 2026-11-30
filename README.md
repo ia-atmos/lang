@@ -21,7 +21,7 @@ Stable branch is [`v0.10`](https://github.com/ia-atmos/lang/tree/v0.10).
 ]
 
 <p>
-<img src="atmos-logo.png" width="250"><br>
+<img src="atmos-logo.png" width="250" align="middle">
 <a href="https://ceu-lang.org/new/atmos/guide/hello/"><kbd>Try Atmos online &rarr;</kbd></a>
 </p>
 
