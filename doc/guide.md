@@ -140,8 +140,8 @@ The reactive scheduler of Atmos is deterministic and cooperative:
     When a task spawns or awakes, it takes full control of the application and
     executes until it awaits or terminates.
 
-Consider the following code, which spawns two anonymous tasks concurrently and
-await the same event `:X`:
+Consider the following code, which spawns two anonymous tasks concurrently
+that await the same event `:X`:
 
 <table>
 <tr><td>
@@ -177,6 +177,35 @@ print "4"
 </td></tr>
 </table>
 
+<!-- tst/guide/03-scheduling.atm
+print "1"
+spawn {         ;; task #1
+    print "a1"
+    await :X
+    print "a2"
+}
+print "2"
+spawn {         ;; task #2
+    print "b1"
+    await :X
+    print "b2"
+}
+print "3"
+emit :X
+print "4"
+-->
+
+<!-- tst/guide/03-scheduling.out
+1
+a1
+2
+b1
+3
+a2
+b2
+4
+-->
+
 In the example, the scheduling behaves as follows:
 
 - Main application prints `1` and spawns the first task.
@@ -185,8 +214,8 @@ In the example, the scheduling behaves as follows:
 - The main application prints `2` and spawns the second task.
 - The second task starts, prints `b1`, and suspends.
 - The main application prints `3`, and broadcasts `:X`.
-- The first task awakes, prints `a2`, and suspends.
-- The second task awakes, prints `b2`, and suspends.
+- The first task awakes, prints `a2`, and terminates.
+- The second task awakes, prints `b2`, and terminates.
 - The main application prints `4`.
 
 ### 3.1.1. Synchronous Timers
