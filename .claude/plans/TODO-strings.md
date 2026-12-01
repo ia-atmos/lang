@@ -24,7 +24,10 @@ recommended option first.
 
 ## A. Waiting for the author (one at a time)
 
-(nothing)
+- His review of the page of the comparison
+  (https://claude.ai/artifact/3PJb6Zj9GLqjEMeZDPUgn4, version 3): "falta
+  eu revisar o artefato" (2026-12-01). Nothing to ask; wait for his
+  remarks.
 
 ## Recorded options of `#6` (not to put again unless he asks)
 
