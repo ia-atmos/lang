@@ -27,8 +27,8 @@ em `:prelude.h`; 3. aí transformar o `include` em erro", then
 | Port | Environment | Session | Asked (steps 1+2) | Done |
 |---|---|---|---|---|
 | sdl-pingus | env-sdl | session_011eECoent86e4ta3otsCoEa | 2026-12-01 | |
-| sdl-snxkx | env-sdl | session_011eECohRKf757Ydp2i9w7Ng | 2026-12-01 | |
-| sdl-flare | env-sdl | session_011eECoegYsZr7nSPxcugGtt | 2026-12-01 | |
+| sdl-snxkx | env-sdl | session_011eECohRKf757Ydp2i9w7Ng | 2026-12-01 | started (134 include lines in 55 files at a3e09a2) |
+| sdl-flare | env-sdl | session_011eECoegYsZr7nSPxcugGtt | 2026-12-01 | paused by the author until Wednesday 2026-12-02 10h (São Paulo); will put the plan to him then |
 | sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | |
 | pico-frescogo, pico-slides, pico-1oom | env-pico | | after env-pico | |
 | ray-lessmilk | env-ray | | after env-ray | |
