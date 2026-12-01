@@ -395,7 +395,7 @@ Recorded in `TODO-strings.md`; this section only sums them up.
 
 | Item | Decision (2026-12-01) |
 |---|---|
-| `#1` | `#1a`: a tag is its own type (`T-b`); `==` between a tag and a string is an error |
+| `#1` | `#1b` (after `#1a`): a tag is its own type (`T-b`); `==` between a tag and a string is `false`. Section 5.1 and the table of 5.6 are superseded on the error |
 | `#2` | `#2b`: a string is mutable, by reference, a vector of bytes with the vector API (`S-c`), packed |
 | `#8` | `#8a`: `==` on strings is by identity, as on vectors; content by a function (`X.eq`); `==`/`!=` with a constructor as an operand is a compile error. Born from his proposal that strings and vectors share one API, with a special implementation for strings, and the same idea for other primitive types (`#9`) |
 | `#3` | Settled by `#8a`: strings are keys by identity, as any reference; names (`t.x`, `[x=]`, `@:x`) are tags; text dictionaries use `tag(s)`. Section 5.2 and the table of 5.6 are superseded on these points |
