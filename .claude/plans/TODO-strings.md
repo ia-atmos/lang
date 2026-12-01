@@ -32,6 +32,16 @@ recommended option first.
     two different keys with no error.
   - `#3c` Strings are keys by identity (Dynamic Céu): `t@("a" ++ "b")`
     never finds `t@"ab"`. Not recommended.
+  - His question (2026-12-01): "A ou C. Pq não permitir strings mas
+    permitir outros objetos? Faria mais sentido A se for recusar todos,
+    não?" Answered: the rule is that a key matches as `==` matches.
+    Tables, tasks and functions compare by identity, so they are keys by
+    identity with no contradiction; a string compares by content (`#2b`),
+    so by identity (`#3c`) contradicts `==`, and by content it breaks when
+    the string changes inside the table. Python refuses `list` for this
+    reason and accepts any object. A fourth option was offered:
+  - `#3d` Only tags, numbers and booleans are keys; every reference is
+    refused (uniform, but a table or a task can no longer index a set).
 
 ## B. Done by the session
 
