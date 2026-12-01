@@ -1,0 +1,6 @@
+spawn {
+    await :x        ;; in a spawn: ok
+}
+do {
+    await :go       ;; in the body: an error
+}

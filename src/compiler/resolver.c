@@ -181,12 +181,29 @@ static void res_patt (Patt* p) {
 }
 
 // An await is only valid lexically inside a task body.
+// `spawn {...}` blocks around the current expression, in the current
+// prototype
+static int SBLKS = 0;
+// the `await(false)` that the parser adds at the end of each module, to
+// keep it until the program ends
+static Expr* MOD_AWT = NULL;
+
 static void chk_await (Tk tk, const char* what) {
     if (!PROTO->task) {
         err(tk, "invalid %s : expected enclosing task", what);
     }
     if (DEFERS > 0) {
         err(tk, "invalid %s : unexpected enclosing defer", what);
+    }
+}
+
+// The body of a module must not wait: it would suspend the module only,
+// and the file with the `import` would go on (atmos-lang#163).
+static void chk_susp (Tk tk, const char* what) {
+    chk_await(tk, what);
+    if (PROTO->module && SBLKS == 0) {
+        err(tk, "invalid %s : unexpected top level of module "
+                "(use a task or spawn)", what);
     }
 }
 
@@ -1054,7 +1071,11 @@ static void res (Expr* e) {
             break;
 
         case E_AWAIT:
-            chk_await(e->tk, "await");
+            if (e == MOD_AWT) {
+                chk_await(e->tk, "await");
+            } else {
+                chk_susp(e->tk, "await");
+            }
             res_patt(e->u.await.p);
             break;
 
@@ -1069,7 +1090,14 @@ static void res (Expr* e) {
             p->module = 1;
             e->proto  = p;
             PROTO = p;
-            res_stmts(&e->u.import.blk->u.block.es, 1);
+            int sb = SBLKS;
+            SBLKS = 0;
+            List* es = &e->u.import.blk->u.block.es;
+            Expr* ma = MOD_AWT;
+            MOD_AWT = es->v[es->n-1];
+            res_stmts(es, 1);
+            MOD_AWT = ma;
+            SBLKS = sb;
             PROTO = up;
             MOD   = mod;
             break;
@@ -1078,14 +1106,16 @@ static void res (Expr* e) {
         case E_SPAWN_BLK:
             // a transparent block shares the frame of its task
             chk_await(e->tk, "spawn");
+            SBLKS++;
             res_block(e->u.sblk.blk, 1);
+            SBLKS--;
             if (isvoid && tail) {
                 spawns_add(e);
             }
             break;
 
         case E_PAR:
-            chk_await(e->tk, "par");
+            chk_susp(e->tk, "par");
             for (int i=0; i<e->u.par.blks.n; i++) {
                 // a branch is aborted when it ends, with its tasks
                 res_block(e->u.par.blks.v[i], 1);

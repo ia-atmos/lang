@@ -1,0 +1,3 @@
+;; the body of a module cannot wait: it would hold only the module
+import "imp/wait.atm"
+print("unreachable")

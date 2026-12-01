@@ -4,6 +4,8 @@ val name = "a"
 func fa (n) {
     if n == 0 => "a" => fb(n-1)     ;; `fb` is of another module
 }
-;; an await here does not hold who imports
-await :go
-print("a", "go", name, c_name())
+;; a wait goes in a task or spawn: the body of a module cannot wait
+spawn {
+    await :go
+    print("a", "go", name, c_name())
+}

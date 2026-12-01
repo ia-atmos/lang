@@ -1657,8 +1657,10 @@ The difference is in how the file is compiled and executed:
   `import` and remains until the program terminates.
   Its top-level blocks, pins, and defers therefore live as those of the main
   chunk, and terminate in the reverse order.
-  However, an `await` at the top level of a module suspends the module only,
-  and not the file with the `import`.
+  The body of a module cannot wait: an `await`, a `par`, or a statement made of
+  them (as `watching` or `loop on`) at its top level is an error, since it
+  would hold the module only, and not the file with the `import`.
+  A wait goes inside a task or a `spawn`.
 
 A file reached by an `include` belongs to the file that includes it.
 The C code of a [prelude](#native-literals) is shared with the other files
