@@ -25,7 +25,7 @@ Last update: 2026-12-01.
 | #10 | What becomes of `make env`, `-e`, `ATMOS_CFLAGS`, `ATMOS_LDFLAGS` | Proposed; recommended: `make env` and the dedicated compilers removed, the two variables kept for the user's own flags. Approved by the author through `atmos-lang#159` (his "sim") and merged as `56f4f0d` (`atmos-lang#160`, his "prossiga"): `--env=<dir>` with `env.atm` and `env.cfg` on `main` |
 | #11 | How a test runs | Proposed; recommended: nothing new (`--test`), the virtual display stays in the scripts |
 | #12 | The migration of the environments | Proposed; recommended: the compiler first with both ways, a pilot, the others, then `make env` removed |
-| #13 | The simplest environment, for the pilot | Proposed; recommended: `env-uv` (1 library, no C of its own, 20 lines of Makefile, no display, no other repository calls it) |
+| #13 | The simplest environment, for the pilot | Proposed; recommended: `env-uv` (1 library, no C of its own, 20 lines of Makefile, no display, no other repository calls it). **Decided by the author (2026-12-01): "A", `env-uv`** (env-sdl already moved, by `atmos-lang#159`). Sent to `atmos` to relay to the session of `env-uv` |
 
 ## Branch `cli`
 
