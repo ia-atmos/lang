@@ -25,7 +25,7 @@ before the pause, and they stay as they are.
 |---|---|---|---|
 | env-uv | session_011eECoeuP2uc6Uge65NF8uL | 2026-12-01 | da9dbd6: 45 tests (ASAN), 21 samples, the pair with env-iup; no own include left; env-uv#16 (absolute path in env.cfg), env-uv#17 (env-iup without env.atm, likely outdated) |
 | env-sdl | session_011eECogZjerUUUp2BmsSRgW | 2026-12-01 | 44d7abe: 28 tests pass (also ASAN); tst/include.atm kept (the shim under --env, taken once) |
-| env-pico | session_011eECoikzsmBiPNXNF7ffpf | 2026-12-01 | paused; done and tested (74/74) as a patch on its main, .claude/plans/patches/261201-env-dir.diff |
+| env-pico | session_011eECoikzsmBiPNXNF7ffpf | 2026-12-01 | paused; done and tested (74/74) as a patch on its main, .claude/plans/patches/261201-env-dir.diff; its turn asked 2026-12-01 22:55 (step 1, the prelude for modules, its 3 includes) |
 | env-iup | session_011eECoiJLW3LfTrKdHtNFvg | 2026-12-01 | bb9604a: 15/15 (also ASAN), study 7/7; iup-net skipped until env-uv; tst/primary/ is a test environment of its own; `:prelude` to `:prelude.c` needed |
 | env-ray | session_011eECohyySVpgZiuUF17qc2 | 2026-12-01 | paused; step 1 on its local branch env-step1 9919e70 (not pushed); its prelude has `main`, needs a `.h` part for step 2 |
 | env-web, env-esp32 | not moved (emcc, ESP-IDF build by `atmos -c`; env-esp32 is Pedro's) | | |
@@ -38,7 +38,7 @@ before the pause, and they stay as they are.
 | sdl-pingus | env-sdl | session_011eECoent86e4ta3otsCoEa | 2026-12-01 | the pilot, done: 65ae7d3 (step 1), 15e3bd0, 1d7fe27 (step 2, env-sdl b32f9c3): 60 imports, 0 includes; suites plain and ASAN; the 159 demo traces unchanged |
 | sdl-snxkx | env-sdl | session_011eECohRKf757Ydp2i9w7Ng | 2026-12-01 | started (134 include lines in 55 files at a3e09a2); paused, not started; done e65dcf9 (lang 9b5d685, env-sdl 9ecbb50): 91 imports, 2 includes (tst/game/menu.atm, run.atm take main.atm, whose top-level par waits: as a module the test would end at once; #163); 43/43 plain and ASAN |
 | sdl-flare | env-sdl | session_011eECoegYsZr7nSPxcugGtt | 2026-12-01 | paused by the author until Wednesday 2026-12-02 10h (São Paulo); will put the plan to him then |
-| sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | paused; steps 1+2 local, not committed (7 of 8 imports; 80 `static` globals in C headers made `weak`; view.atm kept as include until env-sdl exports its door); fixes for lang main (prelude suffix, atmos.status) on its main 3ffbd34, not the plan; its turn asked 2026-12-01 22:26 |
+| sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | paused; steps 1+2 local, not committed (7 of 8 imports; 80 `static` globals in C headers made `weak`; view.atm kept as include until env-sdl exports its door); fixes for lang main (prelude suffix, atmos.status) on its main 3ffbd34, not the plan; done 3b1c0b9 (lang 0155d02, env-sdl 63b61f4): 8 imports, 0 includes; ~80 globals `extern`, defined once in game/tux_vars.c, draw_vars.c; 73/73 traces, frames unchanged |
 | pico-frescogo, pico-slides, pico-1oom | env-pico | | after env-pico | |
 | ray-lessmilk | env-ray | | after env-ray | |
 | doom | none (own build by `atmos -c`) | | step 2 only | |
