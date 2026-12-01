@@ -11,27 +11,27 @@ recommended option first.
 | Item | Title | State |
 |---|---|---|
 | `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1a` (his answer: "#1a") |
-| `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Put to the author 2026-12-01 |
-| `#3` | What may be a key: `K-b` (names are tags, strings still keys) or `K-c` (strings are not keys) | Waits for `#2` |
+| `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Decided 2026-12-01: `#2b` (his answer: "B") |
+| `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Put to the author 2026-12-01 |
 | `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Waits for `#1` |
 | `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Waits for `#1` |
 | `#6` | The migration: one step by `atmos`, after a branch of `atmos-lang` with the error of `#1`, measured on the ports | Waits for `#1` to `#5` |
-| `#7` | Literals, only if `#2` is `S-c`: frozen (`L-a`) or fresh (`L-b`) | Waits for `#2` |
+| `#7` | Literals, only if `#2` is `S-c`: frozen (`L-a`) or fresh (`L-b`) | Waits for `#3` |
 
 ## A. Waiting for the author (one at a time)
 
-- `#2` What a string is.
-  - `#2a` (recommended) `S-b`: immutable as today, but only tags are
-    interned; equality compares length, hash, then bytes; `set s ++= x`
-    appends in place when the string is held by one name only. No change
-    of semantics; `S-c` stays possible later.
-  - `#2b` `S-c`: mutable, by reference, a vector of bytes with the
-    vector API (`s@i`, `set s@i = b`, `set s@+ = b`, `vector.*`);
-    strings enter the memory rules of tables; then `#7` (literals) and
-    `K-c` (strings are not keys) follow.
-  - `#2c` `S-d`: mutable as a value, copy on write; only `set` forms
-    mutate.
-  - `#2d` `S-a`: as today (immutable, all interned).
+- `#3` What may be a key, with mutable strings (`#2b`). In every option
+  `t.x`, `[x=1]` and `t@:x` are the tag `:x`.
+  - `#3a` (recommended) `K-c`: a string is not a key; `t@s` and
+    `set t@s = v` with a string raise `invalid key : string`; a text
+    dictionary writes `t@(tag(s))` (about 500 sites in the ports, each
+    found by the error). Simple and safe, as Python refuses `bytearray`.
+  - `#3b` Strings are keys by content, through a frozen copy made when
+    the key is stored (Ruby); a lookup compares bytes. No change in the
+    ports' dictionaries, but a hidden copy, and `t.x` and `t@"x"` are
+    two different keys with no error.
+  - `#3c` Strings are keys by identity (Dynamic Céu): `t@("a" ++ "b")`
+    never finds `t@"ab"`. Not recommended.
 
 ## B. Done by the session
 
@@ -43,6 +43,12 @@ recommended option first.
 - `#1` (2026-12-01): `#1a`. A tag is its own type `tag`: interned,
   compared by identity, `:x != 'x'`, `tag(s)` and `tostring(t)` convert,
   `X.dump` keeps tags, and `==` between a tag and a string is an error.
+
+- `#2` (2026-12-01): `#2b`. A string is mutable, by reference, a vector
+  of bytes with the vector API (`s@i` an integer byte, `set s@i = b`,
+  `set s@+ = b`, `set s ++= x`, `vector.*`), bytes packed, `==` by
+  content; strings follow the memory rules of tables. `#7` (literals)
+  and `#3` (keys) follow from it.
 
 ## C. Notes
 
