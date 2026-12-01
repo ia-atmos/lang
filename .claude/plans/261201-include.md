@@ -38,7 +38,7 @@ before the pause, and they stay as they are.
 | sdl-pingus | env-sdl | session_011eECoent86e4ta3otsCoEa | 2026-12-01 | the pilot |
 | sdl-snxkx | env-sdl | session_011eECohRKf757Ydp2i9w7Ng | 2026-12-01 | started (134 include lines in 55 files at a3e09a2); paused, not started |
 | sdl-flare | env-sdl | session_011eECoegYsZr7nSPxcugGtt | 2026-12-01 | paused by the author until Wednesday 2026-12-02 10h (São Paulo); will put the plan to him then |
-| sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | paused; steps 1+2 local, not committed (7 of 8 imports; 80 `static` globals in C headers made `weak`; view.atm kept as include until env-sdl exports its door) |
+| sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | paused; steps 1+2 local, not committed (7 of 8 imports; 80 `static` globals in C headers made `weak`; view.atm kept as include until env-sdl exports its door); fixes for lang main (prelude suffix, atmos.status) on its main 3ffbd34, not the plan |
 | pico-frescogo, pico-slides, pico-1oom | env-pico | | after env-pico | |
 | ray-lessmilk | env-ray | | after env-ray | |
 | doom | none (own build by `atmos -c`) | | step 2 only | |
