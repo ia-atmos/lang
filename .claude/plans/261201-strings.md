@@ -404,4 +404,5 @@ Recorded in `TODO-strings.md`; this section only sums them up.
 | `#5` | `#5a`: the tag of a table is a tag or nil |
 | `#9` | Packed vectors of other primitive types: later |
 | `#10` | Slices of strings (`atmos-slices#6`): pending |
+| `#11` | `#11a`: a constructor as an index (`t@"x"`) is a compile error, as in `==` |
 | `#6` | A long-term plan: nothing is implemented or migrated now |
