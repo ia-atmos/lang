@@ -19,11 +19,20 @@ recommended option first.
 | `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Decided 2026-12-01: `#8a` (his answer: "#8a") |
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
 | `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
+| `#11` | A constructor as an index (`t@"x"`, `t@[]`): a compile error, as in `==` (`#8a`), since no later lookup can match a new value | Put to the author 2026-12-01 |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
-(nothing)
+- `#11` Found while comparing with other languages (page published to him
+  on 2026-12-01: https://claude.ai/artifact/3PJb6Zj9GLqjEMeZDPUgn4). With
+  `#7a` and `#8a`, `t@"x"` indexes by a new string that nothing else can
+  reach; `set t@"x" = v` stores a value that only a walk finds.
+  - `#11a` (recommended) A compile error for a constructor as an index,
+    in a read or a write (`t@"x"`, `t@[]`, `[@("x")=1]`), as for `==`:
+    one rule. The ports write `t@"x"` 30 times; each becomes `t.x` or
+    `t@:x`.
+  - `#11b` Allowed (a write may be meant to be found by a walk).
 
 ## Recorded options of `#6` (not to put again unless he asks)
 
