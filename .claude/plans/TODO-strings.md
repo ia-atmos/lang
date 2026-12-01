@@ -18,6 +18,7 @@ recommended option first.
 | `#6` | The migration: one step by `atmos`, after a branch of `atmos-lang` with the error of `#1`, measured on the ports | Waits for `#1` to `#5` |
 | `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Put to the author 2026-12-01 |
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
+| `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
 | `#7` | Literals, only if `#2` is `S-c`: frozen (`L-a`) or fresh (`L-b`) | Waits for `#3` |
 
 ## A. Waiting for the author (one at a time)
