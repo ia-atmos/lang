@@ -444,7 +444,7 @@ y10
 Atmos provides literals for all [value types](#types--values):
     `nil`, `boolean`, `number`, and `string`.
 
-It also provides literals for [tag](#TODO), clock durations, and
+It also provides literals for tags, clock durations, and
 [native](#TODO) expressions, which only exist at compile time.
 
 ```
@@ -466,6 +466,11 @@ The literals `true` and `false` are the only values of the `boolean` type.
 
 A `tag` literal starts with a colon (`:`) and is followed by letters,
 digits, and dots (`.`).
+A tag is unique in comparison to others (i.e., `:x==:x` and `:x!=:y`).
+Tags only exist at compile time, becoming strings at runtime (i.e.,
+`:x=='x'`).
+Tags with dots are hierarchical, i.e., `:T.A` is a subtag of `:T` (i.e.,
+`:T.A ?? :T`).
 
 A `number` literal starts with a digit and is followed by digits, letters, and
 dots (`.`).
@@ -1288,6 +1293,8 @@ Examples:
 ```
 \{} ?? :function    ;; --> true
 nil ?? nil          ;; --> true
+:T.A.x ?? :T        ;; --> true
+:T.A   ?? :T.B      ;; --> false
 :X [] ?? :X.Y       ;; --> false
 [] ?? []            ;; --> false
 ```
