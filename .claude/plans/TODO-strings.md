@@ -10,8 +10,8 @@ recommended option first.
 
 | Item | Title | State |
 |---|---|---|
-| `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Put to the author 2026-12-01 |
-| `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Waits for `#1` |
+| `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1a` (his answer: "#1a") |
+| `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Put to the author 2026-12-01 |
 | `#3` | What may be a key: `K-b` (names are tags, strings still keys) or `K-c` (strings are not keys) | Waits for `#2` |
 | `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Waits for `#1` |
 | `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Waits for `#1` |
@@ -20,20 +20,29 @@ recommended option first.
 
 ## A. Waiting for the author (one at a time)
 
-- `#1` A tag as its own type.
-  - `#1a` (recommended) `T-b`: type `tag`, interned, compared by
-    identity, `:x != 'x'`, `tag(s)` and `tostring(t)` convert, `X.dump`
-    keeps tags, and `==` between a tag and a string is an error (so
-    each of the ~527 comparisons with string literals that would turn
-    silently false is found by a message).
-  - `#1b` `T-b` with `==` between them simply false.
-  - `#1c` `T-a`: tags stay strings (today).
-  - `#1d` `T-c`: a subtype of string.
+- `#2` What a string is.
+  - `#2a` (recommended) `S-b`: immutable as today, but only tags are
+    interned; equality compares length, hash, then bytes; `set s ++= x`
+    appends in place when the string is held by one name only. No change
+    of semantics; `S-c` stays possible later.
+  - `#2b` `S-c`: mutable, by reference, a vector of bytes with the
+    vector API (`s@i`, `set s@i = b`, `set s@+ = b`, `vector.*`);
+    strings enter the memory rules of tables; then `#7` (literals) and
+    `K-c` (strings are not keys) follow.
+  - `#2c` `S-d`: mutable as a value, copy on write; only `set` forms
+    mutate.
+  - `#2d` `S-a`: as today (immutable, all interned).
 
 ## B. Done by the session
 
 - 2026-12-01: survey of 17 languages, design space and counts over 16
   repositories of `ia-atmos` (`261201-strings.md`); told `atmos`.
+
+## D. Decided by the author
+
+- `#1` (2026-12-01): `#1a`. A tag is its own type `tag`: interned,
+  compared by identity, `:x != 'x'`, `tag(s)` and `tostring(t)` convert,
+  `X.dump` keeps tags, and `==` between a tag and a string is an error.
 
 ## C. Notes
 
