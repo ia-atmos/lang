@@ -19,9 +19,10 @@ Last update: 2026-12-01.
 | #6 | When to merge `cli`: now, with the names of the branch, or after `#2` | Decided by the author (2026-11-26): "#6a" (he first typed "#6b", interrupted it, and sent "#6a"): after `#2`. The branch waits, kept over `main`; the ports move once, at the merge |
 | #7 | The pair `x.atm` + `x.env`, and how `--env` finds it | Proposed 2026-12-01 (`261201-cli-env.md`, through `atmos#50`, for Wednesday 2026-12-02 with `lang#153`). Decided by the author in `atmos` the same day (`atmos#52`): an environment is a directory given as `--env=A/` with the pair inside, loaded only from outside (never included nor imported). The names inside `A/`: he answered "#7c" (the name of the directory), then, after `#14`, decided: "acho entao que #7b é melhor: `env-sdl/env.{atm,cfg}`": fixed names `env.atm` and `env.cfg` |
 | #14 | The repositories are `env-sdl` and the files `sdl.atm`: which gives way | Withdrawn 2026-12-01: `#7` ended as fixed names. His question "para erros, nao vem o nome do dir tb?": yes, an error names the file by the path given (` v  ../env-x/env.atm:2 (throw)`, run here) |
-| #8 | The format of `env.cfg` | Proposed; recommended: a table with the phases `pkg`, `cc` (`inc`, `src`, `flags`), `ld` (`lib`, `dir`, `flags`), `atm`; paths relative to the file |
-| #9 | `--env` on the command line | Proposed; recommended: `--env=<dir>/`, repeatable, the first is the primary |
-| #10 | What becomes of `make env`, `-e`, `ATMOS_CFLAGS`, `ATMOS_LDFLAGS` | Proposed; recommended: `make env` and the dedicated compilers removed, the two variables kept for the user's own flags |
+| #15 | `atmos x` reads `x.atm` and, if present, `x.cfg` (his suggestion of 2026-12-01 in `atmos`, `atmos#54`) | Asked 2026-12-01 (`261201-cli-env.md`, section 4); recommended: the format of `env.cfg` plus `env`; one-off choices stay on the command line; lists accumulate (env.cfg, x.cfg, variables), `atm` of an env.cfg is a requirement, `atm` of x.cfg a default a variable overrides |
+| #8 | The format of `env.cfg` | Proposed; recommended: a table with the phases `pkg`, `cc` (`inc`, `src`, `flags`), `ld` (`lib`, `dir`, `flags`), `atm`; paths relative to the file. Approved by the author through `atmos-lang#159` (his "sim") and merged as `56f4f0d` (`atmos-lang#160`, his "prossiga"): `--env=<dir>` with `env.atm` and `env.cfg` on `main` |
+| #9 | `--env` on the command line | Proposed; recommended: `--env=<dir>/`, repeatable, the first is the primary. Approved by the author through `atmos-lang#159` (his "sim") and merged as `56f4f0d` (`atmos-lang#160`, his "prossiga"): `--env=<dir>` with `env.atm` and `env.cfg` on `main` |
+| #10 | What becomes of `make env`, `-e`, `ATMOS_CFLAGS`, `ATMOS_LDFLAGS` | Proposed; recommended: `make env` and the dedicated compilers removed, the two variables kept for the user's own flags. Approved by the author through `atmos-lang#159` (his "sim") and merged as `56f4f0d` (`atmos-lang#160`, his "prossiga"): `--env=<dir>` with `env.atm` and `env.cfg` on `main` |
 | #11 | How a test runs | Proposed; recommended: nothing new (`--test`), the virtual display stays in the scripts |
 | #12 | The migration of the environments | Proposed; recommended: the compiler first with both ways, a pilot, the others, then `make env` removed |
 | #13 | The simplest environment, for the pilot | Proposed; recommended: `env-uv` (1 library, no C of its own, 20 lines of Makefile, no display, no other repository calls it) |
@@ -149,3 +150,6 @@ None found in `sdl-flare`, `pico-slides`. In `lang` itself:
   `--cc-*`/`--ld-*` not started. The branches `cc` and `cli` both
   rewrite the options in `src/main.c`: whichever merges second
   resolves the conflict.
+- 2026-12-01: `main` has `--env=<dir>` (`56f4f0d`) and the source moved
+  to `src/compiler/` (`840e610`). The branch `cli` (long options) was
+  cut before both: it is rebased over `main` when `#2` is decided.
