@@ -12,14 +12,14 @@ recommended option first.
 |---|---|---|
 | `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1a` (his answer: "#1a") |
 | `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Decided 2026-12-01: `#2b` (his answer: "B") |
-| `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Waits for `#8` (his question reframes it) |
+| `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `tag(s)` |
 | `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Waits for `#1` |
 | `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Waits for `#1` |
 | `#6` | The migration: one step by `atmos`, after a branch of `atmos-lang` with the error of `#1`, measured on the ports | Waits for `#1` to `#5` |
-| `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Put to the author 2026-12-01 |
+| `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Decided 2026-12-01: `#8a` (his answer: "#8a") |
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
 | `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
-| `#7` | Literals, only if `#2` is `S-c`: frozen (`L-a`) or fresh (`L-b`) | Waits for `#3` |
+| `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Put to the author 2026-12-01 |
 
 ## A. Waiting for the author (one at a time)
 
@@ -33,21 +33,19 @@ recommended option first.
   is structural for lists too, so the analogy points to content for both;
   the precedents for identity are Dynamic Céu (`==` by reference, `===`
   deep) and JavaScript. Opened `#8` and `#9`; `#3` follows from `#8`.
-- `#8` `==` on strings.
-  - `#8a` (recommended) By identity, as vectors and every reference;
-    content by a function (`X.eq` exists, deep; a shallow one may be
-    added). To avoid the silent trap, `==`/`!=` with an operand that is
-    a constructor (`s == "x"`, `t == []`) is a compile error, since a
-    fresh value is never identical to anything: one rule for tables and
-    strings. Most of the 527 `== "x"` of the ports are enumerations that
-    become tags (`it.key == :Escape`). Then `#3` is settled by the same
-    rule: strings are keys by identity like any reference, and text
-    dictionaries use `tag(s)`.
-  - `#8b` By content for strings and vectors alike (Haskell, Python,
-    Erlang): changes `==` of every table, and mutable vectors and
-    strings cannot be keys.
-  - `#8c` By content for strings only (as written in `#2b`): strings and
-    vectors differ in `==`, and strings are refused as keys (`#3a`).
+- `#7` Literals of strings, now that a string is a vector compared by
+  identity (`#2b`, `#8a`).
+  - `#7a` (recommended) `L-b`: `"abc"` is a constructor, as `[...]`: a
+    new mutable string at each evaluation, and it counts as a
+    constructor for the compile error of `#8a`. The compiler may pass a
+    shared constant where the callee only reads and does not keep it
+    (`print`, `string.format`, `io.write`, the C calls of the library),
+    which no program can observe, so `print("x")` in a loop allocates
+    nothing.
+  - `#7b` `L-a`: a literal is frozen (one object per site, a write is an
+    error); a second state of strings, and `string.copy` to edit one.
+    Was recommended before `#8a`; with identity it makes two
+    evaluations of one site identical and of two sites different.
 
 ## B. Done by the session
 
@@ -65,6 +63,11 @@ recommended option first.
   `set s@+ = b`, `set s ++= x`, `vector.*`), bytes packed, `==` by
   content; strings follow the memory rules of tables. `#7` (literals)
   and `#3` (keys) follow from it.
+
+- `#8` (2026-12-01): `#8a`. `==` on strings is by identity, as on
+  vectors and every reference; content by a function (`X.eq`); `==`/`!=`
+  with a constructor as an operand (`s == "x"`, `t == []`) is a compile
+  error. `#3` follows: strings are keys by identity; names are tags.
 
 ## C. Notes
 
