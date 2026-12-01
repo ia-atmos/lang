@@ -83,16 +83,20 @@ programming towards *Structured Reactive Concurrency*:
 Atmos complements its core deterministic concurrency model with
 *[Multithreading Parallelism][threads]* for CPU-bound computations.
 
-Atmos is inspired by [Lua][lua] and [synchronous programming languages][sync]
-like [Céu][ceu] and [Esterel][esterel].
+The concurrency model of Atmos is inspired by
+[synchronous programming languages][sync] like [Céu][ceu] and
+[Esterel][esterel].
+Its sequential language follows [Lua][lua], with dynamic tables and types,
+but compiles to and embeds [C][c] code directly.
 
 [sc]:           https://en.wikipedia.org/wiki/Structured_concurrency
 [events]:       https://en.wikipedia.org/wiki/Event-driven_programming
 [threads]:      https://en.wikipedia.org/wiki/Thread_(computing)
-[lua]:          https://www.lua.org/
 [sync]:         https://fsantanna.github.io/sc.html
 [ceu]:          http://www.ceu-lang.org/
 [esterel]:      https://en.wikipedia.org/wiki/Esterel
+[lua]:          https://www.lua.org/
+[c]:            https://en.wikipedia.org/wiki/C_(programming_language)
 
     - A `task` primitive with deterministic scheduling provides predictable
       behavior and safe abortion.
@@ -149,19 +153,6 @@ In the rest of this section, we introduce key aspects of Atmos:
 *Hierarchical Tags*, *Integration with Lua*, and
 *Complementary Concurrency Models* (*Functional Streams* and
 *Asynchronous Parallelism*).
-
-[sc]:           https://en.wikipedia.org/wiki/Structured_concurrency
-[events]:       https://en.wikipedia.org/wiki/Event-driven_programming
-[streams]:      https://en.wikipedia.org/wiki/Stream_(abstract_data_type)
-[rx]:           https://en.wikipedia.org/wiki/ReactiveX
-[sync]:         https://fsantanna.github.io/sc.html
-[ceu]:          http://www.ceu-lang.org/
-[esterel]:      https://en.wikipedia.org/wiki/Esterel
-[lua]:          https://www.lua.org/
-[threads]:      https://en.wikipedia.org/wiki/Thread_(computing)
-[lanes]:        https://lualanes.github.io/lanes/
-[lua-atmos]:    https://github.com/lua-atmos/atmos/
-[syms]:         https://en.wikipedia.org/wiki/Symbol_(programming)
 
 ## Structured Deterministic Concurrency
 
