@@ -174,3 +174,17 @@ started, no decision needed), **moved** (another session handles it),
 | 161 | Test also on env-uv? | superseded by #162 |
 | 162 | How to go on | his answer 2026-12-01: "prossiga agora entao. depois 2 e 3. pode seguir direto": the environments get `env.atm` and `env.cfg` (each in its session), then the ports use `--env` and `import`, then `include` becomes an error |
 | 144 | Merge of the branch `cc` (atmos-cc#1 to #6: `import`, one C unit per module, `:prelude.h`/`:prelude.c`) | decided 2026-11-27 in `atmos-cc` (his answer to its #7: "Merge agora"; then "Mas nao é pra avisar a todos da mudanca. Deixa eles precisarem de uma versao nova"), checked in its transcript: merged as eb2c350; suite with ASAN and 48 configurations pass; 167 of 2308 port files stop at the `:prelude` error, as accepted; the ports are **not** told, by his instruction |
+
+## #163: an await at the top level of a module (2026-12-01)
+
+sdl-snxkx: tests that take the program `main.atm` (whose last statement
+waits) as an import end at once, with no warning. Options: 1. error,
+2. warning, 3. the importer awaits the module. The author: "1".
+Branch `await-mod` 0f66fbb: `chk_susp` in the resolver refuses `await`
+and `par` (so also `watching`, `loop on`) in a module's body outside a
+`spawn {...}`; the compiler's own `await(false)` at the end is exempt.
+Suite under ASAN and 48 configurations pass; import-02's module moved
+its wait into a spawn; import-err-05. The moved ports compile (216
+importers); in the copies with all includes as imports, only doom
+frames.atm:8 and snxkx main.atm (still an include) wait at the top.
+Merge: #164.
