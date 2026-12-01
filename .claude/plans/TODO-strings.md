@@ -10,7 +10,7 @@ recommended option first.
 
 | Item | Title | State |
 |---|---|---|
-| `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1a` (his answer: "#1a") |
+| `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1a` (his answer: "#1a"); reopened the same day on his remark, put to him again |
 | `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Decided 2026-12-01: `#2b` (his answer: "B") |
 | `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `tag(s)` |
 | `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Skipped by the author 2026-12-01 ("Pular essa"); open, not to put again unless he asks |
@@ -24,7 +24,15 @@ recommended option first.
 
 ## A. Waiting for the author (one at a time)
 
-(nothing)
+- `#1` reopened (2026-12-01). His remark: "De cara, me parece que
+  comparar tags e strings não deve dar erro, pois serão usos bem
+  diferentes." Since `#8a`, a string literal as an operand of `==` is
+  already a compile error, so the ~527 `x == "Escape"` of the ports are
+  caught by it; the error of `#1a` only adds the case of a tag against a
+  string held in a variable.
+  - `#1b` (now recommended) A tag is its own type, and `==` between a tag
+    and a string is `false`, as between a tag and a table.
+  - `#1a` (decided before) The same, with that comparison an error.
 
 ## Recorded options of `#6` (not to put again unless he asks)
 
