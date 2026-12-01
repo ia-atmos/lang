@@ -388,3 +388,19 @@ In the order of the items in `TODO-strings.md`:
   `:T`).
 - `#6` The migration as one step coordinated by `atmos`, after a branch
   of `atmos-lang` with the error of 5.1, measured on the ports.
+
+## 8. Decisions of the author
+
+Recorded in `TODO-strings.md`; this section only sums them up.
+
+| Item | Decision (2026-12-01) |
+|---|---|
+| `#1` | `#1a`: a tag is its own type (`T-b`); `==` between a tag and a string is an error |
+| `#2` | `#2b`: a string is mutable, by reference, a vector of bytes with the vector API (`S-c`), packed |
+| `#8` | `#8a`: `==` on strings is by identity, as on vectors; content by a function (`X.eq`); `==`/`!=` with a constructor as an operand is a compile error. Born from his proposal that strings and vectors share one API, with a special implementation for strings, and the same idea for other primitive types (`#9`) |
+| `#3` | Settled by `#8a`: strings are keys by identity, as any reference; names (`t.x`, `[x=]`, `@:x`) are tags; text dictionaries use `tag(s)`. Section 5.2 and the table of 5.6 are superseded on these points |
+| `#7` | `#7a`: a string literal is a constructor, new at each evaluation (`L-b`) |
+| `#4` | Skipped by him; open (`C-a` recommended) |
+| `#5` | `#5a`: the tag of a table is a tag or nil |
+| `#9` | Packed vectors of other primitive types: later |
+| `#10` | Slices of strings (`atmos-slices#6`): pending |

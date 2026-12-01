@@ -14,8 +14,8 @@ recommended option first.
 | `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Decided 2026-12-01: `#2b` (his answer: "B") |
 | `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `tag(s)` |
 | `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Skipped by the author 2026-12-01 ("Pular essa"); open, not to put again unless he asks |
-| `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Put to the author 2026-12-01 |
-| `#6` | The migration: one step by `atmos`, after a branch of `atmos-lang` with the error of `#1`, measured on the ports | Waits for `#1` to `#5` |
+| `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Decided 2026-12-01: `#5a` (his answer: "A") |
+| `#6` | The migration: one step or two (tags, then strings), on a branch, measured on the ports | Put to the author 2026-12-01 |
 | `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Decided 2026-12-01: `#8a` (his answer: "#8a") |
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
 | `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
@@ -33,18 +33,24 @@ recommended option first.
   is structural for lists too, so the analogy points to content for both;
   the precedents for identity are Dynamic Céu (`==` by reference, `===`
   deep) and JavaScript. Opened `#8` and `#9`; `#3` follows from `#8`.
-- `#5` The tag of a table (`atmos-tag`: a field of the header, a string
-  or nil today), now that a tag is a type (`#1a`) and a string a mutable
-  vector (`#2b`).
-  - `#5a` (recommended) A tag or nil. `set t.tag = "T"` and `[tag="T"]`
-    with a string are errors (`invalid tag : expected tag : got
-    string`); `tag(s)` converts. `X.load` reads `:T [...]` and `tag=:T`;
-    a string in a field `tag` of data is an error too. The ports write
-    `tag = ...` in about 21 constructors and set it in 3 places, all
-    with tag literals or a copied tag (`set c.tag = obj.tag`).
-  - `#5b` A tag or nil, and a string assigned is converted with
-    `tag(s)` silently: no breakage, but a hidden conversion.
-  - `#5c` Any value, as the Lua reference keeps it (a key).
+- `#6` How the decisions reach the language (`#1a`, `#2b`, `#5a`,
+  `#7a`, `#8a`; `#4` skipped, `#9` later, `#10` pending). This session
+  does not implement (its brief); by the standing rule, a language
+  change is made on a branch, measured on the ports by `atmos-lang`, and
+  merged with his approval.
+  - `#6a` (recommended) Two steps. First the tags: the type `tag`,
+    `tag(s)`, names (`t.x`, `[x=]`, `@:x`) as tag keys, the error of a
+    tag against a string, the tag of a table (`#5a`), `X.load`/`X.dump`,
+    and the environments sending tags for events and enumerations. Then
+    the strings: mutable vectors of bytes (`#2b`), literals as
+    constructors (`#7a`), `==` by identity and the compile error
+    (`#8a`), strings in the memory rules. The first is needed by the
+    second (names must be tags before strings compare by identity), and
+    each is measured apart: the first touches comparisons (~527 in the
+    ports, 82 `a_strz` in C), the second the memory rules and the C that
+    keeps `A_STR_OF(v)->s` (136).
+  - `#6b` One step with everything: each port and environment migrated
+    once, but a larger branch, and two kinds of breakage mixed.
 
 ## B. Done by the session
 
@@ -75,6 +81,9 @@ recommended option first.
 
 - `#4` (2026-12-01): skipped ("Pular essa"). Open, with `#4a` (no
   char type) recommended; not put again unless he asks.
+
+- `#5` (2026-12-01): `#5a`. The tag of a table is a tag or nil; a
+  string is an error (`tag(s)` converts), in programs and in `X.load`.
 
 ## C. Notes
 
