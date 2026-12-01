@@ -25,9 +25,9 @@ before the pause, and they stay as they are.
 |---|---|---|---|
 | env-uv | session_011eECoeuP2uc6Uge65NF8uL | 2026-12-01 | da9dbd6: 45 tests (ASAN), 21 samples, the pair with env-iup; no own include left; env-uv#16 (absolute path in env.cfg), env-uv#17 (env-iup without env.atm, likely outdated) |
 | env-sdl | session_011eECogZjerUUUp2BmsSRgW | 2026-12-01 | 44d7abe: 28 tests pass (also ASAN); tst/include.atm kept (the shim under --env, taken once) |
-| env-pico | session_011eECoikzsmBiPNXNF7ffpf | 2026-12-01 | paused |
+| env-pico | session_011eECoikzsmBiPNXNF7ffpf | 2026-12-01 | paused; done and tested (74/74) as a patch on its main, .claude/plans/patches/261201-env-dir.diff |
 | env-iup | session_011eECoiJLW3LfTrKdHtNFvg | 2026-12-01 | bb9604a: 15/15 (also ASAN), study 7/7; iup-net skipped until env-uv; tst/primary/ is a test environment of its own; `:prelude` to `:prelude.c` needed |
-| env-ray | session_011eECohyySVpgZiuUF17qc2 | 2026-12-01 | paused |
+| env-ray | session_011eECohyySVpgZiuUF17qc2 | 2026-12-01 | paused; step 1 on its local branch env-step1 9919e70 (not pushed); its prelude has `main`, needs a `.h` part for step 2 |
 | env-web, env-esp32 | not moved (emcc, ESP-IDF build by `atmos -c`; env-esp32 is Pedro's) | | |
 
 - Each port: stop including the environment, call `--env`. After its
@@ -36,9 +36,9 @@ before the pause, and they stay as they are.
 | Port | Environment | Session | Asked (steps 1+2) | Done |
 |---|---|---|---|---|
 | sdl-pingus | env-sdl | session_011eECoent86e4ta3otsCoEa | 2026-12-01 | the pilot |
-| sdl-snxkx | env-sdl | session_011eECohRKf757Ydp2i9w7Ng | 2026-12-01 | started (134 include lines in 55 files at a3e09a2); paused |
+| sdl-snxkx | env-sdl | session_011eECohRKf757Ydp2i9w7Ng | 2026-12-01 | started (134 include lines in 55 files at a3e09a2); paused, not started |
 | sdl-flare | env-sdl | session_011eECoegYsZr7nSPxcugGtt | 2026-12-01 | paused by the author until Wednesday 2026-12-02 10h (São Paulo); will put the plan to him then |
-| sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | paused |
+| sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | paused; steps 1+2 local, not committed (7 of 8 imports; 80 `static` globals in C headers made `weak`; view.atm kept as include until env-sdl exports its door) |
 | pico-frescogo, pico-slides, pico-1oom | env-pico | | after env-pico | |
 | ray-lessmilk | env-ray | | after env-ray | |
 | doom | none (own build by `atmos -c`) | | step 2 only | |
@@ -57,3 +57,15 @@ by `atmos -c` (doom: `-c -o <dir>`), a top-level `await` in a module.
 In lang, when steps 1 and 2 are done: the keyword out, the manual's
 "Include", lang's tests to `import`, the shims removed in the
 environments, `-e` and `make env` removed (atmos-cli#12a step 4).
+
+## Found during the pilot
+
+- An environment's `:prelude.c` is only in the main unit: a module whose
+  native code calls the environment's C (env-sdl's `static` sdl_ren,
+  sdl_tex, ...) does not link. Each environment needs a `:prelude.h`
+  with includes, types, prototypes and `extern` state, and non-static
+  definitions in `:prelude.c`. Asked of env-sdl on 2026-12-01 (pilot);
+  the others at their turn (env-ray noted it too).
+- C headers of a port with `static` globals, put in a `:prelude.h`, get
+  one copy per unit (sdl-tux: about 80; it used `weak`). Better: `extern`
+  in the `.h`, the definition in one `:prelude.c`.
