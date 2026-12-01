@@ -105,12 +105,10 @@ Runs "Hello World!" with the `clock` environment, which provides timers.
 # Documentation
 
 - [Guide][guide]: a tour of Atmos in short sections
-- [Lua vs Atmos][lua-vs-atmos]: mismatches between Lua and Atmos
 - [Website][website]: publications, resources, and news
 - [Manual][manual]: the full reference of Atmos
 
 [guide]:            doc/guide.md
-[lua-vs-atmos]:     doc/lua.md
 [website]:          https://ceu-lang.org/new/atmos/
 [manual]:           doc/manual.md
 

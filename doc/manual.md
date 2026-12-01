@@ -107,8 +107,7 @@
   ([table](#table)).
 - Hierarchical tags: unique values, such as `:Key.Press`, for events,
   states, and user types ([literals](#literals), [user types](#user-types)).
-- Lua heritage: types and standard libraries from Lua, with the differences
-  in [Lua vs Atmos](lua.md).
+- Lua heritage: types and standard libraries from Lua.
 
 ## Integration with C
 
@@ -1264,7 +1263,6 @@ Atmos supports and mimics the semantics of standard
     (`!` `||` `&&`),
     (`#`), and
     (`++`).
-Note that some operators have a [different syntax](lua.md) from Lua.
 
 Next, we decribe the operations that Atmos modifies or introduces:
     (`??` `!?`), (`#`), (`++`), (`?>` `!>`), and (`===` `=!=` `=>=` `=<=`).
