@@ -12,7 +12,7 @@ The plan, with the settled decisions and the milestones, is in
 make test
 ```
 
-Before a merge that touches `rt/` or the `Makefile`, `make test-cfgs`
+Before a merge that touches `src/runtime/` or the `Makefile`, `make test-cfgs`
 builds the runtime in every configuration of the options, from clean
 and with `-Werror`, in `build/cfgs`: a warning in any of them would
 reach the output of a program built with it. `atmos-lang` runs it.
@@ -32,9 +32,9 @@ reach the output of a program built with it. `atmos-lang` runs it.
 ## Layout
 
 ```
-src/    compiler: lexer, parser, resolver, coder
-rt/     runtime: values, strings, tables, operations, tasks, stdlib
-rt/atmos.h   C API for generated code, natives, and environments
+src/compiler/   compiler: lexer, parser, resolver, coder
+src/runtime/    runtime: values, strings, tables, operations, tasks, stdlib
+src/runtime/atmos.h   C API for generated code, natives, and environments
 tst/    tests
 doc/    guide, manual
 exs/    examples

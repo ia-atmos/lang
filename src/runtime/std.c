@@ -1087,7 +1087,7 @@ static AStatus x_nin (AFunc* self, int argc, AVal* argv) {
 // The first one registered is the primary, and must support it; every
 // other is a secondary, and must support it. The runtime writes the
 // mode it got in `mode.current` (:primary or :secondary). The generic
-// `main` (rt/main.c) calls the steps in order and the quits in reverse.
+// `main` (src/runtime/main.c) calls the steps in order and the quits in reverse.
 AVal atm_envs[ATM_ENVS_MAX];
 int  atm_nenvs = 0;
 

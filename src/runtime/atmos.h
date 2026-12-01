@@ -1756,7 +1756,7 @@ AStatus atm_stop (void);
 extern AVal atm_g_atmos;
 
 // Environments registered by `atmos.env`, in order: the first is the
-// primary. The generic `main` (rt/main.c), used when the program
+// primary. The generic `main` (src/runtime/main.c), used when the program
 // defines none, drives them:
 //
 //     atm_init; atm_main
