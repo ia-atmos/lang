@@ -67,6 +67,13 @@ recommended option first.
   vectors and every reference; content by a function (`X.eq`); `==`/`!=`
   with a constructor as an operand (`s == "x"`, `t == []`) is a compile
   error. `#3` follows: strings are keys by identity; names are tags.
+  It came from his proposal (2026-12-01): "Mas será que queremos == para
+  strings? Vetor não tem. Talvez fosse o caso de uma função? Idealmente,
+  gostaria que string e vetor tivesse a mesma API. Tipo Haskell, só que
+  com uma implementação interna especial para strings. Aliás, a mesma
+  ideia para qq tipo primitivo seria bem interessante." (answered: in
+  Haskell `==` is structural for lists too; the precedents for identity
+  are Dynamic Céu and JavaScript; the primitive types became `#9`).
 
 - `#7` (2026-12-01): `#7a`. `"abc"` is a constructor, as `[...]`: a new
   mutable string at each evaluation, and a constructor for the error of
