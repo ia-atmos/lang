@@ -7,6 +7,10 @@
 //   atmos -t f.atm         enables `test` blocks
 //   atmos -e env.atm f.atm includes the file of an environment before
 //                          the program
+//   atmos --env=A/ f.atm   the environment of the directory A: A/env.atm
+//                          before the program, and what its build needs
+//                          from A/env.cfg (repeatable: the first is the
+//                          primary)
 //
 // A compiler dedicated to an environment (`make env`, as `atmos-pico`)
 // is this same program built with the file of the environment, and the
@@ -25,6 +29,7 @@
 //   ATMOS_CLOCK    if `ms`, a clock is in milliseconds (default `us`)
 
 #include <ctype.h>
+#include <glob.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -190,13 +195,355 @@ static const char* runtime (const char* home, int asan) {
     return lib;
 }
 
+///////////////////////////////////////////////////////////////////////////////
+// ENVIRONMENTS: `--env=A/` reads `A/env.atm` before the program, and
+// what its build needs from `A/env.cfg`, a table of data (atmos-cli#8a):
+//
+//   [ pkg = ["sdl2", "SDL2_image"],     ;; through pkg-config
+//     cc  = [inc=["c/src"], src=["c/src/*.c"], flags=["-DX"]],
+//     ld  = [lib=["c/libx.a"], dir=["lib"], flags=["-lm"]],
+//     atm = [clock=:us, float=64, integer=64, pin=:on] ]
+//
+// The paths are relative to the directory of the environment. No code
+// runs: the file is read here, as data.
+///////////////////////////////////////////////////////////////////////////////
+
+// A value of env.cfg: a string (also a tag with no colon, or a number,
+// as text), or a table of entries, each with a key or not.
+typedef struct CfgV {
+    int    tab;
+    char*  s;
+    int    n;
+    char** keys;
+    struct CfgV** vs;
+} CfgV;
+
+static const char* CFG_PATH = NULL;
+static const char* CFG_P    = NULL;
+
+static void cfg_err (const char* msg) {
+    fprintf(stderr, ATMOS_NAME " : invalid environment : %s : %s\n",
+        CFG_PATH, msg);
+    exit(1);
+}
+
+// blanks and `;;` comments
+static void cfg_ws (void) {
+    while (1) {
+        while (*CFG_P!='\0' && isspace((unsigned char)*CFG_P)) {
+            CFG_P++;
+        }
+        if (CFG_P[0]==';' && CFG_P[1]==';') {
+            while (*CFG_P!='\0' && *CFG_P!='\n') {
+                CFG_P++;
+            }
+        } else {
+            return;
+        }
+    }
+}
+
+static char* cfg_word (void) {
+    const char* b = CFG_P;
+    while (isalnum((unsigned char)*CFG_P) || *CFG_P=='_' ||
+           *CFG_P=='.' || *CFG_P=='-')
+    {
+        CFG_P++;
+    }
+    if (CFG_P == b) {
+        cfg_err("expected a string, a tag, a number, or a table");
+    }
+    return xfmt("%.*s", (int)(CFG_P-b), b);
+}
+
+static CfgV* cfg_val (void) {
+    cfg_ws();
+    CfgV* v = xalloc(sizeof(CfgV));
+    if (*CFG_P=='"' || *CFG_P=='\'') {
+        char q = *CFG_P++;
+        const char* b = CFG_P;
+        while (*CFG_P!='\0' && *CFG_P!=q && *CFG_P!='\n') {
+            CFG_P++;
+        }
+        if (*CFG_P != q) {
+            cfg_err("unterminated string");
+        }
+        v->s = xfmt("%.*s", (int)(CFG_P-b), b);
+        CFG_P++;
+    } else if (*CFG_P == ':') {
+        CFG_P++;
+        v->s = cfg_word();
+    } else if (*CFG_P == '[') {
+        CFG_P++;
+        v->tab = 1;
+        while (1) {
+            cfg_ws();
+            if (*CFG_P == ']') {
+                CFG_P++;
+                break;
+            }
+            char* key = NULL;
+            if (isalpha((unsigned char)*CFG_P) || *CFG_P=='_') {
+                const char* save = CFG_P;
+                char* w = cfg_word();
+                cfg_ws();
+                if (*CFG_P == '=') {
+                    CFG_P++;
+                    key = w;
+                } else {
+                    CFG_P = save;
+                }
+            }
+            CfgV* x = cfg_val();
+            v->keys = realloc(v->keys, (v->n+1) * sizeof(char*));
+            v->vs   = realloc(v->vs,   (v->n+1) * sizeof(CfgV*));
+            v->keys[v->n] = key;
+            v->vs[v->n]   = x;
+            v->n++;
+            cfg_ws();
+            if (*CFG_P == ',') {
+                CFG_P++;
+            } else if (*CFG_P != ']') {
+                cfg_err("expected ',' or ']'");
+            }
+        }
+    } else {
+        v->s = cfg_word();
+    }
+    return v;
+}
+
+// The fields of a table must be among `ok` (a list ended by NULL).
+static void cfg_fields (CfgV* t, const char* where, const char** ok) {
+    if (t==NULL || !t->tab) {
+        cfg_err(xfmt("expected a table : %s", where));
+    }
+    for (int i=0; i<t->n; i++) {
+        int found = 0;
+        for (int j=0; t->keys[i]!=NULL && ok[j]!=NULL; j++) {
+            found = found || !strcmp(t->keys[i], ok[j]);
+        }
+        if (!found) {
+            cfg_err(xfmt("unknown field of %s : %s", where,
+                (t->keys[i] != NULL) ? t->keys[i] : "(no name)"));
+        }
+    }
+}
+
+static CfgV* cfg_get (CfgV* t, const char* key) {
+    for (int i=0; t!=NULL && i<t->n; i++) {
+        if (t->keys[i]!=NULL && !strcmp(t->keys[i],key)) {
+            return t->vs[i];
+        }
+    }
+    return NULL;
+}
+
+// The strings of a list, or none.
+static int cfg_list (CfgV* l, const char* where, char*** out) {
+    if (l == NULL) {
+        *out = NULL;
+        return 0;
+    }
+    if (!l->tab) {
+        cfg_err(xfmt("expected a list of strings : %s", where));
+    }
+    *out = xalloc((l->n+1) * sizeof(char*));
+    for (int i=0; i<l->n; i++) {
+        if (l->keys[i]!=NULL || l->vs[i]->tab) {
+            cfg_err(xfmt("expected a list of strings : %s", where));
+        }
+        (*out)[i] = l->vs[i]->s;
+    }
+    return l->n;
+}
+
+// What the environments add to the build, in the order read.
+static char* ENV_CFLAGS  = "";
+static char* ENV_SRCS    = "";
+static char* ENV_LDFLAGS = "";
+
+// An option of the build that an environment requires: `name` is the
+// variable, `want` its value; a different value given by the user, or
+// by another environment, is an error.
+static const char* ENV_OPT_BY[4];
+static const char* ENV_OPT_VAL[4];
+static void env_opt (int i, const char* name, const char* want,
+                     const char* v0, const char* v1, int* opt)
+{
+    if (strcmp(want,v0) && strcmp(want,v1)) {
+        cfg_err(xfmt("atm.%s : expected '%s' or '%s'", name, v0, v1));
+    }
+    const char* var = xfmt("ATMOS_%s", name);
+    for (char* c=(char*)var; *c; c++) {
+        *c = toupper((unsigned char)*c);
+    }
+    const char* user = getenv(var);
+    if (user!=NULL && strcmp(user,want)) {
+        cfg_err(xfmt("the environment requires %s=%s : got %s", var, want, user));
+    }
+    if (ENV_OPT_BY[i]!=NULL && strcmp(ENV_OPT_VAL[i],want)) {
+        cfg_err(xfmt("the environment requires %s=%s : %s requires %s",
+            var, want, ENV_OPT_BY[i], ENV_OPT_VAL[i]));
+    }
+    ENV_OPT_BY[i]  = CFG_PATH;
+    ENV_OPT_VAL[i] = want;
+    *opt = !strcmp(want, v1);
+}
+
+// The output of a command, with no final newline, or an error.
+static char* env_run (const char* cmd, const char* what) {
+    FILE* f = popen(cmd, "r");
+    char buf[4096];
+    size_t n = (f == NULL) ? 0 : fread(buf, 1, sizeof(buf)-1, f);
+    int st = (f == NULL) ? -1 : pclose(f);
+    if (st != 0) {
+        cfg_err(what);
+    }
+    while (n>0 && isspace((unsigned char)buf[n-1])) {
+        n--;
+    }
+    buf[n] = '\0';
+    return xfmt("%s", buf);
+}
+
+// `--env=A/`: the file of the environment, and what its build needs.
+static void env_dir (const char* arg) {
+    char* abs = realpath(arg, NULL);
+    if (abs == NULL) {
+        fprintf(stderr, ATMOS_NAME " : invalid environment : %s : %s\n",
+            arg, strerror(errno));
+        exit(1);
+    }
+    char* atm = xfmt("%s/env.atm", abs);
+    if (access(atm, R_OK) != 0) {
+        fprintf(stderr, ATMOS_NAME " : invalid environment : %s : "
+            "expected the file env.atm\n", arg);
+        exit(1);
+    }
+    if (OPT_NENVS == 16) {
+        fprintf(stderr, ATMOS_NAME " : too many environments\n");
+        exit(1);
+    }
+    // the path as given, so that an error names it as the user wrote it
+    const char* sep = (arg[0]!='\0' && arg[strlen(arg)-1]=='/') ? "" : "/";
+    OPT_ENVS[OPT_NENVS++] = xfmt("%s%senv.atm", arg, sep);
+
+    char* cfg = xfmt("%s/env.cfg", abs);
+    if (access(cfg, R_OK) != 0) {
+        return;     // an environment of Atmos only
+    }
+    size_t len;
+    CFG_PATH = xfmt("%s%senv.cfg", arg, sep);
+    CFG_P = slurp(cfg, &len);
+    CfgV* t = cfg_val();
+    cfg_ws();
+    if (*CFG_P != '\0') {
+        cfg_err("expected the end of the file after the table");
+    }
+    static const char* TOP[] = { "pkg", "cc", "ld", "atm", NULL };
+    static const char* CC[]  = { "inc", "src", "flags", NULL };
+    static const char* LD[]  = { "lib", "dir", "flags", NULL };
+    static const char* ATM[] = { "clock", "float", "integer", "pin", NULL };
+    cfg_fields(t, "the table", TOP);
+
+    char** xs;
+    char* pkg_libs = "";
+    int n = cfg_list(cfg_get(t,"pkg"), "pkg", &xs);
+    if (n > 0) {
+        char* names = xfmt("%s", "");
+        for (int i=0; i<n; i++) {
+            if (system(xfmt("pkg-config --exists '%s' 2>/dev/null", xs[i])) != 0) {
+                cfg_err(xfmt("pkg : package not found : %s", xs[i]));
+            }
+            names = xfmt("%s '%s'", names, xs[i]);
+        }
+        ENV_CFLAGS  = xfmt("%s %s", ENV_CFLAGS,
+            env_run(xfmt("pkg-config --cflags%s", names), "pkg : pkg-config failed"));
+        // after the libraries of the environment, which may need them
+        pkg_libs = env_run(xfmt("pkg-config --libs%s", names), "pkg : pkg-config failed");
+    }
+
+    CfgV* cc = cfg_get(t, "cc");
+    if (cc != NULL) {
+        cfg_fields(cc, "cc", CC);
+        n = cfg_list(cfg_get(cc,"inc"), "cc.inc", &xs);
+        for (int i=0; i<n; i++) {
+            ENV_CFLAGS = xfmt("%s '-I%s/%s'", ENV_CFLAGS, abs, xs[i]);
+        }
+        n = cfg_list(cfg_get(cc,"src"), "cc.src", &xs);
+        for (int i=0; i<n; i++) {
+            glob_t g;
+            if (glob(xfmt("%s/%s", abs, xs[i]), 0, NULL, &g) != 0) {
+                cfg_err(xfmt("cc.src : no file : %s", xs[i]));
+            }
+            for (size_t j=0; j<g.gl_pathc; j++) {
+                ENV_SRCS = xfmt("%s '%s'", ENV_SRCS, g.gl_pathv[j]);
+            }
+            globfree(&g);
+        }
+        n = cfg_list(cfg_get(cc,"flags"), "cc.flags", &xs);
+        for (int i=0; i<n; i++) {
+            ENV_CFLAGS = xfmt("%s %s", ENV_CFLAGS, xs[i]);
+        }
+    }
+
+    CfgV* ld = cfg_get(t, "ld");
+    if (ld != NULL) {
+        cfg_fields(ld, "ld", LD);
+        n = cfg_list(cfg_get(ld,"lib"), "ld.lib", &xs);
+        for (int i=0; i<n; i++) {
+            ENV_LDFLAGS = xfmt("%s '%s/%s'", ENV_LDFLAGS, abs, xs[i]);
+        }
+        n = cfg_list(cfg_get(ld,"dir"), "ld.dir", &xs);
+        for (int i=0; i<n; i++) {
+            ENV_LDFLAGS = xfmt("%s '-L%s/%s' '-Wl,-rpath,%s/%s'",
+                ENV_LDFLAGS, abs, xs[i], abs, xs[i]);
+        }
+        n = cfg_list(cfg_get(ld,"flags"), "ld.flags", &xs);
+        for (int i=0; i<n; i++) {
+            ENV_LDFLAGS = xfmt("%s %s", ENV_LDFLAGS, xs[i]);
+        }
+    }
+    ENV_LDFLAGS = xfmt("%s %s", ENV_LDFLAGS, pkg_libs);
+
+    CfgV* a = cfg_get(t, "atm");
+    if (a != NULL) {
+        cfg_fields(a, "atm", ATM);
+        for (int i=0; i<a->n; i++) {
+            if (a->vs[i]->tab) {
+                cfg_err(xfmt("atm.%s : expected a value", a->keys[i]));
+            }
+            const char* k = a->keys[i];
+            const char* v = a->vs[i]->s;
+            if (!strcmp(k, "clock")) {
+                env_opt(0, "clock", v, "us", "ms", &OPT_TIME_MS);
+            } else if (!strcmp(k, "float")) {
+                env_opt(1, "float", v, "64", "32", &OPT_F32);
+            } else if (!strcmp(k, "integer")) {
+                env_opt(2, "integer", v, "64", "32", &OPT_INT32);
+            } else {
+                int pin = 0;
+                if (!strcmp(v, "unchecked")) {
+                    env_opt(3, "pin", v, "on", "unchecked", &pin);
+                    OPT_PIN_OFF = pin ? 2 : 0;
+                } else {
+                    env_opt(3, "pin", v, "on", "off", &pin);
+                    OPT_PIN_OFF = pin ? 1 : 0;
+                }
+            }
+        }
+    }
+}
+
 // The C compiler with its flags: those of the environment of a
 // dedicated compiler, then those of the user.
 static const char* cc_flags (const char* home, int asan) {
-    return xfmt("%s %s %s %s %s %s %s %s -w -I%s/src/runtime",
+    return xfmt("%s %s %s %s %s %s %s %s %s -w -I%s/src/runtime",
         env("ATMOS_CC", "cc"),
         env("ATMOS_CFLAGS", "-O1"),
         ATMOS_ENV_CFLAGS,
+        ENV_CFLAGS,
         asan ? "-fsanitize=address -fno-omit-frame-pointer -g" : "",
         OPT_F32     ? "-DATM_FLOAT_32" : "",
         OPT_INT32   ? "-DATM_INTEGER_32"     : "",
@@ -213,9 +560,9 @@ static int build (const char* c, const char* exe) {
     if (lib == NULL) {
         return 1;
     }
-    char* cmd = xfmt("%s %s %s -lm %s %s -o %s",
-        cc_flags(home, asan), c, lib,
-        ATMOS_ENV_LDFLAGS,
+    char* cmd = xfmt("%s %s %s %s -lm %s %s %s -o %s",
+        cc_flags(home, asan), c, ENV_SRCS, lib,
+        ATMOS_ENV_LDFLAGS, ENV_LDFLAGS,
         env("ATMOS_LDFLAGS", ""),
         exe
     );
@@ -418,8 +765,9 @@ static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
     }
     int ret = run_all(cmds, ncmds);
     if (ret == 0) {
-        ret = system(xfmt("%s%s %s -lm %s %s -o %s",
-            cc, objs, lib, ATMOS_ENV_LDFLAGS, env("ATMOS_LDFLAGS",""), exe));
+        ret = system(xfmt("%s%s %s %s -lm %s %s %s -o %s",
+            cc, objs, ENV_SRCS, lib, ATMOS_ENV_LDFLAGS, ENV_LDFLAGS,
+            env("ATMOS_LDFLAGS",""), exe));
     }
     if (!keep) {
         for (int i=0; i<n; i++) {
@@ -434,7 +782,7 @@ static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
 
 static void usage (void) {
     fprintf(stderr,
-        "Usage: " ATMOS_NAME " [-c] [-o <out>] [-t] [-e <env>] [--build <dir>] <input> [<args>] ...\n"
+        "Usage: " ATMOS_NAME " [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--build <dir>] <input> [<args>] ...\n"
         "\n"
         "Options:\n"
         "   -c          Emit C only (to the standard output, or, with -o <dir>,\n"
@@ -442,6 +790,9 @@ static void usage (void) {
         "   -o <out>    Build only.\n"
         "   -t          Enable test blocks.\n"
         "   -e <env>    Include the file of an environment first.\n"
+        "   --env=<dir> The environment of a directory: its env.atm first,\n"
+        "               and what its env.cfg says the build needs\n"
+        "               (repeatable: the first is the primary).\n"
         "   --build <dir>   Keep the C and the objects of the modules in the\n"
         "               directory (default: build).\n"
     );
@@ -477,6 +828,10 @@ int main (int argc, char** argv) {
             exe = argv[++i];
         } else if (!strcmp(argv[i], "-e") && i+1<argc) {
             OPT_ENV = argv[++i];
+        } else if (!strcmp(argv[i], "--env") && i+1<argc) {
+            env_dir(argv[++i]);
+        } else if (!strncmp(argv[i], "--env=", 6) && argv[i][6]!='\0') {
+            env_dir(argv[i] + 6);
         } else if (argv[i][0] == '-') {
             usage();
         } else {

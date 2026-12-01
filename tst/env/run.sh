@@ -30,6 +30,20 @@ out=$(mktemp)
     ATMOS_INTEGER=32 ATMOS_FLOAT=32 $T prog.atm
     # a former name is refused
     ATMOS_REAL=float $A prog.atm ; echo "exit $?"
+    # an environment as a directory: env.atm, and env.cfg for the build
+    # (a header, a C source, a flag, the option of the clock)
+    $A --env=dir/ progd.atm
+    # repeatable, in the order given; one with no env.cfg
+    $A --env dir --env=dir2/ progd2.atm
+    ATMOS_ASAN=1 $A --env=dir/ progd.atm
+    # an option that an environment requires is set, and another value
+    # given by the user is an error
+    $A --env=dir3/ progms.atm
+    ATMOS_CLOCK=ms $A --env=dir/ progd.atm ; echo "exit $?"
+    # errors: an unknown field, no directory, the environment missing
+    $A --env=bad/ progd.atm ; echo "exit $?"
+    $A --env=nodir/ progd.atm ; echo "exit $?"
+    $A --env=dir2/ progd.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"
