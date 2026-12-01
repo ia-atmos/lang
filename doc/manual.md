@@ -69,9 +69,10 @@
 
 # DESIGN
 
-Atmos is a programming language that reconciles *[Structured Concurrency][sc]*
+Atmos is a programming language that combines *[Structured Concurrency][sc]*
 and *[Event-Driven Programming][events]*, extending classical structured
-programming with two main functionalities:
+programming towards *Structured Reactive Concurrency*, with two main
+functionalities:
 
 - Structured Deterministic Concurrency:
     - A `task` primitive with deterministic scheduling provides predictable
