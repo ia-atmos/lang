@@ -95,25 +95,12 @@ but compiles to and embeds [C][c] code directly.
 
 ---
 
-- Structured Concurrency:
-    - A `task` primitive with deterministic scheduling provides predictable
-      behavior and safe abortion.
-    - A `tasks` container primitive holds attached tasks and controls their
-      lifecycle.
-    - Structured primitives (e.g., `par`) compose concurrent tasks with lexical
-      scope.
-    - lightweight stackless tasks with a record with its variables and point to resume
-
-- Lexical Memory Management:
-    - A lexical policy to manage dynamic allocation automatically.
-    - A set of strict escaping rules to preserve structured reasoning.
-    - A reference-counter collector for deterministic reclamation.
-    - lexical pins, reference counting, no tracing garbage collector
-
 Follows an extended list of functionalities in Atmos:
 
 - Deferred statements for finalization
 - Exception handling (throw & catch)
+
+---
 
 In the rest of this section, we introduce the key aspects of Atmos:
 *Event Signaling*, *Structured Concurrency*, *Lexical Memory Management*,
@@ -182,6 +169,15 @@ terminating the main body.
 
 ## Structured Concurrency
 
+- Structured Concurrency:
+    - A `task` primitive with deterministic scheduling provides predictable
+      behavior and safe abortion.
+    - A `tasks` container primitive holds attached tasks and controls their
+      lifecycle.
+    - Structured primitives (e.g., `par`) compose concurrent tasks with lexical
+      scope.
+    - lightweight stackless tasks with a record with its variables and point to resume
+
 In structured concurrency, the life cycle of processes or tasks respect the
 structure of the source code as hierarchical blocks.
 In this sense, tasks in Atmos are treated in the same way as local variables of
@@ -248,7 +244,11 @@ example would always output `10`.
 
 ## Lexical Memory Management
 
-- reference counting
+- Lexical Memory Management:
+    - A lexical policy to manage dynamic allocation automatically.
+    - A set of strict escaping rules to preserve structured reasoning.
+    - A reference-counter collector for deterministic reclamation.
+    - lexical pins, reference counting, no tracing garbage collector
 
 ## Sequential Language
 
