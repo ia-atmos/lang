@@ -404,3 +404,4 @@ Recorded in `TODO-strings.md`; this section only sums them up.
 | `#5` | `#5a`: the tag of a table is a tag or nil |
 | `#9` | Packed vectors of other primitive types: later |
 | `#10` | Slices of strings (`atmos-slices#6`): pending |
+| `#6` | A long-term plan: nothing is implemented or migrated now |

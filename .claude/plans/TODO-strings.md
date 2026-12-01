@@ -15,7 +15,7 @@ recommended option first.
 | `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `tag(s)` |
 | `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Skipped by the author 2026-12-01 ("Pular essa"); open, not to put again unless he asks |
 | `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Decided 2026-12-01: `#5a` (his answer: "A") |
-| `#6` | The migration: one step or two (tags, then strings), on a branch, measured on the ports | Put to the author 2026-12-01 |
+| `#6` | The migration: one step or two (tags, then strings), on a branch, measured on the ports | Decided 2026-12-01: a long-term plan, nothing now (his answer: "É só um plano de longo prazo. Nada agora"); `#6a` and `#6b` stay recorded below |
 | `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Decided 2026-12-01: `#8a` (his answer: "#8a") |
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
 | `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
@@ -23,16 +23,10 @@ recommended option first.
 
 ## A. Waiting for the author (one at a time)
 
-- His proposal (2026-12-01): "Mas será que queremos == para strings?
-  Vetor não tem. Talvez fosse o caso de uma função? Idealmente, gostaria
-  que string e vetor tivesse a mesma API. Tipo Haskell, só que com uma
-  implementação interna especial para strings. Aliás, a mesma ideia para
-  qq tipo primitivo seria bem interessante." Answered: coherent; a
-  string is a vector of bytes with packed storage, created by `"..."`,
-  printed as text, with the API of vectors. Caveat given: in Haskell `==`
-  is structural for lists too, so the analogy points to content for both;
-  the precedents for identity are Dynamic Céu (`==` by reference, `===`
-  deep) and JavaScript. Opened `#8` and `#9`; `#3` follows from `#8`.
+(nothing)
+
+## Recorded options of `#6` (not to put again unless he asks)
+
 - `#6` How the decisions reach the language (`#1a`, `#2b`, `#5a`,
   `#7a`, `#8a`; `#4` skipped, `#9` later, `#10` pending). This session
   does not implement (its brief); by the standing rule, a language
@@ -84,6 +78,10 @@ recommended option first.
 
 - `#5` (2026-12-01): `#5a`. The tag of a table is a tag or nil; a
   string is an error (`tag(s)` converts), in programs and in `X.load`.
+
+- `#6` (2026-12-01): "É só um plano de longo prazo. Nada agora". The
+  decisions are a long-term plan: no branch, no migration, no request to
+  `atmos-lang` now.
 
 ## C. Notes
 
