@@ -250,10 +250,6 @@ example would always output `10`.
 - Dynamic collections (tables)
 - Seamless integration with Lua
 
-- all types, libraries, coroutines, meta mechanisms
-- except syntax for statements
-- mix code, think of alternative syntax with available quotes
-
 # EXECUTION
 
 To execute Atmos, simply pass the program filename and arguments to the
@@ -1218,8 +1214,7 @@ Atmos supports and mimics the semantics of standard
     (`!` `||` `&&`),
     (`#`), and
     (`++`).
-Note that some operators have a [different syntax](#lua-vs-atmos-subtleties) in
-Lua.
+Note that some operators have a [different syntax](lua.md) from Lua.
 
 Next, we decribe the operations that Atmos modifies or introduces:
     (`??` `!?`), (`#`), (`++`), (`?>` `!>`), and (`===` `=!=` `=>=` `=<=`).
