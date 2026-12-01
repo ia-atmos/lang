@@ -1,11 +1,10 @@
 # The Programming Language Atmos
 
 * DESIGN
-    * Structured Deterministic Concurrency
-    * Event Signaling Mechanisms
-    * Hierarchical Tags
-    * Integration with Lua
-    * Complementary Concurrency Models
+    * Event Signaling
+    * Structured Concurrency
+    * Lexical Memory Management
+    * Sequential Language
 * EXECUTION
     * Environments
 * LEXICON
@@ -94,55 +93,31 @@ but compiles to and embeds [C][c] code directly.
 [lua]:          https://www.lua.org/
 [c]:            https://en.wikipedia.org/wiki/C_(programming_language)
 
+---
+
+- Structured Concurrency:
     - A `task` primitive with deterministic scheduling provides predictable
       behavior and safe abortion.
     - A `tasks` container primitive holds attached tasks and controls their
       lifecycle.
-    - A `pin` declaration attaches a task or tasks to its enclosing lexical
-      scope.
     - Structured primitives (e.g., `par`) compose concurrent tasks with lexical
       scope.
-- Event Signaling Mechanisms:
+    - lightweight stackless tasks with a record with its variables and point to resume
+
+- Event Signaling:
     - An `await` primitive suspends a task and waits for events.
     - An `emit` primitive signals events and awakes awaiting tasks.
 
-Atmos also complements its core synchronous concurrency model with
-    *[Functional Streams][streams]* (à la [ReactiveX][rx]) and
-    [Multithreading Parallelism][threads] (via [LuaLanes][lanes]):
-
-- Functional Streams:
-    - Interoperability with tasks & events.
-    - Safe finalization of stateful streams.
-- Asynchronous Parallelism:
-    - A `thread` primitive offloads computations to isolated OS threads.
-    - Safe abortion and finalization for threads.
-
-<!--
-- Lexical Memory Management *(experimental)*:
+- Lexical Memory Management:
     - A lexical policy to manage dynamic allocation automatically.
     - A set of strict escaping rules to preserve structured reasoning.
     - A reference-counter collector for deterministic reclamation.
--->
-
-Atmos is inspired by [synchronous programming languages][sync] like [Céu][ceu]
-and [Esterel][esterel].
+    - lexical pins, reference counting, no tracing garbage collector
 
 Follows an extended list of functionalities in Atmos:
 
-- Dynamic typing
-- Statements as expressions
-- Dynamic collections (tables)
 - Deferred statements for finalization
 - Exception handling (throw & catch)
-- Seamless integration with Lua
-
-Atmos is tightly connected with [Lua][lua]:
-It mimics most of the semantics of Lua with respect to values, types,
-declarations, and expressions.
-In addition, it compiles to [Lua][lua] and relies on [lua-atmos][lua-atmos]
-for its concurrency runtime.
-
-Atmos is in **experimental stage**.
 
 In the rest of this section, we introduce key aspects of Atmos:
 *Structured Deterministic Concurrency*, *Event Signaling Mechanisms*,
@@ -150,67 +125,7 @@ In the rest of this section, we introduce key aspects of Atmos:
 *Complementary Concurrency Models* (*Functional Streams* and
 *Asynchronous Parallelism*).
 
-## Structured Deterministic Concurrency
-
-In structured concurrency, the life cycle of processes or tasks respect the
-structure of the source code as hierarchical blocks.
-In this sense, tasks in Atmos are treated in the same way as local variables of
-structured programming:
-When a [block](#blocks) of code terminates or goes out of scope, all of its
-[local variables](#local-variables) become inaccessible to enclosing blocks.
-In addition, all of its [pinned tasks](#local-variables) are aborted and
-properly finalized by [deferred statements](#defer).
-
-Tasks in Atmos are built on top of [Lua coroutines][lua-coroutines], which
-adhere to a predictable "run-to-completion" semantics:
-Unlike OS threads, tasks execute uninterruptedly up to explicit [await](#await)
-operations.
-
-The next example illustrates structured concurrency, abortion of tasks, and
-deterministic scheduling.
-The example uses a `par` to spawn two concurrent tasks and rejoin when `:any`
-of them terminates:
-    one task is just a 10-seconds timeout, and the other
-    increments `n` every second, showing its value on termination:
-
-<!-- exs/01-counter.atm -->
-
-```
-par :any {
-    await 10s
-} with {
-    var n = 0
-    defer {
-        print("I counted ", n)    ;; invariably outputs 9
-    }
-    loop on 1s {
-        set n = n + 1
-    }
-}
-```
-
-A [par](#parallel) is a structured mechanism that combines tasks in nested
-blocks and rejoins as a whole when `:any` of them terminates (in this case),
-automatically aborting the others.
-
-The [loop on](#loop) in the second task iterates exactly 9 times before the
-first task awakes and terminates the composition.
-For this reason, the second task is aborted before it has the opportunity to
-awake for the 10th time, but its `defer` statement still executes and outputs
-`"I counted 9"`.
-
-Since they are based on coroutines, tasks are expected to yield control
-explicitly, which makes scheduling entirely deterministic.
-In addition, tasks awake in the order they appear in the source code, which
-makes the scheduling order predictable.
-This rule allows us to infer that the example invariably outputs `9`, no matter
-how many times we re-execute it.
-Likewise, if the order of the two tasks inside the `par` were inverted, the
-example would always output `10`.
-
-[lua-coroutines]: https://www.lua.org/manual/5.4/manual.html#2.6
-
-## Event Signaling Mechanisms
+## Event Signaling
 
 Tasks can communicate through events as follows:
 
@@ -271,9 +186,82 @@ the program, printing `tick A` and `tick B` in this order.
 The last event aborts the `watching` composition and prints `done`, before
 terminating the main body.
 
+## Structured Concurrency
+
+In structured concurrency, the life cycle of processes or tasks respect the
+structure of the source code as hierarchical blocks.
+In this sense, tasks in Atmos are treated in the same way as local variables of
+structured programming:
+When a [block](#blocks) of code terminates or goes out of scope, all of its
+[local variables](#local-variables) become inaccessible to enclosing blocks.
+In addition, all of its [pinned tasks](#local-variables) are aborted and
+properly finalized by [deferred statements](#defer).
+
+Tasks in Atmos are built on top of [Lua coroutines][lua-coroutines], which
+adhere to a predictable "run-to-completion" semantics:
+Unlike OS threads, tasks execute uninterruptedly up to explicit [await](#await)
+operations.
+
+The next example illustrates structured concurrency, abortion of tasks, and
+deterministic scheduling.
+The example uses a `par` to spawn two concurrent tasks and rejoin when `:any`
+of them terminates:
+    one task is just a 10-seconds timeout, and the other
+    increments `n` every second, showing its value on termination:
+
+<!-- exs/01-counter.atm -->
+
+```
+par :any {
+    await 10s
+} with {
+    var n = 0
+    defer {
+        print("I counted ", n)    ;; invariably outputs 9
+    }
+    loop on 1s {
+        set n = n + 1
+    }
+}
+```
+
+A [par](#parallel) is a structured mechanism that combines tasks in nested
+blocks and rejoins as a whole when `:any` of them terminates (in this case),
+automatically aborting the others.
+
+The [loop on](#loop) in the second task iterates exactly 9 times before the
+first task awakes and terminates the composition.
+For this reason, the second task is aborted before it has the opportunity to
+awake for the 10th time, but its `defer` statement still executes and outputs
+`"I counted 9"`.
+
+Since they are based on coroutines, tasks are expected to yield control
+explicitly, which makes scheduling entirely deterministic.
+In addition, tasks awake in the order they appear in the source code, which
+makes the scheduling order predictable.
+This rule allows us to infer that the example invariably outputs `9`, no matter
+how many times we re-execute it.
+Likewise, if the order of the two tasks inside the `par` were inverted, the
+example would always output `10`.
+
+[lua-coroutines]: https://www.lua.org/manual/5.4/manual.html#2.6
+
+- THREADS
+
 ### Bidimensional Stack Traces
 
 `TODO`
+
+## Lexical Memory Management
+
+- reference counting
+
+## Sequential Language
+
+- Dynamic typing
+- Statements as expressions
+- Dynamic collections (tables)
+- Seamless integration with Lua
 
 ## Hierarchical Tags
 
@@ -325,6 +313,8 @@ val t = :T.A [ a=10 ]      ;; [ tag=:T.A, a=10 ]
 print(t ?? :T)              ;; --> true
 ```
 
+[syms]: https://en.wikipedia.org/wiki/Symbol_(programming)
+
 ## Integration with Lua
 
 `TODO`
@@ -369,18 +359,6 @@ worth mentioning:
     - Atmos: `!=` `&&` `||` `!` `++` `**`
         - The reason is to avoid identifiers as operators and to use familiar
           and consistent alternatives.
-
-## Complementary Concurrency Models
-
-`TODO`
-
-### Functional Streams
-
-`TODO`
-
-### Asynchronous Parallelism
-
-`TODO`
 
 # EXECUTION
 
