@@ -20,8 +20,28 @@ static uint32_t TIME = 1;
 // Clock: time to the nearest timer (a lower bound, reported by the
 // timers themselves), and what is left of the current tick after the
 // piece in progress.
-static double CLK_MIN  = INFINITY;
-static double CLK_LATE = 0;
+// Time is a whole number of units (microseconds, or milliseconds with
+// ATM_CLOCK_MS), in 64 bits whatever the integers of the program: no
+// fraction is ever waited for or emitted, so timers count down exactly.
+#define CLK_NONE INT64_MAX
+static int64_t CLK_MIN  = CLK_NONE;
+static int64_t CLK_LATE = 0;
+
+AStatus a_clk_whole (AVal v, const char* what, int64_t* out) {
+    if (v.type == A_INT) {
+        *out = (int64_t) v.u.i;
+        return A_OK;
+    }
+    double d = a_dbl(v);
+    if (v.type!=A_NUM || d!=floor(d) || d!=d ||
+        d>=9223372036854775808.0 || d<-9223372036854775808.0)
+    {
+        return a_error("invalid %s : expected a whole number of units of time : got %s",
+            what, (v.type==A_NUM) ? "a fraction" : a_typename(v));
+    }
+    *out = (int64_t) d;
+    return A_OK;
+}
 
 // Main chunk, and the program arguments.
 static ATask* MAIN = NULL;
@@ -347,7 +367,7 @@ static int trails_off (ATask* t, int lo, int n) {
 // needs.
 static void leaf_clk (ARoot* r, int* done) {
     if (r->u.clk <= 0) {
-        pay1(a_numi(CLK_LATE - r->u.clk));
+        pay1(a_int((AInt)(CLK_LATE - r->u.clk)));
         *done = 1;
     } else if (r->u.clk < CLK_MIN) {
         CLK_MIN = r->u.clk;
@@ -392,7 +412,12 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
 
         case PK_CLK:
             // a timer counts down from its full duration
-            r->u.clk = a_dbl(r->v);
+            {
+                AStatus st = a_clk_whole(r->v, "await", &r->u.clk);
+                if (st != A_OK) {
+                    return st;
+                }
+            }
             leaf_clk(r, done);
             break;
 
@@ -487,7 +512,8 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
 
         case PK_CLK:
             if (a_isnum(evt)) {
-                r->u.clk -= a_dbl(evt);
+                // a tick is always whole (emit_tick)
+                r->u.clk -= (int64_t) a_dbl(evt);
                 leaf_clk(r, done);
             }
             break;
@@ -496,7 +522,7 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
             if (a_isnum(evt)) {
                 a_pay_clear();
                 a_pay_addc(evt);
-                a_pay_add(a_numi(CLK_LATE));
+                a_pay_add(a_int((AInt)CLK_LATE));
                 *done = 1;
             }
             break;
@@ -2260,19 +2286,29 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
 
 // A tick is split in pieces, each ending at the nearest timer, so
 // timers expire in order within a single tick.
-static AStatus emit_tick (double us) {
+static AStatus emit_tick (int64_t us) {
     AStatus st = A_OK;
-    double late = CLK_LATE;
+    int64_t late = CLK_LATE;
     do {
-        double d = (CLK_MIN < us) ? CLK_MIN : us;
+        int64_t d = (CLK_MIN < us) ? CLK_MIN : us;
         us -= d;
         // the timers report again
-        CLK_MIN  = INFINITY;
+        CLK_MIN  = CLK_NONE;
         CLK_LATE = us;
-        st = emit_top(&ROOT.node, a_numi(d));
+        st = emit_top(&ROOT.node, a_int((AInt)d));
     } while (st==A_OK && us>0);
     CLK_LATE = late;
     return st;
+}
+
+// A tick given as a value: whole units only.
+static AStatus emit_tick_v (AVal evt, const char* what) {
+    int64_t us;
+    AStatus st = a_clk_whole(evt, what, &us);
+    if (st != A_OK) {
+        return st;
+    }
+    return emit_tick(us);
 }
 
 // Depth of the outermost block of a trail.
@@ -2352,7 +2388,7 @@ AStatus a_emit (AVal to, AVal evt) {
         if (n != &ROOT.node) {
             return a_error("invalid emit : expected global");
         }
-        return chk_aborted(emit_tick(a_dbl(evt)));
+        return chk_aborted(emit_tick_v(evt, "emit"));
     }
     if (emit_chk(n,evt,anc) != A_OK) {
         return A_ERROR;
@@ -2362,7 +2398,7 @@ AStatus a_emit (AVal to, AVal evt) {
 }
 
 double a_clock_next (void) {
-    return (CLK_MIN < INFINITY) ? CLK_MIN : -1;
+    return (CLK_MIN < CLK_NONE) ? (double)CLK_MIN : -1;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -4504,7 +4540,7 @@ AStatus a_main (const AProto* p) {
     node_init(&ROOT.node, A_TASKS);
     ROOT.max = -1;
     TIME = 1;
-    CLK_MIN  = INFINITY;
+    CLK_MIN  = CLK_NONE;
     CLK_LATE = 0;
 
     // the program arguments are the `...` of the main chunk
@@ -4576,7 +4612,7 @@ AStatus atm_emit (AVal evt) {
         return A_ERROR;
     }
     if (a_isnum(evt)) {
-        return atm_step_chk(emit_tick(a_dbl(evt)));
+        return atm_step_chk(emit_tick_v(evt, "emit"));
     }
     evt_own(evt);
     return atm_step_chk(emit_top(&ROOT.node, evt));
@@ -4687,7 +4723,7 @@ static AStatus emit_to1 (AVal to, AVal evt) {
 }
 
 AStatus atm_step (uint32_t ms) {
-    return emit_tick(ms * 1000.0);
+    return emit_tick((int64_t)ms * 1000 / A_CLOCK_US);
 }
 
 double atm_next (void) {

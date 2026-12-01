@@ -1032,10 +1032,20 @@ of 16.
 A program built with `ATMOS_CLOCK=ms` counts a clock in milliseconds instead of
 microseconds: the value of a clock (`1s` is `1000`), the time of an emit, and
 the time to the nearest timer.
-In either unit, a clock is an integer, or a float if it has a fraction of the
-unit (`1500us` is `1.5` in milliseconds), and a clock that does not fit the
-integer is a compile error: with integers of 32 bits, a clock holds up to 35
-minutes in microseconds, and up to 24 days in milliseconds.
+In either unit, a clock is a whole number of units: a clock literal with a
+fraction of the unit is a compile error (`2.5us`, or `1500us` in milliseconds),
+and so is a clock that does not fit the integer: with integers of 32 bits, a
+clock holds up to 35 minutes in microseconds, and up to 24 days in
+milliseconds.
+Time has no fraction anywhere: a time to await (`await(t)`) and a time to emit
+(`emit @:global t`) must be an integer, or a float with no fraction
+(`0.5 * 1s` is `500000.0`); any other is an error at run time,
+`invalid await : expected a whole number of units of time`.
+A time computed with a fraction is rounded by the program, as in
+`await(math.floor((1000/60) * 1ms))`.
+Inside the runtime, time is counted in 64 bits whatever the integers of the
+program, so the timers count down exactly and expire together when they
+expire at the same instant.
 A program that computes with time as a number should use a clock as the unit,
 which is right in every build: `t / 1s` is a time in seconds, and `2 * 1ms` is
 two milliseconds.
@@ -3586,6 +3596,8 @@ Note that some patterns may modify the final result:
       Therefore, it may awake many times for a single emit, such as a frame
       of an environment: the sum of the `dt` is the time of the emit, and
       `late` is `0` in its last piece.
+    - Time is a whole number of units (see [Types](#types--values)): a time
+      to await or to emit with a fraction of the unit is an error.
 - Tasks: task result, terminating task, and task pool
 - Condition: function result (defaults to `e` if `true`)
 

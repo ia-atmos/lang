@@ -909,8 +909,8 @@ typedef struct ARoot {
     int32_t cnt;
     AVal    v;
     union {
-        // duration: time left
-        double clk;
+        // duration: time left, in whole units
+        int64_t clk;
         // trails that must terminate
         struct { int32_t lo; int32_t n; } trs;
         // tree
@@ -1478,6 +1478,10 @@ AStatus a_main (const AProto* p);
 
 // Microseconds to the nearest timer (a lower bound), or -1 if none.
 double a_clock_next (void);
+
+// A whole number of units of time from a number: an integer, or a float
+// with no fraction. Otherwise an error of `what` ("await", "emit").
+AStatus a_clk_whole (AVal v, const char* what, int64_t* out);
 
 ///////////////////////////////////////////////////////////////////////////////
 // OPERATIONS
