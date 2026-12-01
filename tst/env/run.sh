@@ -40,6 +40,11 @@ out=$(mktemp)
     # given by the user is an error
     $A --env=dir3/ progms.atm
     ATMOS_CLOCK=ms $A --env=dir/ progd.atm ; echo "exit $?"
+    # a path that starts with / is taken as it is (env-uv#16)
+    ABS="$ROOT/build/env-abs"
+    rm -rf "$ABS" && mkdir -p "$ABS" && cp dir/env.atm "$ABS/"
+    printf '[ cc = [inc=["%s/dir/c"], src=["%s/dir/c/*.c"], flags=["-DENVD_BASE=100"]], ld = [dir=["/usr/lib"], flags=["-lm"]], atm = [clock=:us] ]\n' "$PWD" "$PWD" > "$ABS/env.cfg"
+    $A --env="$ABS/" progd.atm
     # errors: an unknown field, no directory, the environment missing
     $A --env=bad/ progd.atm ; echo "exit $?"
     $A --env=nodir/ progd.atm ; echo "exit $?"

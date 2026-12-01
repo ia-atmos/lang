@@ -408,6 +408,11 @@ static char* env_run (const char* cmd, const char* what) {
 }
 
 // `--env=A/`: the file of the environment, and what its build needs.
+// a path of env.cfg: relative to the directory, or absolute as given
+static char* env_path (const char* abs, const char* x) {
+    return (x[0] == '/') ? xfmt("%s", x) : xfmt("%s/%s", abs, x);
+}
+
 static void env_dir (const char* arg) {
     char* abs = realpath(arg, NULL);
     if (abs == NULL) {
@@ -469,12 +474,12 @@ static void env_dir (const char* arg) {
         cfg_fields(cc, "cc", CC);
         n = cfg_list(cfg_get(cc,"inc"), "cc.inc", &xs);
         for (int i=0; i<n; i++) {
-            ENV_CFLAGS = xfmt("%s '-I%s/%s'", ENV_CFLAGS, abs, xs[i]);
+            ENV_CFLAGS = xfmt("%s '-I%s'", ENV_CFLAGS, env_path(abs,xs[i]));
         }
         n = cfg_list(cfg_get(cc,"src"), "cc.src", &xs);
         for (int i=0; i<n; i++) {
             glob_t g;
-            if (glob(xfmt("%s/%s", abs, xs[i]), 0, NULL, &g) != 0) {
+            if (glob(env_path(abs,xs[i]), 0, NULL, &g) != 0) {
                 cfg_err(xfmt("cc.src : no file : %s", xs[i]));
             }
             for (size_t j=0; j<g.gl_pathc; j++) {
@@ -493,12 +498,12 @@ static void env_dir (const char* arg) {
         cfg_fields(ld, "ld", LD);
         n = cfg_list(cfg_get(ld,"lib"), "ld.lib", &xs);
         for (int i=0; i<n; i++) {
-            ENV_LDFLAGS = xfmt("%s '%s/%s'", ENV_LDFLAGS, abs, xs[i]);
+            ENV_LDFLAGS = xfmt("%s '%s'", ENV_LDFLAGS, env_path(abs,xs[i]));
         }
         n = cfg_list(cfg_get(ld,"dir"), "ld.dir", &xs);
         for (int i=0; i<n; i++) {
-            ENV_LDFLAGS = xfmt("%s '-L%s/%s' '-Wl,-rpath,%s/%s'",
-                ENV_LDFLAGS, abs, xs[i], abs, xs[i]);
+            char* d = env_path(abs, xs[i]);
+            ENV_LDFLAGS = xfmt("%s '-L%s' '-Wl,-rpath,%s'", ENV_LDFLAGS, d, d);
         }
         n = cfg_list(cfg_get(ld,"flags"), "ld.flags", &xs);
         for (int i=0; i<n; i++) {

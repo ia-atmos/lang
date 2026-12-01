@@ -676,7 +676,8 @@ The directory has the file of the environment, `env.atm`, which comes before
 the program, and, if the environment needs more than Atmos to be built, a file
 `env.cfg` with what its build needs.
 The file `env.cfg` is a table of data, which the compiler reads with no code
-running, and whose paths are relative to the directory:
+running, and whose paths are relative to the directory (a path that starts
+with `/` is taken as it is):
 
 ```
 [

@@ -17,6 +17,7 @@ exit 1
 1000
 atmos : invalid environment : dir/env.cfg : the environment requires ATMOS_CLOCK=us : got ms
 exit 1
+101
 atmos : invalid environment : bad/env.cfg : unknown field of cc : incs
 exit 1
 atmos : invalid environment : nodir/ : No such file or directory
