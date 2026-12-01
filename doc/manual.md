@@ -537,7 +537,8 @@ The following environment variables affect the build:
 An environment connects a program with the outside world:
 it waits for external input, and delivers it to the program as events.
 
-The default environment only deals with time.
+The `clock` environment, which comes with Atmos (`--env=clock`), only deals
+with time.
 After the main chunk executes, it sleeps until the nearest
 [timer](#await) expires, and then lets the time pass in the program.
 It terminates the program when the main chunk terminates, or when there are no
@@ -1308,8 +1309,10 @@ await(20s)                  ;; the tasks live while the main chunk does
 A task or pool is always lexically attached to an enclosing block, which on
 termination, automatically aborts its owned tasks and pools, in the reverse
 order in which they were attached.
-A [pin](#pin) assignment, which is mandatory for pools, explicitly
-attaches the reference to the declaration block.
+A [pin](#pin) declaration explicitly attaches the reference to the
+declaration block.
+A `val` or `var` that holds an unpinned task or pool also ends it with the
+block of the name, unless a block outside adopts it.
 By default, an unassigned `spawn` attaches the new task to the enclosing block.
 
 Since a block aborts its tasks when it terminates, a `spawn` that is the last
@@ -4294,6 +4297,10 @@ Functions:
   order of the walk: `loop k in iter.keys(t) {...}`
 - `iter.values(xs)`: an iterator over the values of the table or pool `xs`, in
   the order of the walk: `loop v in iter.values(t) {...}`
+- `iter.fields(t)`: an iterator over the fields of the table `t` whose keys
+  are not numbers, with their values, in the order of the walk:
+  `loop k, v in iter.fields(t) {...}` skips the positional items (for those
+  alone, `loop i in #t {...}`)
 - `iter.zip(xs, ys)`: an iterator over the members of `xs` and `ys` side by
   side, until the shorter ends: `loop a, b in iter.zip(xs, ys) {...}`
 

@@ -1,7 +1,7 @@
 callback goes on
 step goes on
 ==> ERROR:
- |  env-05.atm:27 (await)
- v  env-05.atm:25 (throw)
+ |  env-05.atm:28 (await)
+ v  env-05.atm:26 (throw)
 ==> boom
 quit

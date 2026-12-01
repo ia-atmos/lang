@@ -13,15 +13,15 @@ Since 2026-11-24 (`atmos`, atmos-lang#119, handoff
 `.claude/plans/261124-atmos.md`): coordination, status and questions for
 the author go to `atmos`; measurements on the ports and merges into `main`
 stay with `atmos-lang`. Item numbers stay local to this session (rule
-#71, corrected by `atmos` on 2026-11-25): the next is #18, seen from
-outside as paper-pin#18. Resumed on
+#71, corrected by `atmos` on 2026-11-25): the next is #20, seen from
+outside as paper-pin#20. Resumed on
 2026-11-25 (author: "desbloqueado, vá em frente").
 
 ## Index
 
 | # | Item | State |
 |---|------|-------|
-| #1 | Name and title | Closed: decided 2026-11-15 |
+| #1 | Name and title | Changed 2026-11-28: "Lexical Pinning: Structured Memory for Dynamic Values" (for now); to apply in fsantanna/papers |
 | #2 | Section 4 follows the approved rules | Closed: done, kept current |
 | #3 | SNKRX bullet in Section 9 is a guess | Closed: 2026-11-19 |
 | #4 | Sections 7 and 8 against the implementation | Closed: done 2026-11-15 |
@@ -32,12 +32,34 @@ outside as paper-pin#18. Resumed on
 | #9 | Related work: read dyn-lex | Done for dyn-lex and the benchmark repo |
 | #10 | Fill the sections with text | Done 2026-11-25 (author: "vá em frente"), in the draft |
 | #11 | Draft of all sections (`papers/pin-draft.md`) | By the session, to be confirmed |
+| #18 | Structured concurrency in context: Trio, Kotlin, Lua coroutines with pins | To write |
+| #19 | No sideways transfer: another numeric hierarchy, no O(1) checks | To write |
 | #17 | Why compiled Atmos loses to the Lua 5.4 VM | Done: answered, two fixes on main `306f7e9`, fourth run on `ce8e8da`, 2026-11-26 (1.0x to 2.3x) |
 | #16 | Atmos slower than Lua on the CLBG: diagnosis sent to atmos-lang | Done: three remedies on main `9ea77e1`; rerun 2026-11-26 |
 | #15 | Rerun the CLBG after atmos-pin#32 reaches main | Done 2026-11-26: +2% to +15% (was +19% to +33%) |
 | #12 | Câmara's scripts compile once: the stated flaw is not in them | Remark, to be confirmed |
 
 ## Open
+
+- **#18 Structured concurrency in context** (the author, 2026-11-28: "em
+  contexto, SC, mostrar como poderiam se beneficiar desse mecanismo:
+  trio, kotlin, lua coros"). Show how Trio, Kotlin coroutines, and Lua
+  coroutines could benefit from lexical pinning: what each one owns today
+  (tasks only, or nothing), and what a pin would add for the data and
+  resources of their tasks. Likely in Section 5 (nurseries and scopes) or
+  a subsection of Section 6, with a short example per system. To write.
+- **#19 No sideways transfer** (the author, 2026-11-28: "descartar a
+  transferencia para os lados. é uma outra hierarquia numerica. nao seria
+  possivel mecanismos O(n)"). State in the paper that a value is never
+  transferred sideways (between sibling blocks or parallel trails), only
+  outward as a result or inward by adoption: a sideways move would need
+  another numeric hierarchy than the depth of blocks, and the checks could
+  no longer be one comparison of two depths. Confirmed by the author
+  (2026-11-28, "O(N) -> O(1)"): read "não seria possível mecanismos
+  O(1)": with sideways transfer, the mechanisms could no longer be of
+  constant cost. Likely in Sections 4 (rules) and 10 (limitations), and
+  related to the approximation already in Section 8 (parallel trails at
+  the same depth compare depths, not blocks). To write.
 
 - **#17 Why a compiled Atmos loses to the Lua 5.4 interpreter** (asked to
   `atmos-lang`, 2026-11-26, at the author's word). After the rerun on
@@ -152,7 +174,12 @@ outside as paper-pin#18. Resumed on
       when the rules were declared stable;
     - #7b still open, above.
 
-- **#1 Name and title** (was A1). Decided 2026-11-15: "Dynamic Values
+- **#1 Name and title** (was A1). Changed by the author on 2026-11-28
+  ("2 por enquanto"): "Lexical Pinning: Structured Memory for Dynamic
+  Values", provisional. To apply to `pin.md` and `pin-draft.md`, now in
+  `fsantanna/papers` (atmos#46); waiting for access to that repository.
+  Before:
+Decided 2026-11-15: "Dynamic Values
   Deserve a Home: Structured Memory with Lexical Pins". The mechanism
   is "structured memory"; the construct is the "lexical pin".
 - **#2 Section 4, the rules** (was A2). Approved 2026-11-15; Section 4
