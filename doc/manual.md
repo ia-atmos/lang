@@ -107,8 +107,8 @@
   ([table](#table)).
 - Hierarchical tags: unique values, such as `:Key.Press`, for events,
   states, and user types ([literals](#literals), [user types](#user-types)).
-- Lua semantics: types, operators, and standard libraries follow Lua
-  ([Lua vs Atmos](lua.md)).
+- Lua heritage: types and standard libraries from Lua, with the differences
+  in [Lua vs Atmos](lua.md).
 
 ## Integration with C
 
