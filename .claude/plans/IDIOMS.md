@@ -34,6 +34,11 @@ if u.character == :thief { ... }
 set e.combat_style = :aggressive
 ```
 
+The environments too: an event names its cases with tags, not strings
+(the author, 2026-12-01: "Os ambientes também deve usar tags"), so a
+key is `it.key == :Escape`, not `== "Escape"`; an environment that
+still sends a string is to change.
+
 Where the value comes as text from outside (the data of an original, a
 file), convert it once where it enters, with `tag(s)` when it exists,
 and compare tags after that. A tag is still a string today, so the
