@@ -11,3 +11,15 @@ exit 1
 41
 atmos : invalid ATMOS_REAL : renamed to ATMOS_FLOAT ('32' or '64')
 exit 1
+101
+102	second
+101
+1000
+atmos : invalid environment : dir/env.cfg : the environment requires ATMOS_CLOCK=us : got ms
+exit 1
+atmos : invalid environment : bad/env.cfg : unknown field of cc : incs
+exit 1
+atmos : invalid environment : nodir/ : No such file or directory
+exit 1
+progd.atm : line 2 : near 'envd' : undeclared variable
+exit 1

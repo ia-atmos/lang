@@ -491,6 +491,9 @@ Options:
    -o <out>    Build only.
    -t          Enable test blocks.
    -e <env>    Include the file of an environment first.
+   --env=<dir> The environment of a directory: its env.atm first,
+               and what its env.cfg says the build needs
+               (repeatable: the first is the primary).
    --build <dir>   Keep the C and the objects of the modules in the
                directory (default: build).
 ```
@@ -661,6 +664,44 @@ An environment may be part of the program itself, in a
 [native literal](#native-literals) with a tag `:prelude.c` or `:prelude.h`.
 More often it is a file that the program [includes](#include), such as
 `pico.atm` or `raylib.atm`.
+
+An environment may also be a directory, given to the compiler with `--env`,
+so that a program is only its code, with no `include` and no flags:
+
+```
+$ atmos --env=../env-sdl/ game.atm
+```
+
+The directory has the file of the environment, `env.atm`, which comes before
+the program, and, if the environment needs more than Atmos to be built, a file
+`env.cfg` with what its build needs.
+The file `env.cfg` is a table of data, which the compiler reads with no code
+running, and whose paths are relative to the directory:
+
+```
+[
+    pkg = ["sdl2", "SDL2_ttf"],     ;; through pkg-config: C flags and libraries
+    cc  = [
+        inc   = ["c/src"],          ;; directories of headers (-I)
+        src   = ["c/src/*.c"],      ;; C sources, built with the program
+        flags = ["-DPICO_X"],       ;; other flags of the C compiler, verbatim
+    ],
+    ld  = [
+        lib   = ["c/libfoo.a"],     ;; library files
+        dir   = ["lib"],            ;; directories of shared libraries (-L, run path)
+        flags = ["-lm"],            ;; other flags of the linker, verbatim
+    ],
+    atm = [clock=:us],              ;; options of the build it requires
+]
+```
+
+All fields are optional.
+In `atm`, an environment requires a value of `clock` (`:us` or `:ms`), `float`
+or `integer` (`64` or `32`), or `pin` (`:on`, `:off`, or `:unchecked`): the
+option of the build takes it, and a different value given by the user (as
+`ATMOS_CLOCK=ms`) or required by another environment is an error.
+The option `--env` may be repeated: the environments come in the order given,
+before the program, so that the first one that registers is the primary.
 
 An environment may also have a compiler of its own, such as `atmos-pico`, so
 that a program is only its code, with no `include`:

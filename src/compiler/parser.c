@@ -21,6 +21,8 @@ int OPT_TEST = 0;
 int OPT_INT32 = 0;
 int OPT_TIME_MS = 0;
 const char* OPT_ENV = NULL;
+const char* OPT_ENVS[16];
+int OPT_NENVS = 0;
 
 static Tk TK0;
 static Tk TK1;
@@ -2116,6 +2118,11 @@ Expr* parser_main (void) {
         // top of the program (which may still have it: a file is only
         // included once)
         include_file(&l, TK1, OPT_ENV, 0);
+    }
+    // the environments of `--env`, in the order given: the first that
+    // registers is the primary
+    for (int i=0; i<OPT_NENVS; i++) {
+        include_file(&l, TK1, OPT_ENVS[i], 0);
     }
     List prog = parser_stmts("<eof>");
     for (int i=0; i<prog.n; i++) {
