@@ -1,6 +1,10 @@
 # The Programming Language Atmos
 
 * FEATURES
+    * Structured Reactive Concurrency
+    * Lexical Memory Management
+    * Sequential Expression Language
+    * Integration with C
 * DESIGN
     * Structured Concurrency
     * Event Signaling
@@ -70,43 +74,48 @@
 
 # FEATURES
 
-Atmos provides the following key features:
+## Structured Reactive Concurrency
 
-- Structured Reactive Concurrency:
-    - Trails and tasks: lines of execution that live in lexical blocks,
-      which abort them on termination ([tasks](#tasks)).
-    - Await and emit: a trail suspends until a matching event, which is
-      broadcast in lexical order ([await](#await), [emit](#emit)).
-    - Deterministic scheduling: trails awake in source order and run up to
-      the next await.
-    - Structured statements: `par` and `watching` compose trails
-      ([parallel](#parallel), [watching](#watching)).
-    - Task pools: dynamic collections of tasks bound to a block
-      ([tasks](#tasks)).
-    - Deferred statements: finalization on termination or abort
-      ([defer](#defer)).
-    - Exceptions: `throw` and `catch` across the task hierarchy
-      ([exceptions](#exceptions)).
-    - Threads: offload CPU-bound work to OS threads ([thread](#thread)).
-- Lexical Memory Management:
-    - Pins: attach values to blocks, which reclaim them on termination
-      ([local variables](#local-variables)).
-    - Escape checks: a pinned value cannot leave its block.
-    - Reference counting: values that are dropped are reclaimed at once.
-    - No tracing garbage collector: no pauses and no heap scans.
-- Sequential Expression Language:
-    - Expressions: all statements are expressions, such as `if` and `loop`.
-    - Dynamic values: dynamic typing, with tables as the single collection
-      ([table](#table)).
-    - Hierarchical tags: unique values, such as `:Key.Press`, for events,
-      states, and user types ([literals](#literals), [user types](#user-types)).
-    - Lua semantics: types, operators, and standard libraries follow Lua
-      ([Lua vs Atmos](lua.md)).
-- Integration with C:
-    - Compilation: programs compile to C, with no virtual machine.
-    - Native literals: C code embedded in expressions ([literals](#literals)).
-    - Environments: written in C, they bridge real-world events
-      ([environments](#environments)).
+- Trails and tasks: lines of execution that live in lexical blocks,
+  which abort them on termination ([tasks](#tasks)).
+- Await and emit: a trail suspends until a matching event, which is
+  broadcast in lexical order ([await](#await), [emit](#emit)).
+- Deterministic scheduling: trails awake in source order and run up to
+  the next await.
+- Structured statements: `par` and `watching` compose trails
+  ([parallel](#parallel), [watching](#watching)).
+- Task pools: dynamic collections of tasks bound to a block
+  ([tasks](#tasks)).
+- Deferred statements: finalization on termination or abort
+  ([defer](#defer)).
+- Exceptions: `throw` and `catch` across the task hierarchy
+  ([exceptions](#exceptions)).
+- Threads: offload CPU-bound work to OS threads ([thread](#thread)).
+
+## Lexical Memory Management
+
+- Pins: attach values to blocks, which reclaim them on termination
+  ([local variables](#local-variables)).
+- Escape checks: a pinned value cannot leave its block.
+- Reference counting: values that are dropped are reclaimed at once.
+- No tracing garbage collector: no pauses and no heap scans.
+
+## Sequential Expression Language
+
+- Expressions: all statements are expressions, such as `if` and `loop`.
+- Dynamic values: dynamic typing, with tables as the single collection
+  ([table](#table)).
+- Hierarchical tags: unique values, such as `:Key.Press`, for events,
+  states, and user types ([literals](#literals), [user types](#user-types)).
+- Lua semantics: types, operators, and standard libraries follow Lua
+  ([Lua vs Atmos](lua.md)).
+
+## Integration with C
+
+- Compilation: programs compile to C, with no virtual machine.
+- Native literals: C code embedded in expressions ([literals](#literals)).
+- Environments: written in C, they bridge real-world events
+  ([environments](#environments)).
 
 # DESIGN
 
