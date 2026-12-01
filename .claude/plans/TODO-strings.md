@@ -13,13 +13,13 @@ recommended option first.
 | `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1a` (his answer: "#1a") |
 | `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Decided 2026-12-01: `#2b` (his answer: "B") |
 | `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `tag(s)` |
-| `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Waits for `#1` |
+| `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Put to the author 2026-12-01 |
 | `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Waits for `#1` |
 | `#6` | The migration: one step by `atmos`, after a branch of `atmos-lang` with the error of `#1`, measured on the ports | Waits for `#1` to `#5` |
 | `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Decided 2026-12-01: `#8a` (his answer: "#8a") |
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
 | `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
-| `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Put to the author 2026-12-01 |
+| `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
@@ -33,19 +33,19 @@ recommended option first.
   is structural for lists too, so the analogy points to content for both;
   the precedents for identity are Dynamic Céu (`==` by reference, `===`
   deep) and JavaScript. Opened `#8` and `#9`; `#3` follows from `#8`.
-- `#7` Literals of strings, now that a string is a vector compared by
-  identity (`#2b`, `#8a`).
-  - `#7a` (recommended) `L-b`: `"abc"` is a constructor, as `[...]`: a
-    new mutable string at each evaluation, and it counts as a
-    constructor for the compile error of `#8a`. The compiler may pass a
-    shared constant where the callee only reads and does not keep it
-    (`print`, `string.format`, `io.write`, the C calls of the library),
-    which no program can observe, so `print("x")` in a loop allocates
-    nothing.
-  - `#7b` `L-a`: a literal is frozen (one object per site, a write is an
-    error); a second state of strings, and `string.copy` to edit one.
-    Was recommended before `#8a`; with identity it makes two
-    evaluations of one site identical and of two sites different.
+- `#4` A char type, now that `s@i` reads one element of a vector of
+  bytes.
+  - `#4a` (recommended) `C-a`, none: `s@i` gives an integer from 0 to
+    255, and `set s@i = b` takes one; `string.byte` and `string.char`
+    stay (117 and 21 uses). As Lua, Go's `byte`, Python's `bytes`,
+    Erlang. `print(s@0)` shows `104`, not `h`.
+  - `#4b` `C-b`, none, plus a literal for the integer, as Erlang `$a`
+    or Elixir `?a` (`'a'` is taken by strings): `set s@0 = $H`. Sugar
+    only; can be added later over `#4a`.
+  - `#4c` `C-c`, a byte type that prints as a character (Céu, Dynamic
+    Céu): `s@0` shows `h`; arithmetic needs a conversion; one more type.
+  - `#4d` `C-d`, a code point with UTF-8 strings: `s@i` is no longer
+    O(1), or is a byte offset that can fall inside a character.
 
 ## B. Done by the session
 
@@ -60,14 +60,19 @@ recommended option first.
 
 - `#2` (2026-12-01): `#2b`. A string is mutable, by reference, a vector
   of bytes with the vector API (`s@i` an integer byte, `set s@i = b`,
-  `set s@+ = b`, `set s ++= x`, `vector.*`), bytes packed, `==` by
-  content; strings follow the memory rules of tables. `#7` (literals)
+  `set s@+ = b`, `set s ++= x`, `vector.*`), bytes packed (`==` by
+  content was written here; replaced by `#8a`, identity); strings follow the memory rules of tables. `#7` (literals)
   and `#3` (keys) follow from it.
 
 - `#8` (2026-12-01): `#8a`. `==` on strings is by identity, as on
   vectors and every reference; content by a function (`X.eq`); `==`/`!=`
   with a constructor as an operand (`s == "x"`, `t == []`) is a compile
   error. `#3` follows: strings are keys by identity; names are tags.
+
+- `#7` (2026-12-01): `#7a`. `"abc"` is a constructor, as `[...]`: a new
+  mutable string at each evaluation, and a constructor for the error of
+  `#8a`; the compiler may pass a shared constant to a callee that only
+  reads and does not keep it.
 
 ## C. Notes
 
