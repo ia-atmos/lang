@@ -18,6 +18,30 @@ the variable of the loop (`until e.press`, not `it.press`).
 
 ## In a program
 
+### A symbol or an enumeration is a tag, not a string (the author, 2026-12-01)
+
+A value that names one of a fixed set of cases (a state, a kind, a mode,
+a style) is a tag. A string is for text: what is shown, read from a
+file, or used as a key of a dictionary by name.
+
+```
+;; not
+if u.character == "thief" { ... }
+set e.combat_style = "aggressive"
+
+;; but
+if u.character == :thief { ... }
+set e.combat_style = :aggressive
+```
+
+Where the value comes as text from outside (the data of an original, a
+file), convert it once where it enters, with `tag(s)` when it exists,
+and compare tags after that. A tag is still a string today, so the
+change is safe now, and it is the form that survives a tag type of its
+own (atmos-strings#1). About 527 comparisons with string literals in
+the ports are of this kind (sdl-flare 212, sdl-snkrx 93;
+`261201-strings.md`, 4.1).
+
 ### A condition that only filters an event goes in the pattern (env-iup#22)
 
 The loop does not wake for the events it would discard.
