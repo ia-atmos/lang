@@ -14,6 +14,12 @@ by one; then the next environment and its ports. Paused on 2026-12-01
 already paused by the author). env-uv and env-iup had finished step 1
 before the pause, and they stay as they are.
 
+PAUSED (the author, 2026-12-01 ~23h): "I stopped pico. Let's pause for
+a while. I say when to resume". Nothing more is asked of any session
+until he resumes. Open: #164 (await-mod), #165 (cfg merge), #166 (the
+semantics of import: 1 like include compiled apart (recommended), 2 no
+wait at the top (await-mod), 3 either plus a returned value).
+
 ## Step 1: environments from outside
 
 - lang: `--env=<dir>` with `env.atm` and `env.cfg`, merged 56f4f0d.
