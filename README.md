@@ -43,12 +43,6 @@ Atmos complements its core deterministic concurrency model with
 Atmos is inspired by [Lua][lua] and [synchronous programming languages][sync]
 like [Céu][ceu] and [Esterel][esterel].
 
-<!--
-- compiles to C, no VM, no interpreter
-- lexical pins, reference counting, no tracing garbage collector
-- stackless tasks with a record with its variables and point to resume
--->
-
 [sc]:           https://en.wikipedia.org/wiki/Structured_concurrency
 [events]:       https://en.wikipedia.org/wiki/Event-driven_programming
 [threads]:      https://en.wikipedia.org/wiki/Thread_(computing)

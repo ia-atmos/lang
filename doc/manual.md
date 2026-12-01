@@ -71,10 +71,29 @@
 
 Atmos is a programming language that combines *[Structured Concurrency][sc]*
 and *[Event-Driven Programming][events]*, extending classical structured
-programming towards *Structured Reactive Concurrency*, with two main
-functionalities:
+programming towards *Structured Reactive Concurrency*:
 
-- Structured Deterministic Concurrency:
+- Structured:
+    tasks live in hierarchical blocks, which constrain their life cycles.
+- Reactive:
+    tasks communicate through events, with await and emit.
+- Concurrency:
+    tasks await side by side, with deterministic scheduling.
+
+Atmos complements its core deterministic concurrency model with
+*[Multithreading Parallelism][threads]* for CPU-bound computations.
+
+Atmos is inspired by [Lua][lua] and [synchronous programming languages][sync]
+like [Céu][ceu] and [Esterel][esterel].
+
+[sc]:           https://en.wikipedia.org/wiki/Structured_concurrency
+[events]:       https://en.wikipedia.org/wiki/Event-driven_programming
+[threads]:      https://en.wikipedia.org/wiki/Thread_(computing)
+[lua]:          https://www.lua.org/
+[sync]:         https://fsantanna.github.io/sc.html
+[ceu]:          http://www.ceu-lang.org/
+[esterel]:      https://en.wikipedia.org/wiki/Esterel
+
     - A `task` primitive with deterministic scheduling provides predictable
       behavior and safe abortion.
     - A `tasks` container primitive holds attached tasks and controls their
