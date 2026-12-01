@@ -15,9 +15,9 @@ em `:prelude.h`; 3. aí transformar o `include` em erro", then
 | Environment | Session | Asked | Done |
 |---|---|---|---|
 | env-uv | session_011eECoeuP2uc6Uge65NF8uL | 2026-12-01 | |
-| env-sdl | session_011eECogZjerUUUp2BmsSRgW | 2026-12-01 | |
+| env-sdl | session_011eECogZjerUUUp2BmsSRgW | 2026-12-01 | 44d7abe: 28 tests pass (also ASAN); tst/include.atm kept (the shim under --env, taken once) |
 | env-pico | session_011eECoikzsmBiPNXNF7ffpf | 2026-12-01 | |
-| env-iup | session_011eECoiJLW3LfTrKdHtNFvg | 2026-12-01 | |
+| env-iup | session_011eECoiJLW3LfTrKdHtNFvg | 2026-12-01 | bb9604a: 15/15 (also ASAN), study 7/7; iup-net skipped until env-uv; tst/primary/ is a test environment of its own; `:prelude` to `:prelude.c` needed |
 | env-ray | session_011eECohyySVpgZiuUF17qc2 | 2026-12-01 | |
 | env-web, env-esp32 | not moved (emcc, ESP-IDF build by `atmos -c`; env-esp32 is Pedro's) | | |
 
