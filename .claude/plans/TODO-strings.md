@@ -13,8 +13,8 @@ recommended option first.
 | `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1a` (his answer: "#1a") |
 | `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Decided 2026-12-01: `#2b` (his answer: "B") |
 | `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `tag(s)` |
-| `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Put to the author 2026-12-01 |
-| `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Waits for `#1` |
+| `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Skipped by the author 2026-12-01 ("Pular essa"); open, not to put again unless he asks |
+| `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Put to the author 2026-12-01 |
 | `#6` | The migration: one step by `atmos`, after a branch of `atmos-lang` with the error of `#1`, measured on the ports | Waits for `#1` to `#5` |
 | `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Decided 2026-12-01: `#8a` (his answer: "#8a") |
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
@@ -33,19 +33,18 @@ recommended option first.
   is structural for lists too, so the analogy points to content for both;
   the precedents for identity are Dynamic Céu (`==` by reference, `===`
   deep) and JavaScript. Opened `#8` and `#9`; `#3` follows from `#8`.
-- `#4` A char type, now that `s@i` reads one element of a vector of
-  bytes.
-  - `#4a` (recommended) `C-a`, none: `s@i` gives an integer from 0 to
-    255, and `set s@i = b` takes one; `string.byte` and `string.char`
-    stay (117 and 21 uses). As Lua, Go's `byte`, Python's `bytes`,
-    Erlang. `print(s@0)` shows `104`, not `h`.
-  - `#4b` `C-b`, none, plus a literal for the integer, as Erlang `$a`
-    or Elixir `?a` (`'a'` is taken by strings): `set s@0 = $H`. Sugar
-    only; can be added later over `#4a`.
-  - `#4c` `C-c`, a byte type that prints as a character (Céu, Dynamic
-    Céu): `s@0` shows `h`; arithmetic needs a conversion; one more type.
-  - `#4d` `C-d`, a code point with UTF-8 strings: `s@i` is no longer
-    O(1), or is a byte offset that can fall inside a character.
+- `#5` The tag of a table (`atmos-tag`: a field of the header, a string
+  or nil today), now that a tag is a type (`#1a`) and a string a mutable
+  vector (`#2b`).
+  - `#5a` (recommended) A tag or nil. `set t.tag = "T"` and `[tag="T"]`
+    with a string are errors (`invalid tag : expected tag : got
+    string`); `tag(s)` converts. `X.load` reads `:T [...]` and `tag=:T`;
+    a string in a field `tag` of data is an error too. The ports write
+    `tag = ...` in about 21 constructors and set it in 3 places, all
+    with tag literals or a copied tag (`set c.tag = obj.tag`).
+  - `#5b` A tag or nil, and a string assigned is converted with
+    `tag(s)` silently: no breakage, but a hidden conversion.
+  - `#5c` Any value, as the Lua reference keeps it (a key).
 
 ## B. Done by the session
 
@@ -73,6 +72,9 @@ recommended option first.
   mutable string at each evaluation, and a constructor for the error of
   `#8a`; the compiler may pass a shared constant to a callee that only
   reads and does not keep it.
+
+- `#4` (2026-12-01): skipped ("Pular essa"). Open, with `#4a` (no
+  char type) recommended; not put again unless he asks.
 
 ## C. Notes
 
