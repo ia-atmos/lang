@@ -104,10 +104,6 @@ but compiles to and embeds [C][c] code directly.
       scope.
     - lightweight stackless tasks with a record with its variables and point to resume
 
-- Event Signaling:
-    - An `await` primitive suspends a task and waits for events.
-    - An `emit` primitive signals events and awakes awaiting tasks.
-
 - Lexical Memory Management:
     - A lexical policy to manage dynamic allocation automatically.
     - A set of strict escaping rules to preserve structured reasoning.

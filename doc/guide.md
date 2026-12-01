@@ -85,7 +85,9 @@ Counts 5 seconds:
 
 # 2. Tasks
 
-Tasks are the basic units of execution in Atmos.
+Tasks are named units of execution in Atmos: unlike trails,
+    they expose a public `pub` field and
+    can be manipulated through a reference.
 A `spawn` starts a task from a prototype:
 
 <!-- tst/guide/01-tasks.atm -->
