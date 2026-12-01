@@ -263,7 +263,13 @@ example would always output `10`.
 - Dynamic collections (tables)
 - Seamless integration with Lua
 
-## Hierarchical Tags
+`TODO`
+
+- all types, libraries, coroutines, meta mechanisms
+- except syntax for statements
+- mix code, think of alternative syntax with available quotes
+
+### Hierarchical Tags
 
 Tags represent unique human-readable values, and are similar to Lua strings or
 [*symbols* or *atoms*][syms] in other programming languages.
@@ -314,14 +320,6 @@ print(t ?? :T)              ;; --> true
 ```
 
 [syms]: https://en.wikipedia.org/wiki/Symbol_(programming)
-
-## Integration with Lua
-
-`TODO`
-
-- all types, libraries, coroutines, meta mechanisms
-- except syntax for statements
-- mix code, think of alternative syntax with available quotes
 
 ### Lua vs Atmos Subtleties
 
