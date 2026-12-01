@@ -5,7 +5,7 @@ configured, built, installed, and told which environment to use. The
 material is `261120-cli.md`. The implementation goes to the branch
 `cli`; this file and the plans go straight to `main`.
 
-Last update: 2026-11-26.
+Last update: 2026-12-01.
 
 ## Index of items
 
@@ -17,6 +17,13 @@ Last update: 2026-11-26.
 | #3 | What becomes of `-c`, `-o`, `-t`, `-e` | Decided by the author (2026-11-25): "remove all short aliases". Done on `cli` (`d0d9a99`) |
 | #5 | The order of the migration of the ports to the long options | Decided by the author (2026-11-26): "remover as curtas": one merge, no period with both forms; the ports move at the merge. Suite on `cli` after the removal and the merge of `main`: lex 33, ast 96, cases 519, golden 443, env 1, cli 26, with ASAN |
 | #6 | When to merge `cli`: now, with the names of the branch, or after `#2` | Decided by the author (2026-11-26): "#6a" (he first typed "#6b", interrupted it, and sent "#6a"): after `#2`. The branch waits, kept over `main`; the ports move once, at the merge |
+| #7 | A `.env` beside an `.atm`: when it is read | Proposed 2026-12-01 (`261201-cli-env.md`, asked through `atmos#50`, for Wednesday 2026-12-02 with `lang#153`); recommended: whenever the `.atm` is read, by `--env` or by `include` |
+| #8 | The format of `name.env` | Proposed; recommended: a table with the phases `pkg`, `cc` (`inc`, `src`, `flags`), `ld` (`lib`, `dir`, `flags`), `atm`; paths relative to the file |
+| #9 | `--env` on the command line | Proposed; recommended: `--env=<file.atm>`, repeatable, the first is the primary |
+| #10 | What becomes of `make env`, `-e`, `ATMOS_CFLAGS`, `ATMOS_LDFLAGS` | Proposed; recommended: `make env` and the dedicated compilers removed, the two variables kept for the user's own flags |
+| #11 | How a test runs | Proposed; recommended: nothing new (`--test`), the virtual display stays in the scripts |
+| #12 | The migration of the environments | Proposed; recommended: the compiler first with both ways, a pilot, the others, then `make env` removed |
+| #13 | The simplest environment, for the pilot | Proposed; recommended: `env-uv` (1 library, no C of its own, 20 lines of Makefile, no display, no other repository calls it) |
 
 ## Branch `cli`
 
