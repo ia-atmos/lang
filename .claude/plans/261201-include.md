@@ -5,6 +5,15 @@ The author's order (2026-12-01, in atmos-lang): "1. fazer o `--env`;
 em `:prelude.h`; 3. aí transformar o `include` em erro", then
 "prossiga agora entao. depois 2 e 3. pode seguir direto".
 
+Order (the author, 2026-12-01, later): "gostaria que fosse feito
+somente em um ambiente-projeto primeiro somente. depois os outros
+projetos, depois outro ambiente, e assim em diante". One pair at a
+time: the pilot is env-sdl + sdl-pingus; then the other SDL ports, one
+by one; then the next environment and its ports. Paused on 2026-12-01
+(pause sent): sdl-snxkx, sdl-tux, env-pico, env-ray (sdl-flare was
+already paused by the author). env-uv and env-iup had finished step 1
+before the pause, and they stay as they are.
+
 ## Step 1: environments from outside
 
 - lang: `--env=<dir>` with `env.atm` and `env.cfg`, merged 56f4f0d.
@@ -14,11 +23,11 @@ em `:prelude.h`; 3. aí transformar o `include` em erro", then
 
 | Environment | Session | Asked | Done |
 |---|---|---|---|
-| env-uv | session_011eECoeuP2uc6Uge65NF8uL | 2026-12-01 | |
+| env-uv | session_011eECoeuP2uc6Uge65NF8uL | 2026-12-01 | da9dbd6: 45 tests (ASAN), 21 samples, the pair with env-iup; no own include left; env-uv#16 (absolute path in env.cfg), env-uv#17 (env-iup without env.atm, likely outdated) |
 | env-sdl | session_011eECogZjerUUUp2BmsSRgW | 2026-12-01 | 44d7abe: 28 tests pass (also ASAN); tst/include.atm kept (the shim under --env, taken once) |
-| env-pico | session_011eECoikzsmBiPNXNF7ffpf | 2026-12-01 | |
+| env-pico | session_011eECoikzsmBiPNXNF7ffpf | 2026-12-01 | paused |
 | env-iup | session_011eECoiJLW3LfTrKdHtNFvg | 2026-12-01 | bb9604a: 15/15 (also ASAN), study 7/7; iup-net skipped until env-uv; tst/primary/ is a test environment of its own; `:prelude` to `:prelude.c` needed |
-| env-ray | session_011eECohyySVpgZiuUF17qc2 | 2026-12-01 | |
+| env-ray | session_011eECohyySVpgZiuUF17qc2 | 2026-12-01 | paused |
 | env-web, env-esp32 | not moved (emcc, ESP-IDF build by `atmos -c`; env-esp32 is Pedro's) | | |
 
 - Each port: stop including the environment, call `--env`. After its
@@ -26,10 +35,10 @@ em `:prelude.h`; 3. aí transformar o `include` em erro", then
 
 | Port | Environment | Session | Asked (steps 1+2) | Done |
 |---|---|---|---|---|
-| sdl-pingus | env-sdl | session_011eECoent86e4ta3otsCoEa | 2026-12-01 | |
-| sdl-snxkx | env-sdl | session_011eECohRKf757Ydp2i9w7Ng | 2026-12-01 | started (134 include lines in 55 files at a3e09a2) |
+| sdl-pingus | env-sdl | session_011eECoent86e4ta3otsCoEa | 2026-12-01 | the pilot |
+| sdl-snxkx | env-sdl | session_011eECohRKf757Ydp2i9w7Ng | 2026-12-01 | started (134 include lines in 55 files at a3e09a2); paused |
 | sdl-flare | env-sdl | session_011eECoegYsZr7nSPxcugGtt | 2026-12-01 | paused by the author until Wednesday 2026-12-02 10h (São Paulo); will put the plan to him then |
-| sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | |
+| sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | paused |
 | pico-frescogo, pico-slides, pico-1oom | env-pico | | after env-pico | |
 | ray-lessmilk | env-ray | | after env-ray | |
 | doom | none (own build by `atmos -c`) | | step 2 only | |
