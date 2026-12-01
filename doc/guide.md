@@ -49,7 +49,7 @@ an application, such as key presses, network packets, and the passage of time.
 Since time is central in reactive applications, Atmos supports a convenient
 syntax for durations (e.g., `1s`):
 
-<!-- tst/guide/02-clock.atm -->
+<!-- tst/guide/1.1-clock.atm -->
 
 ```
 print "Counts 5 seconds:"
@@ -60,7 +60,7 @@ loop in 5 {
 print "5 seconds elapsed."
 ```
 
-<!-- tst/guide/02-clock.out
+<!-- tst/guide/1.1-clock.out
 Counts 5 seconds:
 1 second...
 1 second...
@@ -95,7 +95,7 @@ Tags can be hierarchical, with parts separated by dots:
     `:Key.Press` is a subtag of `:Key`.
 Therefore, an `await :Key` awakes on `emit :Key.Press [...]`, a tagged table:
 
-<!-- tst/guide/00-tags.atm -->
+<!-- tst/guide/1.2-tags.atm -->
 
 ```
 spawn {
@@ -105,7 +105,7 @@ spawn {
 emit :Key.Press [key=:Enter]      ;; a tagged table as event
 ```
 
-<!-- tst/guide/00-tags.out
+<!-- tst/guide/1.2-tags.out
 Key.Press	Enter
 -->
 
@@ -118,7 +118,7 @@ Tasks are named units of execution in Atmos: unlike trails,
     can be manipulated through a reference.
 A `spawn` starts a task from a prototype:
 
-<!-- tst/guide/01-tasks.atm -->
+<!-- tst/guide/2-tasks.atm -->
 
 ```
 task T (i) {
@@ -135,7 +135,7 @@ emit :X
     ;; task awakes: 2
 ```
 
-<!-- tst/guide/01-tasks.out
+<!-- tst/guide/2-tasks.out
 1	2
 task awakes: 1
 task awakes: 2
@@ -151,7 +151,7 @@ order.
 A pool, created with `tasks`, holds multiple tasks in the same scope.
 A task leaves the pool automatically when it terminates:
 
-<!-- tst/guide/13-pools.atm -->
+<!-- tst/guide/2.1-pools.atm -->
 
 ```
 task T (ms) {
@@ -170,7 +170,7 @@ loop _,t in ts {
 }
 ```
 
-<!-- tst/guide/13-pools.out
+<!-- tst/guide/2.1-pools.out
 200000
 300000
 -->
@@ -233,7 +233,7 @@ print "4"
 </td></tr>
 </table>
 
-<!-- tst/guide/03-scheduling.atm
+<!-- tst/guide/3.1-scheduling.atm
 print "1"
 spawn {         ;; trail #1
     print "a1"
@@ -251,7 +251,7 @@ emit :X
 print "4"
 -->
 
-<!-- tst/guide/03-scheduling.out
+<!-- tst/guide/3.1-scheduling.out
 1
 a1
 2
@@ -282,7 +282,7 @@ The scheduler guarantees that timers in concurrent tasks respect the
 specification and awake in perfect synchrony, regardless of the granularity of
 ticks:
 
-<!-- tst/guide/04-timers.atm -->
+<!-- tst/guide/3.1.1-timers.atm -->
 
 ```
 spawn {
@@ -299,7 +299,7 @@ spawn {
 emit @:global 30ms          ;; 30ms elapse at once
 ```
 
-<!-- tst/guide/04-timers.out
+<!-- tst/guide/3.1.1-timers.out
 10ms
 15ms
 -->
@@ -319,7 +319,7 @@ tasks.
 In the next example, the outer trail terminates and aborts the inner trail
 before it has the chance to awake:
 
-<!-- tst/guide/05-hierarchy.atm -->
+<!-- tst/guide/3.2-hierarchy.atm -->
 
 ```
 spawn {
@@ -334,7 +334,7 @@ emit :X
 emit :Y
 ```
 
-<!-- tst/guide/05-hierarchy.out
+<!-- tst/guide/3.2-hierarchy.out
 outer terminates
 -->
 
@@ -343,7 +343,7 @@ outer terminates
 A task can register deferred statements to execute when they terminate or abort
 within its hierarchy:
 
-<!-- tst/guide/07-defer.atm -->
+<!-- tst/guide/3.2.1-defer.atm -->
 
 ```
 spawn {
@@ -357,7 +357,7 @@ spawn {
 } ;; aborts the nested trail and executes the defer clause
 ```
 
-<!-- tst/guide/07-defer.out
+<!-- tst/guide/3.2.1-defer.out
 outer terminates
 nested task aborted
 -->
@@ -387,7 +387,7 @@ The aborted trail may also have pending defers, which also execute immediately.
 The defers execute in the reverse order in which they appear in the source
 code.
 
-<!-- tst/guide/08-defer-block.atm
+<!-- tst/guide/3.2.1-defer-block.atm
 do {
     spawn {
         defer {
@@ -405,7 +405,7 @@ do {
 }
 -->
 
-<!-- tst/guide/08-defer-block.out
+<!-- tst/guide/3.2.1-defer-block.out
 block terminates
 second defer
 first defer
@@ -460,7 +460,7 @@ loop on 1s {
 }
 ```
 
-<!-- tst/guide/09-loop-on.atm
+<!-- tst/guide/4.1-loop-on.atm
 watching 350ms {
     loop on 100ms {
         print "100ms elapse"    ;; prints every 100ms
@@ -469,7 +469,7 @@ watching 350ms {
 print "done"
 -->
 
-<!-- tst/guide/09-loop-on.out
+<!-- tst/guide/4.1-loop-on.out
 100ms elapse
 100ms elapse
 100ms elapse
@@ -486,7 +486,7 @@ watching 1s {
 }
 ```
 
-<!-- tst/guide/10-watching.atm
+<!-- tst/guide/4.1-watching.atm
 spawn {
     watching 1s {
         await :X
@@ -497,7 +497,7 @@ spawn {
 emit :X
 -->
 
-<!-- tst/guide/10-watching.out
+<!-- tst/guide/4.1-watching.out
 X happens before 1s
 watching terminates
 -->
@@ -519,7 +519,7 @@ par :all {
 print "X, Y, and Z occurred"
 ```
 
-<!-- tst/guide/11-par-all.atm
+<!-- tst/guide/4.1-par-all.atm
 spawn {
     par :all {
         await :X
@@ -538,7 +538,7 @@ emit :X
 emit :Y
 -->
 
-<!-- tst/guide/11-par-all.out
+<!-- tst/guide/4.1-par-all.out
 Z
 X
 Y
@@ -552,7 +552,7 @@ X, Y, and Z occurred
 A task can be muted (and unmuted) to remain alive but unresponsive (and back
 to responsive) to upcoming events:
 
-<!-- tst/guide/14-mute.atm -->
+<!-- tst/guide/4.2.1-mute.atm -->
 
 ```
 task T () {
@@ -566,7 +566,7 @@ mute t(false)
 emit :X     ;; awakes
 ```
 
-<!-- tst/guide/14-mute.out
+<!-- tst/guide/4.2.1-mute.out
 awakes from X
 -->
 
@@ -595,7 +595,7 @@ emit :X [false]   ;; body above is unmuted
 await 1s
 ```
 
-<!-- tst/guide/15-mute-on.atm
+<!-- tst/guide/4.2.1-mute-on.atm
 spawn {
     mute on :Pause {
         loop on 100ms {
@@ -612,7 +612,7 @@ emit :Pause [false]     ;; gives it the events back
 await 200ms
 -->
 
-<!-- tst/guide/15-mute-on.out
+<!-- tst/guide/4.2.1-mute-on.out
 100ms elapse
 100ms elapse
 pause
@@ -688,7 +688,7 @@ Atmos provides `throw` and `catch` primitives to handle errors, which take in
 consideration the task hierarchy, i.e., a parent task catches errors from child
 tasks:
 
-<!-- tst/guide/16-errors.atm -->
+<!-- tst/guide/5-errors.atm -->
 
 ```
 task T () {
@@ -710,7 +710,7 @@ spawn {
 emit :X
 ```
 
-<!-- tst/guide/16-errors.out
+<!-- tst/guide/5-errors.out
 false	Y
 -->
 

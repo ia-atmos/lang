@@ -13,9 +13,9 @@ import os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 guide = open(os.path.join(here, '..', '..', 'doc', 'guide.md')).read()
 
-vis = re.compile(r'<!-- tst/guide/([0-9a-z-]+)\.atm -->\s*```\n(.*?)\n```', re.S)
-hid = re.compile(r'<!-- tst/guide/([0-9a-z-]+)\.atm\n(.*?)\n-->', re.S)
-out = re.compile(r'<!-- tst/guide/([0-9a-z-]+)\.out\n(.*?)\n-->', re.S)
+vis = re.compile(r'<!-- tst/guide/([0-9a-z.-]+)\.atm -->\s*```\n(.*?)\n```', re.S)
+hid = re.compile(r'<!-- tst/guide/([0-9a-z.-]+)\.atm\n(.*?)\n-->', re.S)
+out = re.compile(r'<!-- tst/guide/([0-9a-z.-]+)\.out\n(.*?)\n-->', re.S)
 
 fail = 0
 
