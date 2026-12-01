@@ -119,11 +119,9 @@ Follows an extended list of functionalities in Atmos:
 - Deferred statements for finalization
 - Exception handling (throw & catch)
 
-In the rest of this section, we introduce key aspects of Atmos:
-*Structured Deterministic Concurrency*, *Event Signaling Mechanisms*,
-*Hierarchical Tags*, *Integration with Lua*, and
-*Complementary Concurrency Models* (*Functional Streams* and
-*Asynchronous Parallelism*).
+In the rest of this section, we introduce the key aspects of Atmos:
+*Event Signaling*, *Structured Concurrency*, *Lexical Memory Management*,
+and its *Sequential Language*.
 
 ## Event Signaling
 
