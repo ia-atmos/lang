@@ -14,7 +14,7 @@
 // ATMOS_ENV_LDFLAGS, and ATMOS_NAME.
 //
 // Environment:
-//   ATMOS_HOME     root with `rt/` and `build/` (default: where the
+//   ATMOS_HOME     root with `src/runtime/` and `build/` (default: where the
 //                  compiler is, or else where it was built)
 //   ATMOS_CC       C compiler (default: cc)
 //   ATMOS_CFLAGS   C flags (default: -O1)
@@ -88,7 +88,7 @@ static const char* env (const char* name, const char* def) {
     return (v!=NULL && v[0]!='\0') ? v : def;
 }
 
-// Root with `rt/` and `build/`: the variable ATMOS_HOME, or the
+// Root with `src/runtime/` and `build/`: the variable ATMOS_HOME, or the
 // directory of the compiler itself, if the runtime is there (so that a
 // checkout may be moved), or the directory where it was built.
 static const char* home_dir (void) {
@@ -103,7 +103,7 @@ static const char* home_dir (void) {
         char* sep = strrchr(exe, '/');
         if (sep != NULL) {
             *sep = '\0';
-            char* hdr = xfmt("%s/rt/atmos.h", exe);
+            char* hdr = xfmt("%s/src/runtime/atmos.h", exe);
             if (access(hdr, R_OK) == 0) {
                 return xfmt("%s", exe);
             }
@@ -193,7 +193,7 @@ static const char* runtime (const char* home, int asan) {
 // The C compiler with its flags: those of the environment of a
 // dedicated compiler, then those of the user.
 static const char* cc_flags (const char* home, int asan) {
-    return xfmt("%s %s %s %s %s %s %s %s -w -I%s/rt",
+    return xfmt("%s %s %s %s %s %s %s %s -w -I%s/src/runtime",
         env("ATMOS_CC", "cc"),
         env("ATMOS_CFLAGS", "-O1"),
         ATMOS_ENV_CFLAGS,

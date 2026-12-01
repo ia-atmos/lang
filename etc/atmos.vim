@@ -1,7 +1,7 @@
 " Vim syntax file
 " Language:     Atmos
 " Origin:       atmos-lang/etc (atmos.vim, 2025), updated to the
-"               lexer of this compiler (src/lexer.c)
+"               lexer of this compiler (src/compiler/lexer.c)
 "
 " To use it, copy this file to ~/.vim/syntax/atmos.vim and add to
 " ~/.vimrc (or to ~/.vim/ftdetect/atmos.vim):
@@ -15,7 +15,7 @@ endif
 " identifiers: letters, digits, and _
 syn iskeyword @,48-57,_
 
-" keywords (KEYS in src/lexer.c)
+" keywords (KEYS in src/compiler/lexer.c)
 syn keyword atmosStatement  abort await break catch context defer do else
 syn keyword atmosStatement  emit escape func if ifs in include loop match
 syn keyword atmosStatement  mute on par pin return set skip solo spawn stage
@@ -38,7 +38,7 @@ syn match   atmosNumber     '\<\d[A-Za-z0-9_]*\(\.\d[A-Za-z0-9_]*\)\='
 syn match   atmosNumber     '\<\d\+\(\.\d\+\)\=[eE][+-]\=\d\+\>'
 syn match   atmosNumber     '\<0[xX][0-9A-Fa-f]\+\(\.[0-9A-Fa-f]\+\)\=\([pP][+-]\=\d\+\)\=\>'
 
-" operators (OPS in src/lexer.c)
+" operators (OPS in src/compiler/lexer.c)
 syn match   atmosOperator   '[-+*/%<>=|&?!#~^]\+'
 
 " strings '...' "..." and natives `...`: one delimiter is single-line, three

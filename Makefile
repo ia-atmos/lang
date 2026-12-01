@@ -2,14 +2,17 @@ CC     ?= cc
 CFLAGS ?= -O2 -g -Wall -Wextra
 ASAN   := -fsanitize=address -fno-omit-frame-pointer
 
-RT_SRC := rt/val.c rt/str.c rt/tab.c rt/ops.c rt/task.c rt/std.c \
-          rt/lstring.c rt/lvector.c rt/los.c rt/lio.c \
-          rt/lload.c
-RT_HDR := rt/atmos.h rt/lib.h
+# the sources: the compiler and the runtime
+CMP := src/compiler
+RT  := src/runtime
 
-CC_SRC := src/aux.c src/lexer.c src/parser.c src/ast.c src/resolver.c \
-          src/coder.c src/main.c
-CC_HDR := src/atmc.h
+RT_SRC := $(addprefix $(RT)/,val.c str.c tab.c ops.c task.c std.c \
+          lstring.c lvector.c los.c lio.c lload.c)
+RT_HDR := $(RT)/atmos.h $(RT)/lib.h
+
+CC_SRC := $(addprefix $(CMP)/,aux.c lexer.c parser.c ast.c resolver.c \
+          coder.c main.c)
+CC_HDR := $(CMP)/atmc.h
 
 # The runtime, once per configuration of the numeric types, and once
 # more with the address sanitizer: `libatmos[-f32][-i32][-ms][-asan].a`
@@ -27,7 +30,7 @@ LIBS := $(sort build/libatmos.a build/libatmos-asan.a \
 all: atmos $(LIBS)
 
 atmos: $(CC_SRC) $(CC_HDR)
-	$(CC) $(CFLAGS) -DATMOS_HOME='"$(CURDIR)"' -Isrc $(CC_SRC) -o $@
+	$(CC) $(CFLAGS) -DATMOS_HOME='"$(CURDIR)"' -I$(CMP) $(CC_SRC) -o $@
 
 # A compiler dedicated to an environment, such as `atmos-pico`: this
 # compiler, with the file of the environment included before every
@@ -44,13 +47,13 @@ env: $(CC_SRC) $(CC_HDR) $(LIBS)
 	    -DATMOS_ENV='"$(abspath $(ENV))"' \
 	    -DATMOS_ENV_CFLAGS='"$(ENV_CFLAGS)"' \
 	    -DATMOS_ENV_LDFLAGS='"$(ENV_LDFLAGS)"' \
-	    -Isrc $(CC_SRC) -o $(OUT)
+	    -I$(CMP) $(CC_SRC) -o $(OUT)
 
 # $(1): the suffix of a configuration. The libraries go to $(BLD).
 BLD ?= build
 
 define RT_RULES
-$$(BLD)/rt$(1)/%.o: rt/%.c $$(RT_HDR)
+$$(BLD)/rt$(1)/%.o: $(RT)/%.c $$(RT_HDR)
 	@mkdir -p $$(BLD)/rt$(1)
 	$$(CC) $$(CFLAGS) \
 	    $$(if $$(findstring -asan,$(1)),$$(ASAN)) \
@@ -59,9 +62,9 @@ $$(BLD)/rt$(1)/%.o: rt/%.c $$(RT_HDR)
 	    $$(if $$(findstring -ms,$(1)),-DATM_CLOCK_MS) \
 	    $$(if $$(findstring -nopin,$(1)),-DATM_PIN_OFF) \
 	    $$(if $$(findstring -unchecked,$(1)),-DATM_PIN_UNCHECKED) \
-	    -Irt -c $$< -o $$@
+	    -I$(RT) -c $$< -o $$@
 
-$$(BLD)/libatmos$(1).a: $$(RT_SRC:rt/%.c=$$(BLD)/rt$(1)/%.o) $$(BLD)/rt$(1)/main.o
+$$(BLD)/libatmos$(1).a: $$(RT_SRC:$(RT)/%.c=$$(BLD)/rt$(1)/%.o) $$(BLD)/rt$(1)/main.o
 	ar rcs $$@ $$^
 endef
 
@@ -77,7 +80,7 @@ test-rt: $(RT_TST:tst/rt/%.c=build/tst/rt/%)
 
 build/tst/rt/%: tst/rt/%.c $(RT_SRC) $(RT_HDR)
 	@mkdir -p build/tst/rt
-	$(CC) $(CFLAGS) $(ASAN) -Irt $< $(RT_SRC) -lm -o $@
+	$(CC) $(CFLAGS) $(ASAN) -I$(RT) $< $(RT_SRC) -lm -o $@
 
 test-lex: atmos
 	tst/run.sh lex
@@ -104,7 +107,7 @@ test: test-rt test-lex test-ast test-cases test-golden test-env test-guide
 
 # Every configuration of the runtime, from clean and with -Werror, in
 # build/cfgs (the libraries of build/ are not touched). Not part of
-# `make test`: run before a merge that touches rt/ or the Makefile.
+# `make test`: run before a merge that touches src/runtime/ or the Makefile.
 test-cfgs:
 	rm -rf build/cfgs
 	$(MAKE) -j8 BLD=build/cfgs CFLAGS="$(CFLAGS) -Werror" cfgs-all

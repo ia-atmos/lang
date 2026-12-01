@@ -523,7 +523,7 @@ The following environment variables affect the build:
   [Types](#types--values)).
 - `ATMOS_CLOCK`: if `ms`, the unit of a clock is the millisecond, instead of
   the microsecond (`us`, see [Types](#types--values)).
-- `ATMOS_HOME`: the directory with the runtime (`rt/` and `build/`).
+- `ATMOS_HOME`: the directory with the runtime (`src/runtime/` and `build/`).
   By default, it is the directory of the compiler itself, so a checkout may be
   moved after it is built.
 - `TMPDIR`: the directory where a program that runs at once (no `-o`) is
@@ -919,7 +919,7 @@ variable holds: a plain `$x = v` leaks a string or a table that is there.
 Only a variable can follow the `$`: what comes after its name is C, such that
 `$t.x` is the member `x` of the `AVal`, and not the field `x` of the table `t`,
 which must be read into a variable first.
-The interface of the runtime (`rt/atmos.h`) has the operations to inspect and
+The interface of the runtime (`src/runtime/atmos.h`) has the operations to inspect and
 create values, such as `a_dbl(v)` to read a number, `A_STR_OF(v)->s` to read
 a string, and `a_int(i)`, `a_num(d)`, and `a_strz(s)` to create values.
 
