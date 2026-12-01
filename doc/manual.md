@@ -1,10 +1,11 @@
 # The Programming Language Atmos
 
 * DESIGN
-    * Event Signaling
     * Structured Concurrency
+    * Event Signaling
     * Lexical Memory Management
     * Sequential Language
+    * Exceptions and Errors
 * EXECUTION
     * Environments
 * LEXICON
@@ -92,15 +93,6 @@ but compiles to and embeds [C][c] code directly.
 [esterel]:      https://en.wikipedia.org/wiki/Esterel
 [lua]:          https://www.lua.org/
 [c]:            https://en.wikipedia.org/wiki/C_(programming_language)
-
----
-
-Follows an extended list of functionalities in Atmos:
-
-- Deferred statements for finalization
-- Exception handling (throw & catch)
-
----
 
 In the rest of this section, we introduce the key aspects of Atmos:
 *Event Signaling*, *Structured Concurrency*, *Lexical Memory Management*,
@@ -238,10 +230,6 @@ example would always output `10`.
 
 - THREADS
 
-### Bidimensional Stack Traces
-
-`TODO`
-
 ## Lexical Memory Management
 
 - Lexical Memory Management:
@@ -250,6 +238,11 @@ example would always output `10`.
     - A reference-counter collector for deterministic reclamation.
     - lexical pins, reference counting, no tracing garbage collector
 
+## Exceptions and Errors
+
+- Exception handling (throw & catch)
+- Bidimensional Stack Traces
+
 ## Sequential Language
 
 - Dynamic typing
@@ -257,13 +250,13 @@ example would always output `10`.
 - Dynamic collections (tables)
 - Seamless integration with Lua
 
-`TODO`
-
 - all types, libraries, coroutines, meta mechanisms
 - except syntax for statements
 - mix code, think of alternative syntax with available quotes
 
 ### Hierarchical Tags
+
+- refer to hierarchical events/exceptions
 
 Tags represent unique human-readable values, and are similar to Lua strings or
 [*symbols* or *atoms*][syms] in other programming languages.
