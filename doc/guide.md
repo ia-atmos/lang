@@ -6,6 +6,7 @@ A tour of Atmos in short sections:
 
 1. [Events](#1-events)
     - [1.1. Environments](#11-environments)
+    - [1.2. Hierarchical Tags](#12-hierarchical-tags)
 2. [Tasks](#2-tasks)
     - [2.1. Pools](#21-pools)
 3. [Lexical Structure](#3-lexical-structure)
@@ -85,53 +86,28 @@ Counts 5 seconds:
 
 ## 1.2. Hierarchical Tags
 
-Tags represent unique human-readable values, and are similar to Lua strings or
-[*symbols* or *atoms*][syms] in other programming languages.
-Any identifier prefixed with a colon (`:`) is a valid tag, which is guaranteed
-to be unique in comparison to others (i.e., `:x == :x` and `:x != :y`).
+Tags are identifiers prefixed with a colon (e.g., `:sunday`) representing
+unique human-readable values, similar to [*symbols*][syms] in other languages.
+They can be used as events (`:focus`), table keys (`:x`), states (`:pending`),
+and also in [user types](manual-out.md#user-types) (`:Pos [x=10,y=20]`).
 
-Tags are syntactic values that only exist at compile time.
-During runtime, they are converted to strings and become indistinguishable from
-them (i.e., `:x == 'x'`).
+Tags can be hierarchical, with parts separated by dots:
+    `:Key.Press` is a subtag of `:Key`.
+Therefore, an `await :Key` awakes on `emit :Key.Press [...]`, a tagged table:
 
-Tags are typically used as keys in table (e.g., `:x`, `:y`), or as enumerations
-representing states (e.g., `:pending`, `:done`).
-
-<!-- exs/03-tags.atm -->
-
-The next example uses tags as table keys:
+<!-- tst/guide/00-tags.atm -->
 
 ```
-val pos = []           ;; a new table
-set pos@(:x) = 10
-set pos.y = 20          ;; equivalent to pos@(:y)=20
-print(pos.x, pos@(:y))  ;; -> 10, 20
+spawn {
+    val e = await :Key            ;; awakes on any :Key subtag
+    print(e.tag, e.key)           ;; Key.Press  Enter
+}
+emit :Key.Press [key=:Enter]      ;; a tagged table as event
 ```
 
-Tags can also be used to "tag" tables, introducing the notion of lightweight
-user types in Atmos.
-The constructor `:Pos [x=10,y=20]` is equivalent to `[tag=:Pos,x=10,y=20]`.
-
-Tags can describe type hierarchies by splitting identifiers with (`.`).
-For instance, a tag such as `:T.A.x` is a subtype of `:T`, `:T.A`, and
-`:T.A.x` at the same time, as verified by the
-[equivalence operator](#equivalence) `??`:
-
-```
-print(:T.A.x ?? :T)         ;; --> true  (:T.A.x is a subtype of :T)
-print(:T.A.x ?? :T.A)       ;; --> true
-print(:T.A.x ?? :T.A.x)     ;; --> true
-print(:T     ?? :T.A.x)     ;; --> false (:T is not a subtype of :T.A.x)
-print(:T.A   ?? :T.B)       ;; --> false
-```
-
-The operator `??` also works with tagged tables.
-Therefore, tags, tables, and `??` can be combined as follows:
-
-```
-val t = :T.A [ a=10 ]      ;; [ tag=:T.A, a=10 ]
-print(t ?? :T)              ;; --> true
-```
+<!-- tst/guide/00-tags.out
+Key.Press	Enter
+-->
 
 [syms]: https://en.wikipedia.org/wiki/Symbol_(programming)
 

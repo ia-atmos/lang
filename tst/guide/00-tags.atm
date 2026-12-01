@@ -1,0 +1,5 @@
+spawn {
+    val e = await :Key            ;; awakes on any :Key subtag
+    print(e.tag, e.key)           ;; Key.Press  Enter
+}
+emit :Key.Press [key=:Enter]      ;; a tagged table as event
