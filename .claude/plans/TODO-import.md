@@ -8,12 +8,14 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 
 (see "Agreed by the author" in the plan)
 
+- #1: a cycle of imports is a compile error (2026-12-01).
+
 ## Open questions (local numbering)
 
 | # | Question | Asked | Answer |
 |---|---|---|---|
-| 1 | A cycle of imports is a compile error? (recommended: yes) | 2026-12-01 | |
-| 2 | A module ending with a table of names: the compiler checks `a.f`? | not yet | |
+| 1 | A cycle of imports is a compile error? (recommended: yes) | 2026-12-01 | yes |
+| 2 | A module ending with a table of names: the compiler checks `a.f`? | 2026-12-01 | |
 | 3 | A `test` block counts only when its file is the main program? | not yet | |
 
 ## Commits
