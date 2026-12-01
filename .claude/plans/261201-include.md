@@ -22,7 +22,17 @@ em `:prelude.h`; 3. aí transformar o `include` em erro", then
 | env-web, env-esp32 | not moved (emcc, ESP-IDF build by `atmos -c`; env-esp32 is Pedro's) | | |
 
 - Each port: stop including the environment, call `--env`. After its
-  environment is done.
+  environment is done. Steps 1 and 2 are asked of a port together.
+
+| Port | Environment | Session | Asked (steps 1+2) | Done |
+|---|---|---|---|---|
+| sdl-pingus | env-sdl | session_011eECoent86e4ta3otsCoEa | 2026-12-01 | |
+| sdl-snxkx | env-sdl | session_011eECohRKf757Ydp2i9w7Ng | 2026-12-01 | |
+| sdl-flare | env-sdl | session_011eECoegYsZr7nSPxcugGtt | 2026-12-01 | |
+| sdl-tux | env-sdl | session_011eECoijTqoBzMrEaknmW9P | 2026-12-01 | |
+| pico-frescogo, pico-slides, pico-1oom | env-pico | | after env-pico | |
+| ray-lessmilk | env-ray | | after env-ray | |
+| doom | none (own build by `atmos -c`) | | step 2 only | |
 
 ## Step 2: the ports' own `include` to `import`
 
