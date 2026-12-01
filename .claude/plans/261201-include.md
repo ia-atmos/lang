@@ -64,8 +64,12 @@ environments, `-e` and `make env` removed (atmos-cli#12a step 4).
   native code calls the environment's C (env-sdl's `static` sdl_ren,
   sdl_tex, ...) does not link. Each environment needs a `:prelude.h`
   with includes, types, prototypes and `extern` state, and non-static
-  definitions in `:prelude.c`. Asked of env-sdl on 2026-12-01 (pilot);
-  the others at their turn (env-ray noted it too).
+  definitions in `:prelude.c`. Asked of env-sdl on 2026-12-01 (pilot):
+  done in 9ecbb50 (29 tests, also ASAN; tst/import.atm draws from a
+  module); two includes left for step 3 (exs/rocks/test-pause.atm takes
+  main.atm, which reads `...`; tst/include.atm, the shim on purpose).
+  sdl-pingus told to move to it. The others at their turn (env-ray
+  noted it too).
 - C headers of a port with `static` globals, put in a `:prelude.h`, get
   one copy per unit (sdl-tux: about 80; it used `weak`). Better: `extern`
   in the `.h`, the definition in one `:prelude.c`.
