@@ -112,3 +112,9 @@ and the closed module together). Order:
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
    time, on main, step 1 where missing and step 2 in the closed form.
 4. Step 3 in lang: `include` an error, the shims, `-e` and `make env`.
+   Prepared 2026-12-02 on branch `no-include` b0c9f57 (on import-mod):
+   `include` gives "invalid include : expected import"; -e, ATMOS_ENV*,
+   `make env` removed; tst/env by --env (envt/); manual: Include and
+   dedicated compilers out; the include of X.loadx data stays. Suite
+   ASAN and 48 configurations pass. Merges last. Then each environment
+   drops its shim `<name>.atm` and its dedicated compiler target.
