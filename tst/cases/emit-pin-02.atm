@@ -1,0 +1,34 @@
+;; An event with a pinned value reaches a task of a pool that only names
+;; hold (sdl-flare): the pool takes its floor from the event, as from the
+;; arguments of a spawn, and the receivers may not leave with it.
+
+task Hero () {
+    await(false)
+}
+task Enemy () {
+    val e = await(:logic)
+    print(:sees, e.hero ?? :xtask)
+    await(false)
+}
+
+val h = spawn Hero()
+do {
+    val ens = tasks()
+    val t = spawn @ens Enemy()
+    emit @t :logic [hero = h]               ;; ok: t ends with `ens`
+    emit @ens :logic [hero = h]             ;; ok, to the whole pool
+}
+
+do {
+    pin g = [hp=10]
+    val ok, er = catch true {
+        pin out = do {
+            pin f = [hp=20]
+            val ens = tasks()
+            spawn @ens Enemy()
+            emit @ens :logic [hero = f]
+            ens                             ;; the pool would leave `f`
+        }
+    }
+    print(ok, er)
+}
