@@ -211,3 +211,18 @@ Summary of the design: `261202-threads-design.md`.
 |---|---|---|
 | #4d | `<x` for by reference and `>x` for by copy, instead of `&x` and `*x` | asked 2026-12-02. Parses as well as `&` / `*` (all four are binary operators today, used here as prefixes inside the list). Remark: `<` / `>` read as a direction of flow (as the pipes `<-` / `->`), but both values flow into the block; the difference is sharing or copying |
 | #4e | `&math` rather than `*math` | the author's point, 2026-12-02. Needs the library tables to be constant: a write (`set math.x = ...`) is an error, checked by a flag in the header on each write to a table. Then a constant table joins the group "constant" and passes by `&` with no copy. The value of an imported module could be constant too: the domain of `atmos-import` |
+
+### Constant tables (the author, 2026-12-02)
+
+They do not exist today (`val` only forbids rebinding the name; the
+manual, "Local Variables"). The author finds them interesting in
+themselves and prefers the immutability on the constructor, not on the
+binding ("Acho que construtor pq val significa outra coisa parecida").
+Asked `atmos-lang` (2026-12-02) about feasibility and cost: a bit in the
+header checked on every write to a table, deep constancy checked once
+in the constructor, the library tables built constant, and what breaks
+in the ports.
+
+| # | Question | State |
+|---|---|---|
+| #4f | A constant table: deep (every entry immediate, string, function passable by `&`, or constant table) or shallow (only its own entries cannot change) | asked 2026-12-02; recommended: deep, checked once in the constructor; only a deep one can pass by `&` |
