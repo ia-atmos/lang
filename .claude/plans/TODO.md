@@ -219,6 +219,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `atmos-docs` | session_011eECogrgsL3ZciGuBqF91z | created 2026-12-02 by atmos-docs-old at the author's request (atmos-docs#30, as quoted in `261202-atmos-docs-handoff.md`; the old transcript cannot be read from here); takes over with items from atmos-docs#31; receives messages (tested) |
 | `atmos-docs-old` | session_011eECoh8uS3u1pvCaT9KGML | the first atmos-docs (2026-11-28), elevated since 2026-11-29 (`casa-atmos-docs`), cannot receive; stopped; not archived (only on the author's word) |
 | `atmos-strings` | session_011eECoffda6oH7gDF3L5zfR | created 2026-12-01 (atmos#54, the author's "1"): a study, no code: tags as their own type and the keys of tables, strings as mutable vectors, a char type, a survey of other languages; material `261201-strings.md` |
+| `atmos-table` | session_011eECofWXsyNWPo1JYQhSZS | created 2026-12-02 by `atmos-threads` at the author's request (checked there: "Criar sessão para atmos-table? Tenho dúvidas sobre a sintaxe, sobre possibilidades de otimização, etc"): constant tables, immutability on the constructor; material `261202-table.md` on branch `threads` (b1cf517) with atmos-lang's measurements; prototype on branch `table`, merges through `atmos-lang` |
 | `env-ray` | session_011eECohyySVpgZiuUF17qc2 | environment: raylib, with its classics |
 | `env-iup` | session_011eECoiJLW3LfTrKdHtNFvg | environment: IUP |
 | `env-uv` | session_011eECoeuP2uc6Uge65NF8uL | environment: libuv |
