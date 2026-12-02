@@ -112,7 +112,7 @@ and the closed module together). Order:
    brings its branches to its mains; sdl-snxkx asked next (~08h15).
    The SDL group is done on 2026-12-02 ~14h30 (env-sdl, sdl-pingus,
    sdl-snkrx, sdl-tux, sdl-flare). env-pico done ~14h45; pico-frescogo
-   done ~15h25; pico-slides asked; then pico-1oom.
+   done ~15h25; pico-slides done ~15h30; pico-1oom asked (the last pico).
 3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
    (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
@@ -163,7 +163,7 @@ in its session.
 | sdl-tux | n/a | ok | ok | ok (game/main.cfg) | ok | ok (18 imports, 0 includes) | ok | ok (tux.sh gone) | done on main 887f42e (73/73 traces, frames); found the prelude order defect, fixed on lang 1a9cf9d |
 | sdl-flare | n/a | ok | ok | ok (main.cfg) | ok | ok (123 imports, 0 includes) | ok | ok (run.sh only runs tests) | done on main 6f8cd06 (pin off by the author, sdl-flare#25; four calls through _G to close cycles); suite plain and ASAN, screens identical |
 | pico-frescogo | n/a | ok (Makefile removed) | ok | ok (frescogo.cfg) | ok | ok (9 imports, 0 includes) | ok | ok (tst/run.sh only runs tests) | done on master 0d0a251; 46/46 plain and ASAN |
-| pico-slides | n/a | ok | no (9) | no | ok | no (2) | ok | no | after env-pico |
+| pico-slides | n/a | ok | ok | ok (src/main.cfg, exs/program/main.cfg) | ok | ok in code (one include in a deck, X.loadx data, for step 3) | ok | ok (slides passes arguments to one atmos call) | done on main 7116350; 60/60 plain and ASAN, fresh clone |
 | pico-1oom | n/a | ok | ok | no (3 are game data) | ok | no (670) | ok | no | after env-pico |
 | ray-lessmilk | n/a | ok | no (2) | no | no (7) | no (62) | ok | no | after env-ray |
 | doom | n/a | no (1) | ok | no | ok | no (15) | ok | no (builds its C) | last; exception for 2/8 unless cc.src fits |
