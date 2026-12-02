@@ -483,7 +483,7 @@ The compiler accepts the following options:
 ```
 $ atmos
 
-Usage: atmos [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--build <dir>] <input> [<args>] ...
+Usage: atmos [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--cfg=<file>] [--build <dir>] <input> [<args>] ...
 
 The input is x.atm, or x; what its build needs is read from x.cfg, if
 present (the format of env.cfg, and env = [<dir>, ...]).
@@ -496,7 +496,11 @@ Options:
    -e <env>    Include the file of an environment first.
    --env=<dir> The environment of a directory: its env.atm first,
                and what its env.cfg says the build needs
-               (repeatable: the first is the primary).
+               (repeatable: the first is the primary; `clock`, the
+               clock of Atmos, may only be the first).
+   --cfg=<file>    A configuration for this run, after x.cfg, in the
+               format of env.cfg (repeatable). A name with no `/` is
+               one of the compiler: --cfg=asan is etc/cfg/asan.cfg.
    --build <dir>   Keep the C and the objects of the modules in the
                directory (default: build).
 ```
@@ -532,18 +536,35 @@ the environments of the program:
 
 Its paths are relative to the directory of the file, so `atmos ../game/game`
 works from anywhere.
-In `atm`, a value is a default of the program: a variable given for one run
-(as `ATMOS_FLOAT=64`) overrides it, and an environment that requires another
-value is an error.
-The flags of the C compiler come in this order: `-O1`, unless `ATMOS_CFLAGS`
-is given; those of each `env.cfg`, in the order of the environments; those of
-the `.cfg` of the program; and `ATMOS_CFLAGS`, last, so that the flags of one
-run win (the C compiler takes the last `-O`).
-The flags of the linker follow the same order, with `ATMOS_LDFLAGS` last.
-What changes from one run to the next stays on the command line: `-t`, `-c`,
-`-o`, the arguments of the program, and the variables below.
+In `atm`, a value is a default of the program: a `--cfg` given for one run
+(as one with `atm=[float=64]`) overrides it, and an environment that requires
+another value is an error.
+Two more fields choose how the program is built: `cc=[bin="clang"]`, the C
+compiler (default `cc`), and `atm=[asan=true]`, the address sanitizer, which
+also reports memory leaks when the program terminates.
 
-The following environment variables affect the build:
+What changes from one run to the next stays on the command line: `-t`, `-c`,
+`-o`, the arguments of the program, and the option `--cfg=<file>`, a
+configuration for this run in the same format, which comes after the `.cfg`
+of the program.
+It may be repeated, and the last value of an option wins.
+A name with no `/` is a configuration that comes with the compiler, in
+`etc/cfg/` of its directory:
+
+```
+$ atmos --cfg=asan game                 ;; etc/cfg/asan.cfg
+$ atmos --cfg=tst/f64.cfg game          ;; a file of the project
+```
+
+The flags of the C compiler come in this order: `-O1`; those of each
+`env.cfg`, in the order of the environments; those of the `.cfg` of the
+program; and those of each `--cfg`, last, so that the flags of one run win
+(the C compiler takes the last `-O`).
+The flags of the linker follow the same order.
+
+The following environment variables also affect the build, until the
+programs move to `--cfg`, which replaces all but the last two (a variable
+comes after every `.cfg`):
 
 
 - `ATMOS_CC`: the C compiler (default `cc`).
