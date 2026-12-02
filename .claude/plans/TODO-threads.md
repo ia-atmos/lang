@@ -285,7 +285,7 @@ will be written by `atmos-table` on `table`, reused here.
 
 | # | Question | State |
 |---|---|---|
-| #4g | Is a function with a native literal closed (#4c.1)? | asked 2026-12-02; recommended: no (its C code may touch any state, nothing checks it) |
+| #4g | Is a function with a native literal closed (#4c.1)? | decided by the author 2026-12-02 ("#4g aberta, não pode ser fechada certo?"): no, it is open; it enters neither a thread nor a constant table. Was: recommended no (its C code may touch any state, nothing checks it) |
 `atmos-table` decided (2026-12-02): #9a, a `[...]` inside `&[...]` is
 constant too; #10a, unary `&e` before any expression (a constructor
 builds a constant; anything else is checked at run time, O(1), to be
