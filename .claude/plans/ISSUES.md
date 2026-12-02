@@ -263,3 +263,9 @@ are). env-ray (the author, "Sim"): its sleep is EndDrawing(), dt
 ignored (a timer up to one frame late), no wake. So every primary will
 have sleep: then the old path, atmos.next() and the table atmos go. The
 merge of env-value and env-sleep: asked together as #173 (reworded).
+
+## #175: when to start #156 (2026-12-02)
+
+The scheduled reminder of #156 (two-dimensional traces) fired on
+Wednesday 12h. The author, #175: "2": after the include migration ends.
+#153 was settled the same morning with atmos-envs.
