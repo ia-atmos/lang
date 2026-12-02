@@ -9,8 +9,8 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | Item | Title | State |
 |---|---|---|
 | `#1` | Syntax of a constant constructor | asked 2026-12-02 |
-| `#2` | Deep or shallow (from `atmos-threads#4f` if moved) | to ask |
-| `#3` | Library tables built constant (from `atmos-threads#4e` if moved) | to ask |
+| `#2` | Deep or shallow (was `atmos-threads#4f`, moved 2026-12-02) | to ask |
+| `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | to ask |
 | `#4` | Value of an imported module constant or not (with `atmos-import`) | to ask |
 | `#5` | Optimizations: literal tables built once, no copy when shared, interning | to ask |
 
@@ -40,3 +40,10 @@ Recommended: a. Short, constructor-level as the author wants, and the
 same sign as `&` of threads (passed by reference, so immutable). c
 freezes an existing table, which is not a constructor and makes deep
 checks run on tables that already have names.
+
+## Moved from atmos-threads (2026-12-02)
+
+The author: "#4e e f movem pra lá?". `#4e` became `#3`, `#4f` became
+`#2`. What threads needs: a deep constant table passes by `&` as a
+string does; if shallow is also chosen, tell `atmos-threads` which form
+is the deep one.
