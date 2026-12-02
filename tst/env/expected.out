@@ -44,3 +44,9 @@ exit 0
  v  sec/env.atm:3 (throw)
 ==> invalid environment : expected primary mode
 exit 1
+Available flags for AddressSanitizer:
+101	3	0.33333333333333
+atmos : invalid configuration : cfg/us.cfg : the configuration asks ATMOS_CLOCK=us : dir3/env.cfg requires ms
+exit 1
+atmos : invalid configuration : nothere : No such file or directory
+exit 1

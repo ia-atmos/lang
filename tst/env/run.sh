@@ -71,6 +71,13 @@ out=$(mktemp)
     # alone has no primary
     $A --env=clock --env=sec/ clocksec.atm ; echo "exit $?"
     $A --env=sec/ clocksec.atm ; echo "exit $?"
+    # --cfg (atmos-cli#19): a name of the library of the compiler, here
+    # the address sanitizer; a file that overrides the program's .cfg;
+    # one against an environment's requirement, and a missing one
+    ASAN_OPTIONS=help=1 $A --cfg=asan --env=dir/ progd.atm 2>&1 | head -1
+    $A --cfg=cfg/f64.cfg cfg/app
+    $A --cfg=cfg/us.cfg --env=dir3/ progms.atm ; echo "exit $?"
+    $A --cfg=nothere progd.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"
