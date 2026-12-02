@@ -65,4 +65,5 @@ first five were first written as `#120` to `#124` of `ISSUES.md`.
 | 58 | Send the unsent IDIOMS rules (12 and the Traps) to the ports? The author: "ainda nao" (2026-12-02) | held; ask again when more accumulate |
 | 59 | `atmos-cc` closed by the author (2026-12-02, checked in its transcript: "encerrar e passar o verbose pra atmos-cli"); nothing open there; `--verbose` handed to `atmos-cli` | archived |
 | 60 | Connectivity check asked by the author in `atmos-pin` ("essa sessão parece incomunicável"): its message reached `atmos`; `atmos`'s reply was refused (`elevated_session_untrusted_device`), as with `atmos-docs`. Its status: `pin` even with main 3bac338; #35 on main 46b3734; the ports it breaks (sdl-flare, ray-lessmilk, sdl-snkrx, env-ray, sdl-tux) and paper-pin not told, by the author's "Depois" | one-way only: those sessions send, cannot receive; reported to the author |
+| 61 | `atmos-pin-2` (session_011eECofuNpbVDLyJkKyxU1G) replaces `atmos-pin` from 2026-12-02 (items from #36; `pin` even with main, merged f573ac0); it receives messages from `atmos` (tested) | recorded in `TODO.md`; the old `atmos-pin` not archived (only on the author's word) |
 
