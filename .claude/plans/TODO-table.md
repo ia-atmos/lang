@@ -15,7 +15,8 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | `#5` | A constant table has no block, counted as a string | decided 2026-12-02: `#5a`, no block |
 | `#6` | A literal constant table built once | decided 2026-12-02: `#6a`, once per site |
 | `#7` | Equality and interning of constant tables | decided 2026-12-02: `#7a`, identity |
-| `#9` | A `[...]` written inside `&[...]` is constant too | asked 2026-12-02 |
+| `#9` | A `[...]` written inside `&[...]` is constant too | decided 2026-12-02: `#9a`, yes |
+| `#10` | `&e` before any expression, checked | asked 2026-12-02 |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
@@ -214,3 +215,20 @@ a fixpoint over the top-level functions. Open point for the compiler: a
 `val` whose initializer is not visibly constant (`val m = import "x"`,
 `val k = f()`) is unknown at compile time. A function with a native
 literal: `atmos-threads#4g`, recommended there "not closed".
+
+## #10: `&e` (the author, 2026-12-02)
+
+The author, on `val k = f()` unknown to the compiler: "não seria o caso
+de permitir & antes de qq expressão e isso ser verificado?"
+
+| Option | Meaning |
+|---|---|
+| a. `&e`, checked | unary `&` on any expression: on a constructor it builds a constant (`&[...]`, #9a inside); on anything else it checks at run time that the value is passable (immediate, string, constant table, closed function) and raises `invalid constant : mutable table` otherwise. The compiler then knows `val k = &f()` is constant, for the closed flag |
+| b. only `&[...]` | as decided in #1a; `val k = f()` makes a function that names `k` open |
+
+Recommended: a. The check is O(1) (the constant bit of a table, the
+closed flag of a function; no walk, constancy is already deep), it is
+the same `&` as `thread (&x)` of threads, and it closes the gap of
+`import` and calls (`val geo = &import "geo.atm"`). Parsing: unary `&`
+joins `-`, `!`, `#`, `~` (`starts_expr` in `parser.c`), the same
+line rules as unary `-`.
