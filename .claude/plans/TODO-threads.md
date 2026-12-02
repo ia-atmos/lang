@@ -271,3 +271,6 @@ the same visit, checked by a thread at its start.
 `atmos-table` agreed: the constructor sets the "closed" bit; the
 per-function "closed" flag of the compiler (#4c.1) is added by whoever
 implements first, and reused by the other.
+`atmos-table#3` decided (2026-12-02): `math`, `string`, `vector`, `os`,
+`io`, `iter`, `atmos`, `X` built as deep constants; `_G` stays mutable.
+So `&math` passes into a thread with no copy.

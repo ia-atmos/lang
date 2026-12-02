@@ -31,7 +31,8 @@ agora", 2026-11-26).
   `val` globals whose values are themselves passable by `&`, computed
   by the compiler per function (#4c.1). With `atmos-import#7`, every
   top-level `func` is a `val`, so modules qualify as a whole; `*math`
-  works.
+  works, and `&math` too since the library tables are constant
+  (`atmos-table#3`).
 
 - Notation (#4d): `&` by reference, `*` by copy, the same `&` as the
   constant table `&[...]` (`atmos-table#1`), which is deep
