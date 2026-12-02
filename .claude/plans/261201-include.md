@@ -135,7 +135,7 @@ one call of atmos. Cells: ok, no, n/a, or what is in flight.
 
 | Repository | 1 env.* | 2 make | 3 dedicated | 4 x.cfg | 5 flags | 6 include | 7 imp env | 8 one call | State |
 |---|---|---|---|---|---|---|---|---|---|
-| env-sdl | ok | ok (Makefile gone) | ok (atmos-sdl gone) | ok (exs/rocks/main.cfg) | ok (tests pass --env: allowed) | ok (8 imports, closed) | ok | ok (`atmos main`) | pilot done on its branch import-mod 6592ee8; measured by atmos-lang: tst/run.sh all pass, plain and ASAN; waits for the lang merge |
+| env-sdl | ok | ok (Makefile gone) | ok (atmos-sdl gone) | ok (exs/rocks/main.cfg) | ok (tests pass --env: allowed) | ok (8 imports, closed) | ok | ok (`atmos main`) | done: on its main bcea97b (29 tests plain and ASAN against lang 8507724) |
 | sdl-pingus | n/a | ok | ok | ok (main.cfg) | ok (only the ASAN mode of tst/run.sh) | ok (191 imports, closed) | ok (engine/gfx.atm) | ok (run.sh removed) | pilot done on its branch import-mod 3045cce; measured by atmos-lang: 40 ok plain and ASAN; waits for the lang merge |
 | env-pico | ok | ok (c/Makefile is the C library's own harness, not used by Atmos programs) | ok | ok (a .cfg per example) | ok | no (3 own, wait for its closed-module turn; shim pico.atm) | ok | ok | step 1 + :prelude.h done 040fe234 (75/75 plain and ASAN); closed module after the SDL projects |
 | env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
