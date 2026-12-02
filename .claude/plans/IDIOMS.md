@@ -14,7 +14,10 @@ Sources so far: `env-iup` (its `.claude/plans/IDIOMS.md`, items
 `env-iup#18` to `#23`), `pico-1oom#16`, `env-ray#48` and `#49`, `atmos-oo#11`. The
 examples of `context` follow lang d0fe0ac.
 Since lang 9d4561a the predicate of a `loop e on` names the event by
-the variable of the loop (`until e.press`, not `it.press`).
+the variable of the loop (`until e.button == :left`, not `it.button`).
+Since env-iup#25, #26 (2026-12-02) env-iup uses the events of env-sdl
+(`:key.dn`/`:key.up`, `:mouse.button.dn`/`.up [x,y,button]`,
+`:mouse.motion`); the examples below follow them.
 
 ## In a program
 
@@ -53,14 +56,14 @@ The loop does not wake for the events it would discard.
 
 ```
 ;; before
-loop e on :button [h=cnv] {
-    if e.press {
+loop e on :mouse.button.dn [h=cnv] {
+    if e.button == :left {
         <...>
     }
 }
 
 ;; after
-loop e on :button [h=cnv] until e.press {
+loop e on :mouse.button.dn [h=cnv] until (e.button == :left) {
     <...>
 }
 ```
@@ -68,13 +71,26 @@ loop e on :button [h=cnv] until e.press {
 It does not apply when the condition needs something computed inside
 the body.
 
+### A press and a release are two tags, not a field (env-iup#25, #26)
+
+An event that has two phases is two tags, so a loop that wants only one
+of them names its tag and does not test a field.
+
+```
+;; not
+loop e on :button until e.press { <...> }
+
+;; but
+loop e on :mouse.button.dn { <...> }
+```
+
 ### A predicate of more than one term goes in parentheses (env-iup#20)
 
 A refinement of the rule above. The author: "Para um until desse
 tamanho, vale a pena parenteses em volta".
 
 ```
-loop e on :button until (e.press && (e.but == :left) && e.status.double) {
+loop e on :mouse.button.dn until ((e.button == :left) && e.status.double) {
     <...>
 }
 ```
@@ -83,13 +99,13 @@ loop e on :button until (e.press && (e.but == :left) && e.status.double) {
 
 ```
 ;; before
-if (e.but == :left) && (c == nil) { <...> }
-if (e.but == :right) && (c != nil) { <...> }
+if (e.button == :left) && (c == nil) { <...> }
+if (e.button == :right) && (c != nil) { <...> }
 
 ;; after
 ifs {
-    (e.but == :left) && (c == nil)  => { <...> }
-    (e.but == :right) && (c != nil) => { <...> }
+    (e.button == :left) && (c == nil)  => { <...> }
+    (e.button == :right) && (c != nil) => { <...> }
 }
 ```
 
@@ -229,15 +245,15 @@ itself: a table of booleans, a tag.
 ```
 ;; before
 (string.sub(e.status, 5, 5) == "D")     ;; the 6th byte of a string of IUP
-(e.but == 1)                            ;; the left button
+(e.button == 1)                         ;; the left button
 
 ;; after
 e.status.double
-(e.but == :left)
+(e.button == :left)
 ```
 
 The same thing has one name everywhere: the buttons are `left`,
-`middle`, `right` both in `e.but` and in `e.status`.
+`middle`, `right` both in `e.button` and in `e.status`.
 
 ### What is visible while something lives is a task spawned by it (pico-frescogo#38)
 
