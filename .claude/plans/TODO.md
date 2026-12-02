@@ -139,7 +139,7 @@ may be changed.
 | Session | Old title | ID |
 |---|---|---|
 | `atmos-lang` (this one) | `ceu-atmos` | session_011eECogKVQ7ZzmWCoMST2wK |
-| `atmos-pin` | `Pin rules discussion` | session_011eECogSDhkVfyt7qme5DLh |
+| `atmos-pin` | `Pin rules discussion` | session_011eECofuNpbVDLyJkKyxU1G (since 2026-12-02; the old one, session_011eECogSDhkVfyt7qme5DLh, is `atmos-pin-old`) |
 | `env-pico` | `pico-sdl` | session_011eECoikzsmBiPNXNF7ffpf |
 | `env-ray` | `raylib` | session_011eECohyySVpgZiuUF17qc2 |
 | `env-iup` | `iup` | session_011eECoiJLW3LfTrKdHtNFvg |
@@ -186,8 +186,8 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | Session | Id | Topic |
 |---|---|---|
 | `atmos-lang` | session_011eECogKVQ7ZzmWCoMST2wK | the compiler; measurements on the ports; merges |
-| `atmos-pin` | session_011eECogSDhkVfyt7qme5DLh | the rules of `pin` |
-| `atmos-pin-2` | session_011eECofuNpbVDLyJkKyxU1G | the rules of `pin` since 2026-12-02 (replaces `atmos-pin`, which could not receive messages; items from #36; atmos#61) |
+| `atmos-pin-old` | session_011eECogSDhkVfyt7qme5DLh | the rules of `pin` until 2026-12-02 (renamed by the author; could not receive messages) |
+| `atmos-pin` | session_011eECofuNpbVDLyJkKyxU1G | the rules of `pin` since 2026-12-02 (the new session under the old name, by the author; items stay `atmos-pin#N`, from #36; atmos#61) |
 | `atmos-pool` | session_011eECoj2p8VQMfaFidx4Nfx | awaits and emits over pools (archived 2026-11-26 by `atmos`, on the author's words there: "Ok peca pra arquivar entao", after `pool` 39a273b reached `main` in a8c56dc; branches `pool-find`, `pool-grid`, `pool` left for him; `atmos#25`) |
 | `atmos-envs` | session_011eECofYWTNPACTtUjHN4p6 | the API of environments |
 | `atmos-grab` | session_011eECohuNsFwANSFccPJ1vr | `grab` and `grabbable` (archived 2026-11-26 by `atmos`, on the author's words in `atmos`: "arquivar atmos-grab entao"; no open items, `atmos#20`) |
