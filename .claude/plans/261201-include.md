@@ -111,8 +111,8 @@ and the closed module together). Order:
    main 8507724 (suite ASAN, cases 583, 48 configurations). The pilot
    brings its branches to its mains; sdl-snxkx asked next (~08h15).
    The SDL group is done on 2026-12-02 ~14h30 (env-sdl, sdl-pingus,
-   sdl-snkrx, sdl-tux, sdl-flare). Next: env-pico (its 3 includes), then
-   pico-frescogo, pico-slides, pico-1oom.
+   sdl-snkrx, sdl-tux, sdl-flare). env-pico done ~14h45; pico-frescogo
+   done ~15h25; pico-slides done ~15h30; pico-1oom asked (the last pico).
 3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
    (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
@@ -155,15 +155,15 @@ in its session.
 |---|---|---|---|---|---|---|---|---|---|
 | env-sdl | ok | ok (Makefile gone) | ok (atmos-sdl gone) | ok (exs/rocks/main.cfg) | ok (tests pass --env: allowed) | ok (8 imports, closed) | ok | ok (`atmos main`) | done: on its main bcea97b (29 tests plain and ASAN against lang 8507724) |
 | sdl-pingus | n/a | ok | ok | ok (main.cfg) | ok (only the ASAN mode of tst/run.sh) | ok (191 imports, closed) | ok (engine/gfx.atm) | ok (run.sh removed) | done: on its main cbe79dc (lang 8507724; suites plain and ASAN, the 159 demo traces); 79bdd57 removed its import for a side effect |
-| env-pico (f957b631: its tests fixed for the closed module, 75/75) | ok | ok (c/Makefile is the C library's own harness, not used by Atmos programs) | ok | ok (a .cfg per example) | ok | no (3 own, wait for its closed-module turn; shim pico.atm) | ok | ok | step 1 + :prelude.h done 040fe234 (75/75 plain and ASAN); closed module after the SDL projects |
+| env-pico | ok | ok (c/Makefile is the C library's own harness) | ok | ok (a .cfg per example) | ok | ok but tst/open.atm (tests a second include) and the shim pico.atm, both at step 3 | ok | ok | done on main 594e87b9 (closed: rocks battle/ts, storm ts; env.atm ends with nil); 75/75 plain and ASAN |
 | env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
 | env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
 | env-ray | no (branch) | ok | no (9) | n/a | no (4) | no (22) | ok | no | later |
 | sdl-snxkx | n/a | ok | ok | ok (main.cfg) | ok | ok (457 imports, 0 includes) | ok | ok: Box2D as an environment (box2d/: env.atm nil, env.cfg cc.src) 677ebfb; setup.sh only clones | done on main 8ac5207, 8edea59 (chars3 accepted), 3f1c956 (lang 5afb3c9: warm suite 1m18s again), 677ebfb; 43/43 plain and ASAN |
 | sdl-tux | n/a | ok | ok | ok (game/main.cfg) | ok | ok (18 imports, 0 includes) | ok | ok (tux.sh gone) | done on main 887f42e (73/73 traces, frames); found the prelude order defect, fixed on lang 1a9cf9d |
 | sdl-flare | n/a | ok | ok | ok (main.cfg) | ok | ok (123 imports, 0 includes) | ok | ok (run.sh only runs tests) | done on main 6f8cd06 (pin off by the author, sdl-flare#25; four calls through _G to close cycles); suite plain and ASAN, screens identical |
-| pico-frescogo | n/a | no (1) | no (5) | no | ok | no (6) | ok | no | after env-pico |
-| pico-slides | n/a | ok | no (9) | no | ok | no (2) | ok | no | after env-pico |
+| pico-frescogo | n/a | ok (Makefile removed) | ok | ok (frescogo.cfg) | ok | ok (9 imports, 0 includes) | ok | ok (tst/run.sh only runs tests) | done on master 0d0a251; 46/46 plain and ASAN |
+| pico-slides | n/a | ok | ok | ok (src/main.cfg, exs/program/main.cfg) | ok | ok in code (one include in a deck, X.loadx data, for step 3) | ok | ok (slides passes arguments to one atmos call) | done on main 7116350; 60/60 plain and ASAN, fresh clone |
 | pico-1oom | n/a | ok | ok | no (3 are game data) | ok | no (670) | ok | no | after env-pico |
 | ray-lessmilk | n/a | ok | no (2) | no | no (7) | no (62) | ok | no | after env-ray |
 | doom | n/a | no (1) | ok | no | ok | no (15) | ok | no (builds its C) | last; exception for 2/8 unless cc.src fits |

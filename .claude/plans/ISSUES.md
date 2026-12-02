@@ -298,3 +298,10 @@ on 421 files of fresh clones of 8 repositories (env-sdl, sdl-pingus,
 sdl-snkrx, sdl-tux, sdl-flare, env-uv, env-iup, env-pico), each with its
 environment. One new error: sdl-flare src/play.atm:37 `val Enemy`
 declared twice (two different Enemy; a real clash). Sent to atmos-import.
+
+## The new atmos-pin (2026-12-02)
+
+A new session, now named `atmos-pin` (session_011eECofuNpbVDLyJkKyxU1G),
+replaces the old one, renamed `atmos-pin-old`, which can no longer
+receive (atmos#60). Pin matters go to the new one; its items stay
+`atmos-pin#N`, from #36. Its branch pin is even with main.

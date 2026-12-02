@@ -23,6 +23,7 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 | 5 | Merge `import-mod` into main now, or hold it until the ports move? | 2026-12-02 | merge (atmos-lang #172: "1"); main 8507724 |
 | 6 | Create the session atmos-errors (error messages: one format, the name in the message)? | 2026-12-02 | atmos-lang creates it (asked) |
 | 7 | `func f`/`task T` at the top level of a file become `val func`/`val task` (a constant)? | 2026-12-02 | yes, with a name declared once at the top (but `_`), clauses allowed; branch `func-val` 28f3d66, not merged; ports' numbers asked of atmos-lang; atmos-threads: helps, no conflict |
+| 8 | Top-level functions (and their clauses) defined at the start of the file, final from the start? | 2026-12-02 | moved to atmos-oo (the author: not about import) |
 | 4 | Adopt the closed module and implement it on a branch? | 2026-12-02 | yes, branch `import-mod` | |
 
 ## Commits
@@ -52,3 +53,9 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
   a name declared once at the top of a file. Lang suite ASAN green
   (cases 589, golden 0337 adapted). Not merged: waiting for the ports'
   numbers (atmos-lang) and the answer of atmos-threads.
+- 2026-12-02: atmos-lang measured func-val on 421 files of 8 ports and
+  environments (front end): only sdl-flare src/play.atm:37 breaks, two
+  different `Enemy` at its top (a real clash). func-val merged with main
+  (c4ecb51), suite ASAN green. The clause question of atmos-threads sent
+  to atmos-oo (the author: clauses are its topic; base clauses are on
+  main, oo/oo-task not merged). Merge of func-val still to ask (#8).
