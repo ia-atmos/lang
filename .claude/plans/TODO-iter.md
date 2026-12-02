@@ -66,6 +66,17 @@ The branch of this session is `iter`.
   (the snapshot of `#5a` becomes `-> vector.of`); `string` text
   (recommended); `#26b` both forms, as submodules (`iter.lazy.map`
   beside an eager `iter.map`); `#26c` as today.
+  His next question: "mostre a api inteira walk, iter, vector, string,
+  algo mais? somente lazy, que pode ir pra vector.of, certo?". Shown
+  (2026-12-02): globals with `walk`; `iter` never builds a table, its
+  results are lazy walkables (`keys`, `values`, `fields`, `map`,
+  `filter`, `zip`) or one value (`find`, `any`, `all`, `fold`, `sum`,
+  `min`, `max`); `vector` builds or changes a vector (`of`, `insert`,
+  `remove`, `clear`, `sort`); `string` as today (`split` gives a vector,
+  `join` takes any walkable); `io.lines` lazy; `X` unchanged. A lazy
+  `filter` keeps the keys (the vector of today drops them); before
+  `walk` an adapter is a one-shot iterator, after it a view walkable
+  again.
 
 - `#23` (2026-12-02). From `atmos-oo#14`, handed over at his request
   ("Passar #14 para sessao atmos-iter?" "sim, passe", in `atmos-oo`).
