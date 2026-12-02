@@ -7,6 +7,11 @@ The branch of this session is `iter`.
 
 ## Contacts
 
+- 2026-12-02: `main` was rewritten (no common history with the old
+  branch `iter`, which has nothing that `main` lacks); this session
+  works on the branch `iter2` from `main` `cb812cc`. Force-pushing
+  `iter` was refused here; told `atmos`.
+
 - 2026-11-24: coordination, status and questions for the author go to
   the session `atmos` (session_011eECohhJbc4GMpAj3yyeEo, handoff
   `261124-atmos.md`, `atmos-lang#119`); measurements on the ports and
@@ -41,10 +46,11 @@ The branch of this session is `iter`.
 | `#22` | `iter.map` with a result `nil`: left out (on `main`), an error, or positions kept | Decided 2026-11-22: `#22b`, an error (`invalid result to 'map' : unexpected nil`); case `iter-err-06` |
 | `#23` | A polymorphic `iter.of(e)` behind `loop ... in e` and the functions of `iter`, extensible by clauses (`atmos-oo#14`, handed over 2026-12-02) | Put to him on 2026-12-02, recommended `#23a`; not to be implemented before `atmos-oo#13` is released |
 | `#24` | Lazy `map`, `filter` (and the like) as views walked through `iter.of` | His question on 2026-12-02; after `#23` |
-| `#25` | The protocol of `#23` out of the module, a global like `print` (his "mais facil retirar do modulo como uma funcao especial tipo print"): its name | Put to him on 2026-12-02, recommended `#25a` (`walk`); waiting |
+| `#25` | The protocol of `#23` out of the module, a global like `print` (his "mais facil retirar do modulo como uma funcao especial tipo print"): its name | Decided 2026-12-02: `#25a`, a global `walk(x)` (his "walk ok ok"); not implemented (waits for `atmos-oo#13`) |
 | `#26` | The layout of the functions over walkables: sources, lazy adapters, sinks; one module or submodules; against `string` and `vector` | Sketched on 2026-12-02, recommended `#26a`; after `#25` |
-| `#27` | `walk` with one argument; a file walks its lines natively; named sources stay (`io.lines`, `iter.keys`, `string.split`) | Put to him on 2026-12-02 with `#25`, recommended `#27a` |
-| `#28` | Whether any dynamic value can be tagged (today only tables), for `walk` and clauses in general | His question on 2026-12-02; recommended to ask `atmos-tag` (it owns tags), not `atmos-lang`; waiting for his yes |
+| `#27` | `walk` with one argument; a file walks its lines natively; named sources stay (`io.lines`, `iter.keys`, `string.split`) | Decided 2026-12-02: `#27a` (his "faz mais sentido ter construtores fora mesmo") |
+| `#28` | Whether any dynamic value can be tagged (today only tables), for `walk` and clauses in general | His idea `tag(v)` get, `tag(v, :T)` set; he said "pode mandar" (2026-12-02); `atmos-tag` is archived, so sent to `atmos` to route or unarchive |
+| `#29` | A loop over a string, today an error (his "pq string nao pode hoje em loop? parece simples e sem problemas"): `#29a` index and byte code, as `string.byte` and as `atmos-strings#2b` plans `s@i`; `#29b` index and a string of one byte | Prototyped `#29a` on the branch `iter2`, by the session, to be confirmed; put to him on 2026-12-02 |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
