@@ -212,3 +212,24 @@ works, suite ASAN and 48 configurations pass; one conflict in the
 manual's clock paragraph (keep atmos-cli's text, add atmos.clock() and
 the 1 ms bound). Merge both, mine first: asked as #168; the author "1" (2026-12-02): merged 0696039, 80f2dc0 (main 3f2aedf).
 #17e (atmos-envs): the test rule of every environment, manual 2f33289.
+
+## #170: the include of the data of X.loadx (2026-12-02)
+
+The author: "o ideal seria usar import tambem. teria alguma diferenca
+semantica?". Before: both includes were textual; the data's one has
+first-definition-wins (an includer overrides a default of the file).
+Options: 1. `import` with the same semantics (recommended); 2. a closed
+import, as the language (needs field access in data, loses overrides);
+3. keep `include`. Asked as #170. The author: "1 (mas continuar marcado
+como TODO para reavaliar)": done on no-include (loadx reads `import`,
+same open semantics). TODO: reconsider (a closed import for data).
+
+## #171: --cfg in place of the variables of the compiler (2026-12-02)
+
+The author's proposal, through sdl-pingus ("sim, leve para atmos-lang"):
+`--cfg=<file>` repeatable after the program's .cfg; a bare name from a
+library of cfgs (etc/cfg/asan.cfg); new fields atm.asan and cc.bin; the
+variables ATMOS_* go (ATMOS_HOME keeps its default; TMPDIR stays). Sent
+to atmos-cli to implement on a branch. Open point for the author, #171
+(after #170): a --cfg against the program's .cfg overrides (recommended)
+or is an error; against an environment's requirement, an error.
