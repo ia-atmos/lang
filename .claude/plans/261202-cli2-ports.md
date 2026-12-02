@@ -182,3 +182,4 @@ ray-lessmilk env/ray.atm:9.
 | Repository | Commit | Note |
 |---|---|---|
 | env-sdl | 07755e9 | suite plain and --asan (--debug=asan); `ATMOS` stays as a variable of its own script (the path of lang) |
+| env-iup | main (readme, doc: the new command line) | 15/15 plain and --debug=asan, study 7/7; Makefile removed (atmos#56); iup-net skipped on an old env-uv checkout (env-uv main has env.atm) |
