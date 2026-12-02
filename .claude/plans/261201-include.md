@@ -20,6 +20,13 @@ until he resumes. Open: #164 (await-mod), #165 (cfg merge), #166 (the
 semantics of import: 1 like include compiled apart (recommended), 2 no
 wait at the top (await-mod), 3 either plus a returned value).
 
+RESUMED, reduced (the author, 2026-12-02, #167: "1"): only step 1 and
+the `:prelude.h` of each environment, one environment-project at a
+time, starting with env-pico. Step 2 (own includes to `import`) waits
+for #166 (session atmos-import), since a closed module would redo the
+imports. env-pico asked 2026-12-02 (step 1 from its patch, the prelude
+for modules, a test; not its 3 includes).
+
 ## Step 1: environments from outside
 
 - lang: `--env=<dir>` with `env.atm` and `env.cfg`, merged 56f4f0d.
