@@ -51,6 +51,18 @@ out=$(mktemp)
     $A --env=bad/ progd.atm ; echo "exit $?"
     $A --env=nodir/ progd.atm ; echo "exit $?"
     $A --env=dir2/ progd.atm ; echo "exit $?"
+    # a program with its own .cfg (atmos-cli#15a): `atmos x` reads x.atm
+    # and x.cfg; its environments, its flags, its options
+    $A cfg/app
+    $A cfg/app.atm
+    # a variable of the user overrides an option of x.cfg for one run
+    ATMOS_FLOAT=64 $A cfg/app
+    # the environments of --env come after those of x.cfg
+    $A --env=dir2/ cfg/app
+    # an option of x.cfg against one an environment requires; a field
+    # that is not of a .cfg
+    $A cfg/clash ; echo "exit $?"
+    $A cfg/bad ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"

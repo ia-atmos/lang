@@ -483,7 +483,10 @@ The compiler accepts the following options:
 ```
 $ atmos
 
-Usage: atmos [-c] [-o <out>] [-t] [-e <env>] [--build <dir>] <input> [<args>] ...
+Usage: atmos [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--build <dir>] <input> [<args>] ...
+
+The input is x.atm, or x; what its build needs is read from x.cfg, if
+present (the format of env.cfg, and env = [<dir>, ...]).
 
 Options:
    -c          Emit C only (to the standard output, or, with -o <dir>,
@@ -511,11 +514,41 @@ code includes.
 The directory may be removed at any time.
 With `-c -o <dir>`, the compiler writes the C files to the directory and prints
 their paths, for another build to compile them.
+The input may be given with no extension: `atmos game` runs `game.atm`.
+If a file `game.cfg` is beside it, the compiler reads from it what the build
+of the program always needs, in the format of the `env.cfg` of an
+[environment](#environments), with one more field, `env`, the directories of
+the environments of the program:
+
+```
+;; game.cfg
+[
+    env = ["../env-sdl/"],          ;; as --env, before those of --env
+    cc  = [inc=["."], flags=["-O2"]],
+    ld  = [flags=["-lm"]],
+    atm = [float=32],
+]
+```
+
+Its paths are relative to the directory of the file, so `atmos ../game/game`
+works from anywhere.
+In `atm`, a value is a default of the program: a variable given for one run
+(as `ATMOS_FLOAT=64`) overrides it, and an environment that requires another
+value is an error.
+The flags of the C compiler come in this order: `-O1`, unless `ATMOS_CFLAGS`
+is given; those of each `env.cfg`, in the order of the environments; those of
+the `.cfg` of the program; and `ATMOS_CFLAGS`, last, so that the flags of one
+run win (the C compiler takes the last `-O`).
+The flags of the linker follow the same order, with `ATMOS_LDFLAGS` last.
+What changes from one run to the next stays on the command line: `-t`, `-c`,
+`-o`, the arguments of the program, and the variables below.
+
 The following environment variables affect the build:
 
 
 - `ATMOS_CC`: the C compiler (default `cc`).
-- `ATMOS_CFLAGS`: the flags for the C compiler (default `-O1`).
+- `ATMOS_CFLAGS`: the flags for the C compiler, after those of the `.cfg`
+  files (default `-O1`, before them).
 - `ATMOS_LDFLAGS`: the flags for the linker, which go after the program
   (e.g., `-lSDL2`).
 - `ATMOS_ASAN`: if set, builds the program with the address sanitizer, which
@@ -636,6 +669,16 @@ test { `ENV_TEST = 1;` }
 The flag is only known once the main chunk runs, so an environment opens its
 window and its audio from Atmos (at the first window, at the first sound), and
 not in a `main` of its own before `atm_main`.
+
+This is the rule for every environment given with `--env`. Under `-t`, an
+environment:
+
+- shows no window and plays no sound;
+- takes the time from the test, and emits none of its own;
+- offers functions for what a test cannot emit as an event, such as polled
+  input and screenshots (`<env>.test.key`, `<env>.test.mouse`,
+  `<env>.test.shot`, as in env-sdl);
+- opens its window and its sound only after the main chunk starts.
 
 An environment may also be written in C, with a `main` of its own over the
 interface of the runtime, which replaces the generic one:

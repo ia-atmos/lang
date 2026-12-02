@@ -25,3 +25,11 @@ atmos : invalid environment : nodir/ : No such file or directory
 exit 1
 progd.atm : line 2 : near 'envd' : undeclared variable
 exit 1
+101	3	0.33333334
+101	3	0.33333334
+101	3	0.33333333333333
+101	3	0.33333334
+atmos : invalid configuration : cfg/clash.cfg : the program asks ATMOS_CLOCK=us : cfg/../dir3/env.cfg requires ms
+exit 1
+atmos : invalid configuration : cfg/bad.cfg : unknown field of the table : out
+exit 1

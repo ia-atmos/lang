@@ -1,0 +1,2 @@
+;; a program with its own app.cfg: its environment and its flags
+print(envd.add(1), `:number APPX`, 1/3)

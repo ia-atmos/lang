@@ -20,6 +20,13 @@ until he resumes. Open: #164 (await-mod), #165 (cfg merge), #166 (the
 semantics of import: 1 like include compiled apart (recommended), 2 no
 wait at the top (await-mod), 3 either plus a returned value).
 
+RESUMED, reduced (the author, 2026-12-02, #167: "1"): only step 1 and
+the `:prelude.h` of each environment, one environment-project at a
+time, starting with env-pico. Step 2 (own includes to `import`) waits
+for #166 (session atmos-import), since a closed module would redo the
+imports. env-pico asked 2026-12-02 (step 1 from its patch, the prelude
+for modules, a test; not its 3 includes).
+
 ## Step 1: environments from outside
 
 - lang: `--env=<dir>` with `env.atm` and `env.cfg`, merged 56f4f0d.
@@ -83,3 +90,7 @@ environments, `-e` and `make env` removed (atmos-cli#12a step 4).
   waits: as an import, the wait suspends only the module and the test
   ends at once, with no warning (sdl-snxkx). Its suggestion: let the
   importer await a module's body, or warn. atmos-lang#163.
+
+- `atmos x` reads x.cfg (atmos-cli, merged 3875d53 on 2026-12-02): tell
+  each port at its turn, not all at once (flags of run.sh can move to a
+  main.cfg; manual "Execution").
