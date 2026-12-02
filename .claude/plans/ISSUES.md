@@ -360,3 +360,5 @@ All 11 measured ports are now on cli2.
 pico-1oom 7f60020: #178 renames (31 declarations in 15 files for the 41
 sites: several sites pointed at one later declaration). 10 of 11 ports
 done; pico-frescogo waits for the author.
+pico-frescogo 944ba2d: #178 rename (1 site, a lambda's parameters). All
+11 measured ports done with #178.
