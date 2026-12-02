@@ -1,8 +1,8 @@
-# TODO of the session `atmos-table`
+# TODO of the session `atmos-const` (was `atmos-table`)
 
-Constant tables, which do not exist today. Opened 2026-12-02 by
+Constants (first, constant tables, which do not exist today). Opened 2026-12-02 by
 `atmos-threads` on the author's request. Material: `261202-table.md`
-(branch `threads`). Prototype: branch `table`, cut from main d4bbb91.
+(branch `threads`). Prototype: branch `const` (was `table`), cut from main d4bbb91.
 
 ## Index of items
 
@@ -18,7 +18,7 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | `#9` | A `[...]` written inside `&[...]` is constant too | decided 2026-12-02: `#9a`, yes |
 | `#10` | `&e` before any expression, checked | decided 2026-12-02: `#10a` |
 | `#11` | A sign (`&`) or a keyword (`const`) | asked 2026-12-02 |
-| `#12` | Rename the session to `atmos-const` | to ask after #11 |
+| `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
