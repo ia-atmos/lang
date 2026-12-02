@@ -538,7 +538,34 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
 }
 
 
+// `clock`, a reserved name, is the clock that comes with Atmos
+// (atmos-envs#17d): primary only, so valid only as the first
+// environment. Alone, it is the implicit clock; followed by others, it is
+// read as the environment `src/env/clock/` of the home of Atmos.
+static int ENV_SEEN  = 0;   // the environments given so far
+static int ENV_CLOCK = 0;   // the first is `clock`
+
+static void env_dir_ (const char* arg);
+
 static void env_dir (const char* arg) {
+    int first = (ENV_SEEN++ == 0);
+    if (!strcmp(arg, "clock")) {
+        if (!first) {
+            fprintf(stderr, ATMOS_NAME " : invalid environment : clock : "
+                "must be the first (primary only)\n");
+            exit(1);
+        }
+        ENV_CLOCK = 1;
+        return;
+    }
+    if (ENV_CLOCK == 1) {
+        ENV_CLOCK = 2;      // read now, before this one
+        env_dir_(xfmt("%s/src/env/clock/", home_dir()));
+    }
+    env_dir_(arg);
+}
+
+static void env_dir_ (const char* arg) {
     char* abs = realpath(arg, NULL);
     if (abs == NULL) {
         fprintf(stderr, ATMOS_NAME " : invalid environment : %s : %s\n",
@@ -882,7 +909,8 @@ static void usage (void) {
         "   -e <env>    Include the file of an environment first.\n"
         "   --env=<dir> The environment of a directory: its env.atm first,\n"
         "               and what its env.cfg says the build needs\n"
-        "               (repeatable: the first is the primary).\n"
+        "               (repeatable: the first is the primary; `clock`, the\n"
+        "               clock of Atmos, may only be the first).\n"
         "   --build <dir>   Keep the C and the objects of the modules in the\n"
         "               directory (default: build).\n"
     );
