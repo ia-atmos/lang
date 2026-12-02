@@ -10,8 +10,8 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 |---|---|---|
 | `#1` | Syntax of a constant constructor | decided 2026-12-02: `#1a`, `&[...]` |
 | `#2` | Deep or shallow (was `atmos-threads#4f`, moved 2026-12-02) | decided 2026-12-02: `#2a`, deep |
-| `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | asked 2026-12-02 |
-| `#4` | Value of an imported module constant or not (with `atmos-import`) | to ask |
+| `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | decided 2026-12-02: `#3a`, the 8 tables constant, `_G` mutable |
+| `#4` | Value of an imported module constant or not (with `atmos-import`) | asked 2026-12-02 |
 | `#5` | Optimizations: literal tables built once, no copy when shared, interning | to ask |
 
 ## What exists (main d4bbb91)
@@ -91,3 +91,20 @@ visits each entry, also record a "closed" bit (every function entry
 closed in the `#4c.1` sense, a per-function flag of the compiler, and
 every nested constant table closed). A thread checks it in O(1). No new
 restriction on constant tables outside threads. For the implementation.
+
+## #4: the value of a module
+
+Manual, "Import": the value of a module is the value of the end of its
+body, usually a table of exports (`[area=area]`); the example
+`counter.atm` returns `cnt`, a table it keeps writing (`cnt.n`).
+Top-level names of a module are C globals, so its functions have no
+captures and `&[area=area]` is already a valid constant.
+
+| Option | Meaning |
+|---|---|
+| a. as written | the module decides: ending with `&[area=area]` gives a constant; `[...]` stays mutable |
+| b. forced | `import` makes the value constant; `counter.atm` breaks (`cnt` holds a counter that changes) |
+
+Recommended: a. No new rule, `counter.atm` keeps working, and a module
+that wants to be shared with threads writes `&[...]`. Optional later:
+the manual shows the export table as `&[area=area]`.
