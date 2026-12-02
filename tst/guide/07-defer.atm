@@ -1,0 +1,9 @@
+spawn {
+    spawn {
+        defer {
+            print "nested task aborted"
+        }
+        await false ;; never awakes
+    }
+    print "outer terminates"
+} ;; aborts the nested trail and executes the defer clause

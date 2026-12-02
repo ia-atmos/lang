@@ -1,15 +1,17 @@
 ;; #19: the payload of an emit reaches the awaits inside a context with a
 ;; pattern, whether the event matches it or not
 spawn {
-    context <:draw> (\{ nil }, \(_) { nil }) {
+    context <:draw> {
+        :enter { nil }
+        :leave \(_) { nil }
         par {
             loop {
-                val e = await(:key)
+                val e = await :key
                 print(:key, e@0)
             }
         } with {
             loop {
-                val e = await(:draw)
+                val e = await :draw
                 print(:draw, e@0)
             }
         }

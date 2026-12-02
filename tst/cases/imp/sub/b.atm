@@ -1,0 +1,7 @@
+val name = "b"
+func fb (n) {
+    if n == 0 => "b" => fb(n-1)
+}
+func b_name () { name }
+print("b", "loaded")
+[fb=fb, b_name=b_name]

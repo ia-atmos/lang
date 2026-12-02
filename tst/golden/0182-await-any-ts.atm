@@ -1,6 +1,6 @@
         spawn {
             pin ts = tasks()
-            task T (v) {
+            val task T (v) {
                 await(v)
                 print(v)
                 return(v)

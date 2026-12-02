@@ -1,0 +1,4 @@
+;; a module that imports another, imported also by the program: the
+;; body runs once
+val v = import "val.atm"
+v

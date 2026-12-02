@@ -10,8 +10,9 @@ do {
 }
 var inner
 func outer () {
-    ;; `inner` is declared: this is an assignment
-    func inner () { :inner }
+    ;; `inner` is declared: an assignment (a `func` inside a block is an
+    ;; error)
+    set inner = func () { :inner }
     inner()
 }
 print(outer(), inner())

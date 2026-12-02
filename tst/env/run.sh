@@ -30,6 +30,53 @@ out=$(mktemp)
     ATMOS_INTEGER=32 ATMOS_FLOAT=32 $T prog.atm
     # a former name is refused
     ATMOS_REAL=float $A prog.atm ; echo "exit $?"
+    # an environment as a directory: env.atm, and env.cfg for the build
+    # (a header, a C source, a flag, the option of the clock)
+    $A --env=dir/ progd.atm
+    # repeatable, in the order given; one with no env.cfg
+    $A --env dir --env=dir2/ progd2.atm
+    ATMOS_ASAN=1 $A --env=dir/ progd.atm
+    # a module sees the names of the environment
+    ATMOS_ASAN=1 $A --env=dir/ progm.atm
+    # under -t, the test block of the environment counts, not the one of
+    # a module; without it, it does not
+    $A -t --env=dir/ progt.atm
+    $A --env=dir/ progt.atm
+    # an option that an environment requires is set, and another value
+    # given by the user is an error
+    $A --env=dir3/ progms.atm
+    ATMOS_CLOCK=ms $A --env=dir/ progd.atm ; echo "exit $?"
+    # a path that starts with / is taken as it is (env-uv#16)
+    ABS="$ROOT/build/env-abs"
+    rm -rf "$ABS" && mkdir -p "$ABS" && cp dir/env.atm "$ABS/"
+    printf '[ cc = [inc=["%s/dir/c"], src=["%s/dir/c/*.c"], flags=["-DENVD_BASE=100"]], ld = [dir=["/usr/lib"], flags=["-lm"]], atm = [clock=:us] ]\n' "$PWD" "$PWD" > "$ABS/env.cfg"
+    $A --env="$ABS/" progd.atm
+    # errors: an unknown field, no directory, the environment missing
+    $A --env=bad/ progd.atm ; echo "exit $?"
+    $A --env=nodir/ progd.atm ; echo "exit $?"
+    $A --env=dir2/ progd.atm ; echo "exit $?"
+    # a program with its own .cfg (atmos-cli#15a): `atmos x` reads x.atm
+    # and x.cfg; its environments, its flags, its options
+    $A cfg/app
+    $A cfg/app.atm
+    # a variable of the user overrides an option of x.cfg for one run
+    ATMOS_FLOAT=64 $A cfg/app
+    # the environments of --env come after those of x.cfg
+    $A --env=dir2/ cfg/app
+    # an option of x.cfg against one an environment requires; a field
+    # that is not of a .cfg
+    $A cfg/clash ; echo "exit $?"
+    $A cfg/bad ; echo "exit $?"
+    # `clock`, the clock that comes with Atmos (atmos-envs#17d): alone,
+    # as with no environment; primary only, so an error after another,
+    # also after one of x.cfg
+    $A --env=clock clock.atm
+    $A --env=dir/ --env=clock progd.atm ; echo "exit $?"
+    $A --env=clock cfg/clock ; echo "exit $?"
+    # with a secondary after it, the clock is the primary; a secondary
+    # alone has no primary
+    $A --env=clock --env=sec/ clocksec.atm ; echo "exit $?"
+    $A --env=sec/ clocksec.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"

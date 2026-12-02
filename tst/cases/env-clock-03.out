@@ -1,0 +1,4 @@
+==> ERROR:
+ |  env-clock-03.atm:3 (call)
+ v  env-clock-03.atm:3 (throw)
+==> invalid environment : expected secondary mode

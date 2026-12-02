@@ -1,0 +1,1 @@
+imp/emit.atm : line 1 : near 'emit' : invalid emit : unexpected top level of module (use a task or spawn)

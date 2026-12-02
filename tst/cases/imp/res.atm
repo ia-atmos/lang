@@ -1,0 +1,9 @@
+pin RES = [open=true]
+func use () {
+    if RES.open => "open" => "closed"
+}
+defer {
+    set RES.open = false
+    print("res", "closed")
+}
+[RES=RES, use=use]

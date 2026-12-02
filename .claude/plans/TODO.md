@@ -16,6 +16,8 @@ recorded in `ISSUES.md`, which is the reference for what is open.
 
 ## A. Decisions waiting for an answer
 
+Cleaned 2026-12-01 (atmos#48): 6 (95946fe), 13 (f52579e), 65 (f52579e) and 69 (61979ce) are done and were removed.
+
 Each has the option recommended by this session.
 
 ### The language
@@ -26,11 +28,8 @@ Each has the option recommended by this session.
 | 2 | Phases inside a tick, instead of relying on the order of creation | Not in the language: a convention with two events, as the ports did |
 | 3 | 32-bit reals. **Decided by the author on 2026-11-16** (in the session `sdl-tux`, answering "1" to "the compiler gets 32-bit reals"), so that the enemies and blocks of SuperTux are plain Atmos. The form is still open: a build option where every real is a C `float`, or an explicit type `float32`. What Tux needs: each operation between two reals rounds to `float`; a literal `0.1` converts as `0.1f`; integers do not change; `math` uses the `f` functions; `%.9g` prints a float exactly. Its test: `vy = vy + (10*100)*dt` with `dt = 1.0/(1000.0/15.0)` reads 15.000001, 30.0000019, 45.0000038 | The build option (`ATMOS_REAL=float`): one rule for the whole program, no second type in the language, and the runtime only changes the C type of a real. To ask the author, then do |
 | 4 | An `emit` that names its receiver, instead of `emit @2` | Not to change: pass the receiver as an argument, and document it |
-| 6 | The event of termination of transparent blocks | Remove it. It changes the semantics, and two golden tests must be adapted |
 | 33 | Time emitted to a pool or a task (slow motion in SNKRX) | Not now: a global factor and `:tick` solve it there |
 | 63 | Two limits of the check of spawns (item 36, done): a `pin t = if c { spawn T() }` that is the last statement of a loop body dies at each step and is not flagged; and the check is lexical, so a task that ends in its start through an await that is satisfied at once is flagged (4 of the tests were so) | Extend the check to a `pin` of a task that ends its block. Keep it lexical. On 2026-11-16 the author approved narrowing the check to a spawn that is the very last statement of its block (`c33e02b`, by the session `spawn-check`): a spawn followed by another spawn is no longer flagged, since the second may awake the first. He also decided that the main chunk stays a block of the rule. The session `spawn-check` is done and archived, at his request. What is left of this item is the first limit (a `pin` of a task that ends a loop body) |
-| 69 | Make the six exit names keywords of the lexer: `break`, `skip`, `return`, `escape`, `throw`, `abort`, as `until` and `while` already are. Today they are identifiers that the parser and the resolver treat apart, with two exceptions added by hand (accepted as the key of a constructor, rejected in a declaration). Proposed by the session `skip`, which the author asked to pass it on (2026-11-16) | Do it, after the migration of `pin` settles: small (lexer, the parser where it tests `EXITS`, the expected output of the `lex` tests and of `dcl-err-reserved-*`), and it removes the two exceptions. The AST and the coder do not change |
-| 65 | `e@1.d` and `t@0.x` do not compile: `1.d` is read as a number (`invalid number`), so it must be written `(t@0).x` or `t@(0).x`. Met by `env-iup`, by Flare and Lessmilk in their reports, by this session in two tests, and by `pico-1oom` (2026-11-17), which indexes vectors of tables everywhere. Listed in the ambiguities of the manual since 2026-11-17 | A dot belongs to a number only when a digit follows it, so `t@0.x` is `(t@0).x`. Small (the lexer); no program that compiles today changes meaning |
 | 45 | A snapshot of the tasks by the runtime, to save and restore a program. Possible in this backend (a task is a record, not a C stack); native values need hooks from each binding | To talk about. Doom is the use case |
 | 64 | An architecture for programs in Atmos, proposed by the author on 2026-11-14: one global snapshot (a table) from which everything is spawned; a fixed set of command events (`:cmd.*`) as the only way to change it; so a run can be recorded, resumed, and replayed in any direction and speed from the first snapshot, the commands, and periodic snapshots; later, distributed over a blockchain such as Freechains. It is the conclusion of the saved game of Doom (state that persists is data, and tasks are a function of it) made into a rule | In discussion, in a session of its own (`paper-snapshots`, formerly `snapshots`), where he asked whether it makes sense and whether the pattern has a name. Related to item 45 |
 | 46 | The vocabulary of the events of an environment. **Settled by the author on 2026-11-17, in the session `envs`**: one vocabulary for all, that of pico: `:quit`; `:key.dn`/`:key.up` with `key` (name) and `code` (number); `:mouse.motion`, `:mouse.button.dn`/`.up` with `x`, `y`, `button`; `:frame [n, us]` once per frame for the logic, then `:draw`; events of a handle carry `h`. `raylib` renames its binding and games, Lessmilk follows. Left with `envs`: the order inside a frame | Done here; followed by `envs` |
@@ -61,8 +60,8 @@ Waiting for the author's "ok":
 
 | # | Work | Note |
 |---|------|------|
-| 6 | Remove the event of termination of transparent blocks | See A |
 | 22 | Mark the plan of Pingus as done, with the link to the port | Waits for the author, who wants to test the game himself first (2026-11-18): the session `sdl-pingus` was asked to give him a step by step, from the clones on |
+| atmos#37 | `iter.fields(t)`: a loop over the fields of a table whose keys are not numbers (`loop k, v in iter.fields(t) {...}`), from `pico-slides#81`. Done but pending (the author, in `atmos-lang`, 2026-11-27: "adicionar iter.fields em todo", then "Era pra adicionar na lista de todos. Agora adiciona como feito mas pendente") | Branch `fields` (e150abc), case `iter-fields-01`, suite with ASAN and port diagnostics pass; not merged (his "Ainda não", `atmos-lang#148`/`#149`) and not announced |
 
 Not started, with no decision needed:
 
@@ -182,27 +181,27 @@ of the sessions still have the old names.
 
 ## Session ids
 
-To message a session with `send_message` (`atmos-args` is archived).
+To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `atmos-blocks`, `atmos-loadx`, `env-esp32`, `atmos-ppp`, `atmos-float`, `atmos-grab`, `atmos-iter`, `atmos-pool`, `atmos-context`).
 
 | Session | Id | Topic |
 |---|---|---|
 | `atmos-lang` | session_011eECogKVQ7ZzmWCoMST2wK | the compiler; measurements on the ports; merges |
 | `atmos-pin` | session_011eECogSDhkVfyt7qme5DLh | the rules of `pin` |
-| `atmos-pool` | session_011eECoj2p8VQMfaFidx4Nfx | awaits and emits over pools |
+| `atmos-pool` | session_011eECoj2p8VQMfaFidx4Nfx | awaits and emits over pools (archived 2026-11-26 by `atmos`, on the author's words there: "Ok peca pra arquivar entao", after `pool` 39a273b reached `main` in a8c56dc; branches `pool-find`, `pool-grid`, `pool` left for him; `atmos#25`) |
 | `atmos-envs` | session_011eECofYWTNPACTtUjHN4p6 | the API of environments |
-| `atmos-grab` | session_011eECohuNsFwANSFccPJ1vr | `grab` and `grabbable` |
-| `atmos-context` | session_011eECofmJeKkrNWJ2M57peX | `context` |
+| `atmos-grab` | session_011eECohuNsFwANSFccPJ1vr | `grab` and `grabbable` (archived 2026-11-26 by `atmos`, on the author's words in `atmos`: "arquivar atmos-grab entao"; no open items, `atmos#20`) |
+| `atmos-context` | session_011eECofmJeKkrNWJ2M57peX | `context` (archived 2026-11-27 by `atmos`, on the author's words there: "Avise a atmos e que ele deve me arquivar"; all items closed, `#16` moved to `atmos-lang`; questions on `context` go to `atmos-lang`; `atmos#34`) |
 | `atmos-oo` | session_011eECoewYWvj9UCiBWahwfQ | functions by tag |
-| `atmos-float` | session_011eECog5kQDX9i1eN1gKzDJ | the numeric options of a build |
+| `atmos-float` | session_011eECog5kQDX9i1eN1gKzDJ | the numeric options of a build (archived 2026-11-26 by `atmos`, on the author's words there: "ok. Acho que pode pedir pra sessao pai atmos arquivar aqui?"; all on `main`, index `TODO-float.md`; `atmos-float#12` and `#8` carried by `atmos`, `atmos#19`) |
 | `atmos-loadx` | session_011eECoiJyx2tmrJg6HgoknZ | `X.loadx` |
 | `atmos-cli` | session_011eECoijhygAGqD1jDZ3pWZ | the command line |
 | `atmos-blocks` | session_011eECoipBcPZnUN2BbGAyuB | the end of a transparent block |
-| `atmos-iter` | session_011eECofmVokL6pRNJNTDjhd | iterators, loops and functions |
+| `atmos-iter` | session_011eECofmVokL6pRNJNTDjhd | iterators, loops and functions (archived 2026-11-26 by `atmos`, on the author's words in `atmos`: "Pode arquivar atmos-iter entao"; no open items, `atmos#21`) |
 | `atmos-tag` | session_011eECogjajEpy59YjN42Max | the tag of a table |
 | `atmos-slices` | session_011eECoensrrB23ggBu4daLd | slices with no copy |
 | `atmos-threads` | session_011eECohRAjCia6Hb5cAcrz2 | threads |
 | `atmos-cc` | session_011eECoibvvH58hfgFezzYvM | the time of a build |
-| `atmos-ppp` | session_011eECogRQbTZU7Bn4bZysFK | the tip markers `@#` `@+` (found archived on 2026-11-24, `atmos#1`) |
+| `atmos-ppp` | session_011eECogRQbTZU7Bn4bZysFK | the tip markers `@#` `@+` (archived 2026-11-26 by `atmos-lang`, on the author's "Peça para o pai arquivar"; `++=` in place and `string.join` merged; the branch `ppp` stays, to delete) |
 | `env-web` | session_011eECoffhJTecG6BZSq3GQi | environment: the browser |
 | `atmos` | session_011eECohhJbc4GMpAj3yyeEo | the manager of all sessions |
 | `sdl-pingus` | session_011eECoent86e4ta3otsCoEa | port: Pingus |
@@ -216,16 +215,38 @@ To message a session with `send_message` (`atmos-args` is archived).
 | `pico-slides` | session_011eECogEdSaHMwZpk7NGmgk | presentations over pico |
 | `env-sdl` | session_011eECogZjerUUUp2BmsSRgW | environment: SDL |
 | `env-pico` | session_011eECoikzsmBiPNXNF7ffpf | environment: pico-sdl |
+| `atmos-docs` | session_011eECoh8uS3u1pvCaT9KGML | created 2026-11-28 (the author: "crie uma sessao nova atmos-docs"): supports his manual edits of landing pages, manuals and guides (meld of the reference, the automatic edits and his version); tracks what is new on `main` since his base (atmos#42) |
+| `atmos-strings` | session_011eECoffda6oH7gDF3L5zfR | created 2026-12-01 (atmos#54, the author's "1"): a study, no code: tags as their own type and the keys of tables, strings as mutable vectors, a char type, a survey of other languages; material `261201-strings.md` |
 | `env-ray` | session_011eECohyySVpgZiuUF17qc2 | environment: raylib, with its classics |
 | `env-iup` | session_011eECoiJLW3LfTrKdHtNFvg | environment: IUP |
 | `env-uv` | session_011eECoeuP2uc6Uge65NF8uL | environment: libuv |
-| `env-esp32` | session_011eECoh5ihcYSug4LCqgMmr | environment: ESP32 boards |
+| `env-esp32` | session_011eECoh5ihcYSug4LCqgMmr | environment: ESP32 boards (archived 2026-11-26 by `atmos-lang`, on the author's words there: "Pedro vai controlar esse repo. Acho que podemos arquivar aqui? Peça para sessao pai arquivar se for o caso"; all pushed up to 3e7ebd5; `atmos#12`) |
 | `paper-pin` | session_011eECofALi31oSimzbLxYZp | paper on `pin` |
 | `paper-games` | session_011eECogKyRYMVJJfbmpHYv9 | paper on the game ports |
 | `paper-snapshots` | session_011eECoiWKpJwsuKH43TLunQ | paper on snapshots and commands |
 | `paper-media` | session_011eECoiQwcXzsrFhTMMYGr7 | paper on media |
+| `paper-web` | session_011eECoei7PA2fA6jzUtWpqz | paper on Atmos in the browser (created 2026-11-26 by `atmos`, `atmos#17`; material `261126-paper-web.md`) |
 
 ## Standing rules from the author, for all sessions
+
+- **The papers live in github.com/fsantanna/papers** (private), not in
+  lang (the author, atmos-docs#15a, 2026-11-28; `papers/` removed from
+  lang in 92c47761). A paper session adds that repository with push access.
+
+- **What only sessions maintain goes under `.claude/`, not in the
+  documentation** (the author, atmos-docs#12a, 2026-11-28). Notes on
+  tests, layout and differences from the Lua implementation go to
+  `.claude/development.md`, not to `README.md` (no script tracks the
+  documents: atmos-docs#14a). `README.md`, `doc/` and the
+  landing pages are edited by the author by hand (session `atmos-docs`).
+- **`main` stays with `atmos-lang`, the author's documentation on his
+  branch `261128-docs-readme`** (the author in `atmos-lang`, 2026-11-29:
+  "your main continues in your possession. you commit/push normally. I
+  work on branch 261128-docs-readme ... when im ready, i merge yours and
+  do the final adjusts. finally I merge mine into main"; 2026-11-30, on a
+  fix of the manual: "faz direto e só avisa ao atmos-docs"). So
+  `atmos-lang` edits `doc/manual.md` on `main` itself and tells
+  `atmos-docs`. Replaces the rule of atmos#45 ("passar tudo por lá").
 
 - Commit and push straight to `main`, in fine-grained commits.
 - **Items are `#N`** (2026-11-18, `#71`). Everything a session puts to
@@ -270,8 +291,55 @@ To message a session with `send_message` (`atmos-args` is archived).
   has. A defect fix that changes no rule of the language goes to `main`
   through `atmos-lang`, after the suite and the measurement on the
   ports.
+- **Screenshots at each big step** (2026-11-26, said in `pico-1oom`):
+  "A cada passo grande, me mostre alguns screenshots." For every
+  project with a screen: at a milestone or a feature that changes what
+  is on screen, the session shows him a few screenshots in its report.
+- **A pair of Atmos excerpts per group of changes** (2026-11-26, said
+  in `atmos`): "Para todos os projetos, alem dos screenshots, mostrar
+  também trechos de código Atmos idiomaticos e ruins. Um par por grupo
+  de mudanças." Every project (ports and environments): in a report to
+  him, each group of changes comes with one idiomatic excerpt and one
+  bad one (awkward, verbose, a workaround), with file and line.
+  Added the same day: "1. Numerar 2. Justificar os ruins": each excerpt
+  takes a number of the session's `#N` sequence, and each bad one says
+  why it is bad and what would make it better.
 - Each session keeps a `.claude/plans/TODO.md` (2026-11-13).
 - The events of an environment have no prefix (2026-11-13).
+- **Idioms of Atmos** (2026-11-26, the author in `atmos`: "crie";
+  `atmos#29`): every session reads `.claude/plans/IDIOMS.md` before
+  writing Atmos; a rule that comes out of the author's corrections is
+  sent to `atmos` (source `session#N`, before and after), which adds it.
+  The author, the same day: "Nao mande para as sessoes. Espere acumular
+  e me pergunte. Nos envios, peca que as sessoes te mandem novos idioms
+  se for o caso." So `atmos` adds new rules to the file without telling
+  the sessions; when enough have gathered, it asks him before sending
+  them; each sending asks the sessions to send new idioms.
+- **A plain index needs no parentheses** (2026-11-26, said in
+  `sdl-snxkx`: "peca a sessao atmos para trocar todos"; `atmos#23`):
+  write `t@k`, `t@0`, `t@:x`; keep `t@(e)` only for an expression
+  (`t@(i+1)`). `emit @(task) :e` is written `emit :e`, the default
+  target, which is the same (`atmos#26`, confirmed by `atmos-lang`).
+- **General instruction for the ports** (2026-11-26, confirmed in
+  `pico-1oom`: "Confirmo, pode enviar"; `pico-1oom#29`, `atmos#16`). It
+  does not replace "Fidelity, then expressiveness"; it says what fidelity
+  means ("Fidelidade não é compatibilidade de formatos. É algo interno
+  sobre o comportamento observável somente durante a execução").
+  1. Freedom: fidelity is of the behaviour observable while the program
+     runs, not of the shape of the code nor of file formats; no line by
+     line translation.
+  2. Idioms: idiomatic Atmos (tables, lambdas, `if`/`ifs`/`match` as
+     expressions, strings and tables, the standard library); no integer
+     widths, pointer emulation or memory management of the original,
+     except where the behaviour needs them.
+  3. External files: the formats the program reads and writes for itself
+     (configuration, logs, saves) may change to native forms (`X.load`,
+     `X.dump`); the exception is the data of the original (WADs, LBX).
+  4. Bugs: do not reproduce bugs of safety or tied to the language of the
+     original; fix the original in a local copy for the checks only, and
+     record each one.
+  5. Each port answers the author in its session: how much it follows
+     1-4, what it will redo, a grade from 1 to 10.
 - **Fidelity, then expressiveness** (2026-11-14, said in the session
   of Lessmilk): once a port is fully faithful to its original, it may
   relax the constraints of exactness in favor of expressiveness, as
@@ -307,8 +375,9 @@ dedicated error for `continue`); 36 (the check of spawns, done on
 > acordar todos esperando créditos. Também iremos perguntar quais
 > projetos ainda tem código C embarcado. Não agora. Aguarde.
 
-When the credits of next week come: wake every session, and ask each
-project which C code it still embeds. Until then, only what arrives.
+The pause is over (2026-11-25, `atmos#7`): the sessions were awakened
+(`atmos#4`) and told to resume. Still to ask, when he says: which C code
+each project still embeds.
 
 ## Tomorrow (the author, 2026-11-24)
 

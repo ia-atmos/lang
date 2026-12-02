@@ -5,16 +5,56 @@ configured, built, installed, and told which environment to use. The
 material is `261120-cli.md`. The implementation goes to the branch
 `cli`; this file and the plans go straight to `main`.
 
-Last update: 2026-11-24.
+Last update: 2026-12-02.
 
 ## Index of items
 
 | # | Item | State |
 |---|------|-------|
 | #1 | What the author has in mind for the command line | Answered 2026-11-21: "Não quero -x, quero --xyz" (long options instead of short ones) |
-| #2 | The names of the long options | Asked 2026-11-21; recommended: `--emit-c`, `--out`, `--test`, `--env`, with `--help`, `--version`, `--lex`, `--ast`, `--`; the value after a space or `=` |
+| #2 | The names of the long options | Deferred by the author (2026-11-25) until separate compilation. Settled in `atmos-cc` on 2026-11-26 (`import`, one C unit per module; seen on branch `cc`, `3755ef5`: `-c -o <dir>` writes one C file per module, `-c` alone is an error for a program with modules). Asked again 2026-11-26; the author: "Ack. Vamos decidir depois" (still open, his to bring back); recommended: `--emit-c` to the standard output, `--emit-c --out=<dir>` for the files, `--out=<exe>` to build, `--test`, `--env` |
 | #4 | Why `--emit-c` and not `--c`; who uses `-c` today | Answered 2026-11-21: two ports, `doom/Makefile` (lines 63, 79) and `env-esp32/esp32/main/CMakeLists.txt` (line 62), both to build the C themselves; none of the other 14 repositories of `ia-atmos` nor the tests of `lang` |
-| #3 | What becomes of `-c`, `-o`, `-t`, `-e` | Not asked yet (after #2): the ports call them |
+| #3 | What becomes of `-c`, `-o`, `-t`, `-e` | Decided by the author (2026-11-25): "remove all short aliases". Done on `cli` (`d0d9a99`) |
+| #5 | The order of the migration of the ports to the long options | Decided by the author (2026-11-26): "remover as curtas": one merge, no period with both forms; the ports move at the merge. Suite on `cli` after the removal and the merge of `main`: lex 33, ast 96, cases 519, golden 443, env 1, cli 26, with ASAN |
+| #6 | When to merge `cli`: now, with the names of the branch, or after `#2` | Decided by the author (2026-11-26): "#6a" (he first typed "#6b", interrupted it, and sent "#6a"): after `#2`. The branch waits, kept over `main`; the ports move once, at the merge |
+| #7 | The pair `x.atm` + `x.env`, and how `--env` finds it | Proposed 2026-12-01 (`261201-cli-env.md`, through `atmos#50`, for Wednesday 2026-12-02 with `lang#153`). Decided by the author in `atmos` the same day (`atmos#52`): an environment is a directory given as `--env=A/` with the pair inside, loaded only from outside (never included nor imported). The names inside `A/`: he answered "#7c" (the name of the directory), then, after `#14`, decided: "acho entao que #7b é melhor: `env-sdl/env.{atm,cfg}`": fixed names `env.atm` and `env.cfg` |
+| #14 | The repositories are `env-sdl` and the files `sdl.atm`: which gives way | Withdrawn 2026-12-01: `#7` ended as fixed names. His question "para erros, nao vem o nome do dir tb?": yes, an error names the file by the path given (` v  ../env-x/env.atm:2 (throw)`, run here) |
+| #15 | `atmos x` reads `x.atm` and, if present, `x.cfg` (his suggestion of 2026-12-01 in `atmos`, `atmos#54`) | Asked 2026-12-01 (`261201-cli-env.md`, section 4); recommended: the format of `env.cfg` plus `env`; one-off choices stay on the command line; lists accumulate (env.cfg, x.cfg, variables), `atm` of an env.cfg is a requirement, `atm` of x.cfg a default a variable overrides. **Decided by the author (2026-12-01): "A"**. Implemented on branch `cfg` (`210d578`, tests `09f8d99`, manual `bae169a`), over `main` `f48c324`; not merged. Measured by `atmos-lang` (2026-12-01): merges cleanly with `main` `45a3e7c`; suite with ASAN and 48 configurations pass; `sdl-pingus` 40 ok with `cfg`, with ASAN, and built from a `main.cfg` alone (same level traces). Waits for his approval |
+| #16 | The merge of `cfg` into `main` | Decided by the author (2026-12-02): "#16a, mas confirme la se é o momento certo": merge now, after `atmos-lang` confirms the timing; `atmos-lang` confirmed the moment and merged it: `main` `3875d53` (suite with ASAN, 48 configurations); the ports are told one at a time, with the include work |
+| #17 | `--env=clock` (atmos-envs#17d) | Merged by atmos-lang with the author's approval (#168): main 0696039 (runtime, env-clock-rt), 80f2dc0 (env-clock). The test `--env=clock --env=sec/` is on branch `env-clock-test` (75b867b); it fails on a runtime bug, reported to atmos-lang: after the program ends, the steps of the later environments still run in the same round (dead pinned table). Merge of the test after the fix |
+| #18 | Merge of `env-clock-test` (the tests of #17) | Decided by the author (2026-12-02): "Sim" (#18a). Runtime fix on main c6555fe; branch ba79a2d measured by atmos-lang (ASAN suite, 5 runs of tst/env, 48 configurations); merged by atmos-lang: main 369d56a |
+| #19 | `--cfg=<file>` in place of the variables (the author's proposal in sdl-pingus, 2026-12-02, "sim, leve para atmos-lang"; atmos-lang#171) | Design confirmed by the author (2026-12-02, "#19a"). Implemented on branch `cfg-opt` (0317551..cce9876): repeatable, after x.cfg; a name with no `/` is `etc/cfg/<name>.cfg` (`--cfg=asan`); new fields `cc.bin`, `atm.asan`; a --cfg overrides x.cfg, against an environment it is an error (decided by the author in atmos-lang#171: "yes", checked); the variables still work (transition, removed with the ports); lang's tst/run.sh uses `--cfg=asan`, the NAME.env of 8 cases became NAME.cfg. Suite passes. Waits for atmos-lang's measurement, then the author's approval of the merge |
+| #8 | The format of `env.cfg` | Proposed; recommended: a table with the phases `pkg`, `cc` (`inc`, `src`, `flags`), `ld` (`lib`, `dir`, `flags`), `atm`; paths relative to the file. Approved by the author through `atmos-lang#159` (his "sim") and merged as `56f4f0d` (`atmos-lang#160`, his "prossiga"): `--env=<dir>` with `env.atm` and `env.cfg` on `main` |
+| #9 | `--env` on the command line | Proposed; recommended: `--env=<dir>/`, repeatable, the first is the primary. Approved by the author through `atmos-lang#159` (his "sim") and merged as `56f4f0d` (`atmos-lang#160`, his "prossiga"): `--env=<dir>` with `env.atm` and `env.cfg` on `main` |
+| #10 | What becomes of `make env`, `-e`, `ATMOS_CFLAGS`, `ATMOS_LDFLAGS` | Proposed; recommended: `make env` and the dedicated compilers removed, the two variables kept for the user's own flags. Approved by the author through `atmos-lang#159` (his "sim") and merged as `56f4f0d` (`atmos-lang#160`, his "prossiga"): `--env=<dir>` with `env.atm` and `env.cfg` on `main` |
+| #11 | How a test runs | Closed by the author (2026-12-02, "pode fechar"): nothing new (`--test`); the test rule of the environments was decided in atmos-envs (#17e) |
+| #12 | The migration of the environments | Closed by the author (2026-12-02, "pode fechar"): done through `--env`, one environment at a time; `make env` goes after the last |
+| #13 | The simplest environment, for the pilot | Proposed; recommended: `env-uv` (1 library, no C of its own, 20 lines of Makefile, no display, no other repository calls it). **Decided by the author (2026-12-01): "A", `env-uv`** (env-sdl already moved, by `atmos-lang#159`). Found already done the same day by `env-uv` (`3915400` to `2dde039`, `atmos-lang#158`): `env.atm`, `env.cfg` = `[ pkg = ["libuv"] ]`, tests through `--env`; left there: the shim `uv.atm` and the target `atmos-uv` of its Makefile, for step 3 |
+
+## Branch `cli`
+
+Names by the session, deferred by the author (`#2`); no short forms,
+decided by him (`#3`). Not merged.
+
+- `--emit-c`, `--out`, `--test`, `--env`, with the value after `=` or
+  as the next argument; `-c`, `-o`, `-t`, `-e` are unknown options.
+- `--help` and `--version` on the standard output, status 0 (the
+  version is `git describe` of the checkout); `--` ends the options.
+- Errors say what is wrong before the usage: `unknown option '--xyz'`,
+  `missing the value of '--out'`, `missing the input after '--'`.
+- `tst/cli/run.sh` (`make test-cli`, in `make test`); manual
+  ("Execution", tests) and README.
+- Measured by `atmos-lang` (2026-11-25, `b65535b` against `1175264`):
+  suite with ASAN and 48 configurations pass; `atmos -c` over 2197
+  `.atm` files gives the same diagnostics and C as `main`;
+  `sdl-pingus` (`run.sh` suite, `-t tst/bomber-test.atm`) and `env-sdl`
+  (`make`, `tst/run.sh`) pass. `env-pico` and `env-uv` fail the same
+  way on `main` (dependencies missing in the container); `env-ray`,
+  `doom`, `env-esp32` not run. From a copy with no `.git`,
+  `--version` prints `atmos unknown` (an install from a tarball would
+  pass `VERSION=` to `make`).
+- Not changed: `--emit-c` with `--out` still ignores `--out`; a lone
+  `-` is still an unknown option (no standard input).
 
 ## Observed on 2026-11-20 (`main` at `5123f9a`)
 
@@ -83,3 +123,37 @@ becomes an item only if the author takes it up.
   holds ("Aguarde", until next week's credits): this session starts no
   new work (the branch `cli` waits) and only answers him and records
   what arrives. Items here stay `atmos-cli#N`.
+
+## The ports that call a short option (2026-11-25, `#5`)
+
+Clones of the 15 repositories of `ia-atmos` besides `lang`, updated on
+2026-11-25. Each line must move to the long form when the short ones go.
+
+| Repository | Where | Option |
+|---|---|---|
+| `sdl-pingus` | `tst/run.sh` (47, 49, 108, 111), `tst/demos.sh` 12; comments in `tst/*-test.atm`, `tools/logic.atm`; `README.md` 69, `doc/bench.md` 8 | `-o`, `-t` |
+| `sdl-snkrx` | `run.sh` 5 (comment), `tools/bench/perf.py` 38 | `-o` |
+| `sdl-tux` | `tux.sh` 18, `tst/play.sh` 13 | `-o` |
+| `env-sdl` | `tst/minus-t.atm` (`;; flags: -t`); `doc/inventory/pingus.md` 53 | `-t`, `-o` |
+| `env-pico` | `tst/run.sh` 34; `doc/api.md` 815 | `-t` |
+| `env-iup` | `doc/api.md` 202 | `-t` |
+| `env-uv` | `tst/run.sh` 26, `tst/pair/run.sh` 28 | `-o` |
+| `env-ray` | `tools/atmos.sh` 12 | `-o` |
+| `env-esp32` | `esp32/main/CMakeLists.txt` 63 | `-c` |
+| `doom` | `Makefile` 63, 79 | `-c` |
+| `pico-frescogo` | `tst/jogo.sh` 8, `tst/fluxo.sh` 23, `tst/telas.sh` 27 | `-o` |
+| `pico-1oom` | `tst/game_new.sh` 24, `tst/state.sh` 25, `tst/save.sh` 18, 19 | `-o` |
+| `ray-lessmilk` | `tools/atmos.sh` 15, `tools/play.sh` 43 (a pinned copy of the compiler, `ext/ceu-atmos`) | `-o` |
+
+None found in `sdl-flare`, `pico-slides`. In `lang` itself:
+`tst/golden/0030-test-2.flags` and `tst/env/run.sh`, moved on `cli`.
+- `atmos-cc`, 2026-11-26 (checked on `origin/cc`): `ATMOS_CACHE` is a
+  new variable, the directory of the compiled modules (default
+  `$XDG_CACHE_HOME/atmos`, else `~/.cache/atmos`), not cleaned yet
+  (`atmos-cc#6`, open with the author); `--verbose` and
+  `--cc-*`/`--ld-*` not started. The branches `cc` and `cli` both
+  rewrite the options in `src/main.c`: whichever merges second
+  resolves the conflict.
+- 2026-12-01: `main` has `--env=<dir>` (`56f4f0d`) and the source moved
+  to `src/compiler/` (`840e610`). The branch `cli` (long options) was
+  cut before both: it is rebased over `main` when `#2` is decided.

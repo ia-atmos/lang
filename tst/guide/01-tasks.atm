@@ -1,0 +1,12 @@
+task T (i) {
+    set pub = i         ;; public `pub` variable
+    await :X
+    print("task awakes: " ++ pub)
+}
+
+val t1 = spawn T 1     ;; starts `t1`
+val t2 = spawn T 2     ;; starts `t2`
+print(t1.pub, t2.pub)  ;; 1  2
+emit :X
+    ;; task awakes: 1
+    ;; task awakes: 2

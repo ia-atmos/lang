@@ -1,2 +1,3 @@
-;; time in milliseconds: a clock with a fraction of the unit is a float
-print(1500us, 500us, 1s500us, 2000us)
+;; time in milliseconds: a clock is a whole number of milliseconds, and a
+;; fraction of the unit is a compile error (500us under ms)
+print(1500ms, 2000us, 1s, 1s500ms)

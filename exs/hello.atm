@@ -1,10 +1,9 @@
-;; Prints twice a second, for two seconds.
-;; The default driver follows the real clock.
+;; During 5 seconds, counts endless ticks, one per second.
 
-val t0 = os.time()
-watching 2s {
-    loop on 500ms {
-        print("Hello World!")
+watching 5s {
+    loop i {
+        print("Tick " ++ i)
+        await 1s
     }
 }
-print("elapsed", os.time() - t0)
+print "Bye!"

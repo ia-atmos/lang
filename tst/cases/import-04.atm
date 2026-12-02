@@ -1,0 +1,3 @@
+;; an error in a module is reported at its file
+val err = import "imp/err.atm"
+err.boom()

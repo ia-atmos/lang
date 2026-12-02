@@ -1,0 +1,12 @@
+val b = import "sub/b.atm"      ;; relative to this file
+include "sub/c.atm"             ;; part of this module
+val name = "a"
+func fa (n) {
+    if n == 0 => "a" => b.fb(n-1)   ;; of another module
+}
+;; a wait goes in a spawn: the import does not wait
+spawn {
+    await :go
+    print("a", "go", name, c_name())
+}
+[fa=fa, name=name, b=b]

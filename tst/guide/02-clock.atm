@@ -1,0 +1,6 @@
+print "Counts 5 seconds:"
+loop in 5 {
+    await 1s
+    print "1 second..."
+}
+print "5 seconds elapsed."

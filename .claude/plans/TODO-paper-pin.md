@@ -13,15 +13,15 @@ Since 2026-11-24 (`atmos`, atmos-lang#119, handoff
 `.claude/plans/261124-atmos.md`): coordination, status and questions for
 the author go to `atmos`; measurements on the ports and merges into `main`
 stay with `atmos-lang`. Item numbers stay local to this session (rule
-#71, corrected by `atmos` on 2026-11-25): the next is #15, seen from
-outside as paper-pin#15. Paused until
-next week's credits: only what arrives.
+#71, corrected by `atmos` on 2026-11-25): the next is #20, seen from
+outside as paper-pin#20. Resumed on
+2026-11-25 (author: "desbloqueado, vá em frente").
 
 ## Index
 
 | # | Item | State |
 |---|------|-------|
-| #1 | Name and title | Closed: decided 2026-11-15 |
+| #1 | Name and title | Changed 2026-11-28: "Lexical Pinning: Structured Memory for Dynamic Values" (for now); to apply in fsantanna/papers |
 | #2 | Section 4 follows the approved rules | Closed: done, kept current |
 | #3 | SNKRX bullet in Section 9 is a guess | Closed: 2026-11-19 |
 | #4 | Sections 7 and 8 against the implementation | Closed: done 2026-11-15 |
@@ -32,9 +32,69 @@ next week's credits: only what arrives.
 | #9 | Related work: read dyn-lex | Done for dyn-lex and the benchmark repo |
 | #10 | Fill the sections with text | Done 2026-11-25 (author: "vá em frente"), in the draft |
 | #11 | Draft of all sections (`papers/pin-draft.md`) | By the session, to be confirmed |
+| #18 | Structured concurrency in context: Trio, Kotlin, Lua coroutines with pins | To write |
+| #19 | No sideways transfer: another numeric hierarchy, no O(1) checks | To write |
+| #17 | Why compiled Atmos loses to the Lua 5.4 VM | Done: answered, two fixes on main `306f7e9`, fourth run on `ce8e8da`, 2026-11-26 (1.0x to 2.3x) |
+| #16 | Atmos slower than Lua on the CLBG: diagnosis sent to atmos-lang | Done: three remedies on main `9ea77e1`; rerun 2026-11-26 |
+| #15 | Rerun the CLBG after atmos-pin#32 reaches main | Done 2026-11-26: +2% to +15% (was +19% to +33%) |
 | #12 | Câmara's scripts compile once: the stated flaw is not in them | Remark, to be confirmed |
 
 ## Open
+
+- **#18 Structured concurrency in context** (the author, 2026-11-28: "em
+  contexto, SC, mostrar como poderiam se beneficiar desse mecanismo:
+  trio, kotlin, lua coros"). Show how Trio, Kotlin coroutines, and Lua
+  coroutines could benefit from lexical pinning: what each one owns today
+  (tasks only, or nothing), and what a pin would add for the data and
+  resources of their tasks. Likely in Section 5 (nurseries and scopes) or
+  a subsection of Section 6, with a short example per system. To write.
+- **#19 No sideways transfer** (the author, 2026-11-28: "descartar a
+  transferencia para os lados. é uma outra hierarquia numerica. nao seria
+  possivel mecanismos O(n)"). State in the paper that a value is never
+  transferred sideways (between sibling blocks or parallel trails), only
+  outward as a result or inward by adoption: a sideways move would need
+  another numeric hierarchy than the depth of blocks, and the checks could
+  no longer be one comparison of two depths. Confirmed by the author
+  (2026-11-28, "O(N) -> O(1)"): read "não seria possível mecanismos
+  O(1)": with sideways transfer, the mechanisms could no longer be of
+  constant cost. Likely in Sections 4 (rules) and 10 (limitations), and
+  related to the approximation already in Section 8 (parallel trails at
+  the same depth compare depths, not blocks). To write.
+
+- **#17 Why a compiled Atmos loses to the Lua 5.4 interpreter** (asked to
+  `atmos-lang`, 2026-11-26, at the author's word). After the rerun on
+  `9ea77e1`, Atmos off is 1.0 to 3.0 times Lua 5.4. Asked: the central
+  reason, whether and how far it can improve, and which kernels could reach
+  1.0. Answered 2026-11-26: compiling removes only the dispatch; values
+  are 16-byte tagged cells that go through memory at each operation
+  (store-forwarding stalls, a temporary per assignment), table access is
+  a chain of calls, and counting costs per copy. Two fixes measured by
+  hand (store by fields; compute into the destination): `x = x + 1.5`
+  0.47 -> 0.21 s (Lua 0.22), mandelbrot 1.30 -> 1.00 (Lua 0.63).
+  Estimated ceilings: days of work for mandelbrot, spectral-norm, fasta
+  near 1.0 to 1.2; inline table paths for n-body and fannkuch near 1.5;
+  direct calls for fib near 1.0; numeric locals in C locals (weeks) to
+  beat Lua. `atmos-lang` implements the two fixes and tells the commit.
+  To do: rerun, and update Section 9.
+
+- **#16 Atmos slower than Lua 5.4 on the CLBG** (sent to `atmos-lang`,
+  2026-11-26, at the author's request). Independent of pin: with
+  `ATMOS_PIN=off`, mandelbrot runs 963 M instructions against 417 M on
+  Lua 5.4 (callgrind, N=200). Causes: operands copied to temporaries and
+  cleared, arithmetic out of line with a status test, locals in the heap
+  frame of the task, the numeric loop as an iterator. Asked for a
+  measurement of a game against its Lua version, to cite beside the
+  kernels. To do: rerun the benchmark if the generator changes; decide
+  with the author whether Section 9 keeps the Lua column with this
+  explanation (the session's recommendation).
+
+- **#15 Rerun the CLBG after atmos-pin#32** (to do, no decision needed).
+  atmos-pin reduced the cost of the checks (branch `pin` `c63c084`: the end
+  of a block unnames only its variables; no test for a value that is never
+  an object). Its numbers against `off`: binary-trees +8%, fannkuch +5%,
+  fasta +4%, fib +10%, mandelbrot +3%, n-body +16%, spectral-norm +1%
+  (were +16% to +31%). When it reaches `main`, rerun `papers/pin-bench`
+  and update Section 9 and the remark on elision in Section 12.
 
 - **#5 Reports of the ports** (was B3). Five are in (sdl-tux, doom,
   and the environments of SDL, libuv, and IUP), from `261115-pin.md`.
@@ -114,7 +174,12 @@ next week's credits: only what arrives.
       when the rules were declared stable;
     - #7b still open, above.
 
-- **#1 Name and title** (was A1). Decided 2026-11-15: "Dynamic Values
+- **#1 Name and title** (was A1). Changed by the author on 2026-11-28
+  ("2 por enquanto"): "Lexical Pinning: Structured Memory for Dynamic
+  Values", provisional. To apply to `pin.md` and `pin-draft.md`, now in
+  `fsantanna/papers` (atmos#46); waiting for access to that repository.
+  Before:
+Decided 2026-11-15: "Dynamic Values
   Deserve a Home: Structured Memory with Lexical Pins". The mechanism
   is "structured memory"; the construct is the "lexical pin".
 - **#2 Section 4, the rules** (was A2). Approved 2026-11-15; Section 4
