@@ -107,7 +107,9 @@ and the closed module together). Order:
 2. atmos-lang measures, then asks the author atmos-import's #5 (the
    merge of import-mod): his "1" chose the option where the merge is
    asked after the pilot. Pilot done 2026-12-02 ~08h (both measured);
-   the merge asked as #172.
+   the merge asked as #172; the author "1": import-mod merged on lang
+   main 8507724 (suite ASAN, cases 583, 48 configurations). The pilot
+   brings its branches to its mains; sdl-snxkx asked next (~08h15).
 3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
    (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
