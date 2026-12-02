@@ -579,6 +579,9 @@ After the main chunk executes, it sleeps until the nearest
 [timer](#await) expires, and then lets the time pass in the program.
 It terminates the program when the main chunk terminates, or when there are no
 more timers to awake it.
+It is the environment of a program that has no other.
+Its name is reserved: `--env=clock` (or `clock` in the `env` of a `.cfg`)
+names it, and it may only be the first environment, the primary.
 
 Other environments register themselves in Atmos, with `atmos.env`, and call
 their library through [native literals](#native-literals):
