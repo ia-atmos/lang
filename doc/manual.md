@@ -622,8 +622,8 @@ the compiler registers in the runtime, and calls its library through
 [
     mode  = [primary=true, secondary=true],
     sleep = func (dt) {         ;; primary: waits up to dt units of the clock
-        <...>                   ;; (nil: no timer), or until input or a wake
-    },
+        <...>                   ;; (nil: no timer), or until input or a wake;
+    },                          ;; may return the units that elapsed
     wake  = `:atmos a_nat((void*)my_wake, NULL, "wake")`,
                                 ;; primary: a C function void(void) that
                                 ;; ends the sleep, from any thread
@@ -656,7 +656,13 @@ After the main chunk, while it is pending, the runtime loops:
    [timer](#await), in units of the clock (microseconds, or milliseconds with
    `clock=:ms`; `A_CLOCK_US` in C), or `nil` with no timer.
    It returns early on input, or when its `wake` is called.
-2. The runtime emits the time elapsed, in whole units.
+2. The runtime emits the time elapsed, in whole units (the fraction waits for
+   the next round).
+   It measures that time, unless `sleep` returns a number: the units that
+   elapsed, which the runtime emits instead, as a test that replays a run with
+   a fixed time step needs.
+   Any other value but `nil` is an error.
+   With no timer, no time is counted.
 3. The `step` of each environment runs, in the order they were registered.
 
 At the end, the `finalize` of each environment runs, in reverse order, also
