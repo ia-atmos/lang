@@ -13,8 +13,8 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | decided 2026-12-02: `#3a`, the 8 tables constant, `_G` mutable |
 | `#4` | Value of an imported module constant or not (with `atmos-import`) | decided 2026-12-02: `#4a`, the module decides (`&[...]` or `[...]`) |
 | `#5` | A constant table has no block, counted as a string | decided 2026-12-02: `#5a`, no block |
-| `#6` | A literal constant table built once | asked 2026-12-02 |
-| `#7` | Equality and interning of constant tables | to ask |
+| `#6` | A literal constant table built once | decided 2026-12-02: `#6a`, once per site |
+| `#7` | Equality and interning of constant tables | asked 2026-12-02 |
 
 ## What exists (main d4bbb91)
 
@@ -160,3 +160,25 @@ every value tied to a block. The author: `#5b1`, "ok pq só guarda
 constantes". #5a stands. One nuance told him: a function with no
 captures may read a `var` global; globals outlive every block, so no
 escape, and threads use the "closed" bit for it.
+
+## #6a, how (told to the author)
+
+Per site, a static C variable (`static AVal K_n`), nil at start. The
+site tests it: nil, it builds the table, marks it constant, keeps one
+count for the runtime; otherwise it returns it. Freed at the end of the
+program. Lazy, so top-level functions in the literal are already
+initialized. Per site only: no interning across sites (that is #7).
+
+## #7: equality and interning
+
+Today `==` on tables is identity; `X.eq` compares deeply.
+
+| Option | `&[1] == &[1]` (two sites) | Cost |
+|---|---|---|
+| a. identity | `false`; same site `true` (#6a) | none |
+| b. intern literals | `true` for two literals, but `&[x]` with `x=1` vs `&[1]` `false` | a table of literals per program, across modules |
+| c. by contents, as a string | always `true` | `==` walks both; as a key, a hash of the contents |
+
+Recommended: a. b makes `==` depend on how a table was built; c is
+coherent with "as a string" but makes every key lookup with a
+constant table walk it, and `X.eq` already gives deep equality.
