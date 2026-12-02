@@ -12,8 +12,17 @@
 typedef struct Scope {
     Var** vars;
     int   n;
+    // the outermost block of the program or of a module: its names are
+    // top-level variables
+    int   top;
+    // of a module: above it, only the names of the environments are
+    // seen (and those of the runtime)
+    int   closed;
     struct Scope* up;
 } Scope;
+
+// Scope of the main block, above which modules are resolved.
+static Scope* SCOPE_MAIN = NULL;
 
 static Scope* SCOPE = NULL;
 static int    N     = 0;
@@ -53,6 +62,8 @@ static const char* BUILTINS[][2] = {
     { "io",       "atm_g_io"       },
     { "next",     "atm_g_next"     },
     { "iter",     "atm_g_iter"     },
+    // the table of the program, seen by every module (atmos-lang#166)
+    { "_G",       "atm_g_G"        },
     // of the compiler: a clause of a function (`func f (x :T)`), and
     // the call of its parent clause (`super(...)`)
     { "$clause",  "atm_g_clause"   },
@@ -94,9 +105,9 @@ static Var* declare (Tk tk, VarKind kind) {
     SCOPE->vars = realloc(SCOPE->vars, (SCOPE->n+1) * sizeof(Var*));
     SCOPE->vars[SCOPE->n++] = v;
 
-    // scopes: builtins, then the main block
-    int top = (SCOPE->up!=NULL && SCOPE->up->up==NULL);
+    int top = SCOPE->top;
     v->mod = MOD;
+    v->env = (MOD==0 && tk.file>0 && tk.file<ENV_FILES);
     if (top) {
         v->global = 1;
         for (int i=0; i<NGLOBALS; i++) {
@@ -111,13 +122,18 @@ static Var* declare (Tk tk, VarKind kind) {
 }
 
 // Innermost declaration of a name: the latest one in each scope.
+// From a module, the main block only has the names of the environments.
 static Var* lookup (const char* id) {
+    int env = 0;
     for (Scope* s=SCOPE; s!=NULL; s=s->up) {
+        int main = (s == SCOPE_MAIN);
         for (int i=s->n-1; i>=0; i--) {
-            if (!strcmp(s->vars[i]->tk.str, id)) {
-                return s->vars[i];
+            Var* v = s->vars[i];
+            if (!strcmp(v->tk.str, id) && (!env || !main || v->env)) {
+                return v;
             }
         }
+        env = env || s->closed;
     }
     return NULL;
 }
@@ -180,6 +196,13 @@ static void res_patt (Patt* p) {
     res_patt(p->b);
 }
 
+// `spawn {...}` blocks around the current expression, in the current
+// prototype
+static int SBLKS = 0;
+// the `await(false)` that the parser adds at the end of each module, to
+// keep it until the program ends
+static Expr* MOD_AWT = NULL;
+
 // An await is only valid lexically inside a task body.
 static void chk_await (Tk tk, const char* what) {
     if (!PROTO->task) {
@@ -188,6 +211,21 @@ static void chk_await (Tk tk, const char* what) {
     if (DEFERS > 0) {
         err(tk, "invalid %s : unexpected enclosing defer", what);
     }
+}
+
+// The top level of a module has nothing reactive but `spawn`: an
+// import never waits, and the body of a module runs to its end as an
+// initialization (atmos-lang#163, #166).
+static void chk_mod (Tk tk, const char* what) {
+    if (PROTO->module && SBLKS == 0) {
+        err(tk, "invalid %s : unexpected top level of module "
+                "(use a task or spawn)", what);
+    }
+}
+
+static void chk_susp (Tk tk, const char* what) {
+    chk_await(tk, what);
+    chk_mod(tk, what);
 }
 
 // `func f () {...}` declares `f` at the top level if it is unknown
@@ -262,13 +300,9 @@ static void hoist (Expr* e) {
         case E_BLOCK:
             hoist_list(&e->u.block.es);
             break;
-        case E_IMPORT: {
-            int mod = MOD;
-            MOD = e->u.import.mod;
-            hoist(e->u.import.blk);
-            MOD = mod;
+        case E_IMPORT:
+            // a module is hoisted when it is resolved, in its own scope
             break;
-        }
         case E_DO:
             hoist(e->u.xdo.blk);
             break;
@@ -881,6 +915,14 @@ static void res (Expr* e) {
         }
 
         case E_SET:
+            // `func f` and `task T` declare a top-level variable: in a
+            // block, they need `val` (atmos-lang#166)
+            if (e->u.set.proto && e->u.set.dsts.v[0]->tag==E_ACC &&
+                !SCOPE->top)
+            {
+                err(e->tk, "invalid %s : expected 'val %s' inside a block",
+                    e->tk.str, e->tk.str);
+            }
             if (e->u.set.proto && e->u.set.dsts.n==1 &&
                 e->u.set.dsts.v[0]->tag==E_ACC &&
                 lookup(e->u.set.dsts.v[0]->tk.str)==NULL)
@@ -936,7 +978,7 @@ static void res (Expr* e) {
                         if (p->caps[j] == dst->var) {
                             warn(dst->tk, "unpinned cycle : the function "
                                 "refers to '%s', which holds it (expected "
-                                "'func %s' or 'pin var %s')", dst->tk.str,
+                                "'val func %s' or 'pin var %s')", dst->tk.str,
                                 dst->tk.str, dst->tk.str);
                             break;
                         }
@@ -1049,43 +1091,84 @@ static void res (Expr* e) {
             break;
 
         case E_EMIT:
+            chk_mod(e->tk, "emit");
             res(e->u.emit.to);
             res(e->u.emit.e);
             break;
 
         case E_AWAIT:
-            chk_await(e->tk, "await");
+            if (e == MOD_AWT) {
+                chk_await(e->tk, "await");
+            } else {
+                chk_susp(e->tk, "await");
+            }
             res_patt(e->u.await.p);
             break;
 
         case E_IMPORT: {
+            Mod* m = &MODS[e->u.import.mod];
+            if (e->u.import.blk == NULL) {
+                // a module imported before: its value
+                e->var = m->var;
+                break;
+            }
             // the body of a module: a task with no enclosing function,
-            // whose top-level names are those of the program
+            // with names of its own, above which are only the names of
+            // the environments and of the runtime
             int    mod = MOD;
             Proto* up  = PROTO;
+            Scope* sc  = SCOPE;
+            int    hp  = HPROTO;
+            int    loops = LOOPS;
+            int    defers = DEFERS;
             MOD   = e->u.import.mod;
             PROTO = NULL;
+            HPROTO = 0;
+            LOOPS  = 0;
+            DEFERS = 0;
             Proto* p = proto_new(0, 1);
             p->module = 1;
             e->proto  = p;
             PROTO = p;
-            res_stmts(&e->u.import.blk->u.block.es, 1);
-            PROTO = up;
-            MOD   = mod;
+            SCOPE = SCOPE_MAIN;
+            scope_push();
+            SCOPE->top    = 1;
+            SCOPE->closed = 1;
+            List* es = &e->u.import.blk->u.block.es;
+            hoist_list(es);
+            int sb = SBLKS;
+            SBLKS = 0;
+            Expr* ma = MOD_AWT;
+            MOD_AWT = es->v[es->n-1];
+            res_stmts(es, 1);
+            MOD_AWT = ma;
+            SBLKS = sb;
+            // the value of the module: `val $mod`, before the await
+            Expr* dcl = es->v[es->n-2];
+            m->var = dcl->vars[0];
+            e->var = m->var;
+            SCOPE  = sc;
+            PROTO  = up;
+            MOD    = mod;
+            HPROTO = hp;
+            LOOPS  = loops;
+            DEFERS = defers;
             break;
         }
 
         case E_SPAWN_BLK:
             // a transparent block shares the frame of its task
             chk_await(e->tk, "spawn");
+            SBLKS++;
             res_block(e->u.sblk.blk, 1);
+            SBLKS--;
             if (isvoid && tail) {
                 spawns_add(e);
             }
             break;
 
         case E_PAR:
-            chk_await(e->tk, "par");
+            chk_susp(e->tk, "par");
             for (int i=0; i<e->u.par.blks.n; i++) {
                 // a branch is aborted when it ends, with its tasks
                 res_block(e->u.par.blks.v[i], 1);
@@ -1093,6 +1176,7 @@ static void res (Expr* e) {
             break;
 
         case E_MUTE:
+            chk_mod(e->tk, "mute");
             res(e->u.mute.t);
             res_list(&e->u.mute.args);
             for (int i=0; i<e->u.mute.nf; i++) {
@@ -1111,12 +1195,12 @@ static void res (Expr* e) {
             if (e->u.context.pair != NULL) {
                 res(e->u.context.pair);
             }
-            chk_await(e->tk, "context");
+            chk_susp(e->tk, "context");
             res_block(e->u.context.blk, 1);
             break;
 
         case E_MUTE_ON:
-            chk_await(e->tk, "mute");
+            chk_susp(e->tk, "mute");
             for (int i=0; i<e->u.mute_on.nf; i++) {
                 res_patt(e->u.mute_on.fs[i]);
             }
@@ -1124,7 +1208,7 @@ static void res (Expr* e) {
             break;
 
         case E_SOLO:
-            chk_await(e->tk, (e->u.solo.kind == 1) ? "stage" : "solo");
+            chk_susp(e->tk, (e->u.solo.kind == 1) ? "stage" : "solo");
             for (int i=0; i<e->u.solo.nf; i++) {
                 res_patt(e->u.solo.fs[i]);
             }
@@ -1189,6 +1273,8 @@ Var** resolver_main (Expr* prog, int* n) {
     PROTO_MAIN = proto_new(1, 1);
     PROTO = PROTO_MAIN;
     scope_push();
+    SCOPE->top = 1;
+    SCOPE_MAIN = SCOPE;
     hoist(prog);
     res_stmts(&prog->u.block.es, 1);
     scope_pop();

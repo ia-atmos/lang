@@ -1615,6 +1615,7 @@ A file is only included once: other occurrences have no effect.
 All included files are compiled together, as a single program, and there is
 no loading of files during execution.
 An [import](#import) compiles a file apart.
+A file is either included or imported, not both.
 
 Examples:
 
@@ -1639,53 +1640,93 @@ A file may also be joined with `import`, as a *module*:
 Import : `import´ STR
 ```
 
-As with an `include`, the declarations of the file are visible in the rest of
-the program, the file name is relative to the file with the `import`, the
-statement is only valid in the main chunk of a file, and a file is only
-imported once.
-The names of a module are not qualified: a name at the top level of two files
-refers to the latest declaration, as usual.
-
-The difference is in how the file is compiled and executed:
-
-- A module is compiled apart from the rest of the program.
-  When the program is built again, only the modules that changed are compiled
-  again, which matters for a program with many files.
-  The compiler still reads all files at each build, such that all names are
-  checked as in a single program.
-- The body of a module executes as a task of its own, which starts at the
-  `import` and remains until the program terminates.
-  Its top-level blocks, pins, and defers therefore live as those of the main
-  chunk, and terminate in the reverse order.
-  However, an `await` at the top level of a module suspends the module only,
-  and not the file with the `import`.
-
-A file reached by an `include` belongs to the file that includes it.
-The C code of a [prelude](#native-literals) is shared with the other files
-only if it is a `:prelude.h`.
-
-Examples:
+An `import` is an expression, which evaluates to the *value of the module*:
 
 ```
-;; counter.atm
-pin cnt = [n=0]
-func tick () {
-    set cnt.n = cnt.n + 1
+val geo = import "geo.atm"
+```
+
+As with an `include`, the file name is relative to the file with the
+`import`, and the `import` is only valid in a statement of the outermost
+block of a file.
+
+A module is closed:
+
+- The names of its outermost block are its own, and are not seen by the file
+  with the `import`, nor by other modules.
+  The same name at the top level of two modules declares two variables.
+- It sees only its own names, those of the runtime (as `print` and `math`),
+  those of the [environments](#environments), and `_G`.
+  It does not see the names of the file with the `import`.
+- Its value is the value of the end of its body, as with a block.
+  A module that ends with a declaration, an assignment, or a `defer`
+  evaluates to `nil`.
+  Usually a module ends with a table of what it exports:
+
+```
+;; geo.atm
+func area (w, h) {
+    w * h
 }
-spawn {
-    loop on :tick {     ;; remains alive with the program
-        tick()
-    }
-}
+[area=area]
 ```
 
 ```
 ;; main.atm
-import "counter.atm"
+val geo = import "geo.atm"
+print(geo.area(2, 3))   ;; --> 6
+```
+
+The fields of a module are not checked when the program compiles:
+`geo.arae` is `nil`, as with any table.
+
+`_G` is a table of the program, which every file sees without a
+declaration, and which lives until the program terminates.
+It is the place for a value that the modules share with no `import`, as in
+`set _G.debug = true`.
+
+The body of a module executes once, at its first `import`, as a task of its
+own, which remains until the program terminates.
+An `import` of a module that was imported before evaluates to the same value,
+and does not execute its body again.
+The top-level blocks, pins, and defers of a module therefore live as those of
+the main chunk, and terminate in the reverse order.
+
+The body of a module is an initialization, which never waits: an `await`, a
+`par`, an `emit`, a `mute`, a `stage` or `solo`, a `context`, or a statement
+made of them (as `every`, `watching`, or `loop on`) at its top level is an
+error.
+A wait goes inside a task or a `spawn`, which then lives with the module:
+
+```
+;; counter.atm
+pin cnt = [n=0]
+spawn {
+    loop on :tick {     ;; remains alive with the program
+        set cnt.n = cnt.n + 1
+    }
+}
+cnt
+```
+
+```
+;; main.atm
+val cnt = import "counter.atm"
 emit :tick
 emit :tick
 print(cnt.n)            ;; --> 2
 ```
+
+A cycle of imports, as `a.atm` that imports `b.atm`, which imports `a.atm`,
+is a compile error, which shows the path of the cycle.
+
+A module is compiled apart from the rest of the program.
+When the program is built again, only the modules that changed are compiled
+again, which matters for a program with many files.
+
+A file reached by an `include` belongs to the file that includes it.
+The C code of a [prelude](#native-literals) is shared with the other files
+only if it is a `:prelude.h`.
 
 ### Blocks
 
@@ -1824,6 +1865,12 @@ when [executing](#execution) it with the flag `-t`:
 Test : `test´ Block
 ```
 
+Only the `test` blocks of the main file count, as in `atmos -t geo.atm`, and
+not those of the files that it imports or includes.
+Hence, a [module](#import) may test itself, its own names included, when it
+is the main file, and its tests do not run when another file imports it.
+Inside a `test` block, all statements are allowed, as `await` and `emit`.
+
 Examples:
 
 <!-- exs/exp-05-test.atm -->
@@ -1845,8 +1892,10 @@ Atmos mimics the semantics of Lua [local][lua-locals] variables.
 
 Unlike Lua, all variables are resolved when the program compiles:
 a name that is not declared is a compile error, and not a global variable.
-The variables declared in the main chunk, outside any block, are visible in
-the whole program.
+The variables declared in the outermost block of a file are visible in the
+rest of the file, and in the files that it includes, but not in the
+[modules](#import) that it imports.
+For a value with no declaration, there is the table `_G`.
 
 [lua-locals]: https://www.lua.org/manual/5.4/manual.html#3.3.7
 
@@ -2343,8 +2392,11 @@ The optional modifier makes the declaration local to its block, with the
 meaning of a [local variable](#local-variables): `val func f` (immutable),
 `var func f` (mutable), and `pin func f` or `pin var func f` (owned by the
 block).
-Without it, at the top level, the declaration is a variable of the main
-chunk, visible in the whole program, even if it appears inside a block.
+Without it, the declaration is only valid in the outermost block of a file,
+where it declares a variable of the file.
+Inside any other block, or inside a function or task, `func f` without a
+modifier is an error: it takes `val`, or `set f = func ...` to assign an
+existing variable.
 
 The first format supports functions and tasks:
 
@@ -2376,16 +2428,14 @@ call itself.
 The same holds for a task, which may spawn or await itself.
 Inside the body, `f` is the function itself, not a captured copy.
 
-Outside functions and tasks, the first form also declares `f` as a variable of
-the program, if it does not exist, such that functions may refer to each other
-regardless of their order.
-Inside a function or task, a new variable of the program would be shared by
-all calls of the enclosing function: if `f` does not exist, the declaration
-is local, as in the `val` form, and assigns `f` otherwise:
+In the outermost block, the form without a modifier declares `f` ahead,
+if it does not exist, such that functions may refer to each other regardless
+of their order.
+Inside a function, a declaration takes `val`, which is local to each call:
 
 ```
 func mk (x) {
-    func g () { x }         ;; local to each call of `mk`, as `val func g`
+    val func g () { x }     ;; local to each call of `mk`
     g                       ;; leaves `mk`
 }
 ```
@@ -4244,6 +4294,8 @@ there is no `require`.
 
 ## Basic Functions
 
+- `_G`: a table of the program, seen by every file and
+  [module](#import) with no declaration
 - `print(...)`: prints its arguments, separated by tabs
 - `type(v)`: the type of `v` as a string: `nil`, `boolean`, `number`,
   `string`, `table`, `function`, `task`, `xtask`, `tasks`, or `native`.

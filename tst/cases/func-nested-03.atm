@@ -1,6 +1,6 @@
 ;; the same for a task, which a function may give away
 task T () {
-    task U () { print(:U) }
+    val task U () { print(:U) }
     await(:E)
     U
 }

@@ -31,7 +31,7 @@ do {
 
 ;; a prototype declared in the function leaves with the pool
 func good () {
-    task U () { await(:X) ; print(:U) }
+    val task U () { await(:X) ; print(:U) }
     val p = tasks()
     spawn @p U()
     p

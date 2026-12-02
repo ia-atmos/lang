@@ -1,0 +1,5 @@
+func f () { :f }
+test {
+    print("never: a test of a module")
+}
+[f=f]

@@ -478,6 +478,10 @@ static void gen_block (Unit* u, List* es, Dst d);
 
 // The C name of a top-level variable in a program with modules.
 static const char* glb_name (Var* v) {
+    if (v->tk.str[0] == '$') {
+        // the value of a module (`$mod`)
+        return xfmt("atm_V_%s", MODS[v->mod].name);
+    }
     if (v->nth > 0) {
         return xfmt("atm_G_%s_%s_%d", MODS[v->mod].name, v->tk.str, v->nth);
     }
@@ -3181,6 +3185,11 @@ static void gen (Unit* u, Expr* e, Dst d) {
             store_void(u, d);
             break;
         case E_IMPORT: {
+            if (e->u.import.blk == NULL) {
+                // a module imported before: its value
+                store(u, opnd_c(var_c(u,e->var)), d);
+                break;
+            }
             // the body of the module, in its unit
             int cur = CUR;
             CUR = e->u.import.mod;
@@ -3199,7 +3208,8 @@ static void gen (Unit* u, Expr* e, Dst d) {
             out_try(u, "a_spawn_mod(&%s, %s, a_top)", t.c, f.c);
             opnd_rel(u, f);
             gen_pin_end(u, t.c, 1);
-            store_void(u, d);
+            // the value of the end of its body
+            store(u, opnd_c(var_c(u,e->var)), d);
             break;
         }
         case E_SPAWN_BLK: {

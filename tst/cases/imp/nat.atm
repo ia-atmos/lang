@@ -6,7 +6,8 @@ static int nat_twice (int x) { return 2*x; }
 ```:prelude.c
 int nat_cnt = 10;
 ```
-func nat_inc () {
+func inc () {
     `nat_cnt++;`
     `:number nat_cnt`
 }
+[inc=inc]

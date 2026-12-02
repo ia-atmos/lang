@@ -20,6 +20,8 @@ AVal atm_g_super;
 AVal atm_g_X;
 AVal atm_g_atmos;
 AVal atm_g_math;
+// `_G`: the table of the program, seen by every module
+AVal atm_g_G;
 
 ///////////////////////////////////////////////////////////////////////////////
 // BASE
@@ -1545,6 +1547,8 @@ void atm_std_init (void) {
     field(atm_g_atmos, "next",   atmos_next);
     field(atm_g_atmos, "env",    atmos_env);
 
+    atm_g_G = a_tab();
+
     atm_lib_load_init();
     atm_lib_string_init();
     atm_lib_vector_init();
@@ -1568,6 +1572,7 @@ void atm_std_init (void) {
     a_own(atm_g_vector);
     a_own(atm_g_os);
     a_own(atm_g_io);
+    a_own(atm_g_G);
 }
 
 void atm_std_quit (void) {
@@ -1588,6 +1593,7 @@ void atm_std_quit (void) {
     atm_nenvs = 0;
     a_clr(&atm_g_atmos);
     a_clr(&atm_g_math);
+    a_clr(&atm_g_G);
     atm_lib_string_quit();
     atm_lib_vector_quit();
     atm_lib_os_quit();

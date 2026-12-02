@@ -1,0 +1,1 @@
+imp/cyc-b.atm : line 1 : near 'cyc-a.atm' : invalid import : cycle imp/cyc-a.atm -> imp/cyc-b.atm -> imp/cyc-a.atm

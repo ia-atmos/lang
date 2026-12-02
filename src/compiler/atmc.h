@@ -84,9 +84,15 @@ typedef struct Mod {
     int         file;
     // name in the C symbols of the module
     const char* name;
+    // resolver: the variable with the value of the module (`$mod`)
+    struct Var* var;
 } Mod;
 extern Mod MODS[FILES_MAX];
 extern int NMODS;
+
+// Files of the environments: those before this index, but the main
+// one (0). Their names are seen by every module.
+extern int ENV_FILES;
 
 // File being read by the lexer.
 extern int FILE_CUR;
@@ -372,6 +378,8 @@ struct Var {
     // the module have its name before it
     int     mod;
     int     nth;
+    // top-level variable of an environment: seen by every module
+    int     env;
     // function that declares it
     Proto*  proto;
     // prototype that defines it, as in `task T () {...}`, and if

@@ -36,6 +36,8 @@ out=$(mktemp)
     # repeatable, in the order given; one with no env.cfg
     $A --env dir --env=dir2/ progd2.atm
     ATMOS_ASAN=1 $A --env=dir/ progd.atm
+    # a module sees the names of the environment
+    ATMOS_ASAN=1 $A --env=dir/ progm.atm
     # an option that an environment requires is set, and another value
     # given by the user is an error
     $A --env=dir3/ progms.atm

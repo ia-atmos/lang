@@ -19,6 +19,7 @@ MSG   = 'the error has another message'
 DEAD  = 'a terminated task needs no owner'
 TYPE  = 'tasks and pools have their own types'
 LAST  = 'a spawn is not the last statement of its block'
+VALF  = 'a func or task inside a block takes val (atmos-lang#166)'
 
 # vector push and pop written with explicit positions
 PUSH = [('t@(#t) = nil', 't@(#t-1) = nil'), ('#t+1', '#t')]
@@ -57,6 +58,8 @@ ADAPT = {
     '0172': { 'sub': [("'table'", "'xtask'")] },
     '0178': END,
     '0180': END,
+    '0182': { 'sub': [('task T (v)', 'val task T (v)')], 'how': VALF },
+    '0183': { 'sub': [('task T (v)', 'val task T (v)')], 'how': VALF },
     '0202': { 'accept': MSG },
     '0203': { 'accept': MSG },
     '0216': { 'accept': MSG },

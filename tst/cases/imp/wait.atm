@@ -1,0 +1,4 @@
+spawn {
+    await :x        ;; ok
+}
+await :x            ;; error: the import would wait

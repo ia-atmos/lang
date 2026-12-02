@@ -1,0 +1,3 @@
+;; a module with the environment of --env (atmos-lang#166)
+val m = import "modd.atm"
+print(envd.add(1), m.two())
