@@ -194,3 +194,4 @@ ray-lessmilk env/ray.atm:9.
 | sdl-flare | 890790c | a .cfg beside every program (main.cfg and 9 for tst/tools); run.sh passes --debug from FLARE_DEBUG; tst/run.sh ASAN=1 as --debug=asan,syms; 38 runs pass; pin strict again (70f48a0, 4f0398f) |
 | env-ray | 802c163 (in 4b979cb) | tools/atmos.sh = atmos --env=<root>/ --emit=exe:X (+ --debug=asan); -O2 in env.cfg cc.flags; 59/59 plain and asan |
 | ray-lessmilk | 6a55e2a | env-ray by the .cfg of each program; no ATMOS_* left; 36 tests plain and asan |
+| doom | 228a487 | atmos --emit=c:<dir> per program, every unit compiled and joined (cc -r); -I src/runtime; ATMOS_PIN=off → atm=[pin=:off] / --debug=pin |
