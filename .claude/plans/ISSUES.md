@@ -354,3 +354,6 @@ no-shadow renames so far: env-sdl 42ebe19, pico-slides 9bce626, env-iup,
 env-uv bd8da20, env-pico 3ffca867, sdl-snkrx 200b365, sdl-tux 01f08e5,
 sdl-pingus e93cebe; pico-frescogo waits for the author; sdl-flare,
 pico-1oom pending.
+sdl-flare 024ea1d: cli2 (890790c), pin strict again (the author, after
+atmos-pin#36), #178 renames (17 sites, plus the second Enemy removed).
+All 11 measured ports are now on cli2.
