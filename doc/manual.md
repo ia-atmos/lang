@@ -4487,7 +4487,7 @@ tables recursively.
 - `X.print(...)`: `print` using `X.tostring` on each argument
 - `X.copy(v)`: deep copy of `v`
 - `X.load(s)`: reads a value written as data
-- `X.loadx([dir,] s)`: reads a value written as data, with names and includes
+- `X.loadx([dir,] s)`: reads a value written as data, with names and imports
 - `X.dump(v)`: writes a value as data
 - `X.in(v, t)`, `X.nin(v, t)`: membership ("in" and "not in"); `X.xin` is a
   former name of `X.in`, to be removed
@@ -4568,7 +4568,7 @@ definitions of names before the value:
 ```
 Text  : { Def } Value
 Def   : ID `=´ Value
-      | `include´ STR
+      | `import´ STR
 Value : ... | ID
 ```
 
@@ -4577,7 +4577,7 @@ The value that has no name is the result, and nothing may follow it.
 A name holds any value, such as a number or a table, and is used wherever a
 value is expected: as a positional entry, as the value of a field or of a key,
 or as the result itself.
-A name may have any identifier, except `nil`, `true`, `false`, and `include`.
+A name may have any identifier, except `nil`, `true`, `false`, and `import`.
 
 Each use of a name is a copy of its value.
 Therefore, the result is the same that `X.load` gives for the text with each
@@ -4590,21 +4590,22 @@ A name that is not defined is an error with the line of the problem.
 The first definition of a name wins: a later definition of the same name is
 read and ignored.
 
-An `include` reads the definitions of another file, as if they were written in
-its place.
-The included file only has definitions and other includes, with no value of its
+An `import` reads the definitions of another file, as if they were written in
+its place: unlike the `import` of a [module](#import), it is open, and the
+names of the file are those of the text.
+The imported file only has definitions and other imports, with no value of its
 own.
-A file is only included once: other occurrences have no effect.
+A file is only imported once: other occurrences have no effect.
 
 The file name is relative to the directory `dir` in `X.loadx(dir, s)`, or to
 the current directory in `X.loadx(s)`.
-Inside an included file, the name is relative to that file.
-An error inside an included file shows its name before the line.
+Inside an imported file, the name is relative to that file.
+An error inside an imported file shows its name before the line.
 
-Since the first definition wins, the definitions of an included file are
+Since the first definition wins, the definitions of an imported file are
 defaults: a text replaces one of them by defining the name before the
-`include`.
-A definition after the `include` has no effect on the name, nor on the names
+`import`.
+A definition after the `import` has no effect on the name, nor on the names
 that the file has already built with it.
 
 There are still no operations, functions, or calls: a text with names is data.
@@ -4648,7 +4649,7 @@ TITLE = [ color=BLUE, anchor=:C ]
 
 ```
 ;; decks/talk.atm
-include "theme.atm"
+import "theme.atm"
 :Slides [
     :Slide [ :text ["Cultura", style=TITLE] ],
 ]
@@ -4656,14 +4657,14 @@ include "theme.atm"
 
 ```
 pin f = io.open("decks/talk.atm")
-val s = X.loadx("decks", io.read(f, :all))  ;; includes decks/theme.atm
+val s = X.loadx("decks", io.read(f, :all))  ;; imports decks/theme.atm
 print((s@0@0).style.color)                  ;; --> blue
 ```
 
 ```
 ;; decks/red.atm
 BLUE = :red             ;; replaces the BLUE of the theme
-include "theme.atm"
+import "theme.atm"
 TITLE                   ;; --> [anchor=C, color=red]
 ```
 

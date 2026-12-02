@@ -1,2 +1,2 @@
-include "self.atm"
+import "self.atm"
 SELF = 1
