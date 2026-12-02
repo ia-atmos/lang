@@ -193,7 +193,7 @@ strings, by taste. His question: do modules work, `thread (math) {...}`.
 
 | # | Question | State |
 |---|---|---|
-| #4c | What a function passed with `&` may reach of the globals of its program or module | asked 2026-12-02; recommended: only `val` globals whose values are themselves passable by `&` (immediates, strings, functions under the same rule), computed by the compiler per function; a function that reaches a `var` or a table is refused at the start of the thread |
+| #4c | What a function passed with `&` may reach of the globals of its program or module | decided by the author 2026-12-02 ("#4c.1"), and functions by reference inside a copied table ("sim"); was: recommended: only `val` globals whose values are themselves passable by `&` (immediates, strings, functions under the same rule), computed by the compiler per function; a function that reaches a `var` or a table is refused at the start of the thread |
 
 Asked by `atmos-import` (its #7, approved by the author 2026-12-02:
 top-level `func` / `task` become `val`, a name declared twice at the
@@ -202,3 +202,5 @@ top-level function becomes a `val`, so the static check covers modules)
 and does not conflict; noted that a clause rebinding `f` after a
 `spawn` in a module body has started a thread could change `f` under
 it.
+
+Summary of the design: `261202-threads-design.md`.
