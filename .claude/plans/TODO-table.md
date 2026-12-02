@@ -15,6 +15,7 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | `#5` | A constant table has no block, counted as a string | decided 2026-12-02: `#5a`, no block |
 | `#6` | A literal constant table built once | decided 2026-12-02: `#6a`, once per site |
 | `#7` | Equality and interning of constant tables | decided 2026-12-02: `#7a`, identity |
+| `#9` | A `[...]` written inside `&[...]` is constant too | asked 2026-12-02 |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
@@ -202,3 +203,14 @@ e.g. the export table of a module with state (`counter.atm`), which
 then stays `[...]`. Error: `invalid constant : open function at @f`.
 Depends on threads: a function with a native literal (`` `...` ``) is
 opaque; whether it counts as closed is `atmos-threads#4c`'s rule.
+
+## The "closed" flag (from atmos-threads, 2026-12-02)
+
+Not on any branch; to be written on `table` and reused by threads. Rule
+(`atmos-threads#4c.1`): a function is closed when it has no captures and
+every global it names is a `val` whose value is passable by `&` (an
+immediate, a string, a constant table, a closed function), recursively:
+a fixpoint over the top-level functions. Open point for the compiler: a
+`val` whose initializer is not visibly constant (`val m = import "x"`,
+`val k = f()`) is unknown at compile time. A function with a native
+literal: `atmos-threads#4g`, recommended there "not closed".
