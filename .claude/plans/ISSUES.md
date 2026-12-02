@@ -232,7 +232,12 @@ library of cfgs (etc/cfg/asan.cfg); new fields atm.asan and cc.bin; the
 variables ATMOS_* go (ATMOS_HOME keeps its default; TMPDIR stays). Sent
 to atmos-cli to implement on a branch. Open point for the author, #171
 (after #170): a --cfg against the program's .cfg overrides (recommended)
-or is an error; against an environment's requirement, an error.
+or is an error; against an environment's requirement, an error. The author answered "yes"; atmos-cli's cfg-opt measured
+by atmos-lang (all pass). Then ON HOLD (atmos-cli#20, 2026-12-02): .cfg
+holds only what the project almost never changes; what changes during
+development goes to arguments (`--asan`, `--debug`); no inline cfg; the
+ATMOS_* variables go (ATMOS_HOME, TMPDIR stay). atmos-cli reworks
+cfg-opt and its cli into one branch; do not merge cfg-opt.
 
 ## atmos-envs#18: env.atm gives its table (2026-12-02)
 
