@@ -45,11 +45,12 @@ static AStatus env_call (int i, const char* name, int* end) {
 }
 
 // The environments: each `step`, in order, until one gives true or the
-// main chunk is no longer pending.
+// main chunk is no longer pending, also in the middle of a round: a
+// step after the program ended would see its values released.
 static AStatus run_envs (AStatus st) {
     int end = 0;
     while (st==A_OK && !end && atm_alive()) {
-        for (int i=0; i<atm_nenvs && st==A_OK && !end; i++) {
+        for (int i=0; i<atm_nenvs && st==A_OK && !end && atm_alive(); i++) {
             st = env_call(i, "step", &end);
         }
         fflush(stdout);
