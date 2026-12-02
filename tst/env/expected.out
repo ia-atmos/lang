@@ -35,6 +35,11 @@ atmos : invalid configuration : cfg/clash.cfg : the program asks ATMOS_CLOCK=us 
 exit 1
 atmos : invalid configuration : cfg/bad.cfg : unknown field of the table : out
 exit 1
+cfg/pin.atm : line 4 : near 't' : warning : pinned value given away by its block (expected 'val' at line 3)
+1
+cfg/pin.atm : line 4 : near 't' : warning : pinned value given away by its block (expected 'val' at line 3)
+1
+==> invalid escape : table pinned at cfg/pin.atm:3
 tick
 atmos : invalid environment : clock : must be the first (primary only)
 exit 1

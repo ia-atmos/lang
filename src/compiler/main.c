@@ -532,13 +532,19 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
             } else if (!strcmp(k, "integer")) {
                 env_opt(2, "integer", v, "64", "32", &OPT_INT32);
             } else {
-                int pin = 0;
+                // -1: env_opt kept the user's choice (ATMOS_PIN), which
+                // stays (sdl-flare)
+                int pin = -1;
                 if (!strcmp(v, "unchecked")) {
                     env_opt(3, "pin", v, "on", "unchecked", &pin);
-                    OPT_PIN_OFF = pin ? 2 : 0;
+                    if (pin != -1) {
+                        OPT_PIN_OFF = pin ? 2 : 0;
+                    }
                 } else {
                     env_opt(3, "pin", v, "on", "off", &pin);
-                    OPT_PIN_OFF = pin ? 1 : 0;
+                    if (pin != -1) {
+                        OPT_PIN_OFF = pin ? 1 : 0;
+                    }
                 }
             }
         }
