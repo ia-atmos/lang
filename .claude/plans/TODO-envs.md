@@ -130,4 +130,5 @@ One at a time, each with the recommended option.
 | 2026-12-02 | env-sdl: env.atm ends with `nil` (env-sdl e120e2d); suite passes on lang 4b3d349, plain and ASAN. The table (#18c) is `env-sdl#36`, at its turn |
 | 2026-12-02 | env-pico: env.atm ends with `nil` after its `test` block; suite 75/75 on lang 0236ced, birds/storm/rocks run by their `.cfg`. The table (#18c) is `env-pico#36`, at its turn |
 | 2026-12-02 | env-iup: key events aligned (author, `env-iup#25`): `:key.dn [h,key,code]` (any control), `:key.up [h,key,code]` (canvas only). Note: the handle `h` comes first, unlike `[key,code]` of the other graphical environments. The new protocol is `env-iup#24`, at its turn |
+| 2026-12-02 | env-iup: mouse events aligned (author, `env-iup#26`): `:mouse.button.dn/.up [h,x,y,button,status]` (`button` is `:left`/`:middle`/`:right`), `:mouse.motion [h,x,y,status]`; `status` a table of booleans. `:button`/`:motion` gone; suite 15/15 plain and ASAN |
 | 2026-11-17 | No `task main`: the file stays the main task; a game's own task is what tests spawn |
