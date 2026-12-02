@@ -133,7 +133,7 @@ one call of atmos. Cells: ok, no, n/a, or what is in flight.
 | Repository | 1 env.* | 2 make | 3 dedicated | 4 x.cfg | 5 flags | 6 include | 7 imp env | 8 one call | State |
 |---|---|---|---|---|---|---|---|---|---|
 | env-sdl | ok | no (1) | no (13) | n/a (exs) | no (13) | no (3) | ok | no | pilot, criteria sent 2026-12-02 |
-| sdl-pingus | n/a | ok | ok | no | no (8) | ok (imports to redo) | check engine/sdl.atm | no (run.sh) | pilot, criteria sent |
+| sdl-pingus | n/a | ok | ok | ok (main.cfg) | ok (only the ASAN mode of tst/run.sh) | ok (191 imports, closed) | ok (engine/gfx.atm) | ok (run.sh removed) | pilot done on its branch import-mod 3045cce; measured by atmos-lang: 40 ok plain and ASAN; waits for the lang merge |
 | env-pico | no (patch) | no (2) | no (151) | n/a (exs) | no (8) | no (4) | ok | no | step 1 + criteria sent |
 | env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
 | env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
