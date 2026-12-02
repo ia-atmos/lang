@@ -1134,9 +1134,15 @@ static AStatus atmos_env (AFunc* self, int argc, AVal* argv) {
 
 void atm_env_quit (void) {
     for (int i=atm_nenvs-1; i>=0; i--) {
-        AVal k = a_strz("quit");
+        // `finalize`, or `quit`, its former name
+        AVal k = a_strz("finalize");
         AVal f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
         a_dec(k);
+        if (f.type == A_NIL) {
+            k = a_strz("quit");
+            f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
+            a_dec(k);
+        }
         if (f.type == A_NIL) {
             continue;
         }
