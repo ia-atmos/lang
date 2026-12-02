@@ -277,3 +277,14 @@ compiles the environment's cc.src at -O0 (the library was -O2): 10 s
 more per warm suite. An env.cfg cc.flags kept for its own cc.src (not
 overridden by the user's flags) would recover it. Not needed now; to
 weigh with atmos-cli#20 (the variables go, --debug/--asan arguments).
+
+## atmos-errors created (2026-12-02)
+
+The author, through atmos-import ("#6. peca pra atmos-lang criar"): a
+session to standardize and improve the error messages of compiler and
+runtime (`invalid <what> : <reason>`; the missing export named, a
+missing field of a module). First step: an inventory and a single
+format proposed to him. Session atmos-errors,
+session_011eECoeaHKyka7RcL6ZMyvv. Also from atmos-import: export tables
+that repeat names stay as they are; only the suggestion `[.Walker, .W]`
+is kept on record (lang 261201-import.md).
