@@ -15,9 +15,9 @@ ATMOS=../../atmos
 
 suites=${@:-lex ast cases golden}
 
-# programs are built with the address sanitizer (leaks included)
-export ATMOS_ASAN=1
-export ATMOS_CFLAGS=-O0
+# programs are built with the address sanitizer (leaks included), and
+# with no optimization, so that they build fast
+CFG="--cfg=asan --cfg=../fast.cfg"
 
 pass=0
 fail=0
@@ -39,13 +39,9 @@ for suite in $suites; do
         if [ -f $name.flags ]; then
             more=$(cat $name.flags)
         fi
-        # variables of the environment of the case, as `ATMOS_FLOAT=32`
-        vars=""
-        if [ -f $name.env ]; then
-            vars=$(cat $name.env)
-        fi
+        # the options of a case, as `float=32`, are in its NAME.cfg
         # addresses change from one build to another
-        out=$(env $vars $ATMOS $flags $more $atm 2>&1 | sed -E 's/: 0x[0-9a-f]+/: 0x?/g')
+        out=$($ATMOS $CFG $flags $more $atm 2>&1 | sed -E 's/: 0x[0-9a-f]+/: 0x?/g')
         if [ "$out" == "$(cat $name.out)" ]; then
             pass=$((pass+1))
         else
