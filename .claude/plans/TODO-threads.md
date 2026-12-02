@@ -274,3 +274,6 @@ implements first, and reused by the other.
 `atmos-table#3` decided (2026-12-02): `math`, `string`, `vector`, `os`,
 `io`, `iter`, `atmos`, `X` built as deep constants; `_G` stays mutable.
 So `&math` passes into a thread with no copy.
+`atmos-table#5` decided (2026-12-02): a constant table belongs to no
+block and is counted as a string (no escape checks, no pin needed); it
+passes by `&` exactly as a string does.
