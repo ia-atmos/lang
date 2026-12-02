@@ -23,6 +23,7 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 | 5 | Merge `import-mod` into main now, or hold it until the ports move? | 2026-12-02 | merge (atmos-lang #172: "1"); main 8507724 |
 | 6 | Create the session atmos-errors (error messages: one format, the name in the message)? | 2026-12-02 | atmos-lang creates it (asked) |
 | 7 | `func f`/`task T` at the top level of a file become `val func`/`val task` (a constant)? | 2026-12-02 | yes, with a name declared once at the top (but `_`), clauses allowed; branch `func-val` 28f3d66, not merged; ports' numbers asked of atmos-lang; atmos-threads: helps, no conflict |
+| 8 | Top-level functions (and their clauses) defined at the start of the file, final from the start? | 2026-12-02 | |
 | 4 | Adopt the closed module and implement it on a branch? | 2026-12-02 | yes, branch `import-mod` | |
 
 ## Commits
