@@ -201,8 +201,14 @@ sdl-snxkx, sdl-tux break: they redo step 2 with `val m = import`).
 Decided by the author in atmos-envs (#17d: "A. E env clock seria
 erro?", then "Ok" to: `--env=clock` names the built-in clock as a
 primary-only environment, an error if not first). Runtime on branch
-`env-clock` 2db87b8: clock.c (`atm_clock_step`, `atmos.clock()`);
+`env-clock-rt` (2db87b8, 7fe579f with src/env/clock/env.atm; first
+pushed as `env-clock` by mistake: refused, that name is atmos-cli's,
+8014ee0, the `--env=clock` of the compiler): clock.c (`atm_clock_step`, `atmos.clock()`);
 main.c's loop calls it; alone as before; with secondaries a 1 ms
 bound and whole units elapsed. Suite ASAN 571 cases, 48 configurations;
 tst/cases/env-clock-01..04; 300ms measured at 303 to 304 ms. The name
-`--env=clock` is atmos-cli's. Merge: asked as #168.
+`--env=clock` is atmos-cli's. Measured together (env-clock-rt + 8014ee0):
+works, suite ASAN and 48 configurations pass; one conflict in the
+manual's clock paragraph (keep atmos-cli's text, add atmos.clock() and
+the 1 ms bound). Merge both, mine first: asked as #168; the author "1" (2026-12-02): merged 0696039, 80f2dc0 (main 3f2aedf).
+#17e (atmos-envs): the test rule of every environment, manual 2f33289.
