@@ -305,3 +305,13 @@ A new session, now named `atmos-pin` (session_011eECofuNpbVDLyJkKyxU1G),
 replaces the old one, renamed `atmos-pin-old`, which can no longer
 receive (atmos#60). Pin matters go to the new one; its items stay
 `atmos-pin#N`, from #36. Its branch pin is even with main.
+
+## cli2 merged (2026-12-02)
+
+atmos-cli's new command line, approved by the author (atmos-cli#39a: "a",
+merge now, then the ports): merged e92107e (main a4c48e5), measured
+before (suite, 48 configurations, sdl-pingus). Manual conflict (Pin):
+atmos-pin's corrected text kept with cli2's names. The lines of
+261202-cli2-ports.md and the mapping sent to the 11 ports that moved;
+env-ray, ray-lessmilk, doom, env-web get theirs with their include turn.
+cfg-opt and cli superseded (not deleted: sessions do not delete branches).
