@@ -6,6 +6,13 @@ environment with a compiler of its own? (4) any project with a `.cfg`?
 (5) any project passing other flags? (6) no project with `include`, and
 `include` removed from the language? (7) no project importing an
 environment? (8) no build script, one call of `atmos` enough?
+Two more from `atmos-envs` (decided there by the author, 2026-12-02,
+"Sim, pode mandar para o atmos"): (9) no environment defines its own C
+`main` (today env-sdl, env-pico; they move to `step`/`quit` after
+atmos-envs#10); (10) examples use environments, not an own `main`
+(`exs/stdin.atm` becomes a secondary with `fd=0`); the own `main` stays
+only as a documented feature for embedding Atmos in a C application
+(tests `native-10`, `env-emit-to-01`).
 `atmos-lang` leads the work (lang#158 to #169); `atmos` checks at the
 end on fresh clones with `261202-checklist.sh <dir-of-clones>` (a grep,
 approximate; read the hits before concluding).
