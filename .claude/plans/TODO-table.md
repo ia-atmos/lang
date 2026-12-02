@@ -8,8 +8,8 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 
 | Item | Title | State |
 |---|---|---|
-| `#1` | Syntax of a constant constructor | asked 2026-12-02 |
-| `#2` | Deep or shallow (was `atmos-threads#4f`, moved 2026-12-02) | to ask |
+| `#1` | Syntax of a constant constructor | decided 2026-12-02: `#1a`, `&[...]` |
+| `#2` | Deep or shallow (was `atmos-threads#4f`, moved 2026-12-02) | asked 2026-12-02 |
 | `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | to ask |
 | `#4` | Value of an imported module constant or not (with `atmos-import`) | to ask |
 | `#5` | Optimizations: literal tables built once, no copy when shared, interning | to ask |
@@ -47,3 +47,17 @@ The author: "#4e e f movem pra lá?". `#4e` became `#3`, `#4f` became
 `#2`. What threads needs: a deep constant table passes by `&` as a
 string does; if shallow is also chosen, tell `atmos-threads` which form
 is the deep one.
+
+## #2: deep or shallow
+
+| Option | Meaning |
+|---|---|
+| a. deep | every entry (key and value) is nil, a boolean, a number, a tag, a string, a constant table, or a function with no captures; checked once at the end of the constructor, one type test per entry |
+| b. shallow | only the entries of the table itself are fixed; an entry may be a mutable table |
+| c. both | `&[...]` deep, another form shallow |
+
+Recommended: a. Only a deep one passes by `&` into a thread, it is
+acyclic (no cycle search), and it is the one that can be built once
+for a literal. A shallow one protects little: `k.cfg.x = 1` still works.
+Error, at the end of the constructor:
+`invalid constant : mutable table at @2` (the key of the bad entry).
