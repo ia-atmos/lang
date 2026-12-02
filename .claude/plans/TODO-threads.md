@@ -277,3 +277,12 @@ So `&math` passes into a thread with no copy.
 `atmos-table#5` decided (2026-12-02): a constant table belongs to no
 block and is counted as a string (no escape checks, no pin needed); it
 passes by `&` exactly as a string does.
+`atmos-table` decided (2026-12-02): #7a, `==` on constants is identity;
+#8a, `&[...]` refuses a function entry that is not closed in the sense
+of #4c.1 (`invalid constant : open function at @f`), replacing the
+"closed" bit: a thread only tests "is constant". The per-function flag
+will be written by `atmos-table` on `table`, reused here.
+
+| # | Question | State |
+|---|---|---|
+| #4g | Is a function with a native literal closed (#4c.1)? | asked 2026-12-02; recommended: no (its C code may touch any state, nothing checks it) |
