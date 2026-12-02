@@ -156,7 +156,7 @@ in its session.
 | env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
 | env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
 | env-ray | no (branch) | ok | no (9) | n/a | no (4) | no (22) | ok | no | later |
-| sdl-snxkx | n/a | ok | ok | no | no (7) | no (2) | ok | no (48 scripts) | after pilot |
+| sdl-snxkx | n/a | ok | ok | ok (main.cfg) | ok | ok (457 imports, 0 includes) | ok | exception for now: Box2D by tools/setup.sh (CMake); suggested a box2d env dir with cc.src | done on main 8ac5207 + 8edea59 (chars3 accepted by the author); 43/43; rebuild against 5afb3c9 asked |
 | sdl-tux | n/a | ok | ok | no | no (8) | ok (imports to redo) | ok | no | after pilot |
 | sdl-flare | n/a | ok | ok | no | no (4) | no (47) | ok | no | after 10h |
 | pico-frescogo | n/a | no (1) | no (5) | no | ok | no (6) | ok | no | after env-pico |
