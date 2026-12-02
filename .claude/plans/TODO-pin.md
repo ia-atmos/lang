@@ -8,6 +8,9 @@ decided here and implemented by `atmos-lang`: `261115-pin.md`,
 
 Last update: 2026-11-21.
 
+
+> Owner since 2026-12-02: session `atmos-pin` (session_011eECofuNpbVDLyJkKyxU1G), which replaces the old session, now named `atmos-pin-old` (session_011eECogSDhkVfyt7qme5DLh). atmos-pin-old can send but no longer receive messages (limited to the author's trusted devices, atmos#60). The numbering goes on as `atmos-pin#N`, from #36.
+
 ## Index of the items (`atmos-pin#N`)
 
 Identifiers used before the rule of 2026-11-18 (decisions 1 to 6, cases
