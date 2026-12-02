@@ -1096,6 +1096,9 @@ int  atm_nenvs = 0;
 static AStatus atmos_env (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal e = arg(argc, argv, 0);
+    if (e.type == A_NIL) {
+        return A_OK;    // an environment file that registers nothing
+    }
     if (e.type != A_TAB) {
         return a_error("invalid environment : expected table");
     }

@@ -584,16 +584,18 @@ Its name is reserved: `--env=clock` (or `clock` in the `env` of a `.cfg`)
 names it, and it may only be the first environment, the primary, so that
 environments that only take the secondary mode run under it
 (`--env=clock --env=uv/`).
-In the program, it is `atmos.clock()`, registered with
-`atmos.env(atmos.clock())` before the others.
+Its file is `atmos.clock()`, a new table of this environment.
 With secondaries, it sleeps at most 1 ms at each step, so that they poll their
 input, and it waits instead of terminating when no timer is left.
 
-Other environments register themselves in Atmos, with `atmos.env`, and call
-their library through [native literals](#native-literals):
+The file of every other environment, its `env.atm`, ends with its table, which
+the compiler registers in the runtime, and calls its library through
+[native literals](#native-literals):
 
 ```
-atmos.env([
+;; env.atm
+<...>                           ;; the library, the names for the program
+[
     mode = [primary=true, secondary=true],
     step = func () {            ;; reads input and emits events
         <...>                   ;; true ends the program
@@ -601,8 +603,18 @@ atmos.env([
     quit = func () {            ;; frees the library
         <...>
     },
-])
+]
 ```
+
+The last value of the file is the environment: a table, or `nil` for an
+environment that registers nothing, such as one written in C with a `main` of
+its own (below); any other value is an error.
+A last statement that is not a value (a declaration, a `set`, a `test` block)
+registers nothing.
+The environments are registered in the order of the `env` of a `.cfg`, and then
+of `--env`.
+(During the move of the environments to this form, `atmos.env(t)` still
+registers a table, and a file that calls it ends with its `nil`.)
 
 After the main chunk, the runtime calls the `step` of each environment, in the
 order they were registered, while the main chunk is pending, and then their
@@ -636,9 +648,9 @@ That nothing can awake the program is only known to a primary alone (no other
 environment is registered): with secondaries, which may still have input, it
 waits instead.
 
-An environment starts when it is included: the file opens its library at the
-top level, in a native literal, and registers itself with `atmos.env`, so that
-the program may use the library from its first line.
+An environment starts before the program: its file opens its library at the
+top level, in a native literal, and gives its table, so that the program may
+use the library from its first line.
 Its `quit` closes the library.
 
 ### Tests of a program with an environment
