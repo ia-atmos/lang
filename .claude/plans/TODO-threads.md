@@ -92,3 +92,28 @@ Points found, none decided:
 | # | Question | State |
 |---|---|---|
 | #3a | What the shared value holds | asked 2026-12-02; recommended: data (numbers, strings, tables of them), reached only inside `lock v { }`, copied at the border |
+
+## #4: the values a thread receives (the author, 2026-12-02)
+
+The author: the thread takes an explicit list of ids, each with a
+mandatory annotation, `thread (&x, *y) { ... }`: `&` with no copy, `*`
+with a copy. His questions: must immutable values (strings, functions)
+be copied; could mutable values be refused, or need the annotation.
+
+Found:
+
+- A string needs no copy of its text. Sharing it costs: the block must
+  not count it (a test "is this object of my heap" on each `a_inc` /
+  `a_dec`, in builds with threads only), the runtime keeps the
+  program's reference until the block really ends (also after an abort
+  of the task), and the block's intern table is seeded with it so that
+  `==` by pointer holds.
+- A function is code plus captured variables. The code is shared for
+  free. The captures may be `var`s and tables, so a closure is not
+  immutable: `&f` only fits a function that captures nothing.
+- Numbers, booleans, tags and `nil` are values: `&` and `*` are the
+  same for them.
+
+| # | Question | State |
+|---|---|---|
+| #4a | What `&` accepts | asked 2026-12-02; recommended: immutable values (strings, functions with no captures) and shared values (#3) only; `&` on a common table is an error at the start of the thread |
