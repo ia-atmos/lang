@@ -31,3 +31,10 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 - `import-mod` 7a51792 (main merged in at d75138e): the tests of the
   includes and of the environments count under -t (atmos-lang's point);
   cases 578, env green.
+
+## Handed over
+
+- 2026-12-02: the author asked that atmos-lang do the include removal and
+  the move of the ports to the closed module ("peca pro atmos-lang
+  entao?"). Sent to atmos-lang with the recipe; it confirms the order and
+  the resumption with him. #5 (merge) still open.
