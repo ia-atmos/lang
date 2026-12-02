@@ -111,8 +111,8 @@ and the closed module together). Order:
    main 8507724 (suite ASAN, cases 583, 48 configurations). The pilot
    brings its branches to its mains; sdl-snxkx asked next (~08h15).
    The SDL group is done on 2026-12-02 ~14h30 (env-sdl, sdl-pingus,
-   sdl-snkrx, sdl-tux, sdl-flare). Next: env-pico (its 3 includes), then
-   pico-frescogo, pico-slides, pico-1oom.
+   sdl-snkrx, sdl-tux, sdl-flare). env-pico done ~14h45; pico-frescogo
+   asked next; then pico-slides, pico-1oom.
 3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
    (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
@@ -155,7 +155,7 @@ in its session.
 |---|---|---|---|---|---|---|---|---|---|
 | env-sdl | ok | ok (Makefile gone) | ok (atmos-sdl gone) | ok (exs/rocks/main.cfg) | ok (tests pass --env: allowed) | ok (8 imports, closed) | ok | ok (`atmos main`) | done: on its main bcea97b (29 tests plain and ASAN against lang 8507724) |
 | sdl-pingus | n/a | ok | ok | ok (main.cfg) | ok (only the ASAN mode of tst/run.sh) | ok (191 imports, closed) | ok (engine/gfx.atm) | ok (run.sh removed) | done: on its main cbe79dc (lang 8507724; suites plain and ASAN, the 159 demo traces); 79bdd57 removed its import for a side effect |
-| env-pico (f957b631: its tests fixed for the closed module, 75/75) | ok | ok (c/Makefile is the C library's own harness, not used by Atmos programs) | ok | ok (a .cfg per example) | ok | no (3 own, wait for its closed-module turn; shim pico.atm) | ok | ok | step 1 + :prelude.h done 040fe234 (75/75 plain and ASAN); closed module after the SDL projects |
+| env-pico | ok | ok (c/Makefile is the C library's own harness) | ok | ok (a .cfg per example) | ok | ok but tst/open.atm (tests a second include) and the shim pico.atm, both at step 3 | ok | ok | done on main 594e87b9 (closed: rocks battle/ts, storm ts; env.atm ends with nil); 75/75 plain and ASAN |
 | env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
 | env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
 | env-ray | no (branch) | ok | no (9) | n/a | no (4) | no (22) | ok | no | later |
