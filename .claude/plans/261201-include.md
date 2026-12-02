@@ -157,7 +157,7 @@ in its session.
 | env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
 | env-ray | no (branch) | ok | no (9) | n/a | no (4) | no (22) | ok | no | later |
 | sdl-snxkx | n/a | ok | ok | ok (main.cfg) | ok | ok (457 imports, 0 includes) | ok | ok: Box2D as an environment (box2d/: env.atm nil, env.cfg cc.src) 677ebfb; setup.sh only clones | done on main 8ac5207, 8edea59 (chars3 accepted), 3f1c956 (lang 5afb3c9: warm suite 1m18s again), 677ebfb; 43/43 plain and ASAN |
-| sdl-tux | n/a | ok | ok | no | no (8) | ok (imports to redo) | ok | no | after pilot |
+| sdl-tux | n/a | ok | ok | ok (game/main.cfg) | ok | ok (18 imports, 0 includes) | ok | ok (tux.sh gone) | done on main 887f42e (73/73 traces, frames); found the prelude order defect, fixed on lang 1a9cf9d |
 | sdl-flare | n/a | ok | ok | no | no (4) | no (47) | ok | no | after 10h |
 | pico-frescogo | n/a | no (1) | no (5) | no | ok | no (6) | ok | no | after env-pico |
 | pico-slides | n/a | ok | no (9) | no | ok | no (2) | ok | no | after env-pico |
