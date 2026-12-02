@@ -12,8 +12,8 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | `#2` | Deep or shallow (was `atmos-threads#4f`, moved 2026-12-02) | decided 2026-12-02: `#2a`, deep |
 | `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | decided 2026-12-02: `#3a`, the 8 tables constant, `_G` mutable |
 | `#4` | Value of an imported module constant or not (with `atmos-import`) | decided 2026-12-02: `#4a`, the module decides (`&[...]` or `[...]`) |
-| `#5` | A constant table has no block, counted as a string | asked 2026-12-02 |
-| `#6` | A literal constant table built once | to ask |
+| `#5` | A constant table has no block, counted as a string | decided 2026-12-02: `#5a`, no block |
+| `#6` | A literal constant table built once | asked 2026-12-02 |
 | `#7` | Equality and interning of constant tables | to ask |
 
 ## What exists (main d4bbb91)
@@ -135,3 +135,19 @@ No conflict with #4a. The value of a module is a hidden top-level
 `val $mod` (`atm_V_<mod>` in its C unit), read by every `import`; a
 top-level `func` is a `val` (main 556a41c) with no captures, so
 `&[area=area]` fits the rule of #2a with nothing on the import side.
+
+## #6: a literal built once
+
+A literal constant: `&[...]` whose keys and values are all known at
+compile time (numbers, strings, tags, nil, booleans, nested literal
+constants, top-level functions).
+
+| Option | Meaning |
+|---|---|
+| a. once per site | built at the start of the program (or at its first evaluation), every evaluation returns the same table |
+| b. at every evaluation | as a mutable table today |
+
+Recommended: a. A `&[...]` in a loop or a function called per frame
+costs nothing after the first time. With #5a the table lives until the
+program ends, as a string literal. Observable only through identity:
+two evaluations of the same site give tables that are `==` (see #7).
