@@ -86,6 +86,10 @@ out=$(mktemp)
     # (atmos-envs#10)
     timeout 20 $A --env=clock --env=pp/ progp.atm ; echo "exit $?"
     timeout 20 $A --env=wk/ --env=pp/ progw.atm ; echo "exit $?"
+    # a primary that tells the time that elapsed: a fixed step, no wait
+    # (atmos-envs#19); anything but a number or nil is an error
+    timeout 20 $A --env=fx/ progfx.atm ; echo "exit $?"
+    $A --env=fxbad/ progfxbad.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"

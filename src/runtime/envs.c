@@ -5,7 +5,10 @@
 // the clock alone with no timer ends it.
 //
 // The table of an environment: `mode`, `sleep(dt)` (primary: waits up
-// to dt units of the clock, nil with no timer), `wake` (primary: a box
+// to dt units of the clock, nil with no timer; it may return the units
+// that elapsed, which the runtime then emits instead of measuring them,
+// as a test with a fixed time step needs (atmos-envs#19); nil or nothing:
+// the runtime measures), `wake` (primary: a box
 // of a C function void(void) that ends the sleep, from another thread
 // or an interrupt), `fd` (secondary: a descriptor, or a list, readable
 // when it has input), `step()` (drains input and emits; never waits;
@@ -269,7 +272,20 @@ AStatus atm_env_loop (AStatus st) {
 
         int base = a_top;
         a_push((dt < 0) ? a_nil() : a_int((AInt) ceil(dt)));
-        st = env_call(sleep, base, NULL);
+        atm_step_begin();
+        st = atm_step_end(a_call(sleep, base));
+        // the units that elapsed, if the primary tells them (#19)
+        double given = -1;
+        if (st==A_OK && a_top>base && a_stk[base].type!=A_NIL) {
+            AVal r = a_stk[base];
+            if (!a_isnum(r) || a_dbl(r)<0) {
+                st = a_error("invalid sleep : expected a number >= 0 or nil : got %s",
+                    a_typename(r));
+            } else {
+                given = a_dbl(r);
+            }
+        }
+        a_settop(base);
         pipe_drain();
         if (st!=A_OK || !atm_alive()) {
             break;
@@ -278,7 +294,7 @@ AStatus atm_env_loop (AStatus st) {
         // the time elapsed, in whole units: the fraction waits
         if (last >= 0) {
             double t = env_now();
-            double el = (t - last) + carry;
+            double el = ((given >= 0) ? given : (t - last)) + carry;
             last = t;
             double whole = floor(el);
             carry = el - whole;
