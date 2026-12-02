@@ -41,6 +41,7 @@ An item of another session is `session#N` (the compiler's list is
 | #17a | How the primary is chosen, with `--env` (main `f734b3e`: `env.atm` + `env.cfg`, `--env` repeated, `x.cfg` `env`) | Decided 2026-12-02: by order only (the `env` of `x.cfg`, then `--env`), as implemented; no mark in `env.cfg` |
 | #17b | Whether an environment that is only secondary declares it in `env.cfg` | Decided 2026-12-02: no; the mode stays only in `atmos.env` (one source), checked at registration, the first line of the run |
 | #17c | Where a program states its environments: `env` of `x.cfg` or `--env` | Decided 2026-12-02: both, added (those of `x.cfg` first, then `--env`), as implemented |
+| #17d | A program with no environment; `--env=clock` (README and manual name it; on main it fails: `invalid environment : clock`) | Decided 2026-12-02: (a) the clock that comes with Atmos stays the implicit default; `--env=clock` is accepted, the same clock named, registered as a primary-only environment (its step waits until `atmos.next()` and emits the time), so that `--env=clock --env=<secondary>/` works; `clock` after the first is an error (primary only). Sent to `atmos-cli` (the name) and `atmos-lang` (the clock as an environment) |
 
 
 ## A. Decisions waiting for the author
@@ -111,4 +112,5 @@ One at a time, each with the recommended option.
 | 2026-12-02 | (#17a) The primary is chosen by order only: the `env` of `x.cfg`, then `--env`, the first that registers; no mark in `env.cfg`. As already implemented on main |
 | 2026-12-02 | (#17b) No mode in `env.cfg`: `atmos.env` alone says which modes an environment takes, checked when it registers (one source, cannot diverge) |
 | 2026-12-02 | (#17c) The environments of `x.cfg` and those of `--env` add up, `x.cfg` first; `--env` does not replace them. As implemented |
+| 2026-12-02 | (#17d) No environment: the built-in clock, as today. `--env=clock` names the same clock, as a primary-only environment, so that secondaries can run under it; `clock` in a later position is an error |
 | 2026-11-17 | No `task main`: the file stays the main task; a game's own task is what tests spawn |
