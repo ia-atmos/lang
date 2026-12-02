@@ -269,3 +269,11 @@ merge of env-value and env-sleep: asked together as #173 (reworded).
 The scheduled reminder of #156 (two-dimensional traces) fired on
 Wednesday 12h. The author, #175: "2": after the include migration ends.
 #153 was settled the same morning with atmos-envs.
+
+## Note: the flags of an environment's cc.src (2026-12-02)
+
+sdl-snkrx (Box2D as an environment): the tests' ATMOS_CFLAGS -O0 also
+compiles the environment's cc.src at -O0 (the library was -O2): 10 s
+more per warm suite. An env.cfg cc.flags kept for its own cc.src (not
+overridden by the user's flags) would recover it. Not needed now; to
+weigh with atmos-cli#20 (the variables go, --debug/--asan arguments).
