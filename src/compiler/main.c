@@ -362,6 +362,9 @@ static int cfg_list (CfgV* l, const char* where, char*** out) {
 // What the environments add to the build, in the order read.
 static char* ENV_CFLAGS  = "";
 static char* ENV_SRCS    = "";
+// the C sources of `cc.src`, one by one (ENV_SRCS has them quoted)
+static char** ENV_SRCV  = NULL;
+static int    ENV_NSRCV = 0;
 static char* ENV_LDFLAGS = "";
 
 // An option of the build that an environment requires: `name` is the
@@ -480,6 +483,8 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
             }
             for (size_t j=0; j<g.gl_pathc; j++) {
                 ENV_SRCS = xfmt("%s '%s'", ENV_SRCS, g.gl_pathv[j]);
+                ENV_SRCV = realloc(ENV_SRCV, (ENV_NSRCV+1) * sizeof(char*));
+                ENV_SRCV[ENV_NSRCV++] = xfmt("%s", g.gl_pathv[j]);
             }
             globfree(&g);
         }
@@ -666,6 +671,8 @@ static const char* cc_flags (const char* home, int asan) {
         home);
 }
 
+static const char* env_objs (const char* cc);
+
 // Builds the C source into an executable. Returns 0 on success.
 static int build (const char* c, const char* exe) {
     const char* home = home_dir();
@@ -674,8 +681,12 @@ static int build (const char* c, const char* exe) {
     if (lib == NULL) {
         return 1;
     }
+    const char* eo = env_objs(cc_flags(home, asan));
+    if (eo == NULL) {
+        return 1;
+    }
     char* cmd = xfmt("%s %s %s %s -lm %s %s %s -o %s",
-        cc_flags(home, asan), c, ENV_SRCS, lib,
+        cc_flags(home, asan), c, eo, lib,
         ATMOS_ENV_LDFLAGS, ENV_LDFLAGS,
         env("ATMOS_LDFLAGS", ""),
         exe
@@ -832,6 +843,61 @@ static int run_all (char** cmds, int n) {
     return fail;
 }
 
+// The objects of the C sources of the environments (`cc.src`), as a
+// list for the link, or NULL on a failure. Each one is kept in the
+// directory of the build, under `env/` and its path, and compiled
+// again only if the source, or a file that it includes, is newer
+// (atmos#56: an environment has no Makefile, so its C is built here,
+// once). If the directory cannot be written, the sources themselves go
+// to the link, as before.
+static const char* env_objs (const char* cc) {
+    if (ENV_NSRCV == 0) {
+        return "";
+    }
+    const char* dir = build_dir(cc);
+    if (dir == NULL) {
+        return ENV_SRCS;    // nothing is kept: the sources go to the link
+    }
+    dir = xfmt("%s/env", dir);
+    if (system(xfmt("mkdir -p '%s' 2>/dev/null", dir)) != 0) {
+        return NULL;
+    }
+    char** cmds = xalloc(ENV_NSRCV * sizeof(char*));
+    int ncmds = 0;
+    char* objs = xfmt("%s", "");
+    for (int i=0; i<ENV_NSRCV; i++) {
+        const char* src = ENV_SRCV[i];
+        char* real = realpath(src, NULL);
+        char* name = xfmt("%s", (real != NULL) ? real : src);
+        free(real);
+        for (char* c=name; *c!='\0'; c++) {
+            if (!isalnum((unsigned char)*c)) {
+                *c = '_';
+            }
+        }
+        char* obj = xfmt("%s/%s.o", dir, name);
+        char* dep = xfmt("%s/%s.d", dir, name);
+        objs = xfmt("%s '%s'", objs, obj);
+        struct timespec ts, to;
+        if (mtime(src,&ts) && mtime(obj,&to) &&
+            (ts.tv_sec < to.tv_sec ||
+             (ts.tv_sec==to.tv_sec && ts.tv_nsec<=to.tv_nsec)) &&
+            cache_ok(obj,dep))
+        {
+            continue;
+        }
+        cmds[ncmds++] = xfmt(
+            "%s -MD -MF '%s.%d' -c '%s' -o '%s.%d' && "
+            "mv '%s.%d' '%s' && mv '%s.%d' '%s'",
+            cc, dep, (int)getpid(), src, obj, (int)getpid(),
+            dep, (int)getpid(), dep, obj, (int)getpid(), obj);
+    }
+    if (run_all(cmds, ncmds) != 0) {
+        return NULL;
+    }
+    return objs;
+}
+
 // Builds the C units into an executable. The C and the object of each
 // unit stay in the directory of the build, under the name of its
 // module: a unit is compiled again only if its C changed, or a file
@@ -878,9 +944,13 @@ static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
             dep, (int)getpid(), dep, obj, (int)getpid(), obj);
     }
     int ret = run_all(cmds, ncmds);
+    const char* eo = (ret == 0) ? env_objs(cc) : "";
+    if (eo == NULL) {
+        ret = 1;
+    }
     if (ret == 0) {
         ret = system(xfmt("%s%s %s %s -lm %s %s %s -o %s",
-            cc, objs, ENV_SRCS, lib, ATMOS_ENV_LDFLAGS, ENV_LDFLAGS,
+            cc, objs, eo, lib, ATMOS_ENV_LDFLAGS, ENV_LDFLAGS,
             env("ATMOS_LDFLAGS",""), exe));
     }
     if (!keep) {

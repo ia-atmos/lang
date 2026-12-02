@@ -749,6 +749,9 @@ with `/` is taken as it is):
 ```
 
 All fields are optional.
+The C sources of `cc.src` are compiled once, and kept in the directory of the
+build, as the [modules](#import): a source is compiled again when it changes,
+or a file that it includes.
 In `atm`, an environment requires a value of `clock` (`:us` or `:ms`), `float`
 or `integer` (`64` or `32`), or `pin` (`:on`, `:off`, or `:unchecked`): the
 option of the build takes it, and a different value given by the user (as
