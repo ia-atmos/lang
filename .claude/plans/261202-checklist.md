@@ -13,6 +13,15 @@ atmos-envs#10); (10) examples use environments, not an own `main`
 (`exs/stdin.atm` becomes a secondary with `fd=0`); the own `main` stays
 only as a documented feature for embedding Atmos in a C application
 (tests `native-10`, `env-emit-to-01`).
+Three more from `atmos-envs` (its #10 decided by the author, 2026-12-02:
+"Sim, step sem argumento, pode fechar e mandar"; design in
+`261202-envs-sleep-wake.md`): (11) no `return` in test blocks once
+`--test` runs no loop (not before: until then a test without return
+waits real time); (12) every environment on the new table
+(`sleep(dt)`/`wake`/`fd`, `step` with no argument, `quit` renamed
+`finalize`, the table as the last value of env.atm), env-sdl and
+env-pico leaving their own `main` at the same time; (13) the global
+`atmos` (env, next, clock) gone, and no program or environment using it.
 `atmos-lang` leads the work (lang#158 to #169); `atmos` checks at the
 end on fresh clones with `261202-checklist.sh <dir-of-clones>` (a grep,
 approximate; read the hits before concluding).
