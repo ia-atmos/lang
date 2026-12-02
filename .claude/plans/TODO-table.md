@@ -14,7 +14,8 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | `#4` | Value of an imported module constant or not (with `atmos-import`) | decided 2026-12-02: `#4a`, the module decides (`&[...]` or `[...]`) |
 | `#5` | A constant table has no block, counted as a string | decided 2026-12-02: `#5a`, no block |
 | `#6` | A literal constant table built once | decided 2026-12-02: `#6a`, once per site |
-| `#7` | Equality and interning of constant tables | asked 2026-12-02 |
+| `#7` | Equality and interning of constant tables | decided 2026-12-02: `#7a`, identity |
+| `#8` | One meaning for `&`: refuse open functions in `&[...]` | asked 2026-12-02 |
 
 ## What exists (main d4bbb91)
 
@@ -182,3 +183,22 @@ Today `==` on tables is identity; `X.eq` compares deeply.
 Recommended: a. b makes `==` depend on how a table was built; c is
 coherent with "as a string" but makes every key lookup with a
 constant table walk it, and `X.eq` already gives deep equality.
+
+## #8: one meaning for `&` (the author, 2026-12-02)
+
+The author, after the "closed" bit was explained: "me parece que seria
+melhor ter um comportamento único para & e recusar abertas, não?"
+
+| Option | Meaning |
+|---|---|
+| a. refuse open | a function entry of `&[...]` must be closed (`atmos-threads#4c.1`); no bit; every constant passes into a thread |
+| b. keep the bit | `&[f=f]` with `f` open is a constant, refused only by a thread |
+
+Recommended: a. One rule: `&` means "can go anywhere", threads
+included. The check stays one test per entry (the flag of the function
+is computed by the compiler). What it refuses: a constant holding a
+function that reads a `var` global, `_G`, or a mutable table global,
+e.g. the export table of a module with state (`counter.atm`), which
+then stays `[...]`. Error: `invalid constant : open function at @f`.
+Depends on threads: a function with a native literal (`` `...` ``) is
+opaque; whether it counts as closed is `atmos-threads#4c`'s rule.
