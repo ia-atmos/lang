@@ -226,3 +226,27 @@ in the ports.
 | # | Question | State |
 |---|---|---|
 | #4f | A constant table: deep (every entry immediate, string, function passable by `&`, or constant table) or shallow (only its own entries cannot change) | asked 2026-12-02; recommended: deep, checked once in the constructor; only a deep one can pass by `&` |
+
+Answer of `atmos-lang` (2026-12-02, measured on main f4b393c with a
+throwaway prototype, 37 lines, kept in its scratchpad):
+
+- Feasible and cheap. `ATab` has 4 bytes of padding after the header,
+  so a `konst` byte costs no memory. Writes enter at `a_setindex`
+  (inline, already tests `!a_is_fin(t)`) and `a_setindex_x`; `t@#`,
+  `t@+` go through them. Instructions (callgrind): 30M numeric writes
+  +1.2%, 30M appends +0.6%, two field writes and a read +3.5%,
+  constructors only +0.1%; wall time within noise. Near zero by folding
+  "finalized" and "constant" into one "no write" byte. Also to check:
+  `vector.insert/remove/clear/sort` (`lvector.c`) and `a_tag` on an
+  existing table.
+- Deep constancy in the runtime, at the end of the constructor (an
+  `a_tab_konst` after `a_tab_fill`): one type test per entry, no
+  recursion (nested constant tables were built before). Constant tables
+  are acyclic, so the search for cycles never visits them.
+- Library tables are built once in `std.c` and never written after:
+  one line per table. No write into `math`, `string`, `io`, `os`,
+  `vector`, `atmos`, `iter` in the 15 ports, `tst/` or `doc/`.
+- No conflict with pin (it writes the header, never entries).
+- Its remark: `rc` is still written on every reference, so a constant
+  table passed by `&` still needs the sender's reference held for the
+  thread's life and the block skipping the header (as for strings).
