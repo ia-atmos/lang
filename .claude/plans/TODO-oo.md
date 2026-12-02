@@ -28,7 +28,7 @@ Items are `#N` (standing rule in `TODO.md`); from other sessions,
 | #10 | Update the ports that can use clauses (first `sdl-tux`, `badguy.atm`; then the `collision` and the characters of SNKRX) | passed on (2026-11-26): he said `sdl-tux` does `badguy.atm` ("sim, o sdl-tux faz"); told `sdl-tux`; nothing here |
 | #11 | How `super()` works for tasks (his question, via sdl-tux#24) | answered (2026-11-26); he named it `Super` for tasks, `super` for functions; prototype on branch `oo-task` (not asked for: he wanted only the answer here), `await Super()` or `spawn Super()`; suite pass=1099 with ASAN; not to be merged unless he asks |
 | #12 | Clauses on `func-val` (top-level `func` as constants): the question of atmos-import (atmos-lang#166), asked by him to be sent here | answered 2026-12-02: only `set f = $clause(f, ...)` rebinds; recommended gathering the clauses of `f` at compile time, per compile unit, so `f` is final from the start; `oo-task` merges into `func-val` and passes 1165. The decision is his, in atmos-import |
-| #13 | Top-level functions and tasks, with all their clauses, defined at the start of their file (per compile unit), final from the start (was atmos-import#8; handed here by him, 2026-12-02: "vou discutir em atmos-oo") | asked 2026-12-02; recommended option 1 (all top-level `func`/`task` with their clauses defined before the other statements); builds on branch `func-val` |
+| #13 | Open functions: a tag in a parameter only with `var func`/`var task` (all clauses); a clause enters the function object (a growing list), so `f`, `m.f` from an import, and `tostring` are the same function; a `var func f (v :X)` on a visible open `f` adds to it; `tostring` born open | decided 2026-12-02 ("#13 sim"), after: only `var` for now, see later if the mechanism is used; prototype on a branch |
 | #9 | An `await T(...)` whose spawn fails before the task exists marked the pattern as owning a task | done: on main (`a0f6262`, taken by `atmos-lang` on 2026-11-21); the branch `oo-own` is obsolete |
 
 ## Waiting for the author
@@ -72,6 +72,9 @@ To confirm or undo when he reads:
   one or more tagged parameters, chosen by specificity, with no
   grouping and no order. Not yet an approval to merge.
 - #10, 2026-11-26: "sim, o sdl-tux faz": the ports do their own rewrites.
+- #13, 2026-12-02: "#13 sim": clauses only with `var func`/`var task`; the clause enters
+  the function object; `tostring` open. Closed groups not done ("com o
+  tempo, vemos se o mecanismo foi usado").
 - #11, 2026-11-26: `Super` for tasks, `super` for functions; this session
   only answers, the game is done in `sdl-tux`.
 - #8, 2026-11-23: "Super": the parent clause is called by `super(...)`.
