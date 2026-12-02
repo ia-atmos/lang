@@ -61,6 +61,12 @@ out=$(mktemp)
     # that is not of a .cfg
     $A cfg/clash ; echo "exit $?"
     $A cfg/bad ; echo "exit $?"
+    # `clock`, the clock that comes with Atmos (atmos-envs#17d): alone,
+    # as with no environment; primary only, so an error after another,
+    # also after one of x.cfg
+    $A --env=clock clock.atm
+    $A --env=dir/ --env=clock progd.atm ; echo "exit $?"
+    $A --env=clock cfg/clock ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"
