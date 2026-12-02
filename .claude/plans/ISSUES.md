@@ -315,3 +315,17 @@ atmos-pin's corrected text kept with cli2's names. The lines of
 261202-cli2-ports.md and the mapping sent to the 11 ports that moved;
 env-ray, ray-lessmilk, doom, env-web get theirs with their include turn.
 cfg-opt and cli superseded (not deleted: sessions do not delete branches).
+
+## no-shadow (#178: 1, 2026-12-02)
+
+The total rule: a name is declared once in a block and in all the blocks
+inside it, before or after; the runtime and the environments are the
+outermost block; only `_` is exempt. Branch no-shadow 06daafa, not
+merged (#179 asks). A same-block duplicate is "already declared"
+everywhere; a parameter with a modifier (`var x`, `pin x`) and the name
+of `val e = await P until e...` are the same name (Tk.same). Cross-file:
+only the runtime and the environments are checked. Tests: 23 cases and
+15 golden renamed (0041-block-1 and var-02's hiding became error cases),
+hide-01 and hide-err-01..05 new; manual (Local Variables) rewritten.
+Suite passes. Ports: 155 sites in 11 ports (261202-shadow.md); env-ray,
+ray-lessmilk, env-web and doom measured after their include turn.
