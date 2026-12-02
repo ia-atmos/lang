@@ -33,6 +33,10 @@ agora", 2026-11-26).
   top-level `func` is a `val`, so modules qualify as a whole; `*math`
   works.
 
+- Notation (#4d): `&` by reference, `*` by copy, the same `&` as the
+  constant table `&[...]` (`atmos-table#1`), which is deep
+  (`atmos-table#2`) and carries a "closed" bit that a thread checks.
+
 ## The runtime
 
 - `&`: the program counts the value once at the start (ref++), the
