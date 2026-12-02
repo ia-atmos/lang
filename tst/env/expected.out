@@ -32,3 +32,8 @@ atmos : invalid configuration : cfg/clash.cfg : the program asks ATMOS_CLOCK=us 
 exit 1
 atmos : invalid configuration : cfg/bad.cfg : unknown field of the table : out
 exit 1
+tick
+atmos : invalid environment : clock : must be the first (primary only)
+exit 1
+atmos : invalid environment : clock : must be the first (primary only)
+exit 1
