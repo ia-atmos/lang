@@ -16,7 +16,9 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | `#6` | A literal constant table built once | decided 2026-12-02: `#6a`, once per site |
 | `#7` | Equality and interning of constant tables | decided 2026-12-02: `#7a`, identity |
 | `#9` | A `[...]` written inside `&[...]` is constant too | decided 2026-12-02: `#9a`, yes |
-| `#10` | `&e` before any expression, checked | asked 2026-12-02 |
+| `#10` | `&e` before any expression, checked | decided 2026-12-02: `#10a` |
+| `#11` | A sign (`&`) or a keyword (`const`) | asked 2026-12-02 |
+| `#12` | Rename the session to `atmos-const` | to ask after #11 |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
@@ -232,3 +234,23 @@ the same `&` as `thread (&x)` of threads, and it closes the gap of
 `import` and calls (`val geo = &import "geo.atm"`). Parsing: unary `&`
 joins `-`, `!`, `#`, `~` (`starts_expr` in `parser.c`), the same
 line rules as unary `-`.
+
+## #11: sign or keyword (the author, 2026-12-02)
+
+The author: "Em dúvida se ficaremos com & e * ou se mudamos pra
+keywords". `*` (copy into a thread) is of `atmos-threads`; here only
+the sign of a constant.
+
+| Option | Example |
+|---|---|
+| a. keyword `const` | `const [[0,1],[1,0]]`, `const import "geo.atm"`, `thread (const math)` |
+| b. sign `&` | `&[[0,1],[1,0]]`, `&import "geo.atm"`, `thread (&math)` |
+
+Recommended: a. With #10a it is an operator on any expression, not a
+mark on brackets, and a word reads better there (`&import`, `&f()`).
+In C, the language of the audience and the target, `&x` is the address
+of a mutable place, the opposite of a constant (only Rust reads `&` as
+shared and immutable). `&` and `*` are also binary operators, so a
+unary use at the start of a line depends on the line rules. `const` is
+free (no keyword, no name in tests or examples). Against: longer
+inside an argument list of a thread.
