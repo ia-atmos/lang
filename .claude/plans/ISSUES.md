@@ -210,5 +210,5 @@ tst/cases/env-clock-01..04; 300ms measured at 303 to 304 ms. The name
 `--env=clock` is atmos-cli's. Measured together (env-clock-rt + 8014ee0):
 works, suite ASAN and 48 configurations pass; one conflict in the
 manual's clock paragraph (keep atmos-cli's text, add atmos.clock() and
-the 1 ms bound). Merge both, mine first: asked as #168.
+the 1 ms bound). Merge both, mine first: asked as #168; the author "1" (2026-12-02): merged 0696039, 80f2dc0 (main 3f2aedf).
 #17e (atmos-envs): the test rule of every environment, manual 2f33289.
