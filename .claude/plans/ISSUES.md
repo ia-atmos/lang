@@ -315,3 +315,12 @@ atmos-pin's corrected text kept with cli2's names. The lines of
 261202-cli2-ports.md and the mapping sent to the 11 ports that moved;
 env-ray, ray-lessmilk, doom, env-web get theirs with their include turn.
 cfg-opt and cli superseded (not deleted: sessions do not delete branches).
+
+## atmos-pin#36 merged (#95, 2026-12-02)
+
+An emit to a task of an unpinned pool, or to the pool, is accepted when
+the event's block is at or outside the pool's ceiling; the pool's floor
+and the receivers' mindepth rise to it (sdl-flare's case). Branch pin
+e8e8f84, merged after the suite and the 48 configurations.
+cli2: env-uv, env-pico, sdl-tux, pico-slides and sdl-snxkx moved
+(261202-cli2-ports.md).

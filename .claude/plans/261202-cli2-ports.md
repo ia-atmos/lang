@@ -183,3 +183,8 @@ ray-lessmilk env/ray.atm:9.
 |---|---|---|
 | env-sdl | 07755e9 | suite plain and --asan (--debug=asan); `ATMOS` stays as a variable of its own script (the path of lang) |
 | env-iup | main (readme, doc: the new command line) | 16/16 plain and --debug=asan (iup-net with env-uv 8fe2a30), study 7/7; Makefile removed (atmos#56) |
+| env-uv | 4ab945f..7de87a6 (env-uv#21) | suite plain and --debug=asan, 21 samples build, pair with env-iup; the four numeric options through an x.cfg; bench/echo.cfg replaces ATMOS_CFLAGS; #10/#18 protocol waits for its turn (env-uv#20) |
+| env-pico | 3bb18e85 | 75/75 plain and --debug=asan; birds, storm, rocks run via their .cfg; LSAN suppressions keyed on PICO_ASAN |
+| sdl-tux | e9580f1 | 73/73 traces identical, frames unchanged, C kernels under ASAN; ATMOS_* settings moved to tst/fall.cfg and tools/check.cfg |
+| pico-slides | 334ad83 | 60/60 plain and --asan; one build dir at the root via `build =`; `./slides --debug=<list>` passes through |
+| sdl-snxkx | fe87fbc | 43/43 plain and --debug=asan; a third environment port/ (registers nothing) for cc.inc and -lm, since tests have no .cfg; a per-directory .cfg would replace it (not needed) |
