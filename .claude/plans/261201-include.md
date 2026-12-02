@@ -90,3 +90,7 @@ environments, `-e` and `make env` removed (atmos-cli#12a step 4).
   waits: as an import, the wait suspends only the module and the test
   ends at once, with no warning (sdl-snxkx). Its suggestion: let the
   importer await a module's body, or warn. atmos-lang#163.
+
+- `atmos x` reads x.cfg (atmos-cli, merged 3875d53 on 2026-12-02): tell
+  each port at its turn, not all at once (flags of run.sh can move to a
+  main.cfg; manual "Execution").
