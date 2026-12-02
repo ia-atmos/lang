@@ -181,7 +181,7 @@ of the sessions still have the old names.
 
 ## Session ids
 
-To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `atmos-blocks`, `atmos-loadx`, `env-esp32`, `atmos-ppp`, `atmos-float`, `atmos-grab`, `atmos-iter`, `atmos-pool`, `atmos-context`).
+To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `atmos-blocks`, `atmos-loadx`, `env-esp32`, `atmos-ppp`, `atmos-float`, `atmos-grab`, `atmos-iter`, `atmos-pool`, `atmos-context`, `atmos-cc`).
 
 | Session | Id | Topic |
 |---|---|---|
@@ -200,7 +200,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `atmos-tag` | session_011eECogjajEpy59YjN42Max | the tag of a table |
 | `atmos-slices` | session_011eECoensrrB23ggBu4daLd | slices with no copy |
 | `atmos-threads` | session_011eECohRAjCia6Hb5cAcrz2 | threads |
-| `atmos-cc` | session_011eECoibvvH58hfgFezzYvM | the time of a build |
+| `atmos-cc` | session_011eECoibvvH58hfgFezzYvM | the time of a build (archived 2026-12-02 by `atmos`, on the author's "encerrar e passar o verbose pra atmos-cli", checked; `cc` merged eb2c350; `--verbose` to `atmos-cli`; atmos#59) |
 | `atmos-ppp` | session_011eECogRQbTZU7Bn4bZysFK | the tip markers `@#` `@+` (archived 2026-11-26 by `atmos-lang`, on the author's "Peça para o pai arquivar"; `++=` in place and `string.join` merged; the branch `ppp` stays, to delete) |
 | `env-web` | session_011eECoffhJTecG6BZSq3GQi | environment: the browser |
 | `atmos` | session_011eECohhJbc4GMpAj3yyeEo | the manager of all sessions |
