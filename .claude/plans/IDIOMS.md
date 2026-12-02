@@ -146,6 +146,29 @@ await(CONF.radar.resaque * 1ms)      ;; the duration
                                      ;; or (await x) * 1ms, the value of the await
 ```
 
+### The names of a module go by its prefix (sdl-tux#33)
+
+The author: "Pq não usar O.*? Fica mais claro, não?" (2026-12-02). Do
+not copy the names of a module out of its export table: write them
+through the module. The prefix says where a name comes from, and each
+name is written once. A single name taken from a module stays a copy.
+
+```
+;; not
+val O = import "object.atm"
+val COL, HIT, PLAYER, KIND = O.COL, O.HIT, O.PLAYER, O.KIND
+set pub = [resp=HIT.FORCE]
+
+;; but
+val O = import "object.atm"
+set pub = [resp=O.HIT.FORCE]
+
+;; a single name stays a copy
+val BADGUYS = (import "badguy.atm").BADGUYS
+```
+
+Applied in sdl-tux 43967ea (73/73 traces identical).
+
 ### A small function is a lambda (pico-1oom#16)
 
 The author, on getters and setters: "Pq não usar lambda?".
