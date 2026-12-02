@@ -9,8 +9,8 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | Item | Title | State |
 |---|---|---|
 | `#1` | Syntax of a constant constructor | decided 2026-12-02: `#1a`, `&[...]` |
-| `#2` | Deep or shallow (was `atmos-threads#4f`, moved 2026-12-02) | asked 2026-12-02 |
-| `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | to ask |
+| `#2` | Deep or shallow (was `atmos-threads#4f`, moved 2026-12-02) | decided 2026-12-02: `#2a`, deep |
+| `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | asked 2026-12-02 |
 | `#4` | Value of an imported module constant or not (with `atmos-import`) | to ask |
 | `#5` | Optimizations: literal tables built once, no copy when shared, interning | to ask |
 
@@ -61,3 +61,21 @@ acyclic (no cycle search), and it is the one that can be built once
 for a literal. A shallow one protects little: `k.cfg.x = 1` still works.
 Error, at the end of the constructor:
 `invalid constant : mutable table at @2` (the key of the bad entry).
+
+## #3: library tables
+
+Found in main d4bbb91 (`std.c`, `lstring.c`, `lvector.c`, `los.c`,
+`lio.c`): `math`, `string`, `vector`, `os`, `io`, `iter`, `atmos`, `X`
+hold only C functions with no captures, plus two numbers in `math`
+(`pi`, `huge`). All qualify as deep constants with no change of
+contents. `_G` is the writable table of the program
+(`set _G.debug = true` in the manual) and stays mutable.
+
+| Option | Meaning |
+|---|---|
+| a. constant | the 8 tables above built constant; `_G` mutable |
+| b. mutable | as today; `&math` is refused in a thread |
+
+Recommended: a. Nothing in tests, ports or doc writes into them
+(`atmos-lang`), and `&math` passes into a thread with no copy.
+Error on a write: `set math.pi = 3` raises `invalid set : constant table`.
