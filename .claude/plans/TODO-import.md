@@ -20,7 +20,7 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 | 1 | A cycle of imports is a compile error? (recommended: yes) | 2026-12-01 | yes |
 | 2 | A module ending with a table of names: the compiler checks `a.f`? | 2026-12-01 | no | |
 | 3 | A `test` block counts only when its file is the main program? | 2026-12-02 | yes |
-| 5 | Merge `import-mod` into main now, or hold it until the ports move? | 2026-12-02 | |
+| 5 | Merge `import-mod` into main now, or hold it until the ports move? | 2026-12-02 | merge (atmos-lang #172: "1"); main 8507724 |
 | 4 | Adopt the closed module and implement it on a branch? | 2026-12-02 | yes, branch `import-mod` | |
 
 ## Commits
@@ -43,3 +43,6 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
   This session keeps `import-mod` merged with main and fixes the defects
   that atmos-lang passes on. Merged main 369d56a: b4e1d7d (ASAN suite,
   cases 583; test-cfgs 48).
+- 2026-12-02: import-mod merged on main 8507724 by atmos-lang, approved
+  by the author (#172 = #5). The other ports move one at a time against
+  main; defects come through atmos-lang. no-include (step 3) follows main.
