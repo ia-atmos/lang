@@ -1,0 +1,2 @@
+await 2ms
+print("tick", sec.steps > 0)

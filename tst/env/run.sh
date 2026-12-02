@@ -67,6 +67,10 @@ out=$(mktemp)
     $A --env=clock clock.atm
     $A --env=dir/ --env=clock progd.atm ; echo "exit $?"
     $A --env=clock cfg/clock ; echo "exit $?"
+    # with a secondary after it, the clock is the primary; a secondary
+    # alone has no primary
+    $A --env=clock --env=sec/ clocksec.atm ; echo "exit $?"
+    $A --env=sec/ clocksec.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"

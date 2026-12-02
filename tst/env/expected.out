@@ -37,3 +37,10 @@ atmos : invalid environment : clock : must be the first (primary only)
 exit 1
 atmos : invalid environment : clock : must be the first (primary only)
 exit 1
+tick	true
+exit 0
+==> ERROR:
+ |  sec/env.atm:3 (call)
+ v  sec/env.atm:3 (throw)
+==> invalid environment : expected primary mode
+exit 1
