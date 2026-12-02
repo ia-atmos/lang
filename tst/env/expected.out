@@ -3,12 +3,11 @@ err.atm : line 2 : near 'undeclared' : undeclared variable
 exit 1
 prog.atm : line 2 : near 'envt' : undeclared variable
 exit 1
+atmos : invalid option : -e : unknown (see atmos --help)
+exit 1
 41
 1
 41
-atmos : invalid ATMOS_REAL : renamed to ATMOS_FLOAT ('32' or '64')
-exit 1
-Usage: atmos [-c] [-o <out>] [-t] [--env=<dir>] [--build <dir>] <input> [<args>] ...
 101
 102	second
 101
@@ -16,8 +15,6 @@ Usage: atmos [-c] [-o <out>] [-t] [--env=<dir>] [--build <dir>] <input> [<args>]
 1	mod
 0	mod
 1000
-atmos : invalid environment : dir/env.cfg : the environment requires ATMOS_CLOCK=us : got ms
-exit 1
 101
 atmos : invalid environment : bad/env.cfg : unknown field of cc : incs
 exit 1
@@ -27,12 +24,14 @@ progd.atm : line 2 : near 'envd' : undeclared variable
 exit 1
 101	3	0.33333334
 101	3	0.33333334
-101	3	0.33333333333333
 101	3	0.33333334
-atmos : invalid configuration : cfg/clash.cfg : the program asks ATMOS_CLOCK=us : cfg/../dir3/env.cfg requires ms
+atmos : invalid configuration : cfg/clash.cfg : the program asks clock=us : cfg/../dir3/env.cfg requires ms
 exit 1
 atmos : invalid configuration : cfg/bad.cfg : unknown field of the table : out
 exit 1
+cfg/pin.atm : line 4 : near 't' : warning : pinned value given away by its block (expected 'val' at line 3)
+1
+1
 tick
 atmos : invalid environment : clock : must be the first (primary only)
 exit 1

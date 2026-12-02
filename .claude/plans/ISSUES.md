@@ -269,3 +269,49 @@ merge of env-value and env-sleep: asked together as #173 (reworded).
 The scheduled reminder of #156 (two-dimensional traces) fired on
 Wednesday 12h. The author, #175: "2": after the include migration ends.
 #153 was settled the same morning with atmos-envs.
+
+## Note: the flags of an environment's cc.src (2026-12-02)
+
+sdl-snkrx (Box2D as an environment): the tests' ATMOS_CFLAGS -O0 also
+compiles the environment's cc.src at -O0 (the library was -O2): 10 s
+more per warm suite. An env.cfg cc.flags kept for its own cc.src (not
+overridden by the user's flags) would recover it. Not needed now; to
+weigh with atmos-cli#20 (the variables go, --debug/--asan arguments).
+
+## atmos-errors created (2026-12-02)
+
+The author, through atmos-import ("#6. peca pra atmos-lang criar"): a
+session to standardize and improve the error messages of compiler and
+runtime (`invalid <what> : <reason>`; the missing export named, a
+missing field of a module). First step: an inventory and a single
+format proposed to him. Session atmos-errors,
+session_011eECoeaHKyka7RcL6ZMyvv. Also from atmos-import: export tables
+that repeat names stay as they are; only the suggestion `[.Walker, .W]`
+is kept on record (lang 261201-import.md).
+
+## func-val measured on the ports (2026-12-02)
+
+atmos-import's func-val 28f3d66 (#7 there: a top-level func/task is a
+constant; a name declared twice at a file's top is an error), measured
+by atmos-lang with no port session: the front end of main and func-val
+on 421 files of fresh clones of 8 repositories (env-sdl, sdl-pingus,
+sdl-snkrx, sdl-tux, sdl-flare, env-uv, env-iup, env-pico), each with its
+environment. One new error: sdl-flare src/play.atm:37 `val Enemy`
+declared twice (two different Enemy; a real clash). Sent to atmos-import.
+
+## The new atmos-pin (2026-12-02)
+
+A new session, now named `atmos-pin` (session_011eECofuNpbVDLyJkKyxU1G),
+replaces the old one, renamed `atmos-pin-old`, which can no longer
+receive (atmos#60). Pin matters go to the new one; its items stay
+`atmos-pin#N`, from #36. Its branch pin is even with main.
+
+## cli2 merged (2026-12-02)
+
+atmos-cli's new command line, approved by the author (atmos-cli#39a: "a",
+merge now, then the ports): merged e92107e (main a4c48e5), measured
+before (suite, 48 configurations, sdl-pingus). Manual conflict (Pin):
+atmos-pin's corrected text kept with cli2's names. The lines of
+261202-cli2-ports.md and the mapping sent to the 11 ports that moved;
+env-ray, ray-lessmilk, doom, env-web get theirs with their include turn.
+cfg-opt and cli superseded (not deleted: sessions do not delete branches).

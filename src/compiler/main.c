@@ -1,26 +1,22 @@
-// Atmos compiler: command line.
+// Atmos compiler: command line (atmos-cli#20..#37).
 //
-//   atmos f.atm [args]     compiles, builds, and runs
-//   atmos -c f.atm         emits C only (to stdout)
-//   atmos -c -o dir f.atm  emits C only, one file per module in `dir`
-//   atmos -o out f.atm     builds only
-//   atmos -t f.atm         enables `test` blocks
-//   atmos --env=A/ f.atm   the environment of the directory A: A/env.atm
-//                          before the program, and what its build needs
-//                          from A/env.cfg (repeatable: the first is the
-//                          primary)
+//   atmos x [args]             compiles x.atm, builds it in build/, runs it
+//   atmos --test x             with the `test` blocks
+//   atmos --emit=exe[:out] x   builds only (default ./x)
+//   atmos --emit=c[:dir] x     the C only (stdout, or one file per module)
+//   atmos --emit=lex|ast x     the tokens or the tree (compiler debugging)
+//   atmos --debug=syms,asan,pin x
+//                              -O0 -g; the address sanitizer; pin unchecked
+//   atmos --env=A/ x           the environment of the directory A
+//   atmos --verbose x          the phases of the build, on stderr
 //
-// Environment:
-//   ATMOS_HOME     root with `src/runtime/` and `build/` (default: where the
-//                  compiler is, or else where it was built)
-//   ATMOS_CC       C compiler (default: cc)
-//   ATMOS_CFLAGS   C flags (default: -O1)
-//   ATMOS_LDFLAGS  linker flags, after the program (e.g. -lSDL2)
-//   ATMOS_ASAN     if set, builds with the address sanitizer
-//   ATMOS_FLOAT    if `32`, a float is a C float of 32 bits (default `64`)
-//   ATMOS_INTEGER  if `32`, an integer has 32 bits (default `64`)
-//   ATMOS_CLOCK    if `ms`, a clock is in milliseconds (default `us`)
+// What the project almost never changes is in x.cfg, beside x.atm: its
+// environments, the build directory, pkg-config, C and link flags, the
+// C compiler, and the options of Atmos (atm). No environment variable
+// is read.
+//
 
+#define _POSIX_C_SOURCE 200809L
 #include <ctype.h>
 #include <glob.h>
 #include <errno.h>
@@ -28,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -38,6 +35,9 @@
 #endif
 #ifndef ATMOS_NAME
 #define ATMOS_NAME "atmos"
+#endif
+#ifndef ATMOS_VERSION
+#define ATMOS_VERSION "unknown"
 #endif
 
 static char* slurp (const char* path, size_t* len) {
@@ -72,19 +72,10 @@ static void dump_lex (void) {
     }
 }
 
-static const char* env (const char* name, const char* def) {
-    const char* v = getenv(name);
-    return (v!=NULL && v[0]!='\0') ? v : def;
-}
-
-// Root with `src/runtime/` and `build/`: the variable ATMOS_HOME, or the
-// directory of the compiler itself, if the runtime is there (so that a
-// checkout may be moved), or the directory where it was built.
+// Root with `src/runtime/` and `build/`: the directory of the compiler
+// itself, if the runtime is there (so that a checkout may be moved), or
+// the directory where it was built (atmos-cli#31a).
 static const char* home_dir (void) {
-    const char* v = getenv("ATMOS_HOME");
-    if (v!=NULL && v[0]!='\0') {
-        return v;
-    }
     char exe[4096];
     ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe)-1);
     if (n > 0) {
@@ -101,50 +92,42 @@ static const char* home_dir (void) {
     return ATMOS_HOME;
 }
 
-// An option of the build with two values: 0 for `v0` (the default), 1
-// for `v1`. Any other value is an error. `old` is a former name of the
-// variable, which is refused, so that it is not ignored in silence.
-static int opt2 (const char* name, const char* old,
-                 const char* v0, const char* v1)
-{
-    if (getenv(old) != NULL) {
-        fprintf(stderr, ATMOS_NAME " : invalid %s : "
-            "renamed to %s ('%s' or '%s')\n", old, name, v1, v0);
-        exit(1);
-    }
-    const char* v = env(name, v0);
-    if (strcmp(v, v1) == 0) {
-        return 1;
-    }
-    if (strcmp(v, v0) != 0) {
-        fprintf(stderr, ATMOS_NAME " : invalid %s : "
-            "expected '%s' or '%s'\n", name, v1, v0);
-        exit(1);
-    }
-    return 0;
-}
-
-// The numeric types of the build: the program and the runtime agree on
-// them.
+// The options of Atmos (atm of a .cfg): the program and the runtime
+// agree on them.
 static int OPT_F32 = 0;
-// ATMOS_PIN=off: the runtime and the program without the checks of pin
+// pin: 0 on, 1 off, 2 unchecked
 static int OPT_PIN_OFF = 0;
 
-static void opts_num (void) {
-    OPT_F32     = opt2("ATMOS_FLOAT",   "ATMOS_REAL", "64", "32");
-    OPT_INT32   = opt2("ATMOS_INTEGER", "ATMOS_INT",  "64", "32");
-    OPT_TIME_MS = opt2("ATMOS_CLOCK",   "ATMOS_TIME", "us", "ms");
-    {
-        const char* p = env("ATMOS_PIN", "on");
-        if (!strcmp(p, "off")) {
-            OPT_PIN_OFF = 1;
-        } else if (!strcmp(p, "unchecked")) {
-            OPT_PIN_OFF = 2;
-        } else if (strcmp(p, "on") != 0) {
-            fprintf(stderr, ATMOS_NAME " : invalid ATMOS_PIN : "
-                "expected 'on', 'unchecked', or 'off'\n");
-            exit(1);
-        }
+// --debug=<syms,asan,pin> (atmos-cli#35)
+static int OPT_SYMS = 0;
+static int OPT_ASAN = 0;
+static int OPT_DBG_PIN = 0;     // pin unchecked, the user's choice for the run
+
+// the C compiler: cc.bin of a .cfg
+static const char* OPT_CC = "cc";
+
+// where the build is kept: `build` of x.cfg (atmos-cli#25a), or `build`
+// in the current directory
+static const char* OPT_BUILD = NULL;
+
+// --verbose (atmos-cli#36): the phases of the build, on stderr
+static int OPT_VERBOSE = 0;
+
+static double now_s (void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec + ts.tv_nsec/1e9;
+}
+
+static void verbose (const char* phase, const char* what, double t0) {
+    if (!OPT_VERBOSE) {
+        return;
+    }
+    if (t0 < 0) {
+        fprintf(stderr, ATMOS_NAME " : %-7s : %s\n", phase, what);
+    } else {
+        fprintf(stderr, ATMOS_NAME " : %-7s : %-30s : %.2f s\n",
+            phase, what, now_s()-t0);
     }
 }
 
@@ -352,13 +335,13 @@ static char** ENV_SRCR  = NULL;   // the directory of the .cfg of each
 static int    ENV_NSRCV = 0;
 static char* ENV_LDFLAGS = "";
 
-// An option of the build that an environment requires: `name` is the
-// variable, `want` its value; a different value given by the user, or
-// by another environment, is an error.
+// An option of Atmos that an environment requires (`atm` of env.cfg):
+// another value required by another environment is an error.
 //
 // In the `x.cfg` of a program (atmos-cli#15a), an option is a default of
-// the program: a variable given by the user overrides it, and an
-// environment that requires another value is an error.
+// the program, and an environment that requires another value is an
+// error. The user's choice for one run (`--debug=pin`, atmos-cli#35)
+// overrides the program's, and is an error against an environment's.
 static const char* ENV_OPT_BY[4];
 static const char* ENV_OPT_VAL[4];
 static int CFG_IS_PROG = 0;
@@ -368,21 +351,21 @@ static void env_opt (int i, const char* name, const char* want,
     if (strcmp(want,v0) && strcmp(want,v1)) {
         cfg_err(xfmt("atm.%s : expected '%s' or '%s'", name, v0, v1));
     }
-    const char* var = xfmt("ATMOS_%s", name);
-    for (char* c=(char*)var; *c; c++) {
-        *c = toupper((unsigned char)*c);
-    }
-    const char* user = getenv(var);
-    if (CFG_IS_PROG && user!=NULL && user[0]!='\0') {
-        return;     // the user's choice for this run
-    }
-    if (user!=NULL && strcmp(user,want)) {
-        cfg_err(xfmt("the environment requires %s=%s : got %s", var, want, user));
+    // --debug=pin: no checks, as unchecked; `off`, which has none either,
+    // stays
+    if (i==3 && OPT_DBG_PIN && strcmp(want,"off")) {
+        if (CFG_IS_PROG) {
+            *opt = !strcmp(v1, "unchecked");
+            return;
+        }
+        if (strcmp(want,"unchecked")) {
+            cfg_err(xfmt("the environment requires pin=%s : got --debug=pin", want));
+        }
     }
     if (ENV_OPT_BY[i]!=NULL && strcmp(ENV_OPT_VAL[i],want)) {
         cfg_err(xfmt("the %s asks %s=%s : %s requires %s",
             CFG_IS_PROG ? "program" : "environment",
-            var, want, ENV_OPT_BY[i], ENV_OPT_VAL[i]));
+            name, want, ENV_OPT_BY[i], ENV_OPT_VAL[i]));
     }
     ENV_OPT_BY[i]  = CFG_PATH;
     ENV_OPT_VAL[i] = want;
@@ -430,11 +413,20 @@ static CfgV* cfg_read (const char* path, const char* shown, const char* kind) {
 // may also name its environments (`env`).
 static void cfg_apply (CfgV* t, const char* abs, int prog) {
     static const char* TOP[]  = { "pkg", "cc", "ld", "atm", NULL };
-    static const char* TOPX[] = { "env", "pkg", "cc", "ld", "atm", NULL };
-    static const char* CC[]  = { "inc", "src", "flags", NULL };
+    static const char* TOPX[] = { "env", "build", "pkg", "cc", "ld", "atm", NULL };
+    static const char* CC[]  = { "inc", "src", "flags", "bin", NULL };
     static const char* LD[]  = { "lib", "dir", "flags", NULL };
     static const char* ATM[] = { "clock", "float", "integer", "pin", NULL };
     cfg_fields(t, "the table", prog ? TOPX : TOP);
+
+    // the directory of the build (atmos-cli#25a), relative to the .cfg
+    CfgV* b = prog ? cfg_get(t, "build") : NULL;
+    if (b != NULL) {
+        if (b->tab) {
+            cfg_err("build : expected a value");
+        }
+        OPT_BUILD = env_path(abs, b->s);
+    }
 
     char** xs;
     char* pkg_libs = "";
@@ -479,6 +471,13 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
         for (int i=0; i<n; i++) {
             ENV_CFLAGS = xfmt("%s %s", ENV_CFLAGS, xs[i]);
         }
+        CfgV* bin = cfg_get(cc, "bin");
+        if (bin != NULL) {
+            if (bin->tab) {
+                cfg_err("cc.bin : expected a value");
+            }
+            OPT_CC = bin->s;    // the last one wins
+        }
     }
 
     CfgV* ld = cfg_get(t, "ld");
@@ -516,13 +515,19 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
             } else if (!strcmp(k, "integer")) {
                 env_opt(2, "integer", v, "64", "32", &OPT_INT32);
             } else {
-                int pin = 0;
+                // -1: env_opt kept the user's choice (ATMOS_PIN), which
+                // stays (sdl-flare)
+                int pin = -1;
                 if (!strcmp(v, "unchecked")) {
                     env_opt(3, "pin", v, "on", "unchecked", &pin);
-                    OPT_PIN_OFF = pin ? 2 : 0;
+                    if (pin != -1) {
+                        OPT_PIN_OFF = pin ? 2 : 0;
+                    }
                 } else {
                     env_opt(3, "pin", v, "on", "off", &pin);
-                    OPT_PIN_OFF = pin ? 1 : 0;
+                    if (pin != -1) {
+                        OPT_PIN_OFF = pin ? 1 : 0;
+                    }
                 }
             }
         }
@@ -595,7 +600,9 @@ static void env_dir_ (const char* arg) {
 static const char* prog_cfg (const char* inp, const char** envs, int nenvs) {
     size_t n = strlen(inp);
     int has_ext = (n>4 && !strcmp(inp+n-4, ".atm"));
-    if (!has_ext && access(inp,R_OK)!=0) {
+    // `x.atm` first: `x` may be the executable of an earlier build
+    // (atmos-cli#37)
+    if (!has_ext) {
         char* with = xfmt("%s.atm", inp);
         if (access(with, R_OK) == 0) {
             inp = with;
@@ -637,48 +644,31 @@ static const char* prog_cfg (const char* inp, const char** envs, int nenvs) {
     return inp;
 }
 
-// The C compiler with its flags: those of the environment of a
-// dedicated compiler, those of the .cfg files, then those of the user.
+// The C compiler with its flags: -O1; those of the .cfg files (env.cfg, then x.cfg), so
+// that a `-O` of a .cfg wins; then those of --debug=syms, last.
 static const char* cc_flags (const char* home, int asan) {
-    // the default optimization first, so that a `-O` of a .cfg wins; the
-    // user's flags last, so that they win over both (atmos-cli#15a)
-    const char* user = getenv("ATMOS_CFLAGS");
-    int has = (user!=NULL && user[0]!='\0');
-    return xfmt("%s %s %s %s %s %s %s %s %s -w -I%s/src/runtime",
-        env("ATMOS_CC", "cc"),
-        has ? "" : "-O1",
+    char* r = xfmt("%s -O1 %s %s %s %s %s %s %s -w -I%s/src/runtime",
+        OPT_CC,
         ENV_CFLAGS,
-        has ? user : "",
         asan ? "-fsanitize=address -fno-omit-frame-pointer -g" : "",
         OPT_F32     ? "-DATM_FLOAT_32" : "",
         OPT_INT32   ? "-DATM_INTEGER_32"     : "",
         OPT_TIME_MS ? "-DATM_CLOCK_MS"    : "",
         (OPT_PIN_OFF==1) ? "-DATM_PIN_OFF" : (OPT_PIN_OFF==2) ? "-DATM_PIN_UNCHECKED" : "",
+        OPT_SYMS ? "-O0 -g" : "",
         home);
+    // one space between the words, for --verbose
+    char* o = r;
+    for (char* c=r; *c!='\0'; c++) {
+        if (*c!=' ' || (o>r && o[-1]!=' ')) {
+            *o++ = *c;
+        }
+    }
+    *o = '\0';
+    return r;
 }
 
 static const char* env_objs (const char* cc);
-
-// Builds the C source into an executable. Returns 0 on success.
-static int build (const char* c, const char* exe) {
-    const char* home = home_dir();
-    int asan = (getenv("ATMOS_ASAN") != NULL);
-    const char* lib = runtime(home, asan);
-    if (lib == NULL) {
-        return 1;
-    }
-    const char* eo = env_objs(cc_flags(home, asan));
-    if (eo == NULL) {
-        return 1;
-    }
-    char* cmd = xfmt("%s %s %s %s -lm %s %s -o %s",
-        cc_flags(home, asan), c, eo, lib,
-        ENV_LDFLAGS,
-        env("ATMOS_LDFLAGS", ""),
-        exe
-    );
-    return system(cmd);
-}
 
 ///////////////////////////////////////////////////////////////////////////////
 // A program with modules (`import`): one C unit per module, each
@@ -686,9 +676,6 @@ static int build (const char* c, const char* exe) {
 // whose C changed are compiled again, at the same time.
 ///////////////////////////////////////////////////////////////////////////////
 
-// Where the C and the objects of the modules are kept: the option
-// `--build`, or `build` in the current directory.
-static const char* OPT_BUILD = NULL;
 
 // The file has exactly the text.
 static int file_is (const char* path, const char* txt) {
@@ -722,7 +709,7 @@ static int file_put (const char* path, const char* txt) {
 // of its own inside it, named by a hash, with the command in the file
 // `cmd`: a build with other flags does not take the place of this one.
 static const char* cache_dir (const char* base, const char* cc) {
-    const char* cmd = xfmt("%s%s", cc, OPT_TEST ? " (-t)" : "");
+    const char* cmd = xfmt("%s%s", cc, OPT_TEST ? " (--test)" : "");
     unsigned int h = 2166136261u;
     for (const char* c=cmd; *c!='\0'; c++) {
         h = (h ^ (unsigned char)*c) * 16777619u;
@@ -902,28 +889,33 @@ static const char* env_objs (const char* cc) {
     return objs;
 }
 
-// Builds the C units into an executable. The C and the object of each
-// unit stay in the directory of the build, under the name of its
-// module: a unit is compiled again only if its C changed, or a file
-// that its C includes.
-// If the directory cannot be written, all is built in the temporary
-// directory `tmp`, and removed.
-static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
-                        const char* exe)
+// Builds the C units into an executable, `exe`, or, if NULL, one in the
+// directory of the build, which is returned in `*out`. The C and the
+// object of each unit stay in the directory of the build, under the name
+// of its module: a unit is compiled again only if its C changed, or a
+// file that its C includes. A directory of the build that cannot be
+// written is an error (atmos-cli#31a).
+static int build_units (CUnit* us, int n, const char* inp, const char* exe,
+                        const char** out)
 {
     const char* home = home_dir();
-    int asan = (getenv("ATMOS_ASAN") != NULL);
-    const char* lib = runtime(home, asan);
+    const char* lib = runtime(home, OPT_ASAN);
     if (lib == NULL) {
         return 1;
     }
-    const char* cc = cc_flags(home, asan);
+    const char* cc = cc_flags(home, OPT_ASAN);
     const char* dir = build_dir(cc);
-    int keep = (dir != NULL);
-    if (!keep) {
-        dir = tmp;
+    if (dir == NULL) {
+        fprintf(stderr, ATMOS_NAME " : cannot write the build directory '%s'\n",
+            (OPT_BUILD != NULL) ? OPT_BUILD : "build");
+        return 1;
     }
+    if (exe == NULL) {
+        exe = xfmt("%s/%s", dir, main_name(inp));
+    }
+    *out = exe;
 
+    double t0 = now_s();
     char** cmds = xalloc(n * sizeof(char*));
     int ncmds = 0;
     char* objs = xfmt("%s", "");
@@ -933,7 +925,7 @@ static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
         char* obj = xfmt("%s/%s.o", dir, name);
         char* dep = xfmt("%s/%s.d", dir, name);
         objs = xfmt("%s %s", objs, obj);
-        if (keep && file_is(src,us[i].c) && cache_ok(obj,dep)) {
+        if (file_is(src,us[i].c) && cache_ok(obj,dep)) {
             continue;
         }
         unlink(obj);
@@ -946,102 +938,203 @@ static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
             "mv %s.%d %s && mv %s.%d %s",
             cc, dep, (int)getpid(), src, obj, (int)getpid(),
             dep, (int)getpid(), dep, obj, (int)getpid(), obj);
+        if (OPT_VERBOSE) {
+            verbose("cc", xfmt("%s -c %s", cc, src), -1);
+        }
     }
     int ret = run_all(cmds, ncmds);
+    verbose("cc", xfmt("%d compiled, %d from %s", ncmds, n-ncmds,
+        (OPT_BUILD != NULL) ? OPT_BUILD : "build/"), t0);
     const char* eo = (ret == 0) ? env_objs(cc) : "";
     if (eo == NULL) {
         ret = 1;
     }
     if (ret == 0) {
-        ret = system(xfmt("%s%s %s %s -lm %s %s -o %s",
+        // linked aside and renamed, so that a program that runs the same
+        // executable at the same time is not disturbed
+        t0 = now_s();
+        const char* cmd = xfmt("%s%s %s %s -lm %s -o '%s.%d' && mv '%s.%d' '%s'",
             cc, objs, eo, lib, ENV_LDFLAGS,
-            env("ATMOS_LDFLAGS",""), exe));
-    }
-    if (!keep) {
-        for (int i=0; i<n; i++) {
-            const char* name = (i == 0) ? main_name(inp) : us[i].name;
-            unlink(xfmt("%s/%s.c", dir, name));
-            unlink(xfmt("%s/%s.o", dir, name));
-            unlink(xfmt("%s/%s.d", dir, name));
-        }
+            exe, (int)getpid(), exe, (int)getpid(), exe);
+        ret = system(cmd);
+        verbose("link", exe, t0);
     }
     return ret;
 }
 
+static const char* USAGE =
+    "Usage: " ATMOS_NAME " [<options>] <program> [--] [<args>] ...\n"
+    "       " ATMOS_NAME " --help | --version\n"
+    "\n"
+    "The program is x.atm, or x. It is built in build/ and runs with the\n"
+    "arguments. What its build always needs is in x.cfg, beside it: its\n"
+    "environments (env), the build directory (build), and pkg, cc, ld, atm.\n"
+    "\n"
+    "Options:\n"
+    "   --test              Enable the test blocks.\n"
+    "   --emit=<what>[:<path>]\n"
+    "                       Stop and give one result instead of running:\n"
+    "                       exe (default path ./x), c (one .c per module in\n"
+    "                       the directory <path>, or the standard output),\n"
+    "                       lex or ast (the tokens or the tree).\n"
+    "   --debug=<list>      syms (-O0 -g), asan (the address sanitizer),\n"
+    "                       pin (pin unchecked), separated by commas.\n"
+    "   --env=<dir>         An environment: <dir>/env.atm first, and what\n"
+    "                       <dir>/env.cfg says the build needs (repeatable:\n"
+    "                       the first is the primary; `clock`, the clock of\n"
+    "                       Atmos, may only be the first).\n"
+    "   --verbose           Show the phases of the build, on stderr.\n"
+    "   --help              Show this text.\n"
+    "   --version           Show the version.\n"
+    "   --                  The end of the options.\n";
+
 static void usage (void) {
-    fprintf(stderr,
-        "Usage: " ATMOS_NAME " [-c] [-o <out>] [-t] [--env=<dir>] [--build <dir>] <input> [<args>] ...\n"
-        "\n"
-        "The input is x.atm, or x; what its build needs is read from x.cfg, if\n"
-        "present (the format of env.cfg, and env = [<dir>, ...]).\n"
-        "\n"
-        "Options:\n"
-        "   -c          Emit C only (to the standard output, or, with -o <dir>,\n"
-        "               one file per module in the directory).\n"
-        "   -o <out>    Build only.\n"
-        "   -t          Enable test blocks.\n"
-        "   --env=<dir> The environment of a directory: its env.atm first,\n"
-        "               and what its env.cfg says the build needs\n"
-        "               (repeatable: the first is the primary; `clock`, the\n"
-        "               clock of Atmos, may only be the first).\n"
-        "   --build <dir>   Keep the C and the objects of the modules in the\n"
-        "               directory (default: build).\n"
-    );
+    fputs(USAGE, stderr);
     exit(1);
 }
 
+static void bad_opt (const char* opt, const char* msg) {
+    fprintf(stderr, ATMOS_NAME " : invalid option : %s : %s\n", opt, msg);
+    exit(1);
+}
+
+// --debug=<syms,asan,pin>: a value is required (atmos-cli#35c)
+static void opt_debug (const char* arg, const char* v) {
+    if (*v == '\0') {
+        bad_opt(arg, "expected syms, asan, or pin");
+    }
+    char* l = xfmt("%s", v);
+    for (char* w=strtok(l,","); w!=NULL; w=strtok(NULL,",")) {
+        if (!strcmp(w,"syms")) {
+            OPT_SYMS = 1;
+        } else if (!strcmp(w,"asan")) {
+            OPT_ASAN = 1;
+        } else if (!strcmp(w,"pin")) {
+            OPT_DBG_PIN = 1;
+            OPT_PIN_OFF = 2;
+        } else {
+            bad_opt(arg, xfmt("unknown '%s' : expected syms, asan, or pin", w));
+        }
+    }
+}
+
+// Writes a file per unit in the directory, and prints their paths.
+static int emit_c (CUnit* us, int n, const char* dir) {
+    if (system(xfmt("mkdir -p '%s'", dir)) != 0) {
+        fprintf(stderr, ATMOS_NAME " : cannot create '%s'\n", dir);
+        return 1;
+    }
+    for (int j=0; j<n; j++) {
+        char* path = xfmt("%s/%s.c", dir, us[j].name);
+        FILE* f = fopen(path, "w");
+        if (f == NULL) {
+            fprintf(stderr, ATMOS_NAME " : cannot write '%s'\n", path);
+            return 1;
+        }
+        fputs(us[j].c, f);
+        fclose(f);
+        printf("%s\n", path);
+    }
+    return 0;
+}
+
 int main (int argc, char** argv) {
-    int lex  = 0;
-    int ast  = 0;
-    int only = 0;
-    const char* exe = NULL;
+    // --emit (atmos-cli#34): 0 runs, else what to stop at, and where
+    enum { RUN, LEX, AST, C, EXE } emit = RUN;
+    const char* out = NULL;
     const char* inp = NULL;
     const char* envs[16];
     int nenvs = 0;
-    opts_num();
     int i = 1;
     for (; i<argc && inp==NULL; i++) {
-        if (!strcmp(argv[i], "--lex")) {
-            lex = 1;
-        } else if (!strcmp(argv[i], "--ast")) {
-            ast = 1;
-        } else if (!strcmp(argv[i], "-c")) {
-            only = 1;
-        } else if (!strcmp(argv[i], "-t")) {
+        const char* a = argv[i];
+        if (!strcmp(a, "--help")) {
+            fputs(USAGE, stdout);
+            return 0;
+        } else if (!strcmp(a, "--version")) {
+            printf(ATMOS_NAME " " ATMOS_VERSION "\n");
+            return 0;
+        } else if (!strcmp(a, "--")) {
+            if (i+1 < argc) {
+                inp = argv[++i];
+            }
+        } else if (!strcmp(a, "--test")) {
             OPT_TEST = 1;
-        } else if (!strcmp(argv[i], "--build") && i+1<argc) {
-            OPT_BUILD = argv[++i];
-        } else if (!strncmp(argv[i], "--build=", 8) && argv[i][8]!='\0') {
-            OPT_BUILD = argv[i] + 8;
-        } else if (!strcmp(argv[i], "-o") && i+1<argc) {
-            exe = argv[++i];
-        } else if (!strcmp(argv[i], "--env") && i+1<argc && nenvs<16) {
-            envs[nenvs++] = argv[++i];
-        } else if (!strncmp(argv[i], "--env=", 6) && argv[i][6]!='\0' && nenvs<16) {
-            envs[nenvs++] = argv[i] + 6;
-        } else if (argv[i][0] == '-') {
-            usage();
+        } else if (!strcmp(a, "--verbose")) {
+            OPT_VERBOSE = 1;
+        } else if (!strncmp(a, "--debug=", 8)) {
+            opt_debug(a, a+8);
+        } else if (!strcmp(a, "--debug")) {
+            opt_debug(a, "");
+        } else if (!strncmp(a, "--emit=", 7)) {
+            char* v = xfmt("%s", a+7);
+            char* c = strchr(v, ':');
+            if (c != NULL) {
+                *c = '\0';
+                out = c + 1;
+                if (*out == '\0') {
+                    bad_opt(a, "expected a path after ':'");
+                }
+            }
+            if (!strcmp(v,"lex")) {
+                emit = LEX;
+            } else if (!strcmp(v,"ast")) {
+                emit = AST;
+            } else if (!strcmp(v,"c")) {
+                emit = C;
+            } else if (!strcmp(v,"exe")) {
+                emit = EXE;
+            } else {
+                bad_opt(a, "expected lex, ast, c, or exe");
+            }
+        } else if (!strcmp(a, "--emit")) {
+            bad_opt(a, "expected lex, ast, c, or exe");
+        } else if (!strncmp(a, "--env=", 6) && a[6]!='\0') {
+            if (nenvs == 16) {
+                fprintf(stderr, ATMOS_NAME " : too many environments\n");
+                return 1;
+            }
+            envs[nenvs++] = a + 6;
+        } else if (a[0] == '-') {
+            bad_opt(a, "unknown (see " ATMOS_NAME " --help)");
         } else {
-            inp = argv[i];
+            inp = a;
         }
     }
     if (inp == NULL) {
         usage();
     }
+    // the arguments of the program: what follows it, after an optional --
+    if (i<argc && !strcmp(argv[i],"--")) {
+        argv[i] = argv[i-1];
+        i++;
+    }
+
+    double t0 = now_s();
     inp = prog_cfg(inp, envs, nenvs);
 
     size_t len;
     char* src = slurp(inp, &len);
     lexer_init(inp, src, len);
 
-    if (lex) {
+    FILE* to = stdout;
+    if (out!=NULL && (emit==LEX || emit==AST)) {
+        to = freopen(out, "w", stdout);
+        if (to == NULL) {
+            fprintf(stderr, ATMOS_NAME " : cannot write '%s'\n", out);
+            return 1;
+        }
+    }
+
+    if (emit == LEX) {
         dump_lex();
         return 0;
     }
 
     Expr* prog = parser_main();
+    verbose("read", inp, t0);
 
-    if (ast) {
+    if (emit == AST) {
         for (int j=0; j<prog->u.block.es.n; j++) {
             ast_dump(prog->u.block.es.v[j]);
             printf("\n");
@@ -1049,88 +1142,64 @@ int main (int argc, char** argv) {
         return 0;
     }
 
+    t0 = now_s();
     int nglobals;
     resolver_main(prog, &nglobals);
+    verbose("resolve", "", t0);
 
+    t0 = now_s();
     CUnit* units;
     int nunits = coder_main(prog, &units);
-    char* c = units[0].c;
+    verbose("c", xfmt("%d unit%s", nunits, (nunits==1) ? "" : "s"), t0);
 
-    if (only) {
-        // the C only: to the standard output, or, with `-o <dir>`, one
-        // file per unit in the directory, whose paths are printed (what
-        // another build needs to compile them)
-        if (exe == NULL) {
+    if (emit == C) {
+        // to the standard output, or one file per unit in the directory,
+        // whose paths are printed (what another build needs)
+        if (out == NULL) {
             if (nunits > 1) {
                 fprintf(stderr, ATMOS_NAME " : a program with modules has "
-                    "one C file per module : give a directory with -o\n");
+                    "one C file per module : give a directory, as --emit=c:<dir>\n");
                 return 1;
             }
-            fputs(c, stdout);
+            fputs(units[0].c, stdout);
             return 0;
         }
-        if (system(xfmt("mkdir -p '%s'", exe)) != 0) {
-            fprintf(stderr, ATMOS_NAME " : cannot create '%s'\n", exe);
+        return emit_c(units, nunits, out);
+    }
+
+    if (emit==EXE && out==NULL) {
+        // ./x for x.atm
+        const char* b = strrchr(inp, '/');
+        b = (b == NULL) ? inp : b+1;
+        size_t n = strlen(b);
+        out = xfmt("./%.*s", (int)((n>4 && !strcmp(b+n-4,".atm")) ? n-4 : n), b);
+    }
+
+    if (out != NULL) {
+        // the directory of the executable
+        const char* sl = strrchr(out, '/');
+        if (sl!=NULL && sl!=out &&
+            system(xfmt("mkdir -p '%.*s'", (int)(sl-out), out))!=0)
+        {
+            fprintf(stderr, ATMOS_NAME " : cannot create the directory of '%s'\n", out);
             return 1;
         }
-        for (int j=0; j<nunits; j++) {
-            char* path = xfmt("%s/%s.c", exe, units[j].name);
-            FILE* f = fopen(path, "w");
-            if (f == NULL) {
-                fprintf(stderr, ATMOS_NAME " : cannot write '%s'\n", path);
-                return 1;
-            }
-            fputs(units[j].c, f);
-            fclose(f);
-            printf("%s\n", path);
-        }
+    }
+    const char* xfile = NULL;
+    int ret = build_units(units, nunits, inp, out, &xfile);
+    if (ret != 0) {
+        fprintf(stderr, ATMOS_NAME " : C compilation failed\n");
+        return 1;
+    }
+    if (emit == EXE) {
         return 0;
     }
 
-    // builds in a temporary directory, removed at the end: in TMPDIR, as
-    // is the convention, or /tmp (a host may mount /tmp with no right to
-    // execute: TMPDIR then points elsewhere)
-    const char* tmp = getenv("TMPDIR");
-    char* dir = xfmt("%s/atmos-XXXXXX", (tmp!=NULL && tmp[0]!='\0') ? tmp : "/tmp");
-    if (mkdtemp(dir) == NULL) {
-        fprintf(stderr, ATMOS_NAME " : cannot create temporary directory : %s : %s\n",
-            dir, strerror(errno));
-        return 1;
-    }
-    char* cfile = xfmt("%s/main.c", dir);
-    char* xfile = (exe != NULL) ? (char*)exe : xfmt("%s/main", dir);
-
-    int ret;
-    if (nunits > 1) {
-        ret = build_units(units, nunits, inp, dir, xfile);
-    } else {
-        FILE* f = fopen(cfile, "w");
-        fputs(c, f);
-        fclose(f);
-        ret = build(cfile, xfile);
-    }
-    if (ret != 0) {
-        fprintf(stderr, ATMOS_NAME " : C compilation failed\n");
-        ret = 1;
-    } else if (exe == NULL) {
-        // runs the program with the remaining arguments
-        pid_t pid = fork();
-        if (pid == 0) {
-            argv[i-1] = xfile;
-            execv(xfile, &argv[i-1]);
-            // as a shell: 126 for a file that cannot run (a directory
-            // with no right to execute, as a /tmp mounted noexec)
-            fprintf(stderr, ATMOS_NAME " : cannot run %s : %s\n",
-                xfile, strerror(errno));
-            _exit(errno==ENOENT ? 127 : 126);
-        }
-        int status = 0;
-        waitpid(pid, &status, 0);
-        ret = WIFEXITED(status) ? WEXITSTATUS(status) : 1;
-        unlink(xfile);
-    }
-
-    unlink(cfile);
-    rmdir(dir);
-    return ret;
+    // runs the program with the remaining arguments
+    verbose("run", xfile, -1);
+    fflush(stderr);
+    argv[i-1] = (char*)xfile;
+    execv(xfile, &argv[i-1]);
+    fprintf(stderr, ATMOS_NAME " : cannot run %s : %s\n", xfile, strerror(errno));
+    return (errno==ENOENT) ? 127 : 126;
 }

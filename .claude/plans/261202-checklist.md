@@ -67,3 +67,8 @@ Notes on the hits:
   env-web df84f62, pico-1oom 79de91e, pico-frescogo 6a78c29, pico-slides
   ce61964, ray-lessmilk 6327f0a, sdl-flare c4182d0, sdl-pingus 1d7fe27,
   sdl-snkrx e65dcf9, sdl-tux def1abd.
+
+Also (from `atmos-lang`, 2026-12-02): the lines of the ports that change
+with atmos-cli's `cli2` (no transition, atmos-cli#30a) are listed in
+`261202-cli2-ports.md` (101 lines in 15 repositories).
+

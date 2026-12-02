@@ -346,14 +346,26 @@ them lets it go; and a value that is removed from a pinned value is
 reclaimed then, and does not wait for the block.
 
 A program may be built with fewer of these costs.
-With `ATMOS_PIN=unchecked`, no rule below is checked: the semantics stays
-(a pinned value is finalized at the end of its block, deeply), so a correct program behaves the same, and an incorrect
-one is not stopped (an escape reads an emptied value instead of raising
-an error).
-With `ATMOS_PIN=off`, also, `pin` only holds for tasks and pools, which
+With `pin=:unchecked` in `atm` of the `.cfg` (or `--debug=pin`, see
+[Execution](#execution)), the checks of where a value goes are removed:
+the semantics stays (a pinned value is finalized at the end of its block,
+deeply), so a correct program behaves the same, and an incorrect one is
+not stopped.
+No assignment, store, spawn into a pool, or emit checks an escape, a pin
+does not check the names of the value (`invalid pin : table named at`),
+and a dead table may be used: an escaped value is finalized with its
+block, and a name outside reads it as empty (`nil` fields, length `0`)
+instead of raising an error.
+What remains checked: a value that already has an owner cannot be pinned
+again (`invalid assignment : unexpected pinned value`), a pinned value
+cannot leave its block as its final value, through a `return`, `break`,
+or `escape`, or in a `throw`, and the rules of tasks
+(`invalid access : dead task`, `set :out` only of tasks and pools).
+With `pin=:off`, also, `pin` only holds for tasks and pools, which
 still end with their block, as a `spawn` does: a pinned table, function,
 or native value is a plain name, released by its counts, and a pinned
 cycle leaks.
+Of the checks above, only the rules of tasks remain.
 
 Leaving the tracing collector out is a design choice, with a price.
 A block bounds how long a value may live, but it does not collect what
@@ -481,91 +493,104 @@ The arguments are passed to the [program main chunk](#chunks).
 The compiler accepts the following options:
 
 ```
-$ atmos
+$ atmos --help
 
-Usage: atmos [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--build <dir>] <input> [<args>] ...
+Usage: atmos [<options>] <program> [--] [<args>] ...
+       atmos --help | --version
 
-The input is x.atm, or x; what its build needs is read from x.cfg, if
-present (the format of env.cfg, and env = [<dir>, ...]).
+The program is x.atm, or x. It is built in build/ and runs with the
+arguments. What its build always needs is in x.cfg, beside it: its
+environments (env), the build directory (build), and pkg, cc, ld, atm.
 
 Options:
-   -c          Emit C only (to the standard output, or, with -o <dir>,
-               one file per module in the directory).
-   -o <out>    Build only.
-   -t          Enable test blocks.
-   --env=<dir> The environment of a directory: its env.atm first,
-               and what its env.cfg says the build needs
-               (repeatable: the first is the primary).
-   --build <dir>   Keep the C and the objects of the modules in the
-               directory (default: build).
+   --test              Enable the test blocks.
+   --emit=<what>[:<path>]
+                       Stop and give one result instead of running:
+                       exe (default path ./x), c (one .c per module in
+                       the directory <path>, or the standard output),
+                       lex or ast (the tokens or the tree).
+   --debug=<list>      syms (-O0 -g), asan (the address sanitizer),
+                       pin (pin unchecked), separated by commas.
+   --env=<dir>         An environment: <dir>/env.atm first, and what
+                       <dir>/env.cfg says the build needs (repeatable:
+                       the first is the primary; `clock`, the clock of
+                       Atmos, may only be the first).
+   --verbose           Show the phases of the build, on stderr.
+   --help              Show this text.
+   --version           Show the version.
+   --                  The end of the options.
 ```
 
-The compiler translates the program to a single C file, and then calls the C
-compiler to build it and link it with the Atmos runtime.
+The command line holds what changes during the development of a program:
+running it or only building it, its tests, its debugging, the environments
+to try.
+What the project almost never changes, even for its tests, is in a file
+beside the program (see below).
+The compiler reads no environment variable.
+
+The compiler translates the program to C, and then calls the C compiler to
+build it and link it with the Atmos runtime.
 A program with [modules](#import) becomes one C file per module, which are
 compiled at the same time.
-The C file and the compiled object of each module are kept in the directory
-`build` of the current directory, or in the one given with `--build`, under
-the name of the module.
+The C file and the compiled object of each module, and the executable, are
+kept in the directory `build` of the current directory, or in the one of the
+field `build` of the `.cfg` of the program, under the name of the module.
 Each set of flags of the C compiler has a directory of its own inside it.
 A module is only compiled again when its C code changes, or a file that its C
 code includes.
-The directory may be removed at any time.
-With `-c -o <dir>`, the compiler writes the C files to the directory and prints
-their paths, for another build to compile them.
-The input may be given with no extension: `atmos game` runs `game.atm`.
+The directory may be removed at any time, and a directory that cannot be
+written is an error.
+
+With `--emit`, the compiler stops at one result instead of running the
+program:
+
+```
+$ atmos --emit=exe game              ;; the executable ./game
+$ atmos --emit=exe:bin/game game     ;; the executable bin/game
+$ atmos --emit=c game                ;; the C on the standard output
+$ atmos --emit=c:gen game            ;; one .c per module in gen/, their paths printed
+$ atmos --emit=lex game              ;; the tokens (or ast, the tree)
+```
+
+With `--debug`, the program is built to find a problem: `syms` builds it with
+no optimization and with the symbols of a debugger (`-O0 -g`, after every
+other flag); `asan` builds it with the address sanitizer, which also reports
+memory leaks when the program terminates; and `pin` builds it with no checks
+of [pin](#pin) (`unchecked`, which keeps its semantics), to isolate a problem.
+The values may be combined, as in `--debug=syms,asan`.
+With `--verbose`, the compiler shows each phase of the build on the standard
+error, in columns: what it read, the C units, how many were compiled and how
+many came from `build`, each command of the C compiler, the link, and the run.
+
+The program may be given with no extension: `atmos game` runs `game.atm`
+(even if the executable `game` of an earlier build is beside it).
 If a file `game.cfg` is beside it, the compiler reads from it what the build
 of the program always needs, in the format of the `env.cfg` of an
-[environment](#environments), with one more field, `env`, the directories of
-the environments of the program:
+[environment](#environments), with two more fields: `env`, the directories of
+the environments of the program, and `build`, the directory of its build:
 
 ```
 ;; game.cfg
 [
-    env = ["../env-sdl/"],          ;; as --env, before those of --env
-    cc  = [inc=["."], flags=["-O2"]],
-    ld  = [flags=["-lm"]],
-    atm = [float=32],
+    env   = ["../env-sdl/"],        ;; as --env, before those of --env
+    build = "out/",                 ;; instead of build/
+    cc    = [inc=["."], flags=["-O2"], bin="clang"],
+    ld    = [flags=["-lm"]],
+    atm   = [float=32],
 ]
 ```
 
 Its paths are relative to the directory of the file, so `atmos ../game/game`
 works from anywhere.
-In `atm`, a value is a default of the program: a variable given for one run
-(as `ATMOS_FLOAT=64`) overrides it, and an environment that requires another
-value is an error.
-The flags of the C compiler come in this order: `-O1`, unless `ATMOS_CFLAGS`
-is given; those of each `env.cfg`, in the order of the environments; those of
-the `.cfg` of the program; and `ATMOS_CFLAGS`, last, so that the flags of one
-run win (the C compiler takes the last `-O`).
-The flags of the linker follow the same order, with `ATMOS_LDFLAGS` last.
-What changes from one run to the next stays on the command line: `-t`, `-c`,
-`-o`, the arguments of the program, and the variables below.
-
-The following environment variables affect the build:
-
-
-- `ATMOS_CC`: the C compiler (default `cc`).
-- `ATMOS_CFLAGS`: the flags for the C compiler, after those of the `.cfg`
-  files (default `-O1`, before them).
-- `ATMOS_LDFLAGS`: the flags for the linker, which go after the program
-  (e.g., `-lSDL2`).
-- `ATMOS_ASAN`: if set, builds the program with the address sanitizer, which
-  also reports memory leaks when the program terminates.
-- `ATMOS_FLOAT`: if `32`, a float has 32 bits, as a C `float`, instead of 64,
-  as a C `double` (see [Types](#types--values)).
-- `ATMOS_INTEGER`: if `32`, an integer has 32 bits, instead of 64 (see
-  [Types](#types--values)).
-- `ATMOS_CLOCK`: if `ms`, the unit of a clock is the millisecond, instead of
-  the microsecond (`us`, see [Types](#types--values)).
-- `ATMOS_HOME`: the directory with the runtime (`src/runtime/` and `build/`).
-  By default, it is the directory of the compiler itself, so a checkout may be
-  moved after it is built.
-- `TMPDIR`: the directory where a program that runs at once (no `-o`) is
-  built and executed, in a temporary subdirectory removed at the end (default
-  `/tmp`). A host that mounts `/tmp` with no right to execute needs another
-  one, e.g. `TMPDIR=$HOME/tmp`; otherwise the compiler reports
-  `cannot run ... : Permission denied` and exits with `126`.
+In `cc`, `bin` is the C compiler (default `cc`).
+In `atm`, a value is a default of the program: `--debug=pin` overrides its
+`pin` for one run, and an environment that requires another value is an
+error.
+The flags of the C compiler come in this order: `-O1`; those of each
+`env.cfg`, in the order of the environments; those of the `.cfg` of the
+program, so that its `-O` wins (the C compiler takes the last one); and those
+of `--debug`.
+The flags of the linker follow the same order.
 
 ## Environments
 
@@ -629,7 +654,7 @@ After the main chunk, while it is pending, the runtime loops:
 
 1. The primary sleeps: `sleep(dt)`, where `dt` is the time to the nearest
    [timer](#await), in units of the clock (microseconds, or milliseconds with
-   `ATMOS_CLOCK=ms`; `A_CLOCK_US` in C), or `nil` with no timer.
+   `clock=:ms`; `A_CLOCK_US` in C), or `nil` with no timer.
    It returns early on input, or when its `wake` is called.
 2. The runtime emits the time elapsed, in whole units.
 3. The `step` of each environment runs, in the order they were registered.
@@ -677,13 +702,13 @@ Its `finalize` closes the library.
 ### Tests of a program with an environment
 
 A program that runs in an environment is tested with [`test`](#test) blocks,
-with the flag `-t`, in the same process as the environment.
+with the flag `--test`, in the same process as the environment.
 The program keeps its logic in a task, such as a game, which the main chunk
 spawns, and which a `test` block spawns as well, with parameters in place of
 options of the command line or variables of the system.
 The test emits the input and the time that the environment would, and checks
 what the task does.
-Under `-t`, the runtime runs no loop: no time passes and no environment sleeps
+Under `--test`, the runtime runs no loop: no time passes and no environment sleeps
 or steps, so that time and input come only from the test, and an `await`
 still pending at the end of the main chunk ends the program silently:
 
@@ -700,7 +725,7 @@ test {
 spawn game(1)
 ```
 
-An environment knows that it runs under `-t` by a `test` block of its own
+An environment knows that it runs under `--test` by a `test` block of its own
 file, which sets a global of its C, so that it opens no window, plays no
 audio, and draws off screen:
 
@@ -713,7 +738,7 @@ The flag is only known once the main chunk runs, so an environment opens its
 window and its audio from Atmos (at the first window, at the first sound), and
 not in a `main` of its own before `atm_main`.
 
-This is the rule for every environment given with `--env`. Under `-t`, an
+This is the rule for every environment given with `--env`. Under `--test`, an
 environment:
 
 - shows no window and plays no sound;
@@ -784,13 +809,13 @@ with `/` is taken as it is):
 All fields are optional.
 The C sources of `cc.src` are compiled once, and kept in the directory `build`
 of the environment, shared by all its programs (or in the directory of the
-build of the program, with `--build`, or if the environment cannot be
-written): a source is compiled again when it changes, or a file that it
+build of the program, with `build` in its `.cfg`, or if the environment
+cannot be written): a source is compiled again when it changes, or a file that it
 includes.
 In `atm`, an environment requires a value of `clock` (`:us` or `:ms`), `float`
 or `integer` (`64` or `32`), or `pin` (`:on`, `:off`, or `:unchecked`): the
-option of the build takes it, and a different value given by the user (as
-`ATMOS_CLOCK=ms`) or required by another environment is an error.
+option of the build takes it, and a different value asked by the program or
+required by another environment is an error.
 The option `--env` may be repeated: the environments come in the order given,
 before the program, so that the first one that registers is the primary.
 
@@ -802,7 +827,7 @@ it is compiled with the flags of the program:
 
 ```
 #ifdef ATM_CLOCK_MS
-#error "my-env: ATMOS_CLOCK=ms is not supported"
+#error "my-env: clock=ms is not supported"
 #endif
 ```
 
@@ -1121,7 +1146,7 @@ Any other operation with numbers results in a float.
 An integer and a float with the same value are equal (`1 == 1.0`), and are
 the same key in a table.
 
-A program built with `ATMOS_FLOAT=32` (see [Execution](#execution)) has floats
+A program built with `atm=[float=32]` (see [Execution](#execution)) has floats
 with single precision, as a C `float` with 32 bits, such that it computes as a
 C program with `float` does: each operation between floats rounds to 32 bits,
 `math` uses the functions for `float`, and a float prints with the fewest
@@ -1129,14 +1154,14 @@ digits that give it back (`0.1`, `0.33333334`).
 The option holds for the whole program, with no second type of float in the
 language.
 
-A program built with `ATMOS_INTEGER=32` has integers with 32 bits: integer
+A program built with `atm=[integer=32]` has integers with 32 bits: integer
 arithmetic wraps at 32 bits, a decimal literal that does not fit is a float, and
 a hexadecimal one wraps.
 The two options are independent.
 With both, on a target with pointers of 32 bits, a value takes 8 bytes instead
 of 16.
 
-A program built with `ATMOS_CLOCK=ms` counts a clock in milliseconds instead of
+A program built with `atm=[clock=:ms]` counts a clock in milliseconds instead of
 microseconds: the value of a clock (`1s` is `1000`), the time of an emit, and
 the time to the nearest timer.
 In either unit, a clock is a whole number of units: a clock literal with a
@@ -1886,15 +1911,15 @@ do {
 ### Test
 
 A `test` block behaves like a normal block, but is only included in the program
-when [executing](#execution) it with the flag `-t`:
+when [executing](#execution) it with the flag `--test`:
 
 ```
 Test : `test´ Block
 ```
 
 Only the `test` blocks of the main program count: those of the main file, as
-in `atmos -t geo.atm`, and of its [environments](#environments), but not those
-of the [modules](#import) that it imports.
+in `atmos --test geo.atm`, and of its [environments](#environments), but not
+those of the [modules](#import) that it imports.
 Hence, a module may test itself, its own names included, when it is the main
 file, and its tests do not run when another file imports it.
 Inside a `test` block, all statements are allowed, as `await` and `emit`.
@@ -1947,6 +1972,10 @@ one is released.
 A `val` or a `var` does not own a [dynamic value](#pin): it refers to a
 value that belongs to a block, or holds one that was just created, which it
 lets a `pin` adopt.
+
+In the outermost block of a file, a name is declared only once: a second
+declaration of it is an error, except for `_`, a name to discard a value.
+Inside other blocks, a declaration may hide an outer one of the same name.
 
 A declaration may specify a list of identifiers, which supports multiple
 declarations with the same modifier.
@@ -2420,15 +2449,17 @@ meaning of a [local variable](#local-variables): `val func f` (immutable),
 `var func f` (mutable), and `pin func f` or `pin var func f` (owned by the
 block).
 Without it, the declaration is only valid in the outermost block of a file,
-where it declares a variable of the file.
+where it declares a constant of the file, as `val func f`.
 Inside any other block, or inside a function or task, `func f` without a
 modifier is an error: it takes `val`, or `set f = func ...` to assign an
-existing variable.
+existing mutable variable.
+A function that is assigned again is declared with `var func f`.
 
 The first format supports functions and tasks:
 
 - `func f (<pars>) { <body> }`:
-    equivalent to `set f = func (<pars>) { <body> }`
+    in the outermost block, equivalent to `val f = func (<pars>) { <body> }`,
+    with `f` declared ahead
 - `val func f (<pars>) { <body> }`:
     equivalent to `val f = func (<pars>) { <body> }`
 - `pin func f (<pars>) { <body> }`:
@@ -2456,8 +2487,9 @@ The same holds for a task, which may spawn or await itself.
 Inside the body, `f` is the function itself, not a captured copy.
 
 In the outermost block, the form without a modifier declares `f` ahead,
-if it does not exist, such that functions may refer to each other regardless
-of their order.
+such that functions may refer to each other regardless of their order.
+A second `func f` of the same name is an error, unless it adds a
+[clause](#clauses) to `f`.
 Inside a function, a declaration takes `val`, which is local to each call:
 
 ```

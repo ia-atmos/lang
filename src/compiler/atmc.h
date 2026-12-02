@@ -379,6 +379,9 @@ struct Var {
     int     nth;
     // top-level variable of an environment: seen by every module
     int     env;
+    // declared ahead by `func f` at the top level: a constant that its
+    // definition and its clauses set
+    int     hfunc;
     // function that declares it
     Proto*  proto;
     // prototype that defines it, as in `task T () {...}`, and if

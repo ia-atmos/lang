@@ -92,6 +92,7 @@ language, according to `tst/adapt.py`.
 | `0328-payload-9` | indexes start at 0 |  |
 | `0335-emit-in-2` | a spawn is not the last statement of its block |  |
 | `0336-emit-in-3` | a spawn is not the last statement of its block |  |
+| `0337-emit-in-4-in-t2` | a name is declared once at the top level (atmos-lang#166) |  |
 | `0338-pin-1` |  | a terminated task needs no owner |
 | `0348-task-term-4` | rewritten |  |
 | `0356-pub-7` | indexes start at 0 |  |

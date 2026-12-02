@@ -139,7 +139,7 @@ may be changed.
 | Session | Old title | ID |
 |---|---|---|
 | `atmos-lang` (this one) | `ceu-atmos` | session_011eECogKVQ7ZzmWCoMST2wK |
-| `atmos-pin` | `Pin rules discussion` | session_011eECogSDhkVfyt7qme5DLh |
+| `atmos-pin` | `Pin rules discussion` | session_011eECofuNpbVDLyJkKyxU1G (since 2026-12-02; the old one, session_011eECogSDhkVfyt7qme5DLh, is `atmos-pin-old`) |
 | `env-pico` | `pico-sdl` | session_011eECoikzsmBiPNXNF7ffpf |
 | `env-ray` | `raylib` | session_011eECohyySVpgZiuUF17qc2 |
 | `env-iup` | `iup` | session_011eECoiJLW3LfTrKdHtNFvg |
@@ -181,12 +181,13 @@ of the sessions still have the old names.
 
 ## Session ids
 
-To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `atmos-blocks`, `atmos-loadx`, `env-esp32`, `atmos-ppp`, `atmos-float`, `atmos-grab`, `atmos-iter`, `atmos-pool`, `atmos-context`).
+To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `atmos-blocks`, `atmos-loadx`, `env-esp32`, `atmos-ppp`, `atmos-float`, `atmos-grab`, `atmos-iter`, `atmos-pool`, `atmos-context`, `atmos-cc`).
 
 | Session | Id | Topic |
 |---|---|---|
 | `atmos-lang` | session_011eECogKVQ7ZzmWCoMST2wK | the compiler; measurements on the ports; merges |
-| `atmos-pin` | session_011eECogSDhkVfyt7qme5DLh | the rules of `pin` |
+| `atmos-pin-old` | session_011eECogSDhkVfyt7qme5DLh | the rules of `pin` until 2026-12-02 (renamed by the author; could not receive messages) |
+| `atmos-pin` | session_011eECofuNpbVDLyJkKyxU1G | the rules of `pin` since 2026-12-02 (the new session under the old name, by the author; items stay `atmos-pin#N`, from #36; atmos#61) |
 | `atmos-pool` | session_011eECoj2p8VQMfaFidx4Nfx | awaits and emits over pools (archived 2026-11-26 by `atmos`, on the author's words there: "Ok peca pra arquivar entao", after `pool` 39a273b reached `main` in a8c56dc; branches `pool-find`, `pool-grid`, `pool` left for him; `atmos#25`) |
 | `atmos-envs` | session_011eECofYWTNPACTtUjHN4p6 | the API of environments |
 | `atmos-grab` | session_011eECohuNsFwANSFccPJ1vr | `grab` and `grabbable` (archived 2026-11-26 by `atmos`, on the author's words in `atmos`: "arquivar atmos-grab entao"; no open items, `atmos#20`) |
@@ -200,7 +201,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `atmos-tag` | session_011eECogjajEpy59YjN42Max | the tag of a table |
 | `atmos-slices` | session_011eECoensrrB23ggBu4daLd | slices with no copy |
 | `atmos-threads` | session_011eECohRAjCia6Hb5cAcrz2 | threads |
-| `atmos-cc` | session_011eECoibvvH58hfgFezzYvM | the time of a build |
+| `atmos-cc` | session_011eECoibvvH58hfgFezzYvM | the time of a build (archived 2026-12-02 by `atmos`, on the author's "encerrar e passar o verbose pra atmos-cli", checked; `cc` merged eb2c350; `--verbose` to `atmos-cli`; atmos#59) |
 | `atmos-ppp` | session_011eECogRQbTZU7Bn4bZysFK | the tip markers `@#` `@+` (archived 2026-11-26 by `atmos-lang`, on the author's "Peça para o pai arquivar"; `++=` in place and `string.join` merged; the branch `ppp` stays, to delete) |
 | `env-web` | session_011eECoffhJTecG6BZSq3GQi | environment: the browser |
 | `atmos` | session_011eECohhJbc4GMpAj3yyeEo | the manager of all sessions |
@@ -215,7 +216,8 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `pico-slides` | session_011eECogEdSaHMwZpk7NGmgk | presentations over pico |
 | `env-sdl` | session_011eECogZjerUUUp2BmsSRgW | environment: SDL |
 | `env-pico` | session_011eECoikzsmBiPNXNF7ffpf | environment: pico-sdl |
-| `atmos-docs` | session_011eECoh8uS3u1pvCaT9KGML | created 2026-11-28 (the author: "crie uma sessao nova atmos-docs"): supports his manual edits of landing pages, manuals and guides (meld of the reference, the automatic edits and his version); tracks what is new on `main` since his base (atmos#42) |
+| `atmos-docs` | session_011eECogrgsL3ZciGuBqF91z | created 2026-12-02 by atmos-docs-old at the author's request (atmos-docs#30, as quoted in `261202-atmos-docs-handoff.md`; the old transcript cannot be read from here); takes over with items from atmos-docs#31; receives messages (tested) |
+| `atmos-docs-old` | session_011eECoh8uS3u1pvCaT9KGML | the first atmos-docs (2026-11-28), elevated since 2026-11-29 (`casa-atmos-docs`), cannot receive; stopped; not archived (only on the author's word) |
 | `atmos-strings` | session_011eECoffda6oH7gDF3L5zfR | created 2026-12-01 (atmos#54, the author's "1"): a study, no code: tags as their own type and the keys of tables, strings as mutable vectors, a char type, a survey of other languages; material `261201-strings.md` |
 | `env-ray` | session_011eECohyySVpgZiuUF17qc2 | environment: raylib, with its classics |
 | `env-iup` | session_011eECoiJLW3LfTrKdHtNFvg | environment: IUP |

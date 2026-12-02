@@ -1,6 +1,7 @@
 CC     ?= cc
 CFLAGS ?= -O2 -g -Wall -Wextra
 ASAN   := -fsanitize=address -fno-omit-frame-pointer
+VERSION := $(shell git describe --always --dirty 2>/dev/null || echo unknown)
 
 # the sources: the compiler and the runtime
 CMP := src/compiler
@@ -16,7 +17,7 @@ CC_HDR := $(CMP)/atmc.h
 
 # The runtime, once per configuration of the numeric types, and once
 # more with the address sanitizer: `libatmos[-f32][-i32][-ms][-asan].a`
-# (`ATMOS_FLOAT=32`, `ATMOS_INTEGER=32`, `ATMOS_CLOCK=ms`, `ATMOS_ASAN`).
+# (`atm=[float=32, integer=32, clock=:ms]` of a .cfg, and --debug=asan).
 # `_` stands for an option that is off.
 CFGS := $(foreach r,_ -f32,$(foreach i,_ -i32,$(foreach t,_ -ms,\
             $(foreach p,_ -nopin -unchecked,$(foreach a,_ -asan,$(subst _,,$(r)$(i)$(t)$(p)$(a))+)))))
@@ -30,7 +31,7 @@ LIBS := $(sort build/libatmos.a build/libatmos-asan.a \
 all: atmos $(LIBS)
 
 atmos: $(CC_SRC) $(CC_HDR)
-	$(CC) $(CFLAGS) -DATMOS_HOME='"$(CURDIR)"' -I$(CMP) $(CC_SRC) -o $@
+	$(CC) $(CFLAGS) -DATMOS_HOME='"$(CURDIR)"' -DATMOS_VERSION='"$(VERSION)"' -I$(CMP) $(CC_SRC) -o $@
 
 # $(1): the suffix of a configuration. The libraries go to $(BLD).
 BLD ?= build
@@ -80,13 +81,16 @@ test-golden: all
 test-env: all
 	tst/env/run.sh
 
+test-cli: all
+	tst/cli/run.sh
+
 # The examples of doc/guide.md: each runs alone and prints its output,
 # and the guide shows the same text as the files.
 test-guide: all
 	tst/run.sh guide
 	tst/guide/check.py
 
-test: test-rt test-lex test-ast test-cases test-golden test-env test-guide
+test: test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide
 
 # Every configuration of the runtime, from clean and with -Werror, in
 # build/cfgs (the libraries of build/ are not touched). Not part of
@@ -101,4 +105,4 @@ cfgs-all: $(BLD)/libatmos.a $(foreach c,$(CFGS),$(BLD)/libatmos$(c).a)
 clean:
 	rm -rf build
 
-.PHONY: all test test-cfgs cfgs-all test-rt test-lex test-ast test-cases test-golden test-env test-guide clean
+.PHONY: all test test-cfgs cfgs-all test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide clean
