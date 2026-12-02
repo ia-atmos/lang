@@ -19,33 +19,28 @@ out=$(mktemp)
     $T err.atm ; echo "exit $?"
     # the plain compiler does not have it
     $A prog.atm ; echo "exit $?"
-    # the option, with no flags and with them
-    $A -e env.atm prog.atm 2>&1 | grep -c "flags of the environment are missing"
-    ATMOS_CFLAGS='-O1 -DENVT_BASE=10' $A -e env.atm prog.atm
+    # -e is gone (atmos-cli#30a): --env takes its place
+    $A -e env.atm prog.atm ; echo "exit $?"
     # with the address sanitizer
-    ATMOS_ASAN=1 $T prog.atm
+    $T --debug=asan prog.atm
     # an environment refuses with #error a numeric option it does not
-    # support, and takes the others
-    ATMOS_CLOCK=ms $T prog.atm 2>&1 | grep -c "error: #error \"envt: ATMOS_CLOCK=ms is not supported"
-    ATMOS_INTEGER=32 ATMOS_FLOAT=32 $T prog.atm
-    # a former name is refused
-    ATMOS_REAL=float $A prog.atm ; echo "exit $?"
+    # support (here in the program's .cfg), and takes the others
+    $T num/ms 2>&1 | grep -c "error: #error \"envt: clock=ms is not supported"
+    $T num/i32
     # an environment as a directory: env.atm, and env.cfg for the build
     # (a header, a C source, a flag, the option of the clock)
     $A --env=dir/ progd.atm
     # repeatable, in the order given; one with no env.cfg
-    $A --env dir --env=dir2/ progd2.atm
-    ATMOS_ASAN=1 $A --env=dir/ progd.atm
+    $A --env=dir/ --env=dir2/ progd2.atm
+    $A --debug=asan --env=dir/ progd.atm
     # a module sees the names of the environment
-    ATMOS_ASAN=1 $A --env=dir/ progm.atm
-    # under -t, the test block of the environment counts, not the one of
+    $A --debug=asan --env=dir/ progm.atm
+    # under --test, the test block of the environment counts, not the one of
     # a module; without it, it does not
-    $A -t --env=dir/ progt.atm
+    $A --test --env=dir/ progt.atm
     $A --env=dir/ progt.atm
-    # an option that an environment requires is set, and another value
-    # given by the user is an error
+    # an option that an environment requires is set
     $A --env=dir3/ progms.atm
-    ATMOS_CLOCK=ms $A --env=dir/ progd.atm ; echo "exit $?"
     # a path that starts with / is taken as it is (env-uv#16)
     ABS="$ROOT/build/env-abs"
     rm -rf "$ABS" && mkdir -p "$ABS" && cp dir/env.atm "$ABS/"
@@ -59,19 +54,16 @@ out=$(mktemp)
     # and x.cfg; its environments, its flags, its options
     $A cfg/app
     $A cfg/app.atm
-    # a variable of the user overrides an option of x.cfg for one run
-    ATMOS_FLOAT=64 $A cfg/app
     # the environments of --env come after those of x.cfg
     $A --env=dir2/ cfg/app
     # an option of x.cfg against one an environment requires; a field
     # that is not of a .cfg
     $A cfg/clash ; echo "exit $?"
     $A cfg/bad ; echo "exit $?"
-    # pin off in x.cfg, with ATMOS_PIN too: the same value keeps it off;
-    # another value is the user's choice for the run (sdl-flare)
+    # pin off in x.cfg; --debug=pin (unchecked) is the user's choice for
+    # the run (atmos-cli#35a)
     $A cfg/pin
-    ATMOS_PIN=off $A cfg/pin
-    ATMOS_PIN=on $A cfg/pin 2>&1 | tail -1
+    $A --debug=pin cfg/pin 2>&1 | tail -1
     # `clock`, the clock that comes with Atmos (atmos-envs#17d): alone,
     # as with no environment; primary only, so an error after another,
     # also after one of x.cfg
