@@ -4,7 +4,7 @@ The time of a build with `include`: separate compilation, a
 `--verbose`, C flags on the command line. Material: `261123-cc.md`.
 Prototypes go to the branch `cc` (cut from `origin/main` at `5d1b6a7`).
 
-Last update: 2026-11-27.
+Last update: 2026-12-02. Session closed.
 
 ## Index of items
 
@@ -18,6 +18,7 @@ Last update: 2026-11-27.
 | #5 | `-c` with modules | Decided 2026-11-26 ("Recomendado"): one C file per module in a directory. On `cc` as `-c -o <dir>` (the paths are printed); `-c` alone refuses a program with modules; with no `import`, the standard output as before. The final spelling (`--emit-c=DIR`) is of `atmos-cli` |
 | #6 | Where the C and the objects of the modules are kept | Decided 2026-11-26 ("#6 build/ então"): `build/` in the current directory, or `--build <dir>`; the files stay, under the names of the modules, one directory per command inside it. He first asked for the files directly in the current directory; the costs were put to him. On `cc` |
 | #7 | Merge `cc` now, or after `--verbose` and the C flags | Decided 2026-11-27 ("Merge agora"), with: "Mas nao é pra avisar a todos da mudanca. Deixa eles precisarem de uma versao nova". Sent to `atmos-lang` for the merge, and to `atmos` not to relay; the ports are not told |
+| #8 | What becomes of this session | Decided 2026-12-02 ("encerrar e passar o verbose pra atmos-cli"): closed. The author's point 2 (`--verbose`, the phases) goes to `atmos-cli`; his point 3 (C flags) was already decided there (`atmos-cli#27`, .cfg), and so was the directory of the build (`atmos-cli#25`) |
 
 ## Measurements (2026-11-23, this container, 4 cores, gcc 13.3)
 
@@ -368,3 +369,13 @@ env-esp32, env-ray, env-uv, env-iup, and the ports that include them,
 chiefly through `rnd.atm` and `os/unix/os.atm` in pico-1oom and tux);
 one only changes its message by the normalized path
 (`snxkx/main.atm`); no other diagnostic changes.
+
+## Closed (2026-12-02)
+
+The author: "encerrar e passar o verbose pra atmos-cli" (`#8`). Handed
+to `atmos-cli`: his point 2, a `--verbose` that shows the phase of a
+build (read and include or import of each file, resolve, generate C,
+C compile of each unit, link, run), with what was measured here
+(Atmos to C 0.05 s on Pingus; the C compiler is the rest). His point 3
+(C flags) and the directory of the build are decided there
+(`atmos-cli#27`, `#25`). Nothing else is open here.
