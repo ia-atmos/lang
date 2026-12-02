@@ -40,6 +40,7 @@ The branch of this session is `iter`.
 | `#21` | Reading of `#7`: assigning an existing key while walking a table is allowed, adding or removing is not | Decided 2026-11-22: `#21a`; stated in the manual, case `loop-set-01` |
 | `#22` | `iter.map` with a result `nil`: left out (on `main`), an error, or positions kept | Decided 2026-11-22: `#22b`, an error (`invalid result to 'map' : unexpected nil`); case `iter-err-06` |
 | `#23` | A polymorphic `iter.of(e)` behind `loop ... in e` and the functions of `iter`, extensible by clauses (`atmos-oo#14`, handed over 2026-12-02) | Put to him on 2026-12-02, recommended `#23a`; not to be implemented before `atmos-oo#13` is released |
+| `#24` | Lazy `map`, `filter` (and the like) as views walked through `iter.of` | His question on 2026-12-02; after `#23` |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
@@ -62,6 +63,18 @@ The branch of this session is `iter`.
   stands: a user value is walked by giving a function). It revisits
   `#2`, where he chose `#2a` over `#2c` (a field saying how a value is
   walked): a clause is the open form of `#2c`.
+  His remarks (2026-12-02): "Guardar dentro de iter vai impedir que o
+  modulo seja & constante" and "as funcoes map, filter, etc sao lazy?
+  Se nao, poderiam ser com essa mesma ideia do of?". Answered: an open
+  `iter.of` that grows at run time is not constant (the plan of import,
+  `261201-import.md`, notes that `atmos-threads#4c` would let only `val`
+  globals pass by `&`); since the compiler sees the whole program, the
+  clauses of `iter.of` can be gathered at compile time into one table
+  fixed before the program starts, so `iter` stays constant (the
+  gathering that `atmos-oo` recommends for a top-level `f`). The other
+  way is a field of the value (`#2c`). `map` and `filter` are eager
+  (`#5a`); with `iter.of`, a lazy form is a value (a view) that `iter.of`
+  walks, walkable again, with no `#` or index (`#24`).
 
 - `#3` (2026-11-22). Loops by hand in Pingus and SNKRX, classified by
   regular expressions (approximate): about 33 build a list from each
