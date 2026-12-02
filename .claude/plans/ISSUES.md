@@ -362,3 +362,13 @@ sites: several sites pointed at one later declaration). 10 of 11 ports
 done; pico-frescogo waits for the author.
 pico-frescogo 944ba2d: #178 rename (1 site, a lambda's parameters). All
 11 measured ports done with #178.
+
+## sleep-ret merged (#181: 1, 2026-12-02)
+
+atmos-envs#19 (the author's idea there, "sleep poderia retornar o
+valor?", then "ok"): the primary's sleep may return the units that
+elapsed, emitted instead of the measure; nil measures as before; any
+other value is `invalid sleep`. Branch sleep-ret 6bcd052, measured
+(suite, 48 configurations; tst/env fx/ and fxbad/), merged with the
+author's #181: 1. Unblocks env-ray's criterion (9) (env-ray#53).
+doom done (228a487, embedding, Makefile kept); env-web asked last.
