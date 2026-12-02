@@ -113,7 +113,7 @@ and the closed module together). Order:
    The SDL group is done on 2026-12-02 ~14h30 (env-sdl, sdl-pingus,
    sdl-snkrx, sdl-tux, sdl-flare). env-pico done ~14h45; pico-frescogo
    done ~15h25; pico-slides done ~15h30; pico-1oom done ~18h20 (cccd766);
-   env-ray asked next (then ray-lessmilk).
+   env-ray done ~20h25 (4b979cb); ray-lessmilk asked next.
 3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
    (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
@@ -159,7 +159,7 @@ in its session.
 | env-pico | ok | ok (c/Makefile is the C library's own harness) | ok | ok (a .cfg per example) | ok | ok but tst/open.atm (tests a second include) and the shim pico.atm, both at step 3 | ok | ok | done on main 594e87b9 (closed: rocks battle/ts, storm ts; env.atm ends with nil); 75/75 plain and ASAN |
 | env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
 | env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
-| env-ray | no (branch) | ok | no (9) | n/a | no (4) | no (22) | ok | no | later |
+| env-ray | ok | ok | ok (build/atmos-ray gone) | n/a | ok | ok but the shim ray.atm (step 3): 22 includes to 28 imports | ok | ok (tools/*.sh are test scripts) | done on main 4b979cb (lang 0023ae5; 59/59 plain and asan, runs identical); (9) kept on purpose: its own C main stays (env.atm ends with nil) until the table can give a fixed time step (env-ray#53, sent to atmos-envs) |
 | sdl-snxkx | n/a | ok | ok | ok (main.cfg) | ok | ok (457 imports, 0 includes) | ok | ok: Box2D as an environment (box2d/: env.atm nil, env.cfg cc.src) 677ebfb; setup.sh only clones | done on main 8ac5207, 8edea59 (chars3 accepted), 3f1c956 (lang 5afb3c9: warm suite 1m18s again), 677ebfb; 43/43 plain and ASAN |
 | sdl-tux | n/a | ok | ok | ok (game/main.cfg) | ok | ok (18 imports, 0 includes) | ok | ok (tux.sh gone) | done on main 887f42e (73/73 traces, frames); found the prelude order defect, fixed on lang 1a9cf9d |
 | sdl-flare | n/a | ok | ok | ok (main.cfg) | ok | ok (123 imports, 0 includes) | ok | ok (run.sh only runs tests) | done on main 6f8cd06 (pin off by the author, sdl-flare#25; four calls through _G to close cycles); suite plain and ASAN, screens identical |

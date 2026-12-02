@@ -192,3 +192,4 @@ ray-lessmilk env/ray.atm:9.
 | pico-frescogo | 89e691e | 46/46 plain and asan; --build D -o X → --emit=exe:X; FRESCOGO_ASAN=1 → --debug=asan |
 | pico-1oom | cccd766 (with the closed module) | tst/*.sh on --emit=exe:X, ATMFLAGS for options; with --debug=asan an LD_PRELOAD of a test needs ASAN_OPTIONS=verify_asan_link_order=0 |
 | sdl-flare | 890790c | a .cfg beside every program (main.cfg and 9 for tst/tools); run.sh passes --debug from FLARE_DEBUG; tst/run.sh ASAN=1 as --debug=asan,syms; 38 runs pass; pin strict again (70f48a0, 4f0398f) |
+| env-ray | 802c163 (in 4b979cb) | tools/atmos.sh = atmos --env=<root>/ --emit=exe:X (+ --debug=asan); -O2 in env.cfg cc.flags; 59/59 plain and asan |
