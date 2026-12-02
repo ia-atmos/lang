@@ -41,9 +41,31 @@ The branch of this session is `iter`.
 | `#22` | `iter.map` with a result `nil`: left out (on `main`), an error, or positions kept | Decided 2026-11-22: `#22b`, an error (`invalid result to 'map' : unexpected nil`); case `iter-err-06` |
 | `#23` | A polymorphic `iter.of(e)` behind `loop ... in e` and the functions of `iter`, extensible by clauses (`atmos-oo#14`, handed over 2026-12-02) | Put to him on 2026-12-02, recommended `#23a`; not to be implemented before `atmos-oo#13` is released |
 | `#24` | Lazy `map`, `filter` (and the like) as views walked through `iter.of` | His question on 2026-12-02; after `#23` |
+| `#25` | The protocol of `#23` out of the module, a global like `print` (his "mais facil retirar do modulo como uma funcao especial tipo print"): its name | Put to him on 2026-12-02, recommended `#25a` (`walk`); waiting |
+| `#26` | The layout of the functions over walkables: sources, lazy adapters, sinks; one module or submodules; against `string` and `vector` | Sketched on 2026-12-02, recommended `#26a`; after `#25` |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
+
+- `#25`, `#26` (2026-12-02, his "1. mais facil retirar do modulo como
+  uma funcao especial tipo print. 2. quero repensar a api. separar as
+  lazy. ver as que sao source e sink. talvez submodules? qual seria o
+  nome de fora? como compete com outros modulos tipo string e
+  vector?"). Uses of `iter` in the ports today (clones of 2026-12-02):
+  sdl-pingus `any` 9, `find` 1; snxkx `map` 2; sdl-flare and
+  ray-lessmilk none. On main since: `iter.fields` and ranges with a
+  step `(a, b, s)` (other sessions).
+  `#25`: `#25a` a global `walk(x)` (the word of the manual: "what a
+  loop walks"), module `iter` kept (recommended); `#25b` a global
+  `iter(x)` as in Python, the module renamed (`seq`); `#25c` `each(x)`.
+  `#26`: `#26a` by kind, no submodules: `iter` holds what reads a
+  walkable and does not change it, its adapters lazy (`map`,
+  `filter`, `zip`, `keys`, `values`, `fields`) and its sinks
+  (`find`, `any`, `all`, `fold`, `sum`, `min`, `max`); `vector` holds
+  what builds or changes a vector, with a collector `vector.of(xs)`
+  (the snapshot of `#5a` becomes `-> vector.of`); `string` text
+  (recommended); `#26b` both forms, as submodules (`iter.lazy.map`
+  beside an eager `iter.map`); `#26c` as today.
 
 - `#23` (2026-12-02). From `atmos-oo#14`, handed over at his request
   ("Passar #14 para sessao atmos-iter?" "sim, passe", in `atmos-oo`).
