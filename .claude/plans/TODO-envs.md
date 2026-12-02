@@ -119,4 +119,5 @@ One at a time, each with the recommended option.
 | 2026-12-02 | (#10) The primary's interface for being woken is `wake` (C, callable from another thread or an interrupt), not `fd`: SDL, pico, IUP and esp32 cannot wait on descriptors. A secondary declares `fd`; when the primary cannot watch it, a runtime thread in C polls it and calls `wake`. No threads in the language. Still open: `sleep(dt)` split from `step` |
 | 2026-12-02 | (#18) `env.atm` returns its table; the compiler registers it; `atmos.env` leaves the public API |
 | 2026-12-02 | (#18) An `env.atm` with its own C `main` ends with `nil` (option a); env-sdl and env-pico leave their own `main` for `step`/`quit` with #10 (option c, later) |
+| 2026-12-02 | The own C `main` stays only for embedding Atmos in a C application (documented; tests `native-10`, `env-emit-to-01`). No environment and no example uses it (`exs/stdin.atm` becomes a secondary with `fd=0` after #10). Sent to `atmos` as two requirements |
 | 2026-11-17 | No `task main`: the file stays the main task; a game's own task is what tests spawn |
