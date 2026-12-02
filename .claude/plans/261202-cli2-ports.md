@@ -188,3 +188,4 @@ ray-lessmilk env/ray.atm:9.
 | sdl-tux | e9580f1 | 73/73 traces identical, frames unchanged, C kernels under ASAN; ATMOS_* settings moved to tst/fall.cfg and tools/check.cfg |
 | pico-slides | 334ad83 | 60/60 plain and --asan; one build dir at the root via `build =`; `./slides --debug=<list>` passes through |
 | sdl-snxkx | fe87fbc | 43/43 plain and --debug=asan; a third environment port/ (registers nothing) for cc.inc and -lm, since tests have no .cfg; a per-directory .cfg would replace it (not needed) |
+| sdl-pingus | 2b032fa | tst/run.sh plain and --debug=asan,syms (bomber-test, levels-test); 159 demos: no trace changed (146 as the official game, 8 deliberate, 5 not loaded) |
