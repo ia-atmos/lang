@@ -257,3 +257,6 @@ optimizations of constant tables; #4e and #4f may move there. `atmos`
 told.
 
 Threads only needs from `atmos-table`: a deep constant table passes by `&` (as a string does).
+`atmos-table` numbered them: #4f is `atmos-table#2`, #4e is
+`atmos-table#3`. Its `#1` (syntax) recommends `&[...]` for a constant
+table, the same sign as `&` here: it ties to #4d.
