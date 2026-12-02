@@ -67,6 +67,11 @@ out=$(mktemp)
     # that is not of a .cfg
     $A cfg/clash ; echo "exit $?"
     $A cfg/bad ; echo "exit $?"
+    # pin off in x.cfg, with ATMOS_PIN too: the same value keeps it off;
+    # another value is the user's choice for the run (sdl-flare)
+    $A cfg/pin
+    ATMOS_PIN=off $A cfg/pin
+    ATMOS_PIN=on $A cfg/pin 2>&1 | tail -1
     # `clock`, the clock that comes with Atmos (atmos-envs#17d): alone,
     # as with no environment; primary only, so an error after another,
     # also after one of x.cfg
