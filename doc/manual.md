@@ -346,14 +346,25 @@ them lets it go; and a value that is removed from a pinned value is
 reclaimed then, and does not wait for the block.
 
 A program may be built with fewer of these costs.
-With `ATMOS_PIN=unchecked`, no rule below is checked: the semantics stays
-(a pinned value is finalized at the end of its block, deeply), so a correct program behaves the same, and an incorrect
-one is not stopped (an escape reads an emptied value instead of raising
-an error).
+With `ATMOS_PIN=unchecked`, the checks of where a value goes are removed:
+the semantics stays (a pinned value is finalized at the end of its block,
+deeply), so a correct program behaves the same, and an incorrect one is
+not stopped.
+No assignment, store, spawn into a pool, or emit checks an escape, a pin
+does not check the names of the value (`invalid pin : table named at`),
+and a dead table may be used: an escaped value is finalized with its
+block, and a name outside reads it as empty (`nil` fields, length `0`)
+instead of raising an error.
+What remains checked: a value that already has an owner cannot be pinned
+again (`invalid assignment : unexpected pinned value`), a pinned value
+cannot leave its block as its final value, through a `return`, `break`,
+or `escape`, or in a `throw`, and the rules of tasks
+(`invalid access : dead task`, `set :out` only of tasks and pools).
 With `ATMOS_PIN=off`, also, `pin` only holds for tasks and pools, which
 still end with their block, as a `spawn` does: a pinned table, function,
 or native value is a plain name, released by its counts, and a pinned
 cycle leaks.
+Of the checks above, only the rules of tasks remain.
 
 Leaving the tracing collector out is a design choice, with a price.
 A block bounds how long a value may live, but it does not collect what
