@@ -52,3 +52,9 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
   a name declared once at the top of a file. Lang suite ASAN green
   (cases 589, golden 0337 adapted). Not merged: waiting for the ports'
   numbers (atmos-lang) and the answer of atmos-threads.
+- 2026-12-02: atmos-lang measured func-val on 421 files of 8 ports and
+  environments (front end): only sdl-flare src/play.atm:37 breaks, two
+  different `Enemy` at its top (a real clash). func-val merged with main
+  (c4ecb51), suite ASAN green. The clause question of atmos-threads sent
+  to atmos-oo (the author: clauses are its topic; base clauses are on
+  main, oo/oo-task not merged). Merge of func-val still to ask (#8).
