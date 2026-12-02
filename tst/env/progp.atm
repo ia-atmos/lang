@@ -1,0 +1,3 @@
+;; the input of a secondary with fd wakes the primary
+await :input
+print(:input)

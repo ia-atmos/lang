@@ -1,0 +1,15 @@
+;; under -t no loop runs (atmos-envs#10): time and input come only from
+;; the test, and an await still pending at the end ends the program
+;; silently, with no `return`
+task T () {
+    await(1s)
+    print(:never)
+}
+test {
+    spawn T()
+    print(:test)
+    emit @:global (500ms)
+    print(:half)
+}
+await(10s)
+print(:unreachable)

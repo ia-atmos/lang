@@ -596,15 +596,25 @@ the compiler registers in the runtime, and calls its library through
 ;; env.atm
 <...>                           ;; the library, the names for the program
 [
-    mode = [primary=true, secondary=true],
-    step = func () {            ;; reads input and emits events
-        <...>                   ;; true ends the program
+    mode  = [primary=true, secondary=true],
+    sleep = func (dt) {         ;; primary: waits up to dt units of the clock
+        <...>                   ;; (nil: no timer), or until input or a wake
     },
-    quit = func () {            ;; frees the library
+    wake  = `:atmos a_nat((void*)my_wake, NULL, "wake")`,
+                                ;; primary: a C function void(void) that
+                                ;; ends the sleep, from any thread
+    fd    = `:number my_fd`,    ;; secondary: a descriptor (or a list),
+                                ;; readable when it has input
+    step  = func () {           ;; drains input and emits events; never
+        <...>                   ;; waits; true ends the program
+    },
+    finalize = func () {        ;; frees the library
         <...>
     },
 ]
 ```
+
+All fields are optional.
 
 The last value of the file is the environment: a table, or `nil` for an
 environment that registers nothing, such as one written in C with a `main` of
@@ -616,42 +626,54 @@ of `--env`.
 (During the move of the environments to this form, `atmos.env(t)` still
 registers a table, and a file that calls it ends with its `nil`.)
 
-After the main chunk, the runtime calls the `step` of each environment, in the
-order they were registered, while the main chunk is pending, and then their
-`quit`, in reverse order, also after an error.
-A `quit` runs after the variables of the program are released, so that a
-handle that a variable holds is closed before its library: a `quit` only
+After the main chunk, while it is pending, the runtime loops:
+
+1. The primary sleeps: `sleep(dt)`, where `dt` is the time to the nearest
+   [timer](#await), in units of the clock (microseconds, or milliseconds with
+   `ATMOS_CLOCK=ms`; `A_CLOCK_US` in C), or `nil` with no timer.
+   It returns early on input, or when its `wake` is called.
+2. The runtime emits the time elapsed, in whole units.
+3. The `step` of each environment runs, in the order they were registered.
+
+At the end, the `finalize` of each environment runs, in reverse order, also
+after an error.
+A `finalize` runs after the variables of the program are released, so that a
+handle that a variable holds is closed before its library: a `finalize` only
 calls the library, and sees the variables of the program as `nil`.
+A primary that waits on descriptors (a `poll`) takes those of the secondaries
+with `atm_env_fds(fds, n)` in C, plus one of the runtime by which
+`atm_env_wake()` reaches it; a primary that cannot (a library with a loop of
+its own) gives a `wake`, and a thread of the runtime polls the descriptors of
+the secondaries and calls it.
+A primary with neither, or a secondary with a `step` and no `fd` (it can only
+poll), makes the sleep short (1 ms).
+`atm_env_wake()` may be called by anyone, from any thread.
 An error of an event that C emits inside a `step` (a callback of the library,
 which cannot return a status) is kept: the emits that follow fail at once, and
 the error is raised when the `step` returns.
-The first environment is the *primary*: its `step` may sleep (until input, or
-for `atmos.next()` units of the clock, the time to the nearest timer) and emits
-the time, as a number of units of the clock (microseconds, or milliseconds with
-`ATMOS_CLOCK=ms`; `A_CLOCK_US` in C).
-The others are *secondary*: their `step` never waits and emits no time.
+The first environment is the *primary*, the only one that sleeps; the others
+are *secondary*.
 An environment says which modes it supports in `mode`, and the runtime writes
-the one it got in `mode.current` (`:primary` or `:secondary`), which `step`
-also receives as its argument; an environment that cannot take its mode is an
-error.
-The `step` of the primary waits at most until `atmos.next()`, or for a short
-bound when other environments are registered, since the secondaries only run
-between its steps.
-An environment with no `step` makes the runtime return after the main chunk,
-so that a host, such as a browser, emits to the program.
+the one it got in `mode.current` (`:primary` or `:secondary`); an environment
+that cannot take its mode is an error.
+An environment with no `step` and no `sleep` makes the runtime return after
+the main chunk, so that a host, such as a browser, emits to the program.
+(During the move of the environments to this table, a primary with no `sleep`
+runs as before: its `step` receives the mode, waits up to `atmos.next()`, and
+emits the time itself; `quit` is the former name of `finalize`.)
 The table must be unpinned: the runtime owns it.
 Callbacks of a library in C may emit from inside a `step`, as below.
 
-A `true` from a `step`, of the primary or of a secondary, is a request to quit
-(a window closed): the program ends and every environment quits.
+A `true` from a `step`, or from the `sleep` of the primary, is a request to quit
+(a window closed): the program ends and every environment finalizes.
 That nothing can awake the program is only known to a primary alone (no other
-environment is registered): with secondaries, which may still have input, it
-waits instead.
+environment is registered): the clock alone, with no timer, ends the program;
+with secondaries, which may still have input, it waits instead.
 
 An environment starts before the program: its file opens its library at the
 top level, in a native literal, and gives its table, so that the program may
 use the library from its first line.
-Its `quit` closes the library.
+Its `finalize` closes the library.
 
 ### Tests of a program with an environment
 
@@ -661,8 +683,10 @@ The program keeps its logic in a task, such as a game, which the main chunk
 spawns, and which a `test` block spawns as well, with parameters in place of
 options of the command line or variables of the system.
 The test emits the input and the time that the environment would, and checks
-what the task does; a `return` from the main chunk ends the test before the
-environment ever steps:
+what the task does.
+Under `-t`, the runtime runs no loop: no time passes and no environment sleeps
+or steps, so that time and input come only from the test, and an `await`
+still pending at the end of the main chunk ends the program silently:
 
 ```
 task game (level) {
@@ -673,7 +697,6 @@ test {
     emit(:key.dn [key="Space", code=32])
     emit @:global (16ms)            ;; the time, as the primary emits it
     <checks>
-    return
 }
 spawn game(1)
 ```
@@ -4835,7 +4858,9 @@ X.eq(\{}, \{})                  ;; --> false (func refs are not `==`)
 ## Atmos
 
 - `atmos.next()`: the time until the nearest [timer](#await) expires, in
-  microseconds, or `nil` if there are no timers
+  microseconds, or `nil` if there are no timers (only during the move of the
+  environments to `sleep`, which receives it as `dt`; then the table `atmos`
+  goes away)
 
 # SYNTAX
 

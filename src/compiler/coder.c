@@ -3336,6 +3336,10 @@ static char* unit_c (int mod, const char* main) {
         }
         buf_add(&c, "\n");
     }
+    if (OPT_TEST) {
+        // under -t the generic main runs no loop (atmos-envs#10)
+        buf_add(&c, "int atm_test_mode = 1;\n\n");
+    }
     buf_add(&c, "AStatus atm_main (void) {\n");
     if (multi) {
         for (int i=0; i<NMODS; i++) {

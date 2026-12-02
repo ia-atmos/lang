@@ -53,3 +53,8 @@ exit 1
  v  envbad/env.atm:2 (throw)
 ==> invalid environment : expected table
 exit 1
+input
+exit 0
+input	true
+finalize
+exit 0
