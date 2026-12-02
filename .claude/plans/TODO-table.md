@@ -79,3 +79,15 @@ contents. `_G` is the writable table of the program
 Recommended: a. Nothing in tests, ports or doc writes into them
 (`atmos-lang`), and `&math` passes into a thread with no copy.
 Error on a write: `set math.pi = 3` raises `invalid set : constant table`.
+
+## Note from atmos-threads (2026-12-02): a "closed" bit
+
+"A function with no captures" (#2a) may still read top-level globals,
+which are C globals, not captures (`var n = 0`, `func f () { n }`).
+`atmos-threads#4c.1` lets a function into a thread only if it reaches
+`val` globals passable by `&`. So `&[f=f]` stays a valid constant
+table, but must not pass into a thread. Plan: while the constructor
+visits each entry, also record a "closed" bit (every function entry
+closed in the `#4c.1` sense, a per-function flag of the compiler, and
+every nested constant table closed). A thread checks it in O(1). No new
+restriction on constant tables outside threads. For the implementation.
