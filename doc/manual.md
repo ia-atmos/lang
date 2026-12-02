@@ -670,6 +670,16 @@ The flag is only known once the main chunk runs, so an environment opens its
 window and its audio from Atmos (at the first window, at the first sound), and
 not in a `main` of its own before `atm_main`.
 
+This is the rule for every environment given with `--env`. Under `-t`, an
+environment:
+
+- shows no window and plays no sound;
+- takes the time from the test, and emits none of its own;
+- offers functions for what a test cannot emit as an event, such as polled
+  input and screenshots (`<env>.test.key`, `<env>.test.mouse`,
+  `<env>.test.shot`, as in env-sdl);
+- opens its window and its sound only after the main chunk starts.
+
 An environment may also be written in C, with a `main` of its own over the
 interface of the runtime, which replaces the generic one:
 
