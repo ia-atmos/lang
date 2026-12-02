@@ -6,7 +6,7 @@ prototypes them on the branch `threads` of this repository (cut from
 does not merge into `main`: when the author approves a merge,
 `atmos-lang` measures the ports and merges.
 
-Last update: 2026-11-26.
+Last update: 2026-12-02.
 
 Work with no input: `261125-threads-runtime.md`, the global state a
 thread meets in `rt/` (by the session, to be confirmed).
@@ -61,3 +61,34 @@ the one intern table `TAB` when a string is made (concatenation,
 (`a_same`), so a string made in the block must be re-interned in the
 main table when it crosses back. So: no private copy of the text is
 needed, only no shared writes to the headers and to `TAB`.
+
+## #3: a shareable type (opened 2026-12-02)
+
+Lanes ("deep userdata", from memory, not re-read): the object lives in
+C, outside every `lua_State`; each state holds a small proxy; a count
+of proxies, kept under a lock, frees it; exclusion on its contents is
+the job of whoever writes the type (a Linda is one, with its own
+mutex).
+
+The author's idea (2026-11-27): `lock v { ... }` around every use,
+with no concurrency inside the body.
+
+Points found, none decided:
+
+- Under the lock, plain (non-atomic) counts on what the value holds are
+  safe: the mutex gives the exclusion. Only the header of the shared
+  value itself needs an atomic count (the program and the block both
+  hold it).
+- What is inside belongs to neither heap. A reference to the inside
+  that left the body would be used with no lock, so nothing may leave
+  but copies (the check is the kind `pin` already does for an escape).
+  Strings cross by re-interning, as in #2.
+- In the program, a `lock` that blocks stalls the whole reactive loop
+  while the block holds the value. Acquiring could be an await for the
+  task (the body still runs with no await inside).
+- Two shared values locked in opposite orders deadlock: forbid a
+  nested `lock`, or take several at once in a fixed order.
+
+| # | Question | State |
+|---|---|---|
+| #3a | What the shared value holds | asked 2026-12-02; recommended: data (numbers, strings, tables of them), reached only inside `lock v { }`, copied at the border |
