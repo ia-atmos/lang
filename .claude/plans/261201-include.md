@@ -115,7 +115,12 @@ and the closed module together). Order:
    done ~15h25; pico-slides done ~15h30; pico-1oom done ~18h20 (cccd766);
    env-ray done ~20h25 (4b979cb); ray-lessmilk done ~21h50 (1a10475);
    doom done ~22h (228a487, an embedding; Makefile kept as the exception);
-   env-web asked last (emcc; cli2's cc.bin may make it a plain environment).
+   env-web done ~23h55 (0fe05df, lang 7bd8426): env/web/ and env/text/
+   with env.atm + env.cfg; atmos-web kept as the exception (`--emit=c`,
+   then emcc). cc.bin="emcc" does not work yet; sent to atmos-cli:
+   (a) the runtime is the native libatmos and wasm-ld links nothing
+   with exit 0; (b) pkg checked at --emit=c, no way to replace an
+   environment's pkg/cc for another toolchain; (c) x.html.PID names.
 3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
    (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
@@ -170,7 +175,7 @@ in its session.
 | pico-1oom | n/a | ok | ok | ok (src/main.cfg, empty) | ok | ok (791 imports, 98 modules, 0 includes; 3 cycles broken; no _G) | ok | ok (tst/*.sh only) | done on master cccd766 (with cli2; lang 3e5cbef); tst/all.sh plain and ASAN: 336 games, 109 saves, 2616 state runs, 109 MOO 1.3 saves, 31 cmdline sessions, 0 failed |
 | ray-lessmilk | n/a | ok | ok (env/ copy gone; ext/env-ray a clone) | ok (a .cfg beside every program) | ok | ok (291 imports, 0 includes; lib/ 11 modules) | ok | ok (atmos games/<g>/main) | done on main 1a10475 (lang 8b7ae90, env-ray 1135b17); 36 tests plain and asan, scripted runs identical; open for env-ray: a desktop configuration (tools/play.sh), its raylib.patch rereads RL_INPUT each frame |
 | doom | n/a | no (exception) | ok | no (tried: one game.cfg with the engine as cc.src passed 21/21; not adopted) | no (-DDOOM_VARIANT, the engine's -I/-D) | ok (21 imports, 0 includes) | ok | no (exception) | done on main 228a487 (lang 5db13ce): make test 21/21, test-c 21/21, test-var 19/19, also ASAN; embedding (10). The Makefile stays: the all-C oracle, four programs whose cc.src differ by a few files (cc.src has no exclusion), a .cfg tied to the entry file's name. A cc.src exclusion (skip=[...]) would make it a few lines |
-| env-web | no | no (1) | no (32) | n/a | no (3) | ok | ok | no (emcc) | exception (emcc toolchain); 1, 3, 6 may still hold |
+| env-web | ok (env/web/, env/text/) | ok | no (atmos-web, the exception) | n/a | ok (no flags of atmos; EMCC_OPT for emcc) | ok (3 renames for #178; the compile server refuses include and import) | ok | no (atmos, then emcc) | done on main 0fe05df (lang 7bd8426; CI green, site and compile server rebuilt); cc.bin="emcc" waits on atmos-cli (a, b, c) |
 | env-esp32 | no | no (5) | n/a | n/a | no (8) | no (50) | n/a | no | exception: Pedro's repository, nothing done there |
 
 Baseline from atmos's clones of 2026-12-02 (counts are grep hits).
