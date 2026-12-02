@@ -1,6 +1,0 @@
-;; with `-t`, the tests of the files that the main file includes run, as
-;; part of the main program
-include "imp/tinc.atm"
-test {
-    print("main test")
-}

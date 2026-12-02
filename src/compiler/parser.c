@@ -20,7 +20,6 @@
 int OPT_TEST = 0;
 int OPT_INT32 = 0;
 int OPT_TIME_MS = 0;
-const char* OPT_ENV = NULL;
 const char* OPT_ENVS[16];
 int OPT_NENVS = 0;
 
@@ -410,13 +409,8 @@ static List parser_stmts (const char* clo) {
         }
         PTOP = top;
         if (check_str("include")) {
-            if (!top) {
-                err(TK1, "invalid include : expected top-level statement");
-            }
-            next();
-            const char* path = parser_path();
-            include_file(&l, TK0, path);
-            continue;
+            // removed (atmos-lang#158): a file of the program is a module
+            err(TK1, "invalid include : expected import");
         }
         list_add(&l, parser());
     }
@@ -2223,12 +2217,6 @@ Expr* parser_main (void) {
     TK0 = TK1;
     Expr* e = mk(E_BLOCK, TK1);
     List l = { 0, NULL };
-    if (OPT_ENV != NULL) {
-        // the environment comes first, as an include written at the
-        // top of the program (which may still have it: a file is only
-        // included once)
-        include_file(&l, TK1, OPT_ENV);
-    }
     // the environments of `--env`, in the order given: the first that
     // registers is the primary
     for (int i=0; i<OPT_NENVS; i++) {

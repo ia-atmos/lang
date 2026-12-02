@@ -1,2 +1,2 @@
-;; no include: the dedicated compiler brings the environment
+;; the environment comes by --env
 print(envt.add(1))

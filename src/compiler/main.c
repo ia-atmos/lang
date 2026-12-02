@@ -5,17 +5,10 @@
 //   atmos -c -o dir f.atm  emits C only, one file per module in `dir`
 //   atmos -o out f.atm     builds only
 //   atmos -t f.atm         enables `test` blocks
-//   atmos -e env.atm f.atm includes the file of an environment before
-//                          the program
 //   atmos --env=A/ f.atm   the environment of the directory A: A/env.atm
 //                          before the program, and what its build needs
 //                          from A/env.cfg (repeatable: the first is the
 //                          primary)
-//
-// A compiler dedicated to an environment (`make env`, as `atmos-pico`)
-// is this same program built with the file of the environment, and the
-// flags that it needs, as defaults: ATMOS_ENV, ATMOS_ENV_CFLAGS,
-// ATMOS_ENV_LDFLAGS, and ATMOS_NAME.
 //
 // Environment:
 //   ATMOS_HOME     root with `src/runtime/` and `build/` (default: where the
@@ -45,15 +38,6 @@
 #endif
 #ifndef ATMOS_NAME
 #define ATMOS_NAME "atmos"
-#endif
-#ifndef ATMOS_ENV
-#define ATMOS_ENV NULL
-#endif
-#ifndef ATMOS_ENV_CFLAGS
-#define ATMOS_ENV_CFLAGS ""
-#endif
-#ifndef ATMOS_ENV_LDFLAGS
-#define ATMOS_ENV_LDFLAGS ""
 #endif
 
 static char* slurp (const char* path, size_t* len) {
@@ -652,10 +636,9 @@ static const char* cc_flags (const char* home, int asan) {
     // user's flags last, so that they win over both (atmos-cli#15a)
     const char* user = getenv("ATMOS_CFLAGS");
     int has = (user!=NULL && user[0]!='\0');
-    return xfmt("%s %s %s %s %s %s %s %s %s %s -w -I%s/src/runtime",
+    return xfmt("%s %s %s %s %s %s %s %s %s -w -I%s/src/runtime",
         env("ATMOS_CC", "cc"),
         has ? "" : "-O1",
-        ATMOS_ENV_CFLAGS,
         ENV_CFLAGS,
         has ? user : "",
         asan ? "-fsanitize=address -fno-omit-frame-pointer -g" : "",
@@ -674,9 +657,9 @@ static int build (const char* c, const char* exe) {
     if (lib == NULL) {
         return 1;
     }
-    char* cmd = xfmt("%s %s %s %s -lm %s %s %s -o %s",
+    char* cmd = xfmt("%s %s %s %s -lm %s %s -o %s",
         cc_flags(home, asan), c, ENV_SRCS, lib,
-        ATMOS_ENV_LDFLAGS, ENV_LDFLAGS,
+        ENV_LDFLAGS,
         env("ATMOS_LDFLAGS", ""),
         exe
     );
@@ -879,8 +862,8 @@ static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
     }
     int ret = run_all(cmds, ncmds);
     if (ret == 0) {
-        ret = system(xfmt("%s%s %s %s -lm %s %s %s -o %s",
-            cc, objs, ENV_SRCS, lib, ATMOS_ENV_LDFLAGS, ENV_LDFLAGS,
+        ret = system(xfmt("%s%s %s %s -lm %s %s -o %s",
+            cc, objs, ENV_SRCS, lib, ENV_LDFLAGS,
             env("ATMOS_LDFLAGS",""), exe));
     }
     if (!keep) {
@@ -896,7 +879,7 @@ static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
 
 static void usage (void) {
     fprintf(stderr,
-        "Usage: " ATMOS_NAME " [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--build <dir>] <input> [<args>] ...\n"
+        "Usage: " ATMOS_NAME " [-c] [-o <out>] [-t] [--env=<dir>] [--build <dir>] <input> [<args>] ...\n"
         "\n"
         "The input is x.atm, or x; what its build needs is read from x.cfg, if\n"
         "present (the format of env.cfg, and env = [<dir>, ...]).\n"
@@ -906,7 +889,6 @@ static void usage (void) {
         "               one file per module in the directory).\n"
         "   -o <out>    Build only.\n"
         "   -t          Enable test blocks.\n"
-        "   -e <env>    Include the file of an environment first.\n"
         "   --env=<dir> The environment of a directory: its env.atm first,\n"
         "               and what its env.cfg says the build needs\n"
         "               (repeatable: the first is the primary; `clock`, the\n"
@@ -914,9 +896,6 @@ static void usage (void) {
         "   --build <dir>   Keep the C and the objects of the modules in the\n"
         "               directory (default: build).\n"
     );
-    if (ATMOS_ENV != NULL) {
-        fprintf(stderr, "\nEnvironment: %s\n", (const char*)ATMOS_ENV);
-    }
     exit(1);
 }
 
@@ -928,7 +907,6 @@ int main (int argc, char** argv) {
     const char* inp = NULL;
     const char* envs[16];
     int nenvs = 0;
-    OPT_ENV = ATMOS_ENV;
     opts_num();
     int i = 1;
     for (; i<argc && inp==NULL; i++) {
@@ -946,8 +924,6 @@ int main (int argc, char** argv) {
             OPT_BUILD = argv[i] + 8;
         } else if (!strcmp(argv[i], "-o") && i+1<argc) {
             exe = argv[++i];
-        } else if (!strcmp(argv[i], "-e") && i+1<argc) {
-            OPT_ENV = argv[++i];
         } else if (!strcmp(argv[i], "--env") && i+1<argc && nenvs<16) {
             envs[nenvs++] = argv[++i];
         } else if (!strncmp(argv[i], "--env=", 6) && argv[i][6]!='\0' && nenvs<16) {
@@ -962,12 +938,6 @@ int main (int argc, char** argv) {
         usage();
     }
     inp = prog_cfg(inp, envs, nenvs);
-
-    if (OPT_ENV!=NULL && access(OPT_ENV,R_OK)!=0) {
-        fprintf(stderr, ATMOS_NAME " : cannot read the environment '%s'\n",
-            OPT_ENV);
-        return 1;
-    }
 
     size_t len;
     char* src = slurp(inp, &len);

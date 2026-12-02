@@ -1,1 +1,2 @@
 func c_name () { "c" }
+[c_name=c_name]

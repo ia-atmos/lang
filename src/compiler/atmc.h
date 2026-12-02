@@ -346,8 +346,7 @@ extern int OPT_INT32;
 extern int OPT_TIME_MS;
 
 // File of an environment, included before the program (or NULL).
-extern const char* OPT_ENV;
-// the files of the environments of `--env`, in order, after OPT_ENV
+// the files of the environments of `--env`, in order
 extern const char* OPT_ENVS[];
 extern int OPT_NENVS;
 

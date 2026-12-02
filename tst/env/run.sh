@@ -1,35 +1,29 @@
 #!/bin/sh
-# A compiler dedicated to an environment (`make env`): builds one for
-# the environment of this directory and compares what it does with
-# `expected.out`.
+# Environments given with --env: compares what the programs of this
+# directory do with `expected.out`.
 set -e
 cd "$(dirname "$0")"
 ROOT=$(cd ../.. && pwd)
-make -s -C "$ROOT" env OUT="$ROOT/build/atmos-envt" ENV="$PWD/env.atm" ENV_CFLAGS=-DENVT_BASE=40
-T="$ROOT/build/atmos-envt"
 A="$ROOT/atmos"
 out=$(mktemp)
 (
     set +e      # some of the runs are meant to fail
-    # the environment comes with the compiler
-    $T prog.atm
-    # a program that includes it works as well
-    $T incl.atm
+    # the environment of a directory, with the flag of its env.cfg
+    $A --env=envt/ prog.atm
     # an error names the file of the user
-    $T err.atm ; echo "exit $?"
-    # the plain compiler does not have it
+    $A --env=envt/ err.atm ; echo "exit $?"
+    # without --env, the program does not have it
     $A prog.atm ; echo "exit $?"
-    # the option, with no flags and with them
-    $A -e env.atm prog.atm 2>&1 | grep -c "flags of the environment are missing"
-    ATMOS_CFLAGS='-O1 -DENVT_BASE=10' $A -e env.atm prog.atm
     # with the address sanitizer
-    ATMOS_ASAN=1 $T prog.atm
+    ATMOS_ASAN=1 $A --env=envt/ prog.atm
     # an environment refuses with #error a numeric option it does not
     # support, and takes the others
-    ATMOS_CLOCK=ms $T prog.atm 2>&1 | grep -c "error: #error \"envt: ATMOS_CLOCK=ms is not supported"
-    ATMOS_INTEGER=32 ATMOS_FLOAT=32 $T prog.atm
+    ATMOS_CLOCK=ms $A --env=envt/ prog.atm 2>&1 | grep -c "error: #error \"envt: ATMOS_CLOCK=ms is not supported"
+    ATMOS_INTEGER=32 ATMOS_FLOAT=32 $A --env=envt/ prog.atm
     # a former name is refused
     ATMOS_REAL=float $A prog.atm ; echo "exit $?"
+    # `-e` is gone (atmos-lang#158)
+    $A -e envt/env.atm prog.atm 2>&1 | head -1
     # an environment as a directory: env.atm, and env.cfg for the build
     # (a header, a C source, a flag, the option of the clock)
     $A --env=dir/ progd.atm

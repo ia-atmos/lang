@@ -1,1 +1,2 @@
-include "inc/nope.atm"
+;; `include` is gone: a file of the program is a module (atmos-lang#158)
+include "inc/data.atm"
