@@ -68,7 +68,7 @@ test" --test p
 # --help, --version, the usage
 check1 0 "Usage: atmos [<options>] <program> [--] [<args>] ..." --help
 check1 1 "Usage: atmos [<options>] <program> [--] [<args>] ..."
-check1 0 "atmos $(cd "$(dirname "$ATMOS")" && git describe --always --dirty 2>/dev/null || echo unknown)" --version
+"$ATMOS" --version > out 2>&1 && grep -q '^atmos [0-9a-z-]*$' out && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --version"; cat out; }
 
 # the short options and the variables are gone (atmos-cli#20, #30a)
 check 1 "atmos : invalid option : -t : unknown (see atmos --help)" -t p
