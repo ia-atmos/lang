@@ -260,3 +260,5 @@ Threads only needs from `atmos-table`: a deep constant table passes by `&` (as a
 `atmos-table` numbered them: #4f is `atmos-table#2`, #4e is
 `atmos-table#3`. Its `#1` (syntax) recommends `&[...]` for a constant
 table, the same sign as `&` here: it ties to #4d.
+`atmos-table#1` decided by the author (2026-12-02): a constant table is
+`&[...]` (with a tag: `:Pos &[x=1]`), the same sign as `&` here.
