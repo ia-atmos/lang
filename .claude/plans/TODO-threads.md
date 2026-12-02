@@ -204,3 +204,10 @@ and does not conflict; noted that a clause rebinding `f` after a
 it.
 
 Summary of the design: `261202-threads-design.md`.
+
+### Notation and `&math` (the author, 2026-12-02)
+
+| # | Question | State |
+|---|---|---|
+| #4d | `<x` for by reference and `>x` for by copy, instead of `&x` and `*x` | asked 2026-12-02. Parses as well as `&` / `*` (all four are binary operators today, used here as prefixes inside the list). Remark: `<` / `>` read as a direction of flow (as the pipes `<-` / `->`), but both values flow into the block; the difference is sharing or copying |
+| #4e | `&math` rather than `*math` | the author's point, 2026-12-02. Needs the library tables to be constant: a write (`set math.x = ...`) is an error, checked by a flag in the header on each write to a table. Then a constant table joins the group "constant" and passes by `&` with no copy. The value of an imported module could be constant too: the domain of `atmos-import` |
