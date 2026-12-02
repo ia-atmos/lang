@@ -286,3 +286,14 @@ will be written by `atmos-table` on `table`, reused here.
 | # | Question | State |
 |---|---|---|
 | #4g | Is a function with a native literal closed (#4c.1)? | asked 2026-12-02; recommended: no (its C code may touch any state, nothing checks it) |
+`atmos-table` decided (2026-12-02): #9a, a `[...]` inside `&[...]` is
+constant too; #10a, unary `&e` before any expression (a constructor
+builds a constant; anything else is checked at run time, O(1), to be
+passable; `val k = &e` counts as constant for the closed flag). The
+author is in doubt between signs and keywords ("Em dúvida se ficaremos
+com & e * ou se mudamos pra keywords"): `atmos-table#11` asks about the
+constant (recommended `const`).
+
+| # | Question | State |
+|---|---|---|
+| #4h | If `&` becomes a keyword (`atmos-table#11`), the copy `*` too | asked 2026-12-02; recommended: follow #11, so `copy` if `const` (`thread (const math, copy t)`), signs if signs |
