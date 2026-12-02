@@ -195,3 +195,14 @@ The branch `await-mod` is superseded by atmos-import's `import-mod`
 (e4c393b): the author decided the closed module there (#166, its #1 to
 #4). Its merge is its #5 (the ~200 imports of env-sdl, sdl-pingus,
 sdl-snxkx, sdl-tux break: they redo step 2 with `val m = import`).
+
+## #168: the clock as an environment (atmos-envs#17d, 2026-12-02)
+
+Decided by the author in atmos-envs (#17d: "A. E env clock seria
+erro?", then "Ok" to: `--env=clock` names the built-in clock as a
+primary-only environment, an error if not first). Runtime on branch
+`env-clock` 2db87b8: clock.c (`atm_clock_step`, `atmos.clock()`);
+main.c's loop calls it; alone as before; with secondaries a 1 ms
+bound and whole units elapsed. Suite ASAN 571 cases, 48 configurations;
+tst/cases/env-clock-01..04; 300ms measured at 303 to 304 ms. The name
+`--env=clock` is atmos-cli's. Merge: asked as #168.
