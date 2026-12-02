@@ -262,3 +262,9 @@ Threads only needs from `atmos-table`: a deep constant table passes by `&` (as a
 table, the same sign as `&` here: it ties to #4d.
 `atmos-table#1` decided by the author (2026-12-02): a constant table is
 `&[...]` (with a tag: `:Pos &[x=1]`), the same sign as `&` here.
+`atmos-table#2` decided (2026-12-02): `&[...]` is deep (keys and values
+nil, boolean, number, tag, string, constant table, function with no
+captures), checked once at the end of the constructor; no shallow form.
+Gap told to `atmos-table`: a function with no captures may still reach
+a `var` global (#4c.1). Suggested a second bit, "closed", computed in
+the same visit, checked by a thread at its start.
