@@ -297,3 +297,6 @@ constant (recommended `const`).
 | # | Question | State |
 |---|---|---|
 | #4h | If `&` becomes a keyword (`atmos-table#11`), the copy `*` too | asked 2026-12-02; recommended: follow #11, so `copy` if `const` (`thread (const math, copy t)`), signs if signs |
+`atmos-table` renamed `atmos-const` (2026-12-02, the author's request,
+same session id session_011eECofWXsyNWPo1JYQhSZS): branch `const`, list
+`TODO-const.md`; its items keep their numbers as `atmos-const#N`.
