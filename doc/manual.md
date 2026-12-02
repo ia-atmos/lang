@@ -3353,8 +3353,8 @@ supported:
     or remove keys of the table, which leaves the rest of the walk undefined,
     but may assign the keys it already has (`set t@i = v * 2`)
 - `:string`:
-    ranges over the indexes and the codes of the bytes of a string, as
-    `string.byte`
+    ranges over the indexes and the characters of a string, each a string of
+    one byte
 - `:tasks`:
     ranges over the indexes and tasks of a task pool, in the order they were
     spawned; the body may abort tasks of the pool, which are then not
@@ -4517,7 +4517,7 @@ A collection `xs` is what a loop walks, and its members are:
 - in a table, each value `v` and its key `k`
 - in a [pool](#tasks), each task `v` and its position `k` among the live
   tasks
-- in a string, the code `v` of each byte and its index `k`
+- in a string, each character `v` (a string of one byte) and its index `k`
 - in a number `n`, each `v` from `0` to `n-1`, with `k` as `nil`
 - in a range `(a, b)`, each `v` from `a` up to `b` inclusive, with `k` as
   `nil`: the two numbers come before the function, as in

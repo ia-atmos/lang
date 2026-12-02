@@ -278,11 +278,11 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             return A_OK;
         }
         case A_STR: {
-            // the index and the code of each byte, as `string.byte`
-            // (atmos-iter#29a)
+            // the index and each character, a string of one byte
+            // (atmos-iter#29b)
             if (p < A_STR_OF(it)->len) {
                 a_set(k, a_int(p));
-                a_set(v, a_int((unsigned char) A_STR_OF(it)->s[p]));
+                a_set(v, a_str(A_STR_OF(it)->s + p, 1));
             } else {
                 a_clr(k);
                 a_clr(v);
