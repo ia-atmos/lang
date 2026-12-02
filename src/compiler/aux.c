@@ -12,6 +12,7 @@ const char* FILES[FILES_MAX];
 int NFILES   = 0;
 Mod MODS[FILES_MAX];
 int NMODS    = 0;
+int ENV_FILES = 1;
 int FILE_CUR = 0;
 
 void* xalloc (size_t n) {

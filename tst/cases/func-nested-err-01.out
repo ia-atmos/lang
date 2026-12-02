@@ -1,0 +1,1 @@
+func-nested-err-01.atm : line 4 : near 'func' : invalid func : expected 'val func' inside a block

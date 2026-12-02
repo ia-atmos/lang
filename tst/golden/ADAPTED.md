@@ -39,6 +39,8 @@ language, according to `tst/adapt.py`.
 | `0172-tasks-10-max` | rewritten |  |
 | `0178-await-task-1` | a spawn is not the last statement of its block |  |
 | `0180-await-task-3` | a spawn is not the last statement of its block |  |
+| `0182-await-any-ts` | a func or task inside a block takes val (atmos-lang#166) |  |
+| `0183-await-all-ts` | a func or task inside a block takes val (atmos-lang#166) |  |
 | `0202-is-1` |  | the error has another message |
 | `0203-is-1` |  | the error has another message |
 | `0216-func-4` |  | the error has another message |

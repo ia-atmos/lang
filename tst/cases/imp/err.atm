@@ -1,3 +1,4 @@
 func boom () {
     nil + 1
 }
+[boom=boom]

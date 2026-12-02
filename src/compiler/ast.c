@@ -262,7 +262,12 @@ void ast_dump (Expr* e) {
             break;
         case E_IMPORT:
             printf("(import ");
-            ast_dump(e->u.import.blk);
+            if (e->u.import.blk == NULL) {
+                // imported before
+                printf("%s", FILES[MODS[e->u.import.mod].file]);
+            } else {
+                ast_dump(e->u.import.blk);
+            }
             printf(")");
             break;
         case E_SPAWN_BLK:

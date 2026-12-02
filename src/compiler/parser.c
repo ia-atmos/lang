@@ -178,11 +178,18 @@ static List parser_stmts (const char* clo);
 // include "file.atm": the statements of the file take the place of
 // the include, as if they were written there. The path is relative to
 // the file with the include. A file is only included once.
-//
-// `import "file"`: the same, but the file is a module: its statements
-// are the body of a task of its own, started at the import and kept
-// until the program ends, and its C goes to a unit of its own.
-static void include_file (List* l, Tk tk, const char* path, int import);
+static void include_file (List* l, Tk tk, const char* path);
+
+// `import "file"`: the file is a module, compiled to a C unit of its
+// own. Its body runs once, at its first import, as a task that stays
+// until the program ends. Its names are its own, and the import
+// evaluates to the value of the end of its body.
+static Expr* import_file (Tk tk, const char* path);
+static Tk tk_id (Tk tk, const char* str);
+
+// A statement of the outermost block of a file: `include` and `import`
+// are only valid there.
+static int PTOP = 0;
 
 // `a/b/../c` is `a/c`: a file has the same path from wherever it is
 // reached, in the messages and in the C of its module.
@@ -218,117 +225,202 @@ static const char* mod_name (Tk tk, const char* path) {
     return name;
 }
 
-static void parser_include (List* l, int import) {
-    Tk tk = TK0;
+// The file name after `include` or `import`, relative to the file
+// that has it.
+static const char* parser_path (void) {
     if (!accept_tag(TK_STR)) {
         err(TK1, "expected file name");
     }
-
-    // relative to the including file
-    const char* cur = FILES[tk.file];
+    const char* cur = FILES[TK0.file];
     const char* sla = strrchr(cur, '/');
     const char* path = TK0.str;
     if (path[0]!='/' && sla!=NULL) {
         path = xfmt("%.*s/%s", (int)(sla-cur), cur, TK0.str);
     }
-    path = path_norm(path);
-    include_file(l, TK0, path, import);
+    return path_norm(path);
 }
 
-// Adds the statements of a file to `l`, unless it was included before.
-// `tk` is where an error is reported.
-static void include_file (List* l, Tk tk, const char* path, int import) {
-    static char* done[FILES_MAX];
-    static int   ndone = 0;
+// Files read so far, by their real paths, with their modules (-1 for
+// an included file).
+static char* DONE[FILES_MAX];
+static int   DONE_MOD[FILES_MAX];
+static int   NDONE = 0;
 
+// Modules whose bodies are being read, from the program: an import of
+// one of them is a cycle.
+static int BUSY[FILES_MAX];
+static int NBUSY = 0;
+
+// The real path of a file, or an error.
+static char* file_real (Tk tk, const char* path, const char* what) {
     char* real = realpath(path, NULL);
-    size_t len = 0;
-    char* src = (real == NULL) ? NULL : file_read(real, &len);
-    if (src == NULL) {
-        err(tk, "invalid %s : cannot read file",
-            import ? "import" : "include");
+    if (real == NULL) {
+        err(tk, "invalid %s : cannot read file", what);
     }
-    for (int i=0; i<ndone; i++) {
-        if (!strcmp(done[i], real)) {
-            return;
+    return real;
+}
+
+static int file_done (const char* real) {
+    for (int i=0; i<NDONE; i++) {
+        if (!strcmp(DONE[i], real)) {
+            return i;
         }
     }
-    if (ndone == FILES_MAX) {
-        err(tk, "invalid %s : too many files",
-            import ? "import" : "include");
-    }
-    done[ndone++] = real;
+    return -1;
+}
 
-    // reads the file in the middle of the current one
+static void file_add (Tk tk, char* real, int mod, const char* what) {
+    if (NDONE == FILES_MAX) {
+        err(tk, "invalid %s : too many files", what);
+    }
+    DONE[NDONE] = real;
+    DONE_MOD[NDONE] = mod;
+    NDONE++;
+}
+
+// Reads the statements of a file in the middle of the current one.
+static List file_stmts (Tk tk, const char* path, const char* real,
+                        const char* what)
+{
+    size_t len = 0;
+    char* src = file_read(real, &len);
+    if (src == NULL) {
+        err(tk, "invalid %s : cannot read file", what);
+    }
     Lex lex = lexer_save();
     Tk  tk0 = TK0;
     Tk  tk1 = TK1;
     lexer_init(path, src, len);
-    Expr* mod = NULL;
+    lexer_token(&TK1);
+    TK0 = TK1;
+    List l = parser_stmts("<eof>");
+    lexer_restore(lex);
+    TK0 = tk0;
+    TK1 = tk1;
+    return l;
+}
+
+static void include_file (List* l, Tk tk, const char* path) {
+    char* real = file_real(tk, path, "include");
+    int i = file_done(real);
+    if (i >= 0) {
+        if (DONE_MOD[i] >= 0) {
+            err(tk, "invalid include : file is a module");
+        }
+        return;
+    }
+    file_add(tk, real, -1, "include");
+    List inc = file_stmts(tk, path, real, "include");
+    for (int i=0; i<inc.n; i++) {
+        list_add(l, inc.v[i]);
+    }
+}
+
+static Expr* import_file (Tk tk, const char* path) {
+    Expr* e = mk(E_IMPORT, tk);
+    char* real = file_real(tk, path, "import");
+    int i = file_done(real);
+    if (i >= 0) {
+        int mod = DONE_MOD[i];
+        if (mod < 0) {
+            err(tk, "invalid import : file is included");
+        }
+        // a module whose body is still being read
+        for (int j=0; j<NBUSY; j++) {
+            if (BUSY[j] == mod) {
+                char* cyc = xfmt("%s", FILES[MODS[mod].file]);
+                for (int k=j+1; k<NBUSY; k++) {
+                    cyc = xfmt("%s -> %s", cyc, FILES[MODS[BUSY[k]].file]);
+                }
+                err(tk, "invalid import : cycle %s -> %s",
+                    cyc, FILES[MODS[mod].file]);
+            }
+        }
+        e->u.import.mod = mod;
+        return e;
+    }
+
+    int mod = NMODS;
+    file_add(tk, real, mod, "import");
+    MODS[mod].name = mod_name(tk, path);
+    // the file of the module is the next one that the lexer reads
+    MODS[mod].file = NFILES;
+    NMODS++;
+    e->u.import.mod = mod;
+
+    BUSY[NBUSY++] = mod;
+    List inc = file_stmts(tk, path, real, "import");
+    NBUSY--;
+
     // what the compiler adds to a module is at the start of its file,
     // and not at the import, which would change the C of the module
     // with who imports it
     Tk mtk = tk;
-    mtk.file = NFILES - 1;
+    mtk.file = MODS[mod].file;
     mtk.lin  = 1;
-    if (import) {
-        mod = mk(E_IMPORT, tk);
-        mod->u.import.mod = NMODS;
-        MODS[NMODS].name = mod_name(tk, path);
-        MODS[NMODS].file = NFILES - 1;
-        NMODS++;
-    }
-    lexer_token(&TK1);
-    TK0 = TK1;
-    List inc = parser_stmts("<eof>");
-    if (import) {
-        // the module stays until the program ends: `await(false)`
-        Tk f = mtk;
-        f.tag = TK_KEY;
-        f.str = "false";
-        f.len = 5;
-        Patt* p = xalloc(sizeof(Patt));
-        p->kind = PT_VAL;
-        p->tk   = f;
-        p->e    = mk(E_BOOL, f);
-        Expr* awt = mk(E_AWAIT, mtk);
-        awt->u.await.p = p;
-        list_add(&inc, awt);
-        Expr* blk = mk(E_BLOCK, mtk);
-        blk->u.block.es = inc;
-        mod->u.import.blk = blk;
-        list_add(l, mod);
-    } else {
-        for (int i=0; i<inc.n; i++) {
-            list_add(l, inc.v[i]);
+
+    // the value of the module: `val $mod = <last>`, or nil if its last
+    // statement is a declaration, an assignment, or a defer
+    Expr* val = NULL;
+    if (inc.n > 0) {
+        Expr* last = inc.v[inc.n-1];
+        if (last->tag!=E_DCL && last->tag!=E_SET && last->tag!=E_DEFER) {
+            val = last;
+            inc.n--;
         }
     }
-    lexer_restore(lex);
-    TK0 = tk0;
-    TK1 = tk1;
+    if (val == NULL) {
+        val = mk(E_NIL, tk_id(mtk,"nil"));
+    }
+    Expr* dcl = mk(E_DCL, tk_id(val->tk,"val"));
+    dcl->u.dcl.n   = 1;
+    dcl->u.dcl.ids = xalloc(sizeof(Tk));
+    dcl->u.dcl.ids[0] = tk_id(val->tk, "$mod");
+    dcl->u.dcl.set = val;
+    list_add(&inc, dcl);
+
+    // the module stays until the program ends: `await(false)`
+    Tk f = mtk;
+    f.tag = TK_KEY;
+    f.str = "false";
+    f.len = 5;
+    Patt* p = xalloc(sizeof(Patt));
+    p->kind = PT_VAL;
+    p->tk   = f;
+    p->e    = mk(E_BOOL, f);
+    Expr* awt = mk(E_AWAIT, mtk);
+    awt->u.await.p = p;
+    list_add(&inc, awt);
+
+    Expr* blk = mk(E_BLOCK, mtk);
+    blk->u.block.es = inc;
+    e->u.import.blk = blk;
+    return e;
 }
 
 static List parser_stmts (const char* clo) {
     List l = { 0, NULL };
     int angle = ANGLE;
+    int ptop  = PTOP;
     ANGLE = 0;
     int top = !strcmp(clo, "<eof>");
     while (!check_str(clo)) {
         if (l.n>0 && TK0.sep==TK1.sep) {
             err(TK1, "sequence error : expected ';' or new line");
         }
-        if (check_str("include") || check_str("import")) {
-            int import = check_str("import");
+        PTOP = top;
+        if (check_str("include")) {
             if (!top) {
-                err(TK1, "invalid %s : expected top-level statement",
-                    import ? "import" : "include");
+                err(TK1, "invalid include : expected top-level statement");
             }
             next();
-            parser_include(&l, import);
+            const char* path = parser_path();
+            include_file(&l, TK0, path);
             continue;
         }
         list_add(&l, parser());
     }
+    PTOP  = ptop;
     ANGLE = angle;
     return l;
 }
@@ -1559,11 +1651,23 @@ static Expr* parser_1_prim (void) {
             return call;
         }
 
-    // test {...}
+    // import "file"
+    } else if (accept_str("import")) {
+        Tk tk = TK0;
+        if (!PTOP) {
+            err(tk, "invalid import : expected top-level statement");
+        }
+        const char* path = parser_path();
+        return import_file(TK0, path);
+
+    // test {...}: only of the main program (`atmos -t f.atm`): its
+    // file, the files that it includes, and the environments, but not
+    // the modules that it imports
     } else if (accept_str("test")) {
         Expr* e = mk(E_DO, TK0);
+        int main = (BUSY[NBUSY-1] == 0);
         e->u.xdo.blk = parser_block();
-        if (!OPT_TEST) {
+        if (!OPT_TEST || !main) {
             e->u.xdo.blk->u.block.es.n = 0;
         }
         return e;
@@ -2109,6 +2213,12 @@ Expr* parser_main (void) {
     MODS[0].file = 0;
     MODS[0].name = "main";
     NMODS = 1;
+    // the main file: an import of it is a cycle
+    char* real = realpath(FILES[0], NULL);
+    if (real != NULL) {
+        file_add(TK1, real, 0, "import");
+    }
+    BUSY[NBUSY++] = 0;
     lexer_token(&TK1);
     TK0 = TK1;
     Expr* e = mk(E_BLOCK, TK1);
@@ -2117,13 +2227,16 @@ Expr* parser_main (void) {
         // the environment comes first, as an include written at the
         // top of the program (which may still have it: a file is only
         // included once)
-        include_file(&l, TK1, OPT_ENV, 0);
+        include_file(&l, TK1, OPT_ENV);
     }
     // the environments of `--env`, in the order given: the first that
     // registers is the primary
     for (int i=0; i<OPT_NENVS; i++) {
-        include_file(&l, TK1, OPT_ENVS[i], 0);
+        include_file(&l, TK1, OPT_ENVS[i]);
     }
+    // the files of the environments: their names are seen by every
+    // module, as those of the runtime
+    ENV_FILES = NFILES;
     List prog = parser_stmts("<eof>");
     for (int i=0; i<prog.n; i++) {
         list_add(&l, prog.v[i]);

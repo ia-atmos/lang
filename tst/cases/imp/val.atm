@@ -1,0 +1,3 @@
+;; a module that ends with a declaration gives nil, and may write `_G`
+set _G.count = _G.count + 1
+val x = 10

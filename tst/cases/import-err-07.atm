@@ -1,0 +1,2 @@
+;; the top level of a module has nothing reactive but `spawn`
+import "imp/wait.atm"
