@@ -250,3 +250,8 @@ throwaway prototype, 37 lines, kept in its scratchpad):
 - Its remark: `rc` is still written on every reference, so a constant
   table passed by `&` still needs the sender's reference held for the
   thread's life and the block skipping the header (as for strings).
+
+`atmos-table` opened on 2026-12-02 (session_011eECofWXsyNWPo1JYQhSZS),
+at the author's request, with `261202-table.md`: syntax and
+optimizations of constant tables; #4e and #4f may move there. `atmos`
+told.
