@@ -11,8 +11,10 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | `#1` | Syntax of a constant constructor | decided 2026-12-02: `#1a`, `&[...]` |
 | `#2` | Deep or shallow (was `atmos-threads#4f`, moved 2026-12-02) | decided 2026-12-02: `#2a`, deep |
 | `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | decided 2026-12-02: `#3a`, the 8 tables constant, `_G` mutable |
-| `#4` | Value of an imported module constant or not (with `atmos-import`) | asked 2026-12-02 |
-| `#5` | Optimizations: literal tables built once, no copy when shared, interning | to ask |
+| `#4` | Value of an imported module constant or not (with `atmos-import`) | decided 2026-12-02: `#4a`, the module decides (`&[...]` or `[...]`) |
+| `#5` | A constant table has no block, counted as a string | asked 2026-12-02 |
+| `#6` | A literal constant table built once | to ask |
+| `#7` | Equality and interning of constant tables | to ask |
 
 ## What exists (main d4bbb91)
 
@@ -108,3 +110,21 @@ captures and `&[area=area]` is already a valid constant.
 Recommended: a. No new rule, `counter.atm` keeps working, and a module
 that wants to be shared with threads writes `&[...]`. Optional later:
 the manual shows the export table as `&[area=area]`.
+
+## #5: no block
+
+A string is a value type and belongs to no block (manual, "Types &
+Values"). A deep constant table is acyclic (#2a) and its functions have
+no captures, so counts alone reclaim it at the right point: it needs
+neither a block nor a pin.
+
+| Option | Meaning |
+|---|---|
+| a. no block | as a string: no escape check, may leave any block, may go anywhere; `pin k = &[...]` is allowed and means `val` |
+| b. as any table | it belongs to a block, escapes are checked, a cycle cannot exist anyway |
+
+Recommended: a. Removes the escape checks on every store of a constant,
+lets a function return `&[...]` built inside it with no pin, and makes
+the passage by `&` into a thread the same as a string's.
+Open point for a: a function with no captures inside a constant also
+leaves its block; it holds nothing of that block, so it is safe.
