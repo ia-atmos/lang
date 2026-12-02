@@ -2209,6 +2209,35 @@ static Expr* parser (void) {
     return parser_7_out(NULL);
 }
 
+// The value of the last statement of an environment file is the
+// environment, which the runtime registers when it is not nil
+// (atmos-envs#18): `atmos.env(<value>)`, which is internal. A statement
+// that is not a value (a declaration, a set, a test block, a named
+// prototype, native code) registers nothing: an environment with a C
+// `main` of its own ends with `nil`. An env.atm that still calls
+// `atmos.env` itself ends with its nil result.
+static void env_value (List* l, int from) {
+    if (l->n <= from) {
+        return;
+    }
+    Expr* last = l->v[l->n-1];
+    switch (last->tag) {
+        case E_DCL: case E_SET: case E_DEFER: case E_PROTO: case E_NAT:
+            return;
+        case E_DO:
+            if (!strcmp(last->tk.str, "test")) {
+                return;
+            }
+            break;
+        default:
+            break;
+    }
+    Expr* call = mk(E_CALL, last->tk);
+    call->u.call.f = clause_name(last->tk, "atmos.env");
+    list_add(&call->u.call.es, last);
+    l->v[l->n-1] = call;
+}
+
 Expr* parser_main (void) {
     MODS[0].file = 0;
     MODS[0].name = "main";
@@ -2229,10 +2258,12 @@ Expr* parser_main (void) {
         // included once)
         include_file(&l, TK1, OPT_ENV);
     }
-    // the environments of `--env`, in the order given: the first that
-    // registers is the primary
+    // the environments of `--env` (after those of x.cfg), in the order
+    // given: the first that registers is the primary
     for (int i=0; i<OPT_NENVS; i++) {
+        int from = l.n;
         include_file(&l, TK1, OPT_ENVS[i]);
+        env_value(&l, from);
     }
     // the files of the environments: their names are seen by every
     // module, as those of the runtime

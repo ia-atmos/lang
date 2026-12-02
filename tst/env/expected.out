@@ -47,3 +47,9 @@ exit 0
  v  sec/env.atm:3 (throw)
 ==> invalid environment : expected primary mode
 exit 1
+7
+==> ERROR:
+ |  envbad/env.atm:2 (call)
+ v  envbad/env.atm:2 (throw)
+==> invalid environment : expected table
+exit 1
