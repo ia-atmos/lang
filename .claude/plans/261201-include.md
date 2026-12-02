@@ -94,3 +94,21 @@ environments, `-e` and `make env` removed (atmos-cli#12a step 4).
 - `atmos x` reads x.cfg (atmos-cli, merged 3875d53 on 2026-12-02): tell
   each port at its turn, not all at once (flags of run.sh can move to a
   main.cfg; manual "Execution").
+
+## The closed module (2026-12-02, #169)
+
+The author (#169: "Faça 1. Vá em frente até o fim"), asked through
+atmos-import: atmos-lang leads the include removal together with the
+move to the closed module of #166, so that each port moves once (step 2
+and the closed module together). Order:
+1. Pilot env-sdl + sdl-pingus, on branches `import-mod` of theirs,
+   against lang `import-mod` (asked 2026-12-02 ~02h, with atmos-import's
+   recipe).
+2. atmos-lang measures, then asks the author atmos-import's #5 (the
+   merge of import-mod): his "1" chose the option where the merge is
+   asked after the pilot.
+3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
+   (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
+   pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
+   time, on main, step 1 where missing and step 2 in the closed form.
+4. Step 3 in lang: `include` an error, the shims, `-e` and `make env`.

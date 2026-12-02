@@ -1,0 +1,4 @@
+;; the clock is primary only
+atmos.env([mode=[primary=true], step=func () { true }])
+atmos.env(atmos.clock())
+print(:unreachable)

@@ -1,0 +1,2 @@
+await 1ms
+print("tick")

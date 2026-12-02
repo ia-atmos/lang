@@ -28,3 +28,13 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 - `import-mod` e4c393b: the closed module, all of the model; suite
   ASAN (lex 33, ast 99, cases 577, golden 443, env, guide 14) and
   test-cfgs 48 pass. Not merged.
+- `import-mod` 7a51792 (main merged in at d75138e): the tests of the
+  includes and of the environments count under -t (atmos-lang's point);
+  cases 578, env green.
+
+## Handed over
+
+- 2026-12-02: the author asked that atmos-lang do the include removal and
+  the move of the ports to the closed module ("peca pro atmos-lang
+  entao?"). Sent to atmos-lang with the recipe; it confirms the order and
+  the resumption with him. #5 (merge) still open.
