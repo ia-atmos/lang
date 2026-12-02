@@ -1908,10 +1908,12 @@ when [executing](#execution) it with the flag `-t`:
 Test : `test´ Block
 ```
 
-Only the `test` blocks of the main file count, as in `atmos -t geo.atm`, and
-not those of the files that it imports or includes.
-Hence, a [module](#import) may test itself, its own names included, when it
-is the main file, and its tests do not run when another file imports it.
+Only the `test` blocks of the main program count: those of the main file, as
+in `atmos -t geo.atm`, of the files that it includes, and of its
+[environments](#environments), but not those of the [modules](#import) that
+it imports.
+Hence, a module may test itself, its own names included, when it is the main
+file, and its tests do not run when another file imports it.
 Inside a `test` block, all statements are allowed, as `await` and `emit`.
 
 Examples:

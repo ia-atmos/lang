@@ -1660,11 +1660,12 @@ static Expr* parser_1_prim (void) {
         const char* path = parser_path();
         return import_file(TK0, path);
 
-    // test {...}: only of the main file (`atmos -t f.atm`), not of the
-    // files that it imports or includes
+    // test {...}: only of the main program (`atmos -t f.atm`): its
+    // file, the files that it includes, and the environments, but not
+    // the modules that it imports
     } else if (accept_str("test")) {
         Expr* e = mk(E_DO, TK0);
-        int main = (TK0.file == 0);
+        int main = (BUSY[NBUSY-1] == 0);
         e->u.xdo.blk = parser_block();
         if (!OPT_TEST || !main) {
             e->u.xdo.blk->u.block.es.n = 0;
