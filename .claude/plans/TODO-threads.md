@@ -117,3 +117,27 @@ Found:
 | # | Question | State |
 |---|---|---|
 | #4a | What `&` accepts | asked 2026-12-02; recommended: immutable values (strings, functions with no captures) and shared values (#3) only; `&` on a common table is an error at the start of the thread |
+
+### The cost of the test "of my heap" (#4, measured 2026-12-02)
+
+Where: every count goes through `a_inc` / `a_dec` (`src/runtime/
+atmos.h`), which the generated C inlines through `a_set`, `a_push`,
+`a_pop`; plus one direct `rc++` in `a_str` (`str.c`, reusing an interned
+string). The two in `task.c` (the queue of drops) touch only tasks and
+pools, which never reach a block. Besides the counts: at the start the
+block's intern table is seeded with the `&` strings (so that `==` by
+pointer holds), and the program's references are kept until the block
+really ends.
+
+The test measured: `if (a_thr && (o->pinned & 0x80)) return;`, with
+`a_thr` a `_Thread_local` that is 0 in the program (so the program pays
+one load of a thread-local and a branch that is never taken). Min of
+15 runs, s, on the default build (main at the merge of 2026-12-02):
+
+| Program | Without | With | Cost |
+|---|---|---|---|
+| binary-trees, depth 16, 40 times (tables only) | 1.399 | 1.416 | +1.2% |
+| 3M strings made and stored in a table of 3 | 0.580 | 0.607 | +4.7% |
+
+Only in a build with threads (an option, as `ATMOS_PIN`): a build
+without them pays nothing.
