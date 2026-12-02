@@ -20,8 +20,11 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 | 1 | A cycle of imports is a compile error? (recommended: yes) | 2026-12-01 | yes |
 | 2 | A module ending with a table of names: the compiler checks `a.f`? | 2026-12-01 | no | |
 | 3 | A `test` block counts only when its file is the main program? | 2026-12-02 | yes |
+| 5 | Merge `import-mod` into main now, or hold it until the ports move? | 2026-12-02 | |
 | 4 | Adopt the closed module and implement it on a branch? | 2026-12-02 | yes, branch `import-mod` | |
 
 ## Commits
 
-(none)
+- `import-mod` e4c393b: the closed module, all of the model; suite
+  ASAN (lex 33, ast 99, cases 577, golden 443, env, guide 14) and
+  test-cfgs 48 pass. Not merged.
