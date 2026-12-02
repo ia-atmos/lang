@@ -129,4 +129,5 @@ One at a time, each with the recommended option.
 | 2026-12-02 | (#10, #18) On lang main: faefe2d (#18), 9b93163 (#10), 4b3d349 (#174); suite under ASAN and 48 configurations pass. Migration relayed to env-sdl, env-pico, env-uv, env-iup, env-ray (each at its turn). env-esp32 not reached: its session is inactive; to relay when it is back |
 | 2026-12-02 | env-sdl: env.atm ends with `nil` (env-sdl e120e2d); suite passes on lang 4b3d349, plain and ASAN. The table (#18c) is `env-sdl#36`, at its turn |
 | 2026-12-02 | env-pico: env.atm ends with `nil` after its `test` block; suite 75/75 on lang 0236ced, birds/storm/rocks run by their `.cfg`. The table (#18c) is `env-pico#36`, at its turn |
+| 2026-12-02 | env-iup: key events aligned (author, `env-iup#25`): `:key.dn [h,key,code]` (any control), `:key.up [h,key,code]` (canvas only). Note: the handle `h` comes first, unlike `[key,code]` of the other graphical environments. The new protocol is `env-iup#24`, at its turn |
 | 2026-11-17 | No `task main`: the file stays the main task; a game's own task is what tests spawn |
