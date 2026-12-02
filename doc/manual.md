@@ -579,6 +579,13 @@ After the main chunk executes, it sleeps until the nearest
 [timer](#await) expires, and then lets the time pass in the program.
 It terminates the program when the main chunk terminates, or when there are no
 more timers to awake it.
+A program with no environment runs under it implicitly.
+It is also an environment like the others, `atmos.clock()`, which only takes
+the primary mode, so that environments that only take the secondary mode run
+under it (`--env=clock --env=uv/`, or `atmos.env(atmos.clock())` before the
+others).
+With secondaries, it sleeps at most 1 ms at each step, so that they poll their
+input, and it waits instead of terminating when no timer is left.
 
 Other environments register themselves in Atmos, with `atmos.env`, and call
 their library through [native literals](#native-literals):

@@ -1753,6 +1753,13 @@ int atm_alive (void);
 // Aborts the main chunk.
 AStatus atm_stop (void);
 
+// One step of the built-in clock (clock.c). `alone`: sleeps until the
+// nearest timer and delivers the time elapsed, and `*end` tells that no
+// timer can awake the program. Not alone (with secondaries): sleeps at
+// most 1 ms and delivers the whole units elapsed. It is the driver of a
+// program with no environment, and the `step` of `atmos.clock()`.
+AStatus atm_clock_step (int alone, int* end);
+
 extern AVal atm_g_atmos;
 
 // Environments registered by `atmos.env`, in order: the first is the

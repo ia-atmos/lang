@@ -3,59 +3,18 @@
 // `atmos.env` (see atmos.h), or, with none, lets time pass by the clock
 // until the program terminates or nothing can awake it.
 
-#define _POSIX_C_SOURCE 199309L
-
 #include <stdio.h>
-#include <math.h>
-#include <time.h>
 
 #include "atmos.h"
 
-// A host with no `nanosleep` builds with `-DATM_NO_CLOCK`: then, with
-// no environment, no time passes and the program ends with its main
-// chunk.
-#ifdef ATM_NO_CLOCK
-
+// With no environment, the built-in clock lets the time pass (clock.c).
 static AStatus run_clock (AStatus st) {
-    return st;
-}
-
-#else
-
-// The time in the unit of the program (microseconds or milliseconds).
-static double now (void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (ts.tv_sec*1e6 + ts.tv_nsec/1e3) / A_CLOCK_US;
-}
-
-// The clock, with no environment: sleeps until the nearest timer and
-// delivers the time elapsed.
-static AStatus run_clock (AStatus st) {
-    while (st==A_OK && atm_alive()) {
-        double nxt = atm_next();
-        if (nxt < 0) {
-            break;
-        }
-        fflush(stdout);
-        double t0 = now();
-        double us = nxt * A_CLOCK_US;
-        struct timespec ts;
-        ts.tv_sec  = (time_t) (us / 1e6);
-        ts.tv_nsec = (long) ((us - ts.tv_sec*1e6) * 1e3);
-        nanosleep(&ts, NULL);
-        // whole units: the fraction waits for the next tick
-        static double carry = 0;
-        double dt = now() - t0;
-        dt = ((dt > nxt) ? dt : nxt) + carry;
-        double whole = floor(dt);
-        carry = dt - whole;
-        st = atm_emit(a_int((AInt)whole));
+    int end = 0;
+    while (st==A_OK && !end && atm_alive()) {
+        st = atm_clock_step(1, &end);
     }
     return st;
 }
-
-#endif
 
 // The function `name` of the environment `i`, or nil.
 static AVal env_fn (int i, const char* name) {
