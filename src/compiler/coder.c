@@ -3298,9 +3298,23 @@ static char* unit_c (int mod, const char* main) {
 
     Buf c = { NULL, 0, 0 };
     buf_add(&c, "#include \"atmos.h\"\n\n");
-    for (int i=0; i<NPRES; i++) {
-        if (!PRES[i].once || PRES[i].mod==mod) {
+    if (NMODS == 1) {
+        // one unit: the preludes in the order of the program
+        for (int i=0; i<NPRES; i++) {
             buf_add(&c, PRES[i].c);
+        }
+    } else {
+        // every `:prelude.h` first, so that the `:prelude.c` of a module
+        // sees the headers of modules compiled after it (sdl-tux)
+        for (int i=0; i<NPRES; i++) {
+            if (!PRES[i].once) {
+                buf_add(&c, PRES[i].c);
+            }
+        }
+        for (int i=0; i<NPRES; i++) {
+            if (PRES[i].once && PRES[i].mod==mod) {
+                buf_add(&c, PRES[i].c);
+            }
         }
     }
     buf_add(&c, "\n");
