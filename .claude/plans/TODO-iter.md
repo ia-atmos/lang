@@ -39,9 +39,29 @@ The branch of this session is `iter`.
 | `#20` | `loop in 10 {...}`, a loop with no variable (his question, 2026-11-22) | It works today (the grammar is `ID*`); the ports write `loop _ in` 83 times in Pingus and SNKRX, `loop in` 0; an example added to the manual on the branch `iter`. Decided 2026-11-22 (his "sim para ambos"): the ports write `loop in n` instead of `loop _ in n`; `atmos-lang` tells them |
 | `#21` | Reading of `#7`: assigning an existing key while walking a table is allowed, adding or removing is not | Decided 2026-11-22: `#21a`; stated in the manual, case `loop-set-01` |
 | `#22` | `iter.map` with a result `nil`: left out (on `main`), an error, or positions kept | Decided 2026-11-22: `#22b`, an error (`invalid result to 'map' : unexpected nil`); case `iter-err-06` |
+| `#23` | A polymorphic `iter.of(e)` behind `loop ... in e` and the functions of `iter`, extensible by clauses (`atmos-oo#14`, handed over 2026-12-02) | Put to him on 2026-12-02, recommended `#23a`; not to be implemented before `atmos-oo#13` is released |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
+
+- `#23` (2026-12-02). From `atmos-oo#14`, handed over at his request
+  ("Passar #14 para sessao atmos-iter?" "sim, passe", in `atmos-oo`).
+  His idea: "Pode ter uma funcao iter polimorfica para simplificar o
+  loop, deixar menos magico e ser extensivel?". The proposal of
+  `atmos-oo`: `loop k, v in e` asks an open function `iter.of(e)` for
+  a step function; today's rules of `a_next` are its default clauses
+  (fast path kept); a type extends it with `var func iter.of (q
+  :Queue) {...}`, and `loop` and every `iter.*` then walk it. Depends
+  on `atmos-oo#13` (decided, on hold: "Nao implemente ainda nada").
+  Point found here: what the step gives. A function walked today gives
+  its element first (`iter.find(io.lines(f), g)` sees each line); a
+  table gives the key first. A user collection should look like a
+  table: `#23a` the step of `iter.of` gives `k, v` as a table, and
+  `iter.*` take `v` as the member (recommended); `#23b` it gives the
+  element first, as a plain function; `#23c` no `iter.of` (`#2a`
+  stands: a user value is walked by giving a function). It revisits
+  `#2`, where he chose `#2a` over `#2c` (a field saying how a value is
+  walked): a clause is the open form of `#2c`.
 
 - `#3` (2026-11-22). Loops by hand in Pingus and SNKRX, classified by
   regular expressions (approximate): about 33 build a list from each
