@@ -795,7 +795,6 @@ The following keywords are reserved in Atmos:
     ifs                 ;; ifs block
     in                  ;; in iterator, in context
     import              ;; import file
-    include             ;; reserved (removed: use import)
     it                  ;; implicit parameter
     loop                ;; loop block
     match               ;; match block
@@ -1638,8 +1637,7 @@ val geo = import "geo.atm"
 
 The file name is relative to the file with the `import`, and the `import` is
 only valid in a statement of the outermost block of a file.
-A program may be split in multiple files only as modules: the former
-`include` is an error.
+A program is split in multiple files only as modules.
 
 A module is closed:
 

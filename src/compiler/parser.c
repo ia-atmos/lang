@@ -408,10 +408,6 @@ static List parser_stmts (const char* clo) {
             err(TK1, "sequence error : expected ';' or new line");
         }
         PTOP = top;
-        if (check_str("include")) {
-            // removed (atmos-lang#158): a file of the program is a module
-            err(TK1, "invalid include : expected import");
-        }
         list_add(&l, parser());
     }
     PTOP  = ptop;

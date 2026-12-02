@@ -1,1 +1,1 @@
-include-err-01.atm : line 2 : near 'include' : invalid include : expected import
+include-err-01.atm : line 3 : near 'include' : undeclared variable

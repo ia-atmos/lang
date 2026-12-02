@@ -1,2 +1,3 @@
-;; `include` is gone: a file of the program is a module (atmos-lang#158)
+;; there is no `include`: a file of the program is a module (atmos-lang#158),
+;; and `include` is an ordinary name
 include "inc/data.atm"
