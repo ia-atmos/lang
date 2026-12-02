@@ -120,4 +120,7 @@ One at a time, each with the recommended option.
 | 2026-12-02 | (#18) `env.atm` returns its table; the compiler registers it; `atmos.env` leaves the public API |
 | 2026-12-02 | (#18) An `env.atm` with its own C `main` ends with `nil` (option a); env-sdl and env-pico leave their own `main` for `step`/`quit` with #10 (option c, later) |
 | 2026-12-02 | The own C `main` stays only for embedding Atmos in a C application (documented; tests `native-10`, `env-emit-to-01`). No environment and no example uses it (`exs/stdin.atm` becomes a secondary with `fd=0` after #10). Sent to `atmos` as two requirements |
+| 2026-12-02 | (#10) The global `atmos` goes away: `env` by #18, `next` by the `dt` of `sleep`, `clock` internal to the compiler (`clock` is reserved, #17d) |
+| 2026-12-02 | (#10) `quit` is renamed `finalize` (`quit` is confused with the event `:quit`). `wake` is a C function (called from another thread or an interrupt; no Atmos code runs off the main thread); a primary that waits on descriptors needs none (the runtime adds a descriptor of its own to `atm_env_fds`) |
+| 2026-12-02 | (#10) Under `--test` the runtime runs no loop: no clock, no `sleep`, no `step`; time and input come only from the test. At the end of the file, an `await` still unanswered ends the program silently (option a); a `return` in the test is no longer needed |
 | 2026-11-17 | No `task main`: the file stays the main task; a game's own task is what tests spawn |
