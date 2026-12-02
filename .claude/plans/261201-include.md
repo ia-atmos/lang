@@ -139,7 +139,14 @@ atmos-envs#18a); (10) examples use environments, not an own `main`
 (lang exs/stdin.atm becomes a secondary with fd=0 after #10); the own
 `main` stays only as a feature to embed Atmos, as the manual says (lang
 main, "Tests of a program with an environment"). Owners: (9) env-sdl
-and env-pico; (10) atmos-lang.
+and env-pico; (10) atmos-lang. Three more, from atmos-envs#10 (design
+.claude/plans/261202-envs-sleep-wake.md): (11) no `return` in test blocks
+once -t runs no loop; (12) every environment on the new table
+(sleep/wake/fd, step with no argument, finalize, the table as the last
+value of env.atm), env-sdl and env-pico leaving their own main; (13) the
+global `atmos` (env, next, clock) gone, unused. The runtime part is on
+lang branch env-sleep (on env-value, #173); then each environment moves
+in its session.
 
 | Repository | 1 env.* | 2 make | 3 dedicated | 4 x.cfg | 5 flags | 6 include | 7 imp env | 8 one call | State |
 |---|---|---|---|---|---|---|---|---|---|
