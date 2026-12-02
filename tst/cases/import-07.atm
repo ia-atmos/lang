@@ -1,0 +1,5 @@
+;; with `-t`, only the tests of the main file run
+val t = import "imp/test.atm"
+test {
+    print("main test", t.f())
+}

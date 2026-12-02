@@ -1,0 +1,6 @@
+;; `func f` without `val` declares a top-level variable: inside a
+;; function it is an error, even if the name is known (atmos-lang#166)
+func f () {
+    func g () { 1 }
+    g()
+}

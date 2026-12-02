@@ -1,4 +1,5 @@
-;; a module: its top-level names are those of the program
+;; a module: its top-level names are its own, and it gives the value
+;; of the end of its body
 val PI = 3
 pin CNT = [n=0]
 func area (w, h) {
@@ -19,3 +20,4 @@ defer {
     print("geo", "bye")
 }
 print("geo", "loaded")
+[PI=PI, CNT=CNT, area=area, Tick=Tick]

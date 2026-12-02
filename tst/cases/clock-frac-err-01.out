@@ -1,0 +1,1 @@
+clock-frac-err-01.atm : line 1 : near '2.5us' : invalid clock : expected a whole number of microseconds

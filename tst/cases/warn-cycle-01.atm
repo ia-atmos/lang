@@ -1,6 +1,6 @@
 ;; A function assigned to a `var` that it refers to holds the box of the
 ;; variable, which holds the function: a cycle that no pin owns, which
-;; leaks. A warning; `func g` or `pin var g` own it.
+;; leaks. A warning; `val func g` or `pin var g` own it.
 do {
     var g
     set g = func (n) { if n > 0 { g(n - 1) } else { :a } }  ;; warning
@@ -8,7 +8,7 @@ do {
     set g = nil                     ;; breaks the cycle
 }
 do {
-    func h (n) { if n > 0 { h(n - 1) } else { :b } }        ;; ok
+    val func h (n) { if n > 0 { h(n - 1) } else { :b } }    ;; ok
     print(h(3))
 }
 do {

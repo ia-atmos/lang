@@ -483,7 +483,10 @@ The compiler accepts the following options:
 ```
 $ atmos
 
-Usage: atmos [-c] [-o <out>] [-t] [-e <env>] [--build <dir>] <input> [<args>] ...
+Usage: atmos [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--build <dir>] <input> [<args>] ...
+
+The input is x.atm, or x; what its build needs is read from x.cfg, if
+present (the format of env.cfg, and env = [<dir>, ...]).
 
 Options:
    -c          Emit C only (to the standard output, or, with -o <dir>,
@@ -491,6 +494,9 @@ Options:
    -o <out>    Build only.
    -t          Enable test blocks.
    -e <env>    Include the file of an environment first.
+   --env=<dir> The environment of a directory: its env.atm first,
+               and what its env.cfg says the build needs
+               (repeatable: the first is the primary).
    --build <dir>   Keep the C and the objects of the modules in the
                directory (default: build).
 ```
@@ -508,11 +514,41 @@ code includes.
 The directory may be removed at any time.
 With `-c -o <dir>`, the compiler writes the C files to the directory and prints
 their paths, for another build to compile them.
+The input may be given with no extension: `atmos game` runs `game.atm`.
+If a file `game.cfg` is beside it, the compiler reads from it what the build
+of the program always needs, in the format of the `env.cfg` of an
+[environment](#environments), with one more field, `env`, the directories of
+the environments of the program:
+
+```
+;; game.cfg
+[
+    env = ["../env-sdl/"],          ;; as --env, before those of --env
+    cc  = [inc=["."], flags=["-O2"]],
+    ld  = [flags=["-lm"]],
+    atm = [float=32],
+]
+```
+
+Its paths are relative to the directory of the file, so `atmos ../game/game`
+works from anywhere.
+In `atm`, a value is a default of the program: a variable given for one run
+(as `ATMOS_FLOAT=64`) overrides it, and an environment that requires another
+value is an error.
+The flags of the C compiler come in this order: `-O1`, unless `ATMOS_CFLAGS`
+is given; those of each `env.cfg`, in the order of the environments; those of
+the `.cfg` of the program; and `ATMOS_CFLAGS`, last, so that the flags of one
+run win (the C compiler takes the last `-O`).
+The flags of the linker follow the same order, with `ATMOS_LDFLAGS` last.
+What changes from one run to the next stays on the command line: `-t`, `-c`,
+`-o`, the arguments of the program, and the variables below.
+
 The following environment variables affect the build:
 
 
 - `ATMOS_CC`: the C compiler (default `cc`).
-- `ATMOS_CFLAGS`: the flags for the C compiler (default `-O1`).
+- `ATMOS_CFLAGS`: the flags for the C compiler, after those of the `.cfg`
+  files (default `-O1`, before them).
 - `ATMOS_LDFLAGS`: the flags for the linker, which go after the program
   (e.g., `-lSDL2`).
 - `ATMOS_ASAN`: if set, builds the program with the address sanitizer, which
@@ -523,7 +559,7 @@ The following environment variables affect the build:
   [Types](#types--values)).
 - `ATMOS_CLOCK`: if `ms`, the unit of a clock is the millisecond, instead of
   the microsecond (`us`, see [Types](#types--values)).
-- `ATMOS_HOME`: the directory with the runtime (`rt/` and `build/`).
+- `ATMOS_HOME`: the directory with the runtime (`src/runtime/` and `build/`).
   By default, it is the directory of the compiler itself, so a checkout may be
   moved after it is built.
 - `TMPDIR`: the directory where a program that runs at once (no `-o`) is
@@ -543,58 +579,101 @@ After the main chunk executes, it sleeps until the nearest
 [timer](#await) expires, and then lets the time pass in the program.
 It terminates the program when the main chunk terminates, or when there are no
 more timers to awake it.
+It is the environment of a program that has no other.
+Its name is reserved: `--env=clock` (or `clock` in the `env` of a `.cfg`)
+names it, and it may only be the first environment, the primary, so that
+environments that only take the secondary mode run under it
+(`--env=clock --env=uv/`).
+Its file is `atmos.clock()`, a new table of this environment.
+With secondaries, it sleeps at most 1 ms at each step, so that they poll their
+input, and it waits instead of terminating when no timer is left.
 
-Other environments register themselves in Atmos, with `atmos.env`, and call
-their library through [native literals](#native-literals):
+The file of every other environment, its `env.atm`, ends with its table, which
+the compiler registers in the runtime, and calls its library through
+[native literals](#native-literals):
 
 ```
-atmos.env([
-    mode = [primary=true, secondary=true],
-    step = func () {            ;; reads input and emits events
-        <...>                   ;; true ends the program
+;; env.atm
+<...>                           ;; the library, the names for the program
+[
+    mode  = [primary=true, secondary=true],
+    sleep = func (dt) {         ;; primary: waits up to dt units of the clock
+        <...>                   ;; (nil: no timer), or until input or a wake
     },
-    quit = func () {            ;; frees the library
+    wake  = `:atmos a_nat((void*)my_wake, NULL, "wake")`,
+                                ;; primary: a C function void(void) that
+                                ;; ends the sleep, from any thread
+    fd    = `:number my_fd`,    ;; secondary: a descriptor (or a list),
+                                ;; readable when it has input
+    step  = func () {           ;; drains input and emits events; never
+        <...>                   ;; waits; true ends the program
+    },
+    finalize = func () {        ;; frees the library
         <...>
     },
-])
+]
 ```
 
-After the main chunk, the runtime calls the `step` of each environment, in the
-order they were registered, while the main chunk is pending, and then their
-`quit`, in reverse order, also after an error.
-A `quit` runs after the variables of the program are released, so that a
-handle that a variable holds is closed before its library: a `quit` only
+All fields are optional.
+
+The last value of the file is the environment: a table, or `nil` for an
+environment that registers nothing, such as one written in C with a `main` of
+its own (below); any other value is an error.
+A last statement that is not a value (a declaration, a `set`, a `test` block)
+registers nothing.
+The environments are registered in the order of the `env` of a `.cfg`, and then
+of `--env`.
+(During the move of the environments to this form, `atmos.env(t)` still
+registers a table, and a file that calls it ends with its `nil`.)
+
+After the main chunk, while it is pending, the runtime loops:
+
+1. The primary sleeps: `sleep(dt)`, where `dt` is the time to the nearest
+   [timer](#await), in units of the clock (microseconds, or milliseconds with
+   `ATMOS_CLOCK=ms`; `A_CLOCK_US` in C), or `nil` with no timer.
+   It returns early on input, or when its `wake` is called.
+2. The runtime emits the time elapsed, in whole units.
+3. The `step` of each environment runs, in the order they were registered.
+
+At the end, the `finalize` of each environment runs, in reverse order, also
+after an error.
+A `finalize` runs after the variables of the program are released, so that a
+handle that a variable holds is closed before its library: a `finalize` only
 calls the library, and sees the variables of the program as `nil`.
+A primary that waits on descriptors (a `poll`) takes those of the secondaries
+with `atm_env_fds(fds, n)` in C, plus one of the runtime by which
+`atm_env_wake()` reaches it; a primary that cannot (a library with a loop of
+its own) gives a `wake`, and a thread of the runtime polls the descriptors of
+the secondaries and calls it.
+A primary with neither, or a secondary with a `step` and no `fd` (it can only
+poll), makes the sleep short (1 ms).
+`atm_env_wake()` may be called by anyone, from any thread.
 An error of an event that C emits inside a `step` (a callback of the library,
 which cannot return a status) is kept: the emits that follow fail at once, and
 the error is raised when the `step` returns.
-The first environment is the *primary*: its `step` may sleep (until input, or
-for `atmos.next()` units of the clock, the time to the nearest timer) and emits
-the time, as a number of units of the clock (microseconds, or milliseconds with
-`ATMOS_CLOCK=ms`; `A_CLOCK_US` in C).
-The others are *secondary*: their `step` never waits and emits no time.
+The first environment is the *primary*, the only one that sleeps; the others
+are *secondary*.
 An environment says which modes it supports in `mode`, and the runtime writes
-the one it got in `mode.current` (`:primary` or `:secondary`), which `step`
-also receives as its argument; an environment that cannot take its mode is an
-error.
-The `step` of the primary waits at most until `atmos.next()`, or for a short
-bound when other environments are registered, since the secondaries only run
-between its steps.
-An environment with no `step` makes the runtime return after the main chunk,
-so that a host, such as a browser, emits to the program.
+the one it got in `mode.current` (`:primary` or `:secondary`); an environment
+that cannot take its mode is an error.
+An environment with no `step` and no `sleep` makes the runtime return after
+the main chunk, so that a host, such as a browser, emits to the program.
+(During the move of the environments to this table, a primary with no `sleep`
+runs as before: its `step` receives the mode, waits up to `atmos.next()`, and
+emits the time itself; `quit` is the former name of `finalize`.)
 The table must be unpinned: the runtime owns it.
 Callbacks of a library in C may emit from inside a `step`, as below.
 
-A `true` from a `step`, of the primary or of a secondary, is a request to quit
-(a window closed): the program ends and every environment quits.
+A `true` from a `step` is a request to quit (a window closed): the program ends
+and every environment finalizes.
 That nothing can awake the program is only known to a primary alone (no other
-environment is registered): with secondaries, which may still have input, it
-waits instead.
+environment is registered): the clock alone, with no timer, ends the program;
+with secondaries, which may still have input, it waits instead.
 
-An environment starts when it is included: the file opens its library at the
-top level, in a native literal, and registers itself with `atmos.env`, so that
-the program may use the library from its first line.
-Its `quit` closes the library.
+An environment starts before the program: its file opens its library at the
+top level, in a native literal, and gives its table, so that the program may
+use the library from its first line.
+Its `finalize` closes the library.
 
 ### Tests of a program with an environment
 
@@ -604,8 +683,10 @@ The program keeps its logic in a task, such as a game, which the main chunk
 spawns, and which a `test` block spawns as well, with parameters in place of
 options of the command line or variables of the system.
 The test emits the input and the time that the environment would, and checks
-what the task does; a `return` from the main chunk ends the test before the
-environment ever steps:
+what the task does.
+Under `-t`, the runtime runs no loop: no time passes and no environment sleeps
+or steps, so that time and input come only from the test, and an `await`
+still pending at the end of the main chunk ends the program silently:
 
 ```
 task game (level) {
@@ -616,7 +697,6 @@ test {
     emit(:key.dn [key="Space", code=32])
     emit @:global (16ms)            ;; the time, as the primary emits it
     <checks>
-    return
 }
 spawn game(1)
 ```
@@ -634,8 +714,20 @@ The flag is only known once the main chunk runs, so an environment opens its
 window and its audio from Atmos (at the first window, at the first sound), and
 not in a `main` of its own before `atm_main`.
 
-An environment may also be written in C, with a `main` of its own over the
-interface of the runtime, which replaces the generic one:
+This is the rule for every environment given with `--env`. Under `-t`, an
+environment:
+
+- shows no window and plays no sound;
+- takes the time from the test, and emits none of its own;
+- offers functions for what a test cannot emit as an event, such as polled
+  input and screenshots (`<env>.test.key`, `<env>.test.mouse`,
+  `<env>.test.shot`, as in env-sdl);
+- opens its window and its sound only after the main chunk starts.
+
+A program may also be driven from C, with a `main` of its own over the
+interface of the runtime, which replaces the generic one.
+This is meant to embed Atmos in a host program; the environments of Atmos are
+written with `step` and `quit`, as above:
 
 ```
 atm_init(argc, argv);
@@ -661,6 +753,50 @@ An environment may be part of the program itself, in a
 [native literal](#native-literals) with a tag `:prelude.c` or `:prelude.h`.
 More often it is a file that the program [includes](#include), such as
 `pico.atm` or `raylib.atm`.
+
+An environment may also be a directory, given to the compiler with `--env`,
+so that a program is only its code, with no `include` and no flags:
+
+```
+$ atmos --env=../env-sdl/ game.atm
+```
+
+The directory has the file of the environment, `env.atm`, which comes before
+the program, and, if the environment needs more than Atmos to be built, a file
+`env.cfg` with what its build needs.
+The file `env.cfg` is a table of data, which the compiler reads with no code
+running, and whose paths are relative to the directory (a path that starts
+with `/` is taken as it is):
+
+```
+[
+    pkg = ["sdl2", "SDL2_ttf"],     ;; through pkg-config: C flags and libraries
+    cc  = [
+        inc   = ["c/src"],          ;; directories of headers (-I)
+        src   = ["c/src/*.c"],      ;; C sources, built with the program
+        flags = ["-DPICO_X"],       ;; other flags of the C compiler, verbatim
+    ],
+    ld  = [
+        lib   = ["c/libfoo.a"],     ;; library files
+        dir   = ["lib"],            ;; directories of shared libraries (-L, run path)
+        flags = ["-lm"],            ;; other flags of the linker, verbatim
+    ],
+    atm = [clock=:us],              ;; options of the build it requires
+]
+```
+
+All fields are optional.
+The C sources of `cc.src` are compiled once, and kept in the directory `build`
+of the environment, shared by all its programs (or in the directory of the
+build of the program, with `--build`, or if the environment cannot be
+written): a source is compiled again when it changes, or a file that it
+includes.
+In `atm`, an environment requires a value of `clock` (`:us` or `:ms`), `float`
+or `integer` (`64` or `32`), or `pin` (`:on`, `:off`, or `:unchecked`): the
+option of the build takes it, and a different value given by the user (as
+`ATMOS_CLOCK=ms`) or required by another environment is an error.
+The option `--env` may be repeated: the environments come in the order given,
+before the program, so that the first one that registers is the primary.
 
 An environment may also have a compiler of its own, such as `atmos-pico`, so
 that a program is only its code, with no `include`:
@@ -919,7 +1055,7 @@ variable holds: a plain `$x = v` leaks a string or a table that is there.
 Only a variable can follow the `$`: what comes after its name is C, such that
 `$t.x` is the member `x` of the `AVal`, and not the field `x` of the table `t`,
 which must be read into a variable first.
-The interface of the runtime (`rt/atmos.h`) has the operations to inspect and
+The interface of the runtime (`src/runtime/atmos.h`) has the operations to inspect and
 create values, such as `a_dbl(v)` to read a number, `A_STR_OF(v)->s` to read
 a string, and `a_int(i)`, `a_num(d)`, and `a_strz(s)` to create values.
 
@@ -1032,10 +1168,20 @@ of 16.
 A program built with `ATMOS_CLOCK=ms` counts a clock in milliseconds instead of
 microseconds: the value of a clock (`1s` is `1000`), the time of an emit, and
 the time to the nearest timer.
-In either unit, a clock is an integer, or a float if it has a fraction of the
-unit (`1500us` is `1.5` in milliseconds), and a clock that does not fit the
-integer is a compile error: with integers of 32 bits, a clock holds up to 35
-minutes in microseconds, and up to 24 days in milliseconds.
+In either unit, a clock is a whole number of units: a clock literal with a
+fraction of the unit is a compile error (`2.5us`, or `1500us` in milliseconds),
+and so is a clock that does not fit the integer: with integers of 32 bits, a
+clock holds up to 35 minutes in microseconds, and up to 24 days in
+milliseconds.
+Time has no fraction anywhere: a time to await (`await(t)`) and a time to emit
+(`emit @:global t`) must be an integer, or a float with no fraction
+(`0.5 * 1s` is `500000.0`); any other is an error at run time,
+`invalid await : expected a whole number of units of time`.
+A time computed with a fraction is rounded by the program, as in
+`await(math.floor((1000/60) * 1ms))`.
+Inside the runtime, time is counted in 64 bits whatever the integers of the
+program, so the timers count down exactly and expire together when they
+expire at the same instant.
 A program that computes with time as a number should use a clock as the unit,
 which is right in every build: `t / 1s` is a time in seconds, and `2 * 1ms` is
 two milliseconds.
@@ -1563,6 +1709,7 @@ A file is only included once: other occurrences have no effect.
 All included files are compiled together, as a single program, and there is
 no loading of files during execution.
 An [import](#import) compiles a file apart.
+A file is either included or imported, not both.
 
 Examples:
 
@@ -1587,53 +1734,93 @@ A file may also be joined with `import`, as a *module*:
 Import : `import´ STR
 ```
 
-As with an `include`, the declarations of the file are visible in the rest of
-the program, the file name is relative to the file with the `import`, the
-statement is only valid in the main chunk of a file, and a file is only
-imported once.
-The names of a module are not qualified: a name at the top level of two files
-refers to the latest declaration, as usual.
-
-The difference is in how the file is compiled and executed:
-
-- A module is compiled apart from the rest of the program.
-  When the program is built again, only the modules that changed are compiled
-  again, which matters for a program with many files.
-  The compiler still reads all files at each build, such that all names are
-  checked as in a single program.
-- The body of a module executes as a task of its own, which starts at the
-  `import` and remains until the program terminates.
-  Its top-level blocks, pins, and defers therefore live as those of the main
-  chunk, and terminate in the reverse order.
-  However, an `await` at the top level of a module suspends the module only,
-  and not the file with the `import`.
-
-A file reached by an `include` belongs to the file that includes it.
-The C code of a [prelude](#native-literals) is shared with the other files
-only if it is a `:prelude.h`.
-
-Examples:
+An `import` is an expression, which evaluates to the *value of the module*:
 
 ```
-;; counter.atm
-pin cnt = [n=0]
-func tick () {
-    set cnt.n = cnt.n + 1
+val geo = import "geo.atm"
+```
+
+As with an `include`, the file name is relative to the file with the
+`import`, and the `import` is only valid in a statement of the outermost
+block of a file.
+
+A module is closed:
+
+- The names of its outermost block are its own, and are not seen by the file
+  with the `import`, nor by other modules.
+  The same name at the top level of two modules declares two variables.
+- It sees only its own names, those of the runtime (as `print` and `math`),
+  those of the [environments](#environments), and `_G`.
+  It does not see the names of the file with the `import`.
+- Its value is the value of the end of its body, as with a block.
+  A module that ends with a declaration, an assignment, or a `defer`
+  evaluates to `nil`.
+  Usually a module ends with a table of what it exports:
+
+```
+;; geo.atm
+func area (w, h) {
+    w * h
 }
-spawn {
-    loop on :tick {     ;; remains alive with the program
-        tick()
-    }
-}
+[area=area]
 ```
 
 ```
 ;; main.atm
-import "counter.atm"
+val geo = import "geo.atm"
+print(geo.area(2, 3))   ;; --> 6
+```
+
+The fields of a module are not checked when the program compiles:
+`geo.arae` is `nil`, as with any table.
+
+`_G` is a table of the program, which every file sees without a
+declaration, and which lives until the program terminates.
+It is the place for a value that the modules share with no `import`, as in
+`set _G.debug = true`.
+
+The body of a module executes once, at its first `import`, as a task of its
+own, which remains until the program terminates.
+An `import` of a module that was imported before evaluates to the same value,
+and does not execute its body again.
+The top-level blocks, pins, and defers of a module therefore live as those of
+the main chunk, and terminate in the reverse order.
+
+The body of a module is an initialization, which never waits: an `await`, a
+`par`, an `emit`, a `mute`, a `stage` or `solo`, a `context`, or a statement
+made of them (as `every`, `watching`, or `loop on`) at its top level is an
+error.
+A wait goes inside a task or a `spawn`, which then lives with the module:
+
+```
+;; counter.atm
+pin cnt = [n=0]
+spawn {
+    loop on :tick {     ;; remains alive with the program
+        set cnt.n = cnt.n + 1
+    }
+}
+cnt
+```
+
+```
+;; main.atm
+val cnt = import "counter.atm"
 emit :tick
 emit :tick
 print(cnt.n)            ;; --> 2
 ```
+
+A cycle of imports, as `a.atm` that imports `b.atm`, which imports `a.atm`,
+is a compile error, which shows the path of the cycle.
+
+A module is compiled apart from the rest of the program.
+When the program is built again, only the modules that changed are compiled
+again, which matters for a program with many files.
+
+A file reached by an `include` belongs to the file that includes it.
+The C code of a [prelude](#native-literals) is shared with the other files
+only if it is a `:prelude.h`.
 
 ### Blocks
 
@@ -1772,6 +1959,14 @@ when [executing](#execution) it with the flag `-t`:
 Test : `test´ Block
 ```
 
+Only the `test` blocks of the main program count: those of the main file, as
+in `atmos -t geo.atm`, of the files that it includes, and of its
+[environments](#environments), but not those of the [modules](#import) that
+it imports.
+Hence, a module may test itself, its own names included, when it is the main
+file, and its tests do not run when another file imports it.
+Inside a `test` block, all statements are allowed, as `await` and `emit`.
+
 Examples:
 
 <!-- exs/exp-05-test.atm -->
@@ -1793,8 +1988,10 @@ Atmos mimics the semantics of Lua [local][lua-locals] variables.
 
 Unlike Lua, all variables are resolved when the program compiles:
 a name that is not declared is a compile error, and not a global variable.
-The variables declared in the main chunk, outside any block, are visible in
-the whole program.
+The variables declared in the outermost block of a file are visible in the
+rest of the file, and in the files that it includes, but not in the
+[modules](#import) that it imports.
+For a value with no declaration, there is the table `_G`.
 
 [lua-locals]: https://www.lua.org/manual/5.4/manual.html#3.3.7
 
@@ -2291,8 +2488,11 @@ The optional modifier makes the declaration local to its block, with the
 meaning of a [local variable](#local-variables): `val func f` (immutable),
 `var func f` (mutable), and `pin func f` or `pin var func f` (owned by the
 block).
-Without it, at the top level, the declaration is a variable of the main
-chunk, visible in the whole program, even if it appears inside a block.
+Without it, the declaration is only valid in the outermost block of a file,
+where it declares a variable of the file.
+Inside any other block, or inside a function or task, `func f` without a
+modifier is an error: it takes `val`, or `set f = func ...` to assign an
+existing variable.
 
 The first format supports functions and tasks:
 
@@ -2324,16 +2524,14 @@ call itself.
 The same holds for a task, which may spawn or await itself.
 Inside the body, `f` is the function itself, not a captured copy.
 
-Outside functions and tasks, the first form also declares `f` as a variable of
-the program, if it does not exist, such that functions may refer to each other
-regardless of their order.
-Inside a function or task, a new variable of the program would be shared by
-all calls of the enclosing function: if `f` does not exist, the declaration
-is local, as in the `val` form, and assigns `f` otherwise:
+In the outermost block, the form without a modifier declares `f` ahead,
+if it does not exist, such that functions may refer to each other regardless
+of their order.
+Inside a function, a declaration takes `val`, which is local to each call:
 
 ```
 func mk (x) {
-    func g () { x }         ;; local to each call of `mk`, as `val func g`
+    val func g () { x }     ;; local to each call of `mk`
     g                       ;; leaves `mk`
 }
 ```
@@ -3586,6 +3784,8 @@ Note that some patterns may modify the final result:
       Therefore, it may awake many times for a single emit, such as a frame
       of an environment: the sum of the `dt` is the time of the emit, and
       `late` is `0` in its last piece.
+    - Time is a whole number of units (see [Types](#types--values)): a time
+      to await or to emit with a fraction of the unit is an error.
 - Tasks: task result, terminating task, and task pool
 - Condition: function result (defaults to `e` if `true`)
 
@@ -4190,6 +4390,8 @@ there is no `require`.
 
 ## Basic Functions
 
+- `_G`: a table of the program, seen by every file and
+  [module](#import) with no declaration
 - `print(...)`: prints its arguments, separated by tabs
 - `type(v)`: the type of `v` as a string: `nil`, `boolean`, `number`,
   `string`, `table`, `function`, `task`, `xtask`, `tasks`, or `native`.
@@ -4297,6 +4499,10 @@ Functions:
   order of the walk: `loop k in iter.keys(t) {...}`
 - `iter.values(xs)`: an iterator over the values of the table or pool `xs`, in
   the order of the walk: `loop v in iter.values(t) {...}`
+- `iter.fields(t)`: an iterator over the fields of the table `t` whose keys
+  are not numbers, with their values, in the order of the walk:
+  `loop k, v in iter.fields(t) {...}` skips the positional items (for those
+  alone, `loop i in #t {...}`)
 - `iter.zip(xs, ys)`: an iterator over the members of `xs` and `ys` side by
   side, until the shorter ends: `loop a, b in iter.zip(xs, ys) {...}`
 
@@ -4652,7 +4858,9 @@ X.eq(\{}, \{})                  ;; --> false (func refs are not `==`)
 ## Atmos
 
 - `atmos.next()`: the time until the nearest [timer](#await) expires, in
-  microseconds, or `nil` if there are no timers
+  microseconds, or `nil` if there are no timers (only during the move of the
+  environments to `sleep`, which receives it as `dt`; then the table `atmos`
+  goes away)
 
 # SYNTAX
 

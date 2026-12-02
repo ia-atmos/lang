@@ -14,9 +14,41 @@ Sources so far: `env-iup` (its `.claude/plans/IDIOMS.md`, items
 `env-iup#18` to `#23`), `pico-1oom#16`, `env-ray#48` and `#49`, `atmos-oo#11`. The
 examples of `context` follow lang d0fe0ac.
 Since lang 9d4561a the predicate of a `loop e on` names the event by
-the variable of the loop (`until e.press`, not `it.press`).
+the variable of the loop (`until e.button == :left`, not `it.button`).
+Since env-iup#25, #26 (2026-12-02) env-iup uses the events of env-sdl
+(`:key.dn`/`:key.up`, `:mouse.button.dn`/`.up [x,y,button]`,
+`:mouse.motion`); the examples below follow them.
 
 ## In a program
+
+### A symbol or an enumeration is a tag, not a string (the author, 2026-12-01)
+
+A value that names one of a fixed set of cases (a state, a kind, a mode,
+a style) is a tag. A string is for text: what is shown, read from a
+file, or used as a key of a dictionary by name.
+
+```
+;; not
+if u.character == "thief" { ... }
+set e.combat_style = "aggressive"
+
+;; but
+if u.character == :thief { ... }
+set e.combat_style = :aggressive
+```
+
+The environments too: an event names its cases with tags, not strings
+(the author, 2026-12-01: "Os ambientes também deve usar tags"), so a
+key is `it.key == :Escape`, not `== "Escape"`; an environment that
+still sends a string is to change.
+
+Where the value comes as text from outside (the data of an original, a
+file), convert it once where it enters, with `tag(s)` when it exists,
+and compare tags after that. A tag is still a string today, so the
+change is safe now, and it is the form that survives a tag type of its
+own (atmos-strings#1). About 527 comparisons with string literals in
+the ports are of this kind (sdl-flare 212, sdl-snkrx 93;
+`261201-strings.md`, 4.1).
 
 ### A condition that only filters an event goes in the pattern (env-iup#22)
 
@@ -24,14 +56,14 @@ The loop does not wake for the events it would discard.
 
 ```
 ;; before
-loop e on :button [h=cnv] {
-    if e.press {
+loop e on :mouse.button.dn [h=cnv] {
+    if e.button == :left {
         <...>
     }
 }
 
 ;; after
-loop e on :button [h=cnv] until e.press {
+loop e on :mouse.button.dn [h=cnv] until (e.button == :left) {
     <...>
 }
 ```
@@ -39,13 +71,26 @@ loop e on :button [h=cnv] until e.press {
 It does not apply when the condition needs something computed inside
 the body.
 
+### A press and a release are two tags, not a field (env-iup#25, #26)
+
+An event that has two phases is two tags, so a loop that wants only one
+of them names its tag and does not test a field.
+
+```
+;; not
+loop e on :button until e.press { <...> }
+
+;; but
+loop e on :mouse.button.dn { <...> }
+```
+
 ### A predicate of more than one term goes in parentheses (env-iup#20)
 
 A refinement of the rule above. The author: "Para um until desse
 tamanho, vale a pena parenteses em volta".
 
 ```
-loop e on :button until (e.press && (e.but == :left) && e.status.double) {
+loop e on :mouse.button.dn until ((e.button == :left) && e.status.double) {
     <...>
 }
 ```
@@ -54,13 +99,13 @@ loop e on :button until (e.press && (e.but == :left) && e.status.double) {
 
 ```
 ;; before
-if (e.but == :left) && (c == nil) { <...> }
-if (e.but == :right) && (c != nil) { <...> }
+if (e.button == :left) && (c == nil) { <...> }
+if (e.button == :right) && (c != nil) { <...> }
 
 ;; after
 ifs {
-    (e.but == :left) && (c == nil)  => { <...> }
-    (e.but == :right) && (c != nil) => { <...> }
+    (e.button == :left) && (c == nil)  => { <...> }
+    (e.button == :right) && (c != nil) => { <...> }
 }
 ```
 
@@ -100,6 +145,29 @@ await CONF.radar.resaque * 1ms
 await(CONF.radar.resaque * 1ms)      ;; the duration
                                      ;; or (await x) * 1ms, the value of the await
 ```
+
+### The names of a module go by its prefix (sdl-tux#33)
+
+The author: "Pq não usar O.*? Fica mais claro, não?" (2026-12-02). Do
+not copy the names of a module out of its export table: write them
+through the module. The prefix says where a name comes from, and each
+name is written once. A single name taken from a module stays a copy.
+
+```
+;; not
+val O = import "object.atm"
+val COL, HIT, PLAYER, KIND = O.COL, O.HIT, O.PLAYER, O.KIND
+set pub = [resp=HIT.FORCE]
+
+;; but
+val O = import "object.atm"
+set pub = [resp=O.HIT.FORCE]
+
+;; a single name stays a copy
+val BADGUYS = (import "badguy.atm").BADGUYS
+```
+
+Applied in sdl-tux 43967ea (73/73 traces identical).
 
 ### A small function is a lambda (pico-1oom#16)
 
@@ -200,15 +268,15 @@ itself: a table of booleans, a tag.
 ```
 ;; before
 (string.sub(e.status, 5, 5) == "D")     ;; the 6th byte of a string of IUP
-(e.but == 1)                            ;; the left button
+(e.button == 1)                         ;; the left button
 
 ;; after
 e.status.double
-(e.but == :left)
+(e.button == :left)
 ```
 
 The same thing has one name everywhere: the buttons are `left`,
-`middle`, `right` both in `e.but` and in `e.status`.
+`middle`, `right` both in `e.button` and in `e.status`.
 
 ### What is visible while something lives is a task spawned by it (pico-frescogo#38)
 

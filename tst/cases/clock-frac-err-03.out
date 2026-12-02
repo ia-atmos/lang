@@ -1,0 +1,3 @@
+==> ERROR:
+ v  clock-frac-err-03.atm:1 (throw)
+==> invalid emit : expected a whole number of units of time : got a fraction

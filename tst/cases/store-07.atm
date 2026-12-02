@@ -22,6 +22,6 @@ func main () {
         print(#ts, #us)
         emit :X
     }
-    print(catch true { task Bad () { t } })
+    print(catch true { set Bad = task () { t } })
 }
 pin m = spawn (task () { main() }) ()

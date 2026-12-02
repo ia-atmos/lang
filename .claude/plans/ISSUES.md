@@ -160,9 +160,141 @@ started, no decision needed), **moved** (another session handles it),
 | 146 | `1 + f x` is valid but, by symmetry, should be `1 + (f x)` (his remark, 2026-11-27); 1 port line has the form (`uv/tst/tcp-01.atm:13`, `... ++ await uv.stream.read(c)`), no call | decided 2026-11-27 (his answer: "erro"): the right operand too is an error. Branch `bare-op2`, ast `call-jux-err-4`, `await-err-8`; suite with ASAN, 48 configurations; port diagnostics: only that line changes. merged 2026-11-27 (`#147`); the ports not told |
 | 147 | Merge of `bare-op2` (`#146`) | decided 2026-11-27 (his answer: "Merge. E adicionar iter.fields em todo"): merged; suite with ASAN passes on `main` |
 | 148 | `iter.fields(t)`: an iterator over the named fields only of a table, after its positional part (`pico-slides#81`) | his answer 2026-11-27: "adicionar iter.fields em todo", meant as the TODO list (his correction: "Era pra adicionar na lista de todos. Agora adiciona como feito mas pendente"). **Done but pending**: branch `fields` (e150abc): `loop k, v in iter.fields(t)` skips the keys that are numbers; tables only; case `iter-fields-01`; suite with ASAN, 48 configurations, port diagnostics unchanged. Not merged, not announced (`#149`: "Ainda não") |
-| 149 | Merge of `fields` (`#148`) | his answer 2026-11-27: "Ainda não": waits |
+| 149 | Merge of `fields` (`#148`) | his answer 2026-11-27: "Ainda não"; then, in `atmos` 2026-12-01 (atmos#48, his "1" to "posso mandar esta ordem para atmos-lang, com o merge de iter.fields (passo 1) liberado já?", checked in its transcript): merged; `pico-slides` told (his "ao final, avisar a pico-slides? (somente avisar)") |
 | 151 | Merge of `pin` (atmos-pin#35: `set :out` only for tasks and pools owned by a block; a task ends in two steps, `:xtask.dead` then `:xtask.dead.gone`; `type()` gives the state and `??` takes a type prefix; `atmos.status` removed) | decided 2026-11-27 in `atmos-pin` (his answer "Merge agora" to its question "Portas primeiro" or "Merge agora", checked in its transcript): merged; suite with ASAN and 48 configurations pass; measured before: env-sdl and sdl-pingus pass, port diagnostics unchanged; flare, lessmilk, snxkx, env-ray and sdl-tux break until they migrate (guide `261127-out-migration.md`); the ports **not** told by `atmos-lang` (atmos-pin asks the author how) |
 | 152 | Answer `pico-frescogo#35` (a spawn only when there is a radar: a pool or `pin t = if c => spawn T() => nil`) and `#36` (`emit e` in a named task stays in it; `emit @:parent e`; no warning is feasible) | decided 2026-11-27 (his answer: "mande mas talvez não faça diferença"): sent |
-| 153 | A generic way to run a program of an environment (his question 2026-11-28: "Existe uma forma genérica que posso passar o ambiente, o programa e tudo funciona?"); today `atmos-pico`, or `atmos -e env.atm` with `ATMOS_CFLAGS`/`ATMOS_LDFLAGS` | moved to `atmos-envs` (his words: "acho que seria o caso de enviar a `atmos-envs`", with his idea: `env-xxx/env.atm`, `env-xxx/env.lib` with the flags, several `--env` on the command line, primary and secondaries; "nao quero implementar nada ainda. apenas discutir na quarta-feira"): for discussion on Wednesday 2026-12-02, nothing to implement |
-| 154 | A `watching` lost a tie to an `await` inside it with fractional time (`env-web#77`): timers counted down in `double`. Branch `clock-whole` (111b2b2): whole units with a carry, durations rounded up; passes the suite, 48 configurations, env-sdl, sdl-pingus | his answers 2026-11-28: "A solução poderia fazer tudo em inteiros?", then "Gostaria de mudar pra int. Algo estranho pra mim. Se a arquitetura não tem int grande, pq ela teria float? Não faz sentido. Gostaria de discutir as decisões antigas e como se relacionam com esse problema. De qq forma a implementação vai ficar pra quarta": **not merged**; material `261128-clock-int.md` for Wednesday 2026-12-02; his positions (2026-11-28): "1. Tamanho ser int mas configurável, fazendo ms ainda relevante? 2. Não aceitar fração nem na espera nem na emissão. Remover isso da linguagem", in section 6 of the material, with the count of what it touches |
+| 153 | A generic way to run a program of an environment (his question 2026-11-28: "Existe uma forma genérica que posso passar o ambiente, o programa e tudo funciona?"); today `atmos-pico`, or `atmos -e env.atm` with `ATMOS_CFLAGS`/`ATMOS_LDFLAGS` | moved to `atmos-envs` (his words: "acho que seria o caso de enviar a `atmos-envs`", with his idea: `env-xxx/env.atm`, `env-xxx/env.lib` with the flags, several `--env` on the command line, primary and secondaries; "nao quero implementar nada ainda. apenas discutir na quarta-feira"): for discussion on Wednesday 2026-12-02, nothing to implement; sent to atmos-envs on 2026-12-02 with what exists (--env, env.cfg, x.cfg 3875d53) ("ok, mande para a atmos-envs") |
+| 154 | A `watching` lost a tie to an `await` inside it with fractional time (`env-web#77`): timers counted down in `double`. Branch `clock-whole` (111b2b2): whole units with a carry, durations rounded up; passes the suite, 48 configurations, env-sdl, sdl-pingus | his answers 2026-11-28: "A solução poderia fazer tudo em inteiros?", then "Gostaria de mudar pra int. Algo estranho pra mim. Se a arquitetura não tem int grande, pq ela teria float? Não faz sentido. Gostaria de discutir as decisões antigas e como se relacionam com esse problema. De qq forma a implementação vai ficar pra quarta": material `261128-clock-int.md`; decided 2026-12-01 in `atmos` (atmos#49: "lets do step 2?", then "1. erro" to "a computed duration with a fraction: 1. error at run time, 2. the language rounds"): branch `clock-int` merged (time whole, int64 inside; a fraction is a compile error in a literal, a run-time error in an await or an emit; `rt/main.c` emits whole units); suite with ASAN, 48 configurations, env-sdl, sdl-pingus, env-pico pass; only `sdl-snxkx` told of its places (his words: "mandar somente para o sdl-snxkx. nao acordar mais ninguem"); his positions (2026-11-28): "1. Tamanho ser int mas configurável, fazendo ms ainda relevante? 2. Não aceitar fração nem na espera nem na emissão. Remover isso da linguagem", in section 6 of the material, with the count of what it touches |
+| 155 | How a change of the manual reaches the author's branch | decided 2026-11-30 (his proposal: atmos-lang keeps `main` and commits normally; he works on `261128-docs-readme`, merges main into it, adjusts, and merges back; his answer: "faz direto e só avisa ao atmos-docs"): atmos-lang edits `doc/manual.md` on main and tells `atmos-docs` what changed. First: atmos-pin's doc-only fix (pin not mandatory for pools), merged as 2598faa |
+| 156 | Two-dimensional error traces (asked by `uerj-atmos-docs`, its #13; guide section 6.1 commented out on `261129-docs-guide` until then): the line of the `emit` that woke the failing task, and `<- f:N (task) <- f:N (tasks)` (where the task was spawned and its pool declared); today only `v x.atm:3 (throw)` | his answer 2026-11-30: "nao hoje. agende para quarta-feira": scheduled for Wednesday 2026-12-02 09:00 (America/Sao_Paulo), trigger trig_018ovKnifUQK9YA8nWB76C4V; then, when merged, uncomment 6.1, add `tst/guide/17-traces`, tell `atmos-docs` |
+| 157 | Step 3 of atmos#48 (atmos-docs#11): `src/` to `src/compiler/` and `rt/` to `src/runtime/` | his question 2026-12-01: "Pode seguir com passo 3? Não avisar ninguém?": done; merged; suite with ASAN, 48 configurations, port diagnostics, env-sdl (dedicated compiler) and sdl-pingus pass; nobody told. Outside lang, `doom` (Makefile, `-I$(ATMOS)/rt`, 2 lines) and `env-esp32` (CMakeLists.txt, `${ATMOS_LANG}/rt` and `/src`, 4 lines) build from the old paths and break until they follow; a mention in env-sdl `doc/inventory/flare.md:36` |
+| 158 | Remove `include`? Measured (atmos#53): 24 includes of environments, 1045 of the program's own files (pico-1oom 670, sdl-snxkx 93, ray-lessmilk 60, sdl-pingus 59, sdl-flare 46, env-esp32 43); `import` instead: sdl-pingus and env-pico pass unchanged, env-sdl breaks (`...` in a module), sdl-tux breaks (`:prelude.c` not shared), doom cannot build (`atmos -c`) | his order (2026-12-01): 1. `--env`, 2. each port `include` to `import` with shared C in `:prelude.h`, 3. `include` an error; "prossiga agora entao. depois 2 e 3. pode seguir direto" |
+| 159 | Step 1 of #158: `--env=<dir>` with `env.atm` and `env.cfg` (atmos-cli#7b, #8a to #10a as proposed) | his "sim": branch `env-dir` |
+| 160 | Merge of `env-dir` | his "prossiga" (#162): merged; suite with ASAN and 48 configurations; env-sdl and env-pico pass through `--env` on copies |
+| 161 | Test also on env-uv? | superseded by #162 |
+| 162 | How to go on | his answer 2026-12-01: "prossiga agora entao. depois 2 e 3. pode seguir direto": the environments get `env.atm` and `env.cfg` (each in its session), then the ports use `--env` and `import`, then `include` becomes an error |
 | 144 | Merge of the branch `cc` (atmos-cc#1 to #6: `import`, one C unit per module, `:prelude.h`/`:prelude.c`) | decided 2026-11-27 in `atmos-cc` (his answer to its #7: "Merge agora"; then "Mas nao é pra avisar a todos da mudanca. Deixa eles precisarem de uma versao nova"), checked in its transcript: merged as eb2c350; suite with ASAN and 48 configurations pass; 167 of 2308 port files stop at the `:prelude` error, as accepted; the ports are **not** told, by his instruction |
+
+## #163: an await at the top level of a module (2026-12-01)
+
+sdl-snxkx: tests that take the program `main.atm` (whose last statement
+waits) as an import end at once, with no warning. Options: 1. error,
+2. warning, 3. the importer awaits the module. The author: "1".
+Branch `await-mod` 0f66fbb: `chk_susp` in the resolver refuses `await`
+and `par` (so also `watching`, `loop on`) in a module's body outside a
+`spawn {...}`; the compiler's own `await(false)` at the end is exempt.
+Suite under ASAN and 48 configurations pass; import-02's module moved
+its wait into a spawn; import-err-05. The moved ports compile (216
+importers); in the copies with all includes as imports, only doom
+frames.atm:8 and snxkx main.atm (still an include) wait at the top.
+Merge: #164.
+
+## #164: superseded (2026-12-02)
+
+The branch `await-mod` is superseded by atmos-import's `import-mod`
+(e4c393b): the author decided the closed module there (#166, its #1 to
+#4). Its merge is its #5 (the ~200 imports of env-sdl, sdl-pingus,
+sdl-snxkx, sdl-tux break: they redo step 2 with `val m = import`).
+
+## #168: the clock as an environment (atmos-envs#17d, 2026-12-02)
+
+Decided by the author in atmos-envs (#17d: "A. E env clock seria
+erro?", then "Ok" to: `--env=clock` names the built-in clock as a
+primary-only environment, an error if not first). Runtime on branch
+`env-clock-rt` (2db87b8, 7fe579f with src/env/clock/env.atm; first
+pushed as `env-clock` by mistake: refused, that name is atmos-cli's,
+8014ee0, the `--env=clock` of the compiler): clock.c (`atm_clock_step`, `atmos.clock()`);
+main.c's loop calls it; alone as before; with secondaries a 1 ms
+bound and whole units elapsed. Suite ASAN 571 cases, 48 configurations;
+tst/cases/env-clock-01..04; 300ms measured at 303 to 304 ms. The name
+`--env=clock` is atmos-cli's. Measured together (env-clock-rt + 8014ee0):
+works, suite ASAN and 48 configurations pass; one conflict in the
+manual's clock paragraph (keep atmos-cli's text, add atmos.clock() and
+the 1 ms bound). Merge both, mine first: asked as #168; the author "1" (2026-12-02): merged 0696039, 80f2dc0 (main 3f2aedf).
+#17e (atmos-envs): the test rule of every environment, manual 2f33289.
+
+## #170: the include of the data of X.loadx (2026-12-02)
+
+The author: "o ideal seria usar import tambem. teria alguma diferenca
+semantica?". Before: both includes were textual; the data's one has
+first-definition-wins (an includer overrides a default of the file).
+Options: 1. `import` with the same semantics (recommended); 2. a closed
+import, as the language (needs field access in data, loses overrides);
+3. keep `include`. Asked as #170. The author: "1 (mas continuar marcado
+como TODO para reavaliar)": done on no-include (loadx reads `import`,
+same open semantics). TODO: reconsider (a closed import for data).
+
+## #171: --cfg in place of the variables of the compiler (2026-12-02)
+
+The author's proposal, through sdl-pingus ("sim, leve para atmos-lang"):
+`--cfg=<file>` repeatable after the program's .cfg; a bare name from a
+library of cfgs (etc/cfg/asan.cfg); new fields atm.asan and cc.bin; the
+variables ATMOS_* go (ATMOS_HOME keeps its default; TMPDIR stays). Sent
+to atmos-cli to implement on a branch. Open point for the author, #171
+(after #170): a --cfg against the program's .cfg overrides (recommended)
+or is an error; against an environment's requirement, an error. The author answered "yes"; atmos-cli's cfg-opt measured
+by atmos-lang (all pass). Then ON HOLD (atmos-cli#20, 2026-12-02): .cfg
+holds only what the project almost never changes; what changes during
+development goes to arguments (`--asan`, `--debug`); no inline cfg; the
+ATMOS_* variables go (ATMOS_HOME, TMPDIR stay). atmos-cli reworks
+cfg-opt and its cli into one branch; do not merge cfg-opt.
+
+## atmos-envs#18: env.atm gives its table (2026-12-02)
+
+Decided by the author in atmos-envs ("Sim, pode encaminhar ao
+atmos-lang"): an environment's env.atm ends with its table, which the
+compiler registers (x.cfg env, then --env); atmos.env leaves the public
+API. Not implemented yet: env-sdl and env-pico have their own C main and
+end with other values (an API table, a test block); options sent back to
+atmos-envs for the author: (a) such an env ends with nil (recommended),
+(b) register only a table with mode, (c) they move to step/quit.
+
+## atmos-envs#10: sleep, wake, fd (2026-12-02)
+
+The author's design in atmos-envs (lang .claude/plans/261202-envs-sleep-wake.md).
+Implemented on branch `env-sleep` c6f9b92, on top of env-value (#18):
+envs.c (the loop with sleep, the emit of the time by the runtime,
+atm_env_wake, atm_env_fds, a bridge thread for a primary with wake),
+the clock with sleep, finalize, no loop under -t (atm_test_mode).
+Suite ASAN 584 cases, 48 configurations; env-sdl passes. Choices sent
+to atmos-envs: sleep true ends; wake is a native box; the bound also
+for a secondary that only polls (the author: "Sim", accepted as they
+are). env-ray (the author, "Sim"): its sleep is EndDrawing(), dt
+ignored (a timer up to one frame late), no wake. So every primary will
+have sleep: then the old path, atmos.next() and the table atmos go. The
+merge of env-value and env-sleep: asked together as #173 (reworded).
+
+## #175: when to start #156 (2026-12-02)
+
+The scheduled reminder of #156 (two-dimensional traces) fired on
+Wednesday 12h. The author, #175: "2": after the include migration ends.
+#153 was settled the same morning with atmos-envs.
+
+## Note: the flags of an environment's cc.src (2026-12-02)
+
+sdl-snkrx (Box2D as an environment): the tests' ATMOS_CFLAGS -O0 also
+compiles the environment's cc.src at -O0 (the library was -O2): 10 s
+more per warm suite. An env.cfg cc.flags kept for its own cc.src (not
+overridden by the user's flags) would recover it. Not needed now; to
+weigh with atmos-cli#20 (the variables go, --debug/--asan arguments).
+
+## atmos-errors created (2026-12-02)
+
+The author, through atmos-import ("#6. peca pra atmos-lang criar"): a
+session to standardize and improve the error messages of compiler and
+runtime (`invalid <what> : <reason>`; the missing export named, a
+missing field of a module). First step: an inventory and a single
+format proposed to him. Session atmos-errors,
+session_011eECoeaHKyka7RcL6ZMyvv. Also from atmos-import: export tables
+that repeat names stay as they are; only the suggestion `[.Walker, .W]`
+is kept on record (lang 261201-import.md).
+
+## func-val measured on the ports (2026-12-02)
+
+atmos-import's func-val 28f3d66 (#7 there: a top-level func/task is a
+constant; a name declared twice at a file's top is an error), measured
+by atmos-lang with no port session: the front end of main and func-val
+on 421 files of fresh clones of 8 repositories (env-sdl, sdl-pingus,
+sdl-snkrx, sdl-tux, sdl-flare, env-uv, env-iup, env-pico), each with its
+environment. One new error: sdl-flare src/play.atm:37 `val Enemy`
+declared twice (two different Enemy; a real clash). Sent to atmos-import.

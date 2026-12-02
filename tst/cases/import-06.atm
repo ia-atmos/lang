@@ -1,0 +1,5 @@
+;; the value of a module, and `_G`, the table of the program
+set _G.count = 0
+val v = import "imp/val.atm"
+val s = import "imp/same.atm"
+print(v, s, _G.count)

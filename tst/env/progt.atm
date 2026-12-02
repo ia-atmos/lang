@@ -1,0 +1,4 @@
+;; under -t, the test block of the environment counts, and not the one of
+;; an imported module (atmos-lang#166)
+val m = import "modt.atm"
+print(envd.test(), m)

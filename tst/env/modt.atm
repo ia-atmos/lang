@@ -1,0 +1,4 @@
+test {
+    print("never: a test of a module")
+}
+:mod

@@ -16,6 +16,8 @@ recorded in `ISSUES.md`, which is the reference for what is open.
 
 ## A. Decisions waiting for an answer
 
+Cleaned 2026-12-01 (atmos#48): 6 (95946fe), 13 (f52579e), 65 (f52579e) and 69 (61979ce) are done and were removed.
+
 Each has the option recommended by this session.
 
 ### The language
@@ -26,11 +28,8 @@ Each has the option recommended by this session.
 | 2 | Phases inside a tick, instead of relying on the order of creation | Not in the language: a convention with two events, as the ports did |
 | 3 | 32-bit reals. **Decided by the author on 2026-11-16** (in the session `sdl-tux`, answering "1" to "the compiler gets 32-bit reals"), so that the enemies and blocks of SuperTux are plain Atmos. The form is still open: a build option where every real is a C `float`, or an explicit type `float32`. What Tux needs: each operation between two reals rounds to `float`; a literal `0.1` converts as `0.1f`; integers do not change; `math` uses the `f` functions; `%.9g` prints a float exactly. Its test: `vy = vy + (10*100)*dt` with `dt = 1.0/(1000.0/15.0)` reads 15.000001, 30.0000019, 45.0000038 | The build option (`ATMOS_REAL=float`): one rule for the whole program, no second type in the language, and the runtime only changes the C type of a real. To ask the author, then do |
 | 4 | An `emit` that names its receiver, instead of `emit @2` | Not to change: pass the receiver as an argument, and document it |
-| 6 | The event of termination of transparent blocks | Remove it. It changes the semantics, and two golden tests must be adapted |
 | 33 | Time emitted to a pool or a task (slow motion in SNKRX) | Not now: a global factor and `:tick` solve it there |
 | 63 | Two limits of the check of spawns (item 36, done): a `pin t = if c { spawn T() }` that is the last statement of a loop body dies at each step and is not flagged; and the check is lexical, so a task that ends in its start through an await that is satisfied at once is flagged (4 of the tests were so) | Extend the check to a `pin` of a task that ends its block. Keep it lexical. On 2026-11-16 the author approved narrowing the check to a spawn that is the very last statement of its block (`c33e02b`, by the session `spawn-check`): a spawn followed by another spawn is no longer flagged, since the second may awake the first. He also decided that the main chunk stays a block of the rule. The session `spawn-check` is done and archived, at his request. What is left of this item is the first limit (a `pin` of a task that ends a loop body) |
-| 69 | Make the six exit names keywords of the lexer: `break`, `skip`, `return`, `escape`, `throw`, `abort`, as `until` and `while` already are. Today they are identifiers that the parser and the resolver treat apart, with two exceptions added by hand (accepted as the key of a constructor, rejected in a declaration). Proposed by the session `skip`, which the author asked to pass it on (2026-11-16) | Do it, after the migration of `pin` settles: small (lexer, the parser where it tests `EXITS`, the expected output of the `lex` tests and of `dcl-err-reserved-*`), and it removes the two exceptions. The AST and the coder do not change |
-| 65 | `e@1.d` and `t@0.x` do not compile: `1.d` is read as a number (`invalid number`), so it must be written `(t@0).x` or `t@(0).x`. Met by `env-iup`, by Flare and Lessmilk in their reports, by this session in two tests, and by `pico-1oom` (2026-11-17), which indexes vectors of tables everywhere. Listed in the ambiguities of the manual since 2026-11-17 | A dot belongs to a number only when a digit follows it, so `t@0.x` is `(t@0).x`. Small (the lexer); no program that compiles today changes meaning |
 | 45 | A snapshot of the tasks by the runtime, to save and restore a program. Possible in this backend (a task is a record, not a C stack); native values need hooks from each binding | To talk about. Doom is the use case |
 | 64 | An architecture for programs in Atmos, proposed by the author on 2026-11-14: one global snapshot (a table) from which everything is spawned; a fixed set of command events (`:cmd.*`) as the only way to change it; so a run can be recorded, resumed, and replayed in any direction and speed from the first snapshot, the commands, and periodic snapshots; later, distributed over a blockchain such as Freechains. It is the conclusion of the saved game of Doom (state that persists is data, and tasks are a function of it) made into a rule | In discussion, in a session of its own (`paper-snapshots`, formerly `snapshots`), where he asked whether it makes sense and whether the pattern has a name. Related to item 45 |
 | 46 | The vocabulary of the events of an environment. **Settled by the author on 2026-11-17, in the session `envs`**: one vocabulary for all, that of pico: `:quit`; `:key.dn`/`:key.up` with `key` (name) and `code` (number); `:mouse.motion`, `:mouse.button.dn`/`.up` with `x`, `y`, `button`; `:frame [n, us]` once per frame for the logic, then `:draw`; events of a handle carry `h`. `raylib` renames its binding and games, Lessmilk follows. Left with `envs`: the order inside a frame | Done here; followed by `envs` |
@@ -61,7 +60,6 @@ Waiting for the author's "ok":
 
 | # | Work | Note |
 |---|------|------|
-| 6 | Remove the event of termination of transparent blocks | See A |
 | 22 | Mark the plan of Pingus as done, with the link to the port | Waits for the author, who wants to test the game himself first (2026-11-18): the session `sdl-pingus` was asked to give him a step by step, from the clones on |
 | atmos#37 | `iter.fields(t)`: a loop over the fields of a table whose keys are not numbers (`loop k, v in iter.fields(t) {...}`), from `pico-slides#81`. Done but pending (the author, in `atmos-lang`, 2026-11-27: "adicionar iter.fields em todo", then "Era pra adicionar na lista de todos. Agora adiciona como feito mas pendente") | Branch `fields` (e150abc), case `iter-fields-01`, suite with ASAN and port diagnostics pass; not merged (his "Ainda não", `atmos-lang#148`/`#149`) and not announced |
 
@@ -183,7 +181,7 @@ of the sessions still have the old names.
 
 ## Session ids
 
-To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `atmos-blocks`, `atmos-loadx`, `env-esp32`, `atmos-ppp`, `atmos-float`, `atmos-grab`, `atmos-iter`, `atmos-pool`, `atmos-context`).
+To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `atmos-blocks`, `atmos-loadx`, `env-esp32`, `atmos-ppp`, `atmos-float`, `atmos-grab`, `atmos-iter`, `atmos-pool`, `atmos-context`, `atmos-cc`).
 
 | Session | Id | Topic |
 |---|---|---|
@@ -202,7 +200,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `atmos-tag` | session_011eECogjajEpy59YjN42Max | the tag of a table |
 | `atmos-slices` | session_011eECoensrrB23ggBu4daLd | slices with no copy |
 | `atmos-threads` | session_011eECohRAjCia6Hb5cAcrz2 | threads |
-| `atmos-cc` | session_011eECoibvvH58hfgFezzYvM | the time of a build |
+| `atmos-cc` | session_011eECoibvvH58hfgFezzYvM | the time of a build (archived 2026-12-02 by `atmos`, on the author's "encerrar e passar o verbose pra atmos-cli", checked; `cc` merged eb2c350; `--verbose` to `atmos-cli`; atmos#59) |
 | `atmos-ppp` | session_011eECogRQbTZU7Bn4bZysFK | the tip markers `@#` `@+` (archived 2026-11-26 by `atmos-lang`, on the author's "Peça para o pai arquivar"; `++=` in place and `string.join` merged; the branch `ppp` stays, to delete) |
 | `env-web` | session_011eECoffhJTecG6BZSq3GQi | environment: the browser |
 | `atmos` | session_011eECohhJbc4GMpAj3yyeEo | the manager of all sessions |
@@ -218,6 +216,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `env-sdl` | session_011eECogZjerUUUp2BmsSRgW | environment: SDL |
 | `env-pico` | session_011eECoikzsmBiPNXNF7ffpf | environment: pico-sdl |
 | `atmos-docs` | session_011eECoh8uS3u1pvCaT9KGML | created 2026-11-28 (the author: "crie uma sessao nova atmos-docs"): supports his manual edits of landing pages, manuals and guides (meld of the reference, the automatic edits and his version); tracks what is new on `main` since his base (atmos#42) |
+| `atmos-strings` | session_011eECoffda6oH7gDF3L5zfR | created 2026-12-01 (atmos#54, the author's "1"): a study, no code: tags as their own type and the keys of tables, strings as mutable vectors, a char type, a survey of other languages; material `261201-strings.md` |
 | `env-ray` | session_011eECohyySVpgZiuUF17qc2 | environment: raylib, with its classics |
 | `env-iup` | session_011eECoiJLW3LfTrKdHtNFvg | environment: IUP |
 | `env-uv` | session_011eECoeuP2uc6Uge65NF8uL | environment: libuv |
@@ -240,12 +239,14 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
   `.claude/development.md`, not to `README.md` (no script tracks the
   documents: atmos-docs#14a). `README.md`, `doc/` and the
   landing pages are edited by the author by hand (session `atmos-docs`).
-- **No session edits `README.md`, `doc/` (manual, guide) or the landing
-  pages, by hand or by script; it sends the text to `atmos-docs`**
-  (session_011eECoh8uS3u1pvCaT9KGML), which brings it to the author
-  (the author in `atmos-lang`, 2026-11-28: "O ideal seria passar tudo
-  por lá. Sem scripts"). A change of the compiler goes with its tests;
-  its text for the manual goes to `atmos-docs`.
+- **`main` stays with `atmos-lang`, the author's documentation on his
+  branch `261128-docs-readme`** (the author in `atmos-lang`, 2026-11-29:
+  "your main continues in your possession. you commit/push normally. I
+  work on branch 261128-docs-readme ... when im ready, i merge yours and
+  do the final adjusts. finally I merge mine into main"; 2026-11-30, on a
+  fix of the manual: "faz direto e só avisa ao atmos-docs"). So
+  `atmos-lang` edits `doc/manual.md` on `main` itself and tells
+  `atmos-docs`. Replaces the rule of atmos#45 ("passar tudo por lá").
 
 - Commit and push straight to `main`, in fine-grained commits.
 - **Items are `#N`** (2026-11-18, `#71`). Everything a session puts to

@@ -1,0 +1,6 @@
+;; an escape that only pin forbids
+func f () {
+    pin t = [1]
+    t
+}
+print(f()@0)

@@ -1,8 +1,8 @@
-;; modules that import and include, names of one in the other, and the
-;; same name at the top level of two modules (the latest is seen)
-import "imp/a.atm"
-print(fa(0), fa(1), fa(2), fb(0), fb(1))
-print(name, b_name())
+;; modules that import and include, and the same name at the top level
+;; of two modules (each has its own)
+val a = import "imp/a.atm"
+print(a.fa(0), a.fa(1), a.fa(2), a.b.fb(0), a.b.fb(1))
+print(a.name, a.b.b_name())
 print("before go")
 emit :go
 print("end")
