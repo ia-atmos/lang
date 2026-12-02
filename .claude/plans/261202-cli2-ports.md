@@ -176,3 +176,9 @@ ray-lessmilk env/ray.atm:9.
 - `env-web/atmos-web:92: [-c] "$ATMOS/atmos" -c -e "$HERE/clock.atm" "$NAME.atm" > "$OUT/$NAME.c"`
 - `env-web/atmos-web:101: [-c] "$ATMOS/atmos" -c -e "$PICO/pico.atm" "$NAME.atm" > "$OUT/$NAME.c"`
 - `env-web/site/probe.sh:145: [-o] try lang/atmos -o hello hello.atm`
+
+## Moved to cli2
+
+| Repository | Commit | Note |
+|---|---|---|
+| env-sdl | 07755e9 | suite plain and --asan (--debug=asan); `ATMOS` stays as a variable of its own script (the path of lang) |
