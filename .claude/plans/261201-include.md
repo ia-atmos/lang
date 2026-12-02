@@ -112,7 +112,7 @@ and the closed module together). Order:
    brings its branches to its mains; sdl-snxkx asked next (~08h15).
    The SDL group is done on 2026-12-02 ~14h30 (env-sdl, sdl-pingus,
    sdl-snkrx, sdl-tux, sdl-flare). env-pico done ~14h45; pico-frescogo
-   asked next; then pico-slides, pico-1oom.
+   done ~15h25; pico-slides asked; then pico-1oom.
 3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
    (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
@@ -162,7 +162,7 @@ in its session.
 | sdl-snxkx | n/a | ok | ok | ok (main.cfg) | ok | ok (457 imports, 0 includes) | ok | ok: Box2D as an environment (box2d/: env.atm nil, env.cfg cc.src) 677ebfb; setup.sh only clones | done on main 8ac5207, 8edea59 (chars3 accepted), 3f1c956 (lang 5afb3c9: warm suite 1m18s again), 677ebfb; 43/43 plain and ASAN |
 | sdl-tux | n/a | ok | ok | ok (game/main.cfg) | ok | ok (18 imports, 0 includes) | ok | ok (tux.sh gone) | done on main 887f42e (73/73 traces, frames); found the prelude order defect, fixed on lang 1a9cf9d |
 | sdl-flare | n/a | ok | ok | ok (main.cfg) | ok | ok (123 imports, 0 includes) | ok | ok (run.sh only runs tests) | done on main 6f8cd06 (pin off by the author, sdl-flare#25; four calls through _G to close cycles); suite plain and ASAN, screens identical |
-| pico-frescogo | n/a | no (1) | no (5) | no | ok | no (6) | ok | no | after env-pico |
+| pico-frescogo | n/a | ok (Makefile removed) | ok | ok (frescogo.cfg) | ok | ok (9 imports, 0 includes) | ok | ok (tst/run.sh only runs tests) | done on master 0d0a251; 46/46 plain and ASAN |
 | pico-slides | n/a | ok | no (9) | no | ok | no (2) | ok | no | after env-pico |
 | pico-1oom | n/a | ok | ok | no (3 are game data) | ok | no (670) | ok | no | after env-pico |
 | ray-lessmilk | n/a | ok | no (2) | no | no (7) | no (62) | ok | no | after env-ray |
