@@ -5,8 +5,8 @@ task T () {
             emit(:in)
             emit @1 (:up)
         }
-        val e = await(true)
-        print(:tra, e)
+        val e2 = await(true)
+        print(:tra, e2)
         await(false)
     }
     val e = await(true)

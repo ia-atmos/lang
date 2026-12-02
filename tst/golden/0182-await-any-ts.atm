@@ -1,9 +1,9 @@
         spawn {
             pin ts = tasks()
-            val task T (v) {
-                await(v)
-                print(v)
-                return(v)
+            val task T (e) {
+                await(e)
+                print(e)
+                return(e)
             }
             spawn @ts T(:a)
             spawn @ts T(:b)

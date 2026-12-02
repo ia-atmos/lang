@@ -57,8 +57,8 @@ print(catch true { X.load("A = 1\nA") })
 print(catch true { X.load("[A]") })
 
 ;; too deep: 150 tables inside 150 tables
-func nest (n, s) {
-    var r = s
+func nest (n, s2) {
+    var r = s2
     loop i in n {
         set r = "[" ++ r ++ "]"
     }

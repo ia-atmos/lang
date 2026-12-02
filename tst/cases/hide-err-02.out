@@ -1,0 +1,1 @@
+hide-err-02.atm : line 3 : near 'n' : invalid declaration : 'n' hides the declaration at line 6

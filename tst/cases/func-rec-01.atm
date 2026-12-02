@@ -14,9 +14,9 @@ print(outer(:a), outer(:b))
 
 ;; a closure inside it captures it
 func mk (k, n) {
-    val func f (n) {
-        pin g = func () { f(n-1) }
-        if n == 0 => k => g()
+    val func f (n2) {
+        pin g = func () { f(n2-1) }
+        if n2 == 0 => k => g()
     }
     f(n)
 }

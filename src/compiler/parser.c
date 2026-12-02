@@ -454,6 +454,7 @@ static Expr* block1 (Expr* x) {
 }
 
 static Tk tk_id (Tk tk, const char* str) {
+    tk.same = 0;
     tk.tag = TK_ID;
     tk.str = str;
     tk.len = strlen(str);
@@ -672,6 +673,7 @@ static Expr* proto_body (void) {
             dcl->u.dcl.mut = pars[i].mut;
             dcl->u.dcl.ids = xalloc(sizeof(Tk));
             dcl->u.dcl.ids[0] = pars[i].id;
+            dcl->u.dcl.ids[0].same = 1;     // the parameter, not a new name
             dcl->u.dcl.set = mk(E_ACC, pars[i].id);
             es->v[i] = dcl;
         }
@@ -1240,6 +1242,7 @@ static Expr* parser_pred (void) {
         dcl->u.dcl.n   = 1;
         dcl->u.dcl.ids = xalloc(sizeof(Tk));
         dcl->u.dcl.ids[0] = tk_id(tk, ON_NAME);
+        dcl->u.dcl.ids[0].same = 1;
         dcl->u.dcl.set = mk(E_ACC, tk_id(tk,"it"));
         list_ins(&p->u.proto.blk->u.block.es, 0, dcl);
     }

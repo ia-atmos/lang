@@ -67,6 +67,9 @@ typedef struct Tk {
     int         multi;
     // clocks: duration in microseconds
     double      clk;
+    // the name of the declaration being parsed, given again to the event
+    // of its pattern (`val e = await P until e...`): it hides nothing
+    int         same;
 } Tk;
 
 extern const char* FILENAME;

@@ -1,9 +1,9 @@
 ;; #5: an error in enter is raised at the await of the trail it resumes
-var X = false
+var XY = false
 spawn {
     catch :E {
         context {
-            :enter { if X { throw :E } }
+            :enter { if XY { throw :E } }
             :leave { nil }
             loop on :draw { print "draw" }
         }
@@ -11,6 +11,6 @@ spawn {
     print "caught"
 }
 emit :draw
-set X = true
+set XY = true
 emit :draw
 print "end"

@@ -324,3 +324,16 @@ and the receivers' mindepth rise to it (sdl-flare's case). Branch pin
 e8e8f84, merged after the suite and the 48 configurations.
 cli2: env-uv, env-pico, sdl-tux, pico-slides and sdl-snxkx moved
 (261202-cli2-ports.md).
+## no-shadow (#178: 1, 2026-12-02)
+
+The total rule: a name is declared once in a block and in all the blocks
+inside it, before or after; the runtime and the environments are the
+outermost block; only `_` is exempt. Branch no-shadow 06daafa,
+merged into main (#179: 1) after the suite and the 48 configurations. A same-block duplicate is "already declared"
+everywhere; a parameter with a modifier (`var x`, `pin x`) and the name
+of `val e = await P until e...` are the same name (Tk.same). Cross-file:
+only the runtime and the environments are checked. Tests: 23 cases and
+15 golden renamed (0041-block-1 and var-02's hiding became error cases),
+hide-01 and hide-err-01..05 new; manual (Local Variables) rewritten.
+Suite passes. Ports: 155 sites in 11 ports (261202-shadow.md); env-ray,
+ray-lessmilk, env-web and doom measured after their include turn.

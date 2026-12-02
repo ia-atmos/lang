@@ -40,6 +40,6 @@ func main () {
 main()
 print(good())
 ;; top-level variables are not captured
-pin g = [7]
-pin gs = [func () { g@0 }]
+pin gv = [7]
+pin gs = [func () { gv@0 }]
 print(gs@0())

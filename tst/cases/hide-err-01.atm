@@ -1,0 +1,6 @@
+;; a name is declared once in a block and in all the blocks inside it:
+;; an inner block cannot declare it again
+val x = 10
+do {
+    val x = 20
+}
