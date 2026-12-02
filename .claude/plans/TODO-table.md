@@ -151,3 +151,12 @@ Recommended: a. A `&[...]` in a loop or a function called per frame
 costs nothing after the first time. With #5a the table lives until the
 program ends, as a string literal. Observable only through identity:
 two evaluations of the same site give tables that are `==` (see #7).
+
+## #5b (2026-12-02)
+
+The author doubted #5a ("Posso ter &[x] com x sendo local. Não poderia
+escapar"). Answer: `&[x]` stores the value of `x`, and #2a refuses
+every value tied to a block. The author: `#5b1`, "ok pq só guarda
+constantes". #5a stands. One nuance told him: a function with no
+captures may read a `var` global; globals outlive every block, so no
+escape, and threads use the "closed" bit for it.
