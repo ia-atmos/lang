@@ -1,0 +1,5 @@
+;; the :prelude.c of a module sees the :prelude.h of a module imported
+;; after it (sdl-tux): every header comes first in each unit
+val c = import "imp/pre-c.atm"
+val h = import "imp/pre-h.atm"
+print(c.f())

@@ -1,0 +1,1 @@
+imp/cyc-main.atm : line 1 : near '../import-err-06.atm' : invalid import : cycle import-err-06.atm -> imp/cyc-main.atm -> import-err-06.atm

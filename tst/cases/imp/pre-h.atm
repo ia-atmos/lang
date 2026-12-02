@@ -1,0 +1,4 @@
+```:prelude.h
+#define PRE_VAL 42
+```
+[]

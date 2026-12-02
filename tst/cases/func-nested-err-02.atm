@@ -1,0 +1,5 @@
+;; the same in a block of the main chunk
+var top
+do {
+    task top () { :top }
+}

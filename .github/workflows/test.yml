@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # the compiler and the runtime: lexer, parser, cases, golden tests,
+  # environments and the guide, with the address sanitizer (tst/run.sh)
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build
+      run: make
+    - name: Run tests
+      run: make test
+
+  # the documentation: each example of doc/guide.md compiles, runs and
+  # prints the output written below it (tst/guide/check.py and the
+  # suite tst/guide)
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build
+      run: make
+    - name: Check the guide
+      run: make test-guide

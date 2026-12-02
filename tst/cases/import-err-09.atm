@@ -1,0 +1,4 @@
+;; a module is closed: it sees only its own names, those of the
+;; environments, of the runtime, and `_G`
+val main_name = "main"
+import "imp/closed.atm"

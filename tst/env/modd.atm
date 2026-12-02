@@ -1,0 +1,5 @@
+;; a module sees the names of the environment, as those of the runtime
+func two () {
+    envd.add(2)
+}
+[two=two]

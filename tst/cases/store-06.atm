@@ -34,8 +34,8 @@ func main () {
     set u.n = n
     print(u.n())
     ;; a function assigned to a top-level variable
-    print(catch true { func bad () { t@0 } })
-    func good () { k }
+    print(catch true { set bad = func () { t@0 } })
+    set good = func () { k }
 }
 main()
 print(good())

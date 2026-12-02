@@ -1,11 +1,11 @@
 ;; inside a function or task, a named function is local with `val`, or
-;; is assigned to a variable that exists
+;; is assigned to a variable that exists with `set`
 var g
 var n = 0
 func f (x) {
     val func h () { x * 2 }
     set g = func () { x + 1 }
-    func g () { x + 10 }
+    set g = func () { x + 10 }
     set n = n + 1
     h()
 }
@@ -20,6 +20,6 @@ spawn T(:a)
 spawn T(:b)
 emit(:E)
 do {
-    func top () { :top }
+    val func top () { :top }
+    print(top())
 }
-print(top())

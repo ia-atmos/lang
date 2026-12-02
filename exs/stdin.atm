@@ -1,6 +1,5 @@
 ;; An environment written in the program itself: the driver below
-;; replaces the default one, and emits each line of the standard
-;; input as an event `:Line [text]`.
+;; emits each line of the standard input as an event `:Line [text]`.
 ;;
 ;;      printf 'one\ntwo\nquit\nthree\n' | atmos exs/stdin.atm
 

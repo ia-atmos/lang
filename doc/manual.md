@@ -335,8 +335,9 @@ it terminates.
 A value may only be stored where its block lasts at least as long as the
 place that stores it, so that no reference outlives the value it refers to.
 The one exception is explicit: a place written with [`set :out`](#pin)
-refers to a value of an inner block until that block terminates, and a
-name that kept the value by then may not use it.
+refers to a task or a pool of an inner block.
+When that block terminates, the task is out of scope: the reference remains
+valid, and a use of what the task held is an error.
 
 The counts remain in use for what has no block, or ends before its block:
 an unpinned value that is dropped is reclaimed at once; an event that is emitted
@@ -435,8 +436,10 @@ Atmos borrows much from Lua, and some differences are worth mentioning:
     - Lua: `f "s"` and `f {...}`, a single string or table
     - Atmos: also a tag, a lambda, a clock, a number, `nil`, `true`, `false`,
       and a name with fields and indexes: `f x`, `f t.x`, `f 10`
-        - As in Lua, there is a single argument, which binds tighter than
-          any operator.
+        - As in Lua, there is a single argument; unlike Lua, a call with no
+          parenthesis cannot be an operand of an operator:
+          `f x + 1` and `1 + f x` are errors, written `(f x) + 1` and
+          `1 + (f x)`.
 - Method call:
     - Lua: `o:f()`, with the methods found through a metatable
     - Atmos: none, as it has no metatables: `m.f(o)` with a function of a
@@ -480,7 +483,10 @@ The compiler accepts the following options:
 ```
 $ atmos
 
-Usage: atmos [-c] [-o <out>] [-t] [-e <env>] [--build <dir>] <input> [<args>] ...
+Usage: atmos [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--build <dir>] <input> [<args>] ...
+
+The input is x.atm, or x; what its build needs is read from x.cfg, if
+present (the format of env.cfg, and env = [<dir>, ...]).
 
 Options:
    -c          Emit C only (to the standard output, or, with -o <dir>,
@@ -488,6 +494,9 @@ Options:
    -o <out>    Build only.
    -t          Enable test blocks.
    -e <env>    Include the file of an environment first.
+   --env=<dir> The environment of a directory: its env.atm first,
+               and what its env.cfg says the build needs
+               (repeatable: the first is the primary).
    --build <dir>   Keep the C and the objects of the modules in the
                directory (default: build).
 ```
@@ -505,11 +514,41 @@ code includes.
 The directory may be removed at any time.
 With `-c -o <dir>`, the compiler writes the C files to the directory and prints
 their paths, for another build to compile them.
+The input may be given with no extension: `atmos game` runs `game.atm`.
+If a file `game.cfg` is beside it, the compiler reads from it what the build
+of the program always needs, in the format of the `env.cfg` of an
+[environment](#environments), with one more field, `env`, the directories of
+the environments of the program:
+
+```
+;; game.cfg
+[
+    env = ["../env-sdl/"],          ;; as --env, before those of --env
+    cc  = [inc=["."], flags=["-O2"]],
+    ld  = [flags=["-lm"]],
+    atm = [float=32],
+]
+```
+
+Its paths are relative to the directory of the file, so `atmos ../game/game`
+works from anywhere.
+In `atm`, a value is a default of the program: a variable given for one run
+(as `ATMOS_FLOAT=64`) overrides it, and an environment that requires another
+value is an error.
+The flags of the C compiler come in this order: `-O1`, unless `ATMOS_CFLAGS`
+is given; those of each `env.cfg`, in the order of the environments; those of
+the `.cfg` of the program; and `ATMOS_CFLAGS`, last, so that the flags of one
+run win (the C compiler takes the last `-O`).
+The flags of the linker follow the same order, with `ATMOS_LDFLAGS` last.
+What changes from one run to the next stays on the command line: `-t`, `-c`,
+`-o`, the arguments of the program, and the variables below.
+
 The following environment variables affect the build:
 
 
 - `ATMOS_CC`: the C compiler (default `cc`).
-- `ATMOS_CFLAGS`: the flags for the C compiler (default `-O1`).
+- `ATMOS_CFLAGS`: the flags for the C compiler, after those of the `.cfg`
+  files (default `-O1`, before them).
 - `ATMOS_LDFLAGS`: the flags for the linker, which go after the program
   (e.g., `-lSDL2`).
 - `ATMOS_ASAN`: if set, builds the program with the address sanitizer, which
@@ -520,72 +559,121 @@ The following environment variables affect the build:
   [Types](#types--values)).
 - `ATMOS_CLOCK`: if `ms`, the unit of a clock is the millisecond, instead of
   the microsecond (`us`, see [Types](#types--values)).
-- `ATMOS_HOME`: the directory with the runtime (`rt/` and `build/`).
+- `ATMOS_HOME`: the directory with the runtime (`src/runtime/` and `build/`).
   By default, it is the directory of the compiler itself, so a checkout may be
   moved after it is built.
+- `TMPDIR`: the directory where a program that runs at once (no `-o`) is
+  built and executed, in a temporary subdirectory removed at the end (default
+  `/tmp`). A host that mounts `/tmp` with no right to execute needs another
+  one, e.g. `TMPDIR=$HOME/tmp`; otherwise the compiler reports
+  `cannot run ... : Permission denied` and exits with `126`.
 
 ## Environments
 
 An environment connects a program with the outside world:
 it waits for external input, and delivers it to the program as events.
 
-The default environment only deals with time.
+The `clock` environment, which comes with Atmos (`--env=clock`), only deals
+with time.
 After the main chunk executes, it sleeps until the nearest
 [timer](#await) expires, and then lets the time pass in the program.
 It terminates the program when the main chunk terminates, or when there are no
 more timers to awake it.
+It is the environment of a program that has no other.
+Its name is reserved: `--env=clock` (or `clock` in the `env` of a `.cfg`)
+names it, and it may only be the first environment, the primary, so that
+environments that only take the secondary mode run under it
+(`--env=clock --env=uv/`).
+Its file is `atmos.clock()`, a new table of this environment.
+With secondaries, it sleeps at most 1 ms at each step, so that they poll their
+input, and it waits instead of terminating when no timer is left.
 
-Other environments register themselves in Atmos, with `atmos.env`, and call
-their library through [native literals](#native-literals):
+The file of every other environment, its `env.atm`, ends with its table, which
+the compiler registers in the runtime, and calls its library through
+[native literals](#native-literals):
 
 ```
-atmos.env([
-    mode = [primary=true, secondary=true],
-    step = func () {            ;; reads input and emits events
-        <...>                   ;; true ends the program
+;; env.atm
+<...>                           ;; the library, the names for the program
+[
+    mode  = [primary=true, secondary=true],
+    sleep = func (dt) {         ;; primary: waits up to dt units of the clock
+        <...>                   ;; (nil: no timer), or until input or a wake
     },
-    quit = func () {            ;; frees the library
+    wake  = `:atmos a_nat((void*)my_wake, NULL, "wake")`,
+                                ;; primary: a C function void(void) that
+                                ;; ends the sleep, from any thread
+    fd    = `:number my_fd`,    ;; secondary: a descriptor (or a list),
+                                ;; readable when it has input
+    step  = func () {           ;; drains input and emits events; never
+        <...>                   ;; waits; true ends the program
+    },
+    finalize = func () {        ;; frees the library
         <...>
     },
-])
+]
 ```
 
-After the main chunk, the runtime calls the `step` of each environment, in the
-order they were registered, while the main chunk is pending, and then their
-`quit`, in reverse order, also after an error.
-A `quit` runs after the variables of the program are released, so that a
-handle that a variable holds is closed before its library: a `quit` only
+All fields are optional.
+
+The last value of the file is the environment: a table, or `nil` for an
+environment that registers nothing, such as one written in C with a `main` of
+its own (below); any other value is an error.
+A last statement that is not a value (a declaration, a `set`, a `test` block)
+registers nothing.
+The environments are registered in the order of the `env` of a `.cfg`, and then
+of `--env`.
+(During the move of the environments to this form, `atmos.env(t)` still
+registers a table, and a file that calls it ends with its `nil`.)
+
+After the main chunk, while it is pending, the runtime loops:
+
+1. The primary sleeps: `sleep(dt)`, where `dt` is the time to the nearest
+   [timer](#await), in units of the clock (microseconds, or milliseconds with
+   `ATMOS_CLOCK=ms`; `A_CLOCK_US` in C), or `nil` with no timer.
+   It returns early on input, or when its `wake` is called.
+2. The runtime emits the time elapsed, in whole units.
+3. The `step` of each environment runs, in the order they were registered.
+
+At the end, the `finalize` of each environment runs, in reverse order, also
+after an error.
+A `finalize` runs after the variables of the program are released, so that a
+handle that a variable holds is closed before its library: a `finalize` only
 calls the library, and sees the variables of the program as `nil`.
+A primary that waits on descriptors (a `poll`) takes those of the secondaries
+with `atm_env_fds(fds, n)` in C, plus one of the runtime by which
+`atm_env_wake()` reaches it; a primary that cannot (a library with a loop of
+its own) gives a `wake`, and a thread of the runtime polls the descriptors of
+the secondaries and calls it.
+A primary with neither, or a secondary with a `step` and no `fd` (it can only
+poll), makes the sleep short (1 ms).
+`atm_env_wake()` may be called by anyone, from any thread.
 An error of an event that C emits inside a `step` (a callback of the library,
 which cannot return a status) is kept: the emits that follow fail at once, and
 the error is raised when the `step` returns.
-The first environment is the *primary*: its `step` may sleep (until input, or
-for `atmos.next()` units of the clock, the time to the nearest timer) and emits
-the time, as a number of units of the clock (microseconds, or milliseconds with
-`ATMOS_CLOCK=ms`; `A_CLOCK_US` in C).
-The others are *secondary*: their `step` never waits and emits no time.
+The first environment is the *primary*, the only one that sleeps; the others
+are *secondary*.
 An environment says which modes it supports in `mode`, and the runtime writes
-the one it got in `mode.current` (`:primary` or `:secondary`), which `step`
-also receives as its argument; an environment that cannot take its mode is an
-error.
-The `step` of the primary waits at most until `atmos.next()`, or for a short
-bound when other environments are registered, since the secondaries only run
-between its steps.
-An environment with no `step` makes the runtime return after the main chunk,
-so that a host, such as a browser, emits to the program.
+the one it got in `mode.current` (`:primary` or `:secondary`); an environment
+that cannot take its mode is an error.
+An environment with no `step` and no `sleep` makes the runtime return after
+the main chunk, so that a host, such as a browser, emits to the program.
+(During the move of the environments to this table, a primary with no `sleep`
+runs as before: its `step` receives the mode, waits up to `atmos.next()`, and
+emits the time itself; `quit` is the former name of `finalize`.)
 The table must be unpinned: the runtime owns it.
 Callbacks of a library in C may emit from inside a `step`, as below.
 
-A `true` from a `step`, of the primary or of a secondary, is a request to quit
-(a window closed): the program ends and every environment quits.
+A `true` from a `step` is a request to quit (a window closed): the program ends
+and every environment finalizes.
 That nothing can awake the program is only known to a primary alone (no other
-environment is registered): with secondaries, which may still have input, it
-waits instead.
+environment is registered): the clock alone, with no timer, ends the program;
+with secondaries, which may still have input, it waits instead.
 
-An environment starts when it is included: the file opens its library at the
-top level, in a native literal, and registers itself with `atmos.env`, so that
-the program may use the library from its first line.
-Its `quit` closes the library.
+An environment starts before the program: its file opens its library at the
+top level, in a native literal, and gives its table, so that the program may
+use the library from its first line.
+Its `finalize` closes the library.
 
 ### Tests of a program with an environment
 
@@ -595,8 +683,10 @@ The program keeps its logic in a task, such as a game, which the main chunk
 spawns, and which a `test` block spawns as well, with parameters in place of
 options of the command line or variables of the system.
 The test emits the input and the time that the environment would, and checks
-what the task does; a `return` from the main chunk ends the test before the
-environment ever steps:
+what the task does.
+Under `-t`, the runtime runs no loop: no time passes and no environment sleeps
+or steps, so that time and input come only from the test, and an `await`
+still pending at the end of the main chunk ends the program silently:
 
 ```
 task game (level) {
@@ -607,7 +697,6 @@ test {
     emit(:key.dn [key="Space", code=32])
     emit @:global (16ms)            ;; the time, as the primary emits it
     <checks>
-    return
 }
 spawn game(1)
 ```
@@ -625,8 +714,20 @@ The flag is only known once the main chunk runs, so an environment opens its
 window and its audio from Atmos (at the first window, at the first sound), and
 not in a `main` of its own before `atm_main`.
 
-An environment may also be written in C, with a `main` of its own over the
-interface of the runtime, which replaces the generic one:
+This is the rule for every environment given with `--env`. Under `-t`, an
+environment:
+
+- shows no window and plays no sound;
+- takes the time from the test, and emits none of its own;
+- offers functions for what a test cannot emit as an event, such as polled
+  input and screenshots (`<env>.test.key`, `<env>.test.mouse`,
+  `<env>.test.shot`, as in env-sdl);
+- opens its window and its sound only after the main chunk starts.
+
+A program may also be driven from C, with a `main` of its own over the
+interface of the runtime, which replaces the generic one.
+This is meant to embed Atmos in a host program; the environments of Atmos are
+written with `step` and `quit`, as above:
 
 ```
 atm_init(argc, argv);
@@ -652,6 +753,50 @@ An environment may be part of the program itself, in a
 [native literal](#native-literals) with a tag `:prelude.c` or `:prelude.h`.
 More often it is a file that the program [includes](#include), such as
 `pico.atm` or `raylib.atm`.
+
+An environment may also be a directory, given to the compiler with `--env`,
+so that a program is only its code, with no `include` and no flags:
+
+```
+$ atmos --env=../env-sdl/ game.atm
+```
+
+The directory has the file of the environment, `env.atm`, which comes before
+the program, and, if the environment needs more than Atmos to be built, a file
+`env.cfg` with what its build needs.
+The file `env.cfg` is a table of data, which the compiler reads with no code
+running, and whose paths are relative to the directory (a path that starts
+with `/` is taken as it is):
+
+```
+[
+    pkg = ["sdl2", "SDL2_ttf"],     ;; through pkg-config: C flags and libraries
+    cc  = [
+        inc   = ["c/src"],          ;; directories of headers (-I)
+        src   = ["c/src/*.c"],      ;; C sources, built with the program
+        flags = ["-DPICO_X"],       ;; other flags of the C compiler, verbatim
+    ],
+    ld  = [
+        lib   = ["c/libfoo.a"],     ;; library files
+        dir   = ["lib"],            ;; directories of shared libraries (-L, run path)
+        flags = ["-lm"],            ;; other flags of the linker, verbatim
+    ],
+    atm = [clock=:us],              ;; options of the build it requires
+]
+```
+
+All fields are optional.
+The C sources of `cc.src` are compiled once, and kept in the directory `build`
+of the environment, shared by all its programs (or in the directory of the
+build of the program, with `--build`, or if the environment cannot be
+written): a source is compiled again when it changes, or a file that it
+includes.
+In `atm`, an environment requires a value of `clock` (`:us` or `:ms`), `float`
+or `integer` (`64` or `32`), or `pin` (`:on`, `:off`, or `:unchecked`): the
+option of the build takes it, and a different value given by the user (as
+`ATMOS_CLOCK=ms`) or required by another environment is an error.
+The option `--env` may be repeated: the environments come in the order given,
+before the program, so that the first one that registers is the primary.
 
 An environment may also have a compiler of its own, such as `atmos-pico`, so
 that a program is only its code, with no `include`:
@@ -830,6 +975,9 @@ The literals for `nil`, `boolean` and `number` follow the same
 [lexical conventions of Lua][lua-lexical].
 A number with no fractional part and no exponent is an integer (e.g., `10`,
 `0xFF`), and any other is a float (e.g., `1.5`, `1e3`).
+As in Lua, leading zeros do not make an octal number: `0740` is `740`; only
+`0x` starts a base other than ten. The same holds for [`tonumber`](#basic-functions)
+and [`X.load`](#x).
 A dot belongs to a number only before a digit, such that `t@0.x` is the field
 `x` of `t@0`, and `5.` is not a number.
 
@@ -907,7 +1055,7 @@ variable holds: a plain `$x = v` leaks a string or a table that is there.
 Only a variable can follow the `$`: what comes after its name is C, such that
 `$t.x` is the member `x` of the `AVal`, and not the field `x` of the table `t`,
 which must be read into a variable first.
-The interface of the runtime (`rt/atmos.h`) has the operations to inspect and
+The interface of the runtime (`src/runtime/atmos.h`) has the operations to inspect and
 create values, such as `a_dbl(v)` to read a number, `A_STR_OF(v)->s` to read
 a string, and `a_int(i)`, `a_num(d)`, and `a_strz(s)` to create values.
 
@@ -1020,10 +1168,20 @@ of 16.
 A program built with `ATMOS_CLOCK=ms` counts a clock in milliseconds instead of
 microseconds: the value of a clock (`1s` is `1000`), the time of an emit, and
 the time to the nearest timer.
-In either unit, a clock is an integer, or a float if it has a fraction of the
-unit (`1500us` is `1.5` in milliseconds), and a clock that does not fit the
-integer is a compile error: with integers of 32 bits, a clock holds up to 35
-minutes in microseconds, and up to 24 days in milliseconds.
+In either unit, a clock is a whole number of units: a clock literal with a
+fraction of the unit is a compile error (`2.5us`, or `1500us` in milliseconds),
+and so is a clock that does not fit the integer: with integers of 32 bits, a
+clock holds up to 35 minutes in microseconds, and up to 24 days in
+milliseconds.
+Time has no fraction anywhere: a time to await (`await(t)`) and a time to emit
+(`emit @:global t`) must be an integer, or a float with no fraction
+(`0.5 * 1s` is `500000.0`); any other is an error at run time,
+`invalid await : expected a whole number of units of time`.
+A time computed with a fraction is rounded by the program, as in
+`await(math.floor((1000/60) * 1ms))`.
+Inside the runtime, time is counted in 64 bits whatever the integers of the
+program, so the timers count down exactly and expire together when they
+expire at the same instant.
 A program that computes with time as a number should use a clock as the unit,
 which is right in every build: `t / 1s` is a time in seconds, and `2 * 1ms` is
 two milliseconds.
@@ -1297,8 +1455,10 @@ await(20s)                  ;; the tasks live while the main chunk does
 A task or pool is always lexically attached to an enclosing block, which on
 termination, automatically aborts its owned tasks and pools, in the reverse
 order in which they were attached.
-A [pin](#pin) assignment, which is mandatory for pools, explicitly
-attaches the reference to the declaration block.
+A [pin](#pin) declaration explicitly attaches the reference to the
+declaration block.
+A `val` or `var` that holds an unpinned task or pool also ends it with the
+block of the name, unless a block outside adopts it.
 By default, an unassigned `spawn` attaches the new task to the enclosing block.
 
 Since a block aborts its tasks when it terminates, a `spawn` that is the last
@@ -1432,8 +1592,10 @@ that the task terminated with.
 A task owns what it keeps in `pub` and in `ret`: an unpinned value that is stored
 there is [pinned](#pin) with the task, in the block that the task is attached
 to, and is reclaimed with the task.
-Since the `pub` is visible wherever the task is, it cannot hold a value that
-is pinned in the body of the task.
+Both remain after the task terminates, for as long as the task is in scope:
+they end with the block that the task is attached to.
+Since the `pub` is visible wherever the task is, and lasts as long, it cannot
+hold a value that is pinned in the body of the task.
 A task creates what it publishes in the `pub` itself, and refers to it:
 
 ```
@@ -1547,6 +1709,7 @@ A file is only included once: other occurrences have no effect.
 All included files are compiled together, as a single program, and there is
 no loading of files during execution.
 An [import](#import) compiles a file apart.
+A file is either included or imported, not both.
 
 Examples:
 
@@ -1571,53 +1734,93 @@ A file may also be joined with `import`, as a *module*:
 Import : `import´ STR
 ```
 
-As with an `include`, the declarations of the file are visible in the rest of
-the program, the file name is relative to the file with the `import`, the
-statement is only valid in the main chunk of a file, and a file is only
-imported once.
-The names of a module are not qualified: a name at the top level of two files
-refers to the latest declaration, as usual.
-
-The difference is in how the file is compiled and executed:
-
-- A module is compiled apart from the rest of the program.
-  When the program is built again, only the modules that changed are compiled
-  again, which matters for a program with many files.
-  The compiler still reads all files at each build, such that all names are
-  checked as in a single program.
-- The body of a module executes as a task of its own, which starts at the
-  `import` and remains until the program terminates.
-  Its top-level blocks, pins, and defers therefore live as those of the main
-  chunk, and terminate in the reverse order.
-  However, an `await` at the top level of a module suspends the module only,
-  and not the file with the `import`.
-
-A file reached by an `include` belongs to the file that includes it.
-The C code of a [prelude](#native-literals) is shared with the other files
-only if it is a `:prelude.h`.
-
-Examples:
+An `import` is an expression, which evaluates to the *value of the module*:
 
 ```
-;; counter.atm
-pin cnt = [n=0]
-func tick () {
-    set cnt.n = cnt.n + 1
+val geo = import "geo.atm"
+```
+
+As with an `include`, the file name is relative to the file with the
+`import`, and the `import` is only valid in a statement of the outermost
+block of a file.
+
+A module is closed:
+
+- The names of its outermost block are its own, and are not seen by the file
+  with the `import`, nor by other modules.
+  The same name at the top level of two modules declares two variables.
+- It sees only its own names, those of the runtime (as `print` and `math`),
+  those of the [environments](#environments), and `_G`.
+  It does not see the names of the file with the `import`.
+- Its value is the value of the end of its body, as with a block.
+  A module that ends with a declaration, an assignment, or a `defer`
+  evaluates to `nil`.
+  Usually a module ends with a table of what it exports:
+
+```
+;; geo.atm
+func area (w, h) {
+    w * h
 }
-spawn {
-    loop on :tick {     ;; remains alive with the program
-        tick()
-    }
-}
+[area=area]
 ```
 
 ```
 ;; main.atm
-import "counter.atm"
+val geo = import "geo.atm"
+print(geo.area(2, 3))   ;; --> 6
+```
+
+The fields of a module are not checked when the program compiles:
+`geo.arae` is `nil`, as with any table.
+
+`_G` is a table of the program, which every file sees without a
+declaration, and which lives until the program terminates.
+It is the place for a value that the modules share with no `import`, as in
+`set _G.debug = true`.
+
+The body of a module executes once, at its first `import`, as a task of its
+own, which remains until the program terminates.
+An `import` of a module that was imported before evaluates to the same value,
+and does not execute its body again.
+The top-level blocks, pins, and defers of a module therefore live as those of
+the main chunk, and terminate in the reverse order.
+
+The body of a module is an initialization, which never waits: an `await`, a
+`par`, an `emit`, a `mute`, a `stage` or `solo`, a `context`, or a statement
+made of them (as `every`, `watching`, or `loop on`) at its top level is an
+error.
+A wait goes inside a task or a `spawn`, which then lives with the module:
+
+```
+;; counter.atm
+pin cnt = [n=0]
+spawn {
+    loop on :tick {     ;; remains alive with the program
+        set cnt.n = cnt.n + 1
+    }
+}
+cnt
+```
+
+```
+;; main.atm
+val cnt = import "counter.atm"
 emit :tick
 emit :tick
 print(cnt.n)            ;; --> 2
 ```
+
+A cycle of imports, as `a.atm` that imports `b.atm`, which imports `a.atm`,
+is a compile error, which shows the path of the cycle.
+
+A module is compiled apart from the rest of the program.
+When the program is built again, only the modules that changed are compiled
+again, which matters for a program with many files.
+
+A file reached by an `include` belongs to the file that includes it.
+The C code of a [prelude](#native-literals) is shared with the other files
+only if it is a `:prelude.h`.
 
 ### Blocks
 
@@ -1756,6 +1959,14 @@ when [executing](#execution) it with the flag `-t`:
 Test : `test´ Block
 ```
 
+Only the `test` blocks of the main program count: those of the main file, as
+in `atmos -t geo.atm`, of the files that it includes, and of its
+[environments](#environments), but not those of the [modules](#import) that
+it imports.
+Hence, a module may test itself, its own names included, when it is the main
+file, and its tests do not run when another file imports it.
+Inside a `test` block, all statements are allowed, as `await` and `emit`.
+
 Examples:
 
 <!-- exs/exp-05-test.atm -->
@@ -1777,8 +1988,10 @@ Atmos mimics the semantics of Lua [local][lua-locals] variables.
 
 Unlike Lua, all variables are resolved when the program compiles:
 a name that is not declared is a compile error, and not a global variable.
-The variables declared in the main chunk, outside any block, are visible in
-the whole program.
+The variables declared in the outermost block of a file are visible in the
+rest of the file, and in the files that it includes, but not in the
+[modules](#import) that it imports.
+For a value with no declaration, there is the table `_G`.
 
 [lua-locals]: https://www.lua.org/manual/5.4/manual.html#3.3.7
 
@@ -1904,7 +2117,7 @@ func f (o) {
     do {
         pin x = o       ;; ERROR: invalid pin : table named at ...
     }
-    print(o@0)          ;; the name `o` would see a finalized table
+    print(o@0)          ;; the name `o` would see a dead table
 }
 f([7])
 ```
@@ -2151,66 +2364,88 @@ func f (pin u) {            ;; a function may pin what it receives
 f([1, 2, 3])
 ```
 
-A place of an outer block may refer to a value of an inner one, for as long
-as the value lasts, with `set :out`:
+A place of an outer block may refer to a task or a pool of an inner one,
+with `set :out`:
 
 ```
-pin play = []                       ;; lives for the whole program
+pin hud = [enemy=nil]               ;; lives for the whole program
 do {                                ;; a map
-    pin es = tasks()                ;; the map owns its enemies
-    set :out play.enemies = es      ;; a table outside refers to them
-    <...>                           ;; `play.enemies` is visible everywhere
-}                                   ;; `play.enemies` is nil again
+    pin e = spawn Enemy()           ;; the map owns its enemy
+    set :out hud.enemy = e          ;; a table outside refers to it
+    <...>
+}                                   ;; the enemy is aborted, and out of scope
+print(hud.enemy ?? :xtask.dead)     ;; --> true
 ```
 
 The place may be a field or an index of a table, the next index of a
-vector (`set :out v@+ = x`, the index `#v` at the time of the `set`), a
-variable of an outer block, or the `pub` of the running task.
-A place in a vector that goes back to `nil` leaves a hole if it is not
-the last element.
+vector (`set :out v@+ = t`), a variable of an outer block, or the `pub` of
+the running task.
 The assignment has no check of an escape, and the place does not adopt the
-value, which still belongs to its block.
-The place goes back to `nil`, if it still refers to the value, when the
-value ends: pinned data, when its block finalizes it; a task, when it
-terminates; a pool, when it is aborted.
-So a place never refers to a value that was finalized, wherever the
-`set :out` is written: in the block that owns the value, in a nested block
-such as the branch of an `if`, or in a function that this block calls.
-A value with no end of its own (unpinned data) leaves the place when the
-block of the `set :out` terminates.
+task, which still belongs to its block.
+The place is never reset: when the block of the task terminates, the task
+is aborted, and the place refers to a task that is out of scope.
 
-The same form shows, in the `pub` of a task, a value that the body of the
-task pins, which a plain assignment refuses, since the `pub` is visible
-wherever the task is:
+Only a task or a pool may be referred to in this way
+(`invalid set :out : expected task or pool : got table`), and a block must
+own it: a `pin`, a pool, or a `spawn` statement
+(`invalid set :out : expected pinned task`).
+A task has what such a reference needs: a state that tells that it ended,
+and an event of its end.
+Data that code outside needs is kept in the `pub` of a task:
 
 ```
-task Widget () {
-    set pub = []
-    pin spring = [k=10]
-    set pub.spring = spring         ;; ERROR: invalid escape : table pinned at ...
-    set :out pub.spring = spring    ;; ok: until `spring` ends
+task Enemy () {
+    set pub = [hp=10]
     <...>
 }
-```
-
-The whole `pub` may also refer to such a value, as `set :out pub = spring`.
-
-Code outside the block may read the place while the value lasts.
-If it keeps the value in a name and the block terminates, the name refers
-to a finalized value, and any use of it raises an error:
-
-```
-task Hero () {
-    val es = play.enemies           ;; a name outside the map
-    await(:later)                   ;; the map terminates meanwhile
-    spawn @es Enemy()               ;; ERROR: invalid access : finalized pool ...
+spawn {
+    await :focus
+    watching hud.enemy {            ;; until the enemy terminates
+        every :draw {
+            draw(hud.enemy.pub.hp)
+        }
+    }
 }
 ```
 
-The error `invalid access : finalized table pinned at prog.atm:10`, with
-the line of the pin, is raised by an index, an assignment to a field, a
-length, an iteration, a call of a function, and a spawn into a pool.
-A reference to a task that terminated remains valid, as usual: it is dead.
+#### Dead Values
+
+A task ends in two steps:
+
+- It terminates: its body ends, or it is aborted.
+  The task is dead (`t ?? :xtask.dead`).
+  While it is in scope, its `pub` and its final value remain:
+  `t.pub`, `t.ret`, and `await t`, which returns at once.
+- It leaves its scope: the block that the task is attached to terminates.
+  Its `pub` and its final value are gone (`t ?? :xtask.dead.gone`), and
+  only a place written with `set :out` may still refer to it.
+
+A pool and pinned data have the second step only: when their block
+terminates, a pool is aborted, and data is finalized
+(`ts ?? :tasks.dead`, `x ?? :table.dead`).
+
+A reference to a value whose block terminated remains valid, and what the
+value held is gone:
+
+- The reference may be compared with `==`, tested with `??`, stored,
+  passed, and printed.
+  A task may be awaited (`await t`, `watching t`), which returns at once.
+- A use of what the value held raises an error, such as
+  `invalid access : dead table pinned at prog.atm:10`, with the line of the
+  pin: the `pub` and the final value of a task that is out of scope, an
+  index, an assignment to a field, a length or an iteration of a dead
+  table, a call of a dead function, and an iteration of or a spawn into a
+  dead pool.
+
+A name may refer to data of a task that it read through the `pub`.
+If the task leaves its scope, the name refers to a dead value:
+
+```
+val bag = hud.enemy.pub.bag         ;; a table that the enemy owns
+await :next_map                     ;; the map of the enemy terminates
+print(bag ?? :table.dead)           ;; --> true
+print(#bag)                         ;; ERROR: invalid access : dead table ...
+```
 
 #### Where
 
@@ -2253,8 +2488,11 @@ The optional modifier makes the declaration local to its block, with the
 meaning of a [local variable](#local-variables): `val func f` (immutable),
 `var func f` (mutable), and `pin func f` or `pin var func f` (owned by the
 block).
-Without it, at the top level, the declaration is a variable of the main
-chunk, visible in the whole program, even if it appears inside a block.
+Without it, the declaration is only valid in the outermost block of a file,
+where it declares a variable of the file.
+Inside any other block, or inside a function or task, `func f` without a
+modifier is an error: it takes `val`, or `set f = func ...` to assign an
+existing variable.
 
 The first format supports functions and tasks:
 
@@ -2286,16 +2524,14 @@ call itself.
 The same holds for a task, which may spawn or await itself.
 Inside the body, `f` is the function itself, not a captured copy.
 
-Outside functions and tasks, the first form also declares `f` as a variable of
-the program, if it does not exist, such that functions may refer to each other
-regardless of their order.
-Inside a function or task, a new variable of the program would be shared by
-all calls of the enclosing function: if `f` does not exist, the declaration
-is local, as in the `val` form, and assigns `f` otherwise:
+In the outermost block, the form without a modifier declares `f` ahead,
+if it does not exist, such that functions may refer to each other regardless
+of their order.
+Inside a function, a declaration takes `val`, which is local to each call:
 
 ```
 func mk (x) {
-    func g () { x }         ;; local to each call of `mk`, as `val func g`
+    val func g () { x }     ;; local to each call of `mk`
     g                       ;; leaves `mk`
 }
 ```
@@ -2473,8 +2709,8 @@ and `x` may be a name that cannot be reassigned, such as a `pin`.
 On a string or a number, `++=` builds a new value, as the other operators.
 
 The third format, `set :out`, makes a location of an outer block refer to a
-value of the current block until the block terminates, when the location
-goes back to `nil` (see [pin](#pin)).
+task or a pool of an inner block, with no check of an escape (see
+[pin](#pin)).
 
 Examples:
 
@@ -2570,7 +2806,8 @@ their operands.
 If any of the following conditions are met, then `a ?? b` is true:
 
 - `a == b` (e.g., `10 ?? 10`)
-- `type(a) == b` (e.g., `[] ?? :table`)
+- `b` is `type(a)`, or a "dot prefix" of it (e.g., `[] ?? :table`, and
+  `t ?? :xtask` for a task `t` of type `xtask.dead`)
 - `b` is "dot prefix" of `a` (e.g., `'x.y.z' ?? 'x.y'`)
 - `b` is "dot prefix" of `a.tag` (e.g., `:X.Y [] ?? :X`)
 - `a` and `b` are tables, and every field `k=v` of `b` has a field in `a` such
@@ -2579,6 +2816,12 @@ If any of the following conditions are met, then `a ?? b` is true:
 In the last rule, the table `b` works as a pattern: `a` may have other fields.
 The field `tag` follows the rule of tags, so that a pattern with a tag also
 matches its subtypes.
+
+Since a tag is a string, a pattern that is a tag also matches a string with
+the same characters: `'List' ?? :List` and `'table' ?? :table` are true.
+Where the value may be an arbitrary string, a pattern that is a tagged table
+asks for a table: `v ?? :List []` is true for `:List [...]` and its subtypes,
+and false for the string `'List'` and for a table with no tag.
 
 The operator `!?` is the negation of `??`.
 
@@ -2597,6 +2840,8 @@ nil ?? nil          ;; --> true
 [] ?? []            ;; --> true
 :P [x=1,y=2] ?? :P [x=1]    ;; --> true
 [x=1] ?? [x=1,y=2]  ;; --> false
+'List' ?? :List     ;; --> true (a tag is a string)
+'List' ?? :List []  ;; --> false (asks for a table tagged :List)
 ```
 
 ### Length
@@ -2737,8 +2982,15 @@ An atom is a [constructor](#types--values) (a string, tag, table, lambda,
 clock, or native literal), a number, `nil`, `true`, `false`, or a name, which
 may carry fields and indexes, but not a call: `f t.x` is `f(t.x)`.
 
-The argument starts in the same line of the function, and binds tighter than
-any operator: `f x + 1` is `f(x) + 1`.
+The argument starts in the same line of the function.
+A call with no parenthesis cannot be an operand of a binary operator:
+`f x + 1` is an error (`invalid call : use parentheses to disambiguate`),
+since it would read as `f(x) + 1` and is easily meant as `f(x + 1)`;
+`1 + f x` is also an error, for symmetry.
+Write `(f x) + 1` and `1 + (f x)`, which keep the call with no parenthesis,
+or `f(x + 1)`. The same holds for an
+[await](#await) with no parenthesis: `await x * 1ms` and `1 + await x` are
+errors.
 There is a single argument, with no commas: in `[a = f x, b = 1]` and in
 `g(f x, 1)`, the comma belongs to the enclosing list.
 Anything else requires the parenthesis: an operation (`f(x + 1)`, `f(-x)`,
@@ -2790,7 +3042,7 @@ print t.x       ;; same as print(t.x)
 See [Ambiguities](#ambiguities):
     `f` ⏎ `(x)` reads as two statements `f ; (x)` (not `f(x)`);
     `f :X []` reads as `f(:X [])` (not `f(:X) []`);
-    `f x + 1` reads as `f(x) + 1` (not `f(x + 1)`); and
+    `f x + 1` is an error (write `(f x) + 1` or `f(x + 1)`); and
     `f -x` reads as `f - x` (not `f(-x)`).
 
 [lua-call]: https://www.lua.org/manual/5.4/manual.html#3.4.10
@@ -3439,6 +3691,9 @@ predicate:
 Like the [argument of a call](#calls) with no parenthesis, the bare pattern is
 an atom: `await t` and `await t.x` await the task in a name, like `await(t)`.
 Any other expression requires the value form `await(e)`.
+As a call with no parenthesis, a bare await cannot be an operand of a
+binary operator: `await t.ms * 1ms` is an error, written `await(t.ms * 1ms)`
+or `(await t.ms) * 1ms`; and `"x" ++ await e` is written `"x" ++ (await e)`.
 
 A predicate is an expression over the event, which is bound to `it`, or a
 function that receives the event.
@@ -3446,6 +3701,10 @@ With `until`, the await only accepts an event if the predicate is truthy.
 With `while`, only if it is falsy.
 The predicate extends as far as possible, like the
 [arguments of a statement](#statement-arguments).
+When the await is the value of a declaration, as in
+`val e = await :X until e.n > 3`, or the pattern of a
+[`loop e on`](#loop), a predicate that is an expression may also name the
+event under test as `e`, the name that receives it.
 
 The full combinators (`!`, `&&`, `||`, and the `until`/`while` suffix) require
 the `<...>` form, with angle brackets (instead of parenthesis) as delimiters.
@@ -3525,6 +3784,8 @@ Note that some patterns may modify the final result:
       Therefore, it may awake many times for a single emit, such as a frame
       of an environment: the sum of the `dt` is the time of the emit, and
       `late` is `0` in its last piece.
+    - Time is a whole number of units (see [Types](#types--values)): a time
+      to await or to emit with a fraction of the unit is an error.
 - Tasks: task result, terminating task, and task pool
 - Condition: function result (defaults to `e` if `true`)
 
@@ -3575,6 +3836,7 @@ await <:X || :Y && :Z>          ;; awakes on :X, or after both :Y and :Z
 await <!:X>                     ;; awakes on any non-:X event
 await <:X until it.n==3>        ;; awaits :X until its field n equals 3
 await :X until it.n > 3         ;; no delimiters: `>` is the operator
+val e = await :X until e.n > 3  ;; the event under test, by the name declared
 await(3, :X)                    ;; awakes on the third :X
 await(n, 1s)                    ;; awakes after `n` periods of 1s
 await t                         ;; awakes when the task `t` terminates
@@ -4128,12 +4390,21 @@ there is no `require`.
 
 ## Basic Functions
 
+- `_G`: a table of the program, seen by every file and
+  [module](#import) with no declaration
 - `print(...)`: prints its arguments, separated by tabs
 - `type(v)`: the type of `v` as a string: `nil`, `boolean`, `number`,
-  `string`, `table`, `function`, `task`, `xtask`, `tasks`, or `native`
+  `string`, `table`, `function`, `task`, `xtask`, `tasks`, or `native`.
+  The type of a spawned task has its state as a subtype: `xtask.running`,
+  `xtask.suspended`, `xtask.dead` when it terminated, and
+  `xtask.dead.gone` when it also left its scope.
+  The type of any other [dead value](#dead-values) has the subtype `dead`,
+  as `table.dead` and `tasks.dead`.
+  A type is tested with `??`, which accepts the subtypes: `v ?? :xtask`
 - `tostring(v)`: converts `v` to a string
 - `tonumber(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
-  neither a number nor a string with a number
+  neither a number nor a string with a number, written as a
+  [literal](#literals) (`tonumber("0740")` is `740`)
 - `assert(v [, msg])`: raises an error with `msg` if `v` is falsy, and
   evaluates to its arguments otherwise
 - `next(t [, k])`: the key and value that follow the key `k` in the table
@@ -4228,6 +4499,10 @@ Functions:
   order of the walk: `loop k in iter.keys(t) {...}`
 - `iter.values(xs)`: an iterator over the values of the table or pool `xs`, in
   the order of the walk: `loop v in iter.values(t) {...}`
+- `iter.fields(t)`: an iterator over the fields of the table `t` whose keys
+  are not numbers, with their values, in the order of the walk:
+  `loop k, v in iter.fields(t) {...}` skips the positional items (for those
+  alone, `loop i in #t {...}`)
 - `iter.zip(xs, ys)`: an iterator over the members of `xs` and `ys` side by
   side, until the shorter ends: `loop a, b in iter.zip(xs, ys) {...}`
 
@@ -4582,10 +4857,10 @@ X.eq(\{}, \{})                  ;; --> false (func refs are not `==`)
 
 ## Atmos
 
-- `atmos.status(t)`: the state of the task `t`: `running`, `suspended`, or
-  `dead`
 - `atmos.next()`: the time until the nearest [timer](#await) expires, in
-  microseconds, or `nil` if there are no timers
+  microseconds, or `nil` if there are no timers (only during the move of the
+  environments to `sleep`, which receives it as `dt`; then the table `atmos`
+  goes away)
 
 # SYNTAX
 
@@ -4616,7 +4891,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
 
       | `set´ Expr* `=´ Expr+                       ;; assignment
       | `set´ Expr OP`=´ Expr                       ;; compound assignment
-      | `set´ `:out´ Expr `=´ Expr                  ;; until the block ends
+      | `set´ `:out´ Expr `=´ Expr                  ;; a task of an inner block
 
       | `nil´ | `false´ | `true´                    ;; literals
       | TAG | NUM | STR | CLK | NAT
@@ -4717,14 +4992,15 @@ may surprise a naive reading:
 
 | #                 | case                  | what it is              | what it is **not**       |
 |-------------------|-----------------------|-------------------------|--------------------------|
-| [await](#await)   | `await 20min + 1s`    | `(await 20min) + 1s`    | `await(20min + 1s)`      |
+| [await](#await)   | `await 20min + 1s`    | error: use parenthesis  | `(await 20min) + 1s`, `await(20min + 1s)` |
 | [await](#await)   | `await P` ⏎ `until c` | `await P ; until c`     | `await<P until c>`       |
 | [await](#await)   | `<P until a > b>`     | error: use parenthesis  | `<P until (a > b)>`      |
 | [await](#await)   | `<P until a \|\| Q>`  | error: use parenthesis  | `<<P until a> \|\| Q>`   |
 | [table](#table)   | `:X` ⏎ `[]`           | `:X ; []`               | `:X []`                  |
 | [calls](#calls)   | `f` ⏎ `(x)`           | `f ; (x)`               | `f(x)`                   |
 | [calls](#calls)   | `f :X []`             | `f(:X [])`              | `f(:X) []`               |
-| [calls](#calls)   | `f x + 1`             | `f(x) + 1`              | `f(x + 1)`               |
+| [calls](#calls)   | `f x + 1`             | error: use parenthesis  | `(f x) + 1`, `f(x + 1)`  |
+| [calls](#calls)   | `1 + f x`             | error: use parenthesis  | `1 + (f x)`              |
 | [calls](#calls)   | `f t.x`               | `f(t.x)`                | `f(t).x`                 |
 | [calls](#calls)   | `f -x`                | `f - x`                 | `f(-x)`                  |
 | [calls](#calls)   | `f x, y`              | `f(x), y`               | `f(x, y)`                |
