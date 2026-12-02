@@ -220,7 +220,9 @@ semantica?". Before: both includes were textual; the data's one has
 first-definition-wins (an includer overrides a default of the file).
 Options: 1. `import` with the same semantics (recommended); 2. a closed
 import, as the language (needs field access in data, loses overrides);
-3. keep `include`. Asked as #170.
+3. keep `include`. Asked as #170. The author: "1 (mas continuar marcado
+como TODO para reavaliar)": done on no-include (loadx reads `import`,
+same open semantics). TODO: reconsider (a closed import for data).
 
 ## #171: --cfg in place of the variables of the compiler (2026-12-02)
 
