@@ -141,3 +141,35 @@ one load of a thread-local and a branch that is never taken). Min of
 
 Only in a build with threads (an option, as `ATMOS_PIN`): a build
 without them pays nothing.
+
+### The groups of values (#4b, 2026-12-02)
+
+The author's points: the annotation is on names, so `*` / `&` do not
+know statically what they hold (checked when the thread starts);
+refuse copies of complex values (nested tables); he leans to strings
+with `&` or `*`, functions with `&` only.
+
+| Group (proposed name) | Types | `*` | `&` |
+|---|---|---|---|
+| immediate | `nil`, `boolean`, `number` | the value | the same |
+| constant | `string`, `function` with no captures | string: copied and interned in the block; function: refused (his) | ref++ at entry, header untouched inside, ref-- after the real end |
+| shared | the new type (#3) | refused | ref++ / ref--, used inside `lock` |
+| mutable | `table`, `function` with captures | flat table (only immediates and strings): copied; nested: refused; closure: refused | refused |
+| bound | `task`, `xtask`, `tasks`, `native` | refused | refused |
+
+Found while checking `&`: the header of a function is written by more
+than the counts. `a_name` (`atmos.h`) sets the ceiling of pin on every
+named value from `A_TAB` on, functions included (strings are exempt).
+So a function shared with `&` needs the test in `a_name` /
+`a_unname_x` too, not only in `a_inc` / `a_dec`.
+
+A way to zero cost: a function with no captures as an immediate value
+(a type below `A_STR`, pointing to static data with `fn` and `task`):
+no header, no count, no ceiling; then `&f` and `*f` are the same, and
+the existing `v.type >= A_STR` test already skips it. With strings by
+copy only, nothing is shared but the type of #3, and `a_inc` / `a_dec`
+need no test at all.
+
+Not yet seen: the globals and the library tables (`math`, `string`)
+that a block reaches without receiving them; reading `math.sqrt`
+counts the function it gets.
