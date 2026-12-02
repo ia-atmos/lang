@@ -357,3 +357,6 @@ pico-1oom pending.
 sdl-flare 024ea1d: cli2 (890790c), pin strict again (the author, after
 atmos-pin#36), #178 renames (17 sites, plus the second Enemy removed).
 All 11 measured ports are now on cli2.
+pico-1oom 7f60020: #178 renames (31 declarations in 15 files for the 41
+sites: several sites pointed at one later declaration). 10 of 11 ports
+done; pico-frescogo waits for the author.
