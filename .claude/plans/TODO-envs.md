@@ -40,6 +40,7 @@ An item of another session is `session#N` (the compiler's list is
 | #17 | A generic way to run a program with its environments (the author, 2026-11-28, relayed by `atmos-lang`; to DISCUSS on Wednesday, nothing to implement): each `env-xxx/` has `env.atm` and `env.lib` (its flags); the command line takes several `--env`, the first the primary, the others secondaries | For discussion. Touches #4 (a list of environments, and it carries the C flags), #11 (the order on the command line could replace `mode.prefer`), #16 (`env.lib` could declare the options refused). Points: what `env.lib` holds (cflags, ldflags, a build step such as `make lib`, options refused); how `--env` finds an environment (path or name); what becomes of the dedicated compilers (`atmos-pico` as a shortcut for `atmos --env pico`?); `--env` with a program that also has `include "pico.atm"` |
 | #17a | How the primary is chosen, with `--env` (main `f734b3e`: `env.atm` + `env.cfg`, `--env` repeated, `x.cfg` `env`) | Decided 2026-12-02: by order only (the `env` of `x.cfg`, then `--env`), as implemented; no mark in `env.cfg` |
 | #17b | Whether an environment that is only secondary declares it in `env.cfg` | Decided 2026-12-02: no; the mode stays only in `atmos.env` (one source), checked at registration, the first line of the run |
+| #17c | Where a program states its environments: `env` of `x.cfg` or `--env` | Decided 2026-12-02: both, added (those of `x.cfg` first, then `--env`), as implemented |
 
 
 ## A. Decisions waiting for the author
@@ -109,4 +110,5 @@ One at a time, each with the recommended option.
 | 2026-11-18 | (46) The order inside a frame, for all: the input, `:frame`, the time, `:draw` (that of sdl; SNKRX sets the clock factor in `:frame` for the time of the same frame). Done: `env-pico` `10e6783d` (66 tests identical), `env-ray` `8350e6f` (57 of 57 identical; the comparison with the originals holds) |
 | 2026-12-02 | (#17a) The primary is chosen by order only: the `env` of `x.cfg`, then `--env`, the first that registers; no mark in `env.cfg`. As already implemented on main |
 | 2026-12-02 | (#17b) No mode in `env.cfg`: `atmos.env` alone says which modes an environment takes, checked when it registers (one source, cannot diverge) |
+| 2026-12-02 | (#17c) The environments of `x.cfg` and those of `--env` add up, `x.cfg` first; `--env` does not replace them. As implemented |
 | 2026-11-17 | No `task main`: the file stays the main task; a game's own task is what tests spawn |
