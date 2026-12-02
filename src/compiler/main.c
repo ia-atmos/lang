@@ -146,7 +146,14 @@ static int OPT_F32 = 0;
 // ATMOS_PIN=off: the runtime and the program without the checks of pin
 static int OPT_PIN_OFF = 0;
 
+// The address sanitizer and the C compiler: `atm.asan` and `cc.bin` of a
+// .cfg (atmos-cli#19), or, for a transition, ATMOS_ASAN and ATMOS_CC.
+static int OPT_ASAN = 0;
+static const char* OPT_CC = "cc";
+
 static void opts_num (void) {
+    OPT_ASAN = (getenv("ATMOS_ASAN") != NULL);
+    OPT_CC   = env("ATMOS_CC", "cc");
     OPT_F32     = opt2("ATMOS_FLOAT",   "ATMOS_REAL", "64", "32");
     OPT_INT32   = opt2("ATMOS_INTEGER", "ATMOS_INT",  "64", "32");
     OPT_TIME_MS = opt2("ATMOS_CLOCK",   "ATMOS_TIME", "us", "ms");
@@ -374,9 +381,14 @@ static char* ENV_LDFLAGS = "";
 // In the `x.cfg` of a program (atmos-cli#15a), an option is a default of
 // the program: a variable given by the user overrides it, and an
 // environment that requires another value is an error.
+//
+// A `--cfg` (atmos-cli#19) is the user's choice for one run, as a
+// variable: it overrides the `x.cfg` of the program and an earlier
+// `--cfg`, and an environment that requires another value is an error.
 static const char* ENV_OPT_BY[4];
 static const char* ENV_OPT_VAL[4];
-static int CFG_IS_PROG = 0;
+static int ENV_OPT_LVL[4];
+static int CFG_IS_PROG = 0;     // 0: env.cfg, 1: x.cfg, 2: --cfg
 static void env_opt (int i, const char* name, const char* want,
                      const char* v0, const char* v1, int* opt)
 {
@@ -394,13 +406,17 @@ static void env_opt (int i, const char* name, const char* want,
     if (user!=NULL && strcmp(user,want)) {
         cfg_err(xfmt("the environment requires %s=%s : got %s", var, want, user));
     }
-    if (ENV_OPT_BY[i]!=NULL && strcmp(ENV_OPT_VAL[i],want)) {
-        cfg_err(xfmt("the %s asks %s=%s : %s requires %s",
-            CFG_IS_PROG ? "program" : "environment",
-            var, want, ENV_OPT_BY[i], ENV_OPT_VAL[i]));
+    if (ENV_OPT_BY[i]!=NULL && ENV_OPT_LVL[i]==0) {
+        if (strcmp(ENV_OPT_VAL[i],want)) {
+            static const char* WHO[] = { "environment", "program", "configuration" };
+            cfg_err(xfmt("the %s asks %s=%s : %s requires %s",
+                WHO[CFG_IS_PROG], var, want, ENV_OPT_BY[i], ENV_OPT_VAL[i]));
+        }
+    } else {
+        ENV_OPT_BY[i]  = CFG_PATH;
+        ENV_OPT_VAL[i] = want;
+        ENV_OPT_LVL[i] = CFG_IS_PROG;
     }
-    ENV_OPT_BY[i]  = CFG_PATH;
-    ENV_OPT_VAL[i] = want;
     *opt = !strcmp(want, v1);
 }
 
@@ -446,9 +462,9 @@ static CfgV* cfg_read (const char* path, const char* shown, const char* kind) {
 static void cfg_apply (CfgV* t, const char* abs, int prog) {
     static const char* TOP[]  = { "pkg", "cc", "ld", "atm", NULL };
     static const char* TOPX[] = { "env", "pkg", "cc", "ld", "atm", NULL };
-    static const char* CC[]  = { "inc", "src", "flags", NULL };
+    static const char* CC[]  = { "inc", "src", "flags", "bin", NULL };
     static const char* LD[]  = { "lib", "dir", "flags", NULL };
-    static const char* ATM[] = { "clock", "float", "integer", "pin", NULL };
+    static const char* ATM[] = { "clock", "float", "integer", "pin", "asan", NULL };
     cfg_fields(t, "the table", prog ? TOPX : TOP);
 
     char** xs;
@@ -492,6 +508,13 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
         for (int i=0; i<n; i++) {
             ENV_CFLAGS = xfmt("%s %s", ENV_CFLAGS, xs[i]);
         }
+        CfgV* bin = cfg_get(cc, "bin");
+        if (bin != NULL) {
+            if (bin->tab) {
+                cfg_err("cc.bin : expected a value");
+            }
+            OPT_CC = bin->s;    // the last one wins
+        }
     }
 
     CfgV* ld = cfg_get(t, "ld");
@@ -522,7 +545,12 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
             }
             const char* k = a->keys[i];
             const char* v = a->vs[i]->s;
-            if (!strcmp(k, "clock")) {
+            if (!strcmp(k, "asan")) {
+                if (strcmp(v,"true") && strcmp(v,"false")) {
+                    cfg_err("atm.asan : expected 'true' or 'false'");
+                }
+                OPT_ASAN = !strcmp(v, "true");      // the last one wins
+            } else if (!strcmp(k, "clock")) {
                 env_opt(0, "clock", v, "us", "ms", &OPT_TIME_MS);
             } else if (!strcmp(k, "float")) {
                 env_opt(1, "float", v, "64", "32", &OPT_F32);
@@ -600,6 +628,35 @@ static void env_dir_ (const char* arg) {
     cfg_apply(t, abs, 0);
 }
 
+// `--cfg=F` (atmos-cli#19): a file of configuration for one run, after
+// the .cfg of the program, in the format of env.cfg. A name with no `/`
+// is one of the library of the compiler, `etc/cfg/<name>.cfg` of its
+// home (`--cfg=asan`); a path is a file of the user. Its paths are
+// relative to its directory.
+static void user_cfg (const char* arg) {
+    const char* path = arg;
+    if (strchr(arg, '/') == NULL) {
+        size_t n = strlen(arg);
+        int ext = (n>4 && !strcmp(arg+n-4, ".cfg"));
+        path = xfmt("%s/etc/cfg/%s%s", home_dir(), arg, ext ? "" : ".cfg");
+    }
+    if (access(path, R_OK) != 0) {
+        fprintf(stderr, ATMOS_NAME " : invalid configuration : %s : %s\n",
+            arg, strerror(errno));
+        exit(1);
+    }
+    CfgV* t = cfg_read(path, arg, "configuration");
+    char* dir = xfmt("%s", path);
+    char* sl = strrchr(dir, '/');
+    if (sl == NULL) {
+        dir = ".";
+    } else {
+        *sl = '\0';
+    }
+    CFG_IS_PROG = 2;
+    cfg_apply(t, realpath((dir[0]=='\0') ? "/" : dir, NULL), 0);
+}
+
 // `atmos x` (or `atmos x.atm`): the program `x.atm`, and, if present,
 // what its build needs from `x.cfg`, beside it (atmos-cli#15a): the
 // format of env.cfg, and `env`, the directories of its environments,
@@ -658,7 +715,7 @@ static const char* cc_flags (const char* home, int asan) {
     const char* user = getenv("ATMOS_CFLAGS");
     int has = (user!=NULL && user[0]!='\0');
     return xfmt("%s %s %s %s %s %s %s %s %s %s -w -I%s/src/runtime",
-        env("ATMOS_CC", "cc"),
+        OPT_CC,
         has ? "" : "-O1",
         ATMOS_ENV_CFLAGS,
         ENV_CFLAGS,
@@ -676,7 +733,7 @@ static const char* env_objs (const char* cc);
 // Builds the C source into an executable. Returns 0 on success.
 static int build (const char* c, const char* exe) {
     const char* home = home_dir();
-    int asan = (getenv("ATMOS_ASAN") != NULL);
+    int asan = OPT_ASAN;
     const char* lib = runtime(home, asan);
     if (lib == NULL) {
         return 1;
@@ -908,7 +965,7 @@ static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
                         const char* exe)
 {
     const char* home = home_dir();
-    int asan = (getenv("ATMOS_ASAN") != NULL);
+    int asan = OPT_ASAN;
     const char* lib = runtime(home, asan);
     if (lib == NULL) {
         return 1;
@@ -966,7 +1023,7 @@ static int build_units (CUnit* us, int n, const char* inp, const char* tmp,
 
 static void usage (void) {
     fprintf(stderr,
-        "Usage: " ATMOS_NAME " [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--build <dir>] <input> [<args>] ...\n"
+        "Usage: " ATMOS_NAME " [-c] [-o <out>] [-t] [-e <env>] [--env=<dir>] [--cfg=<file>] [--build <dir>] <input> [<args>] ...\n"
         "\n"
         "The input is x.atm, or x; what its build needs is read from x.cfg, if\n"
         "present (the format of env.cfg, and env = [<dir>, ...]).\n"
@@ -981,6 +1038,9 @@ static void usage (void) {
         "               and what its env.cfg says the build needs\n"
         "               (repeatable: the first is the primary; `clock`, the\n"
         "               clock of Atmos, may only be the first).\n"
+        "   --cfg=<file>    A configuration for this run, after x.cfg, in the\n"
+        "               format of env.cfg (repeatable). A name with no `/` is\n"
+        "               one of the compiler: --cfg=asan is etc/cfg/asan.cfg.\n"
         "   --build <dir>   Keep the C and the objects of the modules in the\n"
         "               directory (default: build).\n"
     );
@@ -998,6 +1058,8 @@ int main (int argc, char** argv) {
     const char* inp = NULL;
     const char* envs[16];
     int nenvs = 0;
+    const char* cfgs[16];
+    int ncfgs = 0;
     OPT_ENV = ATMOS_ENV;
     opts_num();
     int i = 1;
@@ -1022,6 +1084,10 @@ int main (int argc, char** argv) {
             envs[nenvs++] = argv[++i];
         } else if (!strncmp(argv[i], "--env=", 6) && argv[i][6]!='\0' && nenvs<16) {
             envs[nenvs++] = argv[i] + 6;
+        } else if (!strcmp(argv[i], "--cfg") && i+1<argc && ncfgs<16) {
+            cfgs[ncfgs++] = argv[++i];
+        } else if (!strncmp(argv[i], "--cfg=", 6) && argv[i][6]!='\0' && ncfgs<16) {
+            cfgs[ncfgs++] = argv[i] + 6;
         } else if (argv[i][0] == '-') {
             usage();
         } else {
@@ -1032,6 +1098,9 @@ int main (int argc, char** argv) {
         usage();
     }
     inp = prog_cfg(inp, envs, nenvs);
+    for (int j=0; j<ncfgs; j++) {
+        user_cfg(cfgs[j]);
+    }
 
     if (OPT_ENV!=NULL && access(OPT_ENV,R_OK)!=0) {
         fprintf(stderr, ATMOS_NAME " : cannot read the environment '%s'\n",
