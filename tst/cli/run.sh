@@ -1,0 +1,123 @@
+#!/bin/bash
+
+# Tests of the command line (atmos-cli#20..#37): each option, its errors,
+# and the fields of x.cfg that the options left. Each check runs the
+# compiler in a temporary directory and compares the output (stdout and
+# stderr) and the status.
+
+cd "$(dirname "$0")"
+ATMOS=$(cd ../.. && pwd)/atmos
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
+cd "$TMP"
+
+cat > p.atm <<'ATM'
+print("args", ...)
+test { print("test") }
+ATM
+
+pass=0
+fail=0
+
+# check <expected status> <expected output> <args...>
+check () {
+    local st=$1 exp=$2
+    shift 2
+    local out
+    out=$("$ATMOS" "$@" 2>&1)
+    local got=$?
+    if [ "$got" == "$st" ] && [ "$out" == "$exp" ]; then
+        pass=$((pass+1))
+    else
+        fail=$((fail+1))
+        echo "FAIL: atmos $*"
+        echo "  status $got (expected $st)"
+        diff <(echo "$out") <(echo "$exp") | head -6
+    fi
+}
+
+# the first line of the output
+check1 () {
+    local st=$1 exp=$2
+    shift 2
+    "$ATMOS" "$@" > out 2>&1
+    local got=$?
+    local out
+    out=$(head -1 out)
+    if [ "$got" == "$st" ] && [ "$out" == "$exp" ]; then
+        pass=$((pass+1))
+    else
+        fail=$((fail+1))
+        echo "FAIL: atmos $* (status $got, first line '$out')"
+    fi
+}
+
+TAB=$'\t'
+
+# running, with the arguments of the program, after an optional --
+check 0 "args${TAB}a${TAB}b" p a b
+check 0 "args${TAB}a${TAB}b" p.atm a b
+check 0 "args${TAB}a" p -- a
+check 0 "args${TAB}--x" p -- --x
+check 0 "args" -- p
+
+# --test
+check 0 "args
+test" --test p
+
+# --help, --version, the usage
+check1 0 "Usage: atmos [<options>] <program> [--] [<args>] ..." --help
+check1 1 "Usage: atmos [<options>] <program> [--] [<args>] ..."
+check1 0 "atmos $(cd "$(dirname "$ATMOS")" && git describe --always --dirty 2>/dev/null || echo unknown)" --version
+
+# the short options and the variables are gone (atmos-cli#20, #30a)
+check 1 "atmos : invalid option : -t : unknown (see atmos --help)" -t p
+check 1 "atmos : invalid option : -c : unknown (see atmos --help)" -c p
+check 1 "atmos : invalid option : -o : unknown (see atmos --help)" -o x p
+check 1 "atmos : invalid option : -e : unknown (see atmos --help)" -e x p
+check 1 "atmos : invalid option : --build=x : unknown (see atmos --help)" --build=x p
+check 1 "atmos : invalid option : --lex : unknown (see atmos --help)" --lex p
+check 0 "args" p
+ATMOS_FLOAT=32 ATMOS_CFLAGS=-DNONE check 0 "args" p
+
+# --emit (atmos-cli#34)
+check1 0 "1 1 id print" --emit=lex p
+check1 0 '#include "atmos.h"' --emit=c p
+check 0 "c/main.c" --emit=c:c p
+[ "$(head -1 c/main.c)" == '#include "atmos.h"' ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --emit=c:c"; }
+check 0 "" --emit=lex:p.lex p
+[ "$(head -1 p.lex)" == "1 1 id print" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --emit=lex:p.lex"; }
+check 0 "" --emit=exe p
+[ "$(./p z)" == "args${TAB}z" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --emit=exe: ./p"; }
+check 0 "" --emit=exe:bin/q p
+[ "$(./bin/q z 2>/dev/null)" == "args${TAB}z" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --emit=exe:bin/q"; }
+check 1 "atmos : invalid option : --emit=x : expected lex, ast, c, or exe" --emit=x p
+check 1 "atmos : invalid option : --emit : expected lex, ast, c, or exe" --emit p
+check 1 "atmos : invalid option : --emit=exe: : expected a path after ':'" --emit=exe: p
+
+# x.atm before x, the executable of an earlier build (atmos-cli#37)
+check 0 "args" p
+
+# --debug (atmos-cli#35)
+check 0 "args" --debug=syms,asan p
+check 0 "args" --debug=pin p
+check 1 "atmos : invalid option : --debug : expected syms, asan, or pin" --debug p
+check 1 "atmos : invalid option : --debug= : expected syms, asan, or pin" --debug= p
+check 1 "atmos : invalid option : --debug=gdb : unknown 'gdb' : expected syms, asan, or pin" --debug=gdb p
+
+# --verbose (atmos-cli#36): the phases, in columns
+"$ATMOS" --verbose p > out 2>&1
+[ "$(grep '^atmos : ' out | awk -F' : ' '{print $2}' | tr -d ' ' | uniq | tr '\n' ' ')" == "read resolve c cc link run " ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --verbose"; cat out; }
+
+# x.cfg: the build directory, and the C compiler (atmos-cli#25a, #27a)
+cat > b.atm <<'ATM'
+print("b")
+ATM
+echo '[ build="bld/", cc=[bin="cc"] ]' > b.cfg
+check 0 "b" b
+[ -d bld ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: build of x.cfg"; }
+echo '[ cc=[bin="nocc"] ]' > b.cfg
+check1 1 "sh: 1: nocc: not found" b
+
+echo "pass=$pass fail=$fail"
+[ $fail -eq 0 ]
