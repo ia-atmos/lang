@@ -188,3 +188,10 @@ its wait into a spawn; import-err-05. The moved ports compile (216
 importers); in the copies with all includes as imports, only doom
 frames.atm:8 and snxkx main.atm (still an include) wait at the top.
 Merge: #164.
+
+## #164: superseded (2026-12-02)
+
+The branch `await-mod` is superseded by atmos-import's `import-mod`
+(e4c393b): the author decided the closed module there (#166, its #1 to
+#4). Its merge is its #5 (the ~200 imports of env-sdl, sdl-pingus,
+sdl-snxkx, sdl-tux break: they redo step 2 with `val m = import`).
