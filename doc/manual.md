@@ -622,8 +622,8 @@ the compiler registers in the runtime, and calls its library through
 [
     mode  = [primary=true, secondary=true],
     sleep = func (dt) {         ;; primary: waits up to dt units of the clock
-        <...>                   ;; (nil: no timer), or until input or a wake
-    },
+        <...>                   ;; (nil: no timer), or until input or a wake;
+    },                          ;; may return the units that elapsed
     wake  = `:atmos a_nat((void*)my_wake, NULL, "wake")`,
                                 ;; primary: a C function void(void) that
                                 ;; ends the sleep, from any thread
@@ -656,7 +656,13 @@ After the main chunk, while it is pending, the runtime loops:
    [timer](#await), in units of the clock (microseconds, or milliseconds with
    `clock=:ms`; `A_CLOCK_US` in C), or `nil` with no timer.
    It returns early on input, or when its `wake` is called.
-2. The runtime emits the time elapsed, in whole units.
+2. The runtime emits the time elapsed, in whole units (the fraction waits for
+   the next round).
+   It measures that time, unless `sleep` returns a number: the units that
+   elapsed, which the runtime emits instead, as a test that replays a run with
+   a fixed time step needs.
+   Any other value but `nil` is an error.
+   With no timer, no time is counted.
 3. The `step` of each environment runs, in the order they were registered.
 
 At the end, the `finalize` of each environment runs, in reverse order, also
@@ -1973,9 +1979,23 @@ A `val` or a `var` does not own a [dynamic value](#pin): it refers to a
 value that belongs to a block, or holds one that was just created, which it
 lets a `pin` adopt.
 
-In the outermost block of a file, a name is declared only once: a second
-declaration of it is an error, except for `_`, a name to discard a value.
-Inside other blocks, a declaration may hide an outer one of the same name.
+A name is declared only once in a block and in all the blocks inside it,
+before or after: a declaration never hides another one.
+The names of the runtime and of the [environments](#environments) belong to
+the outermost block, so a program cannot declare them again.
+A parameter is a declaration of the body of its function.
+The only exception is `_`, a name to discard a value, which may be declared
+any number of times.
+Blocks side by side may declare the same name.
+
+```
+val x = 10
+do {
+    val x = 20      ;; error: 'x' hides the declaration at line 1
+}
+val f = \(x) { x }  ;; error: 'x' hides the declaration at line 1
+val type = :T       ;; error: 'type' hides a name of the runtime
+```
 
 A declaration may specify a list of identifiers, which supports multiple
 declarations with the same modifier.

@@ -55,3 +55,9 @@ exit 0
 input	true
 finalize
 exit 0
+fx	63
+exit 0
+==> ERROR:
+ v  progfxbad.atm:0 (throw)
+==> invalid sleep : expected a number >= 0 or nil : got boolean
+exit 1

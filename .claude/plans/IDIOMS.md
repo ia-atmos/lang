@@ -114,6 +114,20 @@ ifs {
 `loop in n {...}`, not `loop _ in n {...}` (the author, 2026-11-22). A
 `loop _,v in t` that uses the value stays.
 
+### A value nobody uses needs no declaration (env-uv#25)
+
+An expression is a statement: drop the `val _ =` (the author,
+2026-12-02: "pra que a val?"). A `do` that only hid a name goes with it.
+
+```
+;; not
+do {
+    val _ = catch true { await uv.fs.unlink(path) }
+}
+;; but
+catch true { await uv.fs.unlink(path) }
+```
+
 ### A statement takes its argument with no parentheses (env-iup#18)
 
 `emit`, as `await`, `throw`, and `return`, is a statement, not a call.

@@ -7,6 +7,11 @@ The branch of this session is `iter`.
 
 ## Contacts
 
+- 2026-12-02: `main` was rewritten (no common history with the old
+  branch `iter`, which has nothing that `main` lacks); this session
+  works on the branch `iter2` from `main` `cb812cc`. Force-pushing
+  `iter` was refused here; told `atmos`.
+
 - 2026-11-24: coordination, status and questions for the author go to
   the session `atmos` (session_011eECohhJbc4GMpAj3yyeEo, handoff
   `261124-atmos.md`, `atmos-lang#119`); measurements on the ports and
@@ -39,9 +44,97 @@ The branch of this session is `iter`.
 | `#20` | `loop in 10 {...}`, a loop with no variable (his question, 2026-11-22) | It works today (the grammar is `ID*`); the ports write `loop _ in` 83 times in Pingus and SNKRX, `loop in` 0; an example added to the manual on the branch `iter`. Decided 2026-11-22 (his "sim para ambos"): the ports write `loop in n` instead of `loop _ in n`; `atmos-lang` tells them |
 | `#21` | Reading of `#7`: assigning an existing key while walking a table is allowed, adding or removing is not | Decided 2026-11-22: `#21a`; stated in the manual, case `loop-set-01` |
 | `#22` | `iter.map` with a result `nil`: left out (on `main`), an error, or positions kept | Decided 2026-11-22: `#22b`, an error (`invalid result to 'map' : unexpected nil`); case `iter-err-06` |
+| `#23` | A polymorphic `iter.of(e)` behind `loop ... in e` and the functions of `iter`, extensible by clauses (`atmos-oo#14`, handed over 2026-12-02) | Put to him on 2026-12-02, recommended `#23a`; not to be implemented before `atmos-oo#13` is released |
+| `#24` | Lazy `map`, `filter` (and the like) as views walked through `iter.of` | His question on 2026-12-02; after `#23` |
+| `#25` | The protocol of `#23` out of the module, a global like `print` (his "mais facil retirar do modulo como uma funcao especial tipo print"): its name | Decided 2026-12-02 `#25a` (`walk`), then replaced the same day by `#30a` (a polymorphic `next`) |
+| `#26` | The layout of the functions over walkables: sources, lazy adapters, sinks; one module or submodules; against `string` and `vector` | Sketched on 2026-12-02, recommended `#26a`; after `#25` |
+| `#27` | `walk` with one argument; a file walks its lines natively; named sources stay (`io.lines`, `iter.keys`, `string.split`) | Decided 2026-12-02: `#27a` (his "faz mais sentido ter construtores fora mesmo") |
+| `#28` | Whether any dynamic value can be tagged (today only tables), for `walk` and clauses in general | His idea `tag(v)` get, `tag(v, :T)` set; he said "pode mandar" (2026-12-02); `atmos-tag` is archived, so sent to `atmos` to route or unarchive |
+| `#29` | A loop over a string, today an error (his "pq string nao pode hoje em loop? parece simples e sem problemas"): `#29a` index and byte code, as `string.byte` and as `atmos-strings#2b` plans `s@i`; `#29b` index and a string of one byte | Decided 2026-12-02: `#29b` (his "#29b, pq seria a? pensando em string hoje, o q o usuario quer?"); on the branch `iter2` |
+| `#30` | The minimum between `walk` and `next`: one polymorphic `next(x, k)` instead of `walk` (his "qual seria o minimo entre walk, next? da pra ter um next polimorfica e resolver tudo? talvez o loop teria que ser o for generico de lua?") | Decided 2026-12-02: `#30a` (his "#30a mas ainda quero discutir"): one polymorphic `next(x, k)`, open by clauses; `walk` (`#25a`) dropped; discussion continues; not implemented (waits for `atmos-oo#13`) |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
+
+- `#25`, `#26` (2026-12-02, his "1. mais facil retirar do modulo como
+  uma funcao especial tipo print. 2. quero repensar a api. separar as
+  lazy. ver as que sao source e sink. talvez submodules? qual seria o
+  nome de fora? como compete com outros modulos tipo string e
+  vector?"). Uses of `iter` in the ports today (clones of 2026-12-02):
+  sdl-pingus `any` 9, `find` 1; snxkx `map` 2; sdl-flare and
+  ray-lessmilk none. On main since: `iter.fields` and ranges with a
+  step `(a, b, s)` (other sessions).
+  `#25`: `#25a` a global `walk(x)` (the word of the manual: "what a
+  loop walks"), module `iter` kept (recommended); `#25b` a global
+  `iter(x)` as in Python, the module renamed (`seq`); `#25c` `each(x)`.
+  `#26`: `#26a` by kind, no submodules: `iter` holds what reads a
+  walkable and does not change it, its adapters lazy (`map`,
+  `filter`, `zip`, `keys`, `values`, `fields`) and its sinks
+  (`find`, `any`, `all`, `fold`, `sum`, `min`, `max`); `vector` holds
+  what builds or changes a vector, with a collector `vector.of(xs)`
+  (the snapshot of `#5a` becomes `-> vector.of`); `string` text
+  (recommended); `#26b` both forms, as submodules (`iter.lazy.map`
+  beside an eager `iter.map`); `#26c` as today.
+  His next question: "mostre a api inteira walk, iter, vector, string,
+  algo mais? somente lazy, que pode ir pra vector.of, certo?". Shown
+  (2026-12-02): globals with `walk`; `iter` never builds a table, its
+  results are lazy walkables (`keys`, `values`, `fields`, `map`,
+  `filter`, `zip`) or one value (`find`, `any`, `all`, `fold`, `sum`,
+  `min`, `max`); `vector` builds or changes a vector (`of`, `insert`,
+  `remove`, `clear`, `sort`); `string` as today (`split` gives a vector,
+  `join` takes any walkable); `io.lines` lazy; `X` unchanged. A lazy
+  `filter` keeps the keys (the vector of today drops them); before
+  `walk` an adapter is a one-shot iterator, after it a view walkable
+  again.
+  His next questions (2026-12-02): "A. o que mudaria com a discussao em
+  atmos-string; B. sobre string.join, qq percorrivel? explique. entao
+  pq esta em string.*?; C. nao seria o caso de io.lines e outros irem
+  para walk? walk pode receber mais args certo?; D. posso taggear qq
+  tipo dinamico? seria importante para walk e polimorfismo em geral?
+  mandar pergunta para atmos-lang?". Answered: A, the decisions of
+  `atmos-strings` (a long-term plan, nothing now) make a string a
+  mutable vector of bytes with the vector API, so `walk` of a string
+  gives its bytes, `vector.*` work on strings, `==` on strings is by
+  identity (`iter.find(xs, \{ it == "x" })` becomes a compile error,
+  `X.eq` instead), names are tags (`iter.fields` walks tag keys), and a
+  text collector is needed beside `vector.of` (`string.join`). B, rule:
+  a function lives in the module of what it builds: `vector.of`
+  builds a vector, `string.join` a string, from any walkable. C, `#27`:
+  `loop v in x` calls `walk(x)` with one argument; extra arguments
+  would bring back the magic; a file (a native of `io`) walks its
+  lines in a default clause, and `io.lines(path)` stays for a path
+  (a string walks bytes). D, `#28`.
+
+- `#23` (2026-12-02). From `atmos-oo#14`, handed over at his request
+  ("Passar #14 para sessao atmos-iter?" "sim, passe", in `atmos-oo`).
+  His idea: "Pode ter uma funcao iter polimorfica para simplificar o
+  loop, deixar menos magico e ser extensivel?". The proposal of
+  `atmos-oo`: `loop k, v in e` asks an open function `iter.of(e)` for
+  a step function; today's rules of `a_next` are its default clauses
+  (fast path kept); a type extends it with `var func iter.of (q
+  :Queue) {...}`, and `loop` and every `iter.*` then walk it. Depends
+  on `atmos-oo#13` (decided, on hold: "Nao implemente ainda nada").
+  Point found here: what the step gives. A function walked today gives
+  its element first (`iter.find(io.lines(f), g)` sees each line); a
+  table gives the key first. A user collection should look like a
+  table: `#23a` the step of `iter.of` gives `k, v` as a table, and
+  `iter.*` take `v` as the member (recommended); `#23b` it gives the
+  element first, as a plain function; `#23c` no `iter.of` (`#2a`
+  stands: a user value is walked by giving a function). It revisits
+  `#2`, where he chose `#2a` over `#2c` (a field saying how a value is
+  walked): a clause is the open form of `#2c`.
+  His remarks (2026-12-02): "Guardar dentro de iter vai impedir que o
+  modulo seja & constante" and "as funcoes map, filter, etc sao lazy?
+  Se nao, poderiam ser com essa mesma ideia do of?". Answered: an open
+  `iter.of` that grows at run time is not constant (the plan of import,
+  `261201-import.md`, notes that `atmos-threads#4c` would let only `val`
+  globals pass by `&`); since the compiler sees the whole program, the
+  clauses of `iter.of` can be gathered at compile time into one table
+  fixed before the program starts, so `iter` stays constant (the
+  gathering that `atmos-oo` recommends for a top-level `f`). The other
+  way is a field of the value (`#2c`). `map` and `filter` are eager
+  (`#5a`); with `iter.of`, a lazy form is a value (a view) that `iter.of`
+  walks, walkable again, with no `#` or index (`#24`).
 
 - `#3` (2026-11-22). Loops by hand in Pingus and SNKRX, classified by
   regular expressions (approximate): about 33 build a list from each

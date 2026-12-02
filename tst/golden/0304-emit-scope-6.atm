@@ -1,7 +1,7 @@
         var tk
         set tk = task (v) {
             print(v)
-            val e1 = await until (func(e) { e && e@(0) })
+            val e1 = await until (func(x) { x && x@(0) })
             X.print(e1)
             val e2 = await until (\{ it && it@0 })
             X.print(e2)

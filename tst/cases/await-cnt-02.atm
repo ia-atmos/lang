@@ -9,9 +9,9 @@ spawn {
     }
     print(:out2)
     var i = 0
-    loop e on 2, :tic {
+    loop e2 on 2, :tic {
         set i = i + 1
-        print(:every2, e.n)
+        print(:every2, e2.n)
         until i == 2
     }
     ;; the predicate is part of what is counted

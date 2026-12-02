@@ -182,3 +182,16 @@ ray-lessmilk env/ray.atm:9.
 | Repository | Commit | Note |
 |---|---|---|
 | env-sdl | 07755e9 | suite plain and --asan (--debug=asan); `ATMOS` stays as a variable of its own script (the path of lang) |
+| env-iup | main (readme, doc: the new command line) | 16/16 plain and --debug=asan (iup-net with env-uv 8fe2a30), study 7/7; Makefile removed (atmos#56) |
+| env-uv | 4ab945f..7de87a6 (env-uv#21) | suite plain and --debug=asan, 21 samples build, pair with env-iup; the four numeric options through an x.cfg; bench/echo.cfg replaces ATMOS_CFLAGS; #10/#18 protocol waits for its turn (env-uv#20) |
+| env-pico | 3bb18e85 | 75/75 plain and --debug=asan; birds, storm, rocks run via their .cfg; LSAN suppressions keyed on PICO_ASAN |
+| sdl-tux | e9580f1 | 73/73 traces identical, frames unchanged, C kernels under ASAN; ATMOS_* settings moved to tst/fall.cfg and tools/check.cfg |
+| pico-slides | 334ad83 | 60/60 plain and --asan; one build dir at the root via `build =`; `./slides --debug=<list>` passes through |
+| sdl-snxkx | fe87fbc | 43/43 plain and --debug=asan; a third environment port/ (registers nothing) for cc.inc and -lm, since tests have no .cfg; a per-directory .cfg would replace it (not needed) |
+| sdl-pingus | 2b032fa | tst/run.sh plain and --debug=asan,syms (bomber-test, levels-test); 159 demos: no trace changed (146 as the official game, 8 deliberate, 5 not loaded) |
+| pico-frescogo | 89e691e | 46/46 plain and asan; --build D -o X → --emit=exe:X; FRESCOGO_ASAN=1 → --debug=asan |
+| pico-1oom | cccd766 (with the closed module) | tst/*.sh on --emit=exe:X, ATMFLAGS for options; with --debug=asan an LD_PRELOAD of a test needs ASAN_OPTIONS=verify_asan_link_order=0 |
+| sdl-flare | 890790c | a .cfg beside every program (main.cfg and 9 for tst/tools); run.sh passes --debug from FLARE_DEBUG; tst/run.sh ASAN=1 as --debug=asan,syms; 38 runs pass; pin strict again (70f48a0, 4f0398f) |
+| env-ray | 802c163 (in 4b979cb) | tools/atmos.sh = atmos --env=<root>/ --emit=exe:X (+ --debug=asan); -O2 in env.cfg cc.flags; 59/59 plain and asan |
+| ray-lessmilk | 6a55e2a | env-ray by the .cfg of each program; no ATMOS_* left; 36 tests plain and asan |
+| doom | 228a487 | atmos --emit=c:<dir> per program, every unit compiled and joined (cc -r); -I src/runtime; ATMOS_PIN=off → atm=[pin=:off] / --debug=pin |

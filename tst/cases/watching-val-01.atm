@@ -25,8 +25,8 @@ spawn {
     print(ok)                   ;; --> false
 }
 emit :Y
-val ok = watching :Y { 99 }
-print(ok)                       ;; --> true
+val res = watching :Y { 99 }
+print(res)                       ;; --> true
 
 ;; a body with no value
 val x, y = watching :X { }

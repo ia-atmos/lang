@@ -19,6 +19,10 @@ typedef struct Scope {
     // seen (and those of the runtime)
     int   closed;
     struct Scope* up;
+    // the names declared so far in the blocks inside it: a name declared
+    // here after one of them hides it as well (atmos-lang#178)
+    Var** inner;
+    int   ninner;
 } Scope;
 
 // Scope of the main block, above which modules are resolved.
@@ -87,7 +91,70 @@ static void scope_push (void) {
 }
 
 static void scope_pop (void) {
-    SCOPE = SCOPE->up;
+    Scope* s = SCOPE;
+    Scope* u = s->up;
+    if (u != NULL) {
+        u->inner = realloc(u->inner, (u->ninner+s->n+s->ninner+1) * sizeof(Var*));
+        for (int i=0; i<s->n; i++) {
+            u->inner[u->ninner++] = s->vars[i];
+        }
+        for (int i=0; i<s->ninner; i++) {
+            u->inner[u->ninner++] = s->inner[i];
+        }
+    }
+    SCOPE = u;
+}
+
+static Var* lookup (const char* id);
+
+// A name is declared once in a block and in all the blocks inside it,
+// before or after (atmos-lang#178): a declaration may not hide a name
+// that is visible (of the runtime, of an environment, of the file), nor
+// one that a block inside its block declared before it. A name of
+// another file that is neither of the runtime nor of an environment is
+// not hidden (the body of an environment against a function of the
+// program, declared ahead). `_`, `it` (the implicit parameter) and the
+// names of the compiler (`$...`) are not checked.
+static int chk_skip (Tk tk) {
+    return tk.lin==0 || tk.same || !strcmp(tk.str,"_") ||
+           !strcmp(tk.str,"it") || tk.str[0]=='$';
+}
+
+static void chk_hide (Tk tk) {
+    if (chk_skip(tk)) {
+        return;
+    }
+    Var* o = lookup(tk.str);
+    if (o != NULL) {
+        if (o->csym != NULL) {
+            err(tk, "invalid declaration : '%s' hides a name of the runtime",
+                tk.str);
+        } else if (o->env && !(tk.file>0 && tk.file==o->tk.file)) {
+            err(tk, "invalid declaration : '%s' hides a name of an environment",
+                tk.str);
+        } else if (o->tk.file == tk.file) {
+            err(tk, "invalid declaration : '%s' hides the declaration at line %d",
+                tk.str, o->tk.lin);
+        }
+    }
+    for (int i=0; i<SCOPE->ninner; i++) {
+        Var* w = SCOPE->inner[i];
+        if (w->tk.lin>0 && !w->tk.same && w->tk.file==tk.file &&
+            !strcmp(w->tk.str,tk.str))
+        {
+            err(w->tk, "invalid declaration : '%s' hides the declaration at line %d",
+                tk.str, tk.lin);
+        }
+    }
+}
+
+static int scope_has (const char* id) {
+    for (int i=0; i<SCOPE->n; i++) {
+        if (!strcmp(SCOPE->vars[i]->tk.str, id)) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static Var* declare (Tk tk, VarKind kind) {
@@ -96,6 +163,11 @@ static Var* declare (Tk tk, VarKind kind) {
     if (!strcmp(tk.str, "pub")) {
         err(tk, "invalid declaration : unexpected '%s'", tk.str);
     }
+    // a name is declared once in a block (atmos-lang#166, #178)
+    if (scope_has(tk.str) && !chk_skip(tk)) {
+        err(tk, "invalid declaration : '%s' is already declared", tk.str);
+    }
+    chk_hide(tk);
     Var* v = xalloc(sizeof(Var));
     v->tk   = tk;
     v->kind = kind;
@@ -106,16 +178,6 @@ static Var* declare (Tk tk, VarKind kind) {
     SCOPE->vars[SCOPE->n++] = v;
 
     int top = SCOPE->top;
-    // a name is declared once at the top level of a file (atmos-lang#166)
-    // (but `_`, a name to discard a value)
-    if (top && strcmp(tk.str,"_")) {
-        for (int i=0; i<SCOPE->n-1; i++) {
-            if (!strcmp(SCOPE->vars[i]->tk.str, tk.str)) {
-                err(tk, "invalid declaration : '%s' is already declared",
-                    tk.str);
-            }
-        }
-    }
     v->mod = MOD;
     v->env = (MOD==0 && tk.file>0 && tk.file<ENV_FILES);
     if (top) {

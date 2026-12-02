@@ -21,14 +21,14 @@ loop i in 14 {
     set s = s ++ "A" ++ (i+1) ++ " = [A" ++ i ++ ", A" ++ i ++ "]\n"
 }
 val v = X.loadx(s ++ "A14")
-var n = 0
+var k = 0
 var t = v
 loop {
     until t !? :table
-    set n = n + 1
+    set k = k + 1
     set t = t@1
 }
-print(n, string.len(X.dump(v)))
+print(k, string.len(X.dump(v)))
 
 ;; nesting through names: up to the limit of X.load, and not beyond
 func chain (n) {

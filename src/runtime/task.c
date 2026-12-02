@@ -2366,6 +2366,34 @@ static AStatus emit_chk (ANode* n, AVal evt, int anc) {
     if (anc && n->hdr.type==A_XTASK && ((ATask*)n)->depth==p) {
         return A_OK;
     }
+    // A pool that only names hold ends with the outermost of them (its
+    // ceiling), unless it leaves. An event that it receives is then held
+    // as an argument of a spawn: the receivers cannot leave the block of
+    // the event (their `mindepth`), nor can the pool (its floor).
+    ANode* m = n;
+    if (m->hdr.type==A_XTASK && ((ATask*)m)->pool!=NULL) {
+        m = &((ATask*)m)->pool->node;
+    }
+    if (m->hdr.type==A_TASKS && !m->hdr.pinned &&
+        m->hdr.ceil!=0 && p<=(int)m->hdr.ceil)
+    {
+        if (p > (int)m->hdr.depth) {
+            m->hdr.depth = p;
+            m->hdr.lin   = evt.u.o->lin;
+        }
+        if (n == m) {
+            for (ATask* t=((ATasks*)m)->all; t!=NULL; t=t->znext) {
+                if (t->mindepth < p) {
+                    t->mindepth = p;
+                    t->node.hdr.lin = evt.u.o->lin;
+                }
+            }
+        } else if (((ATask*)n)->mindepth < p) {
+            ((ATask*)n)->mindepth = p;
+            n->hdr.lin = evt.u.o->lin;
+        }
+        return A_OK;
+    }
     return a_err_pinned(evt);
 }
 

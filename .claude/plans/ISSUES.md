@@ -315,3 +315,60 @@ atmos-pin's corrected text kept with cli2's names. The lines of
 261202-cli2-ports.md and the mapping sent to the 11 ports that moved;
 env-ray, ray-lessmilk, doom, env-web get theirs with their include turn.
 cfg-opt and cli superseded (not deleted: sessions do not delete branches).
+
+## atmos-pin#36 merged (#95, 2026-12-02)
+
+An emit to a task of an unpinned pool, or to the pool, is accepted when
+the event's block is at or outside the pool's ceiling; the pool's floor
+and the receivers' mindepth rise to it (sdl-flare's case). Branch pin
+e8e8f84, merged after the suite and the 48 configurations.
+cli2: env-uv, env-pico, sdl-tux, pico-slides and sdl-snxkx moved
+(261202-cli2-ports.md).
+## no-shadow (#178: 1, 2026-12-02)
+
+The total rule: a name is declared once in a block and in all the blocks
+inside it, before or after; the runtime and the environments are the
+outermost block; only `_` is exempt. Branch no-shadow 06daafa,
+merged into main (#179: 1) after the suite and the 48 configurations. A same-block duplicate is "already declared"
+everywhere; a parameter with a modifier (`var x`, `pin x`) and the name
+of `val e = await P until e...` are the same name (Tk.same). Cross-file:
+only the runtime and the environments are checked. Tests: 23 cases and
+15 golden renamed (0041-block-1 and var-02's hiding became error cases),
+hide-01 and hide-err-01..05 new; manual (Local Variables) rewritten.
+Suite passes. Ports: 155 sites in 11 ports (261202-shadow.md); env-ray,
+ray-lessmilk, env-web and doom measured after their include turn.
+
+## pico-1oom closed (2026-12-02 ~18h20)
+
+pico-1oom on the closed module and cli2 (master cccd766): 670 includes
+to 791 imports (98 modules), 3 cycles broken, no _G; all criteria hold.
+Its notes, not defects: (a) a module's top-level `pin` table cannot be
+exported nor stored in another module's table (invalid escape); (b) an
+exported top-level `val` table is adopted by a `pin` that wraps it in
+another module's function, and dies with it; both solved with a pinned
+module table that holds the module's tables (sent to atmos-pin for the
+manual). (c) --debug=asan with an LD_PRELOAD needs
+ASAN_OPTIONS=verify_asan_link_order=0. Next in the plan: env-ray, then
+ray-lessmilk. Renames of #178 (41 sites) come in its next commit.
+no-shadow renames so far: env-sdl 42ebe19, pico-slides 9bce626, env-iup,
+env-uv bd8da20, env-pico 3ffca867, sdl-snkrx 200b365, sdl-tux 01f08e5,
+sdl-pingus e93cebe; pico-frescogo waits for the author; sdl-flare,
+pico-1oom pending.
+sdl-flare 024ea1d: cli2 (890790c), pin strict again (the author, after
+atmos-pin#36), #178 renames (17 sites, plus the second Enemy removed).
+All 11 measured ports are now on cli2.
+pico-1oom 7f60020: #178 renames (31 declarations in 15 files for the 41
+sites: several sites pointed at one later declaration). 10 of 11 ports
+done; pico-frescogo waits for the author.
+pico-frescogo 944ba2d: #178 rename (1 site, a lambda's parameters). All
+11 measured ports done with #178.
+
+## sleep-ret merged (#181: 1, 2026-12-02)
+
+atmos-envs#19 (the author's idea there, "sleep poderia retornar o
+valor?", then "ok"): the primary's sleep may return the units that
+elapsed, emitted instead of the measure; nil measures as before; any
+other value is `invalid sleep`. Branch sleep-ret 6bcd052, measured
+(suite, 48 configurations; tst/env fx/ and fxbad/), merged with the
+author's #181: 1. Unblocks env-ray's criterion (9) (env-ray#53).
+doom done (228a487, embedding, Makefile kept); env-web asked last.
