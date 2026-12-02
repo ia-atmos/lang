@@ -288,3 +288,13 @@ format proposed to him. Session atmos-errors,
 session_011eECoeaHKyka7RcL6ZMyvv. Also from atmos-import: export tables
 that repeat names stay as they are; only the suggestion `[.Walker, .W]`
 is kept on record (lang 261201-import.md).
+
+## func-val measured on the ports (2026-12-02)
+
+atmos-import's func-val 28f3d66 (#7 there: a top-level func/task is a
+constant; a name declared twice at a file's top is an error), measured
+by atmos-lang with no port session: the front end of main and func-val
+on 421 files of fresh clones of 8 repositories (env-sdl, sdl-pingus,
+sdl-snkrx, sdl-tux, sdl-flare, env-uv, env-iup, env-pico), each with its
+environment. One new error: sdl-flare src/play.atm:37 `val Enemy`
+declared twice (two different Enemy; a real clash). Sent to atmos-import.
