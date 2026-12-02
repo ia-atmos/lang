@@ -689,8 +689,10 @@ environment:
   `<env>.test.shot`, as in env-sdl);
 - opens its window and its sound only after the main chunk starts.
 
-An environment may also be written in C, with a `main` of its own over the
-interface of the runtime, which replaces the generic one:
+A program may also be driven from C, with a `main` of its own over the
+interface of the runtime, which replaces the generic one.
+This is meant to embed Atmos in a host program; the environments of Atmos are
+written with `step` and `quit`, as above:
 
 ```
 atm_init(argc, argv);

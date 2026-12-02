@@ -132,12 +132,20 @@ env); (4) a project has an x.cfg; (5) no ATMOS_CFLAGS/LDFLAGS, no -e, no
 options beyond the file; (6) no include (and include out of the language:
 branch no-include); (7) no import of an environment; (8) no build script,
 one call of atmos. Cells: ok, no, n/a, or what is in flight.
+Two more, decided by the author in atmos-envs (2026-12-02): (9) no
+environment defines its own C `main` (env-sdl, env-pico: they move to
+step/quit after atmos-envs#10; until then their env.atm ends with `nil`,
+atmos-envs#18a); (10) examples use environments, not an own `main`
+(lang exs/stdin.atm becomes a secondary with fd=0 after #10); the own
+`main` stays only as a feature to embed Atmos, as the manual says (lang
+main, "Tests of a program with an environment"). Owners: (9) env-sdl
+and env-pico; (10) atmos-lang.
 
 | Repository | 1 env.* | 2 make | 3 dedicated | 4 x.cfg | 5 flags | 6 include | 7 imp env | 8 one call | State |
 |---|---|---|---|---|---|---|---|---|---|
 | env-sdl | ok | ok (Makefile gone) | ok (atmos-sdl gone) | ok (exs/rocks/main.cfg) | ok (tests pass --env: allowed) | ok (8 imports, closed) | ok | ok (`atmos main`) | done: on its main bcea97b (29 tests plain and ASAN against lang 8507724) |
 | sdl-pingus | n/a | ok | ok | ok (main.cfg) | ok (only the ASAN mode of tst/run.sh) | ok (191 imports, closed) | ok (engine/gfx.atm) | ok (run.sh removed) | pilot done on its branch import-mod 3045cce; measured by atmos-lang: 40 ok plain and ASAN; waits for the lang merge |
-| env-pico | ok | ok (c/Makefile is the C library's own harness, not used by Atmos programs) | ok | ok (a .cfg per example) | ok | no (3 own, wait for its closed-module turn; shim pico.atm) | ok | ok | step 1 + :prelude.h done 040fe234 (75/75 plain and ASAN); closed module after the SDL projects |
+| env-pico (f957b631: its tests fixed for the closed module, 75/75) | ok | ok (c/Makefile is the C library's own harness, not used by Atmos programs) | ok | ok (a .cfg per example) | ok | no (3 own, wait for its closed-module turn; shim pico.atm) | ok | ok | step 1 + :prelude.h done 040fe234 (75/75 plain and ASAN); closed module after the SDL projects |
 | env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
 | env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
 | env-ray | no (branch) | ok | no (9) | n/a | no (4) | no (22) | ok | no | later |
