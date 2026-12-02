@@ -78,6 +78,7 @@ out=$(mktemp)
     $A --cfg=cfg/f64.cfg cfg/app
     $A --cfg=cfg/us.cfg --env=dir3/ progms.atm ; echo "exit $?"
     $A --cfg=nothere progd.atm ; echo "exit $?"
+    (cd cfg && $A --cfg=f64.cfg app ; echo "exit $?")
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"

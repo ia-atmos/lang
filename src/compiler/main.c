@@ -641,8 +641,15 @@ static void user_cfg (const char* arg) {
         path = xfmt("%s/etc/cfg/%s%s", home_dir(), arg, ext ? "" : ".cfg");
     }
     if (access(path, R_OK) != 0) {
-        fprintf(stderr, ATMOS_NAME " : invalid configuration : %s : %s\n",
-            arg, strerror(errno));
+        if (path!=arg && access(arg,R_OK)==0) {
+            // a file here, written as a name of the library
+            fprintf(stderr, ATMOS_NAME " : invalid configuration : %s : "
+                "not in the library of the compiler (a file here is ./%s)\n",
+                arg, arg);
+        } else {
+            fprintf(stderr, ATMOS_NAME " : invalid configuration : %s : %s\n",
+                arg, strerror(errno));
+        }
         exit(1);
     }
     CfgV* t = cfg_read(path, arg, "configuration");
