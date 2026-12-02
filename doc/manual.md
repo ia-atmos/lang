@@ -664,8 +664,8 @@ emits the time itself; `quit` is the former name of `finalize`.)
 The table must be unpinned: the runtime owns it.
 Callbacks of a library in C may emit from inside a `step`, as below.
 
-A `true` from a `step`, or from the `sleep` of the primary, is a request to quit
-(a window closed): the program ends and every environment finalizes.
+A `true` from a `step` is a request to quit (a window closed): the program ends
+and every environment finalizes.
 That nothing can awake the program is only known to a primary alone (no other
 environment is registered): the clock alone, with no timer, ends the program;
 with secondaries, which may still have input, it waits instead.

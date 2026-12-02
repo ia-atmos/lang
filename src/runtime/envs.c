@@ -1,7 +1,8 @@
 // The loop of the environments with `sleep` (atmos-envs#10): the
 // primary sleeps up to the nearest timer (or until input, or a wake),
-// the runtime emits the time elapsed, then each environment steps. A
-// true from `sleep` ends the program, as from a `step`.
+// the runtime emits the time elapsed, then each environment steps.
+// That nothing can awake the program is the runtime's to tell (#174):
+// the clock alone with no timer ends it.
 //
 // The table of an environment: `mode`, `sleep(dt)` (primary: waits up
 // to dt units of the clock, nil with no timer), `wake` (primary: a box
@@ -228,6 +229,8 @@ static AStatus env_call (AVal f, int base, int* res) {
     return st;
 }
 
+static AStatus clock_sleep (AFunc* self, int argc, AVal* argv);
+
 AStatus atm_env_loop (AStatus st) {
     AVal sleep = env_get(0, "sleep");
     AVal wake  = env_get(0, "wake");
@@ -257,12 +260,18 @@ AStatus atm_env_loop (AStatus st) {
             last = t0;
         }
 
-        // a true from sleep ends the program (nothing can awake it)
+        // the clock alone with no timer: nothing can awake the program
+        if (nxt<0 && atm_nenvs==1 && sleep.type==A_FUNC &&
+            A_FUNC_OF(sleep)->fn==clock_sleep)
+        {
+            break;
+        }
+
         int base = a_top;
         a_push((dt < 0) ? a_nil() : a_int((AInt) ceil(dt)));
-        st = env_call(sleep, base, &end);
+        st = env_call(sleep, base, NULL);
         pipe_drain();
-        if (st!=A_OK || end || !atm_alive()) {
+        if (st!=A_OK || !atm_alive()) {
             break;
         }
 
@@ -292,15 +301,9 @@ AStatus atm_env_loop (AStatus st) {
 
 // The `sleep` of the clock as an environment: waits on the descriptors
 // of the secondaries and on the pipe of the runtime, up to dt units.
-// Alone and with no timer, it gives true: the program ends.
 static AStatus clock_sleep (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal dt = arg(argc, argv, 0);
-    // alone, with no timer: nothing can awake the program
-    if (dt.type==A_NIL && atm_nenvs==1) {
-        a_push(a_bool(1));
-        return A_OK;
-    }
     int fds[FDS_MAX];
     int n = atm_env_fds(fds, FDS_MAX);
     struct pollfd p[FDS_MAX];
