@@ -118,3 +118,35 @@ and the closed module together). Order:
    dedicated compilers out; the include of X.loadx data stays. Suite
    ASAN and 48 configurations pass. Merges last. Then each environment
    drops its shim `<name>.atm` and its dedicated compiler target.
+
+## The author's eight criteria, per repository (atmos#56)
+
+Asked in `atmos` (its .claude/plans/261202-checklist.md and .sh, which it
+reruns at the end on fresh clones). (1) environment: env.atm + env.cfg;
+(2) no Makefile/CMake (the C of an environment by env.cfg cc.src, cached
+in build/ since 68a07fa); (3) no dedicated compiler (atmos-<env>, make
+env); (4) a project has an x.cfg; (5) no ATMOS_CFLAGS/LDFLAGS, no -e, no
+options beyond the file; (6) no include (and include out of the language:
+branch no-include); (7) no import of an environment; (8) no build script,
+one call of atmos. Cells: ok, no, n/a, or what is in flight.
+
+| Repository | 1 env.* | 2 make | 3 dedicated | 4 x.cfg | 5 flags | 6 include | 7 imp env | 8 one call | State |
+|---|---|---|---|---|---|---|---|---|---|
+| env-sdl | ok | no (1) | no (13) | n/a (exs) | no (13) | no (3) | ok | no | pilot, criteria sent 2026-12-02 |
+| sdl-pingus | n/a | ok | ok | no | no (8) | ok (imports to redo) | check engine/sdl.atm | no (run.sh) | pilot, criteria sent |
+| env-pico | no (patch) | no (2) | no (151) | n/a (exs) | no (8) | no (4) | ok | no | step 1 + criteria sent |
+| env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
+| env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
+| env-ray | no (branch) | ok | no (9) | n/a | no (4) | no (22) | ok | no | later |
+| sdl-snxkx | n/a | ok | ok | no | no (7) | no (2) | ok | no (48 scripts) | after pilot |
+| sdl-tux | n/a | ok | ok | no | no (8) | ok (imports to redo) | ok | no | after pilot |
+| sdl-flare | n/a | ok | ok | no | no (4) | no (47) | ok | no | after 10h |
+| pico-frescogo | n/a | no (1) | no (5) | no | ok | no (6) | ok | no | after env-pico |
+| pico-slides | n/a | ok | no (9) | no | ok | no (2) | ok | no | after env-pico |
+| pico-1oom | n/a | ok | ok | no (3 are game data) | ok | no (670) | ok | no | after env-pico |
+| ray-lessmilk | n/a | ok | no (2) | no | no (7) | no (62) | ok | no | after env-ray |
+| doom | n/a | no (1) | ok | no | ok | no (15) | ok | no (builds its C) | last; exception for 2/8 unless cc.src fits |
+| env-web | no | no (1) | no (32) | n/a | no (3) | ok | ok | no (emcc) | exception (emcc toolchain); 1, 3, 6 may still hold |
+| env-esp32 | no | no (5) | n/a | n/a | no (8) | no (50) | n/a | no | exception: Pedro's repository, nothing done there |
+
+Baseline from atmos's clones of 2026-12-02 (counts are grep hits).
