@@ -128,3 +128,10 @@ lets a function return `&[...]` built inside it with no pin, and makes
 the passage by `&` into a thread the same as a string's.
 Open point for a: a function with no captures inside a constant also
 leaves its block; it holds nothing of that block, so it is safe.
+
+## Note from atmos-import (2026-12-02)
+
+No conflict with #4a. The value of a module is a hidden top-level
+`val $mod` (`atm_V_<mod>` in its C unit), read by every `import`; a
+top-level `func` is a `val` (main 556a41c) with no captures, so
+`&[area=area]` fits the rule of #2a with nothing on the import side.
