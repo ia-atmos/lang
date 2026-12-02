@@ -43,6 +43,8 @@ The branch of this session is `iter`.
 | `#24` | Lazy `map`, `filter` (and the like) as views walked through `iter.of` | His question on 2026-12-02; after `#23` |
 | `#25` | The protocol of `#23` out of the module, a global like `print` (his "mais facil retirar do modulo como uma funcao especial tipo print"): its name | Put to him on 2026-12-02, recommended `#25a` (`walk`); waiting |
 | `#26` | The layout of the functions over walkables: sources, lazy adapters, sinks; one module or submodules; against `string` and `vector` | Sketched on 2026-12-02, recommended `#26a`; after `#25` |
+| `#27` | `walk` with one argument; a file walks its lines natively; named sources stay (`io.lines`, `iter.keys`, `string.split`) | Put to him on 2026-12-02 with `#25`, recommended `#27a` |
+| `#28` | Whether any dynamic value can be tagged (today only tables), for `walk` and clauses in general | His question on 2026-12-02; recommended to ask `atmos-tag` (it owns tags), not `atmos-lang`; waiting for his yes |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
@@ -77,6 +79,24 @@ The branch of this session is `iter`.
   `filter` keeps the keys (the vector of today drops them); before
   `walk` an adapter is a one-shot iterator, after it a view walkable
   again.
+  His next questions (2026-12-02): "A. o que mudaria com a discussao em
+  atmos-string; B. sobre string.join, qq percorrivel? explique. entao
+  pq esta em string.*?; C. nao seria o caso de io.lines e outros irem
+  para walk? walk pode receber mais args certo?; D. posso taggear qq
+  tipo dinamico? seria importante para walk e polimorfismo em geral?
+  mandar pergunta para atmos-lang?". Answered: A, the decisions of
+  `atmos-strings` (a long-term plan, nothing now) make a string a
+  mutable vector of bytes with the vector API, so `walk` of a string
+  gives its bytes, `vector.*` work on strings, `==` on strings is by
+  identity (`iter.find(xs, \{ it == "x" })` becomes a compile error,
+  `X.eq` instead), names are tags (`iter.fields` walks tag keys), and a
+  text collector is needed beside `vector.of` (`string.join`). B, rule:
+  a function lives in the module of what it builds: `vector.of`
+  builds a vector, `string.join` a string, from any walkable. C, `#27`:
+  `loop v in x` calls `walk(x)` with one argument; extra arguments
+  would bring back the magic; a file (a native of `io`) walks its
+  lines in a default clause, and `io.lines(path)` stays for a path
+  (a string walks bytes). D, `#28`.
 
 - `#23` (2026-12-02). From `atmos-oo#14`, handed over at his request
   ("Passar #14 para sessao atmos-iter?" "sim, passe", in `atmos-oo`).
