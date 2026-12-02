@@ -38,3 +38,8 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
   the move of the ports to the closed module ("peca pro atmos-lang
   entao?"). Sent to atmos-lang with the recipe; it confirms the order and
   the resumption with him. #5 (merge) still open.
+- 2026-12-02: the author chose (atmos-lang #169) a pilot pair env-sdl +
+  sdl-pingus on `import-mod`; then #5 (the merge) is asked by atmos-lang.
+  This session keeps `import-mod` merged with main and fixes the defects
+  that atmos-lang passes on. Merged main 369d56a: b4e1d7d (ASAN suite,
+  cases 583; test-cfgs 48).
