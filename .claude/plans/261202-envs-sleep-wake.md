@@ -13,7 +13,7 @@ it in the order of `x.cfg` `env`, then `--env`).
     sleep    = func (dt) { ... },  ;; primary, optional: waits up to dt, in
                                    ;; the unit of the clock (nil: no timer,
                                    ;; no bound); returns early on input or
-                                   ;; on wake
+                                   ;; on wake; returns nothing (atmos-lang#174)
     wake     = `:pointer my_wake`, ;; primary, optional: a C function
                                    ;; void(void) that ends the sleep; called
                                    ;; from another thread or an interrupt
