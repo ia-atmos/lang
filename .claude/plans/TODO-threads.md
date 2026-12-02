@@ -173,3 +173,24 @@ need no test at all.
 Not yet seen: the globals and the library tables (`math`, `string`)
 that a block reaches without receiving them; reading `math.sqrt`
 counts the function it gets.
+
+### Strings and functions by reference only (the author, 2026-12-02)
+
+The author: since `&str` exists and the costs are paid, `*str` makes no
+sense; a `*table` accepts `&` strings inside; no copies of functions or
+strings, by taste. His question: do modules work, `thread (math) {...}`.
+
+- `math` is a flat table (`std.c`: C functions and two numbers, `huge`
+  and `pi`). With `*math`, the table is copied and its functions go by
+  reference, as its strings would: it works if a copied table holds
+  constants by reference, functions as well as strings.
+- Found: a function with no captures is not closed. The top-level names
+  of a program and of a module are C globals (`atm_G18_h`), not
+  captures: in `val K = 10; func h (x) { x * K }; func g (x) { (h x) + 1 }`
+  both have `ncap == 0`, but `g` reads the global `h` and `h` reads `K`.
+  Run in the block, `g` counts the header of `h` and could read a `var`
+  global while the program writes it.
+
+| # | Question | State |
+|---|---|---|
+| #4c | What a function passed with `&` may reach of the globals of its program or module | asked 2026-12-02; recommended: only `val` globals whose values are themselves passable by `&` (immediates, strings, functions under the same rule), computed by the compiler per function; a function that reaches a `var` or a table is refused at the start of the thread |
