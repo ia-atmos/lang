@@ -1544,6 +1544,7 @@ void atm_std_init (void) {
     atm_g_atmos = a_tab();
     field(atm_g_atmos, "next",   atmos_next);
     field(atm_g_atmos, "env",    atmos_env);
+    field(atm_g_atmos, "clock",  atmos_clock);
 
     atm_lib_load_init();
     atm_lib_string_init();
