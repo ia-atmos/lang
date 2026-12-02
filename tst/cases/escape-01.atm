@@ -5,8 +5,8 @@ val x = do :X {
 }
 X.print(x)
 pin y = do :X {
-    val x = [0]
-    escape(:X,x)
+    val x2 = [0]
+    escape(:X,x2)
 }
 X.print(y)
 val a,b = do :X {

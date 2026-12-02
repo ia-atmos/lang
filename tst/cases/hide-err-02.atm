@@ -1,0 +1,6 @@
+;; nor before the outer declaration: the rule is the same before or after
+do {
+    val n = 1
+    print(n)
+}
+val n = 2

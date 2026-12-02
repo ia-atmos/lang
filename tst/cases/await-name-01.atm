@@ -12,13 +12,6 @@ spawn {
     print(:b, e.n)                  ;; --> b 3
 }
 
-;; the name hides an outer one in the predicate
-val k = [n=10]
-spawn {
-    val k = await :X until k.n == 3
-    print(:c, k.n)                  ;; --> c 3
-}
-
 ;; with more names, the first is the event
 spawn {
     val e, x = await :X until e.n == 4
@@ -30,13 +23,6 @@ spawn {
     var v = [n=1]
     set v = await :X until v.n == 1
     print(:e, v.n)                  ;; --> e 1
-}
-
-;; any other value is unchanged
-val w = 10
-spawn {
-    val w = w + 1
-    print(:f, w)                    ;; --> f 11
 }
 
 emit :X [n=1]

@@ -14,15 +14,6 @@ spawn {
     }
 }
 
-;; the variable of the loop hides an outer one in the predicate, as it
-;; does in the body
-val k = [n=10]
-spawn {
-    loop k on :X until k.n == 3 {
-        print(:c, k.n)              ;; --> c 3
-    }
-}
-
 ;; in a group, and in a nested function, which captures it
 spawn {
     val ns = [1, 3]

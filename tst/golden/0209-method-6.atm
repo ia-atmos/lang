@@ -1,4 +1,4 @@
-        func f (v,x) { return(v - x) }
+        func f (a,x) { return(a - x) }
         val v = f(10)<-20
         print(v)
     

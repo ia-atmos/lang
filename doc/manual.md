@@ -2041,9 +2041,23 @@ A `val` or a `var` does not own a [dynamic value](#pin): it refers to a
 value that belongs to a block, or holds one that was just created, which it
 lets a `pin` adopt.
 
-In the outermost block of a file, a name is declared only once: a second
-declaration of it is an error, except for `_`, a name to discard a value.
-Inside other blocks, a declaration may hide an outer one of the same name.
+A name is declared only once in a block and in all the blocks inside it,
+before or after: a declaration never hides another one.
+The names of the runtime and of the [environments](#environments) belong to
+the outermost block, so a program cannot declare them again.
+A parameter is a declaration of the body of its function.
+The only exception is `_`, a name to discard a value, which may be declared
+any number of times.
+Blocks side by side may declare the same name.
+
+```
+val x = 10
+do {
+    val x = 20      ;; error: 'x' hides the declaration at line 1
+}
+val f = \(x) { x }  ;; error: 'x' hides the declaration at line 1
+val type = :T       ;; error: 'type' hides a name of the runtime
+```
 
 A declaration may specify a list of identifiers, which supports multiple
 declarations with the same modifier.
