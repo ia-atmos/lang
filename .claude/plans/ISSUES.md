@@ -243,3 +243,15 @@ API. Not implemented yet: env-sdl and env-pico have their own C main and
 end with other values (an API table, a test block); options sent back to
 atmos-envs for the author: (a) such an env ends with nil (recommended),
 (b) register only a table with mode, (c) they move to step/quit.
+
+## atmos-envs#10: sleep, wake, fd (2026-12-02)
+
+The author's design in atmos-envs (lang .claude/plans/261202-envs-sleep-wake.md).
+Implemented on branch `env-sleep` c6f9b92, on top of env-value (#18):
+envs.c (the loop with sleep, the emit of the time by the runtime,
+atm_env_wake, atm_env_fds, a bridge thread for a primary with wake),
+the clock with sleep, finalize, no loop under -t (atm_test_mode).
+Suite ASAN 584 cases, 48 configurations; env-sdl passes. Choices sent
+to atmos-envs: sleep true ends; wake is a native box; the bound also
+for a secondary that only polls. The merge of env-value and env-sleep:
+asked together as #173 (reworded).
