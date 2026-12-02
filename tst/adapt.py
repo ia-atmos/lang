@@ -20,6 +20,7 @@ DEAD  = 'a terminated task needs no owner'
 TYPE  = 'tasks and pools have their own types'
 LAST  = 'a spawn is not the last statement of its block'
 VALF  = 'a func or task inside a block takes val (atmos-lang#166)'
+TWICE = 'a name is declared once at the top level (atmos-lang#166)'
 
 # vector push and pop written with explicit positions
 PUSH = [('t@(#t) = nil', 't@(#t-1) = nil'), ('#t+1', '#t')]
@@ -115,6 +116,7 @@ ADAPT = {
     '0328': IDX,
     '0335': END,
     '0336': END,
+    '0337': { 'sub': [('var t1\n        pin t1', 'pin t1')], 'how': TWICE },
     '0338': { 'accept': DEAD },
     '0348': { 'sub': [("'table'", "'xtask'")] },
     '0356': IDX,
