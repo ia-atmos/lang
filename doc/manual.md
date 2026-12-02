@@ -3352,6 +3352,9 @@ supported:
     [tagged table](#hierarchical-tags) is not visited; the body must not add
     or remove keys of the table, which leaves the rest of the walk undefined,
     but may assign the keys it already has (`set t@i = v * 2`)
+- `:string`:
+    ranges over the indexes and the codes of the bytes of a string, as
+    `string.byte`
 - `:tasks`:
     ranges over the indexes and tasks of a task pool, in the order they were
     spawned; the body may abort tasks of the pool, which are then not
@@ -4514,6 +4517,7 @@ A collection `xs` is what a loop walks, and its members are:
 - in a table, each value `v` and its key `k`
 - in a [pool](#tasks), each task `v` and its position `k` among the live
   tasks
+- in a string, the code `v` of each byte and its index `k`
 - in a number `n`, each `v` from `0` to `n-1`, with `k` as `nil`
 - in a range `(a, b)`, each `v` from `a` up to `b` inclusive, with `k` as
   `nil`: the two numbers come before the function, as in
@@ -4540,9 +4544,9 @@ Functions:
 - `iter.min(xs [, f])`, `iter.max(xs [, f])`: the least or the greatest
   member `v`, compared with `<` by itself or by `f(v, k)`, and its `k`; the
   first of those that tie; `nil` if there is none
-- `iter.keys(xs)`: an iterator over the keys of the table or pool `xs`, in the
+- `iter.keys(xs)`: an iterator over the keys of the table, pool or string `xs`, in the
   order of the walk: `loop k in iter.keys(t) {...}`
-- `iter.values(xs)`: an iterator over the values of the table or pool `xs`, in
+- `iter.values(xs)`: an iterator over the values of the table, pool or string `xs`, in
   the order of the walk: `loop v in iter.values(t) {...}`
 - `iter.fields(t)`: an iterator over the fields of the table `t` whose keys
   are not numbers, with their values, in the order of the walk:
