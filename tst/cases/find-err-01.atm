@@ -1,1 +1,1 @@
-iter.find("abc", \(v) { true })
+iter.find(true, \(v) { true })
