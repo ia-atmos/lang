@@ -107,7 +107,9 @@ and the closed module together). Order:
 2. atmos-lang measures, then asks the author atmos-import's #5 (the
    merge of import-mod): his "1" chose the option where the merge is
    asked after the pilot. Pilot done 2026-12-02 ~08h (both measured);
-   the merge asked as #172.
+   the merge asked as #172; the author "1": import-mod merged on lang
+   main 8507724 (suite ASAN, cases 583, 48 configurations). The pilot
+   brings its branches to its mains; sdl-snxkx asked next (~08h15).
 3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
    (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
@@ -130,12 +132,27 @@ env); (4) a project has an x.cfg; (5) no ATMOS_CFLAGS/LDFLAGS, no -e, no
 options beyond the file; (6) no include (and include out of the language:
 branch no-include); (7) no import of an environment; (8) no build script,
 one call of atmos. Cells: ok, no, n/a, or what is in flight.
+Two more, decided by the author in atmos-envs (2026-12-02): (9) no
+environment defines its own C `main` (env-sdl, env-pico: they move to
+step/quit after atmos-envs#10; until then their env.atm ends with `nil`,
+atmos-envs#18a); (10) examples use environments, not an own `main`
+(lang exs/stdin.atm becomes a secondary with fd=0 after #10); the own
+`main` stays only as a feature to embed Atmos, as the manual says (lang
+main, "Tests of a program with an environment"). Owners: (9) env-sdl
+and env-pico; (10) atmos-lang. Three more, from atmos-envs#10 (design
+.claude/plans/261202-envs-sleep-wake.md): (11) no `return` in test blocks
+once -t runs no loop; (12) every environment on the new table
+(sleep/wake/fd, step with no argument, finalize, the table as the last
+value of env.atm), env-sdl and env-pico leaving their own main; (13) the
+global `atmos` (env, next, clock) gone, unused. The runtime part is on
+lang branch env-sleep (on env-value, #173); then each environment moves
+in its session.
 
 | Repository | 1 env.* | 2 make | 3 dedicated | 4 x.cfg | 5 flags | 6 include | 7 imp env | 8 one call | State |
 |---|---|---|---|---|---|---|---|---|---|
-| env-sdl | ok | ok (Makefile gone) | ok (atmos-sdl gone) | ok (exs/rocks/main.cfg) | ok (tests pass --env: allowed) | ok (8 imports, closed) | ok | ok (`atmos main`) | pilot done on its branch import-mod 6592ee8; measured by atmos-lang: tst/run.sh all pass, plain and ASAN; waits for the lang merge |
-| sdl-pingus | n/a | ok | ok | ok (main.cfg) | ok (only the ASAN mode of tst/run.sh) | ok (191 imports, closed) | ok (engine/gfx.atm) | ok (run.sh removed) | pilot done on its branch import-mod 3045cce; measured by atmos-lang: 40 ok plain and ASAN; waits for the lang merge |
-| env-pico | no (patch) | no (2) | no (151) | n/a (exs) | no (8) | no (4) | ok | no | step 1 + criteria sent |
+| env-sdl | ok | ok (Makefile gone) | ok (atmos-sdl gone) | ok (exs/rocks/main.cfg) | ok (tests pass --env: allowed) | ok (8 imports, closed) | ok | ok (`atmos main`) | done: on its main bcea97b (29 tests plain and ASAN against lang 8507724) |
+| sdl-pingus | n/a | ok | ok | ok (main.cfg) | ok (only the ASAN mode of tst/run.sh) | ok (191 imports, closed) | ok (engine/gfx.atm) | ok (run.sh removed) | done: on its main cbe79dc (lang 8507724; suites plain and ASAN, the 159 demo traces); 79bdd57 removed its import for a side effect |
+| env-pico (f957b631: its tests fixed for the closed module, 75/75) | ok | ok (c/Makefile is the C library's own harness, not used by Atmos programs) | ok | ok (a .cfg per example) | ok | no (3 own, wait for its closed-module turn; shim pico.atm) | ok | ok | step 1 + :prelude.h done 040fe234 (75/75 plain and ASAN); closed module after the SDL projects |
 | env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
 | env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
 | env-ray | no (branch) | ok | no (9) | n/a | no (4) | no (22) | ok | no | later |

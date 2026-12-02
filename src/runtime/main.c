@@ -7,6 +7,9 @@
 
 #include "atmos.h"
 
+// Defined as 1 by a program built with -t (the compiler emits it).
+int atm_test_mode __attribute__((weak)) = 0;
+
 // With no environment, the built-in clock lets the time pass (clock.c).
 static AStatus run_clock (AStatus st) {
     int end = 0;
@@ -73,14 +76,24 @@ int main (int argc, char** argv) {
     atm_init(argc, argv);
     AStatus st = atm_main();
 
-    // one environment with no step: the host drives the program (a
-    // browser), which stays alive after this returns
-    if (st==A_OK && atm_nenvs==1 && env_fn(0,"step").type==A_NIL) {
+    // one environment with no step and no sleep: the host drives the
+    // program (a browser), which stays alive after this returns
+    if (!atm_test_mode && st==A_OK && atm_nenvs==1 &&
+        env_fn(0,"step").type==A_NIL && env_fn(0,"sleep").type==A_NIL)
+    {
         fflush(stdout);
         return 0;
     }
 
-    st = (atm_nenvs == 0) ? run_clock(st) : run_envs(st);
+    if (atm_test_mode) {
+        // under -t no loop runs: time and input come from the test only
+    } else if (atm_nenvs == 0) {
+        st = run_clock(st);
+    } else if (env_fn(0,"sleep").type != A_NIL) {
+        st = atm_env_loop(st);      // the primary sleeps (envs.c)
+    } else {
+        st = run_envs(st);          // as before: the steps wait
+    }
 
     // the program ended, or nothing can awake the main chunk: it is
     // aborted

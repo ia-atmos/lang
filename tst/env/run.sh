@@ -71,6 +71,18 @@ out=$(mktemp)
     # alone has no primary
     $A --env=clock --env=sec/ clocksec.atm ; echo "exit $?"
     $A --env=sec/ clocksec.atm ; echo "exit $?"
+    # the last value of an environment file is the environment (a table,
+    # as sec/), which the compiler registers; nil registers nothing (an
+    # environment with a C main of its own); any other value is an error
+    # (atmos-envs#18)
+    $A --env=envnil/ prognil.atm
+    $A --env=envbad/ progbad.atm ; echo "exit $?"
+    # a secondary with fd (a pipe a thread writes after 30 ms): the clock
+    # waits on it; a primary with sleep and wake is woken by the thread
+    # of the runtime that polls it; finalize runs at the end
+    # (atmos-envs#10)
+    timeout 20 $A --env=clock --env=pp/ progp.atm ; echo "exit $?"
+    timeout 20 $A --env=wk/ --env=pp/ progw.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"

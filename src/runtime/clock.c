@@ -1,7 +1,7 @@
 // The built-in clock: lets the time pass by the monotonic clock of the
 // host. It drives a program with no environment (src/runtime/main.c),
-// and it is also an environment of its own, `atmos.clock()`, primary
-// only, under which secondaries can run (`--env=clock`, atmos-envs#17d).
+// and, as an environment of its own (`atmos.clock()`, `--env=clock`,
+// atmos-envs#17d), its `sleep` is in envs.c.
 
 #define _POSIX_C_SOURCE 199309L
 
@@ -91,34 +91,3 @@ AStatus atm_clock_step (int alone, int* end) {
 }
 
 #endif
-
-// The `step` of the environment: alone if it is the only one.
-static AStatus clock_step (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    (void) argc;
-    (void) argv;
-    int end;
-    AStatus st = atm_clock_step(atm_nenvs == 1, &end);
-    if (st == A_OK) {
-        a_push(a_bool(end));
-    }
-    return st;
-}
-
-// atmos.clock(): a new environment, the built-in clock, primary only:
-// `atmos.env(atmos.clock())`.
-AStatus atmos_clock (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    (void) argc;
-    (void) argv;
-    AVal e = a_tab();
-    field(e, "step", clock_step);
-    AVal m = a_tab();
-    konst(m, "primary", a_bool(1));
-    AVal k = a_strz("mode");
-    a_tab_set(A_TAB_OF(e), k, m);
-    a_dec(k);
-    a_dec(m);
-    a_push(e);
-    return A_OK;
-}

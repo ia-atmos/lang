@@ -348,6 +348,7 @@ static char* ENV_CFLAGS  = "";
 static char* ENV_SRCS    = "";
 // the C sources of `cc.src`, one by one (ENV_SRCS has them quoted)
 static char** ENV_SRCV  = NULL;
+static char** ENV_SRCR  = NULL;   // the directory of the .cfg of each
 static int    ENV_NSRCV = 0;
 static char* ENV_LDFLAGS = "";
 
@@ -468,6 +469,8 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
             for (size_t j=0; j<g.gl_pathc; j++) {
                 ENV_SRCS = xfmt("%s '%s'", ENV_SRCS, g.gl_pathv[j]);
                 ENV_SRCV = realloc(ENV_SRCV, (ENV_NSRCV+1) * sizeof(char*));
+                ENV_SRCR = realloc(ENV_SRCR, (ENV_NSRCV+1) * sizeof(char*));
+                ENV_SRCR[ENV_NSRCV] = xfmt("%s", abs);
                 ENV_SRCV[ENV_NSRCV++] = xfmt("%s", g.gl_pathv[j]);
             }
             globfree(&g);
@@ -718,14 +721,13 @@ static int file_put (const char* path, const char* txt) {
 // compiler, and the test blocks, which change the C) has a directory
 // of its own inside it, named by a hash, with the command in the file
 // `cmd`: a build with other flags does not take the place of this one.
-static const char* build_dir (const char* cc) {
+static const char* cache_dir (const char* base, const char* cc) {
     const char* cmd = xfmt("%s%s", cc, OPT_TEST ? " (-t)" : "");
     unsigned int h = 2166136261u;
     for (const char* c=cmd; *c!='\0'; c++) {
         h = (h ^ (unsigned char)*c) * 16777619u;
     }
-    const char* dir = xfmt("%s/%08x",
-        (OPT_BUILD != NULL) ? OPT_BUILD : "build", h);
+    const char* dir = xfmt("%s/%08x", base, h);
     if (system(xfmt("mkdir -p '%s' 2>/dev/null", dir))!=0 ||
         access(dir, W_OK)!=0)
     {
@@ -736,6 +738,10 @@ static const char* build_dir (const char* cc) {
         file_put(file, cmd);
     }
     return dir;
+}
+
+static const char* build_dir (const char* cc) {
+    return cache_dir((OPT_BUILD != NULL) ? OPT_BUILD : "build", cc);
 }
 
 // The name of the files of the program itself in the build: its path,
@@ -837,19 +843,34 @@ static const char* env_objs (const char* cc) {
     if (ENV_NSRCV == 0) {
         return "";
     }
-    const char* dir = build_dir(cc);
-    if (dir == NULL) {
-        return ENV_SRCS;    // nothing is kept: the sources go to the link
-    }
-    dir = xfmt("%s/env", dir);
-    if (system(xfmt("mkdir -p '%s' 2>/dev/null", dir)) != 0) {
-        return NULL;
-    }
+    // where the build of the program goes (--build, or the current
+    // directory): with --build, or when the directory of an environment
+    // cannot be written
+    const char* here = NULL;
+    int here_ok = 0;
     char** cmds = xalloc(ENV_NSRCV * sizeof(char*));
     int ncmds = 0;
     char* objs = xfmt("%s", "");
     for (int i=0; i<ENV_NSRCV; i++) {
         const char* src = ENV_SRCV[i];
+        // in the directory of its environment, so that every program
+        // of it shares one build, unless the user gave --build
+        const char* dir = (OPT_BUILD != NULL) ? NULL :
+            cache_dir(xfmt("%s/build", ENV_SRCR[i]), cc);
+        if (dir == NULL) {
+            if (!here_ok) {
+                here = build_dir(cc);
+                here_ok = 1;
+            }
+            dir = here;
+        }
+        if (dir == NULL) {
+            return ENV_SRCS;    // nothing is kept: the sources go to the link
+        }
+        dir = xfmt("%s/env", dir);
+        if (system(xfmt("mkdir -p '%s' 2>/dev/null", dir)) != 0) {
+            return NULL;
+        }
         char* real = realpath(src, NULL);
         char* name = xfmt("%s", (real != NULL) ? real : src);
         free(real);

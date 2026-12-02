@@ -1096,6 +1096,9 @@ int  atm_nenvs = 0;
 static AStatus atmos_env (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal e = arg(argc, argv, 0);
+    if (e.type == A_NIL) {
+        return A_OK;    // an environment file that registers nothing
+    }
     if (e.type != A_TAB) {
         return a_error("invalid environment : expected table");
     }
@@ -1131,9 +1134,15 @@ static AStatus atmos_env (AFunc* self, int argc, AVal* argv) {
 
 void atm_env_quit (void) {
     for (int i=atm_nenvs-1; i>=0; i--) {
-        AVal k = a_strz("quit");
+        // `finalize`, or `quit`, its former name
+        AVal k = a_strz("finalize");
         AVal f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
         a_dec(k);
+        if (f.type == A_NIL) {
+            k = a_strz("quit");
+            f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
+            a_dec(k);
+        }
         if (f.type == A_NIL) {
             continue;
         }

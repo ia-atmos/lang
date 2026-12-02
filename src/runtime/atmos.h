@@ -1761,6 +1761,21 @@ AStatus atm_stop (void);
 // program with no environment, and the `step` of `atmos.clock()`.
 AStatus atm_clock_step (int alone, int* end);
 
+// The environments with `sleep` (envs.c, atmos-envs#10): the loop that
+// the generic main runs when the primary has `sleep`; the wake of the
+// primary, which anyone may call (another thread, an interrupt); and
+// the descriptors that a primary that waits on descriptors waits on
+// (those of the secondaries, and one of the runtime by which the wake
+// reaches it). Returns how many it wrote.
+AStatus atm_env_loop (AStatus st);
+void    atm_env_wake (void);
+int     atm_env_fds  (int* fds, int n);
+
+// The program was built with -t (the compiler defines it): the generic
+// main runs no loop, and an await still pending at the end of the main
+// chunk ends the program silently.
+extern int atm_test_mode;
+
 extern AVal atm_g_atmos;
 
 // Environments registered by `atmos.env`, in order: the first is the
