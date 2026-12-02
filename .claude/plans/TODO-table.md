@@ -254,3 +254,11 @@ shared and immutable). `&` and `*` are also binary operators, so a
 unary use at the start of a line depends on the line rules. `const` is
 free (no keyword, no name in tests or examples). Against: longer
 inside an argument list of a thread.
+
+## Native literals (atmos-threads#4g, 2026-12-02)
+
+The author: "#4g aberta, não pode ser fechada certo?". A function with a
+native literal in its body, or reaching one through the functions it
+names, is open: it enters neither a constant nor a thread. If #11 makes
+the constant a keyword, `atmos-threads#4h` asks whether the copy `*`
+becomes one too (recommended there `copy`).
