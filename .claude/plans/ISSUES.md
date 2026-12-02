@@ -253,5 +253,8 @@ atm_env_wake, atm_env_fds, a bridge thread for a primary with wake),
 the clock with sleep, finalize, no loop under -t (atm_test_mode).
 Suite ASAN 584 cases, 48 configurations; env-sdl passes. Choices sent
 to atmos-envs: sleep true ends; wake is a native box; the bound also
-for a secondary that only polls. The merge of env-value and env-sleep:
-asked together as #173 (reworded).
+for a secondary that only polls (the author: "Sim", accepted as they
+are). env-ray (the author, "Sim"): its sleep is EndDrawing(), dt
+ignored (a timer up to one frame late), no wake. So every primary will
+have sleep: then the old path, atmos.next() and the table atmos go. The
+merge of env-value and env-sleep: asked together as #173 (reworded).
