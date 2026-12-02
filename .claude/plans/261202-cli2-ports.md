@@ -189,3 +189,5 @@ ray-lessmilk env/ray.atm:9.
 | pico-slides | 334ad83 | 60/60 plain and --asan; one build dir at the root via `build =`; `./slides --debug=<list>` passes through |
 | sdl-snxkx | fe87fbc | 43/43 plain and --debug=asan; a third environment port/ (registers nothing) for cc.inc and -lm, since tests have no .cfg; a per-directory .cfg would replace it (not needed) |
 | sdl-pingus | 2b032fa | tst/run.sh plain and --debug=asan,syms (bomber-test, levels-test); 159 demos: no trace changed (146 as the official game, 8 deliberate, 5 not loaded) |
+| pico-frescogo | 89e691e | 46/46 plain and asan; --build D -o X → --emit=exe:X; FRESCOGO_ASAN=1 → --debug=asan |
+| pico-1oom | cccd766 (with the closed module) | tst/*.sh on --emit=exe:X, ATMFLAGS for options; with --debug=asan an LD_PRELOAD of a test needs ASAN_OPTIONS=verify_asan_link_order=0 |

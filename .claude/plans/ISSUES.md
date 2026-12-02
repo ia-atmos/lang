@@ -337,3 +337,20 @@ only the runtime and the environments are checked. Tests: 23 cases and
 hide-01 and hide-err-01..05 new; manual (Local Variables) rewritten.
 Suite passes. Ports: 155 sites in 11 ports (261202-shadow.md); env-ray,
 ray-lessmilk, env-web and doom measured after their include turn.
+
+## pico-1oom closed (2026-12-02 ~18h20)
+
+pico-1oom on the closed module and cli2 (master cccd766): 670 includes
+to 791 imports (98 modules), 3 cycles broken, no _G; all criteria hold.
+Its notes, not defects: (a) a module's top-level `pin` table cannot be
+exported nor stored in another module's table (invalid escape); (b) an
+exported top-level `val` table is adopted by a `pin` that wraps it in
+another module's function, and dies with it; both solved with a pinned
+module table that holds the module's tables (sent to atmos-pin for the
+manual). (c) --debug=asan with an LD_PRELOAD needs
+ASAN_OPTIONS=verify_asan_link_order=0. Next in the plan: env-ray, then
+ray-lessmilk. Renames of #178 (41 sites) come in its next commit.
+no-shadow renames so far: env-sdl 42ebe19, pico-slides 9bce626, env-iup,
+env-uv bd8da20, env-pico 3ffca867, sdl-snkrx 200b365, sdl-tux 01f08e5,
+sdl-pingus e93cebe; pico-frescogo waits for the author; sdl-flare,
+pico-1oom pending.
