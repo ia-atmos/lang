@@ -106,6 +106,16 @@ static Var* declare (Tk tk, VarKind kind) {
     SCOPE->vars[SCOPE->n++] = v;
 
     int top = SCOPE->top;
+    // a name is declared once at the top level of a file (atmos-lang#166)
+    // (but `_`, a name to discard a value)
+    if (top && strcmp(tk.str,"_")) {
+        for (int i=0; i<SCOPE->n-1; i++) {
+            if (!strcmp(SCOPE->vars[i]->tk.str, tk.str)) {
+                err(tk, "invalid declaration : '%s' is already declared",
+                    tk.str);
+            }
+        }
+    }
     v->mod = MOD;
     v->env = (MOD==0 && tk.file>0 && tk.file<ENV_FILES);
     if (top) {
@@ -228,137 +238,20 @@ static void chk_susp (Tk tk, const char* what) {
     chk_mod(tk, what);
 }
 
-// `func f () {...}` declares `f` at the top level if it is unknown
-// where it appears. All such names are declared ahead, so functions
-// may refer to each other regardless of their order.
-// This only holds outside functions and tasks. Inside one, the
-// declaration takes `val`, or else it assigns a variable that must
-// exist: an unknown name is an error.
-static int HPROTO = 0;
-static void hoist (Expr* e);
-
-static void hoist_list (List* l) {
+// `func f () {...}` at the top level of a file declares `f` ahead, as
+// a constant, if it is unknown, so functions may refer to each other
+// regardless of their order. Elsewhere `func f` is an error, and nothing
+// is declared ahead (atmos-lang#166).
+static void hoist (List* l) {
     for (int i=0; i<l->n; i++) {
-        hoist(l->v[i]);
-    }
-}
-
-static void hoist (Expr* e) {
-    if (e == NULL) {
-        return;
-    }
-    switch (e->tag) {
-        case E_INDEX:
-            hoist(e->u.index.t);
-            hoist(e->u.index.idx);
-            break;
-        case E_TABLE:
-            hoist_list(&e->u.table.ks);
-            hoist_list(&e->u.table.vs);
-            break;
-        case E_TAGGED:
-            hoist(e->u.tagged.e);
-            break;
-        case E_UNO:
-            hoist(e->u.uno.e);
-            break;
-        case E_BIN:
-            hoist(e->u.bin.e1);
-            hoist(e->u.bin.e2);
-            break;
-        case E_CALL:
-            hoist(e->u.call.f);
-            hoist_list(&e->u.call.es);
-            break;
-        case E_PARENS:
-            hoist(e->u.parens.e);
-            break;
-        case E_LIST:
-            hoist_list(&e->u.list.es);
-            break;
-        case E_WHERE:
-            hoist_list(&e->u.where.dcls);
-            hoist(e->u.where.e);
-            break;
-        case E_DCL:
-            hoist(e->u.dcl.set);
-            break;
-        case E_SET: {
-            Expr* dst = e->u.set.dsts.v[0];
-            if (e->u.set.proto && dst->tag==E_ACC &&
-                lookup(dst->tk.str)==NULL)
-            {
-                // inside a function, nothing is declared ahead
-                if (HPROTO == 0) {
-                    declare(dst->tk, V_VAR);
-                }
-            }
-            hoist_list(&e->u.set.dsts);
-            hoist(e->u.set.src);
-            break;
+        Expr* e = l->v[i];
+        if (e->tag!=E_SET || !e->u.set.proto) {
+            continue;
         }
-        case E_BLOCK:
-            hoist_list(&e->u.block.es);
-            break;
-        case E_IMPORT:
-            // a module is hoisted when it is resolved, in its own scope
-            break;
-        case E_DO:
-            hoist(e->u.xdo.blk);
-            break;
-        case E_DEFER:
-            hoist(e->u.defer.blk);
-            break;
-        case E_IFS:
-            hoist(e->u.ifs.head);
-            for (int i=0; i<e->u.ifs.n; i++) {
-                hoist(e->u.ifs.cases[i].cnd);
-                hoist(e->u.ifs.cases[i].body);
-            }
-            break;
-        case E_LOOP:
-            hoist(e->u.loop.itr);
-            hoist(e->u.loop.blk);
-            break;
-        case E_CATCH:
-            hoist(e->u.xcatch.cnd);
-            hoist(e->u.xcatch.blk);
-            break;
-        case E_PROTO:
-            HPROTO++;
-            hoist(e->u.proto.blk);
-            HPROTO--;
-            break;
-        case E_SPAWN:
-            if (e->u.spawn.ctx != NULL) {
-                hoist(e->u.spawn.ctx);
-            }
-            hoist(e->u.spawn.f);
-            hoist_list(&e->u.spawn.args);
-            break;
-        case E_SPAWN_BLK:
-            hoist(e->u.sblk.blk);
-            break;
-        case E_MUTE_ON:
-            hoist(e->u.mute_on.blk);
-            break;
-        case E_SOLO:
-            hoist(e->u.solo.blk);
-            break;
-        case E_CONTEXT:
-            if (e->u.context.pair != NULL) {
-                hoist(e->u.context.pair);
-            }
-            hoist(e->u.context.blk);
-            break;
-        case E_CTX_FN:
-            hoist(e->u.ctxfn.f);
-            break;
-        case E_PAR:
-            hoist_list(&e->u.par.blks);
-            break;
-        default:
-            break;
+        Expr* dst = e->u.set.dsts.v[0];
+        if (dst->tag==E_ACC && lookup(dst->tk.str)==NULL) {
+            declare(dst->tk, V_VAL)->hfunc = 1;
+        }
     }
 }
 
@@ -923,28 +816,6 @@ static void res (Expr* e) {
                 err(e->tk, "invalid %s : expected 'val %s' inside a block",
                     e->tk.str, e->tk.str);
             }
-            if (e->u.set.proto && e->u.set.dsts.n==1 &&
-                e->u.set.dsts.v[0]->tag==E_ACC &&
-                lookup(e->u.set.dsts.v[0]->tk.str)==NULL)
-            {
-                // `func f` inside a function, with `f` unknown: a local
-                // declaration, as `val func f` (a global would be shared
-                // by all of its calls)
-                Tk id = e->u.set.dsts.v[0]->tk;
-                Expr* p = e->u.set.src;
-                e->tag = E_DCL;
-                memset(&e->u, 0, sizeof(e->u));
-                e->tk.str = "val";
-                e->u.dcl.n   = 1;
-                e->u.dcl.ids = xalloc(sizeof(Tk));
-                e->u.dcl.ids[0] = id;
-                e->u.dcl.set = p;
-                e->u.dcl.rec = 1;
-                STMT = 1;
-                VOID = isvoid;
-                res(e);
-                break;
-            }
             res(e->u.set.src);
             for (int i=0; i<e->u.set.dsts.n; i++) {
                 Expr* dst = e->u.set.dsts.v[i];
@@ -965,6 +836,19 @@ static void res (Expr* e) {
                     // `set x ++= e` extends the table of `x` in place,
                     // which needs no reassignment
                     e->u.set.fixed = 1;
+                } else if (dst->tag==E_ACC && dst->var->hfunc &&
+                           e->u.set.proto)
+                {
+                    // `func f` at the top level is a constant: its own
+                    // definition, or a clause that extends it
+                    Expr* src = e->u.set.src;
+                    int clause = (src->tag==E_CALL &&
+                        src->u.call.f->tag==E_ACC &&
+                        !strcmp(src->u.call.f->tk.str,"$clause"));
+                    if (dst->var->def!=NULL && !clause) {
+                        err(dst->tk, "invalid declaration : '%s' is already "
+                            "declared", dst->tk.str);
+                    }
                 } else if (dst->tag==E_ACC && dst->var->kind!=V_VAR) {
                     err(dst->tk, "invalid set : expected mutable variable");
                 }
@@ -1118,12 +1002,10 @@ static void res (Expr* e) {
             int    mod = MOD;
             Proto* up  = PROTO;
             Scope* sc  = SCOPE;
-            int    hp  = HPROTO;
             int    loops = LOOPS;
             int    defers = DEFERS;
             MOD   = e->u.import.mod;
             PROTO = NULL;
-            HPROTO = 0;
             LOOPS  = 0;
             DEFERS = 0;
             Proto* p = proto_new(0, 1);
@@ -1135,7 +1017,7 @@ static void res (Expr* e) {
             SCOPE->top    = 1;
             SCOPE->closed = 1;
             List* es = &e->u.import.blk->u.block.es;
-            hoist_list(es);
+            hoist(es);
             int sb = SBLKS;
             SBLKS = 0;
             Expr* ma = MOD_AWT;
@@ -1150,7 +1032,6 @@ static void res (Expr* e) {
             SCOPE  = sc;
             PROTO  = up;
             MOD    = mod;
-            HPROTO = hp;
             LOOPS  = loops;
             DEFERS = defers;
             break;
@@ -1275,7 +1156,7 @@ Var** resolver_main (Expr* prog, int* n) {
     scope_push();
     SCOPE->top = 1;
     SCOPE_MAIN = SCOPE;
-    hoist(prog);
+    hoist(&prog->u.block.es);
     res_stmts(&prog->u.block.es, 1);
     scope_pop();
     scope_pop();

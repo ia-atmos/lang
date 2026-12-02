@@ -1,0 +1,11 @@
+;; `func f` at the top level is a constant, declared ahead: `g` refers to
+;; `f` before it; clauses extend it; `_` may be declared again
+func g () { f(:X []) }
+func f (x :X) { :x }
+func f (x) { :other }
+print(g(), f(1))
+val _ = 1
+val _ = 2
+var func h () { :h1 }
+set h = func () { :h2 }
+print(h())

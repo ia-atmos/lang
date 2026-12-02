@@ -2017,6 +2017,10 @@ A `val` or a `var` does not own a [dynamic value](#pin): it refers to a
 value that belongs to a block, or holds one that was just created, which it
 lets a `pin` adopt.
 
+In the outermost block of a file, a name is declared only once: a second
+declaration of it is an error, except for `_`, a name to discard a value.
+Inside other blocks, a declaration may hide an outer one of the same name.
+
 A declaration may specify a list of identifiers, which supports multiple
 declarations with the same modifier.
 
@@ -2489,15 +2493,17 @@ meaning of a [local variable](#local-variables): `val func f` (immutable),
 `var func f` (mutable), and `pin func f` or `pin var func f` (owned by the
 block).
 Without it, the declaration is only valid in the outermost block of a file,
-where it declares a variable of the file.
+where it declares a constant of the file, as `val func f`.
 Inside any other block, or inside a function or task, `func f` without a
 modifier is an error: it takes `val`, or `set f = func ...` to assign an
-existing variable.
+existing mutable variable.
+A function that is assigned again is declared with `var func f`.
 
 The first format supports functions and tasks:
 
 - `func f (<pars>) { <body> }`:
-    equivalent to `set f = func (<pars>) { <body> }`
+    in the outermost block, equivalent to `val f = func (<pars>) { <body> }`,
+    with `f` declared ahead
 - `val func f (<pars>) { <body> }`:
     equivalent to `val f = func (<pars>) { <body> }`
 - `pin func f (<pars>) { <body> }`:
@@ -2525,8 +2531,9 @@ The same holds for a task, which may spawn or await itself.
 Inside the body, `f` is the function itself, not a captured copy.
 
 In the outermost block, the form without a modifier declares `f` ahead,
-if it does not exist, such that functions may refer to each other regardless
-of their order.
+such that functions may refer to each other regardless of their order.
+A second `func f` of the same name is an error, unless it adds a
+[clause](#clauses) to `f`.
 Inside a function, a declaration takes `val`, which is local to each call:
 
 ```
