@@ -216,7 +216,8 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `pico-slides` | session_011eECogEdSaHMwZpk7NGmgk | presentations over pico |
 | `env-sdl` | session_011eECogZjerUUUp2BmsSRgW | environment: SDL |
 | `env-pico` | session_011eECoikzsmBiPNXNF7ffpf | environment: pico-sdl |
-| `atmos-docs` | session_011eECoh8uS3u1pvCaT9KGML | created 2026-11-28 (the author: "crie uma sessao nova atmos-docs"): supports his manual edits of landing pages, manuals and guides (meld of the reference, the automatic edits and his version); tracks what is new on `main` since his base (atmos#42) |
+| `atmos-docs` | session_011eECogrgsL3ZciGuBqF91z | created 2026-12-02 by atmos-docs-old at the author's request (atmos-docs#30, as quoted in `261202-atmos-docs-handoff.md`; the old transcript cannot be read from here); takes over with items from atmos-docs#31; receives messages (tested) |
+| `atmos-docs-old` | session_011eECoh8uS3u1pvCaT9KGML | the first atmos-docs (2026-11-28), elevated since 2026-11-29 (`casa-atmos-docs`), cannot receive; stopped; not archived (only on the author's word) |
 | `atmos-strings` | session_011eECoffda6oH7gDF3L5zfR | created 2026-12-01 (atmos#54, the author's "1"): a study, no code: tags as their own type and the keys of tables, strings as mutable vectors, a char type, a survey of other languages; material `261201-strings.md` |
 | `env-ray` | session_011eECohyySVpgZiuUF17qc2 | environment: raylib, with its classics |
 | `env-iup` | session_011eECoiJLW3LfTrKdHtNFvg | environment: IUP |
