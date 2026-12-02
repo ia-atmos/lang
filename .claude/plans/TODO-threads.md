@@ -268,3 +268,6 @@ captures), checked once at the end of the constructor; no shallow form.
 Gap told to `atmos-table`: a function with no captures may still reach
 a `var` global (#4c.1). Suggested a second bit, "closed", computed in
 the same visit, checked by a thread at its start.
+`atmos-table` agreed: the constructor sets the "closed" bit; the
+per-function "closed" flag of the compiler (#4c.1) is added by whoever
+implements first, and reused by the other.
