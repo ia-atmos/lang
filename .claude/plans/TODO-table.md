@@ -15,7 +15,7 @@ Constant tables, which do not exist today. Opened 2026-12-02 by
 | `#5` | A constant table has no block, counted as a string | decided 2026-12-02: `#5a`, no block |
 | `#6` | A literal constant table built once | decided 2026-12-02: `#6a`, once per site |
 | `#7` | Equality and interning of constant tables | decided 2026-12-02: `#7a`, identity |
-| `#8` | One meaning for `&`: refuse open functions in `&[...]` | asked 2026-12-02 |
+| `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
 
