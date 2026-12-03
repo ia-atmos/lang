@@ -4521,10 +4521,14 @@ native form is in `raw.to`.
   neither a number nor a string with a number, written as a
   [literal](#literals) (`to.number("0740")` is `740`)
 - `to.vector(xs)`: a new [vector](#vector) with the members of the
-  [iterable](#iter) `xs`, in the order of the walk: the snapshot of a lazy
-  iterable
-- `to.table(xs)`: a new table with the keys and values of the iterable `xs`,
-  as `loop k, v in xs` gives them
+  [iterable](#iter) `xs`, in the order of the walk, at the keys `0`, `1`,
+  `2`...: the snapshot of a lazy iterable
+- `to.table(xs)`: a new table with exactly the keys and values of the
+  iterable `xs`, as `loop k, v in xs` gives them
+
+The combinators of [`iter`](#iter) keep the keys of their iterable (a
+filter leaves holes in a vector); only a sink gives new keys, and among them
+only `to.vector` renumbers.
 
 Examples:
 
@@ -4533,6 +4537,7 @@ var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                          ;; --> (1,2)
 X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.vector)        ;; [3, 5]
 X.print([a=1, b=0] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [a=1]
+X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [0=3, 2=5]
 ```
 
 ## Math
@@ -4631,9 +4636,8 @@ Functions:
   first of those that tie; `nil` if there is none
 - `iter.keys(xs)`: the keys of the table, pool or string `xs`, in the order of
   the walk: `loop k in iter.keys(t) {...}` (`:iter.keys`)
-- `iter.values(xs)`: the values of the table, pool or string `xs`, in the order
-  of the walk, each before its key: `loop v in iter.values(t) {...}`
-  (`:iter.values`)
+  (for the values alone, `loop _, v in t {...}`, or the snapshot
+  `to.vector(t)`)
 - `iter.fields(t)`: the fields of the table `t` whose keys are not numbers,
   with their values, in the order of the walk (`:iter.fields`):
   `loop k, v in iter.fields(t) {...}` skips the positional items (for those
@@ -4641,7 +4645,7 @@ Functions:
 - `iter.zip(xs, ys)`: an iterator over the members of `xs` and `ys` side by
   side, until the shorter ends: `loop a, b in iter.zip(xs, ys) {...}`
 
-The results of `map`, `filter`, `keys`, `values` and `fields` are tagged
+The results of `map`, `filter`, `keys` and `fields` are tagged
 tables (`:iter.map [xs, f]`, and so on), and lazy: nothing is computed until a
 loop or a sink walks them, one member at a time, and each walk starts again
 from the beginning, so they may be walked more than once.
@@ -4671,7 +4675,7 @@ val es = enemies -> iter.filter(\{ it.hp > 0 }) -> to.vector   ;; the live enemi
 val i = iter.find(10, \{ it*it > 20 })               ;; 5
 val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> to.vector
 loop k in iter.keys([x=1, y=2]) { print(k) }        ;; x, y
-loop v in iter.values([10, 20]) { print(v) }        ;; 10, 20
+loop _, v in [10, 20] { print(v) }                  ;; 10, 20
 val d = iter.min(enemies, \(e) { dist(me, e) })      ;; the closest enemy
 val n = iter.fold(ls, 0, \(n, l) { if l.solved => n+1 => n })
 ```
