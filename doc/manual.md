@@ -4469,11 +4469,11 @@ Functions:
 
 - `iter.find(xs, f)`: the first member `v` of `xs` for which `f(v, k)` is
   truthy, and its `k`; evaluates to `nil` if there is none
-- `iter.filter(xs, f)`: a new [vector](#vector) with the members `v` of `xs`
-  for which `f(v, k)` is truthy, in the order of the walk
-- `iter.map(xs, f)`: a new vector with `f(v, k)` of each member, in the order
-  of the walk; a result `nil` raises an error, since a vector has no `nil`
-  (to leave members out, `iter.filter` comes first)
+- `iter.filter(xs, f)`: a view of the members of `xs` for which `f(v, k)` is
+  truthy, with their keys, in the order of the walk
+- `iter.map(xs, f)`: a view of `xs` with `f(v, k)` in place of each member;
+  a result `nil` raises an error, since it would end the walk (to leave
+  members out, `iter.filter` comes first)
 - `iter.any(xs, f)`, `iter.all(xs, f)`: whether `f(v, k)` is truthy for some
   member, or for every member (`true` if there is none)
 - `iter.fold(xs, acc, f)`: `acc`, set to `f(acc, v, k)` at each member
@@ -4493,9 +4493,21 @@ Functions:
 - `iter.zip(xs, ys)`: an iterator over the members of `xs` and `ys` side by
   side, until the shorter ends: `loop a, b in iter.zip(xs, ys) {...}`
 
-The functions that give a collection give a new vector, which is a snapshot:
-it may be kept and walked across awaits.
-The iterators are lazy.
+The views of `iter.map` and `iter.filter` are lazy: nothing is computed until
+a loop or a function of `iter` walks them, one member at a time, and each walk
+starts again from the beginning, so a view may be walked more than once.
+A view is walked, not called.
+To keep the members, take a snapshot with [`vector.of`](#vector), which may be
+kept and walked across awaits:
+
+```
+pin vivos = es -> iter.filter(\{ it.hp > 0 })          ;; nothing walked yet
+loop e in vivos { ... }                                 ;; walks es now
+pin foto = es -> iter.filter(\{ it.hp > 0 }) -> vector.of   ;; a vector
+```
+
+The iterators of `iter.keys`, `iter.values`, `iter.fields` and `iter.zip` are
+lazy too, but are walked once.
 
 An iterator refers to its collection, and follows the rules of a
 [closure](#pin): it does not escape the block of a pinned collection.
@@ -4504,9 +4516,9 @@ Examples:
 
 ```
 val e = iter.find(enemies, \(e) { e.hp <= 0 })      ;; the first dead enemy, or nil
-val es = enemies -> iter.filter(\{ it.hp > 0 })     ;; the live enemies
+val es = enemies -> iter.filter(\{ it.hp > 0 }) -> vector.of   ;; the live enemies
 val i = iter.find(10, \{ it*it > 20 })               ;; 5
-val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 })  ;; the lines not empty
+val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> vector.of
 loop k in iter.keys([x=1, y=2]) { print(k) }        ;; x, y
 loop v in iter.values([10, 20]) { print(v) }        ;; 10, 20
 val d = iter.min(enemies, \(e) { dist(me, e) })      ;; the closest enemy
@@ -4517,6 +4529,9 @@ val n = iter.fold(ls, 0, \(n, l) { if l.solved => n+1 => n })
 
 A vector is a [table](#table) with the keys `0` to `#t-1`.
 
+- `vector.of(xs)`: a new vector with the members of `xs`, anything a
+  [loop](#loop) walks, in the order of the walk: the snapshot of a view of
+  [`iter`](#iter)
 - `vector.insert(t, v)`: appends `v` to `t`, and evaluates to `v`
 - `vector.insert(t, i, v)`: inserts `v` at position `i`, shifting up the
   elements from `i` on, and evaluates to `v`
