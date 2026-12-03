@@ -1370,11 +1370,18 @@ AStatus a_clause_pick (AVal f, int argc, AVal* argv, AVal* out) {
 
 static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
     AVal f = a_nil();
-    AVal g = a_obj(&self->hdr);
-    g.type = A_FUNC;
-    AStatus st = a_clause_pick(g, argc, argv, &f);
-    if (st != A_OK) {
-        return st;
+    // only a default clause (an open function nobody extended, as
+    // `tostring`): no choice to make
+    ATab* t = A_TAB_OF(self->caps[1]);
+    if (t->an==2 && t->arr[1].u.i==0) {
+        f = t->arr[0];
+    } else {
+        AVal g = a_obj(&self->hdr);
+        g.type = A_FUNC;
+        AStatus st = a_clause_pick(g, argc, argv, &f);
+        if (st != A_OK) {
+            return st;
+        }
     }
     if (f.type != A_FUNC) {
         return a_error("invalid call : expected function : got %s",
