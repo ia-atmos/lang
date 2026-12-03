@@ -54,8 +54,9 @@ The branch of this session is `iter`.
 | `#30` | The minimum between `walk` and `next`: one polymorphic `next(x, k)` instead of `walk` (his "qual seria o minimo entre walk, next? da pra ter um next polimorfica e resolver tudo? talvez o loop teria que ser o for generico de lua?") | Decided 2026-12-02: `#30a` (his "#30a mas ainda quero discutir"): one polymorphic `next(x, k)`, open by clauses; `walk` (`#25a`) dropped; implemented 2026-12-03 on the branch `next`, from `oo-open` (`atmos-oo#13`, released by him: "Liberado", checked), `make test` with ASAN passes; measured by `atmos-lang`: the ports' C unchanged; with `oo-open` `bed1faf` merged and the clause path out of line (`5c48b7b`), callgrind here against `oo-open` built the same way: a table loop +1.9%, an explicit `next(t, k)` +7.4% (the dispatch of an open function); merge approved 2026-12-03 ("Sim"), `next` at `bd0aa0c`, sent to `atmos-lang`, after `oo-open`; confirmed by him in `atmos-oo` on 2026-12-03 with one change (checked in its transcript: "nao vamos fazer a ideia de fechar dentro de modulos, certo?", then "Sim"): no table of clauses fixed at compile time; `next` is an open function as in `atmos-oo#13`, born open in the runtime, clauses added at run time from any module; not implemented (waits for `atmos-oo#13`) |
 | `#31` | With `next` open (`#30a` as changed), `next` is a `var`, not constant: what that means for `&` and threads | His idea (2026-12-03): "a next nem existiria na thread pq eu nao consigo passar ela pra dentro, certo? a minha ideia era thread nao ter nada por padrao. sendo assim, poderia ter uma funcao raw_next?"; decided 2026-12-03 as `#31d` with the name of `#32a`: `raw.next` |
 | `#32` | A package `raw.*` for the native forms of the functions born open (`next` by `#30a`, `tostring` by `atmos-oo#13`) | His question on 2026-12-03 ("tem outras raw? seria o caso de um pacote raw.*?"); Decided 2026-12-03: `#32a` (his answer "A"): `raw.next`, `raw.tostring`, and any function born open gets `raw.<name>`; the package is constant; not implemented (waits for `atmos-oo#13`); told `atmos-oo` and `atmos` |
-| `#33` | The name of the snapshot: `vector.of` (on `iter3`), `tovector`, or a module `to.*`, polymorphic, with raw forms | His question on 2026-12-03; recommended `#33a` (keep `vector.of`) |
+| `#33` | The name of the snapshot: `vector.of` (on `iter3`), `tovector`, or a module `to.*`, polymorphic, with raw forms | His answer (2026-12-03): "a ideia e mudar tudo para to.*. quais seriam todos? ... nao e so stream que vira vector ... interessante ser polimorfico?"; the set sketched, recommended `#33d` |
 | `#34` | Events and the walks: pull (`next`, `iter`) against push (`emit`, `loop on`); whether a push source enters `iter` | His question on 2026-12-03; discussion, nothing proposed to change |
+| `#35` | Names and types of the parts of a walk: views of `map`/`filter` are functions today; the vocabulary (source, adapter or combinator, sink; or streams) | His question on 2026-12-03; recommended `#35a` |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
@@ -357,6 +358,29 @@ On the branch `iter`, reversible by not merging:
   `#33`: the polymorphism is in `next`; `vector.of` walks through it, so
   a type with a clause of `next` gets `vector.of`, `iter.*` and `loop`
   with no clause of its own: a `to.*` needs no clauses and no raw forms.
+
+- `#33d` sketched (2026-12-03): a module `to`, every function open
+  (a clause per tag), the native forms in `raw.to`: `to.string(v)` (now
+  `tostring`, 219 uses in 4 ports), `to.number(v)` (`tonumber`, 15),
+  `to.vector(xs)` (now `vector.of`, on `iter3`), `to.table(xs)` (new: the
+  keys and values of a walk, the pair of a lazy `filter` that keeps
+  keys), `to.tag(s)` (the `tag(s)` planned by `atmos-strings`). Not in
+  `to`: `string.join` (it takes a separator), `X.dump`/`X.load`
+  (serialization). `tostring`/`tonumber` kept as names of the same
+  functions, so the ports need no change. His point taken: what becomes
+  a vector is not only a walk (a `:Set` walks `(e, true)` but converts
+  to its elements), so the conversion is open apart from `next`; its
+  default walks with `next`.
+- `#35`: the view of `map`/`filter` is a function today (`type` gives
+  `function`; it errs if called); the sources of `iter` (`keys`,
+  `values`, `fields`, `zip`) are closures; the sinks are plain
+  functions. Vocabulary in other languages: Rust iterator, adapter,
+  consumer; Java source, intermediate and terminal operations; Rx
+  observable, operator, subscriber; FP combinator for a function built
+  from functions. `#35a`: the manual says source, adapter, sink (the
+  words of pull iterators; "stream" left to events, `#34`), and with
+  `#30a` a view becomes a tagged table walked by a native clause of
+  `next` (`type` gives `table`, the tag `:iter.map`).
 
 ## Measured
 
