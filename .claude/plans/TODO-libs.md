@@ -40,7 +40,7 @@ The library under `#1a` and the decisions of `atmos-iter` (`#33d`,
 | `iter` | walks any iterable, never changes it | `all`, `any`, `fields`, `filter`, `find`, `fold`, `keys`, `map`, `max`, `min`, `sum`, `values`, `zip` |
 | `math` | numbers | `abs`, `acos`, `asin`, `atan`, `atan2`, `ceil`, `cos`, `exp`, `floor`, `huge`, `log`, `max`, `min`, `pi`, `pow`, `random`, `randomseed`, `sin`, `sqrt`, `tan` |
 | `os` | the operating system | `clock`, `exit`, `getenv`, `remove`, `time` |
-| `raw` | the native form of each open function | `next`, `to.number`, `to.string`, `to.table`, `to.vector` |
+| `raw` | the native form of each open function or operator | `equal`, `next`, `to.number`, `to.string`, `to.table`, `to.vector` |
 | `string` | text | `byte`, `char`, `find`, `format`, `join`, `len`, `lower`, `rep`, `split`, `sub`, `upper` |
 | `to` | conversion, open | `number`, `string`, `table`, `vector` (`tag` later) |
 | `vector` | vectors | `clear`, `insert`, `remove`, `sort` |
@@ -74,3 +74,12 @@ prefix of `tag(a)`; `b` a table pattern of `a`. Too much, for example:
 - `#8b` the parts under `raw` (`raw.type`, `raw.tag`, ...), as he wrote.
   Mixes two meanings in `raw` unless `??` itself becomes open.
 - `#8c` no parts: narrow `??` itself (a string does not match a tag).
+
+## From other sessions
+
+- `atmos-strings#12b` (the author, 2026-12-03): `==`/`!=` with a string
+  operand is an error; identity is `raw.equal(a, b)`. No conflict with
+  `raw`: it is the native form of `==` (Lua's `rawequal`), so `raw`
+  reads "the native form of an open function or operator". `to.tag(s)`
+  converts a string to a tag; the global `tag(v)` reads the tag of a
+  value: two functions, kept apart. Answered to `atmos-strings`.
