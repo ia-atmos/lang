@@ -427,3 +427,9 @@ env-uv 1); lang's tst and exs 33. Proposed with #180: `t.tag`,
 `set t.tag`, `t@("tag")` and `tag=` give a compile error pointing to
 `tag(v)` (not a plain field at once, which would read nil silently);
 `:T [...]` stays.
+iter3 merged on main e5f79c7 (atmos-iter#26a; the author's "Sim" to
+"posso pedir o merge do iter3 ... e do next (depois do oo-open)?",
+checked); suite ASAN, 48 configurations. sdl-snxkx (save.atm 67, 71)
+and pico-slides (slides.atm 924, 1188) asked for vector.of; the rest
+told. `next` (bd0aa0c) approved, waits for oo-open's approval in
+atmos-oo (the `raw` names open).
