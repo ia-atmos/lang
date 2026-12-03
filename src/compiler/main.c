@@ -233,15 +233,32 @@ static CfgV* cfg_val (void) {
     cfg_ws();
     CfgV* v = xalloc(sizeof(CfgV));
     if (*CFG_P=='"' || *CFG_P=='\'') {
+        // escapes as in Atmos: \" \' \\ \n \t
         char q = *CFG_P++;
-        const char* b = CFG_P;
+        char* buf = xalloc(strlen(CFG_P) + 1);
+        size_t n = 0;
         while (*CFG_P!='\0' && *CFG_P!=q && *CFG_P!='\n') {
-            CFG_P++;
+            if (*CFG_P == '\\') {
+                char c = CFG_P[1];
+                if (c=='"' || c=='\'' || c=='\\') {
+                    buf[n++] = c;
+                } else if (c == 'n') {
+                    buf[n++] = '\n';
+                } else if (c == 't') {
+                    buf[n++] = '\t';
+                } else {
+                    cfg_err(xfmt("invalid escape in a string : \\%c", c));
+                }
+                CFG_P += 2;
+            } else {
+                buf[n++] = *CFG_P++;
+            }
         }
         if (*CFG_P != q) {
             cfg_err("unterminated string");
         }
-        v->s = xfmt("%.*s", (int)(CFG_P-b), b);
+        buf[n] = '\0';
+        v->s = buf;
         CFG_P++;
     } else if (*CFG_P == ':') {
         CFG_P++;
