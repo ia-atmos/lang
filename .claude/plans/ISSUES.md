@@ -390,3 +390,7 @@ env-web built text, web and pico with emcc and atmos alone (pico needs
 -O2 or a larger ASYNCIFY stack). Left: where pico's browser environment
 lives (atmos-cli#41, with the author); then env-web drops atmos-web.
 env-uv (2e55da7) and env-iup dropped their shims; env-ray, env-pico left.
+Shims all gone (env-pico faf0e531, env-ray 98e352c): step 3 complete.
+iter2 (atmos-iter#29b, loop over a string) measured: runtime only, no
+port relies on the error; lang suite, env-uv 39, env-pico 75 pass;
+waits on the author.

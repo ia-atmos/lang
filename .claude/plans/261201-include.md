@@ -136,6 +136,9 @@ and the closed module together). Order:
    cases, 48 configurations). Asked to drop their shims: env-ray
    (ray.atm), env-pico (pico.atm, tst/open.atm), env-iup (iup.atm),
    env-uv (uv.atm, Makefile atmos-uv). env-sdl, env-web, the ports: none left.
+   All done 2026-12-03: env-uv 2e55da7, env-iup (iup.atm), env-pico
+   faf0e531, env-ray 98e352c. No `include` and no dedicated compiler left
+   (env-web's atmos-web waits on atmos-cli#41).
 
 ## The author's eight criteria, per repository (atmos#56)
 
