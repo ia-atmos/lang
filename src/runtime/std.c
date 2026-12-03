@@ -172,27 +172,83 @@ static AStatus std_assert (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// next(t, k): the key and value that follow key `k` in table `t`, or
-// the first ones if `k` is nil. Gives nil after the last.
+// raw.next(x, k): the native walk of `x`, by its last key `k` (nil to
+// start), as a loop walks it, and never a clause (atmos-iter#30a, #32a).
+// Gives the next key and value, or nil after the last:
+//  - table: the key and value that follow `k`
+//  - string: the index `k+1` and its character
+//  - number n: `k+1`, below `n`
+//  - pool: the position `k+1` among the live tasks, and the task
+//  - function: a call to it (an iterator), `k` ignored
 static AStatus std_next (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal t = arg(argc, argv, 0);
-    if (t.type != A_TAB) {
-        return a_error("invalid argument to 'next' : expected table : got %s",
-            a_typename(t));
+    AVal x = arg(argc, argv, 0);
+    AVal k = arg(argc, argv, 1);
+    switch (x.type) {
+        case A_TAB: {
+            uint32_t pos;
+            if (!a_tab_after(A_TAB_OF(x), k, &pos)) {
+                return a_error("invalid argument to 'next' : unknown key");
+            }
+            AVal k2, v2;
+            if (a_tab_next(A_TAB_OF(x), &pos, &k2, &v2)) {
+                a_pushc(k2);
+                a_pushc(v2);
+            } else {
+                a_push(a_nil());
+            }
+            return A_OK;
+        }
+        case A_STR:
+        case A_INT:
+        case A_NUM:
+        case A_TASKS: {
+            if (k.type!=A_NIL && k.type!=A_INT) {
+                return a_error("invalid argument to 'next' : expected integer key : got %s",
+                    a_typename(k));
+            }
+            int64_t i = (k.type == A_NIL) ? 0 : k.u.i + 1;
+            if (x.type == A_STR) {
+                if (i>=0 && i<(int64_t)A_STR_OF(x)->len) {
+                    a_push(a_int(i));
+                    a_push(a_str(A_STR_OF(x)->s + i, 1));
+                } else {
+                    a_push(a_nil());
+                }
+                return A_OK;
+            }
+            if (x.type == A_TASKS) {
+                // the i-th live task, walked from the start
+                AVal pos=a_nil(), k2=a_nil(), v2=a_nil();
+                AStatus st = A_OK;
+                while (1) {
+                    st = a_next(x, a_nil(), a_nil(), &pos, &k2, &v2);
+                    if (st!=A_OK || k2.type==A_NIL || k2.u.i==i) {
+                        break;
+                    }
+                }
+                if (st==A_OK && k2.type!=A_NIL) {
+                    a_pushc(k2);
+                    a_pushc(v2);
+                } else if (st == A_OK) {
+                    a_push(a_nil());
+                }
+                a_clr(&k2);
+                a_clr(&v2);
+                a_clr(&pos);
+                return st;
+            }
+            a_push((a_num_cmp(a_int(i), x) == -1) ? a_int(i) : a_nil());
+            return A_OK;
+        }
+        case A_FUNC: {
+            int base = a_top;
+            return a_call(x, base);
+        }
+        default:
+            return a_error("invalid argument to 'next' : expected table, string, number, tasks or function : got %s",
+                a_typename(x));
     }
-    uint32_t pos;
-    if (!a_tab_after(A_TAB_OF(t), arg(argc,argv,1), &pos)) {
-        return a_error("invalid argument to 'next' : unknown key");
-    }
-    AVal k, v;
-    if (a_tab_next(A_TAB_OF(t), &pos, &k, &v)) {
-        a_pushc(k);
-        a_pushc(v);
-    } else {
-        a_push(a_nil());
-    }
-    return A_OK;
 }
 
 // The collection of a function of `iter`: what `loop ... in` walks,
@@ -292,6 +348,7 @@ static AStatus walk (const char* name, int argc, AVal* argv, int nrest,
     }
     a_clr(&k);
     a_clr(&v);
+    a_clr(&pos);
     return st;
 }
 
@@ -521,6 +578,7 @@ static AStatus std_fold (AFunc* self, int argc, AVal* argv) {
     }
     a_clr(&k);
     a_clr(&v);
+    a_clr(&pos);
     if (st != A_OK) {
         a_clr(&acc);
         return st;
@@ -1474,6 +1532,32 @@ AStatus a_clause_pick (AVal f, int argc, AVal* argv, AVal* out) {
     return A_OK;
 }
 
+// The native `next`, `raw.next` (borrowed from `raw`).
+static AVal RAW_NEXT;
+
+// The clause of `next` by which a loop walks the tagged table `x`, or
+// nil for its native walk: the loop asks once, when it starts
+// (atmos-iter#30a).
+AVal atm_next_clause (AVal x) {
+    if (!clause_is(atm_g_next) || clause_argtag(x)==NULL) {
+        return a_nil();
+    }
+    int nl;
+    clause_list(A_FUNC_OF(atm_g_next), &nl);
+    if (nl <= 2) {
+        return a_nil();             // only the native one
+    }
+    AVal args[2] = { x, a_nil() };
+    AVal f = a_nil();
+    if (a_clause_pick(atm_g_next, 2, args, &f) != A_OK) {
+        return a_nil();
+    }
+    if (f.type!=A_FUNC || (RAW_NEXT.type==A_FUNC && f.u.o==RAW_NEXT.u.o)) {
+        return a_nil();
+    }
+    return f;
+}
+
 static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
     AVal f = a_nil();
     // only a default clause (an open function nobody extended, as
@@ -1725,7 +1809,14 @@ void atm_std_init (void) {
     a_dec(tsname);
     atm_g_tonumber = a_func(std_tonumber, 0);
     atm_g_assert   = a_func(std_assert, 0);
-    atm_g_next     = a_func(std_next, 0);
+    // `next` is born open too (atmos-iter#30a): a type extends it with
+    // `var func next (q :Queue, k)`, and a loop over a value of that
+    // type walks by the clause
+    AVal nxname = a_strz("next");
+    RAW_NEXT   = a_tab_get(A_TAB_OF(atm_g_raw), nxname);
+    atm_g_next = open_new(nxname);
+    open_add(atm_g_next, RAW_NEXT, 0, NULL);
+    a_dec(nxname);
     // the library `iter`, over what `loop ... in` walks
     atm_g_iter = a_tab();
     field(atm_g_iter, "find",   std_find);
