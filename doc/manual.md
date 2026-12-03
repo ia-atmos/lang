@@ -3368,6 +3368,10 @@ Atmos supports four loop variations:
 2. A *numeric infinite loop* with a variable that ranges from `0` upwards.
 3. An *iterator loop* (`in`) with multiple variables that range according to
    an iterator expression.
+   The variables take the values of each step as multiple returns: the first
+   is the key given back to [`next`](#basic-functions), the others take the
+   values that follow, and those with no value are `nil`
+   (`loop _, a, b in iter.zip(xs, ys) {...}`).
 4. An *event loop* (`on`), which awaits an [event pattern](#await) at each
    iteration, with an optional variable to capture the event.
    The parentheses of a counted pattern are optional:
@@ -4657,10 +4661,18 @@ Functions:
   with their values, in the order of the walk (`:iter.fields`):
   `loop k, v in iter.fields(t) {...}` skips the positional items (for those
   alone, `loop i in #t {...}`)
-- `iter.zip(xs, ys)`: an iterator over the members of `xs` and `ys` side by
-  side, until the shorter ends: `loop a, b in iter.zip(xs, ys) {...}`
+- `iter.zip(xs, ys, ...)`: the members of its iterables side by side, until
+  the shorter ends (`:iter.zip`): the key of each step is a new table with the
+  keys of the iterables, and the elements follow, one per iterable:
+  `loop _, a, b in iter.zip(xs, ys) {...}`
 
-The results of `map`, `filter`, `keys` and `fields` are tagged
+When an iterable gives more than a key and a value (`iter.zip`, a function
+that returns more, a clause of `next`), the function of `find`, `filter`,
+`map` and the others gets them after `k`: `f(v, k, ...)`, as
+`\(a, _, b) { ... }` over a zip; `filter` passes them all on, and `map` gives
+the key and its one result.
+
+The results of `map`, `filter`, `keys`, `fields` and `zip` are tagged
 tables (`:iter.map [xs, f]`, and so on), and lazy: nothing is computed until a
 loop or a sink walks them, one member at a time, and each walk starts again
 from the beginning, so they may be walked more than once.
@@ -4678,8 +4690,7 @@ vivos ?? :iter                                          ;; true
 pin foto = es -> iter.filter(\{ it.hp > 0 }) -> to.vector   ;; a vector
 ```
 
-The result of `iter.zip` is an iterator, a function walked once.
-Both refer to their iterable, and follow the rules of a [closure](#pin): they
+They refer to their iterable, and follow the rules of a [closure](#pin): they
 do not escape the block of a pinned collection.
 
 Examples:
