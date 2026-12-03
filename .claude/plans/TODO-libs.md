@@ -11,9 +11,9 @@ author's request in `atmos-iter` (`#39a`). Material:
 |---|---|---|
 | #1 | The rule of where a function lives | decided: #1a (2026-12-03) |
 | #2 | `X`: one module, two, or split by family | decided: #2d (2026-12-03) |
-| #3 | A deep `print`/`to.string`: cycles, shared values, natives, strings inside | open, after #2 |
-| #4 | The form of deep comparison (`X.eq` and the order) | open |
-| #5 | Remove `X.xin` (alias of `X.in`) | open |
+| #3 | A deep `print`/`to.string`: cycles, shared values, natives, strings inside | open, put to the author (#3a recommended) |
+| #4 | The form of deep comparison (`X.eq` and the order) | closed 2026-12-03: `is` (#14a), no operator for `is.deep` (the author: "acredito que não") |
+| #5 | Remove `X.xin` (alias of `X.in`) | closed 2026-12-03: `X` goes (#2d); membership is `is.in` |
 | #6 | `io` in a reactive language (blocking reads) | open |
 | #7 | `os.clock`, `os.time` | open |
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
@@ -305,3 +305,23 @@ were repeated). `is` is: `deep`, `dot`, `in`, `sub`, `sup`, `tag`,
 `type`; primitives `is.deep` (`#15b`) and `is.dot` (replaces
 `is.prefix`, `#12b`); `a ?? b = is.type(a, b) || is.tag(a, b) ||
 is.sub(a, b)`. Not implemented.
+
+## #3. A deep `print` and `to.string`
+
+The author, 2026-12-03: "nao quero muita magica. quero algo facil de
+entender e que a implementacao seja obvia, sem muitos truques (caches,
+etc)". Measured on `main`: `X.tostring([a="x", b=:T [1,2], c=s, d=s,
+f=print])` gives `[a=x, b=:T [1, 2], c=[1], d=[1], f=function: 0x...]`
+(a string inside with no quotes, as a tag would read), and
+`X.tostring(c)` with `c.me = c` ends in a segmentation fault (a defect
+of `main`, for `atmos-lang`).
+
+- `#3a` (recommended) a plain recursion: `to.string` of a table writes
+  its tag and each field with `to.string`, so a clause of an open type
+  applies inside too; a shared table is written again at each place; a
+  table already on the path from the root (one of its own ancestors,
+  found by a walk up the path, no table of seen values) is written
+  `<cycle>`; a function, task or native as today (`function: 0x...`);
+  a string is itself at the root (`print("x")` writes `x`) and between
+  quotes inside (`["x"]` writes `["x"]`, unlike `[:x]`).
+- `#3b` the same, and a cycle raises an error.
