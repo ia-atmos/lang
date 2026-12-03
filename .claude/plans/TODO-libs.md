@@ -16,6 +16,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #5 | Remove `X.xin` (alias of `X.in`) | open |
 | #6 | `io` in a reactive language (blocking reads) | open |
 | #7 | `os.clock`, `os.time` | open |
+| #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | open, put to the author (#9a recommended) |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | open, put to the author (#8a recommended) |
 
 ## #1. The rule of where a function lives
@@ -96,3 +97,28 @@ Every comparison of `X` is a predicate, as the parts of `??` (#8a):
 - `data`: `copy`, `dump`, `load`, `loadx` (a deep copy is the value
   taken as data);
 - `print` and `to.string` become deep (`X.print`, `X.tostring` go; #3).
+
+## #9. One structural subtyping
+
+The author, 2026-12-03: "is.sub/sup sao o que? algum nome alternativo
+para is.pattern? ja nao existe um nome que represente essa ideia? parece
+algo de subtipagem estrutural".
+
+`X.gte(a, b)` ("sup", manual Deep Ordering): `a` is more general than
+`b`: same type, then equal, or `a` a dot prefix of the string `b`, or
+every field `k=v` of the table `a` has `X.gte(v, b@k)`. The pattern rule
+of `??` is the same idea with `??` on each field: `a ?? p` when every
+field of `p` matches in `a`. Both are width subtyping of records
+(structural subtyping): a value with more fields is a subtype.
+Elsewhere: lodash `isMatch(obj, src)`, Jest `toMatchObject`, Python
+`d1.items() <= d2.items()`.
+
+- `#9a` (recommended) one function `is.sub(v, p)`, "v is a structural
+  subtype of p", with the rule of `??` on each field (so a field of `p`
+  may be a type or a tag); `X.gte`, `X.lte`, `X.gt`, `X.lt` and the
+  name `is.pattern` go; `is.sup` is `is.sub` with the arguments swapped,
+  not a function.
+- `#9b` the same, named `is.match` (lodash); `match` is a keyword,
+  accepted as a field name, but it suggests the whole `??`.
+- `#9c` keep two: `is.sub`/`is.sup` with the rule of `X.gte` (field by
+  field `is.sub`, exact), and `is.pattern` with `??`.
