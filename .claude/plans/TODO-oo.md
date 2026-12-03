@@ -81,3 +81,12 @@ To confirm or undo when he reads:
 - #7, 2026-11-25: "#7 sim", the merge of clauses and `super` into main.
 - #7, 2026-11-23: merge the clauses and update the ports that can use
   them, but wait until next week ("agora iremos aguardar").
+
+## 2026-12-03 reply to atmos#71/#73 (features plan)
+
+Sent: nothing pending to merge (#13 on main 35d930e; oo-task obsolete).
+Follow-ups not done: no clause-choice cache; `Super()` without await/spawn
+only caught at run time; `Super(a,b)` args evaluated twice. No conflict with
+the order: const #8a refuses open functions, consistent with #13; whoever
+removes `tostring` (#33d/#39a) must open `to.string` the same way.
+Not implemented.
