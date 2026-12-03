@@ -4567,9 +4567,16 @@ string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
 
 ## Iter
 
-The library `iter` has functions over what a [loop](#loop) walks.
-The collection comes first, so that a [pipe](#pipes) chains them.
-A collection `xs` is what a loop walks, and its members are:
+The library `iter` has functions over an *iterable*, any value that
+[`next`](#basic-functions) walks, as a [loop](#loop) does: a table, a pool, a
+string, a number, a range, a function, a value with a clause of `next`, or the
+result of a function of `iter`.
+Its functions are *sources* (`keys`, `values`, `fields`, `zip`), which give an
+iterable from a value, *combinators* (`map`, `filter`), which give an iterable
+from another, and *sinks* (`find`, `any`, `all`, `fold`, `sum`, `min`,
+`max`), which walk an iterable to give one value.
+The iterable comes first, so that a [pipe](#pipes) chains them.
+The members of an iterable `xs` are:
 
 - in a table, each value `v` and its key `k`
 - in a [pool](#tasks), each task `v` and its position `k` among the live
@@ -4588,9 +4595,9 @@ Functions:
 
 - `iter.find(xs, f)`: the first member `v` of `xs` for which `f(v, k)` is
   truthy, and its `k`; evaluates to `nil` if there is none
-- `iter.filter(xs, f)`: a view of the members of `xs` for which `f(v, k)` is
-  truthy, with their keys, in the order of the walk
-- `iter.map(xs, f)`: a view of `xs` with `f(v, k)` in place of each member;
+- `iter.filter(xs, f)`: the members of `xs` for which `f(v, k)` is truthy,
+  with their keys, in the order of the walk (`:iter.filter`)
+- `iter.map(xs, f)`: `xs` with `f(v, k)` in place of each member (`:iter.map`);
   a result `nil` raises an error, since it would end the walk (to leave
   members out, `iter.filter` comes first)
 - `iter.any(xs, f)`, `iter.all(xs, f)`: whether `f(v, k)` is truthy for some
@@ -4601,22 +4608,24 @@ Functions:
 - `iter.min(xs [, f])`, `iter.max(xs [, f])`: the least or the greatest
   member `v`, compared with `<` by itself or by `f(v, k)`, and its `k`; the
   first of those that tie; `nil` if there is none
-- `iter.keys(xs)`: an iterator over the keys of the table, pool or string `xs`, in the
-  order of the walk: `loop k in iter.keys(t) {...}`
-- `iter.values(xs)`: an iterator over the values of the table, pool or string `xs`, in
-  the order of the walk: `loop v in iter.values(t) {...}`
-- `iter.fields(t)`: an iterator over the fields of the table `t` whose keys
-  are not numbers, with their values, in the order of the walk:
+- `iter.keys(xs)`: the keys of the table, pool or string `xs`, in the order of
+  the walk: `loop k in iter.keys(t) {...}` (`:iter.keys`)
+- `iter.values(xs)`: the values of the table, pool or string `xs`, in the order
+  of the walk, each before its key: `loop v in iter.values(t) {...}`
+  (`:iter.values`)
+- `iter.fields(t)`: the fields of the table `t` whose keys are not numbers,
+  with their values, in the order of the walk (`:iter.fields`):
   `loop k, v in iter.fields(t) {...}` skips the positional items (for those
   alone, `loop i in #t {...}`)
 - `iter.zip(xs, ys)`: an iterator over the members of `xs` and `ys` side by
   side, until the shorter ends: `loop a, b in iter.zip(xs, ys) {...}`
 
-The views of `iter.map` and `iter.filter` are lazy: nothing is computed until
-a loop or a function of `iter` walks them, one member at a time, and each walk
-starts again from the beginning, so a view may be walked more than once.
-A view is walked, not called.
-Since each walk computes the view again, a function with effects (one that
+The results of `map`, `filter`, `keys`, `values` and `fields` are tagged
+tables (`:iter.map [xs, f]`, and so on), and lazy: nothing is computed until a
+loop or a sink walks them, one member at a time, and each walk starts again
+from the beginning, so they may be walked more than once.
+They are walked by a loop or by `iter`, not by an explicit `next`.
+Since each walk computes them again, a function with effects (one that
 changes a variable or a table) runs again at each walk: take a snapshot to run
 it once.
 To keep the members, take a snapshot with [`vector.of`](#vector), which may be
@@ -4625,14 +4634,13 @@ kept and walked across awaits:
 ```
 pin vivos = es -> iter.filter(\{ it.hp > 0 })          ;; nothing walked yet
 loop e in vivos { ... }                                 ;; walks es now
+vivos ?? :iter                                          ;; true
 pin foto = es -> iter.filter(\{ it.hp > 0 }) -> vector.of   ;; a vector
 ```
 
-The iterators of `iter.keys`, `iter.values`, `iter.fields` and `iter.zip` are
-lazy too, but are walked once.
-
-An iterator refers to its collection, and follows the rules of a
-[closure](#pin): it does not escape the block of a pinned collection.
+The result of `iter.zip` is an iterator, a function walked once.
+Both refer to their iterable, and follow the rules of a [closure](#pin): they
+do not escape the block of a pinned collection.
 
 Examples:
 
