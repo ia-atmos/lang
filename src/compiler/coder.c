@@ -1939,9 +1939,30 @@ static void gen_loop (Unit* u, Expr* e, Dst d) {
     out(u, "while (1) {");
     u->ind++;
     if (iter) {
-        out_try(u, "a_next(%s, %s, %s, &%s, &%s, &%s)", it.c, lim.c, stp.c, pos.c, k, v);
+        if (e->u.loop.n <= 2) {
+            out_try(u, "a_next(%s, %s, %s, &%s, &%s, &%s)", it.c, lim.c, stp.c, pos.c, k, v);
+        } else {
+            // three names or more (atmos-iter#53d): the values after the
+            // second, as multiple returns; the names missing a value
+            // are nil
+            out(u, "{");
+            u->ind++;
+            out(u, "int nx_ = 0;");
+            out_try(u, "a_next_x(%s, %s, %s, &%s, &%s, &%s, &nx_)", it.c, lim.c, stp.c, pos.c, k, v);
+            Buf xs = { NULL, 0, 0 };
+            buf_add(&xs, "");
+            for (int i=2; i<e->u.loop.n; i++) {
+                buf_add(&xs, (i > 2) ? ", &" : "&");
+                buf_add(&xs, var_c(u, e->vars[i]));
+            }
+            out(u, "AVal* xs_[] = { %s };", xs.s);
+            out(u, "a_next_bind(nx_, %d, xs_);", e->u.loop.n - 2);
+            free(xs.s);
+            u->ind--;
+            out(u, "}");
+        }
         out(u, "if (%s.type == A_NIL) break;", k);
-        for (int i=0; i<e->u.loop.n && i<2; i++) {
+        for (int i=0; i<e->u.loop.n; i++) {
             out(u, "a_name(%s, %s);", var_c(u,e->vars[i]),
                 var_depth(u,e->vars[i]));
         }

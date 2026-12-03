@@ -266,6 +266,62 @@ static __attribute__((noinline)) AStatus next_clause_step (AVal it, AVal* pos, A
     return A_OK;
 }
 
+// The results of a call at `base`: the first two in `k` and `v`, the
+// others moved down to `base`, `*nx` of them.
+static void next_rets (int base, AVal* k, AVal* v, int* nx) {
+    int n = a_top - base;
+    a_set(k, (n > 0) ? a_stk[base]   : a_nil());
+    a_set(v, (n > 1) ? a_stk[base+1] : a_nil());
+    *nx = (n > 2) ? n-2 : 0;
+    for (int j=0; j<*nx; j++) {
+        a_stk[base+j] = a_stk[base+2+j];
+    }
+    a_top = base + *nx;
+}
+
+AStatus a_next_x (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx) {
+    *nx = 0;
+    if (it.type == A_FUNC) {
+        int base = a_top;
+        AStatus st = a_call(it, base);
+        if (st == A_OK) {
+            next_rets(base, k, v, nx);
+        }
+        return st;
+    }
+    if (it.type==A_TAB && !a_is_fin(it)) {
+        if (A_TAB_OF(it)->hdr.tag!=0 && atm_is_view(it)) {
+            return atm_view_next_x(it, pos, k, v, nx);
+        }
+        if (pos->type!=A_INT && next_by_clause(it, pos)) {
+            int base = a_top;
+            a_pushc(it);
+            a_pushc(*k);
+            AStatus st = a_call(*pos, base);
+            if (st == A_OK) {
+                next_rets(base, k, v, nx);
+            }
+            return st;
+        }
+    }
+    return a_next(it, lim, step, pos, k, v);
+}
+
+void a_next_bind (int nx, int n, AVal** xs) {
+    int base = a_top - nx;
+    for (int i=0; i<n; i++) {
+        if (i < nx) {
+            a_set(xs[i], a_stk[base+i]);
+        } else {
+            a_clr(xs[i]);
+        }
+    }
+    for (int i=n; i<nx; i++) {
+        a_dec(a_stk[base+i]);
+    }
+    a_top = base;
+}
+
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
     int64_t p = (pos->type == A_INT) ? pos->u.i : 0;
     switch (it.type) {

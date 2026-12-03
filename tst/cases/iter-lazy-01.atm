@@ -18,7 +18,7 @@ spawn @ts P(1)
 spawn @ts P(2)
 loop i, t in iter.filter(ts, \{ it.pub == 2 }) { print(:pool, i, t.pub) }
 X.print(to.vector(iter.map(ts, \{ it.pub })))
-loop a, b in iter.zip(iter.map(3, \{ it * 2 }), [:x, :y, :z]) { print(a, b) }
+loop _, a, b in iter.zip(iter.map(3, \{ it * 2 }), [:x, :y, :z]) { print(a, b) }
 print(catch true { to.vector(iter.map([1, 2], \{ if it == 2 => nil => it })) })
 print(catch true { val f = iter.map([1], \{ it }) ; f() })
 X.print(to.vector(io.lines("iter-lazy-01.atm") -> iter.filter(\{ #it == 0 })) -> iter.map(\{ :empty }) -> to.vector)

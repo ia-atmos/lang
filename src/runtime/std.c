@@ -323,25 +323,34 @@ static AStatus walk (const char* name, int argc, AVal* argv, int nrest,
     AStatus st = A_OK;
     AVal pos=a_nil(), k=a_nil(), v=a_nil();
     while (1) {
-        st = a_next(c.xs, c.lim, c.step, &pos, &k, &v);
+        int nx = 0;
+        st = a_next_x(c.xs, c.lim, c.step, &pos, &k, &v, &nx);
         if (st!=A_OK || k.type==A_NIL) {
+            a_settop(a_top - nx);
             break;
         }
+        int ex = a_top - nx;
         AVal vv = c.swap ? k : v;
         AVal kk = c.swap ? v : k;
         AVal r = a_nil();
         if (f.type == A_FUNC) {
+            // f(v, k, ...): the values after the second follow
+            // (atmos-iter#53d)
             int base = a_top;
             a_pushc(vv);
             a_pushc(kk);
+            for (int i=0; i<nx; i++) {
+                a_pushc(a_stk[ex+i]);
+            }
             st = a_call(f, base);
             if (st != A_OK) {
+                a_settop(ex);
                 break;
             }
             r = (a_top > base) ? a_stk[base] : a_nil();
             a_inc(r);
-            a_settop(base);
         }
+        a_settop(ex);
         int stop = each(vv, kk, r, ud, &st);
         a_dec(r);
         if (stop || st!=A_OK) {
@@ -425,8 +434,12 @@ static AStatus std_all (AFunc* self, int argc, AVal* argv) {
 //  - `:iter.keys [xs]`, `:iter.fields [xs]`: the keys, the fields
 //    whose keys are not numbers (no `iter.values`, atmos-iter#52a: the
 //    values alone are `loop _, v in t`, or `to.vector`)
+//  - `:iter.zip [xs, ys, ...]`: the members of its collections side by
+//    side, until the shorter ends, as `[kx, ky, ...], ex, ey, ...`: the
+//    keys of the collections in a new table, then each element
+//    (atmos-iter#51a, #53d)
 // They are not called; an explicit `next` over one is an error.
-enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_FIELDS, VIEW_N };
+enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_FIELDS, VIEW_ZIP, VIEW_N };
 static AVal VIEW_TAGS[VIEW_N];
 static uint32_t VIEW_IDS[VIEW_N];
 static AVal VIEW_KLIM, VIEW_KSTEP;
@@ -463,17 +476,80 @@ int atm_elem_first (AVal x) {
         case VIEW_KEYS:
         case VIEW_FIELDS:
             return 1;
+        case VIEW_ZIP:
+            return 0;
         default:
             return x.type==A_FUNC || a_isnum(x);
     }
 }
 
-// One step of a view: the next member of its collection that it gives.
-// The element is the first value over a number or a function, the
-// second over the others.
-AStatus atm_view_next (AVal it, AVal* pos, AVal* k, AVal* v) {
+// One step of a zip: its position is a function that only holds, for
+// each collection, its position and its last two values.
+static AStatus zip_hold (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    (void) argc;
+    (void) argv;
+    return A_OK;
+}
+
+static AStatus zip_step (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
+    ATab* t = A_TAB_OF(it);
+    int n = (int) t->an;
+    if (pos->type != A_FUNC) {
+        a_set(pos, a_func(zip_hold, 3*n));
+    }
+    AVal* c = A_FUNC_OF(*pos)->caps;
+    for (int i=0; i<n; i++) {
+        AStatus st = a_next(t->arr[i], a_nil(), a_nil(), &c[3*i], &c[3*i+1], &c[3*i+2]);
+        if (st != A_OK) {
+            return st;
+        }
+        if (c[3*i+1].type == A_NIL) {
+            a_clr(k);
+            a_clr(v);
+            return A_OK;
+        }
+    }
+    // the keys, in a new table: the key of this step
+    AVal ks = a_tab();
+    for (int i=0; i<n; i++) {
+        AVal ki = c[3*i+1];
+        if (ki.type < A_TAB) {
+            // a key that is not an object: nothing to check
+            a_tab_set(A_TAB_OF(ks), a_int(i), ki);
+            continue;
+        }
+        AStatus st = a_setindex(ks, a_int(i), ki);
+        if (st != A_OK) {
+            a_dec(ks);
+            return st;
+        }
+    }
+    a_set(k, ks);
+    for (int i=0; i<n; i++) {
+        AVal e = atm_elem_first(t->arr[i]) ? c[3*i+1] : c[3*i+2];
+        if (i == 0) {
+            a_cpy(v, e);
+        } else {
+            a_pushc(e);
+        }
+    }
+    *nx = n - 1;
+    return A_OK;
+}
+
+// One step of a view: the next member of its collection that it gives,
+// and the values after the second, which stay on the stack, `*nx` of
+// them (atmos-iter#53d). The element is the first value over a number or
+// a function, the second over the others. The function of a map or a
+// filter gets `f(v, k, ...)`.
+AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
+    *nx = 0;
     int kind = view_kind(it);
     ATab* t  = A_TAB_OF(it);
+    if (kind == VIEW_ZIP) {
+        return zip_step(it, pos, k, v, nx);
+    }
     AVal src = a_tab_get(t, a_int(0));
     if (kind==VIEW_KEYS || kind==VIEW_FIELDS) {
         while (1) {
@@ -492,36 +568,54 @@ AStatus atm_view_next (AVal it, AVal* pos, AVal* k, AVal* v) {
     AVal step = (t->elive > 0) ? a_tab_get(t, VIEW_KSTEP) : a_nil();
     int first = atm_elem_first(src);
     while (1) {
-        AStatus st = a_next(src, lim, step, pos, k, v);
+        int sx = 0;
+        AStatus st = a_next_x(src, lim, step, pos, k, v, &sx);
         if (st!=A_OK || k->type==A_NIL) {
+            a_settop(a_top - sx);
             return st;
         }
         AVal* e = first ? k : v;
         AVal* o = first ? v : k;
+        int ex = a_top - sx;
         int base = a_top;
         a_pushc(*e);
         a_pushc(*o);
+        for (int i=0; i<sx; i++) {
+            a_pushc(a_stk[ex+i]);
+        }
         st = a_call(f, base);
         if (st != A_OK) {
+            a_settop(ex);
             return st;
         }
         AVal r = (a_top > base) ? a_stk[base] : a_nil();
         if (kind == VIEW_MAP) {
             if (r.type == A_NIL) {
-                a_settop(base);
+                a_settop(ex);
                 // a nil would end the walk early (atmos-iter#22b)
                 return a_error("invalid result to 'map' : unexpected nil");
             }
             a_cpy(e, r);
-            a_settop(base);
+            // a map gives the key and the one result
+            a_settop(ex);
             return A_OK;
         }
         int yes = a_truthy(r);
         a_settop(base);
         if (yes) {
+            // a filter passes all the values on
+            *nx = sx;
             return A_OK;
         }
+        a_settop(ex);
     }
+}
+
+AStatus atm_view_next (AVal it, AVal* pos, AVal* k, AVal* v) {
+    int nx = 0;
+    AStatus st = atm_view_next_x(it, pos, k, v, &nx);
+    a_settop(a_top - nx);
+    return st;
 }
 
 // A new view of kind `kind` over `xs` (and `f`, `lim`, `step`).
@@ -684,20 +778,27 @@ static AStatus std_fold (AFunc* self, int argc, AVal* argv) {
     AStatus st;
     AVal pos=a_nil(), k=a_nil(), v=a_nil();
     while (1) {
-        st = a_next(c.xs, c.lim, c.step, &pos, &k, &v);
+        int nx = 0;
+        st = a_next_x(c.xs, c.lim, c.step, &pos, &k, &v, &nx);
         if (st!=A_OK || k.type==A_NIL) {
+            a_settop(a_top - nx);
             break;
         }
+        int ex = a_top - nx;
         int base = a_top;
         a_pushc(acc);
         a_pushc(c.swap ? k : v);
         a_pushc(c.swap ? v : k);
+        for (int i=0; i<nx; i++) {
+            a_pushc(a_stk[ex+i]);
+        }
         st = a_call(f, base);
         if (st != A_OK) {
+            a_settop(ex);
             break;
         }
         a_cpy(&acc, (a_top > base) ? a_stk[base] : a_nil());
-        a_settop(base);
+        a_settop(ex);
     }
     a_clr(&k);
     a_clr(&v);
@@ -793,50 +894,31 @@ static AStatus std_max (AFunc* self, int argc, AVal* argv) {
     return best("max", 1, argc, argv);
 }
 
-// iter.zip(xs, ys): an iterator over the members of `xs` and `ys` side
-// by side, `vx, vy` at each step, until the shorter ends. The captures
-// are, for each side, the collection, its limit, its position, and its
-// last two values.
-static AStatus zip_next (AFunc* self, int argc, AVal* argv) {
-    (void) argc;
-    (void) argv;
-    AVal* c = self->caps;
-    AVal out[2];
-    for (int i=0; i<2; i++) {
-        AVal* x = &c[i*5];
-        AStatus st = a_next(x[0], x[1], a_nil(), &x[2], &x[3], &x[4]);
-        if (st != A_OK) {
-            return st;
-        }
-        if (x[3].type == A_NIL) {
-            a_push(a_nil());
-            return A_OK;
-        }
-        // over a number or a function, the first value is the member
-        out[i] = atm_elem_first(x[0]) ? x[3] : x[4];
-    }
-    a_pushc(out[0]);
-    a_pushc(out[1]);
-    return A_OK;
-}
-
+// iter.zip(xs, ys, ...): a view of the members of its collections side
+// by side, until the shorter ends (`:iter.zip [xs, ys, ...]`,
+// atmos-iter#51a, #53d): `loop _, x, y in iter.zip(xs, ys) {...}`.
 static AStatus std_zip (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal it = a_func(zip_next, 10);
-    for (int i=0; i<2; i++) {
-        AVal xs = arg(argc, argv, i);
+    if (argc < 1) {
+        return a_error("invalid argument to 'zip' : expected table, tasks, string, number or function : got nil");
+    }
+    AVal t = a_tab();
+    a_tag(t, VIEW_TAGS[VIEW_ZIP]);
+    for (int i=0; i<argc; i++) {
+        AVal xs = argv[i];
         if (xs.type!=A_TAB && xs.type!=A_TASKS && xs.type!=A_STR && xs.type!=A_FUNC && !a_isnum(xs)) {
-            a_dec(it);
+            a_dec(t);
             return a_error("invalid argument to 'zip' : expected table, tasks, string, number or function : got %s",
                 a_typename(xs));
         }
-        AVal* x = &A_FUNC_OF(it)->caps[i*5];
-        a_inc(xs);
-        x[0] = xs;
-        x[1] = x[2] = x[3] = x[4] = a_nil();
+        a_born(t, xs);
+        AStatus st = a_setindex(t, a_int(i), xs);
+        if (st != A_OK) {
+            a_dec(t);
+            return st;
+        }
     }
-    a_func_scope(it);
-    a_push(it);
+    a_push(t);
     return A_OK;
 }
 
@@ -1882,7 +1964,7 @@ void atm_std_init (void) {
     a_dec(nxname);
     {
         const char* tags[VIEW_N] = { "iter.map", "iter.filter", "iter.keys",
-                                     "iter.fields" };
+                                     "iter.fields", "iter.zip" };
         for (int i=0; i<VIEW_N; i++) {
             VIEW_TAGS[i] = a_strz(tags[i]);
             VIEW_IDS[i]  = a_tag_id(VIEW_TAGS[i]);

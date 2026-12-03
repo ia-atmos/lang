@@ -1653,6 +1653,16 @@ AVal atm_next_clause (AVal x);
 int     atm_is_view    (AVal x);
 int     atm_elem_first (AVal x);
 AStatus atm_view_next  (AVal it, AVal* pos, AVal* k, AVal* v);
+AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx);
+
+// A step of a loop with three names or more (atmos-iter#53d): as
+// `a_next`, and the values after the second that the step gives (a
+// function, a clause of `next`, a view) stay on the stack, `*nx` of
+// them. `a_next_bind` moves them into the `n` slots `xs` (nil for those
+// missing) and drops the rest. A loop with one or two names keeps
+// `a_next`, which drops them.
+AStatus a_next_x (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx);
+void    a_next_bind (int nx, int n, AVal** xs);
 
 // The counted loops over integers, `loop i in n` and `loop i in (a,b)`,
 // with no call. A range with a step, `(a,b,s)`, takes the slow path.
