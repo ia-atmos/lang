@@ -7,10 +7,10 @@ The branch of this session is `iter`.
 
 ## Contacts
 
-- 2026-12-02: `main` was rewritten (no common history with the old
-  branch `iter`, which has nothing that `main` lacks); this session
-  works on the branch `iter2` from `main` `cb812cc`. Force-pushing
-  `iter` was refused here; told `atmos`.
+- 2026-12-02: this session works on the branch `iter2`. Correction of
+  2026-12-03: `main` was not rewritten; the clone here was shallow, so
+  git saw no common history. The old `iter` stays (sessions do not
+  delete branches).
 
 - 2026-11-24: coordination, status and questions for the author go to
   the session `atmos` (session_011eECohhJbc4GMpAj3yyeEo, handoff
@@ -50,7 +50,7 @@ The branch of this session is `iter`.
 | `#26` | The layout of the functions over walkables: sources, lazy adapters, sinks; one module or submodules; against `string` and `vector` | Sketched on 2026-12-02, recommended `#26a`; after `#25` |
 | `#27` | `walk` with one argument; a file walks its lines natively; named sources stay (`io.lines`, `iter.keys`, `string.split`) | Decided 2026-12-02: `#27a` (his "faz mais sentido ter construtores fora mesmo") |
 | `#28` | Whether any dynamic value can be tagged (today only tables), for `walk` and clauses in general | His idea `tag(v)` get, `tag(v, :T)` set; he said "pode mandar" (2026-12-02); `atmos-tag` is archived, so sent to `atmos` to route or unarchive |
-| `#29` | A loop over a string, today an error (his "pq string nao pode hoje em loop? parece simples e sem problemas"): `#29a` index and byte code, as `string.byte` and as `atmos-strings#2b` plans `s@i`; `#29b` index and a string of one byte | Decided 2026-12-02: `#29b` (his "#29b, pq seria a? pensando em string hoje, o q o usuario quer?"); on the branch `iter2` (`c954b57`); measurement asked of `atmos-lang` on 2026-12-03 |
+| `#29` | A loop over a string, today an error (his "pq string nao pode hoje em loop? parece simples e sem problemas"): `#29a` index and byte code, as `string.byte` and as `atmos-strings#2b` plans `s@i`; `#29b` index and a string of one byte | Decided 2026-12-02: `#29b` (his "#29b, pq seria a? pensando em string hoje, o q o usuario quer?"); on the branch `iter2` (`c954b57`); measured by `atmos-lang` on 2026-12-03 (runtime only, the ports' C cannot change; no port relies on the error; lang, env-uv, env-pico pass); `main` brought in (`6ddc943`), `make test` with ASAN passes; waiting for his approval of the merge |
 | `#30` | The minimum between `walk` and `next`: one polymorphic `next(x, k)` instead of `walk` (his "qual seria o minimo entre walk, next? da pra ter um next polimorfica e resolver tudo? talvez o loop teria que ser o for generico de lua?") | Decided 2026-12-02: `#30a` (his "#30a mas ainda quero discutir"): one polymorphic `next(x, k)`, open by clauses; `walk` (`#25a`) dropped; discussion continues; not implemented (waits for `atmos-oo#13`) |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
