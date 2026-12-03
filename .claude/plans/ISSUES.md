@@ -444,3 +444,8 @@ evaluation, coder.c:2375). Tables, tasks, pools: `tag(v)` reads,
 their C kind, read only. Numbers, booleans, nil, tags: no tag,
 `tag(v)` is nil. `totag(s)` converts a string; `t.tag` goes (an error
 pointing to tag(v)). Syntax of `&` waits on atmos-const #11.
+#180 DECIDED (2026-12-03), the author: "1. Só que vai ser to.tag como
+combinado com sessão atmos-libs E outras". Option 1 as revised above,
+with `to.tag(s)` (261203-libs.md, #33d/#39a: the `to` package, with
+the tag type) in place of `totag(s)`. Next: a branch of lang, measured
+on the ports before asking for the merge.
