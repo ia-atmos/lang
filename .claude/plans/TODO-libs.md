@@ -21,6 +21,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #11 | The final definition of `??` | decided: #11b (2026-12-03) |
 | #12 | Drop `is.prefix`: `is.sup` already covers the dot prefix of strings | decided: #12b, kept, an error on a value that is not a string (2026-12-03) |
 | #13 | The order of the arguments in `is` | open, put to the author (#13a recommended) |
+| #15 | The name of the deep equality: `is.eq` or `is.deep` | open, put to the author (#15a recommended) |
 | #14 | Two primitives under `is` (`is.eq`, `is.dot`), the rest defined from them | open, put to the author (#14a recommended) |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
@@ -261,3 +262,18 @@ exemplo no ??". Measured: `'x.y' ?? 'x'` true, `'xy' ?? 'x'` false.
   - `a ?? b` = `is.type(a, b) || is.tag(a, b) || is.sub(a, b)`; the
     order of the three does not change the result, all pure.
 - `#14b` keep the parts flat, with no layering in the manual.
+
+Asked the same day: "o is.eq primeiro testa ==? (exceto para string?)".
+Yes, for every type, strings included, through `raw.equal` (identity,
+which raises no error on strings): `is.eq(a, b)` = `raw.equal(a, b)`, or
+same type and: two strings, the same bytes; two tables, the same tag and
+the same fields, each `is.eq`; otherwise `false`.
+
+## #15. The name of the deep equality
+
+The author: "is.eq -> is.deep?".
+
+- `#15a` (recommended) `is.eq`: reads "a is equal to b", as `is.sub`,
+  `is.tag`; short; the name of `X.eq` today.
+- `#15b` `is.deep`: says how, not what ("a is deep b").
+- `#15c` `is.same`.
