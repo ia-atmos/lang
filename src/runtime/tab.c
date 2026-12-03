@@ -253,17 +253,25 @@ void a_tab_set (ATab* t, AVal k, AVal v) {
     }
 }
 
+// A position in the other keys has this bit, so that a walk there does
+// not depend on the size of the array part: a loop may clear the last
+// index (the array part shrinks) or the current key while it walks.
+#define POS_HASH 0x80000000u
+
 int a_tab_next (ATab* t, uint32_t* pos, AVal* k, AVal* v) {
-    while (*pos < t->an) {
-        uint32_t i = (*pos)++;
-        if (t->arr[i].type != A_NIL) {
-            *k = a_int(i);
-            *v = t->arr[i];
-            return 1;
+    if (!(*pos & POS_HASH)) {
+        while (*pos < t->an) {
+            uint32_t i = (*pos)++;
+            if (t->arr[i].type != A_NIL) {
+                *k = a_int(i);
+                *v = t->arr[i];
+                return 1;
+            }
         }
+        *pos = POS_HASH;
     }
-    while (*pos - t->an < t->en) {
-        AEnt* e = &t->ents[(*pos)++ - t->an];
+    while ((*pos & ~POS_HASH) < t->en) {
+        AEnt* e = &t->ents[(*pos)++ & ~POS_HASH];
         if (e->k.type != A_NIL) {
             *k = e->k;
             *v = e->v;
@@ -291,7 +299,7 @@ int a_tab_after (ATab* t, AVal k, uint32_t* pos) {
     if (e == EMPTY) {
         return 0;
     }
-    *pos = t->an + e + 1;
+    *pos = POS_HASH | (uint32_t)(e + 1);
     return 1;
 }
 
