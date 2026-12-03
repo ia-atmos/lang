@@ -978,7 +978,7 @@ The literals for `nil`, `boolean` and `number` follow the same
 A number with no fractional part and no exponent is an integer (e.g., `10`,
 `0xFF`), and any other is a float (e.g., `1.5`, `1e3`).
 As in Lua, leading zeros do not make an octal number: `0740` is `740`; only
-`0x` starts a base other than ten. The same holds for [`tonumber`](#basic-functions)
+`0x` starts a base other than ten. The same holds for [`to.number`](#basic-functions)
 and [`X.load`](#x).
 A dot belongs to a number only before a digit, such that `t@0.x` is the field
 `x` of `t@0`, and `5.` is not a number.
@@ -2615,17 +2615,17 @@ print(shapes.total([:Sq [w=3]]))        ;; --> 9: the module sees the clause
 The value is still a function (`type(area)` is `'function'`), and the same one
 after each clause.
 
-`tostring` is born open, with its native form as the default clause, which
+`to.string` is born open, with its native form as the default clause, which
 `print` and the `%s` of `string.format` also use.
 `next` is born open too: a [loop](#loop) over a tagged table with a clause of
 `next` for its tag walks by that clause, chosen once when the loop starts, and
 so do the functions of [`iter`](#iter); any other value is walked natively,
 as `raw.next` does.
 The table `raw` holds the native form of each function that is born open:
-`raw.tostring` and `raw.next`.
+`raw.to.string` and `raw.next`.
 
 ```
-var func tostring (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                  ;; --> (1,2)
 ```
 
@@ -4425,13 +4425,8 @@ there is no `require`.
   The type of any other [dead value](#dead-values) has the subtype `dead`,
   as `table.dead` and `tasks.dead`.
   A type is tested with `??`, which accepts the subtypes: `v ?? :xtask`
-- `tostring(v)`: converts `v` to a string; it is an open function, which
-  [clauses](#clauses) may extend for a tag
-- `raw`: the native form of each open function of the runtime:
-  `raw.tostring` and `raw.next`
-- `tonumber(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
-  neither a number nor a string with a number, written as a
-  [literal](#literals) (`tonumber("0740")` is `740`)
+- `raw`: the native form of each open function of the runtime: `raw.next`,
+  and `raw.to.string`, `raw.to.number`, `raw.to.vector`, `raw.to.table`
 - `assert(v [, msg])`: raises an error with `msg` if `v` is falsy, and
   evaluates to its arguments otherwise
 - `next(x [, k])`: the key and value that follow the key `k` in `x`, or the
@@ -4441,6 +4436,32 @@ there is no `require`.
   walks a table by its keys, a string by its indexes and characters, a number
   `n` from `0` to `n-1`, a pool by the positions of its live tasks, and a
   function by calling it
+
+## To
+
+The library `to` converts values.
+Each function is open: [clauses](#clauses) may extend it for a tag, and its
+native form is in `raw.to`.
+
+- `to.string(v)`: converts `v` to a string; `print` and the `%s` of
+  `string.format` use it
+- `to.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
+  neither a number nor a string with a number, written as a
+  [literal](#literals) (`to.number("0740")` is `740`)
+- `to.vector(xs)`: a new [vector](#vector) with the members of the
+  [iterable](#iter) `xs`, in the order of the walk: the snapshot of a lazy
+  iterable
+- `to.table(xs)`: a new table with the keys and values of the iterable `xs`,
+  as `loop k, v in xs` gives them
+
+Examples:
+
+```
+var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+print(:Vec [x=1, y=2])                          ;; --> (1,2)
+X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.vector)        ;; [3, 5]
+X.print([a=1, b=0] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [a=1]
+```
 
 ## Math
 
@@ -4481,7 +4502,7 @@ A negative position counts from the end: `-1` is the last byte.
 - `string.rep(s, n [, sep])`: `n` copies of `s`, separated by `sep`
 - `string.format(fmt, ...)`: formats its arguments as `printf` in C, with the
   conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
-  (numbers), `%s` (any value, as `tostring`), and `%%`
+  (numbers), `%s` (any value, as `to.string`), and `%%`
 
 Examples:
 
@@ -4556,14 +4577,14 @@ They are walked by a loop or by `iter`, not by an explicit `next`.
 Since each walk computes them again, a function with effects (one that
 changes a variable or a table) runs again at each walk: take a snapshot to run
 it once.
-To keep the members, take a snapshot with [`vector.of`](#vector), which may be
+To keep the members, take a snapshot with [`to.vector`](#to), which may be
 kept and walked across awaits:
 
 ```
 pin vivos = es -> iter.filter(\{ it.hp > 0 })          ;; nothing walked yet
 loop e in vivos { ... }                                 ;; walks es now
 vivos ?? :iter                                          ;; true
-pin foto = es -> iter.filter(\{ it.hp > 0 }) -> vector.of   ;; a vector
+pin foto = es -> iter.filter(\{ it.hp > 0 }) -> to.vector   ;; a vector
 ```
 
 The result of `iter.zip` is an iterator, a function walked once.
@@ -4574,9 +4595,9 @@ Examples:
 
 ```
 val e = iter.find(enemies, \(e) { e.hp <= 0 })      ;; the first dead enemy, or nil
-val es = enemies -> iter.filter(\{ it.hp > 0 }) -> vector.of   ;; the live enemies
+val es = enemies -> iter.filter(\{ it.hp > 0 }) -> to.vector   ;; the live enemies
 val i = iter.find(10, \{ it*it > 20 })               ;; 5
-val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> vector.of
+val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> to.vector
 loop k in iter.keys([x=1, y=2]) { print(k) }        ;; x, y
 loop v in iter.values([10, 20]) { print(v) }        ;; 10, 20
 val d = iter.min(enemies, \(e) { dist(me, e) })      ;; the closest enemy
@@ -4587,9 +4608,6 @@ val n = iter.fold(ls, 0, \(n, l) { if l.solved => n+1 => n })
 
 A vector is a [table](#table) with the keys `0` to `#t-1`.
 
-- `vector.of(xs)`: a new vector with the members of `xs`, anything a
-  [loop](#loop) walks, in the order of the walk: the snapshot of a view of
-  [`iter`](#iter)
 - `vector.insert(t, v)`: appends `v` to `t`, and evaluates to `v`
 - `vector.insert(t, i, v)`: inserts `v` at position `i`, shifting up the
   elements from `i` on, and evaluates to `v`
