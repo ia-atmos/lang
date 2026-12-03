@@ -10,14 +10,15 @@ author's request in `atmos-iter` (`#39a`). Material:
 | # | Title | State |
 |---|---|---|
 | #1 | The rule of where a function lives | decided: #1a (2026-12-03) |
-| #2 | `X`: one module, two, or split by family | open, put to the author (#2d recommended, after his question on `is.*`) |
+| #2 | `X`: one module, two, or split by family | decided: #2d (2026-12-03) |
 | #3 | A deep `print`/`to.string`: cycles, shared values, natives, strings inside | open, after #2 |
 | #4 | The form of deep comparison (`X.eq` and the order) | open |
 | #5 | Remove `X.xin` (alias of `X.in`) | open |
 | #6 | `io` in a reactive language (blocking reads) | open |
 | #7 | `os.clock`, `os.time` | open |
-| #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | open, put to the author (#9a recommended) |
-| #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | open, put to the author (#8a recommended) |
+| #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
+| #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | open, put to the author (#10a recommended) |
+| #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
 ## #1. The rule of where a function lives
 
@@ -129,3 +130,28 @@ sim. até pq nao é equivalente ao !sub, certo?". So `#9a` is amended:
 since the order is partial (`[x=1]` and `[y=1]` are unrelated: both
 false). The list of `is`: `eq`, `in`, `prefix`, `sub`, `sup`, `tag`,
 `type`. `#2d`, `#8a`, `#9a` still wait for his approval.
+
+## Decided together: #2d, #8a, #9a
+
+The author, 2026-12-03, on the three recommendations repeated: "sim.
+mas estou em duvida sobre sub/sup se devem usar ?? dentro. qual seria o
+motivo? e pq seria indesejado usar?". `#2d`, `#8a`, `#9a` (with
+`is.sup`) are decided; the rule inside `is.sub` goes to `#10`.
+
+## #10. `is.sub`/`is.sup`: `??` inside, or exact
+
+For `??` inside: it is the table rule of `??` as it is, so a field of
+the pattern may ask for a type or a tag (`[x=1]` under `[x=:number]`).
+Against: it mixes data and descriptions of data, since a tag is both,
+and the relation stops being an order. Measured on `main`:
+`[x=[]] ?? [x=:table]` and `[x=:table] ?? [x=:string]` are true, and
+`[x=[]] ?? [x=:string]` is false: not transitive. `X.gte` gives false
+to both of the first two: a partial order on data.
+
+- `#10a` (recommended) `is.sub`/`is.sup` exact, with the rule of
+  `X.gte` (a partial order on data: configurations, saves, a test that
+  a result contains a value). The pattern with types and tags is `??`
+  itself, whose table rule stays in its definition with no named part:
+  `v ?? p` is the function. `??` = `a == b`, `is.type`, `is.prefix`,
+  `is.tag`, or the field-wise `??` on tables.
+- `#10b` `??` inside, as approved in `#9a`; one mechanism, not an order.
