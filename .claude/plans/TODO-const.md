@@ -262,3 +262,13 @@ native literal in its body, or reaching one through the functions it
 names, is open: it enters neither a constant nor a thread. If #11 makes
 the constant a keyword, `atmos-threads#4h` asks whether the copy `*`
 becomes one too (recommended there `copy`).
+
+## From atmos-iter, via atmos (atmos#69, 2026-12-03)
+
+Decided there: `#30a` one polymorphic `next(x, k)`, extensible at run
+time (so `next` and `tostring` reach mutable dispatch: not closed in
+the #8a sense); `#31d`/`#32a` a constant package `raw` with the native
+form of each such built-in (`raw.next`, `raw.tostring`), which passes
+by `&` into a thread. For this session: `raw` is built constant as the
+tables of #3a. The C functions of the runtime count as closed (implied
+by #3a); only a native literal of a program is open (atmos-threads#4g).
