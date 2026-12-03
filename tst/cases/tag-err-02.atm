@@ -1,3 +1,0 @@
-;; `t.tag` is no longer the tag: tag(t) (atmos-lang#180)
-pin t = :T []
-print(t.tag)

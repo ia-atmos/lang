@@ -11,14 +11,20 @@ tag(t, nil)
 print(tag(t), t ?? :Q)
 ;; the key "tag" is an ordinary key
 set t@("tag") = :U
-print(tag(t), t@("tag"), t ?? :U)
+print(tag(t), t@("tag"), t.tag, t ?? :U)
+pin u = :V [tag=:K, y=2]
+set u.tag = 10
+print(tag(u), u.tag, u ?? :V, u ?? [tag=10], u ?? :V [tag=10])
+val m = []
+func m.tag () { :method }
+print(m.tag(), tag(m))
 pin c = X.copy(:C [1])
 print(tag(c), #c)
 pin p = :A [1] ++ :B [x=2]
 print(tag(p), p@0, p.x)
 pin q = :A [1] ++ [x=2]
 print(tag(q))
-print(X.dump(:P [x=1, 2]))
+print(X.dump(:P [x=1, 2]), X.dump(:Q [tag="a b", 1]))
 pin l = X.load(":L [1, tag2=2]")
-print(tag(l), l.tag2, X.load("[tag='z']")@("tag"), tag(X.load("[tag='z']")))
+print(tag(l), l.tag2, X.load("[tag='z']").tag, tag(X.load("[tag='z']")))
 print(X.tostring(:S [1]))

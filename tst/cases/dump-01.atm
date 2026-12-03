@@ -4,7 +4,7 @@ print(X.dump('a\tb\n"q" \\ é'), X.dump(:tag.x), X.dump(""))
 print(X.dump([1, 2, 3]))
 print(X.dump([x=10, y=[1,[2]], "a", :T [v=true]]))
 print(X.dump([@(10)="ten", @("s p")=1, @(1.5)=2, @(true)=3]))
-print(X.dump(:Pos [x=1, y=2]), X.dump([@("tag")="not a tag!", 1]))
+print(X.dump(:Pos [x=1, y=2]), X.dump([tag="not a tag!", 1]))
 print(X.dump([1, nil, 3]), X.dump([@(1)=:b, @(0)=:a]))
 print(X.dump(math.huge), X.dump(-math.huge), X.dump(1h30min))
 
