@@ -161,3 +161,4 @@ threads, so if it comes before them those designs must be rechecked.
 ## 5. Updates after the inventory
 
 - 2026-12-03, atmos-libs #2d/#8a/#9a decided: `X` goes away (`is.*`, `data.*`); this answers the libs question of section 4 and settles the `X` half of the const #3a inconsistency (`X` no longer exists).
+- 2026-12-03, atmos-libs #10a/#11b: `is.sub`/`is.sup` exact; `??` = `is.type || is.tag || is.sup`; a type in a pattern field no longer matches (breaking; in lang only tst/cases/is-02.atm). Not implemented.
