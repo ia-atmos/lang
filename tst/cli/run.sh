@@ -7,6 +7,7 @@
 
 cd "$(dirname "$0")"
 ATMOS=$(cd ../.. && pwd)/atmos
+CASES=$(cd ../cases && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"
@@ -127,6 +128,12 @@ ATM
 echo '[ build="gb/", cc=[bin="gcc"] ]' > g.cfg
 check 0 "g" g
 ls gb/*/rt/val.o > /dev/null 2>&1 && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: runtime objects of cc.bin"; }
+
+# with cc.bin, a C main of the program takes the place of the runtime's
+# (weak), as with the archive (atmos-cli#40)
+cp "$CASES/native-10.atm" n10.atm
+echo '[ cc=[bin="cc"] ]' > n10.cfg
+check 0 "$(cat "$CASES/native-10.out")" n10
 
 # --emit=c compiles nothing: no pkg-config (atmos-cli#40)
 mkdir -p ep && echo 'pin ep = []' > ep/env.atm && echo '[ pkg=["no-such-pkg"] ]' > ep/env.cfg
