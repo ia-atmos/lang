@@ -310,6 +310,18 @@ On the branch `iter`, reversible by not merging:
   ...`. Rule proposed: the state goes in `k` when `k` means something
   to the user (an index, a key), in a closure when it is internal.
 
+- His question "sobre os casos especiais do loop, por desempenho?"
+  (2026-12-03). Measured on `main` `cb812cc`, 1000 members, 3000
+  rounds, ns per member: a native loop over a vector 8, a dictionary
+  11, a number 5.7; the same walk with `next(t, k)` called from Atmos
+  40 and 45; with an Atmos function as the step 52 to 60. So about 5
+  to 10 times. Besides speed: a pool needs its position inside (abort
+  and spawn while walked, a task removed has no key to resume from);
+  a table walked by key fails if the current key is removed (in Lua,
+  "invalid key to next"), the position does not. Proposed: the
+  built-in types keep their native walk, and `next(x, k)` called by
+  hand gives the same members; clauses only for tagged values.
+
 ## Measured
 
 - `atmos-lang`, 2026-11-22, `iter` `3ee56a0` against `main` `a664b68`,
