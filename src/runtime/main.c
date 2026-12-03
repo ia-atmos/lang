@@ -72,6 +72,10 @@ static AStatus fail (AStatus st) {
     return st;
 }
 
+// Weak: a program or an environment with a C `main` of its own (the
+// embedding case) takes its place, also when the runtime is linked as
+// objects (cc.bin, atmos-cli#40), not only from the archive.
+__attribute__((weak))
 int main (int argc, char** argv) {
     atm_init(argc, argv);
     AStatus st = atm_main();
