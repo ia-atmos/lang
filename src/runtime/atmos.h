@@ -1618,6 +1618,13 @@ AStatus a_in (AVal* dst, AVal v, AVal t);
 // Sets `k` to nil at the end.
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v);
 
+// The views of `iter.map` and `iter.filter` (std.c): whether `x` is one,
+// whether the element of `x` is its first value (a number, a function,
+// or a view of one), and the step of a view.
+int     atm_is_view    (AVal x);
+int     atm_elem_first (AVal x);
+AStatus atm_view_next  (AVal it, AVal* pos, AVal* k, AVal* v);
+
 // The counted loops over integers, `loop i in n` and `loop i in (a,b)`,
 // with no call. A range with a step, `(a,b,s)`, takes the slow path.
 static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
