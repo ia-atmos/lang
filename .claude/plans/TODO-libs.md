@@ -122,3 +122,10 @@ Elsewhere: lodash `isMatch(obj, src)`, Jest `toMatchObject`, Python
   accepted as a field name, but it suggests the whole `??`.
 - `#9c` keep two: `is.sub`/`is.sup` with the rule of `X.gte` (field by
   field `is.sub`, exact), and `is.pattern` with `??`.
+
+Later the same day the author: "is.sup continua? acho que por simetria,
+sim. até pq nao é equivalente ao !sub, certo?". So `#9a` is amended:
+`is.sup(a, b)` stays, as `is.sub(b, a)`; it is not `!is.sub(a, b)`,
+since the order is partial (`[x=1]` and `[y=1]` are unrelated: both
+false). The list of `is`: `eq`, `in`, `prefix`, `sub`, `sup`, `tag`,
+`type`. `#2d`, `#8a`, `#9a` still wait for his approval.
