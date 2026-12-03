@@ -52,7 +52,7 @@ The branch of this session is `iter`.
 | `#28` | Whether any dynamic value can be tagged (today only tables), for `walk` and clauses in general | His idea `tag(v)` get, `tag(v, :T)` set; he said "pode mandar" (2026-12-02); `atmos-tag` is archived, so sent to `atmos` to route or unarchive |
 | `#29` | A loop over a string, today an error (his "pq string nao pode hoje em loop? parece simples e sem problemas"): `#29a` index and byte code, as `string.byte` and as `atmos-strings#2b` plans `s@i`; `#29b` index and a string of one byte | Decided 2026-12-02: `#29b` (his "#29b, pq seria a? pensando em string hoje, o q o usuario quer?"); on the branch `iter2` (`c954b57`); measured by `atmos-lang` on 2026-12-03 (runtime only, the ports' C cannot change; no port relies on the error; lang, env-uv, env-pico pass); merge approved 2026-12-03 ("sim, pode fazer o merge do #29b"); `iter2` at `567e8ba` with the latest `main`, `make test` with ASAN passes; merged by `atmos-lang` on `main` as `88901ab` (ASAN, 48 configurations); ports told |
 | `#30` | The minimum between `walk` and `next`: one polymorphic `next(x, k)` instead of `walk` (his "qual seria o minimo entre walk, next? da pra ter um next polimorfica e resolver tudo? talvez o loop teria que ser o for generico de lua?") | Decided 2026-12-02: `#30a` (his "#30a mas ainda quero discutir"): one polymorphic `next(x, k)`, open by clauses; `walk` (`#25a`) dropped; confirmed by him in `atmos-oo` on 2026-12-03 with one change (checked in its transcript: "nao vamos fazer a ideia de fechar dentro de modulos, certo?", then "Sim"): no table of clauses fixed at compile time; `next` is an open function as in `atmos-oo#13`, born open in the runtime, clauses added at run time from any module; not implemented (waits for `atmos-oo#13`) |
-| `#31` | With `next` open (`#30a` as changed), `next` is a `var`, not constant: what that means for `&` and threads | Put to him on 2026-12-03, recommended `#31a` |
+| `#31` | With `next` open (`#30a` as changed), `next` is a `var`, not constant: what that means for `&` and threads | His idea (2026-12-03): "a next nem existiria na thread pq eu nao consigo passar ela pra dentro, certo? a minha ideia era thread nao ter nada por padrao. sendo assim, poderia ter uma funcao raw_next?"; put as `#31d`, recommended |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
@@ -332,6 +332,14 @@ On the branch `iter`, reversible by not merging:
   (the default clause). The check costs one lookup per loop, not per
   member, in the table of clauses fixed at compile time. A table
   tagged with no clause keeps the native speed (`:Pos [...]`).
+
+- `#31d` (2026-12-03): `raw_next(x, k)`, the native walk only, never
+  the clauses: constant, so it passes into a thread by `&`. The `loop`
+  is polymorphic through the `next` in scope: in a thread, which has
+  nothing by default, it walks natively (as `raw_next`); outside, a
+  value whose tag has a clause is walked by it. `super(x, k)` in a
+  clause of `next` is `raw_next(x, k)`. Precedent: Lua's `rawget`,
+  `rawequal`, `rawlen`, and its `next` itself, which ignores `__pairs`.
 
 ## Measured
 
