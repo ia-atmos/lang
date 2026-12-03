@@ -1,0 +1,25 @@
+;; a pending `await :clock` makes the clock deliver the time at once,
+;; with no timer (atmos-envs#20): each wake takes all the time elapsed
+;; as one dt
+var total = 0
+var n = 0
+loop {
+    val dt = await :clock
+    set n = n + 1
+    set total = total + dt
+    until total >= 2ms
+}
+print(n >= 1, total >= 2ms)
+
+;; with a timer, the nearest wins: the :clock also wakes before it
+val t0 = total
+var k = 0
+par :any {
+    await 5ms
+} with {
+    loop {
+        await :clock
+        set k = k + 1
+    }
+}
+print(k >= 1)

@@ -25,6 +25,11 @@ static uint32_t TIME = 1;
 // fraction is ever waited for or emitted, so timers count down exactly.
 #define CLK_NONE INT64_MAX
 static int64_t CLK_MIN  = CLK_NONE;
+// An `await :clock` is pending (atmos-envs#20): the next deadline is one
+// unit, so that the environment delivers the time as soon as it can. It
+// is cleared at each tick and set again by the leaves that start after
+// it; it never splits a tick, which goes whole to a `:clock`.
+static int     CLK_TICK = 0;
 static int64_t CLK_LATE = 0;
 
 AStatus a_clk_whole (AVal v, const char* what, int64_t* out) {
@@ -388,8 +393,11 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     r->kind = PK_IS;
                     break;
                 case A_STR:
-                    r->kind = !strcmp(A_STR_OF(r->v)->s,"clock") ?
-                        PK_TICK : PK_IS;
+                    if (!strcmp(A_STR_OF(r->v)->s,"clock")) {
+                        r->kind = PK_TICK;
+                        return leaf_start1(r, done);
+                    }
+                    r->kind = PK_IS;
                     break;
                 case A_INT:
                 case A_NUM:
@@ -419,6 +427,10 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 }
             }
             leaf_clk(r, done);
+            break;
+
+        case PK_TICK:
+            CLK_TICK = 1;
             break;
 
         case PK_TASK:
@@ -2292,8 +2304,9 @@ static AStatus emit_tick (int64_t us) {
     do {
         int64_t d = (CLK_MIN < us) ? CLK_MIN : us;
         us -= d;
-        // the timers report again
+        // the timers report again, and so does a `:clock`
         CLK_MIN  = CLK_NONE;
+        CLK_TICK = 0;
         CLK_LATE = us;
         st = emit_top(&ROOT.node, a_int((AInt)d));
     } while (st==A_OK && us>0);
@@ -2426,6 +2439,9 @@ AStatus a_emit (AVal to, AVal evt) {
 }
 
 double a_clock_next (void) {
+    if (CLK_TICK) {
+        return (CLK_MIN < 1) ? (double)CLK_MIN : 1;
+    }
     return (CLK_MIN < CLK_NONE) ? (double)CLK_MIN : -1;
 }
 
@@ -4571,6 +4587,7 @@ AStatus a_main (const AProto* p) {
     ROOT.max = -1;
     TIME = 1;
     CLK_MIN  = CLK_NONE;
+    CLK_TICK = 0;
     CLK_LATE = 0;
 
     // the program arguments are the `...` of the main chunk
