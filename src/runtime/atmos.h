@@ -1618,6 +1618,10 @@ AStatus a_in (AVal* dst, AVal v, AVal t);
 // Sets `k` to nil at the end.
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v);
 
+// The clause of the open `next` by which a loop walks the tagged table
+// `x`, or nil for its native walk (std.c, atmos-iter#30a).
+AVal atm_next_clause (AVal x);
+
 // The counted loops over integers, `loop i in n` and `loop i in (a,b)`,
 // with no call. A range with a step, `(a,b,s)`, takes the slow path.
 static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {

@@ -247,6 +247,30 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             if (a_is_fin(it)) {
                 return a_err_fin(it);
             }
+            // a tagged table with a clause of `next`: the loop decides
+            // when it starts, and keeps the clause as its position
+            if (pos->type == A_NIL) {
+                AVal f = atm_next_clause(it);
+                if (f.type == A_FUNC) {
+                    a_cpy(pos, f);
+                }
+            }
+            if (pos->type == A_FUNC) {
+                int base = a_top;
+                a_pushc(it);
+                a_pushc(*k);
+                AStatus st = a_call(*pos, base);
+                if (st != A_OK) {
+                    return st;
+                }
+                a_set(k, (a_top > base) ? a_stk[base] : a_nil());
+                a_set(v, (a_top > base+1) ? a_stk[base+1] : a_nil());
+                for (int j=base+2; j<a_top; j++) {
+                    a_dec(a_stk[j]);
+                }
+                a_top = base;
+                return A_OK;
+            }
             uint32_t i = (uint32_t) p;
             AVal x, y;
             if (a_tab_next(A_TAB_OF(it), &i, &x, &y)) {
