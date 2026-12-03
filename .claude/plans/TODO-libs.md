@@ -17,7 +17,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #6 | `io` in a reactive language (blocking reads) | skipped by the author (2026-12-03: "pulamos essa"); #6a stays the recommendation |
 | #7 | `os.clock`, `os.time` | skipped by the author (2026-12-03: "pulamos tb"); #7a stays the recommendation |
 | #18 | Integers and floats in the library: subtypes of `number` | decided: #18a (2026-12-03) |
-| #19 | How the manual presents the libraries | open, put to the author (#19a recommended) |
+| #19 | How the manual presents the libraries | skipped by the author (2026-12-03: "pular"); #19a stays the recommendation |
 | #17 | Which functions are born open | decided: #17a (2026-12-03); to revisit later: opening others (`is.deep` first, #17b) |
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
 | #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
@@ -396,3 +396,23 @@ an order of its own.
   (`raw`) in one section of their own, after the open functions they
   mirror are introduced.
 - `#19b` keep the order of today, adding only the table.
+
+## The library after the decisions of 2026-12-03 (not implemented)
+
+| Module | Description | Functions |
+|---|---|---|
+| globals | the core | `_G`, `assert`, `next` (open), `print` (deep), `tag`, `type` (number subtypes, #18a) |
+| `data` | values as data (#2d) | `copy`, `dump`, `load`, `loadx` |
+| `io` | files (#6 skipped) | `close`, `lines`, `open`, `read`, `write` |
+| `is` | predicates, value first (#13a, #14a) | `deep`, `dot`, `in`, `sub`, `sup`, `tag`, `type` |
+| `iter` | walks any iterable | `all`, `any`, `fields`, `filter`, `find`, `fold`, `keys`, `map`, `max`, `min`, `sum`, `values`, `zip` |
+| `math` | numbers | `abs`, `acos`, `asin`, `atan`, `atan2`, `ceil`, `cos`, `exp`, `floor`, `huge`, `log`, `max`, `min`, `pi`, `pow`, `random`, `randomseed`, `sin`, `sqrt`, `tan` |
+| `os` | operating system (#7 skipped) | `clock`, `exit`, `getenv`, `remove`, `time` |
+| `raw` | native forms | `equal`, `next`, `to.number`, `to.string`, `to.table`, `to.vector` |
+| `string` | text | `byte`, `char`, `find`, `format`, `join`, `len`, `lower`, `rep`, `split`, `sub`, `upper` |
+| `to` | conversion, open (#17a) | `number`, `string` (deep, #3a), `table`, `vector` |
+| `vector` | vectors | `clear`, `insert`, `remove`, `sort` |
+
+`X` is gone; `a ?? b = is.type(a, b) || is.tag(a, b) || is.sub(a, b)`.
+Still open from the material: `string` against `vector` once strings
+are vectors (waits for `atmos-strings`); naming conventions.
