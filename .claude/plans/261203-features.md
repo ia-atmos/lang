@@ -165,3 +165,4 @@ threads, so if it comes before them those designs must be rechecked.
 - 2026-12-03, atmos-libs #3a #12b #13a #14a #15b #16a: module `is` = deep, dot, in, sub, sup, tag, type (value first); `??` = `is.type || is.tag || is.sub`; deep `print`/`to.string` with `<cycle>`. Not implemented. Defect for atmos-lang: `X.tostring` segfaults on a cycle.
 - 2026-12-03, atmos-libs #17a: only `next` and `to.*` are born open; #6 (io) and #7 (os) skipped.
 - 2026-12-03, atmos-libs #18a: `type` gives `number.integer` / `number.float` (breaking where code compares `type(x) == :number`?). Not implemented.
+- 2026-12-03, atmos-iter #48d, #50a: protocol of `next` fixed; combinators keep keys, sinks renumber; `to.vector` back, `to.table` strict (revises #46a). Not implemented.
