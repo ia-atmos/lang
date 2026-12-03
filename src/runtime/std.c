@@ -581,42 +581,29 @@ static AStatus view_next_clause (AFunc* self, int argc, AVal* argv) {
     return a_error("invalid argument to 'next' : a view of 'iter' is walked by a loop or by 'iter'");
 }
 
-// vector.of(xs): a new vector with the members of `xs`, in the order of
-// the walk: the snapshot of a view or of any collection.
-typedef struct {
-    AVal    t;
-    int64_t n;
-} Vec;
-
-static int of_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {
-    (void) k;
-    (void) r;
-    Vec* x = ud;
-    *st = a_setindex(x->t, a_int(x->n++), v);
-    return 0;
-}
-
-static AStatus std_vector_of (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    Vec x = { a_tab(), 0 };
-    if (walk("to.vector", argc, argv, 0, 1, of_each, &x) != A_OK) {
-        a_dec(x.t);
-        return A_ERROR;
-    }
-    a_push(x.t);
-    return A_OK;
-}
-
-// to.table(xs): a new table with the keys and values of `xs`, as a loop
-// `loop k, v in xs` gives them (atmos-iter#39a).
-static AStatus std_to_table (AFunc* self, int argc, AVal* argv) {
-    (void) self;
+// to.vector(xs [, dst]), to.table(xs [, dst]) (atmos-iter#39a, #50a,
+// #40c): the members of `xs`, in the order of the walk, at `0`, `1`,
+// `2`... (`to.vector`), or at exactly their keys (`to.table`). With no
+// `dst`, into a new table. With `dst`, into `dst`, written as the walk
+// goes, with no snapshot, as a loop that assigns: a chain over `dst`
+// itself that writes ahead of what it reads is undefined (atmos-iter#44a).
+// At the end `dst` keeps only what was written: `to.vector` clears the
+// indexes after the count, and keeps the other keys; `to.table` clears
+// the keys it did not write.
+static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
     Cur c;
     int next;
-    if (cur_init("to.table", argc, argv, 0, &c, &next) != A_OK) {
+    if (cur_init(name, argc, argv, 0, &c, &next) != A_OK) {
         return A_ERROR;
     }
-    AVal t = a_tab();
+    AVal dst = arg(argc, argv, next);
+    if (dst.type!=A_NIL && dst.type!=A_TAB) {
+        return a_error("invalid argument to '%s' : expected table : got %s",
+            name, a_typename(dst));
+    }
+    AVal t    = (dst.type == A_NIL) ? a_tab() : (a_inc(dst), dst);
+    AVal seen = (!vec && dst.type!=A_NIL) ? a_tab() : a_nil();
+    int64_t n = 0;
     AStatus st;
     AVal pos=a_nil(), k=a_nil(), v=a_nil();
     while (1) {
@@ -624,7 +611,14 @@ static AStatus std_to_table (AFunc* self, int argc, AVal* argv) {
         if (st!=A_OK || k.type==A_NIL) {
             break;
         }
-        st = a_setindex(t, k, v);
+        if (vec) {
+            st = a_setindex(t, a_int(n++), c.swap ? k : v);
+        } else {
+            st = a_setindex(t, k, v);
+            if (st==A_OK && seen.type!=A_NIL) {
+                st = a_setindex(seen, k, a_bool(1));
+            }
+        }
         if (st != A_OK) {
             break;
         }
@@ -632,12 +626,43 @@ static AStatus std_to_table (AFunc* self, int argc, AVal* argv) {
     a_clr(&k);
     a_clr(&v);
     a_clr(&pos);
+    if (st==A_OK && dst.type!=A_NIL) {
+        ATab* d = A_TAB_OF(t);
+        if (vec) {
+            // the indexes after the count, from the last
+            while (st==A_OK && (int64_t)d->an > n) {
+                st = a_setindex(t, a_int(d->an - 1), a_nil());
+            }
+        } else {
+            // the keys not written (clearing while walking is allowed)
+            uint32_t p = 0;
+            AVal k2, v2;
+            while (st==A_OK && a_tab_next(d, &p, &k2, &v2)) {
+                if (a_tab_get(A_TAB_OF(seen), k2).type == A_NIL) {
+                    a_inc(k2);
+                    st = a_setindex(t, k2, a_nil());
+                    a_dec(k2);
+                }
+            }
+        }
+    }
+    a_clr(&seen);
     if (st != A_OK) {
         a_dec(t);
         return st;
     }
     a_push(t);
     return A_OK;
+}
+
+static AStatus std_vector_of (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return to_walk("to.vector", 1, argc, argv);
+}
+
+static AStatus std_to_table (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return to_walk("to.table", 0, argc, argv);
 }
 
 // iter.fold(xs, acc, f): `acc` folded with `acc = f(acc, v, k)` over
