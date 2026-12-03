@@ -16,6 +16,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #5 | Remove `X.xin` (alias of `X.in`) | open |
 | #6 | `io` in a reactive language (blocking reads) | open |
 | #7 | `os.clock`, `os.time` | open |
+| #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | open, put to the author (#8a recommended) |
 
 ## #1. The rule of where a function lives
 
@@ -55,3 +56,21 @@ Changes against the manual of `main`: `tostring` and `tonumber` leave
 the globals for `to.string` and `to.number`; `vector.of` becomes
 `to.vector`; `raw` is new (branch `oo-open`). Names inside `X`
 (`X.tostring` against `to.*`) and the split of `X` stay open.
+
+## #8. `??` as the union of named parts
+
+The author, 2026-12-03: "I wonder if `??` should have a number of raw.*
+parts, since ?? is a catchall that sometimes does too much". `??` is
+true if any of five rules holds (manual, Equivalence): `a == b`; `b` a
+dot prefix of `type(a)`; `b` a dot prefix of the string `a`; `b` a dot
+prefix of `tag(a)`; `b` a table pattern of `a`. Too much, for example:
+`'List' ?? :List` and `'table' ?? :table` are true.
+
+- `#8a` (recommended) a module `is` (`??` reads "is") with one function
+  per rule: `is.type(v, t)`, `is.tag(v, t)`, `is.sub(s, t)` (dot
+  prefix of strings), `is.pattern(v, p)`; `??` stays their union and the
+  manual defines it so. `raw` keeps one meaning, the native form of an
+  open function.
+- `#8b` the parts under `raw` (`raw.type`, `raw.tag`, ...), as he wrote.
+  Mixes two meanings in `raw` unless `??` itself becomes open.
+- `#8c` no parts: narrow `??` itself (a string does not match a tag).
