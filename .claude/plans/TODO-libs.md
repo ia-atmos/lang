@@ -333,3 +333,7 @@ the tables being written from the root down to the current one; a table
 is pushed when its writing begins and popped when it ends; before
 writing a table, a linear search of the path by identity
 (`raw.equal`). Nothing is kept after the call; the cost is the depth.
+
+The defect is fixed on `main` a7cc716 by `atmos-lang` (2026-12-03):
+`X.tostring` and `X.print` write `<cycle>` for a table already on the
+path, a shared table each time (case `xtostring-cycle-01`).
