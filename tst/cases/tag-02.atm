@@ -42,13 +42,13 @@ pin r = tag([1], :R)
 print(tag(r), r@0)
 
 ;; clauses by the tag of an argument
-func area (s :Circle) { :circle }
-func area (s :Rect) { :rect }
-func area (s) { :other }
+var func area (s :Circle) { :circle }
+var func area (s :Rect) { :rect }
+var func area (s) { :other }
 val c = func :Circle () {}
 print(area(c), area(:Rect []), area(t))
 
 ;; a function with clauses has the tag of its first declaration
-func op :Op (x :A) { :a }
-func op (x :B) { :b }
+var func op :Op (x :A) { :a }
+var func op (x :B) { :b }
 print(tag(op), op(:A []), op(:B []))

@@ -1,0 +1,1 @@
+clause-super-err-04.atm : line 1 : near 'Super' : invalid Super : expected 'super' in a function clause

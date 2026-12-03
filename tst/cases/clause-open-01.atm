@@ -1,0 +1,21 @@
+;; an open function: a clause from another file enters the same function,
+;; which the module itself also calls
+val shapes = import "imp/shapes.atm"
+var func shapes.area (s :Sq) { s.w * s.w }
+print(shapes.area(:Sq [w=3]), shapes.total([:Sq [w=3], :Sq [w=2], 10]))
+
+;; `tostring` is born open; `raw.tostring` is its native form, which
+;; `super` reaches
+var func tostring (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func tostring (v :Vec.Z) { super() ++ "z" }
+print(tostring(:Vec [x=1,y=2]), tostring(:Vec.Z [x=3,y=4]), tostring(10))
+print(raw.tostring(10), type(raw.next))
+
+;; a `var func` is open with no tags too, and a later clause extends it
+var func name (x) { "any" }
+val keep = name
+var func name (x :Dog) { "dog" }
+print(keep(:Dog []), keep == name)
+
+;; `print` and `%s` go through `tostring`
+print(:Vec [x=5,y=6], string.format("<%s>", :Vec.Z [x=7,y=8]))

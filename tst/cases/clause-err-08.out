@@ -1,0 +1,4 @@
+==> ERROR:
+ |  clause-err-08.atm:2 (call)
+ v  clause-err-08.atm:2 (throw)
+==> invalid clause : 'g' is not open
