@@ -290,3 +290,12 @@ Do not implement yet. Points raised to `atmos`:
   constant (#8a). To check with atmos-iter and atmos-threads.
 - Mutable strings (atmos-strings #2b, on hold) would take strings out
   of the entries of a constant, or need them frozen.
+
+## Loops in closed code (the author, via atmos, 2026-12-03)
+
+"Claro que dentro de threads pode ser percorrido diferente, basta
+documentar" (`261203-features.md` §7, main 2fb0d67). A `loop ... in`
+inside a thread walks with `raw.next`, so an implicit loop does not
+make a function open for #8a; only an explicit call of `next` or `to.*`
+does. The manual must say that in a thread and in a constant a loop
+walks natively, ignoring a `next` clause.
