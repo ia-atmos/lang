@@ -1,8 +1,8 @@
 ;; map, any, all, fold, sum, min, max (atmos-iter#3f)
-X.print(vector.of(iter.map([1,2,3], \{ it * 10 })))                ;; [10, 20, 30]
-X.print(vector.of(iter.map([a=1,b=2], \(v, k) { k ++ v })))        ;; [a1, b2]
-X.print(vector.of(4 -> iter.filter(\{ it % 2 == 0 }) -> iter.map(\{ it * 10 })))  ;; [0, 20]
-X.print((1, 3) -> iter.map(\{ it * it }) -> vector.of)               ;; [1, 4, 9]
+X.print(to.vector(iter.map([1,2,3], \{ it * 10 })))                ;; [10, 20, 30]
+X.print(to.vector(iter.map([a=1,b=2], \(v, k) { k ++ v })))        ;; [a1, b2]
+X.print(to.vector(4 -> iter.filter(\{ it % 2 == 0 }) -> iter.map(\{ it * 10 })))  ;; [0, 20]
+X.print((1, 3) -> iter.map(\{ it * it }) -> to.vector)               ;; [1, 4, 9]
 print(iter.any([1,2,3], \{ it > 2 }), iter.any([1,2], \{ it > 2 }), iter.any([], \{ true }))
 print(iter.all([1,2,3], \{ it > 0 }), iter.all([1,2], \{ it > 1 }), iter.all([], \{ false }))
 print(iter.fold([1,2,3], 0, \(a, v) { a + v }))         ;; 6
@@ -29,7 +29,7 @@ pin ts = tasks()
 spawn @ts P(5)
 spawn @ts P(7)
 print(iter.any(ts, \{ it.pub == 7 }), iter.max(ts, \{ it.pub }).pub)
-X.print(vector.of(iter.map(ts, \{ it.pub })))
+X.print(to.vector(iter.map(ts, \{ it.pub })))
 ;; a member kept from a walk, then another walk (no reference is lost)
 pin us = tasks()
 spawn @us P(1)
