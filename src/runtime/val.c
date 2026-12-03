@@ -421,6 +421,7 @@ AVal a_func (AFn fn, int ncap) {
     f->hdr.lin    = 0;
     f->hdr.ceil   = 0;
     f->hdr.clin   = 0;
+    f->hdr.tag    = 0;
     f->fn   = fn;
     f->task = NULL;
     f->ncap = ncap;
@@ -446,6 +447,7 @@ AVal a_box (void) {
     b->hdr.lin    = a_lin;
     b->hdr.ceil   = 0;
     b->hdr.clin   = 0;
+    b->hdr.tag    = 0;
     b->v = a_nil();
     return a_obj(&b->hdr);
 }
@@ -459,6 +461,7 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
     n->hdr.lin    = 0;
     n->hdr.ceil   = 0;
     n->hdr.clin   = 0;
+    n->hdr.tag    = 0;
     n->ptr  = ptr;
     n->fin  = fin;
     n->kind = kind;
@@ -468,6 +471,78 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
     n->pending = 0;
     n->closed  = 0;
     return a_obj(&n->hdr);
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// TAGS
+///////////////////////////////////////////////////////////////////////////////
+
+// The registry: TAGS[i] is the string of index i (i>0), with a
+// reference; the string's own header holds i.
+static AVal*    TAGS  = NULL;
+static uint32_t NTAGS = 1;
+static uint32_t CTAGS = 0;
+
+uint32_t a_tag_id (AVal s) {
+    if (s.type != A_STR) {
+        return 0;
+    }
+    AObj* o = s.u.o;
+    if (o->tag != 0) {
+        return o->tag;
+    }
+    if (NTAGS == CTAGS || TAGS == NULL) {
+        CTAGS = (CTAGS == 0) ? 64 : 2*CTAGS;
+        TAGS = realloc(TAGS, CTAGS * sizeof(AVal));
+        TAGS[0] = a_nil();
+    }
+    a_inc(s);
+    TAGS[NTAGS] = s;
+    o->tag = NTAGS;
+    return NTAGS++;
+}
+
+AVal a_tag_str (uint32_t id) {
+    return (id == 0) ? a_nil() : TAGS[id];
+}
+
+AVal a_tagof (AVal v) {
+    switch (v.type) {
+        case A_TAB: case A_FUNC: case A_TASK: case A_XTASK: case A_TASKS:
+            return a_tag_str(v.u.o->tag);
+        case A_NAT: {
+            // its C kind, registered at the first read
+            ANat* n = A_NAT_OF(v);
+            if (n->hdr.tag==0 && n->kind!=NULL) {
+                AVal k = a_strz(n->kind);
+                n->hdr.tag = a_tag_id(k);
+                a_dec(k);
+            }
+            return a_tag_str(n->hdr.tag);
+        }
+        default:
+            return a_nil();
+    }
+}
+
+AStatus a_settag (AVal v, AVal tag) {
+    if (tag.type!=A_STR && tag.type!=A_NIL) {
+        return a_error("invalid tag : expected string or nil : got %s",
+            a_typename(tag));
+    }
+    switch (v.type) {
+        case A_TAB: case A_XTASK: case A_TASKS:
+            if (a_is_fin(v)) {
+                return a_err_fin(v);
+            }
+            v.u.o->tag = a_tag_id(tag);
+            return A_OK;
+        case A_FUNC: case A_TASK:
+            return a_error("invalid tag : a %s keeps the tag of its creation",
+                a_typename(v));
+        default:
+            return a_error("invalid tag : unexpected %s", a_typename(v));
+    }
 }
 
 void a_nat_close (AVal v) {

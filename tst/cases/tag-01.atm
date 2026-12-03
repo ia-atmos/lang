@@ -1,22 +1,24 @@
-;; the tag is in the header of the table, never one of its keys
+;; the tag is in the header of the table, never one of its keys:
+;; `tag(t)` reads it and `tag(t, :T)` changes it (atmos-lang#180)
 pin t = :T.A [10, 20, x=1]
 loop k, v in t {
     print(k, v)
 }
-print(#t, t.tag, t@("tag"), t ?? :T)
-set t.tag = :Q
-print(t.tag, t ?? :T, t ?? :Q)
-set t@("tag") = nil
-print(t.tag, t ?? :Q)
-pin u = [tag=:U, y=2]
-print(u.tag, u ?? :U, u ?? :U [y=2], u ?? :U.V [], u ?? [tag=:U])
+print(#t, tag(t), t@("tag"), t ?? :T)
+tag(t, :Q)
+print(tag(t), t ?? :T, t ?? :Q)
+tag(t, nil)
+print(tag(t), t ?? :Q)
+;; the key "tag" is an ordinary key
+set t@("tag") = :U
+print(tag(t), t@("tag"), t ?? :U)
 pin c = X.copy(:C [1])
-print(c.tag, #c)
+print(tag(c), #c)
 pin p = :A [1] ++ :B [x=2]
-print(p.tag, p@0, p.x)
+print(tag(p), p@0, p.x)
 pin q = :A [1] ++ [x=2]
-print(q.tag)
-print(X.dump(:P [x=1, 2]), X.dump([tag="a b", 1]))
+print(tag(q))
+print(X.dump(:P [x=1, 2]))
 pin l = X.load(":L [1, tag2=2]")
-print(l.tag, l.tag2, X.load("[tag='z']").tag)
+print(tag(l), l.tag2, X.load("[tag='z']")@("tag"), tag(X.load("[tag='z']")))
 print(X.tostring(:S [1]))

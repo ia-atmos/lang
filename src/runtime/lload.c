@@ -446,9 +446,6 @@ static AStatus table (Load* l, AVal t) {
         if (st == A_OK) {
             st = value(l, &v);
         }
-        if (st==A_OK && key && a_is_ktag(k) && v.type!=A_STR && v.type!=A_NIL) {
-            st = fail(l, "invalid tag : expected string");
-        }
         if (st == A_OK) {
             a_tab_set(A_TAB_OF(t), key ? k : a_int(n), v);
             n += !key;
@@ -510,7 +507,8 @@ static AStatus value (Load* l, AVal* dst) {
         }
         l->s = p + 1;
         AVal t = a_tab();
-        A_TAB_OF(t)->tag = tg;
+        A_TAB_OF(t)->hdr.tag = a_tag_id(tg);
+        a_dec(tg);
         AStatus st = table(l, t);
         if (st == A_OK) {
             a_set(dst, t);
@@ -854,7 +852,9 @@ static int is_field (AVal k) {
             return 0;
         }
     }
-    return 1;
+    // `tag=` is not a field in the language (atmos-lang#180): `@("tag")=`
+    AStr* s = A_STR_OF(k);
+    return !(s->len==3 && !memcmp(s->s,"tag",3));
 }
 
 // A string that `X.load` reads as a tag: `:X.Y`.
@@ -948,8 +948,12 @@ static AStatus dump (Dump* d, AVal v) {
     d->path[d->depth++] = t;
 
     // :X [...]
-    AVal tag = t->tag;
+    AVal tag = a_tag_str(t->hdr.tag);
     int tagged = is_tag(tag);
+    if (!tagged && tag.type!=A_NIL) {
+        d->depth--;
+        return dfail("invalid tag : not written as ':X'");
+    }
     if (tagged) {
         dstr(d, ":");
         buf_str(&d->b, tag);
@@ -962,12 +966,6 @@ static AStatus dump (Dump* d, AVal v) {
     int64_t  nxt = 0;
     int first = 1;
     AVal k, x;
-    if (!tagged && tag.type!=A_NIL) {
-        // a tag that is not written as `:X` is written as a field
-        dstr(d, "tag=");
-        st = dump(d, tag);
-        first = 0;
-    }
     while (st==A_OK && a_tab_next(t, &pos, &k, &x)) {
         if (!first) {
             dstr(d, ", ");

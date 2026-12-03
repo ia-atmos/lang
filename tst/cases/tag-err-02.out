@@ -1,4 +1,1 @@
-==> ERROR:
- |  tag-err-02.atm:1 (call)
- v  tag-err-02.atm:1 (throw)
-==> invalid load : line 1 : invalid tag : expected string
+tag-err-02.atm : line 3 : near 'tag' : invalid field 'tag' : use tag(v) or tag(v, :T)

@@ -328,7 +328,9 @@ struct Expr {
         struct { ParMode mode; int watch; List blks; }  par;
         struct { Expr* cnd; Expr* blk; }                xcatch;
         // inl: lambda of an if/ifs/match, expanded in place
-        struct { int task; int dots; int n; Tk* pars; Expr* blk; int inl; }
+        // tag: `func f :T ()`, `\:T {}` (atmos-lang#180), `str` NULL for none
+        struct { int task; int dots; int n; Tk* pars; Expr* blk; int inl;
+                 Tk tag; }
                                                         proto;
     } u;
 };
