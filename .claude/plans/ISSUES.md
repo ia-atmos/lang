@@ -418,3 +418,12 @@ Also measured today: iter3 (4 sites need vector.of: sdl-snxkx save.atm
 hides 5 names in env-sdl, sdl-tux, sdl-flare: 240 of 712 files fail;
 tostring +24%); pico-slides tst/theme.slides still had an include
 (asked).
+#180, the author (2026-12-03): "quando entrar função tag, podemos remover
+o t.tag, já que é estranho parecer com um campo". Measured: the ports
+read `.tag` about 140 times, set it 3 times, and give `tag=` in 29
+constructors (env-web 52/24, env-pico 31/2, sdl-tux 24, env-sdl 13/2,
+sdl-pingus 6/1/1, sdl-snxkx 5/2, pico-slides 5, env-iup 4, sdl-flare 2,
+env-uv 1); lang's tst and exs 33. Proposed with #180: `t.tag`,
+`set t.tag`, `t@("tag")` and `tag=` give a compile error pointing to
+`tag(v)` (not a plain field at once, which would read nil silently);
+`:T [...]` stays.
