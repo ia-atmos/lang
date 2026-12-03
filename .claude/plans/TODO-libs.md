@@ -15,7 +15,8 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #4 | The form of deep comparison (`X.eq` and the order) | closed 2026-12-03: `is` (#14a), no operator for `is.deep` (the author: "acredito que não") |
 | #5 | Remove `X.xin` (alias of `X.in`) | closed 2026-12-03: `X` goes (#2d); membership is `is.in` |
 | #6 | `io` in a reactive language (blocking reads) | skipped by the author (2026-12-03: "pulamos essa"); #6a stays the recommendation |
-| #7 | `os.clock`, `os.time` | open, put to the author (#7a recommended) |
+| #7 | `os.clock`, `os.time` | skipped by the author (2026-12-03: "pulamos tb"); #7a stays the recommendation |
+| #17 | Which functions are born open | open, put to the author (#17a recommended) |
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
 | #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
 | #11 | The final definition of `??` | decided: #11b (2026-12-03) |
@@ -337,3 +338,18 @@ writing a table, a linear search of the path by identity
 The defect is fixed on `main` a7cc716 by `atmos-lang` (2026-12-03):
 `X.tostring` and `X.print` write `<cycle>` for a table already on the
 path, a shared table each time (case `xtostring-cycle-01`).
+
+## #17. Which functions are born open
+
+Decided elsewhere: `next` (`atmos-iter#30a`) and `to.*` (`#33d`, `#39a`),
+with `raw.next`, `raw.to.*`; `raw.equal` is the native `==`
+(`atmos-strings#12b`). An explicit open call costs +6.7% (`next`,
+measured by `atmos-lang`).
+
+- `#17a` (recommended) only those: a type extends `next` (and so every
+  loop and `iter.*`) and `to.*` (and so `print`, which writes with
+  `to.string`); everything else is closed and reaches a type through
+  them.
+- `#17b` also `is.deep`, so that a type defines its own equality (a set
+  by its members); `is.sub`, `is.in` follow it at the leaves.
+- `#17c` every library function open.
