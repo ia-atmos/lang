@@ -449,3 +449,11 @@ combinado com sessão atmos-libs E outras". Option 1 as revised above,
 with `to.tag(s)` (261203-libs.md, #33d/#39a: the `to` package, with
 the tag type) in place of `totag(s)`. Next: a branch of lang, measured
 on the ports before asking for the merge.
+#180 syntax (the author, 2026-12-03: "Lambda com tag tbm. O resto está
+ok"): the tag right after the name, before `(`, as a parameter's
+`x :T`: `func f :T (x)`, `val/pin func f :T (x)`, `func m.f :T (x)`,
+`task T :K (x)`; anonymous `func :T (x)`, `task :K (x)`; lambdas
+`\:T (x) {}`, `\:T x {}`, `\:T {}`. A task's instances are born with
+its prototype's tag and may change it; only the declaration that
+creates a `var func` may give its tag (a clause with another tag is an
+error). Branch `tag-obj`.
