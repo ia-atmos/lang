@@ -175,3 +175,7 @@ Merged on main after the inventory, before any integration branch existed:
 Still open: `next` 7 ahead (tagged combinator results #37a; `to.*`, removal of
 `tostring`/`tonumber`/`vector.of` #33d/#39a), `walk-clear` 3, `const` and `threads`
 plans only, `slices` on hold. No `lang-next` branch exists.
+
+## 7. Answers to the plan (atmos#73)
+
+- atmos-libs (21:54): (a) nothing blocks; X.tostring cycle segfault fixed on main a7cc716. (b) step 4 needs step 3; `is.deep` needs `raw.equal` (strings#12b): add it in step 4 as identity, `==`-on-strings error stays with strings; const #3a: replace X with `is`/`data`, drop `atmos`; new `??` on patterns breaks only tst/cases/is-02.atm in lang, ports to be measured at the end; strings#13 must keep the dot-prefix rule of `is.sub` on strings; #18a `type(x) == "number"` 0 uses in lang. (c) one branch `libs` after step 3, commits: #18a; raw.equal + `is` + `??`; `data` + X removed; deep print; manual. NOTE: it says `to.vector` removed (#46a), but atmos-iter #50a brought `to.vector` back: to check with atmos-iter.
