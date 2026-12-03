@@ -16,7 +16,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #5 | Remove `X.xin` (alias of `X.in`) | closed 2026-12-03: `X` goes (#2d); membership is `is.in` |
 | #6 | `io` in a reactive language (blocking reads) | skipped by the author (2026-12-03: "pulamos essa"); #6a stays the recommendation |
 | #7 | `os.clock`, `os.time` | skipped by the author (2026-12-03: "pulamos tb"); #7a stays the recommendation |
-| #17 | Which functions are born open | open, put to the author (#17a recommended) |
+| #17 | Which functions are born open | decided: #17a (2026-12-03); to revisit later: opening others (`is.deep` first, #17b) |
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
 | #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
 | #11 | The final definition of `??` | decided: #11b (2026-12-03) |
@@ -353,3 +353,9 @@ an explicit `next(t, k)` +7.4% (the dispatch of an open function).
 - `#17b` also `is.deep`, so that a type defines its own equality (a set
   by its members); `is.sub`, `is.in` follow it at the leaves.
 - `#17c` every library function open.
+
+`#17a` decided (the author, 2026-12-03: "#17a. podemos pensar mais pra
+frente em abrir outras. mantenha anotado isso"). Kept for later: open
+more functions when a use asks for it; the first candidate is `is.deep`
+(`#17b`, a type with its own equality), then any other `is`, each with
+its cost measured as `next` was.
