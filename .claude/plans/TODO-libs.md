@@ -21,7 +21,8 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #11 | The final definition of `??` | decided: #11b (2026-12-03) |
 | #12 | Drop `is.prefix`: `is.sup` already covers the dot prefix of strings | decided: #12b, kept, an error on a value that is not a string (2026-12-03) |
 | #13 | The order of the arguments in `is` | open, put to the author (#13a recommended) |
-| #15 | The name of the deep equality: `is.eq` or `is.deep` | open, put to the author (#15a recommended) |
+| #15 | The name of the deep equality: `is.eq` or `is.deep` | decided: #15b, `is.deep` (2026-12-03) |
+| #16 | The manual presents each derived `is` by a sentence and its code | open, put to the author (#16a recommended) |
 | #14 | Two primitives under `is` (`is.eq`, `is.dot`), the rest defined from them | open, put to the author (#14a recommended) |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
@@ -277,3 +278,22 @@ The author: "is.eq -> is.deep?".
   `is.tag`; short; the name of `X.eq` today.
 - `#15b` `is.deep`: says how, not what ("a is deep b").
 - `#15c` `is.same`.
+
+`#15b` decided (the author, 2026-12-03: "#15b. fica meio parecido com o
+is.dot não? parece ok. o \"is\" ja meio que diz o que é para todos").
+
+## #16. A sentence and the code, in the manual
+
+The author: "para a documentacao, seria interessante usar a
+implementacao praticamente, certo? uma explicacao seguida da
+implementacao? (qd nao for primitivo)".
+
+- `#16a` (recommended) a primitive (`is.deep`, `is.dot`) by its rules
+  and examples; a derived one by one sentence and its code in Atmos,
+  short enough to be read as the definition. A sketch ran on `main`
+  (with `==` on strings and `X.eq`, as today): `is.sub([x=1,y=2],[x=1])`,
+  `is.sub(:Enemy.Boss [x=1], :Enemy [])`, `is.sub('x.y','x')` true;
+  `is.sub('xy','x')`, `is.sub([1,3],[1,2])`, `is.sub(:T [x=1], :U [])`
+  false. Whether the library itself is that code (a prelude in Atmos)
+  is for `atmos-lang` to measure, not part of this item.
+- `#16b` prose only, as the manual does now.
