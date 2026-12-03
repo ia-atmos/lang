@@ -522,3 +522,14 @@ transcript): #95 defect/perf fixes with no language rule change keep
 going to main; then main is merged into lang-next. Also decided in atmos:
 a loop inside a thread walks with raw.next (documented); const#11 is the
 sign `&`; step 8a (tag type) is in. Implementation waits for #74.
+iter-next (atmos-iter 5391e43) merged into lang-next 828b933 (plan steps
+2b-3; walk-clear, #37a, #39a, #52a, #50a, #40c, #45a, #53d/#51a).
+ATMOS_ASAN=1 make test passes (cases 613, golden 443). Port scan, 712
+files, lang-next 5999a74 vs 828b933 (recorded, not sent): first errors
+187 -> 432 (245 new files, 0 fixed), C differs in 207 of the files that
+compile on both. Causes: (1) `to` as a name now hides the runtime
+module (#178): env-sdl/env.atm:1320 `music(path, loops, from, to)` alone
+breaks every SDL port; pico-1oom ui.atm:132; about 26 `to` declarations
+in 6 ports (sdl-pingus 10, sdl-snxkx 9, pico-1oom 4, env-sdl, env-ray,
+doom). (2) tostring/tonumber/vector.of removed: 343 uses in 14 ports
+(ray-lessmilk 151, sdl-snxkx 63). Scan in scratchpad scan-ln-828b933.tsv.
