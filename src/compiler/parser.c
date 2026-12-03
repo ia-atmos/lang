@@ -1620,11 +1620,22 @@ static Expr* parser_1_prim (void) {
         }
         return e;
 
-    // super(...), in the body of a clause
-    } else if (CLAUSE!=NULL && check_tag(TK_ID) &&
-               !strcmp(TK1.str, CLAUSE->task ? "Super" : "super")) {
+    // super(...), in the body of a function clause; Super(...), in the
+    // body of a task clause (keywords)
+    } else if (check_tag(TK_KEY) &&
+               (!strcmp(TK1.str,"super") || !strcmp(TK1.str,"Super"))) {
         next();
-        return parser_super(TK0);
+        Tk tk = TK0;
+        if (CLAUSE == NULL) {
+            err(tk, "invalid %s : expected a clause", tk.str);
+        }
+        if (CLAUSE->task && strcmp(tk.str,"Super")) {
+            err(tk, "invalid super : expected 'Super' in a task clause");
+        }
+        if (!CLAUSE->task && strcmp(tk.str,"super")) {
+            err(tk, "invalid Super : expected 'super' in a function clause");
+        }
+        return parser_super(tk);
 
     // id: x, __v
     } else if (accept_tag(TK_ID)) {

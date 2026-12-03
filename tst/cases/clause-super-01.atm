@@ -27,10 +27,6 @@ var func g (x :A)   { 10 }
 var func g (x :A.B) { val k = \{ super() } ; k() + 1 }
 print(g(:A.B []))
 
-;; a name `super` outside of a clause is ordinary
-val super = 5
-print(super)
-
 ;; no parent
 var func lone (x :Z) { super() }
 print(catch true { lone(:Z []) })

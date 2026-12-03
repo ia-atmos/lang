@@ -880,15 +880,17 @@ The following keywords are reserved in Atmos:
     solo                ;; solo block
     spawn               ;; spawn task                       (30)
     stage               ;; stage block
+    super               ;; parent clause of a function
+    Super               ;; parent clause of a task
     task                ;; task prototype
     tasks               ;; task pool
     test                ;; test block
     throw               ;; throw error
     true                ;; true value
     until               ;; until loop condition
-    val                 ;; constant declaration
+    val                 ;; constant declaration             (40)
     var                 ;; variable declaration
-    watching            ;; watching block                   (40)
+    watching            ;; watching block
     where               ;; where block
     while               ;; while loop condition
     with                ;; with block
@@ -2635,8 +2637,8 @@ For a function born open, the default clause is its `raw` form:
 var func area (s :Shape.Rect.Sq) { super() + 1 }    ;; area (s :Shape.Rect) + 1
 ```
 
-Outside a function clause, `super` is an ordinary name, and so is `Super`
-outside a task clause.
+`super` and `Super` are keywords: outside a clause, or in the other kind of
+clause, they are an error.
 
 [Tasks](#tasks) may also have clauses: `spawn T(...)`, `spawn @p T(...)` and
 `await T(...)` choose the task by the arguments.
