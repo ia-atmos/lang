@@ -1,0 +1,159 @@
+# Language features: inventory for an integration branch (2026-12-03)
+
+Read-only survey of the plan files on `origin/main` (6bad578) and on the
+branches `threads`, `const`, `slices`. Counts are `git rev-list --count
+origin/main..origin/X`; "merged" means `git merge-base --is-ancestor` is
+true, or (marked "patch-equivalent") `git cherry` shows every commit already
+on main. Context: ISSUES-atmos #71 (the author wants one integration branch,
+#71a; atmos-strings in the map, timing open, #71b).
+
+## 0. Branch state
+
+| Branch | Ahead | Last commit | On main? |
+|---|---|---|---|
+| oo-open | 4 | f34c2c1 2026-12-03 super and Super are keywords (atmos-oo #13) | no |
+| next | 15 | 8b48cee 2026-12-03 manual: a section To; raw.to | no (has 74875e5, bed1faf of oo-open, not 16e56d1, f34c2c1) |
+| const | 19 | 6ecf5de 2026-12-03 plans: TODO-const, raw of atmos-iter | no (plans only, no code) |
+| threads | 37 | 1c49733 2026-12-03 plans: TODO-threads, raw package of atmos-iter | no (plans only, no code) |
+| slices | 5 | f32fedd 2026-11-26 plans: TODO-slices, #1c approved, on hold | no (prototype 72e869d) |
+| iter | 0 | 3871798 2026-11-22 | merged (63ddd69 and later) |
+| iter2 | 0 | 567e8ba 2026-12-03 | merged 88901ab |
+| iter3 | 0 | 12274fa 2026-12-03 | merged e5f79c7 |
+| import-mod | 0 | b4e1d7d 2026-12-02 | merged 8507724 |
+| no-include | 0 | 10aa6c2 2026-12-02 | merged a0bfd76 |
+| walk-clear | 3 | 9488a27 2026-12-03 manual: a body may clear keys (atmos-iter#44a) | no |
+| tag-obj | 2 | 2371d8f 2026-12-03 #180: the key "tag" is an ordinary key | patch-equivalent on main as 75663be + 28b06e7 |
+| step | 0 | fff8920 2026-11-26 | merged 2278e57 |
+| env-sleep | 0 | c6f9b92 2026-12-02 | merged 9b93163 |
+| env-value | 0 | d8ea502 2026-12-02 | merged faefe2d |
+| cli | 5 | b87b49d 2026-11-25 | no; superseded by cli2 (TODO-cli #38, #39) |
+| cli2 | 0 | 72f2f4f 2026-12-02 | merged e92107e |
+| cfg-opt | 6 | 6679cce 2026-12-02 | no; superseded by cli2 (TODO-cli #38, #39) |
+| func-val | 0 | b2bdf43 2026-12-02 | merged 556a41c |
+| bare-op2 | 0 | fec69a2 2026-11-27 | merged 659d7b2 |
+| on-name | 0 | 6132933 2026-11-26 | merged 9d4561a |
+| await-name | 0 | ee5a845 2026-11-26 | merged 82560da |
+
+Found besides the list: `clock-tick` 1 ahead (0c088d7, atmos-envs#20),
+`oo-task` 2 ahead (Super, brought into oo-open as 16e56d1), `table` 17 ahead
+(old name of `const`), `await-mod` 1 ahead (superseded, TODO-import.md).
+
+## 1. Features
+
+| Feature | Session | Decided items | State | Depends on | Breaking for programs | Notes |
+|---|---|---|---|---|---|---|
+| Clauses by tag, `super` | atmos-oo | #7, #8 | merged on main 9c6458f | - | no (measured, no port changes) | TODO-oo #7 |
+| `Super` in task clauses | atmos-oo | #11 | branch oo-task (2 ahead), carried into oo-open 16e56d1 | clauses | no | "not to be merged unless he asks"; now via oo-open |
+| Open functions (`var func` clauses, `tostring` open), global `raw` | atmos-oo | #13 (with atmos-iter #32a) | branch oo-open (4 ahead) | clauses | yes: global `raw` hid locals (6 sites, env-sdl, sdl-tux, sdl-flare, renamed there); `super`/`Super` keywords; a tagged parameter only with `var func` | merge waits for a new measurement of 16e56d1 and his approval (TODO-oo #13) |
+| Library `iter` (find, filter, map, fold, zip, keys, values) | atmos-iter | #1a #2a #3f #4b #6b #14a #16a #18 #19 #21a #22b | merged on main 63ddd69 (+ #21a/#22b) | - | no | |
+| Range with a step `(a,b,s)` | atmos-lang#130 | #130 | merged 2278e57 (branch step) | iter | no | |
+| `iter.fields` | atmos-lang#148 | #148 | merged 7e7778c | iter | no | |
+| Loop over a string (index, 1-byte string) | atmos-iter | #29b | merged 88901ab (iter2) | - | no ("no port relies on the error") | |
+| Lazy `map`/`filter`, `vector.of` | atmos-iter | #24, #26 (lazy) | merged e5f79c7 (iter3) | iter | yes: 4 sites need `vector.of` (sdl-snxkx save.atm 67/71, pico-slides slides.atm 924/1188) | `vector.of` is then removed by #39a on next |
+| Polymorphic open `next(x,k)`, `raw.next` | atmos-iter | #30a #31d #32a #36a #43a | branch next (15 ahead) | oo-open (#13) | ? (table loop +1.9%, explicit next +7.4%) | merge approved ("Sim") after oo-open |
+| Combinators give tagged tables `:iter.*` | atmos-iter | #35a #37a #42a | branch next (8b62f1e, 29ad2a0) | next | explicit `next` over a view is an error | `zip` closure; #41a (zip tagged) not implemented |
+| Module `to.*` (string, number, vector, table), `raw.to` | atmos-iter | #33d #38b #39a | branch next (ce42baa, 8b48cee) | next, oo-open | yes: `tostring`, `tonumber`, `vector.of` removed (34 files tostring, 12 tonumber in 4 clones), no transition (#38b) | #46 (one sink `to.table`, `to.vector` removed) put to him, undecided |
+| In-place sink | atmos-iter | #40c | decided, not implemented | combinators | ? | |
+| Loop may clear keys, not create | atmos-iter | #44a | branch walk-clear (3 ahead) | - | no (fixes a skip) | cut from main, not from next |
+| `next` keeps a just-cleared key | atmos-iter | #45a | decided, not implemented | next, walk-clear? | ? | |
+| Tags on all objects, `tag(v)`, `tag(v,:T)` | atmos-lang | #180 (option 1, syntax, key "tag" option 2) | merged on main 75663be + 28b06e7 | - | yes: `t.tag`/`tag=` are now an ordinary key; events read by `e.tag` become nil; 157 lines in 10 ports; ports not told yet | `to.tag(s)` named in #180 waits for the tag type (atmos-strings #1b) |
+| Where a function lives; globals `_G assert next print tag type` | atmos-libs | #1a | decided, not implemented beyond next | to.*, raw | yes (tostring/tonumber leave globals) | table in TODO-libs.md |
+| `X` split into `is` and `data`; deep `print`/`to.string` | atmos-libs | none (#2d, #3 open) | idea | #1a, #8 | yes if adopted (`X.*` gone) | |
+| `??` as union of `is.*` parts | atmos-libs | none (#8a recommended) | idea | - | ? | ties to atmos-strings #13 |
+| Deep compare, `X.xin`, `io` blocking, `os.clock/time` | atmos-libs | none (#4 to #7 open) | idea | - | ? | |
+| Constant table `&[...]` (deep, no block, identity, nested const) | atmos-const | #1a #2a #5a #6a #7a #8a #9a | decided; branch const has plans only | func-val (merged), raw (atmos-iter #32a) | ? (writes to a constant error; none in ports) | #11 sign or keyword `const` asked |
+| Library tables built constant, `_G` mutable | atmos-const | #3a | decided, not implemented | `&[...]`; module set of atmos-libs | yes only for a program writing `math.x` etc. (none found) | list includes `atmos` and `X`, which envs/libs remove |
+| Module value constant if it ends with `&[...]` | atmos-const | #4a | decided, not implemented | import-mod (merged) | no | |
+| Unary `&e` on any expression | atmos-const | #10a | decided, not implemented | `&[...]` | no | |
+| Threads: computation blocks, copy in/out | atmos-threads | #1, #2 ("#2.1") | decided, "Nao vamos implementar nada agora" | - | no (`thread` already reserved) | |
+| Thread parameters `thread (&x, *y)`; closed functions | atmos-threads | #4c.1 #4d #4g | decided, not implemented | const (`&`, #5a, #8a), raw | no | #3a, #4a, #4h asked |
+| Shareable type with `lock v {}` | atmos-threads | none (#3a asked) | idea | #2 | no | |
+| Slices `table.slice`, `vector.slice` | atmos-slices | #1c (approved, held) | branch slices (5 ahead), prototype still `view` | - | no | #2 to #8 "by the session, to be confirmed"; hold was "until 2026-12-02" |
+| Tag type, strings as mutable byte vectors, `==` by identity/error, literals as constructors | atmos-strings | #1b #2b #5a #7a #8a #11a #12b | decided as "long-term plan, nothing now" (#6) | raw (`raw.equal`), to.* (`to.tag`) | yes, largest: string `==` an error, mutable strings, `match` on strings (#13 open, 778 patterns) | #6a two steps recommended, not decided |
+| Long options, `x.cfg`, `--env=<dir>`, `--emit`, `--debug`, `--verbose` | atmos-cli | #7b #8 #9 #10 #15 #16 #19a #20 to #39 | merged: 56f4f0d, 3875d53, e92107e (cli2), 9c2459f (cli-cc) | - | yes: 101 lines in 15 repos (261202-cli2-ports.md), ports moved | #41 (toolchains) open; cli, cfg-opt not to merge |
+| `--env=clock`, test rule for envs | atmos-envs / cli | #17a to #17e, cli #17 #18 | merged 0696039, 80f2dc0, 369d56a, 2f33289 | cli | no | |
+| `env.atm` returns its table; `sleep/wake/fd`, `finalize`, no loop under `--test` | atmos-envs | #10, #18, #19 (+ lang #173, #174, #181) | merged faefe2d, 9b93163, 4b3d349, e4d4103 | env pair (#7b) | yes: `quit` -> `finalize`; envs migrate one at a time | |
+| Pending `await :clock` asks 1 unit | atmos-envs | #20 | branch clock-tick (1 ahead) | #10 | no | env-iup holds its commit |
+| Global `atmos` removed | atmos-envs | #10 | decided, after every environment migrates | #10, #18 on every env | yes (`atmos.env`, `atmos.next`) | checklist (13) |
+| Closed module, cycles an error, `test` only in main | atmos-lang / atmos-import | import #1 to #4, lang #166 #172 | merged 8507724 | - | yes (ports moved one at a time) | |
+| Top-level `func` is a constant, declared once | atmos-lang / atmos-import | import #7, #9 | merged 556a41c | - | yes: sdl-flare play.atm:37 | |
+| `include` removed; `-e`, `make env` removed | atmos-lang | #158 step 3, #162, #169 | merged a0bfd76 | import-mod, cli env pair | yes | checklist (6) |
+| A name declared once (no shadowing) | atmos-lang | #178, #179 | merged 56abc1b | - | yes: renames in 11 ports (done) | names `tag` still fail in 3 places (ISSUES #180) |
+| Bare call/await not a right operand; event named in `until` | atmos-lang | #146, #135 to #138 | merged 659d7b2, 9d4561a, 82560da | - | #146: ? | |
+| Two-dimensional traces | atmos-lang | #156, #175 ("after the include migration") | idea | include migration | ? | |
+
+## 2. Dependencies (A -> B means B needs A)
+
+1. oo-open (atmos-oo #13) -> next (atmos-iter #30a). TODO-iter.md:54 ("implemented on the branch `next`, from `oo-open`", "after `oo-open`"); TODO-iter.md:47 (#23 "not to be implemented before `atmos-oo#13`"); ISSUES-atmos.md:74 ("`next` waits for oo-open").
+2. oo-open -> `raw` package (atmos-iter #32a). TODO-iter.md:56 ("not implemented (waits for `atmos-oo#13`)"); TODO-oo.md:31 (raw added by #32a).
+3. next -> to.* (#33d/#39a). Implemented on `next` itself (ce42baa); TODO-iter.md:63.
+4. to.*, raw -> atmos-libs #1a layout. TODO-libs.md (#1 table "and the decisions of atmos-iter (#33d, #39a, #32a)").
+5. raw -> atmos-strings #12b (`raw.equal`). TODO-strings.md:23, :119 to :124; TODO-libs.md:80.
+6. to.* + tag type (atmos-strings #1b) -> `to.tag`. TODO-libs.md (#1 table: "`tag` later" / "`to.tag` when tags become a type"); ISSUES.md:447.
+7. raw -> atmos-const (`raw` built constant). origin/const TODO-const.md:266 to :274.
+8. import-mod -> atmos-const #4a. origin/const TODO-const.md:102, :137.
+9. atmos-const #1a/#2a/#5a/#8a -> atmos-threads #4. origin/threads TODO-threads.md:259 ("Threads only needs from `atmos-table`..."), :284 (per-function flag "written by `atmos-table` on `table`, reused here").
+10. atmos-const #11 -> atmos-threads #4h. origin/threads TODO-threads.md:299.
+11. next (#30a) and raw -> atmos-threads #4c (a function calling `next` is not closed; `raw` passes by `&`). origin/threads TODO-threads.md:306 to :310.
+12. func-val (merged) -> atmos-threads #4c. TODO-import.md (#7 "atmos-threads: helps, no conflict").
+13. atmos-const #11 -> #180 error on `&` constants. ISSUES.md:446 ("Syntax of `&` waits on atmos-const #11").
+14. atmos-strings #2b -> atmos-slices #6 (views of strings). TODO-strings.md:146.
+15. atmos-strings tags step -> strings step (#6a, recommended only). TODO-strings.md:53.
+16. atmos-envs #10/#18 in every environment -> removal of global `atmos`. 261202-envs-sleep-wake.md:95 to :99; TODO-libs.md:49.
+17. include migration -> #156 traces. ISSUES.md:267 to :270.
+
+No file states a dependency of walk-clear, slices or clock-tick on the
+other branches.
+
+## 3. Proposed merge order
+
+Facts first: cli2, env-value, env-sleep, sleep-ret, import-mod, func-val,
+no-include, no-shadow, iter2, iter3 and #180 (tag-obj) already went
+straight to main. The integration branch (#71a) therefore starts from main
+6bad578 and only has to take what is still open.
+
+Infra track (cli / envs / compiler), small and mostly done:
+1. clock-tick (atmos-envs #20), 1 commit, no dependency.
+2. Global `atmos` removal: only after every environment runs on
+   `sleep`/`finalize` (dependency 16); belongs at the end, with the ports.
+3. atmos-cli #41 (toolchains): undecided, nothing to merge.
+4. #156 traces: after the include migration (dependency 17).
+cli and cfg-opt are superseded: not merged.
+
+Semantics track:
+1. oo-open (f34c2c1), once measured and approved.
+2. next (rebased on the final oo-open): open `next`, `raw`, tagged
+   combinators, `to.*` (dependencies 1 to 3).
+3. walk-clear (independent; after next so #45a, if done, lands on both).
+4. atmos-libs #1a remainder and whatever #2d/#8 decide (dependency 4).
+5. atmos-const `&[...]` and constant library tables (dependencies 7, 8),
+   after libs fixes the module set (its #3a list still names `atmos`, `X`).
+6. atmos-threads (dependencies 9 to 11).
+7. atmos-slices: no stated dependency; placed after next because both
+   touch `a_next` and the `iter` functions in std.c (prototype predates
+   next and still says `view`).
+
+atmos-strings: its two steps (#6a) fit as (a) the tag type plus `to.tag`
+right after libs (dependency 6, #180 already gave tags on objects), and
+(b) mutable strings with `raw.equal` after const and threads, or held
+outside the branch, since #6 says "nothing now" and #71b leaves the time
+open. Step (b) changes what "constant" means for strings in const and
+threads, so if it comes before them those designs must be rechecked.
+
+## 4. Open questions for the sessions
+
+- atmos-oo: is 16e56d1/f34c2c1 measured and is oo-open approved to merge now that the `raw` renames are done?
+- atmos-iter: is #46 (one sink `to.table`, `to.vector` removed) decided before next merges, and do #40c, #41a, #45a go on next or later?
+- atmos-iter: does walk-clear (#44a) merge before or after next, and does #45a need both?
+- atmos-libs: are #2d (`X` split) and #8 (`is.*`) part of the same breaking migration as `to.*` (#38b), or a later one?
+- atmos-const: answer to #11 (`&` or `const`), which also fixes atmos-threads #4h and the #180 error on constants.
+- atmos-const: does the #3a list keep `atmos` and `X`, given atmos-envs removes `atmos` and atmos-libs #2d removes `X`?
+- atmos-const: does the branch start from next (for `raw`) or from main?
+- atmos-threads: answers to #3a, #4a, #4h; does it implement at all now, given "Nao vamos implementar nada agora" (#2)?
+- atmos-threads / atmos-const: if strings become mutable (atmos-strings #2b), are strings still in the "constant" group?
+- atmos-strings: when (#71b), one or two steps (#6a/#6b), and #13 (`??` on strings).
+- atmos-slices: does the hold end now, does the rename to `table.slice`/`vector.slice` happen, and are #2 to #8 confirmed?
+- atmos-slices: is a slice a combinator under atmos-iter #37a (tagged table walked by `next`) or its own type (#1c)?
+- atmos-envs: merge of clock-tick (#20), and the date for removing the global `atmos`.
+- atmos-cli: #41, and whether cli/cfg-opt branches may be left as they are.
+- atmos-lang: name of the integration branch (#71a suggests `lang-next`), and when the ports are told of #180.
