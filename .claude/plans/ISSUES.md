@@ -517,3 +517,8 @@ at the end, when the author decides. Proposed to atmos: #95 fixes keep
 going to main, then main is merged into lang-next. Dry-run: next and
 walk-clear conflict with lang-next in doc/manual.md (next also in
 resolver.c); they merge lang-next in first.
+Flow decided (the author's "3. Ok" in atmos, 2026-12-03, checked in its
+transcript): #95 defect/perf fixes with no language rule change keep
+going to main; then main is merged into lang-next. Also decided in atmos:
+a loop inside a thread walks with raw.next (documented); const#11 is the
+sign `&`; step 8a (tag type) is in. Implementation waits for #74.
