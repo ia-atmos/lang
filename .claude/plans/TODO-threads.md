@@ -300,3 +300,11 @@ constant (recommended `const`).
 `atmos-table` renamed `atmos-const` (2026-12-02, the author's request,
 same session id session_011eECofWXsyNWPo1JYQhSZS): branch `const`, list
 `TODO-const.md`; its items keep their numbers as `atmos-const#N`.
+
+From `atmos-iter` via `atmos` (2026-12-03, relevant to #4c): #29b a
+loop over a string gives its characters (main 88901ab); #30a one
+polymorphic `next(x, k)` replaces `walk`, open at run time (so a
+function that calls it is not closed); #31d/#32a a constant package
+`raw` holds the native form of each built-in that is born open
+(`raw.next`, `raw.tostring`). A thread has nothing by default, so its
+loops walk natively, and `raw` passes by `&`.
