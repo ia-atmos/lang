@@ -17,7 +17,8 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #6 | `io` in a reactive language (blocking reads) | open |
 | #7 | `os.clock`, `os.time` | open |
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
-| #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | open, put to the author (#10a recommended) |
+| #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
+| #11 | The final definition of `??` | open, put to the author for confirmation |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
 ## #1. The rule of where a function lives
@@ -155,3 +156,25 @@ to both of the first two: a partial order on data.
   `v ?? p` is the function. `??` = `a == b`, `is.type`, `is.prefix`,
   `is.tag`, or the field-wise `??` on tables.
 - `#10b` `??` inside, as approved in `#9a`; one mechanism, not an order.
+
+`#10a` decided (the author, 2026-12-03: "#10a mas ainda quero confirmar
+a definicao final de ??").
+
+## #11. The final definition of `??`
+
+`a ?? b` is true if any holds, in this order (`!?` is the negation):
+
+- `a` and `b` are equal: `a == b`, and strings by content
+  (`atmos-strings#12b`);
+- `is.type(a, b)`: `b` is a dot prefix of `type(a)` (`[] ?? :table`,
+  `t ?? :xtask`);
+- `is.tag(a, b)`: `b` is a dot prefix of `tag(a)` (`:Pos.Abs [] ?? :Pos`);
+- `is.prefix(a, b)`: `a` and `b` are strings and `b` is a dot prefix of
+  `a` (`'x.y' ?? 'x'`); joins `is.tag` once tags are a type;
+- `b` is a table (a pattern): `a` is a table, every field `k=v` of `b`
+  has `a@k ?? v`, and if `b` has a tag, `is.tag(a, tag(b))`
+  (`[x=1,y=2] ?? [x=1]`, `[x=1] ?? [x=:number]`, `v ?? :List []`).
+
+Unchanged against `main` except the names. What it still does too much
+(`'List' ?? :List`) goes when tags are a type: a string is then neither
+equal to a tag nor a dot prefix of one.
