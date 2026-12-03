@@ -132,6 +132,10 @@ and the closed module together). Order:
    dedicated compilers out; the include of X.loadx data stays. Suite
    ASAN and 48 configurations pass. Merges last. Then each environment
    drops its shim `<name>.atm` and its dedicated compiler target.
+   Merged on main a0bfd76 (2026-12-03, after env-web; suite ASAN 1221
+   cases, 48 configurations). Asked to drop their shims: env-ray
+   (ray.atm), env-pico (pico.atm, tst/open.atm), env-iup (iup.atm),
+   env-uv (uv.atm, Makefile atmos-uv). env-sdl, env-web, the ports: none left.
 
 ## The author's eight criteria, per repository (atmos#56)
 

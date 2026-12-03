@@ -1,2 +1,2 @@
-include "b.atm"
+import "b.atm"
 A = [B]

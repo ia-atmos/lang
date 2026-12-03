@@ -15,10 +15,6 @@
 // C compiler, and the options of Atmos (atm). No environment variable
 // is read.
 //
-// A compiler dedicated to an environment (`make env`, as `atmos-pico`)
-// is this same program built with the file of the environment, and the
-// flags that it needs, as defaults: ATMOS_ENV, ATMOS_ENV_CFLAGS,
-// ATMOS_ENV_LDFLAGS, and ATMOS_NAME.
 
 #define _POSIX_C_SOURCE 200809L
 #include <ctype.h>
@@ -39,15 +35,6 @@
 #endif
 #ifndef ATMOS_NAME
 #define ATMOS_NAME "atmos"
-#endif
-#ifndef ATMOS_ENV
-#define ATMOS_ENV NULL
-#endif
-#ifndef ATMOS_ENV_CFLAGS
-#define ATMOS_ENV_CFLAGS ""
-#endif
-#ifndef ATMOS_ENV_LDFLAGS
-#define ATMOS_ENV_LDFLAGS ""
 #endif
 #ifndef ATMOS_VERSION
 #define ATMOS_VERSION "unknown"
@@ -663,13 +650,11 @@ static const char* prog_cfg (const char* inp, const char** envs, int nenvs) {
     return inp;
 }
 
-// The C compiler with its flags: -O1; those of the environment of a
-// dedicated compiler; those of the .cfg files (env.cfg, then x.cfg), so
+// The C compiler with its flags: -O1; those of the .cfg files (env.cfg, then x.cfg), so
 // that a `-O` of a .cfg wins; then those of --debug=syms, last.
 static const char* cc_flags (const char* home, int asan) {
-    char* r = xfmt("%s -O1 %s %s %s %s %s %s %s %s -w -I%s/src/runtime",
+    char* r = xfmt("%s -O1 %s %s %s %s %s %s %s -w -I%s/src/runtime",
         OPT_CC,
-        ATMOS_ENV_CFLAGS,
         ENV_CFLAGS,
         asan ? "-fsanitize=address -fno-omit-frame-pointer -g" : "",
         OPT_F32     ? "-DATM_FLOAT_32" : "",
@@ -1031,10 +1016,10 @@ static int build_units (CUnit* us, int n, const char* inp, const char* exe,
         // the executable of --emit=exe is linked in place: a linker such
         // as emcc names its side files after it (x.js, x.wasm)
         const char* cmd = direct ?
-            xfmt("%s%s %s %s -lm %s %s -o '%s'",
-                cc, objs, eo, lib, ATMOS_ENV_LDFLAGS, ENV_LDFLAGS, exe) :
-            xfmt("%s%s %s %s -lm %s %s -o '%s.%d' && mv '%s.%d' '%s'",
-                cc, objs, eo, lib, ATMOS_ENV_LDFLAGS, ENV_LDFLAGS,
+            xfmt("%s%s %s %s -lm %s -o '%s'",
+                cc, objs, eo, lib, ENV_LDFLAGS, exe) :
+            xfmt("%s%s %s %s -lm %s -o '%s.%d' && mv '%s.%d' '%s'",
+                cc, objs, eo, lib, ENV_LDFLAGS,
                 exe, (int)getpid(), exe, (int)getpid(), exe);
         ret = system(cmd);
         verbose("link", exe, t0);
@@ -1070,9 +1055,6 @@ static const char* USAGE =
 
 static void usage (void) {
     fputs(USAGE, stderr);
-    if (ATMOS_ENV != NULL) {
-        fprintf(stderr, "\nEnvironment: %s\n", (const char*)ATMOS_ENV);
-    }
     exit(1);
 }
 
@@ -1128,7 +1110,6 @@ int main (int argc, char** argv) {
     const char* inp = NULL;
     const char* envs[16];
     int nenvs = 0;
-    OPT_ENV = ATMOS_ENV;
     int i = 1;
     for (; i<argc && inp==NULL; i++) {
         const char* a = argv[i];
@@ -1197,12 +1178,6 @@ int main (int argc, char** argv) {
     OPT_NO_BUILD = (emit==LEX || emit==AST || emit==C);
     double t0 = now_s();
     inp = prog_cfg(inp, envs, nenvs);
-
-    if (OPT_ENV!=NULL && access(OPT_ENV,R_OK)!=0) {
-        fprintf(stderr, ATMOS_NAME " : cannot read the environment '%s'\n",
-            OPT_ENV);
-        return 1;
-    }
 
     size_t len;
     char* src = slurp(inp, &len);
