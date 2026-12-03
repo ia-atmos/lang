@@ -296,7 +296,7 @@ constant (recommended `const`).
 
 | # | Question | State |
 |---|---|---|
-| #4h | If `&` becomes a keyword (`atmos-table#11`), the copy `*` too | asked 2026-12-02; recommended: follow #11, so `copy` if `const` (`thread (const math, copy t)`), signs if signs |
+| #4h | If `&` becomes a keyword (`atmos-table#11`), the copy `*` too | settled 2026-12-03: `atmos-const#11` keeps the sign `&` (atmos#75 "4"), so the copy stays `*`. Was: asked 2026-12-02; recommended: follow #11, so `copy` if `const` (`thread (const math, copy t)`), signs if signs |
 `atmos-table` renamed `atmos-const` (2026-12-02, the author's request,
 same session id session_011eECofWXsyNWPo1JYQhSZS): branch `const`, list
 `TODO-const.md`; its items keep their numbers as `atmos-const#N`.
@@ -320,7 +320,7 @@ make almost every function open (#4c.1); `to.*` open; constants must
 skip `a_name` (pin's ceiling) as strings do. Suggestions: keep `rc`
 writes inside `a_inc`/`a_dec`; treat the implicit walk of a loop over
 native types as closed; tags as an immediate type. Still open here:
-#3a, #4h, and the unnumbered points of the design summary.
+#3a, and the unnumbered points of the design summary.
 Settled by the author (2026-12-03, via `atmos`, `261203-features.md`
 §7, 2fb0d67): a loop inside a thread walks with `raw.next` ("Claro que
 dentro de threads pode ser percorrido diferente, basta documentar").
