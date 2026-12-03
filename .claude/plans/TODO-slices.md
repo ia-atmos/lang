@@ -4,7 +4,7 @@ Slices of vectors with no copy (a view), on the branch `slices` of this
 repository, cut from `origin/main` at `afe7c43`. Material:
 `261122-slices.md`. Items are `#N`, in order, never reused.
 
-Last update: 2026-11-26.
+Last update: 2026-12-03.
 
 Coordination, status and questions for the author go to `atmos`
 (session_011eECohhJbc4GMpAj3yyeEo, since 2026-11-24, `atmos-lang#119`);
@@ -50,3 +50,20 @@ next week's credits (2026-11-23): this session waits for his answer to
   change).
 - `set v@k = nil` as an error: today it leaves a hole in the base, and
   at the last element of the base it shrinks the base.
+
+## On hold (2026-12-03)
+
+- 2026-12-02, the author here, to "#9, implement #1c now?": "nao. vamos
+  aguardar".
+- 2026-12-03, relayed by `atmos` (atmos#71/#73, `261203-features.md`):
+  slices are on hold, he has doubts ("Estou em duvidas sobre slices") and
+  decides after the rest is merged. Nothing to implement.
+- Told to `atmos` (not asked to the author; it would be #10): the
+  prototype 72e869d conflicts with main (lvector.c, std.c, tab.c, the
+  manual) and predates the open `next` and `a_next` with a step, so it is
+  a sketch to rewrite after `next`. With the tagged combinators of
+  atmos-iter #37a, a small form exists: a walk-only, read-only slice as a
+  tagged table walked by `next` (no runtime type; `to.vector` copies).
+  The runtime type of #1c is only needed for `v@k`, `#v` and writes.
+  Recommended: the small one first, #1c when a port needs indexing.
+  #8 is superseded (`to.vector(s)` is the copy).
