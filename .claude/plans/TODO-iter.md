@@ -54,6 +54,8 @@ The branch of this session is `iter`.
 | `#30` | The minimum between `walk` and `next`: one polymorphic `next(x, k)` instead of `walk` (his "qual seria o minimo entre walk, next? da pra ter um next polimorfica e resolver tudo? talvez o loop teria que ser o for generico de lua?") | Decided 2026-12-02: `#30a` (his "#30a mas ainda quero discutir"): one polymorphic `next(x, k)`, open by clauses; `walk` (`#25a`) dropped; implemented 2026-12-03 on the branch `next`, from `oo-open` (`atmos-oo#13`, released by him: "Liberado", checked), `make test` with ASAN passes; measured by `atmos-lang`: the ports' C unchanged; with `oo-open` `bed1faf` merged and the clause path out of line (`5c48b7b`), callgrind here against `oo-open` built the same way: a table loop +1.9%, an explicit `next(t, k)` +7.4% (the dispatch of an open function); merge approved 2026-12-03 ("Sim"), `next` at `bd0aa0c`, sent to `atmos-lang`, after `oo-open`; confirmed by him in `atmos-oo` on 2026-12-03 with one change (checked in its transcript: "nao vamos fazer a ideia de fechar dentro de modulos, certo?", then "Sim"): no table of clauses fixed at compile time; `next` is an open function as in `atmos-oo#13`, born open in the runtime, clauses added at run time from any module; not implemented (waits for `atmos-oo#13`) |
 | `#31` | With `next` open (`#30a` as changed), `next` is a `var`, not constant: what that means for `&` and threads | His idea (2026-12-03): "a next nem existiria na thread pq eu nao consigo passar ela pra dentro, certo? a minha ideia era thread nao ter nada por padrao. sendo assim, poderia ter uma funcao raw_next?"; decided 2026-12-03 as `#31d` with the name of `#32a`: `raw.next` |
 | `#32` | A package `raw.*` for the native forms of the functions born open (`next` by `#30a`, `tostring` by `atmos-oo#13`) | His question on 2026-12-03 ("tem outras raw? seria o caso de um pacote raw.*?"); Decided 2026-12-03: `#32a` (his answer "A"): `raw.next`, `raw.tostring`, and any function born open gets `raw.<name>`; the package is constant; not implemented (waits for `atmos-oo#13`); told `atmos-oo` and `atmos` |
+| `#33` | The name of the snapshot: `vector.of` (on `iter3`), `tovector`, or a module `to.*`, polymorphic, with raw forms | His question on 2026-12-03; recommended `#33a` (keep `vector.of`) |
+| `#34` | Events and the walks: pull (`next`, `iter`) against push (`emit`, `loop on`); whether a push source enters `iter` | His question on 2026-12-03; discussion, nothing proposed to change |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
@@ -341,6 +343,20 @@ On the branch `iter`, reversible by not merging:
   value whose tag has a clause is walked by it. `super(x, k)` in a
   clause of `next` is `raw_next(x, k)`. Precedent: Lua's `rawget`,
   `rawequal`, `rawlen`, and its `next` itself, which ignores `__pairs`.
+
+- His questions of 2026-12-03 ("estamos no modo pull de streams certo?
+  como integrar com eventos? um push seria um source? em vez de
+  vector.of, pq nao tovector? ... um modulo to.*? polimorficas? versoes
+  raw?"). Answered: yes, pull: the consumer (a loop, a sink, `vector.of`)
+  asks one member at a time, and a view asks its collection. Events are
+  push: `emit` drives, `loop on` and `await` consume, only in tasks. A
+  function cannot await, so a push source cannot be a `next`; the
+  bridges are tasks: push to pull, a task that buffers events into a
+  vector; pull to push, a task that walks and emits. The original Atmos
+  (Lua) had functional streams over events, not in this implementation.
+  `#33`: the polymorphism is in `next`; `vector.of` walks through it, so
+  a type with a clause of `next` gets `vector.of`, `iter.*` and `loop`
+  with no clause of its own: a `to.*` needs no clauses and no raw forms.
 
 ## Measured
 
