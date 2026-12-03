@@ -4497,6 +4497,9 @@ The views of `iter.map` and `iter.filter` are lazy: nothing is computed until
 a loop or a function of `iter` walks them, one member at a time, and each walk
 starts again from the beginning, so a view may be walked more than once.
 A view is walked, not called.
+Since each walk computes the view again, a function with effects (one that
+changes a variable or a table) runs again at each walk: take a snapshot to run
+it once.
 To keep the members, take a snapshot with [`vector.of`](#vector), which may be
 kept and walked across awaits:
 
