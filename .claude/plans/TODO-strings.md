@@ -20,9 +20,31 @@ recommended option first.
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
 | `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
 | `#11` | A constructor as an index (`t@"x"`, `t@[]`): a compile error, as in `==` (`#8a`), since no later lookup can match a new value | Decided 2026-12-01: `#11a` (his answer: "#11a") |
+| `#12` | `==` on strings in general: an error for any string operand, identity by a function (`rawequal`/`raw.equal`), and `??`/`match` by content | Put to the author 2026-12-03 |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
+
+- `#12` His question (2026-12-03): "#8a may should error on any string
+  types? any raw comparison possible? maybe raw.equal?". `#8a` only
+  catches a constructor operand; `a == b` with two string variables
+  compares identity silently, the trap of Java. Found while answering:
+  the ports have 509 `match` cases with a string literal as the pattern
+  (`"loot" => ...`, sdl-flare 12 files, sdl-snkrx 6, others), mostly
+  text read from data files; `match` uses `??`, so `??` on strings must
+  compare content or `#11a` breaks them. Tables keep `==` by identity
+  (`o != e`, `it.u == u` in the ports).
+  - `#12a` (recommended) `==`/`!=` with a string on either side is an
+    error (at compile time for a literal, at run time otherwise):
+    `invalid comparison : string : use X.eq or rawequal`. Identity by a
+    basic function `rawequal(a, b)` (Lua's name; Atmos copies Lua's
+    basic functions). Content by `X.eq`. `??` (and so `match`, `await`,
+    `catch`) compares strings by content, and a string literal is allowed
+    as a pattern of `??`.
+  - `#12b` The same, with identity as `raw.equal(a, b)` (his name; a
+    library `raw` with one function).
+  - `#12c` Keep `#8a` as is (only a constructor operand is an error),
+    with `??` by content.
 
 - His review of the page of the comparison
   (https://claude.ai/artifact/3PJb6Zj9GLqjEMeZDPUgn4, version 3): "falta
