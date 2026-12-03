@@ -120,7 +120,10 @@ recommended option first.
   an error (at compile time for a literal, at run time otherwise);
   identity by `raw.equal(a, b)`, in the module `raw` of `atmos-libs`
   (`atmos-iter#32a`: the native form of the open functions); content by
-  `X.eq`. `atmos-libs` told the same day. Note: conversion from a string
+  `X.eq`. `atmos-libs` told the same day; it answered: no conflict,
+  `raw.equal` is the native form of `==` (Lua's `rawequal`), added to its
+  table (`TODO-libs.md`); `to.tag(s)` and the global `tag(v)` are two
+  functions, both kept; related: `atmos-libs#8` (named parts of `??`). Note: conversion from a string
   is `to.tag(s)` in the plan of `atmos-iter#39a` (the global `tag` of
   `main` reads the tag of a table), not `tag(s)` as written in the
   material.
