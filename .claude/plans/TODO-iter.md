@@ -394,6 +394,19 @@ On the branch `iter`, reversible by not merging:
   `#30a` a view becomes a tagged table walked by a native clause of
   `next` (`type` gives `table`, the tag `:iter.map`).
 
+- His question (2026-12-03): "como fica chamar next que ja terminou? ...
+  se o next retorna nil, nao tem o que passar pra ele dar erro? e tentar
+  novamente seria passar o mesmo valor anterior? ... combinar com filas
+  preenchidas por loop-on". Answered and run on `main`: `next(q, last)`
+  gives nil again and again; after `set q@+ = 30` the same call gives
+  the new member (resumes from the last key); `next(q, nil)` starts
+  over. A queue filled by `loop e on :Hit` and drained at each `:tick`
+  by a task that keeps its last key works. Caveats: an iterator
+  (`io.lines`, `zip`) has state and stays at its end; consuming by
+  `vector.remove(q, 0)` moves the indices and loses the key; clearing
+  the consumed members leaves the front of the vector empty (memory);
+  a ring buffer as a type with a clause of `next` is the clean form.
+
 ## Measured
 
 - `atmos-lang`, 2026-11-22, `iter` `3ee56a0` against `main` `a664b68`,
