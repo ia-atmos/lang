@@ -383,3 +383,10 @@ ordinary name, -e and `make env` gone; suite ASAN, 48 configurations.
 Shims to drop: env-ray, env-pico, env-iup, env-uv (asked).
 ray-lessmilk's failure of hello.atm was its old ext/ceu-atmos (8b7ae90,
 before e4d4103); on 087ffba its 36 tests pass.
+cli-cc merged on main 9c2459f (#95, atmos-cli#40): with cc.bin the
+runtime is compiled by it (objects, `main` weak); --emit=lex|ast|c runs
+no pkg-config; --emit=exe links in place; .cfg strings take escapes.
+env-web built text, web and pico with emcc and atmos alone (pico needs
+-O2 or a larger ASYNCIFY stack). Left: where pico's browser environment
+lives (atmos-cli#41, with the author); then env-web drops atmos-web.
+env-uv (2e55da7) and env-iup dropped their shims; env-ray, env-pico left.
