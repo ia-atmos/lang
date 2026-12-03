@@ -58,8 +58,9 @@ The branch of this session is `iter`.
 | `#34` | Events and the walks: pull (`next`, `iter`) against push (`emit`, `loop on`); whether a push source enters `iter` | His question on 2026-12-03; discussion, nothing proposed to change |
 | `#35` | Names and types of the parts of a walk: views of `map`/`filter` are functions today; the vocabulary (source, adapter or combinator, sink; or streams) | Decided 2026-12-03: `#35a` with his words "source, combinator, sink"; not implemented |
 | `#36` | What iteration, iterator and iterable are; whether there is a tag `:iterable` | Decided 2026-12-03: `#36a` (his "sim"): no tag `:iterable`; iterable is what `next` walks (a capability), an iterator a stateful function walked once, an iteration the walk |
-| `#37` | What a combinator gives (a view): a tagged table walked by a native clause of `next`, its tag, and which sources become views too | Put to him on 2026-12-03, recommended `#37a` |
+| `#37` | What a combinator gives (a view): a tagged table walked by a native clause of `next`, its tag, and which sources become views too | Decided 2026-12-03: `#37a` (his "a"): a combinator gives a tagged table (`:iter.map`, `:iter.filter`, `:iter.keys`, `:iter.values`, `:iter.fields`) walked by a native clause of `next`, walkable again; `:iter.values` gives the element first; `zip` stays a closure; after `next` is merged |
 | `#38` | The migration of the ports for `to.*` and the rest: breaking, one environment or project at a time (his "iremos fazer mudancas que quebram ... um env/projeto de cada vez") | Decided as a rule 2026-12-03; the plan after the design is closed |
+| `#39` | The set of `to.*` (`#33d`) and what goes: `to.string`, `to.number`, `to.vector`, `to.table` now, `to.tag` with the tag type; `raw.to.*`; `tostring`, `tonumber`, `vector.of` removed | Put to him on 2026-12-03, recommended `#39a` |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
