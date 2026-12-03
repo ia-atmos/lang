@@ -136,6 +136,21 @@ static void accept_field_err (void) {
     }
 }
 
+// `t.tag` and `[tag=...]` are no longer the tag of a table: `tag(t)`
+// reads it and `tag(t, :T)` changes it (atmos-lang#180).
+static void field_no_tag (Tk tk, const char* hint) {
+    if (tk.tag==TK_ID && !strcmp(tk.str,"tag")) {
+        err(tk, "invalid field 'tag' : use %s", hint);
+    }
+}
+
+// `func f :T`, `\:T`: the tag of a prototype (atmos-lang#180).
+static void proto_tag (Expr* p) {
+    if (accept_tag(TK_TAG)) {
+        p->u.proto.tag = TK0;
+    }
+}
+
 static int check_op (const char** set) {
     return check_tag(TK_OP) && in(set, TK1.str);
 }
@@ -684,13 +699,14 @@ static void proto_par (Expr* p, Tk id, int first) {
     p->u.proto.n++;
 }
 
-// \{...}  \x{...}  \(x,y){...}  \+  \-
+// \{...}  \x{...}  \(x,y){...}  \+  \-  \:T {...}  \:T x {...}  \:T (x,y) {...}
 static Expr* parser_lambda (void) {
     accept_str_err("\\");
     Expr* p = mk(E_PROTO, TK0);
+    proto_tag(p);
 
     // operator lambda: \- is \(a,b){ a - b }
-    if (accept_tag(TK_OP)) {
+    if (p->u.proto.tag.str==NULL && accept_tag(TK_OP)) {
         Tk op = TK0;
         Tk a = tk_id(op, "a");
         Tk b = tk_id(op, "b");
@@ -738,13 +754,24 @@ static Expr* parser_proto (void) {
 
     // bare `task` is the running task: a prototype needs a `(` or a
     // name in the same line
-    int hdr = (check_str("(") || check_tag(TK_ID)) && TK0.sep==TK1.sep;
+    int hdr = (check_str("(") || check_tag(TK_ID) || check_tag(TK_TAG)) &&
+              TK0.sep==TK1.sep;
     if (task && !hdr) {
         return mk(E_ME, tk);
     }
 
     Expr* p = mk(E_PROTO, tk);
     p->u.proto.task = task;
+
+    // func :T (...) {...}
+    proto_tag(p);
+    if (p->u.proto.tag.str != NULL) {
+        accept_str_err("(");
+        parser_pars(p);
+        pars_no_tags(tk);
+        p->u.proto.blk = proto_body();
+        return p;
+    }
 
     if (accept_str("(")) {
         parser_pars(p);
@@ -763,6 +790,7 @@ static Expr* parser_proto (void) {
     while (accept_str(".")) {
         Tk dot = TK0;
         accept_field_err();
+        field_no_tag(TK0, "tag(v) or tag(v, :T)");
         Expr* i1 = mk(E_INDEX, dot);
         i1->u.index.t    = dst;
         i1->u.index.kind = IDX_EXPR;
@@ -777,6 +805,7 @@ static Expr* parser_proto (void) {
         snprintf(name+len, sizeof(name)-len, ".%s", TK0.str);
     }
 
+    proto_tag(p);
     accept_str_err("(");
     parser_pars(p);
     Tk* tags = PTAGS;
@@ -946,6 +975,7 @@ static Expr* parser_dcl (void) {
         dcl->u.dcl.n   = 1;
         dcl->u.dcl.ids = xalloc(sizeof(Tk));
         dcl->u.dcl.ids[0] = TK0;
+        proto_tag(p);
         accept_str_err("(");
         parser_pars(p);
         pars_no_tags(dcl->u.dcl.ids[0]);
@@ -1498,6 +1528,7 @@ static Expr* parser_table (void) {
         } else {
             val = parser();
             if (val->tag==E_ACC && accept_str("=")) {
+                field_no_tag(val->tk, ":T [...]");
                 key = mk(E_STR, val->tk);
                 val = parser();
             }
@@ -1950,6 +1981,7 @@ static Expr* parser_idx (Expr* e) {
         accept_str_err(".");
         ret = mk(E_INDEX, TK0);
         accept_field_err();
+        field_no_tag(TK0, "tag(v) or tag(v, :T)");
         ret->u.index.t    = e;
         ret->u.index.kind = IDX_EXPR;
         ret->u.index.idx  = mk(E_STR, TK0);

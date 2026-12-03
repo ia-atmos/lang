@@ -1,0 +1,54 @@
+;; tags of functions, tasks, pools and natives (atmos-lang#180)
+
+;; functions: fixed at creation
+func f :F.A (x) { x }
+val g = func :G (x) { x }
+val func h :H () { h }
+val m = []
+func m.k :K () {}
+print(tag(f), tag(g), tag(h), tag(m.k), tag(print))
+print(f ?? :F, f ?? :F.A, f ?? :G, f ?? :function)
+
+;; lambdas
+val l1 = \:L { it }
+val l2 = \:L x { x }
+val l3 = \:L (a, b) { a + b }
+print(tag(l1), tag(l2), tag(l3), l1(1), l2(2), l3(1, 2), tag(\{ it }))
+
+;; tasks: the prototype is fixed, an instance is born with its tag and
+;; may change it
+task T :T.X (n) { await(false) }
+val U = task :U () { await(false) }
+print(tag(T), tag(U))
+pin t = spawn T(1)
+pin u = spawn U()
+print(tag(t), t ?? :T, tag(u))
+tag(t, :Z)
+print(tag(t), tag(T), t ?? :T, t ?? :Z)
+
+;; pools
+pin ts = tasks()
+print(tag(ts), tag(tag(ts, :P)), ts ?? :P)
+
+;; natives: the C kind, read only
+pin fp = io.open("/dev/null")
+print(tag(fp), fp ?? :file)
+
+;; values with no tag
+print(tag(nil), tag(true), tag(10), tag(1.5), tag(:X), tag("s"))
+
+;; tag(v, t) gives v
+pin r = tag([1], :R)
+print(tag(r), r@0)
+
+;; clauses by the tag of an argument
+func area (s :Circle) { :circle }
+func area (s :Rect) { :rect }
+func area (s) { :other }
+val c = func :Circle () {}
+print(area(c), area(:Rect []), area(t))
+
+;; a function with clauses has the tag of its first declaration
+func op :Op (x :A) { :a }
+func op (x :B) { :b }
+print(tag(op), op(:A []), op(:B []))

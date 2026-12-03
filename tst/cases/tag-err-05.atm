@@ -1,0 +1,6 @@
+;; only the declaration that creates a function with clauses gives its tag
+func f :F (x :A) { :a }
+func f :F (x :B) { :b }
+func f (x :C) { :c }
+print(tag(f), f(:A []), f(:B []), f(:C []))
+func f :G (x :D) { :d }

@@ -1,7 +1,7 @@
 pin p = :Pos [x=10, y=20]
-print(p.tag, p.x, p.y)
+print(tag(p), p.x, p.y)
 val q = :T.A (p)
-print(q == p, p.tag)
+print(q == p, tag(p))
 pin t = [v=[1,2]]
 set t.v@0 = 9
 set t.w = t.v

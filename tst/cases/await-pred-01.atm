@@ -8,8 +8,8 @@ spawn {
     print(:c, c.n)
     val d = await :X while it.n >= 5
     print(:d, d.n)
-    val e = await until \{ it && it.tag == :Z }
-    print(:e, e.tag)
+    val e = await until \{ it && tag(it) == :Z }
+    print(:e, tag(e))
     watching :X until it.n == 0 {
         loop on :X {
             print(:tick)

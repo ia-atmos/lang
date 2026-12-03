@@ -18,7 +18,7 @@ print(hit(:Ship [], 1))
 
 ;; variadic, and a field
 val m = []
-func m.f (x :A, ...)   { [x.tag, ...] }
+func m.f (x :A, ...)   { [tag(x), ...] }
 func m.f (x :A.B, ...) { super() }
 print(#m.f(:A.B [], 1, 2, 3))
 

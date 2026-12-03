@@ -1,0 +1,2 @@
+;; `[tag=...]` is no longer the tag: :T [...] (atmos-lang#180)
+pin t = [tag=:T, x=1]

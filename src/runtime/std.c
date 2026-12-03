@@ -10,6 +10,7 @@
 
 AVal atm_g_print;
 AVal atm_g_type;
+AVal atm_g_tag;
 AVal atm_g_tostring;
 AVal atm_g_tonumber;
 AVal atm_g_assert;
@@ -50,6 +51,26 @@ static AStatus std_print (AFunc* self, int argc, AVal* argv) {
 static AStatus std_type (AFunc* self, int argc, AVal* argv) {
     (void) self;
     a_push(a_strz(a_typename_sub(arg(argc,argv,0))));
+    return A_OK;
+}
+
+// tag(v): the tag of a value, or nil (atmos-lang#180).
+// tag(v, t): changes the tag of a table, a task or a pool to `t`, a
+// string or nil; returns `v`.
+static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v = arg(argc, argv, 0);
+    if (argc < 2) {
+        AVal t = a_tagof(v);
+        a_inc(t);
+        a_push(t);
+        return A_OK;
+    }
+    if (a_settag(v, argv[1]) != A_OK) {
+        return A_ERROR;
+    }
+    a_inc(v);
+    a_push(v);
     return A_OK;
 }
 
@@ -952,10 +973,10 @@ static AStatus xtostring (Buf* b, AVal v) {
         return A_OK;
     }
 
-    // collects the entries, except the tag
+    // collects the entries
     ATab* t = A_TAB_OF(v);
     AEnt* es = malloc((t->an + t->en + 1) * sizeof(AEnt));
-    AVal tag = t->tag;
+    AVal tag = a_tag_str(t->hdr.tag);
     int n = 0;
     uint32_t pos = 0;
     AVal k, x;
@@ -1040,7 +1061,7 @@ AStatus a_xcopy (AVal* dst, AVal v) {
         a_dec(c);
     }
     if (st == A_OK) {
-        a_cpy(&A_TAB_OF(ret)->tag, A_TAB_OF(v)->tag);
+        A_TAB_OF(ret)->hdr.tag = A_TAB_OF(v)->hdr.tag;
         a_set(dst, ret);
     } else {
         a_dec(ret);
@@ -1304,22 +1325,14 @@ int a_clause_is (AVal f) {
     return clause_is(f);
 }
 
-// The key `tag` of a tagged table.
-static AVal CLAUSE_KTAG;
-
 // The string by which an argument is matched against a tag: itself, if
-// a string, or its field `tag`, if a table. NULL otherwise.
+// a string, or its tag, if an object (atmos-lang#180). NULL otherwise.
 static AStr* clause_argtag (AVal arg) {
     if (arg.type == A_STR) {
         return A_STR_OF(arg);
     }
-    if (arg.type == A_TAB) {
-        AVal tag = a_tab_get(A_TAB_OF(arg), CLAUSE_KTAG);
-        if (tag.type == A_STR) {
-            return A_STR_OF(tag);
-        }
-    }
-    return NULL;
+    AVal tag = a_tagof(arg);
+    return (tag.type == A_STR) ? A_STR_OF(tag) : NULL;
 }
 
 // How specific a tag is for an argument, as `arg ?? tag`: 0 if it does
@@ -1544,8 +1557,21 @@ static AStatus std_clause (AFunc* self, int argc, AVal* argv) {
             id, a_typename(cur));
     }
 
+    // the tag of the function (atmos-lang#180): only the declaration
+    // that creates it gives it, another tag is an error
+    uint32_t tag = f.u.o->tag;
+    if (cur.type != A_NIL) {
+        uint32_t ctag = cur.u.o->tag;
+        if (tag!=0 && tag!=ctag) {
+            return a_error("invalid clause : '%s' keeps the tag of its creation",
+                id);
+        }
+        tag = ctag;
+    }
+
     AVal v = a_func(clause_call, 1 + old + 2*def + 2 + n);
     AFunc* g = A_FUNC_OF(v);
+    g->hdr.tag = tag;
     int k = 0;
     g->caps[k++] = name;
     for (int i=0; i<old; i++) {
@@ -1571,9 +1597,9 @@ static AStatus std_clause (AFunc* self, int argc, AVal* argv) {
 void atm_std_init (void) {
     atm_g_clause   = a_func(std_clause, 0);
     atm_g_super    = a_func(std_super, 0);
-    CLAUSE_KTAG    = a_strz("tag");
     atm_g_print    = a_func(std_print, 0);
     atm_g_type     = a_func(std_type, 0);
+    atm_g_tag      = a_func(std_tag, 0);
     atm_g_tostring = a_func(std_tostring, 0);
     atm_g_tonumber = a_func(std_tonumber, 0);
     atm_g_assert   = a_func(std_assert, 0);
@@ -1647,6 +1673,7 @@ void atm_std_init (void) {
     // the values of the libraries are owned by the runtime
     a_own(atm_g_print);
     a_own(atm_g_type);
+    a_own(atm_g_tag);
     a_own(atm_g_tostring);
     a_own(atm_g_tonumber);
     a_own(atm_g_assert);
@@ -1667,6 +1694,7 @@ void atm_std_init (void) {
 void atm_std_quit (void) {
     a_clr(&atm_g_print);
     a_clr(&atm_g_type);
+    a_clr(&atm_g_tag);
     a_clr(&atm_g_tostring);
     a_clr(&atm_g_tonumber);
     a_clr(&atm_g_assert);
@@ -1674,7 +1702,6 @@ void atm_std_quit (void) {
     a_clr(&atm_g_iter);
     a_clr(&atm_g_clause);
     a_clr(&atm_g_super);
-    a_clr(&CLAUSE_KTAG);
     a_clr(&atm_g_X);
     for (int i=0; i<atm_nenvs; i++) {
         a_clr(&atm_envs[i]);

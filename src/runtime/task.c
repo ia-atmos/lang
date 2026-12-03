@@ -1887,7 +1887,7 @@ static int mute_evt (AVal mtag, AVal evt, int* on) {
     if (mtag.type==A_NIL || evt.type!=A_TAB) {
         return 0;
     }
-    AVal tag = A_TAB_OF(evt)->tag;
+    AVal tag = a_tag_str(A_TAB_OF(evt)->hdr.tag);
     AVal b = a_tab_get(A_TAB_OF(evt), a_int(0));
     if (b.type!=A_BOOL || !a_gte(mtag, tag)) {
         return 0;
@@ -2492,6 +2492,8 @@ static ATask* task_new (AFunc* f, ANode* up, int base) {
     t->desc  = p;
     t->proto = f;
     a_inc(a_obj(&f->hdr));
+    // born with the tag of its prototype (atmos-lang#180)
+    t->node.hdr.tag = f->hdr.tag;
     t->frame = calloc(1, sizeof(AFrame) + p->ntrails*sizeof(ATrail) +
         p->nslots*sizeof(AVal));
     t->frame->task = t;

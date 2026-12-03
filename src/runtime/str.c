@@ -64,6 +64,7 @@ AVal a_str (const char* s, size_t len) {
     x->hdr.lin    = 0;
     x->hdr.ceil   = 0;
     x->hdr.clin   = 0;
+    x->hdr.tag    = 0;
     x->hash = h;
     x->len  = len;
     memcpy(x->s, s, len);

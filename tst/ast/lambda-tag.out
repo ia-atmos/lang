@@ -1,0 +1,4 @@
+(func :T (it) { it })
+(func :T (x) { x })
+(func :T (a b) { a })
+(func :T () { })
