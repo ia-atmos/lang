@@ -21,6 +21,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #11 | The final definition of `??` | decided: #11b (2026-12-03) |
 | #12 | Drop `is.prefix`: `is.sup` already covers the dot prefix of strings | decided: #12b, kept, an error on a value that is not a string (2026-12-03) |
 | #13 | The order of the arguments in `is` | open, put to the author (#13a recommended) |
+| #14 | Two primitives under `is` (`is.eq`, `is.dot`), the rest defined from them | open, put to the author (#14a recommended) |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
 ## #1. The rule of where a function lives
@@ -234,3 +235,29 @@ general than `b`:
   (`is.sup([x=1], :T [x=1])` true, `is.sup(:T [x=1], [x=1])` false,
   `is.sup([1,2], [1,3])` false);
 - otherwise `false`.
+
+## #14. Two primitives under `is`
+
+The author, 2026-12-03: "is.prefix so conta pra dot, ne? x é x.y, mas x
+não é xy? seria o caso de is.dot?"; "mostre o is.sup em funcao de
+is.eq"; "sera que faz sentido uma outra primitva?"; "ainda estou achando
+um pouco confuso pois alguns is contem outros e ai vc esconde, por
+exemplo no ??". Measured: `'x.y' ?? 'x'` true, `'xy' ?? 'x'` false.
+
+- `#14a` (recommended) two primitives, every other `is` written with
+  them, so that what contains what is visible:
+  - `is.eq(a, b)`: equal, deep; strings by content (`==` on strings is an
+    error, `atmos-strings#12b`); tables: same tag and the same fields,
+    each `is.eq`; any other value, `a == b`;
+  - `is.dot(a, b)`: `a` and `b` strings, `a` is `b` or begins with
+    `b` and a dot; an error on another value (replaces `is.prefix`,
+    `#12b`);
+  - `is.type(v, t)` = `is.dot(type(v), t)`;
+  - `is.tag(v, t)` = `tag(v) != nil && is.dot(tag(v), t)`;
+  - `is.sub(a, b)`: same type, and: two strings, `is.dot(a, b)`; two
+    tables, `b` has no tag or `is.tag(a, tag(b))`, and every field `k=v`
+    of `b` has `is.sub(a@k, v)`; otherwise `is.eq(a, b)`;
+  - `is.sup(a, b)` = `is.sub(b, a)`;
+  - `a ?? b` = `is.type(a, b) || is.tag(a, b) || is.sub(a, b)`; the
+    order of the three does not change the result, all pure.
+- `#14b` keep the parts flat, with no layering in the manual.
