@@ -372,3 +372,14 @@ other value is `invalid sleep`. Branch sleep-ret 6bcd052, measured
 (suite, 48 configurations; tst/env fx/ and fxbad/), merged with the
 author's #181: 1. Unblocks env-ray's criterion (9) (env-ray#53).
 doom done (228a487, embedding, Makefile kept); env-web asked last.
+
+## Step 3 of #158 merged (2026-12-03)
+
+env-web done (0fe05df; atmos-web kept as the exception; cc.bin="emcc"
+fails: the native runtime is linked as nothing, pkg checked at --emit=c,
+odd side-file names; sent to atmos-cli). no-include merged on main
+a0bfd76 (#162 "pode seguir direto", #169 "até o fim"): `include` is an
+ordinary name, -e and `make env` gone; suite ASAN, 48 configurations.
+Shims to drop: env-ray, env-pico, env-iup, env-uv (asked).
+ray-lessmilk's failure of hello.atm was its old ext/ceu-atmos (8b7ae90,
+before e4d4103); on 087ffba its 36 tests pass.
