@@ -422,10 +422,11 @@ static AStatus std_all (AFunc* self, int argc, AVal* argv) {
 //  - `:iter.map [xs, f]`, `:iter.filter [xs, f]` (with `lim` and `step`
 //    for a range): `f(v, k)` in place of each member, or the members
 //    for which it is truthy
-//  - `:iter.keys [xs]`, `:iter.values [xs]`, `:iter.fields [xs]`: the
-//    keys, the values (first), the fields whose keys are not numbers
+//  - `:iter.keys [xs]`, `:iter.fields [xs]`: the keys, the fields
+//    whose keys are not numbers (no `iter.values`, atmos-iter#52a: the
+//    values alone are `loop _, v in t`, or `to.vector`)
 // They are not called; an explicit `next` over one is an error.
-enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_VALUES, VIEW_FIELDS, VIEW_N };
+enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_FIELDS, VIEW_N };
 static AVal VIEW_TAGS[VIEW_N];
 static uint32_t VIEW_IDS[VIEW_N];
 static AVal VIEW_KLIM, VIEW_KSTEP;
@@ -460,7 +461,6 @@ int atm_elem_first (AVal x) {
         case VIEW_FILTER:
             return atm_elem_first(view_src(x));
         case VIEW_KEYS:
-        case VIEW_VALUES:
         case VIEW_FIELDS:
             return 1;
         default:
@@ -475,13 +475,7 @@ AStatus atm_view_next (AVal it, AVal* pos, AVal* k, AVal* v) {
     int kind = view_kind(it);
     ATab* t  = A_TAB_OF(it);
     AVal src = a_tab_get(t, a_int(0));
-    if (kind==VIEW_KEYS || kind==VIEW_VALUES || kind==VIEW_FIELDS) {
-        if (kind == VIEW_VALUES) {
-            // the slots were given value first: back to key first
-            AVal x = *k;
-            *k = *v;
-            *v = x;
-        }
+    if (kind==VIEW_KEYS || kind==VIEW_FIELDS) {
         while (1) {
             AStatus st = a_next(src, a_nil(), a_nil(), pos, k, v);
             if (st!=A_OK || k->type==A_NIL) {
@@ -490,11 +484,6 @@ AStatus atm_view_next (AVal it, AVal* pos, AVal* k, AVal* v) {
             if (kind!=VIEW_FIELDS || (k->type!=A_INT && k->type!=A_NUM)) {
                 break;
             }
-        }
-        if (kind == VIEW_VALUES) {
-            AVal x = *k;
-            *k = *v;
-            *v = x;
         }
         return A_OK;
     }
@@ -826,8 +815,7 @@ static AStatus std_zip (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// iter.keys(xs), iter.values(xs), iter.fields(t): views of the keys,
-// the values, and the fields whose keys are not numbers, of a table, a
+// iter.keys(xs), iter.fields(t): views of the keys, and the fields whose keys are not numbers, of a table, a
 // pool or a string, in the order of the walk (atmos-iter#37a).
 static AStatus src_new (const char* name, int kind, int argc, AVal* argv) {
     AVal xs = arg(argc, argv, 0);
@@ -841,11 +829,6 @@ static AStatus src_new (const char* name, int kind, int argc, AVal* argv) {
 static AStatus std_keys (AFunc* self, int argc, AVal* argv) {
     (void) self;
     return src_new("keys", VIEW_KEYS, argc, argv);
-}
-
-static AStatus std_values (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    return src_new("values", VIEW_VALUES, argc, argv);
 }
 
 static AStatus std_fields (AFunc* self, int argc, AVal* argv) {
@@ -1874,7 +1857,7 @@ void atm_std_init (void) {
     a_dec(nxname);
     {
         const char* tags[VIEW_N] = { "iter.map", "iter.filter", "iter.keys",
-                                     "iter.values", "iter.fields" };
+                                     "iter.fields" };
         for (int i=0; i<VIEW_N; i++) {
             VIEW_TAGS[i] = a_strz(tags[i]);
             VIEW_IDS[i]  = a_tag_id(VIEW_TAGS[i]);
@@ -1900,7 +1883,6 @@ void atm_std_init (void) {
     field(atm_g_iter, "max",    std_max);
     field(atm_g_iter, "zip",    std_zip);
     field(atm_g_iter, "keys",   std_keys);
-    field(atm_g_iter, "values", std_values);
     field(atm_g_iter, "fields", std_fields);
 
     atm_g_X = a_tab();

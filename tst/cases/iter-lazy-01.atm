@@ -4,7 +4,7 @@ pin es = [3, 0, 5]
 val vs = es -> iter.filter(\(v) { print(:test, v) ; v > 0 }) -> iter.map(\(v) { print(:map, v) ; v * 10 })
 print(:nothing_yet)
 loop k, v in vs { print(:got, k, v) }
-loop v in iter.values(es) { }
+loop _, v in es { }
 X.print(to.vector(vs))
 pin d = [a=1, b=2, c=3]
 loop k, v in iter.filter(d, \{ it != 2 }) { print(k, v) }

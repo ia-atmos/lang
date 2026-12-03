@@ -1,7 +1,8 @@
-;; iter.keys and iter.values: the keys only and the values only
+;; iter.keys: the keys only; the values only are `loop _, v in t`
+;; (iter.values removed, atmos-iter#52a)
 pin t = [10, 20, x=1, y=2]
 loop k in iter.keys(t) { print(:k, k) }         ;; 0 1 x y
-loop v in iter.values(t) { print(:v, v) }       ;; 10 20 1 2
+loop _, v in t { print(:v, v) }                 ;; 10 20 1 2
 loop k in iter.keys([]) { print(:never) }
 ;; over a pool: the positions and the tasks
 task P (x) { set pub = x ; await(false) }
@@ -9,10 +10,10 @@ pin ts = tasks()
 spawn @ts P(:a)
 spawn @ts P(:b)
 loop i in iter.keys(ts) { print(:i, i) }        ;; 0 1
-loop p in iter.values(ts) { print(:p, p.pub) }  ;; a b
+loop _, p in ts { print(:p, p.pub) }            ;; a b
 ;; with the other functions of iter
 print(iter.find(iter.keys(t), \{ it == :y }))   ;; y nil
-X.print(to.vector(iter.values(t) -> iter.filter(\{ it > 5 })))     ;; [10, 20]
+X.print(to.vector(t -> iter.filter(\{ it > 5 })))     ;; [10, 20]
 ;; the Tween of snxkx (eng/anim.atm): the keys of the source
 pin source = [x=5, y=6]
 pin target = [x=1, y=2]
@@ -20,6 +21,7 @@ pin from = []
 loop k in iter.keys(source) { set from@(k) = target@(k) }
 X.print(from)
 ;; a source is a view (atmos-iter#37a): walked again at each walk
-pin vs = iter.values([7, 8])
-X.print(to.vector(vs), to.vector(vs))           ;; [7, 8] [7, 8]
-print(type(vs), vs ?? :iter.values)             ;; table true
+pin vs = iter.keys([7, 8])
+X.print(to.vector(vs), to.vector(vs))           ;; [0, 1] [0, 1]
+print(type(vs), vs ?? :iter.keys)               ;; table true
+print(iter.values)                              ;; nil
