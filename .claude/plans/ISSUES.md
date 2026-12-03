@@ -394,3 +394,6 @@ Shims all gone (env-pico faf0e531, env-ray 98e352c): step 3 complete.
 iter2 (atmos-iter#29b, loop over a string) measured: runtime only, no
 port relies on the error; lang suite, env-uv 39, env-pico 75 pass;
 waits on the author.
+iter2 merged on main 88901ab (atmos-iter#29b; the author's "sim, pode
+fazer o merge do #29b", checked in atmos-iter); suite ASAN and 48
+configurations; ports, environments and atmos-docs told.
