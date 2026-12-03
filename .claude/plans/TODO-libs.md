@@ -343,8 +343,8 @@ path, a shared table each time (case `xtostring-cycle-01`).
 
 Decided elsewhere: `next` (`atmos-iter#30a`) and `to.*` (`#33d`, `#39a`),
 with `raw.next`, `raw.to.*`; `raw.equal` is the native `==`
-(`atmos-strings#12b`). An explicit open call costs +6.7% (`next`,
-measured by `atmos-lang`).
+(`atmos-strings#12b`). Measured with `next` open (`TODO-iter.md`, `#30`): a table loop +1.9%,
+an explicit `next(t, k)` +7.4% (the dispatch of an open function).
 
 - `#17a` (recommended) only those: a type extends `next` (and so every
   loop and `iter.*`) and `to.*` (and so `print`, which writes with
