@@ -18,7 +18,8 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #7 | `os.clock`, `os.time` | open |
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
 | #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
-| #11 | The final definition of `??` | open, put to the author for confirmation |
+| #11 | The final definition of `??` | decided: #11b (2026-12-03) |
+| #12 | Drop `is.prefix`: `is.sup` already covers the dot prefix of strings | open, put to the author (#12a recommended) |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
 ## #1. The rule of where a function lives
@@ -190,3 +191,15 @@ subtags, so `[p=:Enemy []]` matches `[p=:Enemy.Boss [x=1]]` under
 `#11b`; lost are only a type in a field (`[x=:number]`, written
 `until (e.x ?? :number)`) and a bare tag for a tagged table
 (`[p=:Pos]`, written `[p=:Pos []]`). Recommendation changed to `#11b`.
+
+`#11b` decided (the author, 2026-12-03: "confirmo"). Final form: since
+`is.sup(b, a)` (the rule of `X.gte`) already holds for `a == b` and for
+`b` a dot prefix of the string `a` (measured: `X.gte('x', 'x.y')`,
+`X.gte(10, 10)` true), `??` reduces to three parts:
+
+    a ?? b  =  is.type(a, b)  ||  is.tag(a, b)  ||  is.sup(b, a)
+
+## #12. Drop `is.prefix`
+
+It is `is.sup` on two strings. `#12a` (recommended) drop it; `#12b`
+keep it as a name for that case.
