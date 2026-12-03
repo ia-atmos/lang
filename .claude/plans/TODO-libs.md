@@ -19,7 +19,8 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
 | #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
 | #11 | The final definition of `??` | decided: #11b (2026-12-03) |
-| #12 | Drop `is.prefix`: `is.sup` already covers the dot prefix of strings | open, put to the author (#12a recommended) |
+| #12 | Drop `is.prefix`: `is.sup` already covers the dot prefix of strings | decided: #12b, kept, an error on a value that is not a string (2026-12-03) |
+| #13 | The order of the arguments in `is` | open, put to the author (#13a recommended) |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
 ## #1. The rule of where a function lives
@@ -203,3 +204,33 @@ subtags, so `[p=:Enemy []]` matches `[p=:Enemy.Boss [x=1]]` under
 
 It is `is.sup` on two strings. `#12a` (recommended) drop it; `#12b`
 keep it as a name for that case.
+
+`#12b` (the author, 2026-12-03: "acho is.prefix mais claro e daria erro
+em casos que nao sao strings/tags, certo?"): `is.prefix(s, p)` stays,
+and raises an error when `s` or `p` is not a string (a tag is a string
+today); `is.sup` gives `false` there. It is not a part of `??`, which
+reaches the same case through `is.sup`.
+
+## #13. The order of the arguments in `is`
+
+The author: "is.type/tag nao deveria inverter os args?", about
+`a ?? b = is.type(a, b) || is.tag(a, b) || is.sup(b, a)`.
+
+- `#13a` (recommended) every `is.X(a, b)` reads "a is X of b", the
+  value first, as `a ?? b`: `is.type(v, t)`, `is.tag(v, t)`,
+  `is.prefix(s, p)`, `is.in(v, t)`, `is.sub(a, b)`, `is.sup(a, b)`. The
+  formula is written with `is.sub(a, b)`, the same as `is.sup(b, a)`:
+  `a ?? b = is.type(a, b) || is.tag(a, b) || is.sub(a, b)`.
+- `#13b` the general one first in all (`is.type(t, v)`), as `X.gte`.
+
+`is.sup(a, b)`, the rule of `X.gte` (measured on `main`): `a` is more
+general than `b`:
+
+- different types: `false`;
+- `a == b` (strings by content): `true`;
+- two strings: `a` is a dot prefix of `b`;
+- two tables: the tag of `a`, if any, is the tag of `b` or a supertag
+  of it, and every field `k=v` of `a` has `is.sup(v, b@k)`
+  (`is.sup([x=1], :T [x=1])` true, `is.sup(:T [x=1], [x=1])` false,
+  `is.sup([1,2], [1,3])` false);
+- otherwise `false`.
