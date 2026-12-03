@@ -16,6 +16,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #5 | Remove `X.xin` (alias of `X.in`) | closed 2026-12-03: `X` goes (#2d); membership is `is.in` |
 | #6 | `io` in a reactive language (blocking reads) | skipped by the author (2026-12-03: "pulamos essa"); #6a stays the recommendation |
 | #7 | `os.clock`, `os.time` | skipped by the author (2026-12-03: "pulamos tb"); #7a stays the recommendation |
+| #18 | Integers and floats in the library: subtypes of `number` | open, put to the author (#18a recommended) |
 | #17 | Which functions are born open | decided: #17a (2026-12-03); to revisit later: opening others (`is.deep` first, #17b) |
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
 | #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
@@ -359,3 +360,20 @@ frente em abrir outras. mantenha anotado isso"). Kept for later: open
 more functions when a use asks for it; the first candidate is `is.deep`
 (`#17b`, a type with its own equality), then any other `is`, each with
 its cost measured as `next` was.
+
+## #18. Integers and floats in the library
+
+A number is an integer (64 or 32 bits) or a float (manual, "Number");
+the literal tags `:number.integer`, `:number.float` exist, but a value
+does not show which it is: measured on `main`, `type(1)` and
+`type(1.5)` are `number`, `1 ?? :number.integer` is false; Lua's
+`math.type` is absent. No program in lang compares `type(x)` with
+`"number"`.
+
+- `#18a` (recommended) `type` gives the subtype, as for tasks
+  (`xtask.dead`): `number.integer`, `number.float`; `v ?? :number` and
+  `is.type(v, :number)` stay true for both, `v ?? :number.integer` asks
+  for an integer; no `math.type`.
+- `#18b` `math.type(v)` as in Lua (`:integer`, `:float`, `nil`), `type`
+  unchanged.
+- `#18c` nothing: a program never asks.
