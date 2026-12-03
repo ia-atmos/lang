@@ -1,0 +1,21 @@
+;; an explicit next with the key just cleared goes on (atmos-iter#45a), as a
+;; loop does (atmos-iter#44a): a cleared key stays as a dead key until the
+;; table grows, and a cleared last index goes on into the other keys
+pin t = [10, 20, 30, a=1, b=2, c=3]
+var k = nil
+loop {
+    val k2, v = next(t, k)
+    until k2 == nil
+    print(k2, v)
+    set t@(k2) = nil
+    set k = k2
+}
+X.print(t)
+;; a dead key set again is a new key, at the end
+pin u = [a=1, b=2, c=3]
+set u.a = nil
+set u.a = 4
+X.print(u)
+loop k3, v3 in u { print(k3, v3) }
+;; a key that never was is still an error
+print(catch true { next([a=1], :z) })

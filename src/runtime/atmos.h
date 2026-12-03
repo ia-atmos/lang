@@ -1400,9 +1400,10 @@ static inline AVal* a_tab_place (ATab* t, AVal k) {
         }
     } else if (k.type==A_STR && t->elive>0) {
         int32_t e = t->idx[A_STR_OF(k)->hash & (t->icap - 1)];
-        // the key "tag" is never an entry, and a removed entry has a
-        // nil key
-        if (e>=0 && t->ents[e].k.type==A_STR && t->ents[e].k.u.o==k.u.o) {
+        // the key "tag" is never an entry, a removed entry has a nil key,
+        // and a dead key a nil value (atmos-iter#45a)
+        if (e>=0 && t->ents[e].k.type==A_STR && t->ents[e].k.u.o==k.u.o
+            && t->ents[e].v.type!=A_NIL) {
             return &t->ents[e].v;
         }
     }
