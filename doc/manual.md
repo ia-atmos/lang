@@ -3382,9 +3382,10 @@ supported:
 - `:table`:
     ranges over vector indexes and values, and then over the other keys and
     values of a table, in the order they were inserted; the tag of a
-    [tagged table](#hierarchical-tags) is not one of its keys; the body must not add
-    or remove keys of the table, which leaves the rest of the walk undefined,
-    but may assign the keys it already has (`set t@i = v * 2`)
+    [tagged table](#hierarchical-tags) is not one of its keys; the body may
+    assign or clear (`nil`) the keys the table already has, as in Lua, but
+    must not create keys, nor move them (`vector.insert`, `vector.remove`),
+    which leaves the rest of the walk undefined
     (a tagged table with a clause of [`next`](#basic-functions) for its tag is
     walked by that clause instead, chosen when the loop starts)
 - `:string`:
