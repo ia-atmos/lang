@@ -1696,6 +1696,7 @@ extern AVal atm_g_open;
 AStatus a_tostring_open (AVal v, AVal* out);
 extern AVal atm_g_raw;
 extern AVal atm_g_super;
+extern AVal atm_g_super_task;
 extern AVal atm_g_G;
 
 // A function with clauses (`func f (x :T)`): the clause that a call
