@@ -4637,7 +4637,8 @@ loop l in io.lines("data.txt") {
 The library `X` deals with values structurally, inspecting the contents of
 tables recursively.
 
-- `X.tostring(v)`: deep string representation of `v`
+- `X.tostring(v)`: deep string representation of `v`; a table that is already
+  on the path from `v` (a cycle) is written as `<cycle>`
 - `X.print(...)`: `print` using `X.tostring` on each argument
 - `X.copy(v)`: deep copy of `v`
 - `X.load(s)`: reads a value written as data

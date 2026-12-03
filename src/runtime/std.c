@@ -965,13 +965,27 @@ static int kcmp (const void* p1, const void* p2) {
     return ret;
 }
 
-static AStatus xtostring (Buf* b, AVal v) {
+// The tables on the path from the root of an X.tostring, to write a
+// table that refers to one of them as `<cycle>`.
+typedef struct XPath {
+    ATab*         t;
+    struct XPath* up;
+} XPath;
+
+static AStatus xtostring (Buf* b, AVal v, XPath* up) {
     if (v.type != A_TAB) {
         AVal s = a_tostring(v);
         buf_str(b, s);
         a_dec(s);
         return A_OK;
     }
+    for (XPath* p=up; p!=NULL; p=p->up) {
+        if (p->t == A_TAB_OF(v)) {
+            buf_add(b, "<cycle>", 7);
+            return A_OK;
+        }
+    }
+    XPath path = { A_TAB_OF(v), up };
 
     // collects the entries
     ATab* t = A_TAB_OF(v);
@@ -1018,7 +1032,7 @@ static AStatus xtostring (Buf* b, AVal v) {
                 buf_add(b, "=", 1);
                 a_dec(s);
             }
-            st = xtostring(b, es[j].v);
+            st = xtostring(b, es[j].v, &path);
         }
         buf_add(b, "]", 1);
     }
@@ -1028,7 +1042,7 @@ static AStatus xtostring (Buf* b, AVal v) {
 
 AStatus a_xtostring (AVal* dst, AVal v) {
     Buf b = { NULL, 0, 0 };
-    AStatus st = xtostring(&b, v);
+    AStatus st = xtostring(&b, v, NULL);
     if (st == A_OK) {
         a_set(dst, a_str(b.s ? b.s : "", b.n));
     }
@@ -1089,7 +1103,7 @@ static AStatus x_print (AFunc* self, int argc, AVal* argv) {
         if (i > 0) {
             buf_add(&b, "\t", 1);
         }
-        st = xtostring(&b, argv[i]);
+        st = xtostring(&b, argv[i], NULL);
     }
     if (st == A_OK) {
         fwrite(b.s, 1, b.n, stdout);
