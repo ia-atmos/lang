@@ -65,6 +65,7 @@ The branch of this session is `iter`.
 | `#41` | `zip` as a tagged table too: two positions in one slot (a small table per walk) | Decided 2026-12-03: `#41a` (his "#41a"); not implemented |
 | `#42` | What is a source: the iterable value itself; `keys`, `values`, `fields`, `zip` are combinators; the tags of the results (`:iter.*` against a `:Iterable`) | Decided 2026-12-03: `#42a` (his "#42a"): a source is the iterable value; `keys`, `values`, `fields`, `zip` are combinators; tags stay `:iter.*` |
 | `#43` | `next` as a global or `iter.next` | Decided 2026-12-03: `#43a` (his "#43a"): `next` stays global |
+| `#44` | The rule of `#7` corrected (his "#7 e falso. o proprio lua permite isso. a regra deveria ser criar ou remover chaves ou indices nao?"): as in Lua, a loop may assign or clear existing keys, not create (nor move, `vector.insert`/`remove`) | Recommended `#44a`; prototyped on the branch `walk-clear`, by the session, to be confirmed: on `main` clearing the last index skipped the other keys (`[1,2,3,x,y]`, clear `@2` at 2: `x` skipped); fixed by a bit for positions in the other keys |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
