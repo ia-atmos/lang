@@ -321,3 +321,9 @@ skip `a_name` (pin's ceiling) as strings do. Suggestions: keep `rc`
 writes inside `a_inc`/`a_dec`; treat the implicit walk of a loop over
 native types as closed; tags as an immediate type. Still open here:
 #3a, #4h, and the unnumbered points of the design summary.
+Settled by the author (2026-12-03, via `atmos`, `261203-features.md`
+§7, 2fb0d67): a loop inside a thread walks with `raw.next` ("Claro que
+dentro de threads pode ser percorrido diferente, basta documentar").
+An implicit `loop ... in` does not make a function open (#4c.1,
+`atmos-const#8a`); only an explicit call of `next` or `to.*` does. The
+manual states the difference.
