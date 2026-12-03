@@ -5,7 +5,8 @@ y	2
 nil	0	5
 x	nil
 false	invalid argument to 'next' : unknown key
-false	invalid argument to 'next' : expected table : got number
+false	invalid argument to 'next' : expected table, string, number, tasks or function : got boolean
+0	1	2
 number	true
 number	true
 nil	string

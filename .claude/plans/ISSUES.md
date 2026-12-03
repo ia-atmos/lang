@@ -470,3 +470,34 @@ Sites: 157 `.tag`/`tag=` lines in 10 ports (rocks examples use `tag`
 as a plain key and stay right; events read by `e.tag` become nil and
 need tag(e)); names `tag` still fail by #178: ray-lessmilk
 lib/physics.atm:671, sdl-snxkx eng.atm:291, env-web env.atm:549.
+The author (2026-12-03): "nao quero que acorde outras sessoes de ambiente
+e projetos"; "as sessoes atmos-* estao fora da restricao". So no message
+to env-* or port sessions; atmos-* sessions are fine.
+pico-slides found #180 by itself (it pins lang main) and migrated
+(1681553: 5 `n.tag` to `tag(n)`, its local `tag` renamed; 60/60).
+oo-open measured for atmos-oo (2026-12-03): 16e56d1 by the port suites,
+f34c2c1 (super/Super keywords) by scan, C identical to 16e56d1; base
+4d061db. Scan 712 files: no new diagnostic. Suites identical on 13
+ports (doom no WAD, env-web no emcc, pico-1oom no MOO1 data not run).
+callgrind f34c2c1: call/lnx/lpt 0, prt +1.5%, str +1.0%. super/Super as
+names in the ports: 0. oo-open must rebase on #180 before its merge.
+#20 of atmos-envs (the author's "sim", checked in its transcript): a
+pending `await :clock` makes a_clock_next() give 1 unit; branch
+clock-tick 0c088d7, make test passes, case clock-tick-01; port suites
+of the 7 runnable ports that await :clock in progress; then the merge
+is asked of the author (picking the design is not a merge approval).
+X.tostring/X.print crashed on a cycle (atmos-libs): fixed on main
+a7cc716 as `<cycle>` (#95), atmos-libs told.
+oo-open merged on main 35d930e (atmos-oo #13; the author's "#13 sim" to
+the merge question, checked in atmos-oo's transcript). Re-scan of
+f7d0d34 vs main 32d93ce: diagnostics identical, C in 290 files (295
+before), so no suites. No conflicts with a7cc716 (X.tostring cycle);
+make test passes on the merge. atmos-oo told; it tells atmos-iter and
+sdl-tux. `next` (bd0aa0c, approved after oo-open) is now unblocked:
+merge it when atmos-iter asks, after a rebase on main.
+next merged on main 5dc71d1 as the branch next-open (1470cdc, asked by
+atmos-iter): bd0aa0c (the approved next) with main merged in, checked by
+merging bd0aa0c into main here (same files, two declarations in atmos.h
+in another order). make test passes. The branch `next` (#37a tagged
+views, #39a module `to`) is NOT approved and not merged.
+Note: a push of HEAD:main prints "HEAD -> main"; check for "-> main".

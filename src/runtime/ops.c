@@ -236,12 +236,48 @@ AStatus a_cat_set (AVal a, AVal b) {
     return st;
 }
 
+// Whether the walk of the tagged table `it` goes by a clause of `next`:
+// decided at the start, when the position is nil, and kept in it.
+static __attribute__((noinline)) int next_by_clause (AVal it, AVal* pos) {
+    if (pos->type == A_NIL) {
+        AVal f = atm_next_clause(it);
+        if (f.type == A_FUNC) {
+            a_cpy(pos, f);
+        }
+    }
+    return (pos->type == A_FUNC);
+}
+
+// A step by the clause in the position: `k, v = clause(it, k)`.
+static __attribute__((noinline)) AStatus next_clause_step (AVal it, AVal* pos, AVal* k, AVal* v) {
+    int base = a_top;
+    a_pushc(it);
+    a_pushc(*k);
+    AStatus st = a_call(*pos, base);
+    if (st != A_OK) {
+        return st;
+    }
+    a_set(k, (a_top > base) ? a_stk[base] : a_nil());
+    a_set(v, (a_top > base+1) ? a_stk[base+1] : a_nil());
+    for (int j=base+2; j<a_top; j++) {
+        a_dec(a_stk[j]);
+    }
+    a_top = base;
+    return A_OK;
+}
+
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
     int64_t p = (pos->type == A_INT) ? pos->u.i : 0;
     switch (it.type) {
         case A_TAB: {
             if (a_is_fin(it)) {
                 return a_err_fin(it);
+            }
+            // a tagged table with a clause of `next`: the loop decides
+            // when it starts (a nil position) and keeps the clause as its
+            // position; a step of a native walk pays one test
+            if (__builtin_expect(pos->type!=A_INT, 0) && next_by_clause(it, pos)) {
+                return next_clause_step(it, pos, k, v);
             }
             uint32_t i = (uint32_t) p;
             AVal x, y;

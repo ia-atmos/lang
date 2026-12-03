@@ -1,0 +1,3 @@
+;; a clause enters an open function only: `print` is not open, and a
+;; constant function cannot become one
+print(catch true { var func print (x :A) { 1 } })

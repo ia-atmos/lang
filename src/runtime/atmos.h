@@ -1642,6 +1642,10 @@ AStatus a_in (AVal* dst, AVal v, AVal t);
 // Sets `k` to nil at the end.
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v);
 
+// The clause of the open `next` by which a loop walks the tagged table
+// `x`, or nil for its native walk (std.c, atmos-iter#30a).
+AVal atm_next_clause (AVal x);
+
 // The views of `iter.map` and `iter.filter` (std.c): whether `x` is one,
 // whether the element of `x` is its first value (a number, a function,
 // or a view of one), and the step of a view.
@@ -1722,8 +1726,13 @@ extern AVal atm_g_os;
 extern AVal atm_g_io;
 extern AVal atm_g_next;
 extern AVal atm_g_iter;
-extern AVal atm_g_clause;
+extern AVal atm_g_open;
+
+// `v` as a string through the open function `tostring` (owned).
+AStatus a_tostring_open (AVal v, AVal* out);
+extern AVal atm_g_raw;
 extern AVal atm_g_super;
+extern AVal atm_g_super_task;
 extern AVal atm_g_G;
 
 // A function with clauses (`func f (x :T)`): the clause that a call

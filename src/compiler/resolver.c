@@ -67,12 +67,15 @@ static const char* BUILTINS[][2] = {
     { "io",       "atm_g_io"       },
     { "next",     "atm_g_next"     },
     { "iter",     "atm_g_iter"     },
+    // the native form of each function born open (atmos-iter#32a)
+    { "raw",      "atm_g_raw"      },
     // the table of the program, seen by every module (atmos-lang#166)
     { "_G",       "atm_g_G"        },
-    // of the compiler: a clause of a function (`func f (x :T)`), and
-    // the call of its parent clause (`super(...)`)
-    { "$clause",  "atm_g_clause"   },
+    // of the compiler: a clause of an open function (`var func f (x :T)`),
+    // and the call of its parent clause (`super(...)`)
+    { "$open",    "atm_g_open"     },
     { "$super",   "atm_g_super"    },
+    { "$super_task", "atm_g_super_task" },
     { NULL, NULL }
 };
 
@@ -308,6 +311,14 @@ static void chk_susp (Tk tk, const char* what) {
 static void hoist (List* l) {
     for (int i=0; i<l->n; i++) {
         Expr* e = l->v[i];
+        // `var func f (...)` (atmos-oo#13): `f` is declared ahead as a
+        // `var`, nil until the first clause executes, which opens it
+        if (e->tag==E_DCL && e->u.dcl.open &&
+            lookup(e->u.dcl.ids[0].str)==NULL)
+        {
+            declare(e->u.dcl.ids[0], V_VAR);
+            continue;
+        }
         if (e->tag!=E_SET || !e->u.set.proto) {
             continue;
         }
@@ -836,6 +847,36 @@ static void res (Expr* e) {
             break;
 
         case E_DCL: {
+            // `var func f (x :T)` (atmos-oo#13): if `f` is visible, the
+            // clause enters it, with no new declaration: `set f = $open(f,
+            // ...)` if it is a `var` (a plain function there becomes the
+            // default clause of a new one), or just `$open(f, ...)`, which
+            // requires an open function; otherwise `f` is declared, and
+            // the first clause opens it
+            if (e->u.dcl.open) {
+                Expr* call = e->u.dcl.set;
+                Expr* cur  = call->u.call.es.v[0];
+                Var*  v    = lookup(e->u.dcl.ids[0].str);
+                if (v != NULL) {
+                    if (v->kind == V_VAR) {
+                        Expr* dst = xalloc(sizeof(Expr));
+                        *dst = *cur;
+                        e->tag = E_SET;
+                        memset(&e->u, 0, sizeof(e->u));
+                        list_add(&e->u.set.dsts, dst);
+                        e->u.set.src = call;
+                    } else {
+                        call->u.call.es.v[2]->tk.str = "false";
+                        e->tag = E_CALL;
+                        e->u.call = call->u.call;
+                    }
+                    STMT = 1;
+                    res(e);
+                    break;
+                }
+                cur->tag = E_NIL;
+                cur->tk.str = "nil";
+            }
             if (e->u.dcl.rec) {
                 // `val func f`: the body sees `f`, to call itself
                 VarKind rk = !strcmp(e->tk.str,"var") ? V_VAR :
@@ -907,7 +948,7 @@ static void res (Expr* e) {
                     Expr* src = e->u.set.src;
                     int clause = (src->tag==E_CALL &&
                         src->u.call.f->tag==E_ACC &&
-                        !strcmp(src->u.call.f->tk.str,"$clause"));
+                        !strcmp(src->u.call.f->tk.str,"$open"));
                     if (dst->var->def!=NULL && !clause) {
                         err(dst->tk, "invalid declaration : '%s' is already "
                             "declared", dst->tk.str);

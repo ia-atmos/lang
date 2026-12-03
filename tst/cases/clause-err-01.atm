@@ -1,2 +1,2 @@
-func f (x :A) { 1 }
-func f (x :A) { 2 }
+var func f (x :A) { 1 }
+var func f (x :A) { 2 }

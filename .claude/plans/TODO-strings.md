@@ -21,27 +21,12 @@ recommended option first.
 | `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
 | `#11` | A constructor as an index (`t@"x"`, `t@[]`): a compile error, as in `==` (`#8a`), since no later lookup can match a new value | Decided 2026-12-01: `#11a` (his answer: "#11a") |
 | `#12` | `==` on strings in general: an error for any string operand, identity by a function (`rawequal`/`raw.equal`), and `??`/`match` by content | Decided 2026-12-03: `#12b` (his answer: "#12b. consult atmos-libs, raw.* already proposed"); the part on `??` moved to `#13` |
-| `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Put to the author 2026-12-03 |
+| `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Settled 2026-12-03 by `atmos-libs#11b` (his remark: "#13 ja esta respondido em atmos-libs, acredito eu"): `??` on two strings is equality by content (whole bytes, the `#13a` reading), not the prefix rule of vectors; `??` is owned by `atmos-libs` |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
-- `#13` `??` on strings. His remark (2026-12-03): "?? nao sei se deve
-  comparar conteudo assim. ele compara assim pra vetores? talvez sim faca
-  sentido". Yes: on tables `a ?? b` holds when every field of `b` is in
-  `a` with `a@k ?? v` (manual, "Equivalence"), so `[1,2,3] ?? [1,2]` is
-  true. Applied as is to a string, a vector of bytes, a pattern becomes a
-  prefix: `"lootbox" ?? "loot"` is true, and `"x" ?? ""` too. The ports
-  have 778 string literals as `match` patterns (mostly words read from
-  data files, sdl-flare, sdl-snkrx); with a prefix rule the order of the
-  cases decides.
-  - `#13a` (recommended) Two strings match when their bytes are equal
-    (same length): the rule of vectors restricted to strings, since a
-    text pattern means a word, not "has these bytes". A literal string
-    is allowed as a pattern.
-  - `#13b` The rule of vectors as is (prefix).
-  - `#13c` Identity, as `==`: every string literal pattern becomes an
-    error by `#11a`'s rule; `match` on text goes through `to.tag(s)`.
+(nothing)
 
 ## Recorded options of `#6` (not to put again unless he asks)
 
@@ -127,6 +112,13 @@ recommended option first.
   is `to.tag(s)` in the plan of `atmos-iter#39a` (the global `tag` of
   `main` reads the tag of a table), not `tag(s)` as written in the
   material.
+
+- `#13` (2026-12-03): settled in `atmos-libs` (`#11b`, "confirmo"):
+  `a ?? b = is.type(a, b) || is.tag(a, b) || is.sup(b, a)`, with
+  equality of strings by content (citing `#12b`). So two strings match
+  when their bytes are equal, and a string literal may be a pattern of
+  `match`; the dot prefix of strings (`'x.y' ?? 'x'`) joins `is.tag`
+  when tags are a type. Further questions on `??` go to `atmos-libs`.
 
 ## C. Notes
 
