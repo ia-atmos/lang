@@ -16,7 +16,8 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #5 | Remove `X.xin` (alias of `X.in`) | closed 2026-12-03: `X` goes (#2d); membership is `is.in` |
 | #6 | `io` in a reactive language (blocking reads) | skipped by the author (2026-12-03: "pulamos essa"); #6a stays the recommendation |
 | #7 | `os.clock`, `os.time` | skipped by the author (2026-12-03: "pulamos tb"); #7a stays the recommendation |
-| #18 | Integers and floats in the library: subtypes of `number` | open, put to the author (#18a recommended) |
+| #18 | Integers and floats in the library: subtypes of `number` | decided: #18a (2026-12-03) |
+| #19 | How the manual presents the libraries | open, put to the author (#19a recommended) |
 | #17 | Which functions are born open | decided: #17a (2026-12-03); to revisit later: opening others (`is.deep` first, #17b) |
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
 | #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
@@ -377,3 +378,21 @@ does not show which it is: measured on `main`, `type(1)` and
 - `#18b` `math.type(v)` as in Lua (`:integer`, `:float`, `nil`), `type`
   unchanged.
 - `#18c` nothing: a program never asks.
+
+`#18a` decided (the author, 2026-12-03: "#18a"): `type(1)` is
+`number.integer`, `type(1.5)` is `number.float`. Not implemented. Not
+yet reported to `atmos` (its tool was away); to send with the next one.
+
+## #19. How the manual presents the libraries
+
+Today: a section per module, each a list of `name(args)`: sentence, in
+an order of its own.
+
+- `#19a` (recommended) the chapter opens with the table of `#1` (module,
+  description, functions in alphabetical order), the globals first and
+  the modules after, in alphabetical order; each module is a section
+  with its functions in alphabetical order, each `name(args)` and one
+  sentence; a derived function adds its code (`#16a`); the native forms
+  (`raw`) in one section of their own, after the open functions they
+  mirror are introduced.
+- `#19b` keep the order of today, adding only the table.
