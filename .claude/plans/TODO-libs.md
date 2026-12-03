@@ -178,3 +178,15 @@ a definicao final de ??").
 Unchanged against `main` except the names. What it still does too much
 (`'List' ?? :List`) goes when tags are a type: a string is then neither
 equal to a tag nor a dot prefix of one.
+
+Options put the same day: `#11a` the pattern as its own rule (`??` on
+each field); `#11b` the pattern is `is.sup(b, a)`, exact, and `??` is
+only `==` or a part of `is`. The author: "o padrao nao seria sup?",
+then "tendo por #11b. qual seria o uso real que faz sentido para #11a?".
+Found in lang: a type asked by a field is only in `tst/cases/is-02.atm`
+(`e ?? [mod=:number]`, `await(:Pt [x=:number])`, `[p=:Pos [x=1]] ??
+[p=:Pos]`). Measured: `X.gte` already takes the tag of a table with its
+subtags, so `[p=:Enemy []]` matches `[p=:Enemy.Boss [x=1]]` under
+`#11b`; lost are only a type in a field (`[x=:number]`, written
+`until (e.x ?? :number)`) and a bare tag for a tagged table
+(`[p=:Pos]`, written `[p=:Pos []]`). Recommendation changed to `#11b`.
