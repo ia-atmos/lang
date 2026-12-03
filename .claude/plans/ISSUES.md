@@ -457,3 +457,16 @@ ok"): the tag right after the name, before `(`, as a parameter's
 its prototype's tag and may change it; only the declaration that
 creates a `var func` may give its tag (a clause with another tag is an
 error). Branch `tag-obj`.
+#180 the key "tag" (the author, 2026-12-03, option "2"): `t.tag`,
+`[tag=...]` and `func m.tag` are the ordinary key "tag", never the tag
+(no compile error for old code, which changes meaning in silence).
+#180 MERGED (2026-12-03, the author: "pode fazer o merge"): tag-obj
+75663be + 28b06e7. Tag in the AObj header (registry index, padding);
+tag(v), tag(v,:T); natives' C kind; `:X (e)` only for tables; X.dump
+errors on a tag not written as `:X`. make test, test-cfgs (48) pass;
+callgrind vs main: call -2.0%, prt -0.6%, lpt/lnx 0, str +0.1%.
+Ports NOT told yet (the author: "não vamos mandar ainda pra ninguém").
+Sites: 157 `.tag`/`tag=` lines in 10 ports (rocks examples use `tag`
+as a plain key and stay right; events read by `e.tag` become nil and
+need tag(e)); names `tag` still fail by #178: ray-lessmilk
+lib/physics.atm:671, sdl-snxkx eng.atm:291, env-web env.atm:549.
