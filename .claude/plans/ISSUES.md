@@ -501,3 +501,11 @@ merging bd0aa0c into main here (same files, two declarations in atmos.h
 in another order). make test passes. The branch `next` (#37a tagged
 views, #39a module `to`) is NOT approved and not merged.
 Note: a push of HEAD:main prints "HEAD -> main"; check for "-> main".
+#20 of atmos-envs merged on main 2af266c (the author's "Sim", here):
+clock-tick 4f68a29 (0c088d7 with main merged in). Port suites of the 7
+ports that await :clock measured on the pre-#180 base 4d061db (b54667e,
+the commit cherry-picked there): identical to res-oo/res-base
+(frescogo's 3 timing tests and snxkx's 8 game-* as before). On the base
+75eeac2, #180 alone breaks env-iup/env-pico/env-uv (e.tag), sdl-pingus
+(m.tag == :entrance, the camera stays at 0 0) and sdl-snxkx (`tag` name,
+#178): to tell when the author lets ports know of #180. atmos-envs told.
