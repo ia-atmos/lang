@@ -17,9 +17,9 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#7` | Equality and interning of constant tables | decided 2026-12-02: `#7a`, identity |
 | `#9` | A `[...]` written inside `&[...]` is constant too | decided 2026-12-02: `#9a`, yes |
 | `#10` | `&e` before any expression, checked | decided 2026-12-02: `#10a` |
-| `#11` | A sign (`&`) or a keyword (`const`) | asked 2026-12-02 |
+| `#11` | A sign (`&`) or a keyword (`const`) | decided 2026-12-03 in atmos (atmos#75 "4"): `#11b`, `&`; copy stays `*` (threads#4h) |
 | `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
-| `#13` | `tag(k, :T)` on a constant (#180) | to ask after #11 |
+| `#13` | `tag(k, :T)` on a constant (#180) | asked 2026-12-03 |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
@@ -299,3 +299,27 @@ inside a thread walks with `raw.next`, so an implicit loop does not
 make a function open for #8a; only an explicit call of `next` or `to.*`
 does. The manual must say that in a thread and in a constant a loop
 walks natively, ignoring a `next` clause.
+
+## #11b and the line rule (2026-12-03)
+
+The author chose `&` (rejected: `const`, `$`, `freeze(...)`, `frozen`,
+`[| |]`), concerned with `f()` on one line and `&[...]` on the next
+read as `f() & [...]`. He asked that a leading `&` be unary "as `-`
+is", with a test and a line in the manual.
+Found on main (d4bbb91 build): `-` is NOT handled that way today.
+`val x = 10` newline `-1` gives `x == 9`; `val y = 6` newline `& 3`
+gives `y == 2` (`check_level` in `parser.c` does not look at lines).
+No `.atm` in tst/exs starts a line with a binary `&`. Plan: a `&` that
+starts a line is unary (binary `&` stays on the line of its left
+operand), with a test and the manual; `-` is left as it is (not ours).
+
+## #13: tag on a constant
+
+| Option | Meaning |
+|---|---|
+| a. error | `tag(k, :T)` on a constant raises `invalid tag : constant table`; the tag goes at construction, `:Pos &[x=1]` |
+| b. allowed | the tag is in the header, not an entry, so it may change |
+
+Recommended: a. A constant is shared (threads, literals built once,
+#6a): changing its tag changes it for everyone, and a thread may read
+it at the same time.
