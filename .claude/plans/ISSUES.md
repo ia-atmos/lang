@@ -488,3 +488,10 @@ of the 7 runnable ports that await :clock in progress; then the merge
 is asked of the author (picking the design is not a merge approval).
 X.tostring/X.print crashed on a cycle (atmos-libs): fixed on main
 a7cc716 as `<cycle>` (#95), atmos-libs told.
+oo-open merged on main 35d930e (atmos-oo #13; the author's "#13 sim" to
+the merge question, checked in atmos-oo's transcript). Re-scan of
+f7d0d34 vs main 32d93ce: diagnostics identical, C in 290 files (295
+before), so no suites. No conflicts with a7cc716 (X.tostring cycle);
+make test passes on the merge. atmos-oo told; it tells atmos-iter and
+sdl-tux. `next` (bd0aa0c, approved after oo-open) is now unblocked:
+merge it when atmos-iter asks, after a rebase on main.
