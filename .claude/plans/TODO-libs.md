@@ -408,9 +408,9 @@ an order of its own.
 | `iter` | walks any iterable | `all`, `any`, `fields`, `filter`, `find`, `fold`, `keys`, `map`, `max`, `min`, `sum`, `values`, `zip` |
 | `math` | numbers | `abs`, `acos`, `asin`, `atan`, `atan2`, `ceil`, `cos`, `exp`, `floor`, `huge`, `log`, `max`, `min`, `pi`, `pow`, `random`, `randomseed`, `sin`, `sqrt`, `tan` |
 | `os` | operating system (#7 skipped) | `clock`, `exit`, `getenv`, `remove`, `time` |
-| `raw` | native forms | `equal`, `next`, `to.number`, `to.string`, `to.table`, `to.vector` |
+| `raw` | native forms | `equal`, `next`, `to.number`, `to.string`, `to.table` |
 | `string` | text | `byte`, `char`, `find`, `format`, `join`, `len`, `lower`, `rep`, `split`, `sub`, `upper` |
-| `to` | conversion, open (#17a) | `number`, `string` (deep, #3a), `table`, `vector` |
+| `to` | conversion, open (#17a) | `number`, `string` (deep, #3a), `table` (`to.vector` removed, `atmos-iter#46a`) |
 | `vector` | vectors | `clear`, `insert`, `remove`, `sort` |
 
 `X` is gone; `a ?? b = is.type(a, b) || is.tag(a, b) || is.sub(a, b)`.
