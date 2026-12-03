@@ -20,10 +20,10 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
 | #11 | The final definition of `??` | decided: #11b (2026-12-03) |
 | #12 | Drop `is.prefix`: `is.sup` already covers the dot prefix of strings | decided: #12b, kept, an error on a value that is not a string (2026-12-03) |
-| #13 | The order of the arguments in `is` | open, put to the author (#13a recommended) |
+| #13 | The order of the arguments in `is` | decided: #13a (2026-12-03) |
 | #15 | The name of the deep equality: `is.eq` or `is.deep` | decided: #15b, `is.deep` (2026-12-03) |
 | #16 | The manual presents each derived `is` by a sentence and its code | decided: #16a (2026-12-03) |
-| #14 | Two primitives under `is` (`is.eq`, `is.dot`), the rest defined from them | open, put to the author (#14a recommended) |
+| #14 | Two primitives under `is` (`is.deep`, `is.dot`), the rest defined from them | decided: #14a (2026-12-03) |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
 ## #1. The rule of where a function lives
@@ -299,3 +299,9 @@ implementacao? (qd nao for primitivo)".
 - `#16b` prose only, as the manual does now.
 
 `#16a` decided (the author, 2026-12-03: "#16a").
+
+`#13a` and `#14a` decided (the author, 2026-12-03: "sim", after the two
+were repeated). `is` is: `deep`, `dot`, `in`, `sub`, `sup`, `tag`,
+`type`; primitives `is.deep` (`#15b`) and `is.dot` (replaces
+`is.prefix`, `#12b`); `a ?? b = is.type(a, b) || is.tag(a, b) ||
+is.sub(a, b)`. Not implemented.
