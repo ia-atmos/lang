@@ -294,6 +294,22 @@ On the branch `iter`, reversible by not merging:
 - 2026-11-22: `#21a` and `#22b` merged into `main`. No port calls
   `iter` yet (measured earlier), so nothing in them changes.
 
+## Notes on `#30` (discussion with him, 2026-12-02/03)
+
+- Where the state of a walk lives: in the loop as the key `k` (a
+  stateless `next(x, k)`: tables, strings, numbers, views as
+  `:Iter.Idx [src=t]` for an `ipairs`), in a closure (a function
+  iterator: `io.lines`, `zip`, a random generator), or in the object
+  (a file's position; two loops on it interfere). Simulated with
+  today's language: two nested walks of one view, each with its `k`.
+- His question "uma closure ou um k que e uma tabela?" (for a state
+  that is not a key, as `zip`): answered a closure. A table as `k` is
+  the closure under another name (one allocation per walk if mutated in
+  place, one per step if not), and the loop shows it to the user as
+  the key: `loop _, a, b in iter.zip(xs, ys)` instead of `loop a, b in
+  ...`. Rule proposed: the state goes in `k` when `k` means something
+  to the user (an index, a key), in a closure when it is internal.
+
 ## Measured
 
 - `atmos-lang`, 2026-11-22, `iter` `3ee56a0` against `main` `a664b68`,
