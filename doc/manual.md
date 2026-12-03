@@ -4507,7 +4507,10 @@ there is no `require`.
   a [loop](#loop) walks a value of that tag; its native form, `raw.next`,
   walks a table by its keys, a string by its indexes and characters, a number
   `n` from `0` to `n-1`, a pool by the positions of its live tasks, and a
-  function by calling it
+  function by calling it; as in a loop, the key `k` may have just been cleared
+  (`set t@(k) = nil`), and the walk goes on after it
+  (inside a thread, and over a constant, a loop walks with
+  `raw.next`, ignoring the clauses of `next`)
 
 ## To
 
@@ -4530,6 +4533,16 @@ The combinators of [`iter`](#iter) keep the keys of their iterable (a
 filter leaves holes in a vector); only a sink gives new keys, and among them
 only `to.vector` renumbers.
 
+`to.vector` and `to.table` take an optional destination, a table, as their
+last argument: `to.vector(xs, t)`, `to.table(xs, t)`.
+They write into it as the walk goes, with no snapshot, as a loop that assigns
+to the keys of a table, under the same rule: a chain over `t` itself that
+writes ahead of what it still reads is undefined (filtering or mapping `t`
+into itself is not, since the writes never pass the reads).
+At the end, `t` keeps only what was written: `to.vector` clears its indexes
+after the count and keeps its other keys, and `to.table` clears every key it
+did not write.
+
 Examples:
 
 ```
@@ -4537,7 +4550,9 @@ var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                          ;; --> (1,2)
 X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.vector)        ;; [3, 5]
 X.print([a=1, b=0] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [a=1]
-X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [0=3, 2=5]
+X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [3, 2=5]
+pin es = [[hp=3], [hp=0], [hp=5]]
+es -> iter.filter(\{ it.hp > 0 }) -> to.vector(es)   ;; es is [[hp=3], [hp=5]]
 ```
 
 ## Math
