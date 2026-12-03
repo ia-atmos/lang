@@ -414,43 +414,93 @@ static AStatus std_all (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// iter.map(xs, f), iter.filter(xs, f): views of `xs`, lazy
-// (atmos-iter#26a): nothing is computed until a loop or a function of
-// `iter` walks them, and each walk starts again from the beginning. A
-// view is a function whose captures are the collection, its limit, its
-// step, and `f`; it is walked by `a_next`, with the position of the
-// walk of its collection, and is never called.
-static AStatus view_call (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    (void) argc;
-    (void) argv;
-    return a_error("invalid call : a view of 'iter' is walked, not called");
+// The results of the combinators and sources of `iter` (atmos-iter#37a):
+// tagged tables, lazy, walked again at each walk, by `a_next` with the
+// position of the walk of their collection:
+//  - `:iter.map [xs, f]`, `:iter.filter [xs, f]` (with `lim` and `step`
+//    for a range): `f(v, k)` in place of each member, or the members
+//    for which it is truthy
+//  - `:iter.keys [xs]`, `:iter.values [xs]`, `:iter.fields [xs]`: the
+//    keys, the values (first), the fields whose keys are not numbers
+// They are not called; an explicit `next` over one is an error.
+enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_VALUES, VIEW_FIELDS, VIEW_N };
+static AVal VIEW_TAGS[VIEW_N];
+static AVal VIEW_KLIM, VIEW_KSTEP;
+
+static int view_kind (AVal x) {
+    if (x.type != A_TAB) {
+        return -1;
+    }
+    AVal tag = A_TAB_OF(x)->tag;
+    if (tag.type != A_STR) {
+        return -1;
+    }
+    for (int i=0; i<VIEW_N; i++) {
+        if (tag.u.o == VIEW_TAGS[i].u.o) {
+            return i;
+        }
+    }
+    return -1;
 }
 
-// The same code for both kinds, told apart by a fifth capture.
-#define VIEW_MAP    0
-#define VIEW_FILTER 1
-
 int atm_is_view (AVal x) {
-    return x.type==A_FUNC && A_FUNC_OF(x)->fn==view_call;
+    return view_kind(x) >= 0;
+}
+
+static AVal view_src (AVal x) {
+    return a_tab_get(A_TAB_OF(x), a_int(0));
 }
 
 int atm_elem_first (AVal x) {
-    if (atm_is_view(x)) {
-        return atm_elem_first(A_FUNC_OF(x)->caps[0]);
+    switch (view_kind(x)) {
+        case VIEW_MAP:
+        case VIEW_FILTER:
+            return atm_elem_first(view_src(x));
+        case VIEW_KEYS:
+        case VIEW_VALUES:
+        case VIEW_FIELDS:
+            return 1;
+        default:
+            return x.type==A_FUNC || a_isnum(x);
     }
-    return x.type==A_FUNC || a_isnum(x);
 }
 
-// One step of a view: the next member of its collection that passes,
-// with its element changed by `f` in a map. The element is the first
-// value over a number or a function, the second over the others.
+// One step of a view: the next member of its collection that it gives.
+// The element is the first value over a number or a function, the
+// second over the others.
 AStatus atm_view_next (AVal it, AVal* pos, AVal* k, AVal* v) {
-    AVal* c = A_FUNC_OF(it)->caps;
-    int kind  = (int) c[4].u.i;
-    int first = atm_elem_first(c[0]);
+    int kind = view_kind(it);
+    ATab* t  = A_TAB_OF(it);
+    AVal src = a_tab_get(t, a_int(0));
+    if (kind==VIEW_KEYS || kind==VIEW_VALUES || kind==VIEW_FIELDS) {
+        if (kind == VIEW_VALUES) {
+            // the slots were given value first: back to key first
+            AVal x = *k;
+            *k = *v;
+            *v = x;
+        }
+        while (1) {
+            AStatus st = a_next(src, a_nil(), a_nil(), pos, k, v);
+            if (st!=A_OK || k->type==A_NIL) {
+                return st;
+            }
+            if (kind!=VIEW_FIELDS || (k->type!=A_INT && k->type!=A_NUM)) {
+                break;
+            }
+        }
+        if (kind == VIEW_VALUES) {
+            AVal x = *k;
+            *k = *v;
+            *v = x;
+        }
+        return A_OK;
+    }
+    AVal f    = a_tab_get(t, a_int(1));
+    AVal lim  = (t->elive > 0) ? a_tab_get(t, VIEW_KLIM)  : a_nil();
+    AVal step = (t->elive > 0) ? a_tab_get(t, VIEW_KSTEP) : a_nil();
+    int first = atm_elem_first(src);
     while (1) {
-        AStatus st = a_next(c[0], c[1], c[2], pos, k, v);
+        AStatus st = a_next(src, lim, step, pos, k, v);
         if (st!=A_OK || k->type==A_NIL) {
             return st;
         }
@@ -459,7 +509,7 @@ AStatus atm_view_next (AVal it, AVal* pos, AVal* k, AVal* v) {
         int base = a_top;
         a_pushc(*e);
         a_pushc(*o);
-        st = a_call(c[3], base);
+        st = a_call(f, base);
         if (st != A_OK) {
             return st;
         }
@@ -482,6 +532,31 @@ AStatus atm_view_next (AVal it, AVal* pos, AVal* k, AVal* v) {
     }
 }
 
+// A new view of kind `kind` over `xs` (and `f`, `lim`, `step`).
+static AStatus view_push (int kind, AVal xs, AVal f, AVal lim, AVal step) {
+    AVal t = a_tab();
+    a_tag(t, VIEW_TAGS[kind]);
+    AStatus st = A_OK;
+    a_born(t, xs);
+    st = a_setindex(t, a_int(0), xs);
+    if (st==A_OK && f.type!=A_NIL) {
+        a_born(t, f);
+        st = a_setindex(t, a_int(1), f);
+    }
+    if (st==A_OK && lim.type!=A_NIL) {
+        st = a_setindex(t, VIEW_KLIM, lim);
+    }
+    if (st==A_OK && step.type!=A_NIL) {
+        st = a_setindex(t, VIEW_KSTEP, step);
+    }
+    if (st != A_OK) {
+        a_dec(t);
+        return st;
+    }
+    a_push(t);
+    return A_OK;
+}
+
 static AStatus view_new (const char* name, int kind, int argc, AVal* argv) {
     Cur c;
     int next;
@@ -492,18 +567,7 @@ static AStatus view_new (const char* name, int kind, int argc, AVal* argv) {
     if (arg_fn(name, f) != A_OK) {
         return A_ERROR;
     }
-    AVal it = a_func(view_call, 5);
-    AVal* cs = A_FUNC_OF(it)->caps;
-    a_inc(c.xs);
-    a_inc(f);
-    cs[0] = c.xs;
-    cs[1] = c.lim;
-    cs[2] = c.step;
-    cs[3] = f;
-    cs[4] = a_int(kind);
-    a_func_scope(it);
-    a_push(it);
-    return A_OK;
+    return view_push(kind, c.xs, f, c.lim, c.step);
 }
 
 static AStatus std_filter (AFunc* self, int argc, AVal* argv) {
@@ -514,6 +578,15 @@ static AStatus std_filter (AFunc* self, int argc, AVal* argv) {
 static AStatus std_map (AFunc* self, int argc, AVal* argv) {
     (void) self;
     return view_new("map", VIEW_MAP, argc, argv);
+}
+
+// The clause of `next` for the views: they are walked by a loop or by
+// `iter`, not by an explicit `next`.
+static AStatus view_next_clause (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    (void) argc;
+    (void) argv;
+    return a_error("invalid argument to 'next' : a view of 'iter' is walked by a loop or by 'iter'");
 }
 
 // vector.of(xs): a new vector with the members of `xs`, in the order of
@@ -717,113 +790,31 @@ static AStatus std_zip (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// The iterators of `iter.keys` and `iter.values`: the captures are the
-// table or pool, the position of the walk, and the last key.
-static AStatus iter_step (AFunc* self, int key) {
-    AVal* c = self->caps;
-    AVal k = a_nil(), v = a_nil();
-    a_cpy(&k, c[2]);
-    AStatus st = a_next(c[0], a_nil(), a_nil(), &c[1], &k, &v);
-    if (st != A_OK) {
-        a_clr(&k);
-        a_clr(&v);
-        return st;
-    }
-    a_cpy(&c[2], k);
-    if (k.type == A_NIL) {
-        a_push(a_nil());
-    } else {
-        a_pushc(key ? k : v);
-    }
-    a_clr(&k);
-    a_clr(&v);
-    return A_OK;
-}
-
-static AStatus keys_next (AFunc* self, int argc, AVal* argv) {
-    (void) argc;
-    (void) argv;
-    return iter_step(self, 1);
-}
-
-static AStatus values_next (AFunc* self, int argc, AVal* argv) {
-    (void) argc;
-    (void) argv;
-    return iter_step(self, 0);
-}
-
-static AStatus iter_of (const char* name, AFn fn, int argc, AVal* argv) {
+// iter.keys(xs), iter.values(xs), iter.fields(t): views of the keys,
+// the values, and the fields whose keys are not numbers, of a table, a
+// pool or a string, in the order of the walk (atmos-iter#37a).
+static AStatus src_new (const char* name, int kind, int argc, AVal* argv) {
     AVal xs = arg(argc, argv, 0);
     if (xs.type!=A_TAB && xs.type!=A_TASKS && xs.type!=A_STR) {
         return a_error("invalid argument to '%s' : expected table, tasks or string : got %s",
             name, a_typename(xs));
     }
-    AVal it = a_func(fn, 3);
-    a_inc(xs);
-    A_FUNC_OF(it)->caps[0] = xs;
-    A_FUNC_OF(it)->caps[1] = a_nil();
-    A_FUNC_OF(it)->caps[2] = a_nil();
-    a_func_scope(it);
-    a_push(it);
-    return A_OK;
+    return view_push(kind, xs, a_nil(), a_nil(), a_nil());
 }
 
-// iter.keys(xs): an iterator over the keys of the table or pool `xs`,
-// in the order of the walk: `loop k in iter.keys(t) {...}`.
 static AStatus std_keys (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    return iter_of("keys", keys_next, argc, argv);
+    return src_new("keys", VIEW_KEYS, argc, argv);
 }
 
-// iter.values(xs): an iterator over the values of the table or pool
-// `xs`, in the order of the walk: `loop v in iter.values(t) {...}`.
 static AStatus std_values (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    return iter_of("values", values_next, argc, argv);
+    return src_new("values", VIEW_VALUES, argc, argv);
 }
 
-// The iterator of `iter.fields`: as `iter_step`, but it skips the
-// keys that are numbers, and gives the key and the value.
-static AStatus fields_next (AFunc* self, int argc, AVal* argv) {
-    (void) argc;
-    (void) argv;
-    AVal* c = self->caps;
-    AVal k = a_nil(), v = a_nil();
-    a_cpy(&k, c[2]);
-    while (1) {
-        AStatus st = a_next(c[0], a_nil(), a_nil(), &c[1], &k, &v);
-        if (st != A_OK) {
-            a_clr(&k);
-            a_clr(&v);
-            return st;
-        }
-        if (k.type!=A_INT && k.type!=A_NUM) {
-            break;
-        }
-    }
-    a_cpy(&c[2], k);
-    if (k.type == A_NIL) {
-        a_push(a_nil());
-    } else {
-        a_pushc(k);
-        a_pushc(v);
-    }
-    a_clr(&k);
-    a_clr(&v);
-    return A_OK;
-}
-
-// iter.fields(t): an iterator over the fields of the table `t` whose
-// keys are not numbers, in the order of the walk, with their values:
-// `loop k, v in iter.fields(t) {...}`.
 static AStatus std_fields (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal t = arg(argc, argv, 0);
-    if (t.type != A_TAB) {
-        return a_error("invalid argument to 'fields' : expected table : got %s",
-            a_typename(t));
-    }
-    return iter_of("fields", fields_next, argc, argv);
+    return src_new("fields", VIEW_FIELDS, argc, argv);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1817,6 +1808,20 @@ void atm_std_init (void) {
     atm_g_next = open_new(nxname);
     open_add(atm_g_next, RAW_NEXT, 0, NULL);
     a_dec(nxname);
+    {
+        const char* tags[VIEW_N] = { "iter.map", "iter.filter", "iter.keys",
+                                     "iter.values", "iter.fields" };
+        for (int i=0; i<VIEW_N; i++) {
+            VIEW_TAGS[i] = a_strz(tags[i]);
+        }
+        VIEW_KLIM  = a_strz("lim");
+        VIEW_KSTEP = a_strz("step");
+        AVal tag = a_strz("iter");
+        AVal f   = a_func(view_next_clause, 0);
+        open_add(atm_g_next, f, 1, &tag);
+        a_dec(f);
+        a_dec(tag);
+    }
     // the library `iter`, over what `loop ... in` walks
     atm_g_iter = a_tab();
     field(atm_g_iter, "find",   std_find);

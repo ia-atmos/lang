@@ -276,6 +276,10 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             // a tagged table with a clause of `next`: the loop decides
             // when it starts (a nil position) and keeps the clause as its
             // position; a step of a native walk pays one test
+            // a view of `iter` (atmos-iter#37a), walked natively
+            if (__builtin_expect(A_TAB_OF(it)->tag.type!=A_NIL, 0) && atm_is_view(it)) {
+                return atm_view_next(it, pos, k, v);
+            }
             if (__builtin_expect(pos->type!=A_INT, 0) && next_by_clause(it, pos)) {
                 return next_clause_step(it, pos, k, v);
             }
@@ -367,9 +371,6 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             return A_OK;
         }
         case A_FUNC: {
-            if (atm_is_view(it)) {
-                return atm_view_next(it, pos, k, v);
-            }
             int base = a_top;
             AStatus st = a_call(it, base);
             if (st != A_OK) {
