@@ -135,6 +135,18 @@ cp "$CASES/native-10.atm" n10.atm
 echo '[ cc=[bin="cc"] ]' > n10.cfg
 check 0 "$(cat "$CASES/native-10.out")" n10
 
+# escapes in the strings of a .cfg (\" \\); a flag goes to the shell
+# as it is, so it carries its own shell quotes
+cat > q.atm <<'ATM'
+print(`:string S`)
+ATM
+cat > q.cfg <<'CFG'
+[ cc=[flags=["'-DS=\"q\\\\z\"'"]] ]
+CFG
+check 0 'q\z' q
+echo '[ cc=[flags=["\q"]] ]' > q.cfg
+check 1 "atmos : invalid configuration : q.cfg : invalid escape in a string : \q" q
+
 # --emit=c compiles nothing: no pkg-config (atmos-cli#40)
 mkdir -p ep && echo 'pin ep = []' > ep/env.atm && echo '[ pkg=["no-such-pkg"] ]' > ep/env.cfg
 check1 0 '#include "atmos.h"' --env=ep/ --emit=c p
