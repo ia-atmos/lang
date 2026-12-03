@@ -56,6 +56,7 @@ static const char* BUILTINS[][2] = {
     { "math",     "atm_g_math"     },
     { "print",    "atm_g_print"    },
     { "type",     "atm_g_type"     },
+    { "tag",      "atm_g_tag"      },
     { "tostring", "atm_g_tostring" },
     { "tonumber", "atm_g_tonumber" },
     { "assert",   "atm_g_assert"   },
@@ -74,6 +75,7 @@ static const char* BUILTINS[][2] = {
     // and the call of its parent clause (`super(...)`)
     { "$open",    "atm_g_open"     },
     { "$super",   "atm_g_super"    },
+    { "$super_task", "atm_g_super_task" },
     { NULL, NULL }
 };
 

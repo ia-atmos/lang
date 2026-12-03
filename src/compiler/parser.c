@@ -136,6 +136,13 @@ static void accept_field_err (void) {
     }
 }
 
+// `func f :T`, `\:T`: the tag of a prototype (atmos-lang#180).
+static void proto_tag (Expr* p) {
+    if (accept_tag(TK_TAG)) {
+        p->u.proto.tag = TK0;
+    }
+}
+
 static int check_op (const char** set) {
     return check_tag(TK_OP) && in(set, TK1.str);
 }
@@ -522,14 +529,13 @@ static Expr* clause_name (Tk tk, const char* name) {
     return e;
 }
 
-// super(...), in the body of a clause:
+// super(...), in the body of a function clause, and Super(...), in the
+// body of a task clause:
 //  super(a, b)  -->  $super(f, n, tag1, ..., tagN, a, b)
 //  super()      -->  $super(f, n, tag1, ..., tagN, x, y, ...)   (its parameters)
+//  Super(a, b)  -->  $super_task(f, n, tag1, ..., tagN, a, b)(a, b)
 static Expr* parser_super (Tk tk) {
     Clause* c = CLAUSE;
-    if (c->task) {
-        err(tk, "invalid super : unexpected task");
-    }
     if (!check_str("(") || TK0.sep!=TK1.sep) {
         err(TK1, "expected '('");
     }
@@ -537,7 +543,7 @@ static Expr* parser_super (Tk tk) {
     List args = parser_list(")");
     accept_str_err(")");
     Expr* call = mk(E_CALL, tk);
-    call->u.call.f = mk(E_ACC, tk_id(tk, "$super"));
+    call->u.call.f = mk(E_ACC, tk_id(tk, c->task ? "$super_task" : "$super"));
     list_add(&call->u.call.es, clause_name(c->tk, c->name));
     char* n = malloc(16);
     snprintf(n, 16, "%d", c->ntags);
@@ -565,7 +571,18 @@ static Expr* parser_super (Tk tk) {
             list_add(&call->u.call.es, args.v[i]);
         }
     }
-    return call;
+    if (!c->task) {
+        return call;
+    }
+    // in a task clause: `$super_task(...)` is the parent task, called
+    // with the same arguments, for `await Super()` and `spawn Super()`
+    Expr* call2 = mk(E_CALL, tk);
+    call2->u.call.f = call;
+    int skip = 2 + c->ntags;
+    for (int i=skip; i<call->u.call.es.n; i++) {
+        list_add(&call2->u.call.es, call->u.call.es.v[i]);
+    }
+    return call2;
 }
 
 // Only a named prototype (`func f`, `func m.f`) takes clauses.
@@ -684,13 +701,14 @@ static void proto_par (Expr* p, Tk id, int first) {
     p->u.proto.n++;
 }
 
-// \{...}  \x{...}  \(x,y){...}  \+  \-
+// \{...}  \x{...}  \(x,y){...}  \+  \-  \:T {...}  \:T x {...}  \:T (x,y) {...}
 static Expr* parser_lambda (void) {
     accept_str_err("\\");
     Expr* p = mk(E_PROTO, TK0);
+    proto_tag(p);
 
     // operator lambda: \- is \(a,b){ a - b }
-    if (accept_tag(TK_OP)) {
+    if (p->u.proto.tag.str==NULL && accept_tag(TK_OP)) {
         Tk op = TK0;
         Tk a = tk_id(op, "a");
         Tk b = tk_id(op, "b");
@@ -738,13 +756,24 @@ static Expr* parser_proto (void) {
 
     // bare `task` is the running task: a prototype needs a `(` or a
     // name in the same line
-    int hdr = (check_str("(") || check_tag(TK_ID)) && TK0.sep==TK1.sep;
+    int hdr = (check_str("(") || check_tag(TK_ID) || check_tag(TK_TAG)) &&
+              TK0.sep==TK1.sep;
     if (task && !hdr) {
         return mk(E_ME, tk);
     }
 
     Expr* p = mk(E_PROTO, tk);
     p->u.proto.task = task;
+
+    // func :T (...) {...}
+    proto_tag(p);
+    if (p->u.proto.tag.str != NULL) {
+        accept_str_err("(");
+        parser_pars(p);
+        pars_no_tags(tk);
+        p->u.proto.blk = proto_body();
+        return p;
+    }
 
     if (accept_str("(")) {
         parser_pars(p);
@@ -777,6 +806,7 @@ static Expr* parser_proto (void) {
         snprintf(name+len, sizeof(name)-len, ".%s", TK0.str);
     }
 
+    proto_tag(p);
     accept_str_err("(");
     parser_pars(p);
     if (HASTAG) {
@@ -937,6 +967,7 @@ static Expr* parser_dcl (void) {
             size_t len = strlen(name);
             snprintf(name+len, sizeof(name)-len, ".%s", TK0.str);
         }
+        proto_tag(p);
         accept_str_err("(");
         parser_pars(p);
         Tk* tags = PTAGS;
@@ -1610,10 +1641,22 @@ static Expr* parser_1_prim (void) {
         }
         return e;
 
-    // super(...), in the body of a clause
-    } else if (CLAUSE!=NULL && check_tag(TK_ID) && !strcmp(TK1.str,"super")) {
+    // super(...), in the body of a function clause; Super(...), in the
+    // body of a task clause (keywords)
+    } else if (check_tag(TK_KEY) &&
+               (!strcmp(TK1.str,"super") || !strcmp(TK1.str,"Super"))) {
         next();
-        return parser_super(TK0);
+        Tk tk = TK0;
+        if (CLAUSE == NULL) {
+            err(tk, "invalid %s : expected a clause", tk.str);
+        }
+        if (CLAUSE->task && strcmp(tk.str,"Super")) {
+            err(tk, "invalid super : expected 'Super' in a task clause");
+        }
+        if (!CLAUSE->task && strcmp(tk.str,"super")) {
+            err(tk, "invalid Super : expected 'super' in a function clause");
+        }
+        return parser_super(tk);
 
     // id: x, __v
     } else if (accept_tag(TK_ID)) {

@@ -1,0 +1,1 @@
+clause-super-err-05.atm : line 1 : near 'super' : invalid super : expected 'Super' in a task clause

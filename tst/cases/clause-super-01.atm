@@ -18,7 +18,7 @@ print(hit(:Ship [], 1))
 
 ;; variadic, and a field
 val m = []
-var func m.f (x :A, ...)   { [x.tag, ...] }
+var func m.f (x :A, ...)   { [tag(x), ...] }
 var func m.f (x :A.B, ...) { super() }
 print(#m.f(:A.B [], 1, 2, 3))
 
@@ -26,10 +26,6 @@ print(#m.f(:A.B [], 1, 2, 3))
 var func g (x :A)   { 10 }
 var func g (x :A.B) { val k = \{ super() } ; k() + 1 }
 print(g(:A.B []))
-
-;; a name `super` outside of a clause is ordinary
-val super = 5
-print(super)
 
 ;; no parent
 var func lone (x :Z) { super() }

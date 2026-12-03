@@ -1,0 +1,6 @@
+;; a function keeps the tag of its creation
+func f :F (x) { x }
+print(catch true { tag(f, :G) })
+print(catch true { tag(10, :G) })
+print(catch true { tag(:X, :G) })
+tag(f, nil)

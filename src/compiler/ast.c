@@ -222,7 +222,11 @@ void ast_dump (Expr* e) {
             printf(")");
             break;
         case E_PROTO:
-            printf("(%s (", e->u.proto.task ? "task" : "func");
+            printf("(%s ", e->u.proto.task ? "task" : "func");
+            if (e->u.proto.tag.str != NULL) {
+                printf("%s ", e->u.proto.tag.str);
+            }
+            printf("(");
             for (int i=0; i<e->u.proto.n; i++) {
                 printf("%s%s", (i > 0) ? " " : "", e->u.proto.pars[i].str);
             }

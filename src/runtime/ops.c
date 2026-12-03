@@ -25,8 +25,8 @@ int a_gte (AVal a, AVal b) {
         // every pair in `a` is more general than the same key in `b`
         uint32_t pos = 0;
         AVal k, v;
-        AVal at = A_TAB_OF(a)->tag;
-        if (at.type!=A_NIL && !a_gte(at, A_TAB_OF(b)->tag)) {
+        AVal at = a_tag_str(a.u.o->tag);
+        if (at.type!=A_NIL && !a_gte(at, a_tag_str(b.u.o->tag))) {
             return 0;
         }
         while (a_tab_next(A_TAB_OF(a), &pos, &k, &v)) {
@@ -48,8 +48,8 @@ int a_is (AVal v, AVal x) {
         // every field of the pattern matches the same field of the value
         uint32_t pos = 0;
         AVal k, xv;
-        AVal xt = A_TAB_OF(x)->tag;
-        if (xt.type!=A_NIL && !a_is(A_TAB_OF(v)->tag, xt)) {
+        AVal xt = a_tag_str(x.u.o->tag);
+        if (xt.type!=A_NIL && !a_is(a_tag_str(v.u.o->tag), xt)) {
             return 0;
         }
         while (a_tab_next(A_TAB_OF(x), &pos, &k, &xv)) {
@@ -73,11 +73,9 @@ int a_is (AVal v, AVal x) {
     if (v.type == A_STR) {
         return prefix(sx, A_STR_OF(v));
     }
-    if (v.type == A_TAB) {
-        AVal tag = A_TAB_OF(v)->tag;
-        return (tag.type == A_STR) && prefix(sx, A_STR_OF(tag));
-    }
-    return 0;
+    // the tag of an object (atmos-lang#180)
+    AVal tag = a_tagof(v);
+    return (tag.type == A_STR) && prefix(sx, A_STR_OF(tag));
 }
 
 AStatus a_in (AVal* dst, AVal v, AVal t) {
@@ -159,7 +157,7 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
         a_tab_set(t, k, v);
     }
     // the tag of `b`, if any, else the tag of `a`
-    a_cpy(&t->tag, A_TAB_OF(b)->tag.type!=A_NIL ? A_TAB_OF(b)->tag : A_TAB_OF(a)->tag);
+    t->hdr.tag = (b.u.o->tag != 0) ? b.u.o->tag : a.u.o->tag;
     // keys 0,1,... of `b` in sequence are appended
     int64_t n = 0;
     pos = 0;
@@ -214,8 +212,7 @@ AStatus a_cat_set (AVal a, AVal b) {
         i++;
     }
     n = i;
-    AVal tag = tb->tag;
-    a_inc(tag);
+    uint32_t tag = tb->hdr.tag;
     AStatus st = A_OK;
     int64_t seq = 0;
     for (i=0; i<n && st==A_OK; i++) {
@@ -228,10 +225,9 @@ AStatus a_cat_set (AVal a, AVal b) {
             st = a_setindex(a, x, y);
         }
     }
-    if (st==A_OK && tag.type!=A_NIL) {
-        a_cpy(&A_TAB_OF(a)->tag, tag);
+    if (st==A_OK && tag!=0) {
+        A_TAB_OF(a)->hdr.tag = tag;
     }
-    a_dec(tag);
     for (i=0; i<n; i++) {
         a_dec(es[2*i]);
         a_dec(es[2*i+1]);
@@ -371,6 +367,9 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             return A_OK;
         }
         case A_FUNC: {
+            if (atm_is_view(it)) {
+                return atm_view_next(it, pos, k, v);
+            }
             int base = a_top;
             AStatus st = a_call(it, base);
             if (st != A_OK) {

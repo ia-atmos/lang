@@ -278,25 +278,43 @@ set pos.y = 20          ;; equivalent to pos@:y=20
 print(pos.x, pos@:y)    ;; -> 10, 20
 ```
 
-Tags can also be used to "tag" tables, introducing the notion of lightweight
+Tags can also be used to "tag" values, introducing the notion of lightweight
 user types in Atmos.
-The constructor `:Pos [x=10,y=20]` is equivalent to `[tag=:Pos,x=10,y=20]`.
+The constructor `:Pos [x=10,y=20]` creates a table with the tag `:Pos`.
 
-The tag of a table is not one of its keys: the name `tag` is reserved in
-tables, and `t.tag`, `t@("tag")`, `set t.tag = :Q` and the field `tag=` of
-a constructor all read or write the tag.
-A loop over the table, its length `#`, and `next` do not see it, while
+The tag is in the header of a value, never one of its keys:
+[`tag(v)`](#basic-functions) reads it, and `tag(v, :T)` changes it.
+A loop over a table, its length `#`, and `next` do not see it, while
 `??`, `match`, `X.copy`, `X.dump` and `++` carry it (the tag of `a ++ b`
 is the tag of `b`, or else the tag of `a`).
 A tag is a string or `nil` (no tag); assigning any other value is an error.
+The key `"tag"` of a table is an ordinary key: `t.tag` and the field `tag=` of
+a constructor read and write it, never the tag (`:T [tag=1]` has the tag `:T`
+and the key `"tag"`).
 
 ```
 pin t = :T [10, 20]
 loop k, v in t {
     print(k, v)     ;; --> 0 10, then 1 20 (no tag)
 }
-print(#t, t.tag)    ;; --> 2, T
+print(#t, tag(t))   ;; --> 2, T
+tag(t, :Q)
+print(tag(t))       ;; --> Q
 ```
+
+Each kind of value has its own rule:
+
+| Value                        | Tag                                       |
+|------------------------------|-------------------------------------------|
+| table, task instance, pool   | given at creation, changed by `tag(v,:T)` |
+| function, task prototype     | given at creation, fixed                  |
+| native                       | its C kind, fixed                         |
+| nil, boolean, number, string | none: `tag(v)` is `nil`                   |
+
+A function or task prototype takes its tag after its name, or after `func`,
+`task` or `\` when anonymous (`func f :T (x) {...}`, `func :T (x) {...}`,
+`\:T x {...}`; see [Prototypes](#prototypes) and [Lambda](#lambda)).
+A task instance is born with the tag of its prototype.
 
 Tags can describe type hierarchies by splitting identifiers with (`.`).
 For instance, a tag such as `:T.A.x` is a subtype of `:T`, `:T.A`, and
@@ -315,8 +333,10 @@ The operator `??` also works with tagged tables.
 Therefore, tags, tables, and `??` can be combined as follows:
 
 ```
-pin t = :T.A [ a=10 ]      ;; [ tag=:T.A, a=10 ]
+pin t = :T.A [ a=10 ]      ;; a table with the tag :T.A
 print(t ?? :T)              ;; --> true
+func f :T.B (x) { x }      ;; a function with the tag :T.B
+print(f ?? :T)              ;; --> true
 ```
 
 ## Lexical Memory Management
@@ -880,15 +900,17 @@ The following keywords are reserved in Atmos:
     solo                ;; solo block
     spawn               ;; spawn task                       (30)
     stage               ;; stage block
+    super               ;; parent clause of a function
+    Super               ;; parent clause of a task
     task                ;; task prototype
     tasks               ;; task pool
     test                ;; test block
     throw               ;; throw error
     true                ;; true value
     until               ;; until loop condition
-    val                 ;; constant declaration
+    val                 ;; constant declaration             (40)
     var                 ;; variable declaration
-    watching            ;; watching block                   (40)
+    watching            ;; watching block
     where               ;; where block
     while               ;; while loop condition
     with                ;; with block
@@ -1273,8 +1295,8 @@ an user type:
 User : TAG Table
 ```
 
-The tag is assigned to key `"tag"`, i.e., `:X [ * ]` is equivalent to
-`[ tag=:X, * ]`
+The tag goes in the header of the new table, and not in one of its keys (see
+[Hierarchical Tags](#hierarchical-tags)).
 
 Examples:
 
@@ -1282,7 +1304,7 @@ Examples:
 
 ```
 pin p = :Pos [         ;; a tagged table:
-    x = 10,             ;; same as [ @("tag")="Pos", @("x")=10, @("y")=20 ]
+    x = 10,             ;; tag(p) is "Pos", the keys are only x and y
     y = 20,
 ]
 print(p ?? :table)      ;; --> true
@@ -1301,7 +1323,7 @@ set AREA.Circle = func (s) { 3 * s.r * s.r }
 set AREA.Rect   = func (s) { s.w * s.h }
 
 func area (s) {
-    AREA@(s.tag)(s)                         ;; chooses by the tag
+    AREA@(tag(s))(s)                        ;; chooses by the tag
 }
 
 print(area(:Circle [r=1]))                  ;; --> 3
@@ -1322,9 +1344,11 @@ The basic constructor creates an anonymous function with a list of parameters
 and an execution block:
 
 ```
-Func : `func´ `(´ ID* [`...´] `)´ Block
+Func : `func´ [TAG] `(´ ID* [`...´] `)´ Block
 ```
 
+The optional [tag](#hierarchical-tags) is the tag of the new function, which
+cannot change.
 The parameters is a list of [identifiers](#identifiers) with an optional
 variadic symbol `...` at the end.
 The parameters are immutable as if they were `val`
@@ -1341,6 +1365,8 @@ pin f = func (x, y) {     ;; function to add arguments
 }
 print(type(f))      ;; --> 'function'
 print(f(1,2))       ;; --> 3
+pin h = func :Add (x, y) { x + y }
+print(tag(h), h ?? :Add)    ;; --> Add, true
 ```
 
 Atmos also provides conventional [prototype declarations](#prototypes) for
@@ -1351,10 +1377,11 @@ functions and [tasks](#tasks).
 Atmos also supports an alternative lambda notation to create functions:
 
 ```
-Lambda : `\` [ID | `(` ID* `)´] Block
+Lambda : `\` [TAG] [ID | `(` ID* `)´] Block
 ```
 
-There are three variations of lambdas:
+There are three variations of lambdas, each with an optional tag after `\`
+(e.g., `\:T { <body> }` is `func :T (it) { <body> }`):
 
 - `\(<ids>) { <body> }`:
     equivalent to `func (<ids>) { <body> }`
@@ -2457,12 +2484,17 @@ print(x)    ;; --> 22
 Atmos supports declarations for [functions](#function) and [tasks](#tasks):
 
 ```
-Proto : [Mod] (`func´|`task`) ID `(´ Pars `)´ Block
-      | (`func´|`task`) ID {`.´ ID} `(´ Pars `)´ Block
+Proto : [Mod] (`func´|`task`) ID [TAG] `(´ Pars `)´ Block
+      | (`func´|`task`) ID {`.´ ID} [TAG] `(´ Pars `)´ Block
 Mod   : `val´ | `var´ | `pin´ [`val´ | `var´]
 Pars  : [Par {`,´ Par}] [`,´ `...´]
 Par   : [Mod] ID [TAG]
 ```
+
+The optional [tag](#hierarchical-tags) after the name is the tag of the
+prototype, as a tagged parameter `x :T` (e.g., `func f :T (x) {...}`,
+`val func f :T (x) {...}`, `func m.f :T (x) {...}`, `task T :K (x) {...}`).
+A task instance is born with the tag of its prototype.
 
 The optional modifier makes the declaration local to its block, with the
 meaning of a [local variable](#local-variables): `val func f` (immutable),
@@ -2575,8 +2607,8 @@ print(area(:Shape.Line []))         ;; --> 0 (the clause of :Shape)
 ```
 
 A clause applies to a call when each of its tagged parameters matches its
-argument as `arg ?? :T` (see [User Types](#user-types)): a tagged table by its
-tag, a tag by itself, and any value by the name of its type (`:number`,
+argument as `arg ?? :T` (see [User Types](#user-types)): a value with a tag
+(a table, a function, a task) by its tag, a tag by itself, and any value by the name of its type (`:number`,
 `:table`).
 A parameter with no tag accepts any value, and a clause with no tags is the
 default.
@@ -2612,6 +2644,9 @@ var func shapes.area (s :Sq) { s.w * s.w }
 print(shapes.total([:Sq [w=3]]))        ;; --> 9: the module sees the clause
 ```
 
+Only the declaration that creates the function may give its tag
+(`var func area :Area (s :Shape) {...}`): a later clause with no tag or the
+same tag keeps it, and another tag is an error.
 The value is still a function (`type(area)` is `'function'`), and the same one
 after each clause.
 
@@ -2639,11 +2674,32 @@ For a function born open, the default clause is its `raw` form:
 var func area (s :Shape.Rect.Sq) { super() + 1 }    ;; area (s :Shape.Rect) + 1
 ```
 
-Outside a clause, `super` is an ordinary name.
+`super` and `Super` are keywords: outside a clause, or in the other kind of
+clause, they are an error.
 
 [Tasks](#tasks) may also have clauses: `spawn T(...)`, `spawn @p T(...)` and
 `await T(...)` choose the task by the arguments.
-`super` is not supported in a task clause.
+In a task clause, `Super(...)` is the parent task applied to the arguments,
+to be awaited or spawned: `await Super()` runs the behavior of the parent
+inside the child, which may run it in parallel with its own, or abort it:
+
+```
+var task Bad (b :Bad.Walker) {
+    par {
+        await Super()               ;; all that a :Bad does
+    } with {
+        loop on :wall {             ;; plus its own reaction
+            print(b.name, "turns")
+        }
+    }
+}
+var task Bad (b :Bad.Walker.Ice) {
+    watching :squished {
+        await Super()               ;; a walker, until squished
+    }
+    <...>                           ;; then its own behavior
+}
+```
 
 Errors:
 
@@ -2654,6 +2710,8 @@ Errors:
 - `invalid clause : 'f' is not open`:
     a clause for a function that is not open, as a `func f` (a constant) or
     `print`.
+- `invalid clause : 'area' keeps the tag of its creation`:
+    a later clause with another tag for the function.
 - `invalid super : no parent clause of 'area'`.
 - `invalid parameter : expected 'var func' for a tag`:
     a tag in a parameter of a `func f`.
@@ -2828,13 +2886,14 @@ If any of the following conditions are met, then `a ?? b` is true:
 - `b` is `type(a)`, or a "dot prefix" of it (e.g., `[] ?? :table`, and
   `t ?? :xtask` for a task `t` of type `xtask.dead`)
 - `b` is "dot prefix" of `a` (e.g., `'x.y.z' ?? 'x.y'`)
-- `b` is "dot prefix" of `a.tag` (e.g., `:X.Y [] ?? :X`)
+- `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
+  `f ?? :X` for a function `func f :X.Y (...)`)
 - `a` and `b` are tables, and every field `k=v` of `b` has a field in `a` such
   that `a@(k) ?? v` (e.g., `[x=1,y=2] ?? [x=1]`)
 
 In the last rule, the table `b` works as a pattern: `a` may have other fields.
-The field `tag` follows the rule of tags, so that a pattern with a tag also
-matches its subtypes.
+The tag of the pattern follows the rule of tags, so that a pattern with a tag
+also matches its subtypes.
 
 Since a tag is a string, a pattern that is a tag also matches a string with
 the same characters: `'List' ?? :List` and `'table' ?? :table` are true.
@@ -3322,8 +3381,8 @@ supported:
 
 - `:table`:
     ranges over vector indexes and values, and then over the other keys and
-    values of a table, in the order they were inserted; the key `tag` of a
-    [tagged table](#hierarchical-tags) is not visited; the body must not add
+    values of a table, in the order they were inserted; the tag of a
+    [tagged table](#hierarchical-tags) is not one of its keys; the body must not add
     or remove keys of the table, which leaves the rest of the walk undefined,
     but may assign the keys it already has (`set t@i = v * 2`)
     (a tagged table with a clause of [`next`](#basic-functions) for its tag is
@@ -4425,6 +4484,11 @@ there is no `require`.
   The type of any other [dead value](#dead-values) has the subtype `dead`,
   as `table.dead` and `tasks.dead`.
   A type is tested with `??`, which accepts the subtypes: `v ?? :xtask`
+- `tag(v)`: the [tag](#hierarchical-tags) of `v` as a string, or `nil`
+  for no tag; a native has its C kind as its tag
+- `tag(v, t)`: changes the tag of the table, task instance or pool `v` to
+  `t`, a string or `nil`, and evaluates to `v`; any other value raises an
+  error (`invalid tag : a function keeps the tag of its creation`)
 - `tostring(v)`: converts `v` to a string; it is an open function, which
   [clauses](#clauses) may extend for a tag
 - `raw`: the native form of each open function of the runtime:
@@ -4516,11 +4580,11 @@ Functions:
 
 - `iter.find(xs, f)`: the first member `v` of `xs` for which `f(v, k)` is
   truthy, and its `k`; evaluates to `nil` if there is none
-- `iter.filter(xs, f)`: a new [vector](#vector) with the members `v` of `xs`
-  for which `f(v, k)` is truthy, in the order of the walk
-- `iter.map(xs, f)`: a new vector with `f(v, k)` of each member, in the order
-  of the walk; a result `nil` raises an error, since a vector has no `nil`
-  (to leave members out, `iter.filter` comes first)
+- `iter.filter(xs, f)`: a view of the members of `xs` for which `f(v, k)` is
+  truthy, with their keys, in the order of the walk
+- `iter.map(xs, f)`: a view of `xs` with `f(v, k)` in place of each member;
+  a result `nil` raises an error, since it would end the walk (to leave
+  members out, `iter.filter` comes first)
 - `iter.any(xs, f)`, `iter.all(xs, f)`: whether `f(v, k)` is truthy for some
   member, or for every member (`true` if there is none)
 - `iter.fold(xs, acc, f)`: `acc`, set to `f(acc, v, k)` at each member
@@ -4540,9 +4604,24 @@ Functions:
 - `iter.zip(xs, ys)`: an iterator over the members of `xs` and `ys` side by
   side, until the shorter ends: `loop a, b in iter.zip(xs, ys) {...}`
 
-The functions that give a collection give a new vector, which is a snapshot:
-it may be kept and walked across awaits.
-The iterators are lazy.
+The views of `iter.map` and `iter.filter` are lazy: nothing is computed until
+a loop or a function of `iter` walks them, one member at a time, and each walk
+starts again from the beginning, so a view may be walked more than once.
+A view is walked, not called.
+Since each walk computes the view again, a function with effects (one that
+changes a variable or a table) runs again at each walk: take a snapshot to run
+it once.
+To keep the members, take a snapshot with [`vector.of`](#vector), which may be
+kept and walked across awaits:
+
+```
+pin vivos = es -> iter.filter(\{ it.hp > 0 })          ;; nothing walked yet
+loop e in vivos { ... }                                 ;; walks es now
+pin foto = es -> iter.filter(\{ it.hp > 0 }) -> vector.of   ;; a vector
+```
+
+The iterators of `iter.keys`, `iter.values`, `iter.fields` and `iter.zip` are
+lazy too, but are walked once.
 
 An iterator refers to its collection, and follows the rules of a
 [closure](#pin): it does not escape the block of a pinned collection.
@@ -4551,9 +4630,9 @@ Examples:
 
 ```
 val e = iter.find(enemies, \(e) { e.hp <= 0 })      ;; the first dead enemy, or nil
-val es = enemies -> iter.filter(\{ it.hp > 0 })     ;; the live enemies
+val es = enemies -> iter.filter(\{ it.hp > 0 }) -> vector.of   ;; the live enemies
 val i = iter.find(10, \{ it*it > 20 })               ;; 5
-val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 })  ;; the lines not empty
+val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> vector.of
 loop k in iter.keys([x=1, y=2]) { print(k) }        ;; x, y
 loop v in iter.values([10, 20]) { print(v) }        ;; 10, 20
 val d = iter.min(enemies, \(e) { dist(me, e) })      ;; the closest enemy
@@ -4564,6 +4643,9 @@ val n = iter.fold(ls, 0, \(n, l) { if l.solved => n+1 => n })
 
 A vector is a [table](#table) with the keys `0` to `#t-1`.
 
+- `vector.of(xs)`: a new vector with the members of `xs`, anything a
+  [loop](#loop) walks, in the order of the walk: the snapshot of a view of
+  [`iter`](#iter)
 - `vector.insert(t, v)`: appends `v` to `t`, and evaluates to `v`
 - `vector.insert(t, i, v)`: inserts `v` at position `i`, shifting up the
   elements from `i` on, and evaluates to `v`
@@ -4625,7 +4707,8 @@ loop l in io.lines("data.txt") {
 The library `X` deals with values structurally, inspecting the contents of
 tables recursively.
 
-- `X.tostring(v)`: deep string representation of `v`
+- `X.tostring(v)`: deep string representation of `v`; a table that is already
+  on the path from `v` (a cycle) is written as `<cycle>`
 - `X.print(...)`: `print` using `X.tostring` on each argument
 - `X.copy(v)`: deep copy of `v`
 - `X.load(s)`: reads a value written as data
@@ -4672,7 +4755,9 @@ Only data can be written: `nil`, booleans, numbers, strings, and tables of
 them, with no cycles.
 Any other value, such as a function or a task, raises an error.
 A string is written as a string, even if it was created as a tag, except for
-the field `tag` of a table.
+the tag of a table, which is written as `:X [...]`: a tag that cannot be
+written so, such as `"a b"`, raises an error.
+The key `"tag"` is an ordinary field (`tag=`).
 
 To read and write files, combine them with the functions of
 [`io`](#input-and-output).
@@ -4917,9 +5002,9 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
 
       | Mod ID* [`=´ Expr+]                         ;; local declarations
       | Expr `where´ `{´ (ID* `=´ Expr)* `}´        ;; where clause
-      | [Mod] (`func´|`task´) ID                    ;; declaration
+      | [Mod] (`func´|`task´) ID [TAG]              ;; declaration
                `(´ Pars `)´ Block
-      | (`func´|`task´) ID {`.´ ID}                 ;; a field
+      | (`func´|`task´) ID {`.´ ID} [TAG]           ;; a field
                `(´ Pars `)´ Block
       | `return´ Expr*                              ;; return from function
 
@@ -4936,8 +5021,8 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
                     | ID `=´ Expr
                     | Expr
 
-      | (`func´|`task´) `(´ Pars `)´ Block          ;; anon function/task
-      | `\` [ID | `(` Pars `)´] Block               ;; lambda notation
+      | (`func´|`task´) [TAG] `(´ Pars `)´ Block    ;; anon function/task
+      | `\` [TAG] [ID | `(` Pars `)´] Block         ;; lambda notation
 
       | `task´                                      ;; running task
       | `tasks´ `(´ [Expr] `)´                      ;; tasks pool

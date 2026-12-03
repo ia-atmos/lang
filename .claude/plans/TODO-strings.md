@@ -20,14 +20,13 @@ recommended option first.
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
 | `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
 | `#11` | A constructor as an index (`t@"x"`, `t@[]`): a compile error, as in `==` (`#8a`), since no later lookup can match a new value | Decided 2026-12-01: `#11a` (his answer: "#11a") |
+| `#12` | `==` on strings in general: an error for any string operand, identity by a function (`rawequal`/`raw.equal`), and `??`/`match` by content | Decided 2026-12-03: `#12b` (his answer: "#12b. consult atmos-libs, raw.* already proposed"); the part on `??` moved to `#13` |
+| `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Settled 2026-12-03 by `atmos-libs#11b` (his remark: "#13 ja esta respondido em atmos-libs, acredito eu"): `??` on two strings is equality by content (whole bytes, the `#13a` reading), not the prefix rule of vectors; `??` is owned by `atmos-libs` |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
-- His review of the page of the comparison
-  (https://claude.ai/artifact/3PJb6Zj9GLqjEMeZDPUgn4, version 3): "falta
-  eu revisar o artefato" (2026-12-01). Nothing to ask; wait for his
-  remarks.
+(nothing)
 
 ## Recorded options of `#6` (not to put again unless he asks)
 
@@ -102,9 +101,39 @@ recommended option first.
   same rule as `==` in `#8a`. Found while comparing with other languages
   (page https://claude.ai/artifact/3PJb6Zj9GLqjEMeZDPUgn4).
 
+- `#12` (2026-12-03): `#12b`. `==`/`!=` with a string on either side is
+  an error (at compile time for a literal, at run time otherwise);
+  identity by `raw.equal(a, b)`, in the module `raw` of `atmos-libs`
+  (`atmos-iter#32a`: the native form of the open functions); content by
+  `X.eq`. `atmos-libs` told the same day; it answered: no conflict,
+  `raw.equal` is the native form of `==` (Lua's `rawequal`), added to its
+  table (`TODO-libs.md`); `to.tag(s)` and the global `tag(v)` are two
+  functions, both kept; related: `atmos-libs#8` (named parts of `??`). Note: conversion from a string
+  is `to.tag(s)` in the plan of `atmos-iter#39a` (the global `tag` of
+  `main` reads the tag of a table), not `tag(s)` as written in the
+  material.
+
+- `#13` (2026-12-03): settled in `atmos-libs` (`#11b`, "confirmo"):
+  `a ?? b = is.type(a, b) || is.tag(a, b) || is.sup(b, a)`, with
+  equality of strings by content (citing `#12b`). So two strings match
+  when their bytes are equal, and a string literal may be a pattern of
+  `match`; the dot prefix of strings (`'x.y' ?? 'x'`) joins `is.tag`
+  when tags are a type. Further questions on `??` go to `atmos-libs`.
+
 ## C. Notes
 
 - Counts are by regular expressions over shallow clones, read only; the
   commits are in section 4 of the material.
+- The optimization of `#7a` (his question, 2026-12-03: "what are the
+  common cases for the optim? wonder if worth it"). The 18514 string
+  literals of the ports, by context: stored in a constructor 41%, an
+  argument of a user function 27% (the callee may keep it: no sharing
+  without analysis), format string of `string.format` 5%, operand of
+  `++` 5%, `print`/`io.write` 5%, `match` pattern 4%, assigned to a name
+  3%, `==` operand 2% (an error by `#12b`), other library calls 1%,
+  `throw`/`error`/`assert` 1%, other 5%. Sharable with no analysis:
+  about 21% of the sites; the hot ones are format strings and `print` in
+  per-frame code. Answered: not worth it now; it cannot be observed, so
+  it may be added after a measure.
 - `atmos-slices#6` (views of strings) depends on `#2`: with `S-c` a
   view of a string is a view of a vector of bytes.
