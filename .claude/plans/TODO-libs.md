@@ -10,7 +10,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 | # | Title | State |
 |---|---|---|
 | #1 | The rule of where a function lives | decided: #1a (2026-12-03) |
-| #2 | `X`: one module, two, or split by family | open, put to the author (#2c recommended) |
+| #2 | `X`: one module, two, or split by family | open, put to the author (#2d recommended, after his question on `is.*`) |
 | #3 | A deep `print`/`to.string`: cycles, shared values, natives, strings inside | open, after #2 |
 | #4 | The form of deep comparison (`X.eq` and the order) | open |
 | #5 | Remove `X.xin` (alias of `X.in`) | open |
@@ -83,3 +83,16 @@ prefix of `tag(a)`; `b` a table pattern of `a`. Too much, for example:
   reads "the native form of an open function or operator". `to.tag(s)`
   converts a string to a tag; the global `tag(v)` reads the tag of a
   value: two functions, kept apart. Answered to `atmos-strings`.
+
+## #2d. `X` goes away (after the author's "o eq,neq,etc tb iria pra is.*?")
+
+Every comparison of `X` is a predicate, as the parts of `??` (#8a):
+
+- `is`: `eq`, `in`, `sub`, `sup` (the manual calls `lte`/`gte` "sub"
+  and "sup"), with the parts of `??` (`pattern`, `tag`, `type`); the
+  negations (`neq`, `nin`) and the strict orders (`gt`, `lt`) go, as
+  `!is.eq(a, b)`; the dot prefix of strings joins `is.tag` once tags are
+  a type (until then `is.prefix`, not `is.sub`);
+- `data`: `copy`, `dump`, `load`, `loadx` (a deep copy is the value
+  taken as data);
+- `print` and `to.string` become deep (`X.print`, `X.tostring` go; #3).
