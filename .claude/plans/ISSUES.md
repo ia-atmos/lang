@@ -397,3 +397,24 @@ waits on the author.
 iter2 merged on main 88901ab (atmos-iter#29b; the author's "sim, pode
 fazer o merge do #29b", checked in atmos-iter); suite ASAN and 48
 configurations; ports, environments and atmos-docs told.
+
+## #180 reconsidered (2026-12-03)
+
+The author: "A. sobre as tags e cabecalho fixo. nao seria o caso somente
+para valores constantes &? nao vejo problema em mudar a tag para os
+valores que ja sao mutaveis... B. tag(v), tag(v,:T), ok se nao tiver
+problema C. tag vs string.. teria algo como totag, como so outros to?
+D. reconsiderar #180". Facts: a table's tag already changes
+(`set t.tag = :Q`); AObj is 20 bytes, a 4-byte tag index fits the
+padding of most objects (ATab 96 loses its 16-byte AVal tag); the only
+conflict of `tag(v)` was atmos-strings #1b's `tag(s)` (string to tag),
+which C renames to `totag(s)`. Asked again as #180 with: 1. a tag in the
+header of every object, `tag(v)` / `tag(v, :T)`, an error only on
+immediates and on `&` constants, natives born with their C kind,
+`totag(s)` (recommended); 2. tables and natives only, no header change;
+3. nothing. Not relayed to atmos-strings or atmos-const until he decides.
+Also measured today: iter3 (4 sites need vector.of: sdl-snxkx save.atm
+67/71, pico-slides slides.atm 924/1188) and oo-open (the global `raw`
+hides 5 names in env-sdl, sdl-tux, sdl-flare: 240 of 712 files fail;
+tostring +24%); pico-slides tst/theme.slides still had an include
+(asked).
