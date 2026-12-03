@@ -495,3 +495,9 @@ before), so no suites. No conflicts with a7cc716 (X.tostring cycle);
 make test passes on the merge. atmos-oo told; it tells atmos-iter and
 sdl-tux. `next` (bd0aa0c, approved after oo-open) is now unblocked:
 merge it when atmos-iter asks, after a rebase on main.
+next merged on main 5dc71d1 as the branch next-open (1470cdc, asked by
+atmos-iter): bd0aa0c (the approved next) with main merged in, checked by
+merging bd0aa0c into main here (same files, two declarations in atmos.h
+in another order). make test passes. The branch `next` (#37a tagged
+views, #39a module `to`) is NOT approved and not merged.
+Note: a push of HEAD:main prints "HEAD -> main"; check for "-> main".
