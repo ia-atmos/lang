@@ -122,6 +122,33 @@ recommended option first.
 
 ## C. Notes
 
+- 2026-12-03, `atmos` (`atmos#71`/`#73`, `261203-features.md`): step (a),
+  the tag type and `to.tag`, is step 8a of the integration plan, after
+  `atmos-libs`; step (b), mutable strings, is on hold ("Estou em dúvidas
+  sobre ... strings como vetores"), decided after the rest is merged.
+  Nothing to implement. Answered with these points:
+  - Since `#180` (main 75663be, 28b06e7) the tag of a value is read by
+    `tag(v)` and set by `tag(v, :T)`, and `t.tag`/`tag=` is an ordinary
+    key. So `#5a` reduces to: `tag(v, x)` accepts a tag or nil; the
+    error on `[tag="T"]` no longer applies. The converter is
+    `to.tag(s)`, not `tag(s)`.
+  - Step (a) stands alone: strings stay immutable and keys by content;
+    `#8a`, `#11a`, `#12b`, `#7a` belong to step (b). With step (a) only,
+    names (`t.x`, `[x=]`) become tag keys, so `t.x` and `t@"x"` are two
+    keys: the main breaking point of step (a), with the event names and
+    enumerations sent by C (82 `a_strz`).
+  - Not yet put to the author, for step (a): `to.string(:x)` (recommended
+    `"x"`), `print(:x)` (`x`) against `X.dump`/`data` (`:x`); `<` on tags
+    by name; `#`, `++`, `@` on a tag an error; `is.prefix` on tags folds
+    into `is.tag`.
+  - Conflict for step (b): main 88901ab (`atmos-iter#29b`) makes a loop
+    over a string give one-byte strings, while `#2b` gives `s@i` an
+    integer byte; it is the skipped `#4` (char), and `it == "l"` in that
+    test is an error under `#12b`.
+  - `atmos-const`: until step (b), strings stay constant values; with
+    (b), a string literal is a constructor, so a constant string would
+    be `&"..."` as `&[...]`.
+
 - Counts are by regular expressions over shallow clones, read only; the
   commits are in section 4 of the material.
 - The optimization of `#7a` (his question, 2026-12-03: "what are the
