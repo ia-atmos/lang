@@ -19,6 +19,7 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#10` | `&e` before any expression, checked | decided 2026-12-02: `#10a` |
 | `#11` | A sign (`&`) or a keyword (`const`) | asked 2026-12-02 |
 | `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
+| `#13` | `tag(k, :T)` on a constant (#180) | to ask after #11 |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
@@ -272,3 +273,20 @@ form of each such built-in (`raw.next`, `raw.tostring`), which passes
 by `&` into a thread. For this session: `raw` is built constant as the
 tables of #3a. The C functions of the runtime count as closed (implied
 by #3a); only a native literal of a program is open (atmos-threads#4g).
+
+## Plan of the author for new features (atmos#71/#73, 2026-12-03)
+
+Map: `261203-features.md` on main. Integration branch `lang-next`;
+this session is step 5, after oo-open, next, atmos-iter and atmos-libs.
+Do not implement yet. Points raised to `atmos`:
+- Blocking: #11 only.
+- #3a names `atmos` and `X`, which atmos-envs and atmos-libs #2d
+  remove. The rule stands as "every library table or module of the
+  runtime (with `raw`, `to`), not `_G`"; the list follows libs.
+- #180: `tag(k, :T)` on a constant changes it; proposed an error, the
+  tag given only at construction (`:Pos &[...]`). Item #13.
+- `next` open (atmos-iter #30a): if `loop ... in` calls the global
+  `next`, every function with such a loop is open and cannot enter a
+  constant (#8a). To check with atmos-iter and atmos-threads.
+- Mutable strings (atmos-strings #2b, on hold) would take strings out
+  of the entries of a constant, or need them frozen.
