@@ -2617,6 +2617,10 @@ after each clause.
 
 `tostring` is born open, with its native form as the default clause, which
 `print` and the `%s` of `string.format` also use.
+`next` is born open too: a [loop](#loop) over a tagged table with a clause of
+`next` for its tag walks by that clause, chosen once when the loop starts, and
+so do the functions of [`iter`](#iter); any other value is walked natively,
+as `raw.next` does.
 The table `raw` holds the native form of each function that is born open:
 `raw.tostring` and `raw.next`.
 
@@ -3322,6 +3326,8 @@ supported:
     [tagged table](#hierarchical-tags) is not visited; the body must not add
     or remove keys of the table, which leaves the rest of the walk undefined,
     but may assign the keys it already has (`set t@i = v * 2`)
+    (a tagged table with a clause of [`next`](#basic-functions) for its tag is
+    walked by that clause instead, chosen when the loop starts)
 - `:string`:
     ranges over the indexes and the characters of a string, each a string of
     one byte
@@ -4428,8 +4434,14 @@ there is no `require`.
   [literal](#literals) (`tonumber("0740")` is `740`)
 - `assert(v [, msg])`: raises an error with `msg` if `v` is falsy, and
   evaluates to its arguments otherwise
-- `next(t [, k])`: the key and value that follow the key `k` in the table
-  `t`, or the first ones if `k` is absent; evaluates to `nil` after the last
+- `next(x [, k])`: the key and value that follow the key `k` in `x`, or the
+  first ones if `k` is absent; evaluates to `nil` after the last; it is an
+  open function, which [clauses](#clauses) may extend for a tag, and by which
+  a [loop](#loop) walks a value of that tag; its native form, `raw.next`,
+  walks a table by its keys, a string by its indexes and characters, a number
+  `n` from `0` to `n-1`, a pool by the positions of its live tasks, and a
+  function by calling it
+
 ## Math
 
 - `math.floor(x)`, `math.ceil(x)`: rounds `x` down or up to an integer
