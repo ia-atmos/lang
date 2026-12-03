@@ -22,7 +22,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #12 | Drop `is.prefix`: `is.sup` already covers the dot prefix of strings | decided: #12b, kept, an error on a value that is not a string (2026-12-03) |
 | #13 | The order of the arguments in `is` | open, put to the author (#13a recommended) |
 | #15 | The name of the deep equality: `is.eq` or `is.deep` | decided: #15b, `is.deep` (2026-12-03) |
-| #16 | The manual presents each derived `is` by a sentence and its code | open, put to the author (#16a recommended) |
+| #16 | The manual presents each derived `is` by a sentence and its code | decided: #16a (2026-12-03) |
 | #14 | Two primitives under `is` (`is.eq`, `is.dot`), the rest defined from them | open, put to the author (#14a recommended) |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
@@ -297,3 +297,5 @@ implementacao? (qd nao for primitivo)".
   false. Whether the library itself is that code (a prelude in Atmos)
   is for `atmos-lang` to measure, not part of this item.
 - `#16b` prose only, as the manual does now.
+
+`#16a` decided (the author, 2026-12-03: "#16a").
