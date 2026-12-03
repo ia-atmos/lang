@@ -163,3 +163,4 @@ threads, so if it comes before them those designs must be rechecked.
 - 2026-12-03, atmos-libs #2d/#8a/#9a decided: `X` goes away (`is.*`, `data.*`); this answers the libs question of section 4 and settles the `X` half of the const #3a inconsistency (`X` no longer exists).
 - 2026-12-03, atmos-libs #10a/#11b: `is.sub`/`is.sup` exact; `??` = `is.type || is.tag || is.sup`; a type in a pattern field no longer matches (breaking; in lang only tst/cases/is-02.atm). Not implemented.
 - 2026-12-03, atmos-libs #3a #12b #13a #14a #15b #16a: module `is` = deep, dot, in, sub, sup, tag, type (value first); `??` = `is.type || is.tag || is.sub`; deep `print`/`to.string` with `<cycle>`. Not implemented. Defect for atmos-lang: `X.tostring` segfaults on a cycle.
+- 2026-12-03, atmos-libs #17a: only `next` and `to.*` are born open; #6 (io) and #7 (os) skipped.
