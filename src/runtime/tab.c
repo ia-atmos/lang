@@ -8,6 +8,11 @@
 
 #define EMPTY (-1)
 
+// A dead key (see hdel) holds its key only if it is not a table, a task or
+// another object that could hold the table back (a table as its own key):
+// such a key is kept as a bare address, only compared, never read.
+#define DEAD_OWNS(k) ((k).type < A_TAB)
+
 AVal a_tab (void) {
     ATab* t = calloc(1, sizeof(ATab));
     t->hdr.rc   = 1;
@@ -31,7 +36,9 @@ void a_tab_clear (ATab* t) {
         a_dec(arr[i]);
     }
     for (uint32_t i=0; i<en; i++) {
-        a_dec(ents[i].k);
+        if (ents[i].v.type!=A_NIL || DEAD_OWNS(ents[i].k)) {
+            a_dec(ents[i].k);
+        }
         a_dec(ents[i].v);
     }
     free(arr);
@@ -95,7 +102,7 @@ static void rehash (ATab* t) {
     for (uint32_t i=0; i<t->en; i++) {
         if (t->ents[i].v.type != A_NIL) {
             t->ents[n++] = t->ents[i];
-        } else {
+        } else if (DEAD_OWNS(t->ents[i].k)) {
             // a dead key (see hdel) goes now
             a_dec(t->ents[i].k);
         }
@@ -142,6 +149,9 @@ static AVal hdel (ATab* t, AVal k) {
     // just cleared still finds its place (atmos-iter#45a)
     AVal v = t->ents[e].v;
     t->ents[e].v = a_nil();
+    if (!DEAD_OWNS(t->ents[e].k)) {
+        a_dec(t->ents[e].k);
+    }
     t->elive--;
     return v;
 }
@@ -161,7 +171,9 @@ static void hset (ATab* t, AVal k, AVal v) {
             // a dead key set again goes to the end, as a new key: its
             // entry becomes a tombstone, which keeps its index slot, so
             // probes go through it
-            a_dec(t->ents[e].k);
+            if (DEAD_OWNS(t->ents[e].k)) {
+                a_dec(t->ents[e].k);
+            }
             t->ents[e].k = a_nil();
         }
     }

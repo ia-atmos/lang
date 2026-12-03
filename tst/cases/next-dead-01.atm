@@ -19,3 +19,8 @@ X.print(u)
 loop k3, v3 in u { print(k3, v3) }
 ;; a key that never was is still an error
 print(catch true { next([a=1], :z) })
+;; a table as a key, cleared: kept as a bare address, not held
+pin w = []
+set w@(w) = 1
+set w@(w) = nil
+X.print(w)
