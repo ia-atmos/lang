@@ -157,3 +157,7 @@ threads, so if it comes before them those designs must be rechecked.
 - atmos-envs: merge of clock-tick (#20), and the date for removing the global `atmos`.
 - atmos-cli: #41, and whether cli/cfg-opt branches may be left as they are.
 - atmos-lang: name of the integration branch (#71a suggests `lang-next`), and when the ports are told of #180.
+
+## 5. Updates after the inventory
+
+- 2026-12-03, atmos-libs #2d/#8a/#9a decided: `X` goes away (`is.*`, `data.*`); this answers the libs question of section 4 and settles the `X` half of the const #3a inconsistency (`X` no longer exists).
