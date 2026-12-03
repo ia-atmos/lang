@@ -20,36 +20,28 @@ recommended option first.
 | `#9` | Packed vectors of other primitive types (integers, floats, booleans), as an implementation of the vector part | Later; after `#8` |
 | `#10` | Slices of strings (views with no copy), pending in `atmos-slices` (its `#6`). Marked pending only, at the author's request (2026-12-01: "Outro ponto para discutir são os slices, pendente em atmos-slices. Marque somente como pendente agora") | Pending; not to discuss now |
 | `#11` | A constructor as an index (`t@"x"`, `t@[]`): a compile error, as in `==` (`#8a`), since no later lookup can match a new value | Decided 2026-12-01: `#11a` (his answer: "#11a") |
-| `#12` | `==` on strings in general: an error for any string operand, identity by a function (`rawequal`/`raw.equal`), and `??`/`match` by content | Put to the author 2026-12-03 |
+| `#12` | `==` on strings in general: an error for any string operand, identity by a function (`rawequal`/`raw.equal`), and `??`/`match` by content | Decided 2026-12-03: `#12b` (his answer: "#12b. consult atmos-libs, raw.* already proposed"); the part on `??` moved to `#13` |
+| `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Put to the author 2026-12-03 |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
-- `#12` His question (2026-12-03): "#8a may should error on any string
-  types? any raw comparison possible? maybe raw.equal?". `#8a` only
-  catches a constructor operand; `a == b` with two string variables
-  compares identity silently, the trap of Java. Found while answering:
-  the ports have 509 `match` cases with a string literal as the pattern
-  (`"loot" => ...`, sdl-flare 12 files, sdl-snkrx 6, others), mostly
-  text read from data files; `match` uses `??`, so `??` on strings must
-  compare content or `#11a` breaks them. Tables keep `==` by identity
-  (`o != e`, `it.u == u` in the ports).
-  - `#12a` (recommended) `==`/`!=` with a string on either side is an
-    error (at compile time for a literal, at run time otherwise):
-    `invalid comparison : string : use X.eq or rawequal`. Identity by a
-    basic function `rawequal(a, b)` (Lua's name; Atmos copies Lua's
-    basic functions). Content by `X.eq`. `??` (and so `match`, `await`,
-    `catch`) compares strings by content, and a string literal is allowed
-    as a pattern of `??`.
-  - `#12b` The same, with identity as `raw.equal(a, b)` (his name; a
-    library `raw` with one function).
-  - `#12c` Keep `#8a` as is (only a constructor operand is an error),
-    with `??` by content.
-
-- His review of the page of the comparison
-  (https://claude.ai/artifact/3PJb6Zj9GLqjEMeZDPUgn4, version 3): "falta
-  eu revisar o artefato" (2026-12-01). Nothing to ask; wait for his
-  remarks.
+- `#13` `??` on strings. His remark (2026-12-03): "?? nao sei se deve
+  comparar conteudo assim. ele compara assim pra vetores? talvez sim faca
+  sentido". Yes: on tables `a ?? b` holds when every field of `b` is in
+  `a` with `a@k ?? v` (manual, "Equivalence"), so `[1,2,3] ?? [1,2]` is
+  true. Applied as is to a string, a vector of bytes, a pattern becomes a
+  prefix: `"lootbox" ?? "loot"` is true, and `"x" ?? ""` too. The ports
+  have 778 string literals as `match` patterns (mostly words read from
+  data files, sdl-flare, sdl-snkrx); with a prefix rule the order of the
+  cases decides.
+  - `#13a` (recommended) Two strings match when their bytes are equal
+    (same length): the rule of vectors restricted to strings, since a
+    text pattern means a word, not "has these bytes". A literal string
+    is allowed as a pattern.
+  - `#13b` The rule of vectors as is (prefix).
+  - `#13c` Identity, as `==`: every string literal pattern becomes an
+    error by `#11a`'s rule; `match` on text goes through `to.tag(s)`.
 
 ## Recorded options of `#6` (not to put again unless he asks)
 
@@ -124,9 +116,29 @@ recommended option first.
   same rule as `==` in `#8a`. Found while comparing with other languages
   (page https://claude.ai/artifact/3PJb6Zj9GLqjEMeZDPUgn4).
 
+- `#12` (2026-12-03): `#12b`. `==`/`!=` with a string on either side is
+  an error (at compile time for a literal, at run time otherwise);
+  identity by `raw.equal(a, b)`, in the module `raw` of `atmos-libs`
+  (`atmos-iter#32a`: the native form of the open functions); content by
+  `X.eq`. `atmos-libs` told the same day. Note: conversion from a string
+  is `to.tag(s)` in the plan of `atmos-iter#39a` (the global `tag` of
+  `main` reads the tag of a table), not `tag(s)` as written in the
+  material.
+
 ## C. Notes
 
 - Counts are by regular expressions over shallow clones, read only; the
   commits are in section 4 of the material.
+- The optimization of `#7a` (his question, 2026-12-03: "what are the
+  common cases for the optim? wonder if worth it"). The 18514 string
+  literals of the ports, by context: stored in a constructor 41%, an
+  argument of a user function 27% (the callee may keep it: no sharing
+  without analysis), format string of `string.format` 5%, operand of
+  `++` 5%, `print`/`io.write` 5%, `match` pattern 4%, assigned to a name
+  3%, `==` operand 2% (an error by `#12b`), other library calls 1%,
+  `throw`/`error`/`assert` 1%, other 5%. Sharable with no analysis:
+  about 21% of the sites; the hot ones are format strings and `print` in
+  per-frame code. Answered: not worth it now; it cannot be observed, so
+  it may be added after a measure.
 - `atmos-slices#6` (views of strings) depends on `#2`: with `S-c` a
   view of a string is a view of a vector of bytes.
