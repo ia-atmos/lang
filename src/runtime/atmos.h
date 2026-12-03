@@ -1400,9 +1400,10 @@ static inline AVal* a_tab_place (ATab* t, AVal k) {
         }
     } else if (k.type==A_STR && t->elive>0) {
         int32_t e = t->idx[A_STR_OF(k)->hash & (t->icap - 1)];
-        // the key "tag" is never an entry, and a removed entry has a
-        // nil key
-        if (e>=0 && t->ents[e].k.type==A_STR && t->ents[e].k.u.o==k.u.o) {
+        // the key "tag" is never an entry, a removed entry has a nil key,
+        // and a dead key a nil value (atmos-iter#45a)
+        if (e>=0 && t->ents[e].k.type==A_STR && t->ents[e].k.u.o==k.u.o
+            && t->ents[e].v.type!=A_NIL) {
             return &t->ents[e].v;
         }
     }
@@ -1652,6 +1653,16 @@ AVal atm_next_clause (AVal x);
 int     atm_is_view    (AVal x);
 int     atm_elem_first (AVal x);
 AStatus atm_view_next  (AVal it, AVal* pos, AVal* k, AVal* v);
+AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx);
+
+// A step of a loop with three names or more (atmos-iter#53d): as
+// `a_next`, and the values after the second that the step gives (a
+// function, a clause of `next`, a view) stay on the stack, `*nx` of
+// them. `a_next_bind` moves them into the `n` slots `xs` (nil for those
+// missing) and drops the rest. A loop with one or two names keeps
+// `a_next`, which drops them.
+AStatus a_next_x (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx);
+void    a_next_bind (int nx, int n, AVal** xs);
 
 // The counted loops over integers, `loop i in n` and `loop i in (a,b)`,
 // with no call. A range with a step, `(a,b,s)`, takes the slow path.
@@ -1717,6 +1728,7 @@ extern AVal atm_g_type;
 extern AVal atm_g_tag;
 extern AVal atm_g_tostring;
 extern AVal atm_g_tonumber;
+extern AVal atm_g_to;
 extern AVal atm_g_assert;
 extern AVal atm_g_X;
 extern AVal atm_g_math;

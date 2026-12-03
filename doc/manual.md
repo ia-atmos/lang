@@ -1000,7 +1000,7 @@ The literals for `nil`, `boolean` and `number` follow the same
 A number with no fractional part and no exponent is an integer (e.g., `10`,
 `0xFF`), and any other is a float (e.g., `1.5`, `1e3`).
 As in Lua, leading zeros do not make an octal number: `0740` is `740`; only
-`0x` starts a base other than ten. The same holds for [`tonumber`](#basic-functions)
+`0x` starts a base other than ten. The same holds for [`to.number`](#basic-functions)
 and [`X.load`](#x).
 A dot belongs to a number only before a digit, such that `t@0.x` is the field
 `x` of `t@0`, and `5.` is not a number.
@@ -2650,17 +2650,17 @@ same tag keeps it, and another tag is an error.
 The value is still a function (`type(area)` is `'function'`), and the same one
 after each clause.
 
-`tostring` is born open, with its native form as the default clause, which
+`to.string` is born open, with its native form as the default clause, which
 `print` and the `%s` of `string.format` also use.
 `next` is born open too: a [loop](#loop) over a tagged table with a clause of
 `next` for its tag walks by that clause, chosen once when the loop starts, and
 so do the functions of [`iter`](#iter); any other value is walked natively,
 as `raw.next` does.
 The table `raw` holds the native form of each function that is born open:
-`raw.tostring` and `raw.next`.
+`raw.to.string` and `raw.next`.
 
 ```
-var func tostring (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                  ;; --> (1,2)
 ```
 
@@ -3368,6 +3368,10 @@ Atmos supports four loop variations:
 2. A *numeric infinite loop* with a variable that ranges from `0` upwards.
 3. An *iterator loop* (`in`) with multiple variables that range according to
    an iterator expression.
+   The variables take the values of each step as multiple returns: the first
+   is the key given back to [`next`](#basic-functions), the others take the
+   values that follow, and those with no value are `nil`
+   (`loop _, a, b in iter.zip(xs, ys) {...}`).
 4. An *event loop* (`on`), which awaits an [event pattern](#await) at each
    iteration, with an optional variable to capture the event.
    The parentheses of a counted pattern are optional:
@@ -3382,9 +3386,10 @@ supported:
 - `:table`:
     ranges over vector indexes and values, and then over the other keys and
     values of a table, in the order they were inserted; the tag of a
-    [tagged table](#hierarchical-tags) is not one of its keys; the body must not add
-    or remove keys of the table, which leaves the rest of the walk undefined,
-    but may assign the keys it already has (`set t@i = v * 2`)
+    [tagged table](#hierarchical-tags) is not one of its keys; the body may
+    assign or clear (`nil`) the keys the table already has, as in Lua, but
+    must not create keys, nor move them (`vector.insert`, `vector.remove`),
+    which leaves the rest of the walk undefined
     (a tagged table with a clause of [`next`](#basic-functions) for its tag is
     walked by that clause instead, chosen when the loop starts)
 - `:string`:
@@ -4496,13 +4501,8 @@ there is no `require`.
 - `tag(v, t)`: changes the tag of the table, task instance or pool `v` to
   `t`, a string or `nil`, and evaluates to `v`; any other value raises an
   error (`invalid tag : a function keeps the tag of its creation`)
-- `tostring(v)`: converts `v` to a string; it is an open function, which
-  [clauses](#clauses) may extend for a tag
-- `raw`: the native form of each open function of the runtime:
-  `raw.tostring` and `raw.next`
-- `tonumber(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
-  neither a number nor a string with a number, written as a
-  [literal](#literals) (`tonumber("0740")` is `740`)
+- `raw`: the native form of each open function of the runtime: `raw.next`,
+  and `raw.to.string`, `raw.to.number`, `raw.to.vector`, `raw.to.table`
 - `assert(v [, msg])`: raises an error with `msg` if `v` is falsy, and
   evaluates to its arguments otherwise
 - `next(x [, k])`: the key and value that follow the key `k` in `x`, or the
@@ -4511,7 +4511,53 @@ there is no `require`.
   a [loop](#loop) walks a value of that tag; its native form, `raw.next`,
   walks a table by its keys, a string by its indexes and characters, a number
   `n` from `0` to `n-1`, a pool by the positions of its live tasks, and a
-  function by calling it
+  function by calling it; as in a loop, the key `k` may have just been cleared
+  (`set t@(k) = nil`), and the walk goes on after it
+  (inside a thread, and over a constant, a loop walks with
+  `raw.next`, ignoring the clauses of `next`)
+
+## To
+
+The library `to` converts values.
+Each function is open: [clauses](#clauses) may extend it for a tag, and its
+native form is in `raw.to`.
+
+- `to.string(v)`: converts `v` to a string; `print` and the `%s` of
+  `string.format` use it
+- `to.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
+  neither a number nor a string with a number, written as a
+  [literal](#literals) (`to.number("0740")` is `740`)
+- `to.vector(xs)`: a new [vector](#vector) with the members of the
+  [iterable](#iter) `xs`, in the order of the walk, at the keys `0`, `1`,
+  `2`...: the snapshot of a lazy iterable
+- `to.table(xs)`: a new table with exactly the keys and values of the
+  iterable `xs`, as `loop k, v in xs` gives them
+
+The combinators of [`iter`](#iter) keep the keys of their iterable (a
+filter leaves holes in a vector); only a sink gives new keys, and among them
+only `to.vector` renumbers.
+
+`to.vector` and `to.table` take an optional destination, a table, as their
+last argument: `to.vector(xs, t)`, `to.table(xs, t)`.
+They write into it as the walk goes, with no snapshot, as a loop that assigns
+to the keys of a table, under the same rule: a chain over `t` itself that
+writes ahead of what it still reads is undefined (filtering or mapping `t`
+into itself is not, since the writes never pass the reads).
+At the end, `t` keeps only what was written: `to.vector` clears its indexes
+after the count and keeps its other keys, and `to.table` clears every key it
+did not write.
+
+Examples:
+
+```
+var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+print(:Vec [x=1, y=2])                          ;; --> (1,2)
+X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.vector)        ;; [3, 5]
+X.print([a=1, b=0] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [a=1]
+X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [3, 2=5]
+pin es = [[hp=3], [hp=0], [hp=5]]
+es -> iter.filter(\{ it.hp > 0 }) -> to.vector(es)   ;; es is [[hp=3], [hp=5]]
+```
 
 ## Math
 
@@ -4552,7 +4598,7 @@ A negative position counts from the end: `-1` is the last byte.
 - `string.rep(s, n [, sep])`: `n` copies of `s`, separated by `sep`
 - `string.format(fmt, ...)`: formats its arguments as `printf` in C, with the
   conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
-  (numbers), `%s` (any value, as `tostring`), and `%%`
+  (numbers), `%s` (any value, as `to.string`), and `%%`
 
 Examples:
 
@@ -4566,9 +4612,16 @@ string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
 
 ## Iter
 
-The library `iter` has functions over what a [loop](#loop) walks.
-The collection comes first, so that a [pipe](#pipes) chains them.
-A collection `xs` is what a loop walks, and its members are:
+The library `iter` has functions over an *iterable*, any value that
+[`next`](#basic-functions) walks, as a [loop](#loop) does: a table, a pool, a
+string, a number, a range, a function, a value with a clause of `next`, or the
+result of a function of `iter`.
+Its functions are *sources* (`keys`, `values`, `fields`, `zip`), which give an
+iterable from a value, *combinators* (`map`, `filter`), which give an iterable
+from another, and *sinks* (`find`, `any`, `all`, `fold`, `sum`, `min`,
+`max`), which walk an iterable to give one value.
+The iterable comes first, so that a [pipe](#pipes) chains them.
+The members of an iterable `xs` are:
 
 - in a table, each value `v` and its key `k`
 - in a [pool](#tasks), each task `v` and its position `k` among the live
@@ -4587,9 +4640,9 @@ Functions:
 
 - `iter.find(xs, f)`: the first member `v` of `xs` for which `f(v, k)` is
   truthy, and its `k`; evaluates to `nil` if there is none
-- `iter.filter(xs, f)`: a view of the members of `xs` for which `f(v, k)` is
-  truthy, with their keys, in the order of the walk
-- `iter.map(xs, f)`: a view of `xs` with `f(v, k)` in place of each member;
+- `iter.filter(xs, f)`: the members of `xs` for which `f(v, k)` is truthy,
+  with their keys, in the order of the walk (`:iter.filter`)
+- `iter.map(xs, f)`: `xs` with `f(v, k)` in place of each member (`:iter.map`);
   a result `nil` raises an error, since it would end the walk (to leave
   members out, `iter.filter` comes first)
 - `iter.any(xs, f)`, `iter.all(xs, f)`: whether `f(v, k)` is truthy for some
@@ -4600,48 +4653,55 @@ Functions:
 - `iter.min(xs [, f])`, `iter.max(xs [, f])`: the least or the greatest
   member `v`, compared with `<` by itself or by `f(v, k)`, and its `k`; the
   first of those that tie; `nil` if there is none
-- `iter.keys(xs)`: an iterator over the keys of the table, pool or string `xs`, in the
-  order of the walk: `loop k in iter.keys(t) {...}`
-- `iter.values(xs)`: an iterator over the values of the table, pool or string `xs`, in
-  the order of the walk: `loop v in iter.values(t) {...}`
-- `iter.fields(t)`: an iterator over the fields of the table `t` whose keys
-  are not numbers, with their values, in the order of the walk:
+- `iter.keys(xs)`: the keys of the table, pool or string `xs`, in the order of
+  the walk: `loop k in iter.keys(t) {...}` (`:iter.keys`)
+  (for the values alone, `loop _, v in t {...}`, or the snapshot
+  `to.vector(t)`)
+- `iter.fields(t)`: the fields of the table `t` whose keys are not numbers,
+  with their values, in the order of the walk (`:iter.fields`):
   `loop k, v in iter.fields(t) {...}` skips the positional items (for those
   alone, `loop i in #t {...}`)
-- `iter.zip(xs, ys)`: an iterator over the members of `xs` and `ys` side by
-  side, until the shorter ends: `loop a, b in iter.zip(xs, ys) {...}`
+- `iter.zip(xs, ys, ...)`: the members of its iterables side by side, until
+  the shorter ends (`:iter.zip`): the key of each step is a new table with the
+  keys of the iterables, and the elements follow, one per iterable:
+  `loop _, a, b in iter.zip(xs, ys) {...}`
 
-The views of `iter.map` and `iter.filter` are lazy: nothing is computed until
-a loop or a function of `iter` walks them, one member at a time, and each walk
-starts again from the beginning, so a view may be walked more than once.
-A view is walked, not called.
-Since each walk computes the view again, a function with effects (one that
+When an iterable gives more than a key and a value (`iter.zip`, a function
+that returns more, a clause of `next`), the function of `find`, `filter`,
+`map` and the others gets them after `k`: `f(v, k, ...)`, as
+`\(a, _, b) { ... }` over a zip; `filter` passes them all on, and `map` gives
+the key and its one result.
+
+The results of `map`, `filter`, `keys`, `fields` and `zip` are tagged
+tables (`:iter.map [xs, f]`, and so on), and lazy: nothing is computed until a
+loop or a sink walks them, one member at a time, and each walk starts again
+from the beginning, so they may be walked more than once.
+They are walked by a loop or by `iter`, not by an explicit `next`.
+Since each walk computes them again, a function with effects (one that
 changes a variable or a table) runs again at each walk: take a snapshot to run
 it once.
-To keep the members, take a snapshot with [`vector.of`](#vector), which may be
+To keep the members, take a snapshot with [`to.vector`](#to), which may be
 kept and walked across awaits:
 
 ```
 pin vivos = es -> iter.filter(\{ it.hp > 0 })          ;; nothing walked yet
 loop e in vivos { ... }                                 ;; walks es now
-pin foto = es -> iter.filter(\{ it.hp > 0 }) -> vector.of   ;; a vector
+vivos ?? :iter                                          ;; true
+pin foto = es -> iter.filter(\{ it.hp > 0 }) -> to.vector   ;; a vector
 ```
 
-The iterators of `iter.keys`, `iter.values`, `iter.fields` and `iter.zip` are
-lazy too, but are walked once.
-
-An iterator refers to its collection, and follows the rules of a
-[closure](#pin): it does not escape the block of a pinned collection.
+They refer to their iterable, and follow the rules of a [closure](#pin): they
+do not escape the block of a pinned collection.
 
 Examples:
 
 ```
 val e = iter.find(enemies, \(e) { e.hp <= 0 })      ;; the first dead enemy, or nil
-val es = enemies -> iter.filter(\{ it.hp > 0 }) -> vector.of   ;; the live enemies
+val es = enemies -> iter.filter(\{ it.hp > 0 }) -> to.vector   ;; the live enemies
 val i = iter.find(10, \{ it*it > 20 })               ;; 5
-val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> vector.of
+val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> to.vector
 loop k in iter.keys([x=1, y=2]) { print(k) }        ;; x, y
-loop v in iter.values([10, 20]) { print(v) }        ;; 10, 20
+loop _, v in [10, 20] { print(v) }                  ;; 10, 20
 val d = iter.min(enemies, \(e) { dist(me, e) })      ;; the closest enemy
 val n = iter.fold(ls, 0, \(n, l) { if l.solved => n+1 => n })
 ```
@@ -4650,9 +4710,6 @@ val n = iter.fold(ls, 0, \(n, l) { if l.solved => n+1 => n })
 
 A vector is a [table](#table) with the keys `0` to `#t-1`.
 
-- `vector.of(xs)`: a new vector with the members of `xs`, anything a
-  [loop](#loop) walks, in the order of the walk: the snapshot of a view of
-  [`iter`](#iter)
 - `vector.insert(t, v)`: appends `v` to `t`, and evaluates to `v`
 - `vector.insert(t, i, v)`: inserts `v` at position `i`, shifting up the
   elements from `i` on, and evaluates to `v`

@@ -10,7 +10,9 @@ i	0
 i	1
 p	a
 p	b
-y	nil
+y	2
 [10, 20]
 [x=1, y=2]
-7	nil	nil
+[0, 1]	[0, 1]
+table	true
+nil

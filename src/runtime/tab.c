@@ -8,6 +8,11 @@
 
 #define EMPTY (-1)
 
+// A dead key (see hdel) holds its key only if it is not a table, a task or
+// another object that could hold the table back (a table as its own key):
+// such a key is kept as a bare address, only compared, never read.
+#define DEAD_OWNS(k) ((k).type < A_TAB)
+
 AVal a_tab (void) {
     ATab* t = calloc(1, sizeof(ATab));
     t->hdr.rc   = 1;
@@ -31,7 +36,9 @@ void a_tab_clear (ATab* t) {
         a_dec(arr[i]);
     }
     for (uint32_t i=0; i<en; i++) {
-        a_dec(ents[i].k);
+        if (ents[i].v.type!=A_NIL || DEAD_OWNS(ents[i].k)) {
+            a_dec(ents[i].k);
+        }
         a_dec(ents[i].v);
     }
     free(arr);
@@ -93,8 +100,11 @@ static uint32_t probe (ATab* t, AVal k) {
 static void rehash (ATab* t) {
     uint32_t n = 0;
     for (uint32_t i=0; i<t->en; i++) {
-        if (t->ents[i].k.type != A_NIL) {
+        if (t->ents[i].v.type != A_NIL) {
             t->ents[n++] = t->ents[i];
+        } else if (DEAD_OWNS(t->ents[i].k)) {
+            // a dead key (see hdel) goes now
+            a_dec(t->ents[i].k);
         }
     }
     t->en = n;
@@ -131,14 +141,17 @@ static AVal hdel (ATab* t, AVal k) {
         return a_nil();
     }
     int32_t e = t->idx[probe(t, k)];
-    if (e == EMPTY) {
+    if (e==EMPTY || t->ents[e].v.type==A_NIL) {
         return a_nil();
     }
-    // the tombstone keeps its index slot, so probes go through it
+    // the entry stays as a dead key, with its key and a nil value, until
+    // the next rehash (as in Lua): an explicit `next(t, k)` with the key
+    // just cleared still finds its place (atmos-iter#45a)
     AVal v = t->ents[e].v;
-    a_dec(t->ents[e].k);
-    t->ents[e].k = a_nil();
     t->ents[e].v = a_nil();
+    if (!DEAD_OWNS(t->ents[e].k)) {
+        a_dec(t->ents[e].k);
+    }
     t->elive--;
     return v;
 }
@@ -150,9 +163,18 @@ static void hset (ATab* t, AVal k, AVal v) {
     }
     if (t->icap > 0) {
         int32_t e = t->idx[probe(t, k)];
-        if (e != EMPTY) {
+        if (e!=EMPTY && t->ents[e].v.type!=A_NIL) {
             a_cpy(&t->ents[e].v, v);
             return;
+        }
+        if (e != EMPTY) {
+            // a dead key set again goes to the end, as a new key: its
+            // entry becomes a tombstone, which keeps its index slot, so
+            // probes go through it
+            if (DEAD_OWNS(t->ents[e].k)) {
+                a_dec(t->ents[e].k);
+            }
+            t->ents[e].k = a_nil();
         }
     }
     if (t->en == t->ecap) {
@@ -235,18 +257,26 @@ void a_tab_set (ATab* t, AVal k, AVal v) {
     }
 }
 
+// A position in the other keys has this bit, so that a walk there does
+// not depend on the size of the array part: a loop may clear the last
+// index (the array part shrinks) or the current key while it walks.
+#define POS_HASH 0x80000000u
+
 int a_tab_next (ATab* t, uint32_t* pos, AVal* k, AVal* v) {
-    while (*pos < t->an) {
-        uint32_t i = (*pos)++;
-        if (t->arr[i].type != A_NIL) {
-            *k = a_int(i);
-            *v = t->arr[i];
-            return 1;
+    if (!(*pos & POS_HASH)) {
+        while (*pos < t->an) {
+            uint32_t i = (*pos)++;
+            if (t->arr[i].type != A_NIL) {
+                *k = a_int(i);
+                *v = t->arr[i];
+                return 1;
+            }
         }
+        *pos = POS_HASH;
     }
-    while (*pos - t->an < t->en) {
-        AEnt* e = &t->ents[(*pos)++ - t->an];
-        if (e->k.type != A_NIL) {
+    while ((*pos & ~POS_HASH) < t->en) {
+        AEnt* e = &t->ents[(*pos)++ & ~POS_HASH];
+        if (e->v.type != A_NIL) {
             *k = e->k;
             *v = e->v;
             return 1;
@@ -266,15 +296,19 @@ int a_tab_after (ATab* t, AVal k, uint32_t* pos) {
         *pos = i + 1;
         return 1;
     }
-    if (t->elive == 0) {
-        return 0;
+    int32_t e = (t->icap == 0) ? EMPTY : t->idx[probe(t, k)];
+    if (e != EMPTY) {
+        // a live key, or a dead key just cleared (atmos-iter#45a)
+        *pos = POS_HASH | (uint32_t)(e + 1);
+        return 1;
     }
-    int32_t e = t->idx[probe(t, k)];
-    if (e == EMPTY) {
-        return 0;
+    if (i>=0 && i<t->acap) {
+        // an index of the array part just cleared, which shrank it: the
+        // walk goes on in the other keys (atmos-iter#45a)
+        *pos = POS_HASH;
+        return 1;
     }
-    *pos = t->an + e + 1;
-    return 1;
+    return 0;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

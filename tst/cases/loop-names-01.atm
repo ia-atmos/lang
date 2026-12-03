@@ -1,0 +1,28 @@
+;; a loop takes N names, as multiple returns (atmos-iter#53d): the first
+;; goes back to next, the others take the values that follow, nil if missing
+loop k, v, z in [5] { print(k, v, z) }                  ;; 0 5 nil
+var i = 0
+val f = func () { set i = i + 1 ; if i <= 2 => (i, i*10, i*100) => nil }
+loop a, b, c, d in f { print(a, b, c, d) }              ;; 1 10 100 nil
+;; zip with N sources (atmos-iter#51a): the keys in a table, then the elements
+pin xs = [:a, :b, :c]
+pin ys = [10, 20]
+loop ks, x, y in iter.zip(xs, ys) { print(ks@0, ks@1, x, y) }
+loop _, x, y, z in iter.zip(xs, 3, "pq") { print(x, y, z) }
+pin zs = iter.zip(xs, ys)
+print(zs ?? :iter.zip, catch true { next(zs, nil) })
+;; a filter passes all the values on; map gives the key and one result
+loop _, x, y in iter.zip(xs, ys) -> iter.filter(\(x, _, y) { y > 10 }) { print(:f, x, y) }
+loop k, s, w in iter.zip(xs, ys) -> iter.map(\(x, _, y) { x ++ y }) { print(:m, k@0, s, w) }
+;; the functions of iter get f(v, k, ...)
+val e = iter.find(iter.zip(xs, ys), \(x, _, y) { y == 20 })
+print(e)
+print(iter.fold(iter.zip(ys, ys), 0, \(acc, a, _, b) { acc + a*b }))
+X.print(iter.zip(xs, ys) -> to.vector)                  ;; the first elements
+;; a clause of next may give more values
+var func next (q :Q, k) {
+    val j = if k == nil => 0 => k + 1
+    if j < #q => (j, q@(j), q@(j) * 2) => nil
+}
+loop j, a, b in :Q [1, 2] { print(:q, j, a, b) }
+loop j, a in :Q [3] { print(:q2, j, a) }
