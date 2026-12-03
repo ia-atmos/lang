@@ -1,2 +1,2 @@
 pin t = []
-set t.tag = 10
+tag(t, 10)

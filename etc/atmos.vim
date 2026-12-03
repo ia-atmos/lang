@@ -27,7 +27,7 @@ syn keyword atmosConstant   false nil true
 syn keyword atmosIdentifier it pub
 
 " globals of the library
-syn keyword atmosFunction   assert next print tonumber tostring type
+syn keyword atmosFunction   assert next print tag tonumber tostring type
 syn keyword atmosFunction   X atmos io iter math os string vector
 
 " tags: :x  :T.A.x

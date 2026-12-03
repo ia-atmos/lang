@@ -1,0 +1,1 @@
+func f :T (x) { x } ; func m.g :T.A () {} ; val func h :H () {} ; task K :K () {} ; func :F (x) {} ; task :P () {}

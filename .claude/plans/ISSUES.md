@@ -397,3 +397,76 @@ waits on the author.
 iter2 merged on main 88901ab (atmos-iter#29b; the author's "sim, pode
 fazer o merge do #29b", checked in atmos-iter); suite ASAN and 48
 configurations; ports, environments and atmos-docs told.
+
+## #180 reconsidered (2026-12-03)
+
+The author: "A. sobre as tags e cabecalho fixo. nao seria o caso somente
+para valores constantes &? nao vejo problema em mudar a tag para os
+valores que ja sao mutaveis... B. tag(v), tag(v,:T), ok se nao tiver
+problema C. tag vs string.. teria algo como totag, como so outros to?
+D. reconsiderar #180". Facts: a table's tag already changes
+(`set t.tag = :Q`); AObj is 20 bytes, a 4-byte tag index fits the
+padding of most objects (ATab 96 loses its 16-byte AVal tag); the only
+conflict of `tag(v)` was atmos-strings #1b's `tag(s)` (string to tag),
+which C renames to `totag(s)`. Asked again as #180 with: 1. a tag in the
+header of every object, `tag(v)` / `tag(v, :T)`, an error only on
+immediates and on `&` constants, natives born with their C kind,
+`totag(s)` (recommended); 2. tables and natives only, no header change;
+3. nothing. Not relayed to atmos-strings or atmos-const until he decides.
+Also measured today: iter3 (4 sites need vector.of: sdl-snxkx save.atm
+67/71, pico-slides slides.atm 924/1188) and oo-open (the global `raw`
+hides 5 names in env-sdl, sdl-tux, sdl-flare: 240 of 712 files fail;
+tostring +24%); pico-slides tst/theme.slides still had an include
+(asked).
+#180, the author (2026-12-03): "quando entrar função tag, podemos remover
+o t.tag, já que é estranho parecer com um campo". Measured: the ports
+read `.tag` about 140 times, set it 3 times, and give `tag=` in 29
+constructors (env-web 52/24, env-pico 31/2, sdl-tux 24, env-sdl 13/2,
+sdl-pingus 6/1/1, sdl-snxkx 5/2, pico-slides 5, env-iup 4, sdl-flare 2,
+env-uv 1); lang's tst and exs 33. Proposed with #180: `t.tag`,
+`set t.tag`, `t@("tag")` and `tag=` give a compile error pointing to
+`tag(v)` (not a plain field at once, which would read nil silently);
+`:T [...]` stays.
+iter3 merged on main e5f79c7 (atmos-iter#26a; the author's "Sim" to
+"posso pedir o merge do iter3 ... e do next (depois do oo-open)?",
+checked); suite ASAN, 48 configurations. sdl-snxkx (save.atm 67, 71)
+and pico-slides (slides.atm 924, 1188) asked for vector.of; the rest
+told. `next` (bd0aa0c) approved, waits for oo-open's approval in
+atmos-oo (the `raw` names open).
+#180, option 1 revised with the author (2026-12-03, his "Ok" to the
+wording; #180 itself still undecided): a function's tag is given at
+creation (`:T func (x) {...}`, `:T \(x) {...}`, `func :T f (x) {...}`)
+and never changes, so a function needs no `&` for it and closures could
+be shared safely (his point: a function has no fields; Lua 5.2/5.3
+cached closures, 5.4 dropped it; Atmos allocates one AFunc per
+evaluation, coder.c:2375). Tables, tasks, pools: `tag(v)` reads,
+`tag(v, :T)` changes (an error on `&` constants). Natives: born with
+their C kind, read only. Numbers, booleans, nil, tags: no tag,
+`tag(v)` is nil. `totag(s)` converts a string; `t.tag` goes (an error
+pointing to tag(v)). Syntax of `&` waits on atmos-const #11.
+#180 DECIDED (2026-12-03), the author: "1. Só que vai ser to.tag como
+combinado com sessão atmos-libs E outras". Option 1 as revised above,
+with `to.tag(s)` (261203-libs.md, #33d/#39a: the `to` package, with
+the tag type) in place of `totag(s)`. Next: a branch of lang, measured
+on the ports before asking for the merge.
+#180 syntax (the author, 2026-12-03: "Lambda com tag tbm. O resto está
+ok"): the tag right after the name, before `(`, as a parameter's
+`x :T`: `func f :T (x)`, `val/pin func f :T (x)`, `func m.f :T (x)`,
+`task T :K (x)`; anonymous `func :T (x)`, `task :K (x)`; lambdas
+`\:T (x) {}`, `\:T x {}`, `\:T {}`. A task's instances are born with
+its prototype's tag and may change it; only the declaration that
+creates a `var func` may give its tag (a clause with another tag is an
+error). Branch `tag-obj`.
+#180 the key "tag" (the author, 2026-12-03, option "2"): `t.tag`,
+`[tag=...]` and `func m.tag` are the ordinary key "tag", never the tag
+(no compile error for old code, which changes meaning in silence).
+#180 MERGED (2026-12-03, the author: "pode fazer o merge"): tag-obj
+75663be + 28b06e7. Tag in the AObj header (registry index, padding);
+tag(v), tag(v,:T); natives' C kind; `:X (e)` only for tables; X.dump
+errors on a tag not written as `:X`. make test, test-cfgs (48) pass;
+callgrind vs main: call -2.0%, prt -0.6%, lpt/lnx 0, str +0.1%.
+Ports NOT told yet (the author: "não vamos mandar ainda pra ninguém").
+Sites: 157 `.tag`/`tag=` lines in 10 ports (rocks examples use `tag`
+as a plain key and stay right; events read by `e.tag` become nil and
+need tag(e)); names `tag` still fail by #178: ray-lessmilk
+lib/physics.atm:671, sdl-snxkx eng.atm:291, env-web env.atm:549.

@@ -57,6 +57,10 @@ typedef struct AObj {
     uint32_t lin;
     // line of the name that gives it its ceiling
     uint32_t clin;
+    // the tag (atmos-lang#180): an index in the registry of tags (see
+    // a_tag_str), 0 for none; it takes the padding after the header,
+    // before the first 8-byte field of each object
+    uint32_t tag;
 } AObj;
 
 // The former names of the options of the build are refused, so that a
@@ -190,6 +194,25 @@ static inline AVal a_obj (AObj* o) {
     return v;
 }
 
+// TAGS (atmos-lang#180)
+//
+// Every object has a tag, held in its header as an index in a registry
+// of the strings used as tags: a string that becomes a tag is kept for
+// the rest of the run, and its own header holds its index (strings are
+// interned and take no tag themselves). A table, a task and a pool may
+// change their tag; a function or a task prototype has the tag it was
+// created with; a native has its C kind; the other values have none.
+
+// The index of the tag `s` (a string), registered at its first use; 0
+// for nil.
+uint32_t a_tag_id (AVal s);
+
+// The tag of the index (borrowed): a string, or nil for 0.
+AVal a_tag_str (uint32_t id);
+
+// The tag of any value (borrowed): a string, or nil.
+AVal a_tagof (AVal v);
+
 static inline int a_truthy (AVal v) {
     return !(v.type==A_NIL || (v.type==A_BOOL && !v.u.b));
 }
@@ -205,6 +228,10 @@ typedef enum {
     A_OK, A_ERROR, A_ESCAPE, A_BREAK, A_RETURN, A_ABORT, A_AWAIT, A_JOIN,
     A_SKIP
 } AStatus;
+
+// tag(v, t): the new tag of a table, a task or a pool; an error for the
+// other values.
+AStatus a_settag (AVal v, AVal tag);
 
 // Raises an error with a formatted message as its value.
 AStatus a_error (const char* fmt, ...);
@@ -560,13 +587,9 @@ typedef struct ATab {
     uint32_t elive;
     int32_t* idx;
     uint32_t icap;
-    AVal     tag;   // the tag: a string or nil, never one of the keys
 } ATab;
 
 #define A_TAB_OF(v) ((ATab*)(v).u.o)
-
-// Whether `k` is the string "tag", the name of the tag of a table.
-int a_is_ktag (AVal k);
 
 // New empty table (owned).
 AVal a_tab (void);
@@ -608,7 +631,8 @@ AStatus a_setindex_last (AVal t, AVal v);
 AStatus a_setindex_next (AVal t, AVal v);
 AStatus a_out_next (AVal* k, AVal t);
 
-// :X [...]  (sets the `tag` key of a table)
+// :X [...], :X (t): the tag of a table (atmos-lang#180: a prototype
+// gets its tag in its header, as `func :X (...)`)
 AStatus a_tag (AVal t, AVal tag);
 
 // Moves the top `n` values of the stack into the keys `i, i+1, ...`,
@@ -1618,6 +1642,13 @@ AStatus a_in (AVal* dst, AVal v, AVal t);
 // Sets `k` to nil at the end.
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v);
 
+// The views of `iter.map` and `iter.filter` (std.c): whether `x` is one,
+// whether the element of `x` is its first value (a number, a function,
+// or a view of one), and the step of a view.
+int     atm_is_view    (AVal x);
+int     atm_elem_first (AVal x);
+AStatus atm_view_next  (AVal it, AVal* pos, AVal* k, AVal* v);
+
 // The counted loops over integers, `loop i in n` and `loop i in (a,b)`,
 // with no call. A range with a step, `(a,b,s)`, takes the slow path.
 static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
@@ -1679,6 +1710,7 @@ int a_num_fmt (char* buf, size_t n, AVal v);
 
 extern AVal atm_g_print;
 extern AVal atm_g_type;
+extern AVal atm_g_tag;
 extern AVal atm_g_tostring;
 extern AVal atm_g_tonumber;
 extern AVal atm_g_assert;

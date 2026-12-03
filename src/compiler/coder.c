@@ -2374,6 +2374,11 @@ static Opnd gen_proto (Unit* u, Expr* e) {
         const char* name = gen_func(e);
         out(u, "a_set(&%s, a_func(%s, %d));", d.c, name, p->ncaps);
     }
+    if (e->u.proto.tag.str != NULL) {
+        Tk tg = e->u.proto.tag;
+        out(u, "%s.u.o->tag = a_tag_id(atm_K[%d]);", d.c,
+            konst(tg.str+1,tg.len-1));
+    }
     for (int i=0; i<p->ncaps; i++) {
         out(u, "a_cpy(&A_FUNC_OF(%s)->caps[%d], %s);",
             d.c, i, var_raw(u,p->caps[i]));

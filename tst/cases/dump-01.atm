@@ -40,6 +40,7 @@ os.remove(path)
 
 ;; errors
 print(catch true { X.dump(print) })
+print(catch true { X.dump(tag([], "not a tag!")) })
 print(catch true { X.dump([1, [func () {}]]) })
 pin cyc = []
 set cyc.me = cyc

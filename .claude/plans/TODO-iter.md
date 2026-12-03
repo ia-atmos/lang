@@ -45,15 +45,31 @@ The branch of this session is `iter`.
 | `#21` | Reading of `#7`: assigning an existing key while walking a table is allowed, adding or removing is not | Decided 2026-11-22: `#21a`; stated in the manual, case `loop-set-01` |
 | `#22` | `iter.map` with a result `nil`: left out (on `main`), an error, or positions kept | Decided 2026-11-22: `#22b`, an error (`invalid result to 'map' : unexpected nil`); case `iter-err-06` |
 | `#23` | A polymorphic `iter.of(e)` behind `loop ... in e` and the functions of `iter`, extensible by clauses (`atmos-oo#14`, handed over 2026-12-02) | Put to him on 2026-12-02, recommended `#23a`; not to be implemented before `atmos-oo#13` is released |
-| `#24` | Lazy `map`, `filter` (and the like) as views walked through `iter.of` | His question on 2026-12-02; after `#23` |
+| `#24` | Lazy `map`, `filter` (and the like) as views walked through `iter.of` | Decided with `#26` on 2026-12-03 (views on the branch `iter3`, before `#30a`: native views, no clauses needed) |
 | `#25` | The protocol of `#23` out of the module, a global like `print` (his "mais facil retirar do modulo como uma funcao especial tipo print"): its name | Decided 2026-12-02 `#25a` (`walk`), then replaced the same day by `#30a` (a polymorphic `next`) |
-| `#26` | The layout of the functions over walkables: sources, lazy adapters, sinks; one module or submodules; against `string` and `vector` | Sketched on 2026-12-02, recommended `#26a`; after `#25` |
+| `#26` | The layout of the functions over walkables: sources, lazy adapters, sinks; one module or submodules; against `string` and `vector` | Decided 2026-12-03: lazy (his "sim lazy"), revising `#5a`; on the branch `iter3` (`7f0db21`): `iter.map`/`iter.filter` give views (walked by `a_next` with the position of their collection, walkable again, an error if called), `vector.of(xs)` the snapshot; `make test` with ASAN passes; measured by `atmos-lang` (2026-12-03): 6 sites in 3 repositories, 4 need `vector.of` (sdl-snxkx `src/save.atm:67`, `:71`, saved with `X.dump`; pico-slides `src/slides.atm:924`, `:1188`, indexed, and `:1188` has effects that would rerun on each walk), each caught by a test of the port; pico-frescogo `radar.atm:86` walked once, fine; merge approved 2026-12-03 ("Sim"); merged by `atmos-lang` on `main` as `e5f79c7` (ASAN, 48 configurations); sdl-snxkx and pico-slides asked to wrap their 4 sites in `vector.of` |
 | `#27` | `walk` with one argument; a file walks its lines natively; named sources stay (`io.lines`, `iter.keys`, `string.split`) | Decided 2026-12-02: `#27a` (his "faz mais sentido ter construtores fora mesmo") |
 | `#28` | Whether any dynamic value can be tagged (today only tables), for `walk` and clauses in general | His idea `tag(v)` get, `tag(v, :T)` set; he said "pode mandar" (2026-12-02); `atmos-tag` is archived, so routed by him to `atmos-lang`, which answered him there as `atmos-lang#180` (relayed by `atmos`, 2026-12-03): no tags on numbers, booleans or strings; natives by their C `kind` at no cost (recommended there); functions and tasks would need the tag in the object header (+4 bytes per non-table, -16 per table), set at creation only; clauses already match type names (`:table`, `:string`, `:native`). Moved there |
 | `#29` | A loop over a string, today an error (his "pq string nao pode hoje em loop? parece simples e sem problemas"): `#29a` index and byte code, as `string.byte` and as `atmos-strings#2b` plans `s@i`; `#29b` index and a string of one byte | Decided 2026-12-02: `#29b` (his "#29b, pq seria a? pensando em string hoje, o q o usuario quer?"); on the branch `iter2` (`c954b57`); measured by `atmos-lang` on 2026-12-03 (runtime only, the ports' C cannot change; no port relies on the error; lang, env-uv, env-pico pass); merge approved 2026-12-03 ("sim, pode fazer o merge do #29b"); `iter2` at `567e8ba` with the latest `main`, `make test` with ASAN passes; merged by `atmos-lang` on `main` as `88901ab` (ASAN, 48 configurations); ports told |
-| `#30` | The minimum between `walk` and `next`: one polymorphic `next(x, k)` instead of `walk` (his "qual seria o minimo entre walk, next? da pra ter um next polimorfica e resolver tudo? talvez o loop teria que ser o for generico de lua?") | Decided 2026-12-02: `#30a` (his "#30a mas ainda quero discutir"): one polymorphic `next(x, k)`, open by clauses; `walk` (`#25a`) dropped; confirmed by him in `atmos-oo` on 2026-12-03 with one change (checked in its transcript: "nao vamos fazer a ideia de fechar dentro de modulos, certo?", then "Sim"): no table of clauses fixed at compile time; `next` is an open function as in `atmos-oo#13`, born open in the runtime, clauses added at run time from any module; not implemented (waits for `atmos-oo#13`) |
+| `#30` | The minimum between `walk` and `next`: one polymorphic `next(x, k)` instead of `walk` (his "qual seria o minimo entre walk, next? da pra ter um next polimorfica e resolver tudo? talvez o loop teria que ser o for generico de lua?") | Decided 2026-12-02: `#30a` (his "#30a mas ainda quero discutir"): one polymorphic `next(x, k)`, open by clauses; `walk` (`#25a`) dropped; implemented 2026-12-03 on the branch `next`, from `oo-open` (`atmos-oo#13`, released by him: "Liberado", checked), `make test` with ASAN passes; measured by `atmos-lang`: the ports' C unchanged; with `oo-open` `bed1faf` merged and the clause path out of line (`5c48b7b`), callgrind here against `oo-open` built the same way: a table loop +1.9%, an explicit `next(t, k)` +7.4% (the dispatch of an open function); merge approved 2026-12-03 ("Sim"), `next` at `bd0aa0c`, sent to `atmos-lang`, after `oo-open`; confirmed by him in `atmos-oo` on 2026-12-03 with one change (checked in its transcript: "nao vamos fazer a ideia de fechar dentro de modulos, certo?", then "Sim"): no table of clauses fixed at compile time; `next` is an open function as in `atmos-oo#13`, born open in the runtime, clauses added at run time from any module; not implemented (waits for `atmos-oo#13`) |
 | `#31` | With `next` open (`#30a` as changed), `next` is a `var`, not constant: what that means for `&` and threads | His idea (2026-12-03): "a next nem existiria na thread pq eu nao consigo passar ela pra dentro, certo? a minha ideia era thread nao ter nada por padrao. sendo assim, poderia ter uma funcao raw_next?"; decided 2026-12-03 as `#31d` with the name of `#32a`: `raw.next` |
 | `#32` | A package `raw.*` for the native forms of the functions born open (`next` by `#30a`, `tostring` by `atmos-oo#13`) | His question on 2026-12-03 ("tem outras raw? seria o caso de um pacote raw.*?"); Decided 2026-12-03: `#32a` (his answer "A"): `raw.next`, `raw.tostring`, and any function born open gets `raw.<name>`; the package is constant; not implemented (waits for `atmos-oo#13`); told `atmos-oo` and `atmos` |
+| `#33` | The name of the snapshot: `vector.of` (on `iter3`), `tovector`, or a module `to.*`, polymorphic, with raw forms | His answer (2026-12-03): "a ideia e mudar tudo para to.*. quais seriam todos? ... nao e so stream que vira vector ... interessante ser polimorfico?"; Decided 2026-12-03: `#33d` (his "#33d"), a module `to`, open, with `raw.to`; not implemented ("ainda precisamos fechar antes de comecar") |
+| `#34` | Events and the walks: pull (`next`, `iter`) against push (`emit`, `loop on`); whether a push source enters `iter` | His question on 2026-12-03; discussion, nothing proposed to change |
+| `#35` | Names and types of the parts of a walk: views of `map`/`filter` are functions today; the vocabulary (source, adapter or combinator, sink; or streams) | Decided 2026-12-03: `#35a` with his words "source, combinator, sink"; not implemented |
+| `#36` | What iteration, iterator and iterable are; whether there is a tag `:iterable` | Decided 2026-12-03: `#36a` (his "sim"): no tag `:iterable`; iterable is what `next` walks (a capability), an iterator a stateful function walked once, an iteration the walk |
+| `#37` | What a combinator gives (a view): a tagged table walked by a native clause of `next`, its tag, and which sources become views too | Decided 2026-12-03: `#37a` (his "a"): a combinator gives a tagged table (`:iter.map`, `:iter.filter`, `:iter.keys`, `:iter.values`, `:iter.fields`) walked by a native clause of `next`, walkable again; `:iter.values` gives the element first; `zip` stays a closure; implemented on the branch `next` (`29ad2a0`): walked natively by `a_next` with the position of their collection (one test per step on a tagged table), an explicit `next` over one is an error (stated in the manual); ASAN passes |
+| `#38` | The migration of the ports for `to.*` and the rest: breaking, one environment or project at a time (his "iremos fazer mudancas que quebram ... um env/projeto de cada vez") | Decided 2026-12-03: `#38b` (his "B"): the merge removes the old names at once; each port is migrated in its turn |
+| `#39` | The set of `to.*` (`#33d`) and what goes: `to.string`, `to.number`, `to.vector`, `to.table` now, `to.tag` with the tag type; `raw.to.*`; `tostring`, `tonumber`, `vector.of` removed | Decided 2026-12-03: `#39a` (his "#39a, mas quero abrir uma sessao atmos-libs para discutir de forma mais geral as libs padrao"); implemented on the branch `next` (`8b48cee`): `to` with `string`, `number`, `vector`, `table`, open, natives in `raw.to`; `tostring`, `tonumber`, `vector.of`, `raw.tostring` removed; lang's own tests and manual migrated, ASAN passes; the ports break (34 files with `tostring`, 12 with `tonumber` in 4 clones), to migrate one by one (`#38`); material for `atmos-libs` in `261203-libs.md`, opened by `atmos` as `atmos-libs` (session_011eECoi25xCHU1yqM5yj6FY), which knows this session keeps `next`, `iter` and `to.*` |
+| `#40` | Map and filter in place (a sink that writes over the original) | His question on 2026-12-03 ("como fazer map, filter inplace? ou seja um sink que sobrescreve o original"); `#40a`/`#40b` missed it ("minha pergunta nao foi essa"); put again as `#40c`; decided 2026-12-03: `#40c`, and his correction of the session's reading: "nao e o contrario. a linguagem nao se preocupa e faz cegamente o inplace. nao e assim em um loop qd o programador mexe na tabela?": the sink writes into the destination as it walks, with no snapshot; the rules of `#44a` apply as to a loop (a chain that would write ahead of what it reads is undefined); at the end the destination keeps only what was written; not implemented |
+| `#41` | `zip` as a tagged table too: two positions in one slot (a small table per walk) | Decided 2026-12-03: `#41a` (his "#41a"); not implemented |
+| `#42` | What is a source: the iterable value itself; `keys`, `values`, `fields`, `zip` are combinators; the tags of the results (`:iter.*` against a `:Iterable`) | Decided 2026-12-03: `#42a` (his "#42a"): a source is the iterable value; `keys`, `values`, `fields`, `zip` are combinators; tags stay `:iter.*` |
+| `#43` | `next` as a global or `iter.next` | Decided 2026-12-03: `#43a` (his "#43a"): `next` stays global |
+| `#44` | The rule of `#7` corrected (his "#7 e falso. o proprio lua permite isso. a regra deveria ser criar ou remover chaves ou indices nao?"): as in Lua, a loop may assign or clear existing keys, not create (nor move, `vector.insert`/`remove`) | Decided 2026-12-03: `#44a` (his "#44a"); on the branch `walk-clear`: on `main` clearing the last index skipped the other keys (`[1,2,3,x,y]`, clear `@2` at 2: `x` skipped); fixed by a bit for positions in the other keys |
+| `#45` | An explicit `next(t, k)` with the current key just cleared: today an error (the key is gone), while a loop keeps its position; keep a cleared key in the other keys until the next rehash (as Lua's dead keys), and a cleared last index continues into the other keys | His question on 2026-12-03 ("pq next nao guarda? ... nao seria o caso de levar isso pra next?"); decided 2026-12-03: `#45a` (his "#45a"); not implemented |
+| `#46` | One sink for tables (his "o controle do que chega ate to.vector poderia ser anterior ... to.table deveria funcionar para todos os casos normais ... combinador poderia ajeitar os casos menos comuns"): `to.table` puts positional members in sequence (integer keys, renumbered, or the members of an element-first iterable) and keeps named keys, the rule of `++`; `to.vector` removed | Decided 2026-12-03: `#46a` (his "#46a"); not implemented |
+| `#47` | A combinator that renumbers, the key of each member replaced by its position in the walk (`iter.indexed`, Python/Rust `enumerate`), from pico-slides#109: after a lazy `filter`, `map` gets the original key (nil over a range `#n`), so a count of the kept items needs a snapshot | Put to him on 2026-12-03 with the table of what each function passes on; recommended `#47a` |
+| `#48` | The protocol of `next`: what it must receive and give. Today the first value is both the state passed back and the key shown (as in Lua), so a number or an iterator has its element as the state and no value, and `iter` swaps for them ("element first"); `filter` must keep the key because it is the state of its source; a combinator that changes the key (`indexed`) or has two sources (`zip`) needs a state of its own. `#48a` keep (Lua); `#48b` separate the state: `next(x, s)` gives `s2, k, v`, every iterable has a key and a value (a number `i, i`, an iterator a count and its value), the loop hides `s` | His ten questions of 2026-12-03; put to him, recommended `#48b`; `#46a` simplifies with it |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
@@ -341,6 +357,56 @@ On the branch `iter`, reversible by not merging:
   value whose tag has a clause is walked by it. `super(x, k)` in a
   clause of `next` is `raw_next(x, k)`. Precedent: Lua's `rawget`,
   `rawequal`, `rawlen`, and its `next` itself, which ignores `__pairs`.
+
+- His questions of 2026-12-03 ("estamos no modo pull de streams certo?
+  como integrar com eventos? um push seria um source? em vez de
+  vector.of, pq nao tovector? ... um modulo to.*? polimorficas? versoes
+  raw?"). Answered: yes, pull: the consumer (a loop, a sink, `vector.of`)
+  asks one member at a time, and a view asks its collection. Events are
+  push: `emit` drives, `loop on` and `await` consume, only in tasks. A
+  function cannot await, so a push source cannot be a `next`; the
+  bridges are tasks: push to pull, a task that buffers events into a
+  vector; pull to push, a task that walks and emits. The original Atmos
+  (Lua) had functional streams over events, not in this implementation.
+  `#33`: the polymorphism is in `next`; `vector.of` walks through it, so
+  a type with a clause of `next` gets `vector.of`, `iter.*` and `loop`
+  with no clause of its own: a `to.*` needs no clauses and no raw forms.
+
+- `#33d` sketched (2026-12-03): a module `to`, every function open
+  (a clause per tag), the native forms in `raw.to`: `to.string(v)` (now
+  `tostring`, 219 uses in 4 ports), `to.number(v)` (`tonumber`, 15),
+  `to.vector(xs)` (now `vector.of`, on `iter3`), `to.table(xs)` (new: the
+  keys and values of a walk, the pair of a lazy `filter` that keeps
+  keys), `to.tag(s)` (the `tag(s)` planned by `atmos-strings`). Not in
+  `to`: `string.join` (it takes a separator), `X.dump`/`X.load`
+  (serialization). `tostring`/`tonumber` kept as names of the same
+  functions, so the ports need no change. His point taken: what becomes
+  a vector is not only a walk (a `:Set` walks `(e, true)` but converts
+  to its elements), so the conversion is open apart from `next`; its
+  default walks with `next`.
+- `#35`: the view of `map`/`filter` is a function today (`type` gives
+  `function`; it errs if called); the sources of `iter` (`keys`,
+  `values`, `fields`, `zip`) are closures; the sinks are plain
+  functions. Vocabulary in other languages: Rust iterator, adapter,
+  consumer; Java source, intermediate and terminal operations; Rx
+  observable, operator, subscriber; FP combinator for a function built
+  from functions. `#35a`: the manual says source, adapter, sink (the
+  words of pull iterators; "stream" left to events, `#34`), and with
+  `#30a` a view becomes a tagged table walked by a native clause of
+  `next` (`type` gives `table`, the tag `:iter.map`).
+
+- His question (2026-12-03): "como fica chamar next que ja terminou? ...
+  se o next retorna nil, nao tem o que passar pra ele dar erro? e tentar
+  novamente seria passar o mesmo valor anterior? ... combinar com filas
+  preenchidas por loop-on". Answered and run on `main`: `next(q, last)`
+  gives nil again and again; after `set q@+ = 30` the same call gives
+  the new member (resumes from the last key); `next(q, nil)` starts
+  over. A queue filled by `loop e on :Hit` and drained at each `:tick`
+  by a task that keeps its last key works. Caveats: an iterator
+  (`io.lines`, `zip`) has state and stays at its end; consuming by
+  `vector.remove(q, 0)` moves the indices and loses the key; clearing
+  the consumed members leaves the front of the vector empty (memory);
+  a ring buffer as a type with a clause of `next` is the clean form.
 
 ## Measured
 

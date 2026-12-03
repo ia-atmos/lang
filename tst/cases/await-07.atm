@@ -4,7 +4,7 @@ spawn {
     await <:A && :B || :C>
     print(:2)
     val e = await <:P || :Q until (it.n > 1)>
-    print(e.tag, e.n)
+    print(tag(e), e.n)
 }
 emit(:Y)
 print(:a)

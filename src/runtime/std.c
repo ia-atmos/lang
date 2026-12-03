@@ -10,6 +10,7 @@
 
 AVal atm_g_print;
 AVal atm_g_type;
+AVal atm_g_tag;
 AVal atm_g_tostring;
 AVal atm_g_tonumber;
 AVal atm_g_assert;
@@ -80,6 +81,26 @@ static AStatus std_print (AFunc* self, int argc, AVal* argv) {
 static AStatus std_type (AFunc* self, int argc, AVal* argv) {
     (void) self;
     a_push(a_strz(a_typename_sub(arg(argc,argv,0))));
+    return A_OK;
+}
+
+// tag(v): the tag of a value, or nil (atmos-lang#180).
+// tag(v, t): changes the tag of a table, a task or a pool to `t`, a
+// string or nil; returns `v`.
+static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v = arg(argc, argv, 0);
+    if (argc < 2) {
+        AVal t = a_tagof(v);
+        a_inc(t);
+        a_push(t);
+        return A_OK;
+    }
+    if (a_settag(v, argv[1]) != A_OK) {
+        return A_ERROR;
+    }
+    a_inc(v);
+    a_push(v);
     return A_OK;
 }
 
@@ -210,7 +231,7 @@ static AStatus cur_init (const char* name, int argc, AVal* argv, int nrest,
             name, a_typename(c->xs));
     }
     // over a number or a function, the first value is the member
-    c->swap = (c->xs.type==A_FUNC || a_isnum(c->xs));
+    c->swap = atm_elem_first(c->xs);
     return A_OK;
 }
 
@@ -336,54 +357,132 @@ static AStatus std_all (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// iter.filter(xs, f): a new vector with the members `v` of `xs` for
-// which `f(v, k)` is truthy, in the order of the walk.
-// iter.map(xs, f): a new vector with `f(v, k)` of each member; a nil
-// is an error, since a vector has no nil (atmos-iter#22b).
-typedef struct {
-    AVal    t;
-    int64_t n;
-} Vec;
-
-static int filter_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {
-    (void) k;
-    Vec* x = ud;
-    if (a_truthy(r)) {
-        *st = a_setindex(x->t, a_int(x->n++), v);
-    }
-    return 0;
+// iter.map(xs, f), iter.filter(xs, f): views of `xs`, lazy
+// (atmos-iter#26a): nothing is computed until a loop or a function of
+// `iter` walks them, and each walk starts again from the beginning. A
+// view is a function whose captures are the collection, its limit, its
+// step, and `f`; it is walked by `a_next`, with the position of the
+// walk of its collection, and is never called.
+static AStatus view_call (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    (void) argc;
+    (void) argv;
+    return a_error("invalid call : a view of 'iter' is walked, not called");
 }
 
-static int map_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {
-    (void) v;
-    (void) k;
-    Vec* x = ud;
-    if (r.type == A_NIL) {
-        *st = a_error("invalid result to 'map' : unexpected nil");
-        return 1;
-    }
-    *st = a_setindex(x->t, a_int(x->n++), r);
-    return 0;
+// The same code for both kinds, told apart by a fifth capture.
+#define VIEW_MAP    0
+#define VIEW_FILTER 1
+
+int atm_is_view (AVal x) {
+    return x.type==A_FUNC && A_FUNC_OF(x)->fn==view_call;
 }
 
-static AStatus to_vec (const char* name, Each each, int argc, AVal* argv) {
-    Vec x = { a_tab(), 0 };
-    if (walk(name, argc, argv, 1, 0, each, &x) != A_OK) {
-        a_dec(x.t);
+int atm_elem_first (AVal x) {
+    if (atm_is_view(x)) {
+        return atm_elem_first(A_FUNC_OF(x)->caps[0]);
+    }
+    return x.type==A_FUNC || a_isnum(x);
+}
+
+// One step of a view: the next member of its collection that passes,
+// with its element changed by `f` in a map. The element is the first
+// value over a number or a function, the second over the others.
+AStatus atm_view_next (AVal it, AVal* pos, AVal* k, AVal* v) {
+    AVal* c = A_FUNC_OF(it)->caps;
+    int kind  = (int) c[4].u.i;
+    int first = atm_elem_first(c[0]);
+    while (1) {
+        AStatus st = a_next(c[0], c[1], c[2], pos, k, v);
+        if (st!=A_OK || k->type==A_NIL) {
+            return st;
+        }
+        AVal* e = first ? k : v;
+        AVal* o = first ? v : k;
+        int base = a_top;
+        a_pushc(*e);
+        a_pushc(*o);
+        st = a_call(c[3], base);
+        if (st != A_OK) {
+            return st;
+        }
+        AVal r = (a_top > base) ? a_stk[base] : a_nil();
+        if (kind == VIEW_MAP) {
+            if (r.type == A_NIL) {
+                a_settop(base);
+                // a nil would end the walk early (atmos-iter#22b)
+                return a_error("invalid result to 'map' : unexpected nil");
+            }
+            a_cpy(e, r);
+            a_settop(base);
+            return A_OK;
+        }
+        int yes = a_truthy(r);
+        a_settop(base);
+        if (yes) {
+            return A_OK;
+        }
+    }
+}
+
+static AStatus view_new (const char* name, int kind, int argc, AVal* argv) {
+    Cur c;
+    int next;
+    if (cur_init(name, argc, argv, 1, &c, &next) != A_OK) {
         return A_ERROR;
     }
-    a_push(x.t);
+    AVal f = arg(argc, argv, next);
+    if (arg_fn(name, f) != A_OK) {
+        return A_ERROR;
+    }
+    AVal it = a_func(view_call, 5);
+    AVal* cs = A_FUNC_OF(it)->caps;
+    a_inc(c.xs);
+    a_inc(f);
+    cs[0] = c.xs;
+    cs[1] = c.lim;
+    cs[2] = c.step;
+    cs[3] = f;
+    cs[4] = a_int(kind);
+    a_func_scope(it);
+    a_push(it);
     return A_OK;
 }
 
 static AStatus std_filter (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    return to_vec("filter", filter_each, argc, argv);
+    return view_new("filter", VIEW_FILTER, argc, argv);
 }
 
 static AStatus std_map (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    return to_vec("map", map_each, argc, argv);
+    return view_new("map", VIEW_MAP, argc, argv);
+}
+
+// vector.of(xs): a new vector with the members of `xs`, in the order of
+// the walk: the snapshot of a view or of any collection.
+typedef struct {
+    AVal    t;
+    int64_t n;
+} Vec;
+
+static int of_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {
+    (void) k;
+    (void) r;
+    Vec* x = ud;
+    *st = a_setindex(x->t, a_int(x->n++), v);
+    return 0;
+}
+
+static AStatus std_vector_of (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    Vec x = { a_tab(), 0 };
+    if (walk("of", argc, argv, 0, 1, of_each, &x) != A_OK) {
+        a_dec(x.t);
+        return A_ERROR;
+    }
+    a_push(x.t);
+    return A_OK;
 }
 
 // iter.fold(xs, acc, f): `acc` folded with `acc = f(acc, v, k)` over
@@ -533,7 +632,7 @@ static AStatus zip_next (AFunc* self, int argc, AVal* argv) {
             return A_OK;
         }
         // over a number or a function, the first value is the member
-        out[i] = (x[0].type==A_FUNC || a_isnum(x[0])) ? x[3] : x[4];
+        out[i] = atm_elem_first(x[0]) ? x[3] : x[4];
     }
     a_pushc(out[0]);
     a_pushc(out[1]);
@@ -904,10 +1003,10 @@ static AStatus xtostring (Buf* b, AVal v) {
         return A_OK;
     }
 
-    // collects the entries, except the tag
+    // collects the entries
     ATab* t = A_TAB_OF(v);
     AEnt* es = malloc((t->an + t->en + 1) * sizeof(AEnt));
-    AVal tag = t->tag;
+    AVal tag = a_tag_str(t->hdr.tag);
     int n = 0;
     uint32_t pos = 0;
     AVal k, x;
@@ -992,7 +1091,7 @@ AStatus a_xcopy (AVal* dst, AVal v) {
         a_dec(c);
     }
     if (st == A_OK) {
-        a_cpy(&A_TAB_OF(ret)->tag, A_TAB_OF(v)->tag);
+        A_TAB_OF(ret)->hdr.tag = A_TAB_OF(v)->hdr.tag;
         a_set(dst, ret);
     } else {
         a_dec(ret);
@@ -1270,22 +1369,14 @@ static AVal clause_tag (AVal t) {
     return (t.type == A_BOOL) ? a_nil() : t;
 }
 
-// The key `tag` of a tagged table.
-static AVal CLAUSE_KTAG;
-
 // The string by which an argument is matched against a tag: itself, if
-// a string, or its field `tag`, if a table. NULL otherwise.
+// a string, or its tag, if an object (atmos-lang#180). NULL otherwise.
 static AStr* clause_argtag (AVal arg) {
     if (arg.type == A_STR) {
         return A_STR_OF(arg);
     }
-    if (arg.type == A_TAB) {
-        AVal tag = a_tab_get(A_TAB_OF(arg), CLAUSE_KTAG);
-        if (tag.type == A_STR) {
-            return A_STR_OF(tag);
-        }
-    }
-    return NULL;
+    AVal tag = a_tagof(arg);
+    return (tag.type == A_STR) ? A_STR_OF(tag) : NULL;
 }
 
 // How specific a tag is for an argument, as `arg ?? tag`: 0 if it does
@@ -1565,6 +1656,18 @@ static AStatus std_open (AFunc* self, int argc, AVal* argv) {
     int  n    = (argc > 4) ? argc-4 : 0;
     const char* id = A_STR_OF(name)->s;
 
+    // the tag of the function (atmos-lang#180): only the declaration
+    // that creates it gives it, another tag is an error
+    uint32_t tag = (f.type >= A_TAB) ? f.u.o->tag : 0;
+    if (cur.type==A_FUNC || cur.type==A_TASK) {
+        uint32_t ctag = cur.u.o->tag;
+        if (tag!=0 && tag!=ctag) {
+            return a_error("invalid clause : '%s' keeps the tag of its creation",
+                id);
+        }
+        tag = ctag;
+    }
+
     AVal g;
     if (clause_is(cur)) {
         g = cur;
@@ -1580,6 +1683,7 @@ static AStatus std_open (AFunc* self, int argc, AVal* argv) {
         return a_error("invalid clause : '%s' is not a function : got %s",
             id, a_typename(cur));
     }
+    g.u.o->tag = tag;
     AStatus st = open_add(g, f, n, &argv[4]);
     if (st != A_OK) {
         a_dec(g);
@@ -1593,9 +1697,9 @@ void atm_std_init (void) {
     atm_g_open     = a_func(std_open, 0);
     atm_g_super    = a_func(std_super, 0);
     atm_g_super_task = a_func(std_super_task, 0);
-    CLAUSE_KTAG    = a_strz("tag");
     atm_g_print    = a_func(std_print, 0);
     atm_g_type     = a_func(std_type, 0);
+    atm_g_tag      = a_func(std_tag, 0);
     // `tostring` is born open (atmos-oo#13): its native form is the
     // default clause, and `raw.tostring` (atmos-iter#32a)
     atm_g_raw = a_tab();
@@ -1670,12 +1774,14 @@ void atm_std_init (void) {
     atm_lib_load_init();
     atm_lib_string_init();
     atm_lib_vector_init();
+    field(atm_g_vector, "of", std_vector_of);
     atm_lib_os_init();
     atm_lib_io_init();
 
     // the values of the libraries are owned by the runtime
     a_own(atm_g_print);
     a_own(atm_g_type);
+    a_own(atm_g_tag);
     a_own(atm_g_tostring);
     a_own(atm_g_tonumber);
     a_own(atm_g_assert);
@@ -1698,6 +1804,7 @@ void atm_std_init (void) {
 void atm_std_quit (void) {
     a_clr(&atm_g_print);
     a_clr(&atm_g_type);
+    a_clr(&atm_g_tag);
     a_clr(&atm_g_tostring);
     a_clr(&atm_g_tonumber);
     a_clr(&atm_g_assert);
@@ -1707,7 +1814,6 @@ void atm_std_quit (void) {
     a_clr(&atm_g_raw);
     a_clr(&atm_g_super);
     a_clr(&atm_g_super_task);
-    a_clr(&CLAUSE_KTAG);
     a_clr(&atm_g_X);
     for (int i=0; i<atm_nenvs; i++) {
         a_clr(&atm_envs[i]);
