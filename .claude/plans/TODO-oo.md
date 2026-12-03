@@ -19,10 +19,10 @@ Items are `#N` (standing rule in `TODO.md`); from other sessions,
 | # | Title | State |
 |---|---|---|
 | #1 | Is there a case that justifies syntax, or does a table/library do for now? | decided 2026-11-19: a table for now ("Tabela por enquanto") |
-| #3 | A paragraph in the manual ("User Types") with the table idiom | by the session, to be confirmed (2026-11-20): text and two test cases, merged into main by `atmos-lang` (rebased: `a4bde26` the manual, `628ee8a` the tests) after the suite passed there |
+| #3 | A paragraph in the manual ("User Types") with the table idiom | closed 2026-12-03 by him ("feche #3, #5 e #6"): the paragraph and the tests stay on main; the manual now points to clauses, with the table as the alternative |
 | #4 | The badguys of SuperTux as the test of inheritance of behavior | done 2026-11-20 by reading the port of `sdl-tux` (`261118-oo-inherit.md`): #1 stands |
-| #5 | Suggestion to `sdl-tux`: split `badguy.atm` by class as records of closures (form B of `261118-oo-inherit.md`) | open: passed by `atmos-lang` to `sdl-tux` on 2026-11-20; it is of `sdl-tux` to take or not |
-| #6 | Whether the manual also shows inheritance (form B: a class is a function that fills a record of methods) | open: not written; recommended only after `sdl-tux` tries it |
+| #5 | Suggestion to `sdl-tux`: split `badguy.atm` by class as records of closures (form B of `261118-oo-inherit.md`) | closed 2026-12-03 by him ("feche #3, #5 e #6"): overtaken by the clauses (#7) and by #10, which is of `sdl-tux` |
+| #6 | Whether the manual also shows inheritance (form B: a class is a function that fills a record of methods) | closed 2026-12-03 by him ("feche #3, #5 e #6"): not written; the manual shows clauses and `super` instead |
 | #7 | Clauses of a function chosen by the tags of its arguments (`func f (x :T)`, one or more parameters, tasks too): a prototype | on `oo` at `9991ed1` (2026-11-25): main merged in, the manual written, suite passing; measured by `atmos-lang` on 2026-11-25 (2197 files: same diagnostics, generated C the same once globals are renumbered; no port changes); done: merged into main by `atmos-lang` as `9c6458f` (2026-11-25, "#7 sim") (`261118-oo-clauses.md`) |
 | #8 | A form to call the parent clause | decided 2026-11-23 ("Super"): `super(...)`, implemented on `oo` (`0ba6917`) |
 | #10 | Update the ports that can use clauses (first `sdl-tux`, `badguy.atm`; then the `collision` and the characters of SNKRX) | passed on (2026-11-26): he said `sdl-tux` does `badguy.atm` ("sim, o sdl-tux faz"); told `sdl-tux`; nothing here |
@@ -37,15 +37,10 @@ Items are `#N` (standing rule in `TODO.md`); from other sessions,
 
 To confirm or undo when he reads:
 
-- **#3**, settled by the session under the rule "Work with no input":
-  the paragraph and the tests `tst/cases/tag-table-01` and `-02` are on
-  main (`a4bde26` the manual, `628ee8a` the tests). To undo: revert
-  those two commits.
 - **#1** was re-examined against SuperTux (#4) and stands.
 
 ## Next
 
-- **#5**, **#6** (see the index).
 - If syntax is reopened: tasks and closures as clauses first (the
   methods of a badguy are closures over a task); then what is
   dispatched on (a tagged table or also a bare tag); the parent clause;
@@ -76,6 +71,7 @@ To confirm or undo when he reads:
 - #13, 2026-12-02: "#13 sim": clauses only with `var func`/`var task`; the clause enters
   the function object; `tostring` open. Closed groups not done ("com o
   tempo, vemos se o mecanismo foi usado").
+- #3, #5, #6, 2026-12-03: "feche #3, #5 e #6".
 - #11, 2026-11-26: `Super` for tasks, `super` for functions; this session
   only answers, the game is done in `sdl-tux`.
 - #8, 2026-11-23: "Super": the parent clause is called by `super(...)`.
