@@ -48,7 +48,7 @@ The library under `#1a` and the decisions of `atmos-iter` (`#33d`,
 |---|---|---|
 | globals | the core, with no module | `_G`, `assert`, `next`, `print`, `tag`, `type` |
 | `io` | files and standard streams | `close`, `lines`, `open`, `read`, `write` |
-| `iter` | walks any iterable, never changes it | `all`, `any`, `fields`, `filter`, `find`, `fold`, `keys`, `map`, `max`, `min`, `sum`, `values`, `zip` |
+| `iter` | walks any iterable, never changes it | `all`, `any`, `fields`, `filter`, `find`, `fold`, `keys`, `map`, `max`, `min`, `sum`, `zip` (`values` removed, `atmos-iter#52a`) |
 | `math` | numbers | `abs`, `acos`, `asin`, `atan`, `atan2`, `ceil`, `cos`, `exp`, `floor`, `huge`, `log`, `max`, `min`, `pi`, `pow`, `random`, `randomseed`, `sin`, `sqrt`, `tan` |
 | `os` | the operating system | `clock`, `exit`, `getenv`, `remove`, `time` |
 | `raw` | the native form of each open function or operator | `equal`, `next`, `to.number`, `to.string`, `to.table`, `to.vector` |
@@ -405,14 +405,20 @@ an order of its own.
 | `data` | values as data (#2d) | `copy`, `dump`, `load`, `loadx` |
 | `io` | files (#6 skipped) | `close`, `lines`, `open`, `read`, `write` |
 | `is` | predicates, value first (#13a, #14a) | `deep`, `dot`, `in`, `sub`, `sup`, `tag`, `type` |
-| `iter` | walks any iterable | `all`, `any`, `fields`, `filter`, `find`, `fold`, `keys`, `map`, `max`, `min`, `sum`, `values`, `zip` |
+| `iter` | walks any iterable | `all`, `any`, `fields`, `filter`, `find`, `fold`, `keys`, `map`, `max`, `min`, `sum`, `zip` (`values` removed, `atmos-iter#52a`) |
 | `math` | numbers | `abs`, `acos`, `asin`, `atan`, `atan2`, `ceil`, `cos`, `exp`, `floor`, `huge`, `log`, `max`, `min`, `pi`, `pow`, `random`, `randomseed`, `sin`, `sqrt`, `tan` |
 | `os` | operating system (#7 skipped) | `clock`, `exit`, `getenv`, `remove`, `time` |
-| `raw` | native forms | `equal`, `next`, `to.number`, `to.string`, `to.table` |
+| `raw` | native forms | `equal`, `next`, `to.number`, `to.string`, `to.table`, `to.vector` |
 | `string` | text | `byte`, `char`, `find`, `format`, `join`, `len`, `lower`, `rep`, `split`, `sub`, `upper` |
-| `to` | conversion, open (#17a) | `number`, `string` (deep, #3a), `table` (`to.vector` removed, `atmos-iter#46a`) |
+| `to` | conversion, open (#17a) | `number`, `string` (deep, #3a), `table` (strict), `vector` (renumbers; back by `atmos-iter#50a`, which revised `#46a`) |
 | `vector` | vectors | `clear`, `insert`, `remove`, `sort` |
 
 `X` is gone; `a ?? b = is.type(a, b) || is.tag(a, b) || is.sub(a, b)`.
 Still open from the material: `string` against `vector` once strings
 are vectors (waits for `atmos-strings`); naming conventions.
+
+Implementation notes for step 4 (from `atmos`, atmos#74, 2026-12-03):
+wait for its signal after `iter-next` is merged into `lang-next`, then
+branch `libs` from `lang-next`; when `X` goes, keep the cycle handling
+of `X.tostring` (main a7cc716) in the deep `to.string`, and move the
+case `tst/cases/xtostring-cycle-01` instead of deleting it.
