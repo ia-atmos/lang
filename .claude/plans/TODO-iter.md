@@ -322,6 +322,16 @@ On the branch `iter`, reversible by not merging:
   built-in types keep their native walk, and `next(x, k)` called by
   hand gives the same members; clauses only for tagged values.
 
+- His question "e aqui, se a tabela tiver tag que case com next?"
+  (2026-12-03). Proposed: the loop decides once, when it starts: a
+  value whose tag (or a dot prefix of it) has a clause of `next` is
+  walked by the clause; any other, by the native walk. The tag is read
+  at the start only. `next(t, k)` called by hand chooses the same way.
+  Inside a clause, `super(x, k)` reaches the native walk of a table
+  (the default clause). The check costs one lookup per loop, not per
+  member, in the table of clauses fixed at compile time. A table
+  tagged with no clause keeps the native speed (`:Pos [...]`).
+
 ## Measured
 
 - `atmos-lang`, 2026-11-22, `iter` `3ee56a0` against `main` `a664b68`,
