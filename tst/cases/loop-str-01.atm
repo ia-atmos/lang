@@ -1,0 +1,8 @@
+;; a loop over a string gives the index and each character, a string of
+;; one byte (atmos-iter#29b)
+loop i, b in "ab" { print(i, b) }               ;; 0 a, 1 b
+loop i in "ab" { print(:i, i) }                 ;; the indexes, as a table
+loop b in iter.values("ab") { print(:b, b) }
+print(iter.find("hello", \{ it == "l" }))  ;; l 2
+X.print(iter.map("abc", \{ string.upper(it) }))  ;; [A, B, C]
+loop in "" { print(:never) }
