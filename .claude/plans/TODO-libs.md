@@ -9,4 +9,38 @@ author's request in `atmos-iter` (`#39a`). Material:
 
 | # | Title | State |
 |---|---|---|
-| #1 | The rule of where a function lives | open, put to the author |
+| #1 | The rule of where a function lives | decided: #1a (2026-12-03) |
+
+## #1. The rule of where a function lives
+
+Decided `#1a` (the author, 2026-12-03: "#1a, mas quero uma tabela com:
+modulo | descricao | funcoes separadas por virgula em ordem alfa").
+
+A function lives in the module of what it builds, or of the type of its
+first argument (`vector`, `string`, `math`, `io`, `os`). Three modules
+cut across types: `iter` walks any iterable (and never changes it),
+`to` converts, `X` does deep structural operations. Globals are only
+`_G`, `assert`, `next`, `print`, `type`. Rejected: `#1b` (Lua's layout,
+case by case), `#1c` (no globals at all).
+
+The library under `#1a` and the decisions of `atmos-iter` (`#33d`,
+`#39a`, `#32a`), not all implemented:
+
+| Module | Description | Functions |
+|---|---|---|
+| globals | the core, with no module | `_G`, `assert`, `next`, `print`, `type` |
+| `atmos` | the runtime | `env`, `next`, `status` |
+| `io` | files and standard streams | `close`, `lines`, `open`, `read`, `write` |
+| `iter` | walks any iterable, never changes it | `all`, `any`, `fields`, `filter`, `find`, `fold`, `keys`, `map`, `max`, `min`, `sum`, `values`, `zip` |
+| `math` | numbers | `abs`, `acos`, `asin`, `atan`, `atan2`, `ceil`, `cos`, `exp`, `floor`, `huge`, `log`, `max`, `min`, `pi`, `pow`, `random`, `randomseed`, `sin`, `sqrt`, `tan` |
+| `os` | the operating system | `clock`, `exit`, `getenv`, `remove`, `time` |
+| `raw` | the native form of each open function | `next`, `to.number`, `to.string`, `to.table`, `to.vector` |
+| `string` | text | `byte`, `char`, `find`, `format`, `join`, `len`, `lower`, `rep`, `split`, `sub`, `upper` |
+| `to` | conversion, open | `number`, `string`, `table`, `vector` (`tag` later) |
+| `vector` | vectors | `clear`, `insert`, `remove`, `sort` |
+| `X` | deep operations | `copy`, `dump`, `eq`, `gt`, `gte`, `in`, `load`, `loadx`, `lt`, `lte`, `neq`, `nin`, `print`, `tostring`, `xin` |
+
+Changes against the manual of `main`: `tostring` and `tonumber` leave
+the globals for `to.string` and `to.number`; `vector.of` becomes
+`to.vector`; `raw` is new (branch `oo-open`). Names inside `X`
+(`X.tostring` against `to.*`) and the split of `X` stay open.
