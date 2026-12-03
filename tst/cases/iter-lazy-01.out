@@ -24,5 +24,5 @@ pool	1	2
 2	y
 4	z
 false	invalid result to 'map' : unexpected nil
-false	invalid call : a view of 'iter' is walked, not called
+false	invalid call : expected function : got table
 []
