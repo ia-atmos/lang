@@ -433,3 +433,14 @@ checked); suite ASAN, 48 configurations. sdl-snxkx (save.atm 67, 71)
 and pico-slides (slides.atm 924, 1188) asked for vector.of; the rest
 told. `next` (bd0aa0c) approved, waits for oo-open's approval in
 atmos-oo (the `raw` names open).
+#180, option 1 revised with the author (2026-12-03, his "Ok" to the
+wording; #180 itself still undecided): a function's tag is given at
+creation (`:T func (x) {...}`, `:T \(x) {...}`, `func :T f (x) {...}`)
+and never changes, so a function needs no `&` for it and closures could
+be shared safely (his point: a function has no fields; Lua 5.2/5.3
+cached closures, 5.4 dropped it; Atmos allocates one AFunc per
+evaluation, coder.c:2375). Tables, tasks, pools: `tag(v)` reads,
+`tag(v, :T)` changes (an error on `&` constants). Natives: born with
+their C kind, read only. Numbers, booleans, nil, tags: no tag,
+`tag(v)` is nil. `totag(s)` converts a string; `t.tag` goes (an error
+pointing to tag(v)). Syntax of `&` waits on atmos-const #11.
