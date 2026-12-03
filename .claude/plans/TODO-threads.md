@@ -308,3 +308,16 @@ function that calls it is not closed); #31d/#32a a constant package
 `raw` holds the native form of each built-in that is born open
 (`raw.next`, `raw.tostring`). A thread has nothing by default, so its
 loops walk natively, and `raw` passes by `&`.
+
+## On hold (2026-12-03)
+
+The author, via `atmos` (atmos#71/#73, plan `261203-features.md` on
+main): "As threads são muito complexas e podem ficar pra depois"; he
+decides after the rest of the plan (oo-open, open `next`, iter, libs,
+const, tag type) is merged. Nothing to implement. Answered `atmos` with
+the conflicts seen from here: an open `next` behind every loop would
+make almost every function open (#4c.1); `to.*` open; constants must
+skip `a_name` (pin's ceiling) as strings do. Suggestions: keep `rc`
+writes inside `a_inc`/`a_dec`; treat the implicit walk of a loop over
+native types as closed; tags as an immediate type. Still open here:
+#3a, #4h, and the unnumbered points of the design summary.
