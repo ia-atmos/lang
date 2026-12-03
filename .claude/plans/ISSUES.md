@@ -509,3 +509,11 @@ the commit cherry-picked there): identical to res-oo/res-base
 75eeac2, #180 alone breaks env-iup/env-pico/env-uv (e.tag), sdl-pingus
 (m.tag == :entrance, the camera stays at 0 0) and sdl-snxkx (`tag` name,
 #178): to tell when the author lets ports know of #180. atmos-envs told.
+lang-next (atmos#71a, #73: the author's "#73 1", checked in atmos's
+transcript): integration branch created from main 5999a74. From now on
+features merge into lang-next only (each session's branch, in plan order
+of 261203-features.md, make test with ATMOS_ASAN=1); main gets one merge
+at the end, when the author decides. Proposed to atmos: #95 fixes keep
+going to main, then main is merged into lang-next. Dry-run: next and
+walk-clear conflict with lang-next in doc/manual.md (next also in
+resolver.c); they merge lang-next in first.
