@@ -19,7 +19,7 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#10` | `&e` before any expression, checked | decided 2026-12-02: `#10a` |
 | `#11` | A sign (`&`) or a keyword (`const`) | decided 2026-12-03 in atmos (atmos#75 "4"): `#11b`, `&`; copy stays `*` (threads#4h) |
 | `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
-| `#13` | `tag(k, :T)` on a constant (#180) | asked 2026-12-03 |
+| `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
