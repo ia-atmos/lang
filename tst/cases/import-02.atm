@@ -1,4 +1,4 @@
-;; modules that import and include, and the same name at the top level
+;; modules that import modules, and the same name at the top level
 ;; of two modules (each has its own)
 val a = import "imp/a.atm"
 print(a.fa(0), a.fa(1), a.fa(2), a.b.fb(0), a.b.fb(1))

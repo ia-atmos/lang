@@ -1,19 +1,19 @@
-;; X.loadx: robustness of the reader and of its includes
+;; X.loadx: robustness of the reader and of its imports
 
 ;; a file that is missing, a directory, an empty name, an empty file
-print(catch true { X.loadx("inc/loadx", "include 'none.atm'\n1") })
-print(catch true { X.loadx("inc/loadx", "include 'dir'\n1") })
-print(catch true { X.loadx("inc/loadx", "\ninclude ''\n1") })
-print(catch true { X.loadx("include '.'\n1") })
-print(catch true { X.loadx("inc/none", "include 'base.atm'\n1") })
-print(X.loadx("inc/loadx", "include 'empty.atm'\n1"))
+print(catch true { X.loadx("inc/loadx", "import 'none.atm'\n1") })
+print(catch true { X.loadx("inc/loadx", "import 'dir'\n1") })
+print(catch true { X.loadx("inc/loadx", "\nimport ''\n1") })
+print(catch true { X.loadx("import '.'\n1") })
+print(catch true { X.loadx("inc/none", "import 'base.atm'\n1") })
+print(X.loadx("inc/loadx", "import 'empty.atm'\n1"))
 
-;; a cycle of includes ends: a file is only included once
-X.print(X.loadx("inc/loadx/cycle", "include 'a.atm'\n[A, B]"))
-print(catch true { X.loadx("inc/loadx/cycle", "include 'b.atm'\n[A, B]") })
+;; a cycle of imports ends: a file is only imported once
+X.print(X.loadx("inc/loadx/cycle", "import 'a.atm'\n[A, B]"))
+print(catch true { X.loadx("inc/loadx/cycle", "import 'b.atm'\n[A, B]") })
 
-;; the error is in a file included by a file: its name and its line
-print(catch true { X.loadx("inc", "include 'loadx/cycle/b.atm'\n1") })
+;; the error is in a file imported by a file: its name and its line
+print(catch true { X.loadx("inc", "import 'loadx/cycle/b.atm'\n1") })
 
 ;; a value that expands to many tables: 2^15 leaves
 var s = "A0 = [1, 1]\n"

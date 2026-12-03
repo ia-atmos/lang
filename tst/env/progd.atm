@@ -1,2 +1,2 @@
-;; no include: the environment comes from --env
+;; the environment comes from --env
 print(envd.add(1))

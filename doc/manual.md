@@ -36,7 +36,7 @@
     * Native
 * EXPRESSIONS
     * Chunks
-        - `;` `include` `import` `do` `escape` `defer` `test`
+        - `;` `import` `do` `escape` `defer` `test`
     * Declarations and Assignments
         - `val` `var` `pin` `where`
         - `func` `return`
@@ -781,11 +781,8 @@ and not back to the environment.
 
 An environment may be part of the program itself, in a
 [native literal](#native-literals) with a tag `:prelude.c` or `:prelude.h`.
-More often it is a file that the program [includes](#include), such as
-`pico.atm` or `raylib.atm`.
-
-An environment may also be a directory, given to the compiler with `--env`,
-so that a program is only its code, with no `include` and no flags:
+More often it is a directory, given to the compiler with `--env`, so that a
+program is only its code, with no flags:
 
 ```
 $ atmos --env=../env-sdl/ game.atm
@@ -828,28 +825,6 @@ required by another environment is an error.
 The option `--env` may be repeated: the environments come in the order given,
 before the program, so that the first one that registers is the primary.
 
-An environment may also have a compiler of its own, such as `atmos-pico`, so
-that a program is only its code, with no `include`:
-
-```
-$ atmos-pico game.atm
-```
-
-A dedicated compiler is the Atmos compiler itself, built with the file of the
-environment and with the flags that its library needs:
-
-```
-$ make -C <lang> env OUT=<dir>/atmos-pico ENV=<dir>/pico.atm \
-       ENV_CFLAGS="-I<dir>/c/src" ENV_LDFLAGS="<dir>/c/libpico.a -lSDL2"
-```
-
-It includes the file before every program, as if the program started with the
-`include`, and passes the flags to the C compiler.
-A program that has the `include` still works, since a file is only included
-once, and so does the plain compiler with the `include` and the flags in the
-`.cfg` of the program.
-The paths given to `make env` must be absolute, and the flags must have no
-quotes.
 The C code of an environment may depend on the numeric options of the build
 (see [Types](#types--values)): the size of a number and the unit of a clock.
 It reads the unit as `A_CLOCK_US` (the microseconds in one unit), and it
@@ -865,8 +840,6 @@ it is compiled with the flags of the program:
 The flags are `ATM_FLOAT_32`, `ATM_INTEGER_32` and `ATM_CLOCK_MS`.
 A field of an event whose name says a unit, as `us`, keeps that unit in every
 build.
-A dedicated compiler still needs the directory of the compiler it was built
-from, a C compiler, and the development files of its library.
 The example `exs/stdin.atm` emits each line of the standard input as an event.
 
 # LEXICON
@@ -892,7 +865,6 @@ The following keywords are reserved in Atmos:
     ifs                 ;; ifs block
     in                  ;; in iterator, in context
     import              ;; import file
-    include             ;; include file
     it                  ;; implicit parameter
     loop                ;; loop block
     match               ;; match block
@@ -1719,43 +1691,6 @@ Hence, it may [await](#await) and it is the root of all tasks in the program.
 
 [lua-chunks]: https://www.lua.org/manual/5.4/manual.html#3.3.2
 
-### Include
-
-A program may be split in multiple files, which are joined with `include`:
-
-```
-Include : `include´ STR
-```
-
-The statements of the given file take the place of the `include`, as if they
-were written there.
-Therefore, the declarations of the file are visible in the rest of the
-program.
-
-An `include` is only valid in the main chunk of a file, outside any block.
-The file name is relative to the file with the `include`.
-A file is only included once: other occurrences have no effect.
-
-All included files are compiled together, as a single program, and there is
-no loading of files during execution.
-An [import](#import) compiles a file apart.
-A file is either included or imported, not both.
-
-Examples:
-
-```
-;; geometry.atm
-func area (w, h) {
-    w * h
-}
-```
-
-```
-;; main.atm
-include "geometry.atm"
-print(area(2, 3))       ;; --> 6
-```
-
 ### Import
 
 A file may also be joined with `import`, as a *module*:
@@ -1770,9 +1705,9 @@ An `import` is an expression, which evaluates to the *value of the module*:
 val geo = import "geo.atm"
 ```
 
-As with an `include`, the file name is relative to the file with the
-`import`, and the `import` is only valid in a statement of the outermost
-block of a file.
+The file name is relative to the file with the `import`, and the `import` is
+only valid in a statement of the outermost block of a file.
+A program is split in multiple files only as modules.
 
 A module is closed:
 
@@ -1848,7 +1783,6 @@ A module is compiled apart from the rest of the program.
 When the program is built again, only the modules that changed are compiled
 again, which matters for a program with many files.
 
-A file reached by an `include` belongs to the file that includes it.
 The C code of a [prelude](#native-literals) is shared with the other files
 only if it is a `:prelude.h`.
 
@@ -1990,9 +1924,8 @@ Test : `test´ Block
 ```
 
 Only the `test` blocks of the main program count: those of the main file, as
-in `atmos --test geo.atm`, of the files that it includes, and of its
-[environments](#environments), but not those of the [modules](#import) that
-it imports.
+in `atmos --test geo.atm`, and of its [environments](#environments), but not
+those of the [modules](#import) that it imports.
 Hence, a module may test itself, its own names included, when it is the main
 file, and its tests do not run when another file imports it.
 Inside a `test` block, all statements are allowed, as `await` and `emit`.
@@ -2019,8 +1952,7 @@ Atmos mimics the semantics of Lua [local][lua-locals] variables.
 Unlike Lua, all variables are resolved when the program compiles:
 a name that is not declared is a compile error, and not a global variable.
 The variables declared in the outermost block of a file are visible in the
-rest of the file, and in the files that it includes, but not in the
-[modules](#import) that it imports.
+rest of the file, but not in the [modules](#import) that it imports.
 For a value with no declaration, there is the table `_G`.
 
 [lua-locals]: https://www.lua.org/manual/5.4/manual.html#3.3.7
@@ -4646,7 +4578,7 @@ tables recursively.
 - `X.print(...)`: `print` using `X.tostring` on each argument
 - `X.copy(v)`: deep copy of `v`
 - `X.load(s)`: reads a value written as data
-- `X.loadx([dir,] s)`: reads a value written as data, with names and includes
+- `X.loadx([dir,] s)`: reads a value written as data, with names and imports
 - `X.dump(v)`: writes a value as data
 - `X.in(v, t)`, `X.nin(v, t)`: membership ("in" and "not in"); `X.xin` is a
   former name of `X.in`, to be removed
@@ -4727,7 +4659,7 @@ definitions of names before the value:
 ```
 Text  : { Def } Value
 Def   : ID `=´ Value
-      | `include´ STR
+      | `import´ STR
 Value : ... | ID
 ```
 
@@ -4736,7 +4668,7 @@ The value that has no name is the result, and nothing may follow it.
 A name holds any value, such as a number or a table, and is used wherever a
 value is expected: as a positional entry, as the value of a field or of a key,
 or as the result itself.
-A name may have any identifier, except `nil`, `true`, `false`, and `include`.
+A name may have any identifier, except `nil`, `true`, `false`, and `import`.
 
 Each use of a name is a copy of its value.
 Therefore, the result is the same that `X.load` gives for the text with each
@@ -4749,21 +4681,22 @@ A name that is not defined is an error with the line of the problem.
 The first definition of a name wins: a later definition of the same name is
 read and ignored.
 
-An `include` reads the definitions of another file, as if they were written in
-its place.
-The included file only has definitions and other includes, with no value of its
+An `import` reads the definitions of another file, as if they were written in
+its place: unlike the `import` of a [module](#import), it is open, and the
+names of the file are those of the text.
+The imported file only has definitions and other imports, with no value of its
 own.
-A file is only included once: other occurrences have no effect.
+A file is only imported once: other occurrences have no effect.
 
 The file name is relative to the directory `dir` in `X.loadx(dir, s)`, or to
 the current directory in `X.loadx(s)`.
-Inside an included file, the name is relative to that file.
-An error inside an included file shows its name before the line.
+Inside an imported file, the name is relative to that file.
+An error inside an imported file shows its name before the line.
 
-Since the first definition wins, the definitions of an included file are
+Since the first definition wins, the definitions of an imported file are
 defaults: a text replaces one of them by defining the name before the
-`include`.
-A definition after the `include` has no effect on the name, nor on the names
+`import`.
+A definition after the `import` has no effect on the name, nor on the names
 that the file has already built with it.
 
 There are still no operations, functions, or calls: a text with names is data.
@@ -4807,7 +4740,7 @@ TITLE = [ color=BLUE, anchor=:C ]
 
 ```
 ;; decks/talk.atm
-include "theme.atm"
+import "theme.atm"
 :Slides [
     :Slide [ :text ["Cultura", style=TITLE] ],
 ]
@@ -4815,14 +4748,14 @@ include "theme.atm"
 
 ```
 pin f = io.open("decks/talk.atm")
-val s = X.loadx("decks", io.read(f, :all))  ;; includes decks/theme.atm
+val s = X.loadx("decks", io.read(f, :all))  ;; imports decks/theme.atm
 print((s@0@0).style.color)                  ;; --> blue
 ```
 
 ```
 ;; decks/red.atm
 BLUE = :red             ;; replaces the BLUE of the theme
-include "theme.atm"
+import "theme.atm"
 TITLE                   ;; --> [anchor=C, color=red]
 ```
 
@@ -4930,7 +4863,6 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `escape´ Expr+                              ;; escape from block
       | `defer´ Block                               ;; defer statements
       | `test´ Block                                ;; test block
-      | `include´ STR                               ;; include file
 
       | Mod ID* [`=´ Expr+]                         ;; local declarations
       | Expr `where´ `{´ (ID* `=´ Expr)* `}´        ;; where clause

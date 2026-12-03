@@ -1,2 +1,2 @@
-;; no include: the dedicated compiler brings the environment
+;; the environment comes by the .cfg beside it
 print(envt.add(1))
