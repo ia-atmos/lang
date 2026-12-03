@@ -11,7 +11,7 @@ author's request in `atmos-iter` (`#39a`). Material:
 |---|---|---|
 | #1 | The rule of where a function lives | decided: #1a (2026-12-03) |
 | #2 | `X`: one module, two, or split by family | decided: #2d (2026-12-03) |
-| #3 | A deep `print`/`to.string`: cycles, shared values, natives, strings inside | open, put to the author (#3a recommended) |
+| #3 | A deep `print`/`to.string`: cycles, shared values, natives, strings inside | decided: #3a (2026-12-03) |
 | #4 | The form of deep comparison (`X.eq` and the order) | closed 2026-12-03: `is` (#14a), no operator for `is.deep` (the author: "acredito que não") |
 | #5 | Remove `X.xin` (alias of `X.in`) | closed 2026-12-03: `X` goes (#2d); membership is `is.in` |
 | #6 | `io` in a reactive language (blocking reads) | open |
@@ -325,3 +325,11 @@ of `main`, for `atmos-lang`).
   a string is itself at the root (`print("x")` writes `x`) and between
   quotes inside (`["x"]` writes `["x"]`, unlike `[:x]`).
 - `#3b` the same, and a cycle raises an error.
+
+`#3a` decided (the author, 2026-12-03: "#3a"). The defect (segmentation
+fault on a cycle) sent to `atmos-lang` the same day, at his request.
+How the cycle is found with no cache: the recursion carries the path,
+the tables being written from the root down to the current one; a table
+is pushed when its writing begins and popped when it ends; before
+writing a table, a linear search of the path by identity
+(`raw.equal`). Nothing is kept after the call; the cost is the depth.
