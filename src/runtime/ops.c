@@ -371,6 +371,9 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             return A_OK;
         }
         case A_FUNC: {
+            if (atm_is_view(it)) {
+                return atm_view_next(it, pos, k, v);
+            }
             int base = a_top;
             AStatus st = a_call(it, base);
             if (st != A_OK) {
