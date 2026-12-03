@@ -18,6 +18,8 @@ AVal atm_g_next;
 AVal atm_g_iter;
 AVal atm_g_open;
 AVal atm_g_raw;
+// `to`: the conversions, all open (atmos-iter#33d, #39a)
+AVal atm_g_to;
 AVal atm_g_super;
 AVal atm_g_super_task;
 AVal atm_g_X;
@@ -607,11 +609,44 @@ static int of_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {
 static AStatus std_vector_of (AFunc* self, int argc, AVal* argv) {
     (void) self;
     Vec x = { a_tab(), 0 };
-    if (walk("of", argc, argv, 0, 1, of_each, &x) != A_OK) {
+    if (walk("to.vector", argc, argv, 0, 1, of_each, &x) != A_OK) {
         a_dec(x.t);
         return A_ERROR;
     }
     a_push(x.t);
+    return A_OK;
+}
+
+// to.table(xs): a new table with the keys and values of `xs`, as a loop
+// `loop k, v in xs` gives them (atmos-iter#39a).
+static AStatus std_to_table (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    Cur c;
+    int next;
+    if (cur_init("to.table", argc, argv, 0, &c, &next) != A_OK) {
+        return A_ERROR;
+    }
+    AVal t = a_tab();
+    AStatus st;
+    AVal pos=a_nil(), k=a_nil(), v=a_nil();
+    while (1) {
+        st = a_next(c.xs, c.lim, c.step, &pos, &k, &v);
+        if (st!=A_OK || k.type==A_NIL) {
+            break;
+        }
+        st = a_setindex(t, k, v);
+        if (st != A_OK) {
+            break;
+        }
+    }
+    a_clr(&k);
+    a_clr(&v);
+    a_clr(&pos);
+    if (st != A_OK) {
+        a_dec(t);
+        return st;
+    }
+    a_push(t);
     return A_OK;
 }
 
@@ -1791,14 +1826,42 @@ void atm_std_init (void) {
     atm_g_tag      = a_func(std_tag, 0);
     // `tostring` is born open (atmos-oo#13): its native form is the
     // default clause, and `raw.tostring` (atmos-iter#32a)
+    // `to` (atmos-iter#33d, #39a): the conversions, each born open, with
+    // its native form in `raw.to` (atmos-iter#32a); `to.string` is the
+    // `tostring` that atmos-oo#13 opened
     atm_g_raw = a_tab();
-    field(atm_g_raw, "tostring", std_tostring);
-    field(atm_g_raw, "next",     std_next);
-    AVal tsname = a_strz("tostring");
-    atm_g_tostring = open_new(tsname);
-    open_add(atm_g_tostring, a_tab_get(A_TAB_OF(atm_g_raw), tsname), 0, NULL);
-    a_dec(tsname);
-    atm_g_tonumber = a_func(std_tonumber, 0);
+    field(atm_g_raw, "next", std_next);
+    atm_g_to = a_tab();
+    {
+        AVal rawto = a_tab();
+        field(rawto, "string", std_tostring);
+        field(rawto, "number", std_tonumber);
+        field(rawto, "vector", std_vector_of);
+        field(rawto, "table",  std_to_table);
+        AVal k = a_strz("to");
+        a_tab_set(A_TAB_OF(atm_g_raw), k, rawto);
+        a_dec(k);
+        const char* names[4] = { "string", "number", "vector", "table" };
+        for (int i=0; i<4; i++) {
+            AVal key  = a_strz(names[i]);
+            char full[16];
+            snprintf(full, sizeof(full), "to.%s", names[i]);
+            AVal name = a_strz(full);
+            AVal g    = open_new(name);
+            open_add(g, a_tab_get(A_TAB_OF(rawto), key), 0, NULL);
+            a_tab_set(A_TAB_OF(atm_g_to), key, g);
+            if (i == 0) {
+                atm_g_tostring = g;
+            } else if (i == 1) {
+                atm_g_tonumber = g;
+            } else {
+                a_dec(g);
+            }
+            a_dec(name);
+            a_dec(key);
+        }
+        a_dec(rawto);
+    }
     atm_g_assert   = a_func(std_assert, 0);
     // `next` is born open too (atmos-iter#30a): a type extends it with
     // `var func next (q :Queue, k)`, and a loop over a value of that
@@ -1884,7 +1947,6 @@ void atm_std_init (void) {
     atm_lib_load_init();
     atm_lib_string_init();
     atm_lib_vector_init();
-    field(atm_g_vector, "of", std_vector_of);
     atm_lib_os_init();
     atm_lib_io_init();
 
@@ -1899,6 +1961,7 @@ void atm_std_init (void) {
     a_own(atm_g_iter);
     a_own(atm_g_open);
     a_own(atm_g_raw);
+    a_own(atm_g_to);
     a_own(atm_g_super);
     a_own(atm_g_super_task);
     a_own(atm_g_X);
@@ -1922,6 +1985,7 @@ void atm_std_quit (void) {
     a_clr(&atm_g_iter);
     a_clr(&atm_g_open);
     a_clr(&atm_g_raw);
+    a_clr(&atm_g_to);
     a_clr(&atm_g_super);
     a_clr(&atm_g_super_task);
     a_clr(&atm_g_X);
