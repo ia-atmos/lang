@@ -29,7 +29,7 @@ loop k in iter.fields(:T [z=1]) {
 
 ;; with the other functions of iter (the first value of each call is
 ;; the member, the second its key)
-print(iter.filter(iter.fields(n), \{ it == :w })@0)    ;; --> w
+print(vector.of(iter.filter(iter.fields(n), \{ it == :w }))@0)    ;; --> w
 
 ;; not a table
 val ok, e = catch true { iter.fields(10) }

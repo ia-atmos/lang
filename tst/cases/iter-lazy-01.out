@@ -1,0 +1,28 @@
+nothing_yet
+test	3
+map	3
+got	0	30
+test	0
+test	5
+map	5
+got	2	50
+test	3
+map	3
+test	0
+test	5
+map	5
+[30, 50]
+a	1
+c	3
+[0, 1, 4, 9, 16]
+[2, 4]
+[100, 200, 300]
+16	B	1
+pool	1	2
+[1, 2]
+0	x
+2	y
+4	z
+false	invalid result to 'map' : unexpected nil
+false	invalid call : a view of 'iter' is walked, not called
+[]
