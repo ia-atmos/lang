@@ -166,3 +166,12 @@ threads, so if it comes before them those designs must be rechecked.
 - 2026-12-03, atmos-libs #17a: only `next` and `to.*` are born open; #6 (io) and #7 (os) skipped.
 - 2026-12-03, atmos-libs #18a: `type` gives `number.integer` / `number.float` (breaking where code compares `type(x) == :number`?). Not implemented.
 - 2026-12-03, atmos-iter #48d, #50a: protocol of `next` fixed; combinators keep keys, sinks renumber; `to.vector` back, `to.table` strict (revises #46a). Not implemented.
+
+## 6. State at 2026-12-03 ~21:00 UTC (refresh)
+
+Merged on main after the inventory, before any integration branch existed:
+`oo-open` (35d930e, 20:19 UTC: open functions, `raw`, `super`/`Super` keywords),
+`next-open` (5dc71d1, 20:30 UTC: open `next`, `raw.next`), `clock-tick` (2af266c).
+Still open: `next` 7 ahead (tagged combinator results #37a; `to.*`, removal of
+`tostring`/`tonumber`/`vector.of` #33d/#39a), `walk-clear` 3, `const` and `threads`
+plans only, `slices` on hold. No `lang-next` branch exists.
