@@ -427,18 +427,19 @@ static AStatus std_all (AFunc* self, int argc, AVal* argv) {
 // They are not called; an explicit `next` over one is an error.
 enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_VALUES, VIEW_FIELDS, VIEW_N };
 static AVal VIEW_TAGS[VIEW_N];
+static uint32_t VIEW_IDS[VIEW_N];
 static AVal VIEW_KLIM, VIEW_KSTEP;
 
 static int view_kind (AVal x) {
     if (x.type != A_TAB) {
         return -1;
     }
-    AVal tag = A_TAB_OF(x)->tag;
-    if (tag.type != A_STR) {
+    uint32_t tag = A_TAB_OF(x)->hdr.tag;
+    if (tag == 0) {
         return -1;
     }
     for (int i=0; i<VIEW_N; i++) {
-        if (tag.u.o == VIEW_TAGS[i].u.o) {
+        if (tag == VIEW_IDS[i]) {
             return i;
         }
     }
@@ -1876,6 +1877,7 @@ void atm_std_init (void) {
                                      "iter.values", "iter.fields" };
         for (int i=0; i<VIEW_N; i++) {
             VIEW_TAGS[i] = a_strz(tags[i]);
+            VIEW_IDS[i]  = a_tag_id(VIEW_TAGS[i]);
         }
         VIEW_KLIM  = a_strz("lim");
         VIEW_KSTEP = a_strz("step");
