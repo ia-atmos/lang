@@ -117,7 +117,25 @@ echo '[ build="bld/", cc=[bin="cc"] ]' > b.cfg
 check 0 "b" b
 [ -d bld ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: build of x.cfg"; }
 echo '[ cc=[bin="nocc"] ]' > b.cfg
-check1 1 "sh: 1: nocc: not found" b
+"$ATMOS" b > out 2>&1 ; st=$?
+[ $st == 1 ] && grep -q "nocc: not found" out && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: cc.bin nocc"; cat out; }
+
+# cc.bin compiles the runtime too, as objects of the build (atmos-cli#40)
+cat > g.atm <<'ATM'
+print("g")
+ATM
+echo '[ build="gb/", cc=[bin="gcc"] ]' > g.cfg
+check 0 "g" g
+ls gb/*/rt/val.o > /dev/null 2>&1 && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: runtime objects of cc.bin"; }
+
+# --emit=c compiles nothing: no pkg-config (atmos-cli#40)
+mkdir -p ep && echo 'pin ep = []' > ep/env.atm && echo '[ pkg=["no-such-pkg"] ]' > ep/env.cfg
+check1 0 '#include "atmos.h"' --env=ep/ --emit=c p
+check 1 "atmos : invalid environment : ep/env.cfg : pkg : package not found : no-such-pkg" --env=ep/ p
+
+# --emit=exe links in place: no temporary name (atmos-cli#40)
+check 0 "" --emit=exe:bin2/r p
+[ "$(ls bin2)" == "r" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --emit=exe in place: $(ls bin2)"; }
 
 echo "pass=$pass fail=$fail"
 [ $fail -eq 0 ]
