@@ -33,23 +33,6 @@ all: atmos $(LIBS)
 atmos: $(CC_SRC) $(CC_HDR)
 	$(CC) $(CFLAGS) -DATMOS_HOME='"$(CURDIR)"' -DATMOS_VERSION='"$(VERSION)"' -I$(CMP) $(CC_SRC) -o $@
 
-# A compiler dedicated to an environment, such as `atmos-pico`: this
-# compiler, with the file of the environment included before every
-# program, and with the flags that the environment needs. Paths must be
-# absolute, and the flags must have no quotes.
-#
-#   make -C <lang> env OUT=<dir>/atmos-pico ENV=<dir>/pico.atm \
-#        ENV_CFLAGS="-I<dir>/c/src" ENV_LDFLAGS="<dir>/c/libpico.a -lSDL2"
-env: $(CC_SRC) $(CC_HDR) $(LIBS)
-	@test -n "$(OUT)" -a -n "$(ENV)" || \
-	    { echo "usage: make env OUT=<executable> ENV=<file.atm> [ENV_CFLAGS=...] [ENV_LDFLAGS=...]"; exit 1; }
-	$(CC) $(CFLAGS) -DATMOS_HOME='"$(CURDIR)"' -DATMOS_VERSION='"$(VERSION)"' \
-	    -DATMOS_NAME='"$(notdir $(OUT))"' \
-	    -DATMOS_ENV='"$(abspath $(ENV))"' \
-	    -DATMOS_ENV_CFLAGS='"$(ENV_CFLAGS)"' \
-	    -DATMOS_ENV_LDFLAGS='"$(ENV_LDFLAGS)"' \
-	    -I$(CMP) $(CC_SRC) -o $(OUT)
-
 # $(1): the suffix of a configuration. The libraries go to $(BLD).
 BLD ?= build
 
@@ -122,4 +105,4 @@ cfgs-all: $(BLD)/libatmos.a $(foreach c,$(CFGS),$(BLD)/libatmos$(c).a)
 clean:
 	rm -rf build
 
-.PHONY: all env test test-cfgs cfgs-all test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide clean
+.PHONY: all test test-cfgs cfgs-all test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide clean

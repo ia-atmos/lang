@@ -1,32 +1,27 @@
 #!/bin/sh
-# A compiler dedicated to an environment (`make env`): builds one for
-# the environment of this directory and compares what it does with
-# `expected.out`.
+# Environments given with --env or in a .cfg: compares what the programs
+# of this directory do with `expected.out`.
 set -e
 cd "$(dirname "$0")"
 ROOT=$(cd ../.. && pwd)
-make -s -C "$ROOT" env OUT="$ROOT/build/atmos-envt" ENV="$PWD/env.atm" ENV_CFLAGS=-DENVT_BASE=40
-T="$ROOT/build/atmos-envt"
 A="$ROOT/atmos"
 out=$(mktemp)
 (
     set +e      # some of the runs are meant to fail
-    # the environment comes with the compiler
-    $T prog.atm
-    # a program that includes it works as well
-    $T incl.atm
+    # the environment of a directory, with the flag of its env.cfg
+    $A --env=envt/ prog.atm
     # an error names the file of the user
-    $T err.atm ; echo "exit $?"
-    # the plain compiler does not have it
+    $A --env=envt/ err.atm ; echo "exit $?"
+    # without --env, the program does not have it
     $A prog.atm ; echo "exit $?"
     # -e is gone (atmos-cli#30a): --env takes its place
-    $A -e env.atm prog.atm ; echo "exit $?"
+    $A -e envt/env.atm prog.atm ; echo "exit $?"
     # with the address sanitizer
-    $T --debug=asan prog.atm
+    $A --debug=asan --env=envt/ prog.atm
     # an environment refuses with #error a numeric option it does not
     # support (here in the program's .cfg), and takes the others
-    $T num/ms 2>&1 | grep -c "error: #error \"envt: clock=ms is not supported"
-    $T num/i32
+    $A num/ms 2>&1 | grep -c "error: #error \"envt: clock=ms is not supported"
+    $A num/i32
     # an environment as a directory: env.atm, and env.cfg for the build
     # (a header, a C source, a flag, the option of the clock)
     $A --env=dir/ progd.atm
@@ -86,6 +81,10 @@ out=$(mktemp)
     # (atmos-envs#10)
     timeout 20 $A --env=clock --env=pp/ progp.atm ; echo "exit $?"
     timeout 20 $A --env=wk/ --env=pp/ progw.atm ; echo "exit $?"
+    # a primary that tells the time that elapsed: a fixed step, no wait
+    # (atmos-envs#19); anything but a number or nil is an error
+    timeout 20 $A --env=fx/ progfx.atm ; echo "exit $?"
+    $A --env=fxbad/ progfxbad.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"

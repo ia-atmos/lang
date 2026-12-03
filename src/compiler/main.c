@@ -15,10 +15,6 @@
 // C compiler, and the options of Atmos (atm). No environment variable
 // is read.
 //
-// A compiler dedicated to an environment (`make env`, as `atmos-pico`)
-// is this same program built with the file of the environment, and the
-// flags that it needs, as defaults: ATMOS_ENV, ATMOS_ENV_CFLAGS,
-// ATMOS_ENV_LDFLAGS, and ATMOS_NAME.
 
 #define _POSIX_C_SOURCE 200809L
 #include <ctype.h>
@@ -39,15 +35,6 @@
 #endif
 #ifndef ATMOS_NAME
 #define ATMOS_NAME "atmos"
-#endif
-#ifndef ATMOS_ENV
-#define ATMOS_ENV NULL
-#endif
-#ifndef ATMOS_ENV_CFLAGS
-#define ATMOS_ENV_CFLAGS ""
-#endif
-#ifndef ATMOS_ENV_LDFLAGS
-#define ATMOS_ENV_LDFLAGS ""
 #endif
 #ifndef ATMOS_VERSION
 #define ATMOS_VERSION "unknown"
@@ -116,8 +103,13 @@ static int OPT_SYMS = 0;
 static int OPT_ASAN = 0;
 static int OPT_DBG_PIN = 0;     // pin unchecked, the user's choice for the run
 
-// the C compiler: cc.bin of a .cfg
+// the C compiler: cc.bin of a .cfg; if given, the runtime is compiled
+// with it too (the libraries of build/ are made by make with cc)
 static const char* OPT_CC = "cc";
+static int OPT_CC_SET = 0;
+
+// --emit=lex|ast|c: nothing is compiled, so no pkg-config
+static int OPT_NO_BUILD = 0;
 
 // where the build is kept: `build` of x.cfg (atmos-cli#25a), or `build`
 // in the current directory
@@ -241,15 +233,32 @@ static CfgV* cfg_val (void) {
     cfg_ws();
     CfgV* v = xalloc(sizeof(CfgV));
     if (*CFG_P=='"' || *CFG_P=='\'') {
+        // escapes as in Atmos: \" \' \\ \n \t
         char q = *CFG_P++;
-        const char* b = CFG_P;
+        char* buf = xalloc(strlen(CFG_P) + 1);
+        size_t n = 0;
         while (*CFG_P!='\0' && *CFG_P!=q && *CFG_P!='\n') {
-            CFG_P++;
+            if (*CFG_P == '\\') {
+                char c = CFG_P[1];
+                if (c=='"' || c=='\'' || c=='\\') {
+                    buf[n++] = c;
+                } else if (c == 'n') {
+                    buf[n++] = '\n';
+                } else if (c == 't') {
+                    buf[n++] = '\t';
+                } else {
+                    cfg_err(xfmt("invalid escape in a string : \\%c", c));
+                }
+                CFG_P += 2;
+            } else {
+                buf[n++] = *CFG_P++;
+            }
         }
         if (*CFG_P != q) {
             cfg_err("unterminated string");
         }
-        v->s = xfmt("%.*s", (int)(CFG_P-b), b);
+        buf[n] = '\0';
+        v->s = buf;
         CFG_P++;
     } else if (*CFG_P == ':') {
         CFG_P++;
@@ -444,7 +453,7 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
     char** xs;
     char* pkg_libs = "";
     int n = cfg_list(cfg_get(t,"pkg"), "pkg", &xs);
-    if (n > 0) {
+    if (n>0 && !OPT_NO_BUILD) {     // nothing is compiled: not needed
         char* names = xfmt("%s", "");
         for (int i=0; i<n; i++) {
             if (system(xfmt("pkg-config --exists '%s' 2>/dev/null", xs[i])) != 0) {
@@ -490,6 +499,7 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
                 cfg_err("cc.bin : expected a value");
             }
             OPT_CC = bin->s;    // the last one wins
+            OPT_CC_SET = 1;
         }
     }
 
@@ -657,13 +667,11 @@ static const char* prog_cfg (const char* inp, const char** envs, int nenvs) {
     return inp;
 }
 
-// The C compiler with its flags: -O1; those of the environment of a
-// dedicated compiler; those of the .cfg files (env.cfg, then x.cfg), so
+// The C compiler with its flags: -O1; those of the .cfg files (env.cfg, then x.cfg), so
 // that a `-O` of a .cfg wins; then those of --debug=syms, last.
 static const char* cc_flags (const char* home, int asan) {
-    char* r = xfmt("%s -O1 %s %s %s %s %s %s %s %s -w -I%s/src/runtime",
+    char* r = xfmt("%s -O1 %s %s %s %s %s %s %s -w -I%s/src/runtime",
         OPT_CC,
-        ATMOS_ENV_CFLAGS,
         ENV_CFLAGS,
         asan ? "-fsanitize=address -fno-omit-frame-pointer -g" : "",
         OPT_F32     ? "-DATM_FLOAT_32" : "",
@@ -904,6 +912,56 @@ static const char* env_objs (const char* cc) {
     return objs;
 }
 
+// The runtime compiled with cc.bin, as objects (no archiver is needed)
+// in `dir`/rt: each source of src/runtime is compiled again only if it,
+// or a file that it includes, is newer than its object. Returns the
+// list for the link, or NULL on a failure.
+static const char* runtime_objs (const char* home, const char* cc, const char* dir) {
+    glob_t g;
+    if (glob(xfmt("%s/src/runtime/*.c", home), 0, NULL, &g) != 0) {
+        fprintf(stderr, ATMOS_NAME " : runtime not found : %s/src/runtime\n", home);
+        return NULL;
+    }
+    const char* rt = xfmt("%s/rt", dir);
+    if (system(xfmt("mkdir -p '%s' 2>/dev/null", rt)) != 0) {
+        globfree(&g);
+        return NULL;
+    }
+    char** cmds = xalloc(g.gl_pathc * sizeof(char*));
+    int ncmds = 0;
+    char* objs = xfmt("%s", "");
+    for (size_t i=0; i<g.gl_pathc; i++) {
+        const char* src = g.gl_pathv[i];
+        const char* b = strrchr(src, '/') + 1;
+        char* obj = xfmt("%s/%.*s.o", rt, (int)(strlen(b)-2), b);
+        char* dep = xfmt("%s/%.*s.d", rt, (int)(strlen(b)-2), b);
+        objs = xfmt("%s '%s'", objs, obj);
+        struct timespec ts, to;
+        if (mtime(src,&ts) && mtime(obj,&to) &&
+            (ts.tv_sec < to.tv_sec ||
+             (ts.tv_sec==to.tv_sec && ts.tv_nsec<=to.tv_nsec)) &&
+            cache_ok(obj,dep))
+        {
+            continue;
+        }
+        cmds[ncmds++] = xfmt(
+            "%s -MD -MF '%s.%d' -c '%s' -o '%s.%d' && "
+            "mv '%s.%d' '%s' && mv '%s.%d' '%s'",
+            cc, dep, (int)getpid(), src, obj, (int)getpid(),
+            dep, (int)getpid(), dep, obj, (int)getpid(), obj);
+    }
+    globfree(&g);
+    double t0 = now_s();
+    if (run_all(cmds, ncmds) != 0) {
+        fprintf(stderr, ATMOS_NAME " : the runtime failed to compile with %s\n", OPT_CC);
+        return NULL;
+    }
+    if (ncmds > 0) {
+        verbose("cc", xfmt("runtime : %d compiled", ncmds), t0);
+    }
+    return objs;
+}
+
 // Builds the C units into an executable, `exe`, or, if NULL, one in the
 // directory of the build, which is returned in `*out`. The C and the
 // object of each unit stay in the directory of the build, under the name
@@ -914,10 +972,6 @@ static int build_units (CUnit* us, int n, const char* inp, const char* exe,
                         const char** out)
 {
     const char* home = home_dir();
-    const char* lib = runtime(home, OPT_ASAN);
-    if (lib == NULL) {
-        return 1;
-    }
     const char* cc = cc_flags(home, OPT_ASAN);
     const char* dir = build_dir(cc);
     if (dir == NULL) {
@@ -925,6 +979,14 @@ static int build_units (CUnit* us, int n, const char* inp, const char* exe,
             (OPT_BUILD != NULL) ? OPT_BUILD : "build");
         return 1;
     }
+    // with cc.bin, the runtime is compiled by it (atmos-cli#40a); else,
+    // the library that make builds with cc
+    const char* lib = OPT_CC_SET ? runtime_objs(home, cc, dir)
+                                 : runtime(home, OPT_ASAN);
+    if (lib == NULL) {
+        return 1;
+    }
+    int direct = (exe != NULL);     // --emit=exe: linked in place
     if (exe == NULL) {
         exe = xfmt("%s/%s", dir, main_name(inp));
     }
@@ -968,9 +1030,14 @@ static int build_units (CUnit* us, int n, const char* inp, const char* exe,
         // linked aside and renamed, so that a program that runs the same
         // executable at the same time is not disturbed
         t0 = now_s();
-        const char* cmd = xfmt("%s%s %s %s -lm %s %s -o '%s.%d' && mv '%s.%d' '%s'",
-            cc, objs, eo, lib, ATMOS_ENV_LDFLAGS, ENV_LDFLAGS,
-            exe, (int)getpid(), exe, (int)getpid(), exe);
+        // the executable of --emit=exe is linked in place: a linker such
+        // as emcc names its side files after it (x.js, x.wasm)
+        const char* cmd = direct ?
+            xfmt("%s%s %s %s -lm %s -o '%s'",
+                cc, objs, eo, lib, ENV_LDFLAGS, exe) :
+            xfmt("%s%s %s %s -lm %s -o '%s.%d' && mv '%s.%d' '%s'",
+                cc, objs, eo, lib, ENV_LDFLAGS,
+                exe, (int)getpid(), exe, (int)getpid(), exe);
         ret = system(cmd);
         verbose("link", exe, t0);
     }
@@ -1005,9 +1072,6 @@ static const char* USAGE =
 
 static void usage (void) {
     fputs(USAGE, stderr);
-    if (ATMOS_ENV != NULL) {
-        fprintf(stderr, "\nEnvironment: %s\n", (const char*)ATMOS_ENV);
-    }
     exit(1);
 }
 
@@ -1063,7 +1127,6 @@ int main (int argc, char** argv) {
     const char* inp = NULL;
     const char* envs[16];
     int nenvs = 0;
-    OPT_ENV = ATMOS_ENV;
     int i = 1;
     for (; i<argc && inp==NULL; i++) {
         const char* a = argv[i];
@@ -1129,14 +1192,9 @@ int main (int argc, char** argv) {
         i++;
     }
 
+    OPT_NO_BUILD = (emit==LEX || emit==AST || emit==C);
     double t0 = now_s();
     inp = prog_cfg(inp, envs, nenvs);
-
-    if (OPT_ENV!=NULL && access(OPT_ENV,R_OK)!=0) {
-        fprintf(stderr, ATMOS_NAME " : cannot read the environment '%s'\n",
-            OPT_ENV);
-        return 1;
-    }
 
     size_t len;
     char* src = slurp(inp, &len);

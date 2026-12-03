@@ -7,6 +7,11 @@ The branch of this session is `iter`.
 
 ## Contacts
 
+- 2026-12-02: `main` was rewritten (no common history with the old
+  branch `iter`, which has nothing that `main` lacks); this session
+  works on the branch `iter2` from `main` `cb812cc`. Force-pushing
+  `iter` was refused here; told `atmos`.
+
 - 2026-11-24: coordination, status and questions for the author go to
   the session `atmos` (session_011eECohhJbc4GMpAj3yyeEo, handoff
   `261124-atmos.md`, `atmos-lang#119`); measurements on the ports and
@@ -41,10 +46,12 @@ The branch of this session is `iter`.
 | `#22` | `iter.map` with a result `nil`: left out (on `main`), an error, or positions kept | Decided 2026-11-22: `#22b`, an error (`invalid result to 'map' : unexpected nil`); case `iter-err-06` |
 | `#23` | A polymorphic `iter.of(e)` behind `loop ... in e` and the functions of `iter`, extensible by clauses (`atmos-oo#14`, handed over 2026-12-02) | Put to him on 2026-12-02, recommended `#23a`; not to be implemented before `atmos-oo#13` is released |
 | `#24` | Lazy `map`, `filter` (and the like) as views walked through `iter.of` | His question on 2026-12-02; after `#23` |
-| `#25` | The protocol of `#23` out of the module, a global like `print` (his "mais facil retirar do modulo como uma funcao especial tipo print"): its name | Put to him on 2026-12-02, recommended `#25a` (`walk`); waiting |
+| `#25` | The protocol of `#23` out of the module, a global like `print` (his "mais facil retirar do modulo como uma funcao especial tipo print"): its name | Decided 2026-12-02 `#25a` (`walk`), then replaced the same day by `#30a` (a polymorphic `next`) |
 | `#26` | The layout of the functions over walkables: sources, lazy adapters, sinks; one module or submodules; against `string` and `vector` | Sketched on 2026-12-02, recommended `#26a`; after `#25` |
-| `#27` | `walk` with one argument; a file walks its lines natively; named sources stay (`io.lines`, `iter.keys`, `string.split`) | Put to him on 2026-12-02 with `#25`, recommended `#27a` |
-| `#28` | Whether any dynamic value can be tagged (today only tables), for `walk` and clauses in general | His question on 2026-12-02; recommended to ask `atmos-tag` (it owns tags), not `atmos-lang`; waiting for his yes |
+| `#27` | `walk` with one argument; a file walks its lines natively; named sources stay (`io.lines`, `iter.keys`, `string.split`) | Decided 2026-12-02: `#27a` (his "faz mais sentido ter construtores fora mesmo") |
+| `#28` | Whether any dynamic value can be tagged (today only tables), for `walk` and clauses in general | His idea `tag(v)` get, `tag(v, :T)` set; he said "pode mandar" (2026-12-02); `atmos-tag` is archived, so sent to `atmos` to route or unarchive |
+| `#29` | A loop over a string, today an error (his "pq string nao pode hoje em loop? parece simples e sem problemas"): `#29a` index and byte code, as `string.byte` and as `atmos-strings#2b` plans `s@i`; `#29b` index and a string of one byte | Decided 2026-12-02: `#29b` (his "#29b, pq seria a? pensando em string hoje, o q o usuario quer?"); on the branch `iter2` (`c954b57`); measurement asked of `atmos-lang` on 2026-12-03 |
+| `#30` | The minimum between `walk` and `next`: one polymorphic `next(x, k)` instead of `walk` (his "qual seria o minimo entre walk, next? da pra ter um next polimorfica e resolver tudo? talvez o loop teria que ser o for generico de lua?") | Decided 2026-12-02: `#30a` (his "#30a mas ainda quero discutir"): one polymorphic `next(x, k)`, open by clauses; `walk` (`#25a`) dropped; discussion continues; not implemented (waits for `atmos-oo#13`) |
 | `#9` | The cost of a call per element, measured on `doom` and `snxkx` | Measured on 2026-11-22: about 10 ns more per element than a loop by hand; no port calls `iter` yet |
 
 ## A. Waiting for the author (one at a time)
@@ -286,6 +293,44 @@ On the branch `iter`, reversible by not merging:
 
 - 2026-11-22: `#21a` and `#22b` merged into `main`. No port calls
   `iter` yet (measured earlier), so nothing in them changes.
+
+## Notes on `#30` (discussion with him, 2026-12-02/03)
+
+- Where the state of a walk lives: in the loop as the key `k` (a
+  stateless `next(x, k)`: tables, strings, numbers, views as
+  `:Iter.Idx [src=t]` for an `ipairs`), in a closure (a function
+  iterator: `io.lines`, `zip`, a random generator), or in the object
+  (a file's position; two loops on it interfere). Simulated with
+  today's language: two nested walks of one view, each with its `k`.
+- His question "uma closure ou um k que e uma tabela?" (for a state
+  that is not a key, as `zip`): answered a closure. A table as `k` is
+  the closure under another name (one allocation per walk if mutated in
+  place, one per step if not), and the loop shows it to the user as
+  the key: `loop _, a, b in iter.zip(xs, ys)` instead of `loop a, b in
+  ...`. Rule proposed: the state goes in `k` when `k` means something
+  to the user (an index, a key), in a closure when it is internal.
+
+- His question "sobre os casos especiais do loop, por desempenho?"
+  (2026-12-03). Measured on `main` `cb812cc`, 1000 members, 3000
+  rounds, ns per member: a native loop over a vector 8, a dictionary
+  11, a number 5.7; the same walk with `next(t, k)` called from Atmos
+  40 and 45; with an Atmos function as the step 52 to 60. So about 5
+  to 10 times. Besides speed: a pool needs its position inside (abort
+  and spawn while walked, a task removed has no key to resume from);
+  a table walked by key fails if the current key is removed (in Lua,
+  "invalid key to next"), the position does not. Proposed: the
+  built-in types keep their native walk, and `next(x, k)` called by
+  hand gives the same members; clauses only for tagged values.
+
+- His question "e aqui, se a tabela tiver tag que case com next?"
+  (2026-12-03). Proposed: the loop decides once, when it starts: a
+  value whose tag (or a dot prefix of it) has a clause of `next` is
+  walked by the clause; any other, by the native walk. The tag is read
+  at the start only. `next(t, k)` called by hand chooses the same way.
+  Inside a clause, `super(x, k)` reaches the native walk of a table
+  (the default clause). The check costs one lookup per loop, not per
+  member, in the table of clauses fixed at compile time. A table
+  tagged with no clause keeps the native speed (`:Pos [...]`).
 
 ## Measured
 

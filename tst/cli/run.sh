@@ -7,6 +7,7 @@
 
 cd "$(dirname "$0")"
 ATMOS=$(cd ../.. && pwd)/atmos
+CASES=$(cd ../cases && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"
@@ -117,7 +118,43 @@ echo '[ build="bld/", cc=[bin="cc"] ]' > b.cfg
 check 0 "b" b
 [ -d bld ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: build of x.cfg"; }
 echo '[ cc=[bin="nocc"] ]' > b.cfg
-check1 1 "sh: 1: nocc: not found" b
+"$ATMOS" b > out 2>&1 ; st=$?
+[ $st == 1 ] && grep -q "nocc: not found" out && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: cc.bin nocc"; cat out; }
+
+# cc.bin compiles the runtime too, as objects of the build (atmos-cli#40)
+cat > g.atm <<'ATM'
+print("g")
+ATM
+echo '[ build="gb/", cc=[bin="gcc"] ]' > g.cfg
+check 0 "g" g
+ls gb/*/rt/val.o > /dev/null 2>&1 && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: runtime objects of cc.bin"; }
+
+# with cc.bin, a C main of the program takes the place of the runtime's
+# (weak), as with the archive (atmos-cli#40)
+cp "$CASES/native-10.atm" n10.atm
+echo '[ cc=[bin="cc"] ]' > n10.cfg
+check 0 "$(cat "$CASES/native-10.out")" n10
+
+# escapes in the strings of a .cfg (\" \\); a flag goes to the shell
+# as it is, so it carries its own shell quotes
+cat > q.atm <<'ATM'
+print(`:string S`)
+ATM
+cat > q.cfg <<'CFG'
+[ cc=[flags=["'-DS=\"q\\\\z\"'"]] ]
+CFG
+check 0 'q\z' q
+echo '[ cc=[flags=["\q"]] ]' > q.cfg
+check 1 "atmos : invalid configuration : q.cfg : invalid escape in a string : \q" q
+
+# --emit=c compiles nothing: no pkg-config (atmos-cli#40)
+mkdir -p ep && echo 'pin ep = []' > ep/env.atm && echo '[ pkg=["no-such-pkg"] ]' > ep/env.cfg
+check1 0 '#include "atmos.h"' --env=ep/ --emit=c p
+check 1 "atmos : invalid environment : ep/env.cfg : pkg : package not found : no-such-pkg" --env=ep/ p
+
+# --emit=exe links in place: no temporary name (atmos-cli#40)
+check 0 "" --emit=exe:bin2/r p
+[ "$(ls bin2)" == "r" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --emit=exe in place: $(ls bin2)"; }
 
 echo "pass=$pass fail=$fail"
 [ $fail -eq 0 ]
