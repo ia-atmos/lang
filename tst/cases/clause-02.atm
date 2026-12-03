@@ -1,10 +1,10 @@
 ;; tasks as clauses
-task Act (p :walker) {
+var task Act (p :walker) {
     await :step
     print("walk", p.x)
     :faller [x=p.x]
 }
-task Act (p :faller) {
+var task Act (p :faller) {
     await :step
     print("fall", p.x)
     :done
@@ -21,21 +21,21 @@ spawn {
 emit :step
 emit :step
 
-;; spawn with pool, and a plain function that becomes the default
-func name (x) { "any" }
-func name (x :Dog) { "dog" }
+;; a clause with no tag is the default
+var func name (x) { "any" }
+var func name (x :Dog) { "dog" }
 print(name(1), name(:Dog []))
 
 ;; recursion through the name
-func len (l :Nil)  { 0 }
-func len (l :Cons) { 1 + len(l.tl) }
+var func len (l :Nil)  { 0 }
+var func len (l :Cons) { 1 + len(l.tl) }
 print(len(:Cons [tl=:Cons [tl=:Nil []]]))
 
 ;; closures: a clause captures a local
-func mk (k) {
+var func mk (k) {
     val t = []
-    func t.get (x :A) { k }
-    func t.get (x :B) { k * 2 }
+    var func t.get (x :A) { k }
+    var func t.get (x :B) { k * 2 }
     t
 }
 pin o = mk(21)

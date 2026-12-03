@@ -288,7 +288,8 @@ struct Expr {
         // tk is val, var, or pin
         // rec: `val func f`, whose body sees `f`
         // opt: of a `where`, which pins a value that is unpinned
-        struct { int n; Tk* ids; Expr* set; int rec; int opt; int mut; }
+        struct { int n; Tk* ids; Expr* set; int rec; int opt; int mut;
+                 int open; }
                                                         dcl;
         // proto: `func f () {}` declares `f` if it is unknown
         // op: binary operator of a compound assignment, or NULL

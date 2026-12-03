@@ -1289,8 +1289,8 @@ print(p ?? :table)      ;; --> true
 print(p ?? :Pos)        ;; --> true
 ```
 
-To choose a function by the type of a value, declare it in
-[clauses](#clauses), one per tag.
+To choose a function by the type of a value, declare it as an open function,
+in [clauses](#clauses), one per tag.
 Alternatively, keep the functions in a table indexed by tags, and index it
 with the tag of the value.
 The same holds for [tasks](#tasks):
@@ -2558,14 +2558,16 @@ print(o.v)          ;; --> 2
 
 #### Clauses
 
-A named prototype with a [tag](#literals) after one or more parameters is a
-*clause*: it adds a case to the name, instead of replacing its value.
-A call chooses the clause by the tags of its arguments:
+A `var func` or a `var task` is an *open* function: other declarations of the
+same name add *clauses* to it, instead of replacing it.
+A [tag](#literals) after a parameter, which only a `var func` or a `var task`
+takes, says which arguments a clause is for, and a call chooses the clause by
+the tags of its arguments:
 
 ```
-func area (s :Shape)        { 0 }
-func area (s :Shape.Circle) { 3 * s.r * s.r }
-func area (s :Shape.Rect)   { s.w * s.h }
+var func area (s :Shape)        { 0 }
+var func area (s :Shape.Circle) { 3 * s.r * s.r }
+var func area (s :Shape.Rect)   { s.w * s.h }
 
 print(area(:Shape.Circle [r=1]))    ;; --> 3
 print(area(:Shape.Rect [w=2,h=3]))  ;; --> 6
@@ -2576,33 +2578,61 @@ A clause applies to a call when each of its tagged parameters matches its
 argument as `arg ?? :T` (see [User Types](#user-types)): a tagged table by its
 tag, a tag by itself, and any value by the name of its type (`:number`,
 `:table`).
-A parameter with no tag accepts any value.
+A parameter with no tag accepts any value, and a clause with no tags is the
+default.
 
 Among the clauses that apply, the most specific is chosen, comparing the
 parameters from the left: a longer tag, then a shorter one, then the name of a
 type, then no tag.
-Clauses have no order and no grouping: they may be declared anywhere, in any
-file, as long as before the call that needs them.
+A clause counts from when its declaration executes, in any order:
 
 ```
-func hit (a :Ship,   b :Rock)   { "ship-rock" }
-func hit (a :Entity, b :Entity) { "entities" }
-func hit (a, b)                 { "other" }
+var func hit (a :Ship,   b :Rock)   { "ship-rock" }
+var func hit (a :Entity, b :Entity) { "entities" }
+var func hit (a, b)                 { "other" }
 ```
 
-A declaration with no tags, of a name that already has clauses, is their
-default clause.
-A plain function that gets a clause becomes the default clause.
-The value of the name is still a function (`type(area)` is `'function'`), and a
-new clause makes a new function, assigned to the name.
+A clause enters the function itself, not its name: every path to the function
+sees it.
+At the top level, a `var func f` declares `f` ahead, as a `var`, which the
+first clause opens; the next ones extend it.
+A `var func` of a name that is visible extends that function, which may come
+from the runtime, and `var func m.f` extends the function in a field, such as
+one that a [module](#import) exports:
+
+```
+;; shapes.atm
+var func area (s) { 0 }
+func total (l) { <...> area(s) <...> }
+[area=area, total=total]
+
+;; main.atm
+val shapes = import "shapes.atm"
+var func shapes.area (s :Sq) { s.w * s.w }
+print(shapes.total([:Sq [w=3]]))        ;; --> 9: the module sees the clause
+```
+
+The value is still a function (`type(area)` is `'function'`), and the same one
+after each clause.
+
+`tostring` is born open, with its native form as the default clause, which
+`print` and the `%s` of `string.format` also use.
+The table `raw` holds the native form of each function that is born open:
+`raw.tostring` and `raw.next`.
+
+```
+var func tostring (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+print(:Vec [x=1, y=2])                  ;; --> (1,2)
+```
 
 Inside a clause, `super(...)` calls its parent clause: among the clauses whose
 every tag is as or more general (the same tag, a dot prefix of it, or no tag),
 the most specific that applies.
-With no arguments, `super()` passes the parameters of the clause:
+With no arguments, `super()` passes the parameters of the clause.
+For a function born open, the default clause is its `raw` form:
 
 ```
-func area (s :Shape.Rect.Sq) { super() + 1 }    ;; area (s :Shape.Rect) + 1
+var func area (s :Shape.Rect.Sq) { super() + 1 }    ;; area (s :Shape.Rect) + 1
 ```
 
 Outside a clause, `super` is an ordinary name.
@@ -2611,18 +2641,20 @@ Outside a clause, `super` is an ordinary name.
 `await T(...)` choose the task by the arguments.
 `super` is not supported in a task clause.
 
-Clauses are only for named prototypes: a tag in a parameter of `val func f`,
-of a lambda, or of an anonymous `func` is rejected.
-
 Errors:
 
 - `invalid call : no clause of 'area' for (Shape.Line, number)`:
     no clause applies to the arguments.
 - `invalid clause : 'area' already has it`:
     two clauses with the same tags.
+- `invalid clause : 'f' is not open`:
+    a clause for a function that is not open, as a `func f` (a constant) or
+    `print`.
 - `invalid super : no parent clause of 'area'`.
+- `invalid parameter : expected 'var func' for a tag`:
+    a tag in a parameter of a `func f`.
 - `invalid parameter : unexpected tag`:
-    a tag in a parameter of a local or anonymous function.
+    a tag in a parameter of an anonymous function or a lambda.
 
 #### Return
 
@@ -4387,7 +4419,10 @@ there is no `require`.
   The type of any other [dead value](#dead-values) has the subtype `dead`,
   as `table.dead` and `tasks.dead`.
   A type is tested with `??`, which accepts the subtypes: `v ?? :xtask`
-- `tostring(v)`: converts `v` to a string
+- `tostring(v)`: converts `v` to a string; it is an open function, which
+  [clauses](#clauses) may extend for a tag
+- `raw`: the native form of each open function of the runtime:
+  `raw.tostring` and `raw.next`
 - `tonumber(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
   neither a number nor a string with a number, written as a
   [literal](#literals) (`tonumber("0740")` is `740`)

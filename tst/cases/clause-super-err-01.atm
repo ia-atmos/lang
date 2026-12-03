@@ -1,1 +1,1 @@
-task T (x :A) { super() }
+var task T (x :A) { super() }

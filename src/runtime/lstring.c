@@ -306,7 +306,11 @@ static AStatus str_format (AFunc* self, int argc, AVal* argv) {
         } else if (conv == 's') {
             spec[k++] = 's';
             spec[k] = '\0';
-            AVal s = a_tostring(v);
+            AVal s;
+            st = a_tostring_open(v, &s);
+            if (st != A_OK) {
+                break;
+            }
             len = snprintf(NULL, 0, spec, A_STR_OF(s)->s);
             out = malloc(len + 1);
             snprintf(out, len+1, spec, A_STR_OF(s)->s);

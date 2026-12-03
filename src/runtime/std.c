@@ -15,7 +15,8 @@ AVal atm_g_tonumber;
 AVal atm_g_assert;
 AVal atm_g_next;
 AVal atm_g_iter;
-AVal atm_g_clause;
+AVal atm_g_open;
+AVal atm_g_raw;
 AVal atm_g_super;
 AVal atm_g_X;
 AVal atm_g_atmos;
@@ -27,10 +28,35 @@ AVal atm_g_G;
 // BASE
 ///////////////////////////////////////////////////////////////////////////////
 
-static void print1 (AVal v) {
-    AVal s = a_tostring(v);
+// `v` as a string through the open function `tostring` (atmos-oo#13):
+// its native form, unless a clause was added to it (owned).
+AStatus a_tostring_open (AVal v, AVal* out) {
+    AFunc* g = A_FUNC_OF(atm_g_tostring);
+    if (A_TAB_OF(g->caps[1])->an <= 2) {
+        *out = a_tostring(v);
+        return A_OK;
+    }
+    int base = a_top;
+    a_pushc(v);
+    AStatus st = a_call(atm_g_tostring, base);
+    if (st != A_OK) {
+        return st;
+    }
+    AVal r = (a_top > base) ? a_stk[base] : a_nil();
+    *out = (r.type == A_STR) ? (a_inc(r), r) : a_tostring(r);
+    a_settop(base);
+    return A_OK;
+}
+
+static AStatus print1 (AVal v) {
+    AVal s;
+    AStatus st = a_tostring_open(v, &s);
+    if (st != A_OK) {
+        return st;
+    }
     fwrite(A_STR_OF(s)->s, 1, A_STR_OF(s)->len, stdout);
     a_dec(s);
+    return A_OK;
 }
 
 // print(...): shows the arguments separated by tabs.
@@ -40,7 +66,10 @@ static AStatus std_print (AFunc* self, int argc, AVal* argv) {
         if (i > 0) {
             fputc('\t', stdout);
         }
-        print1(argv[i]);
+        AStatus st = print1(argv[i]);
+        if (st != A_OK) {
+            return st;
+        }
     }
     fputc('\n', stdout);
     return A_OK;
@@ -1200,16 +1229,18 @@ AStatus arg_int (int argc, AVal* argv, int i, const char* f, int opt,
 // CLAUSES
 ///////////////////////////////////////////////////////////////////////////////
 
-// A function with clauses, as declared by `func f (x :T, y) {...}`, is
-// a function whose captures hold them:
+// An open function (atmos-oo#13), as declared by `var func f (x :T, y)
+// {...}`, is a function whose captures hold its name and the list of its
+// clauses, a table that grows in place:
 //
 //      caps[0]               its name
-//      caps[i]               the function (or task prototype) of a clause
-//      caps[i+1]             n, the number of its parameters
-//      caps[i+2 .. i+2+n)    their tags (nil: any value)
+//      caps[1]               a table whose array part holds, per clause:
+//          [i]                 the function (or task prototype)
+//          [i+1]               n, the number of its parameters
+//          [i+2 .. i+2+n)      their tags (`false`: any value)
 //
-// It is immutable: a new clause makes a new function, which the
-// declaration assigns to the name.
+// A new clause enters the same function, so every path to it (`f`,
+// `m.f`, a module that kept it) sees the clause.
 //
 // A call chooses the clause whose tags all match the arguments
 // (`arg ?? tag`). Among those, the most specific one: the parameters
@@ -1224,6 +1255,18 @@ static int clause_is (AVal f) {
 
 int a_clause_is (AVal f) {
     return clause_is(f);
+}
+
+// The clauses of an open function, and their number of slots.
+static AVal* clause_list (AFunc* g, int* n) {
+    ATab* t = A_TAB_OF(g->caps[1]);
+    *n = (int) t->an;
+    return t->arr;
+}
+
+// A tag as stored (`false`, any value) back to nil.
+static AVal clause_tag (AVal t) {
+    return (t.type == A_BOOL) ? a_nil() : t;
 }
 
 // The key `tag` of a tagged table.
@@ -1288,15 +1331,17 @@ AStatus a_clause_pick (AVal f, int argc, AVal* argv, AVal* out) {
     }
     int best = -1;
     int bests[CLAUSE_PARS];
-    for (int i=1; i<g->ncap; ) {
-        int n = (int) g->caps[i+1].u.i;
+    int nl;
+    AVal* l = clause_list(g, &nl);
+    for (int i=0; i<nl; ) {
+        int n = (int) l[i+1].u.i;
         // applies? more specific than the best so far, from the left?
         int cur[CLAUSE_PARS];
         int ok  = 1;
         int cmp = (best == -1);
         for (int j=0; ok && j<CLAUSE_PARS; j++) {
             cur[j] = (j < n) ?
-                clause_score(g->caps[i+2+j], arg(argc,argv,j), tags[j]) : 1;
+                clause_score(clause_tag(l[i+2+j]), arg(argc,argv,j), tags[j]) : 1;
             ok = (cur[j] > 0);
             if (cmp == 0) {
                 cmp = cur[j] - bests[j];
@@ -1319,7 +1364,7 @@ AStatus a_clause_pick (AVal f, int argc, AVal* argv, AVal* out) {
         return a_error("invalid call : no clause of '%s' for (%s)",
             A_STR_OF(g->caps[0])->s, buf);
     }
-    *out = g->caps[best];
+    *out = l[best];
     return A_OK;
 }
 
@@ -1377,13 +1422,15 @@ static AStatus std_super (AFunc* self, int argc, AVal* argv) {
     }
     int best = -1;
     int bests[CLAUSE_PARS];
-    for (int i=1; i<g->ncap; ) {
-        int m = (int) g->caps[i+1].u.i;
+    int nl;
+    AVal* l = clause_list(g, &nl);
+    for (int i=0; i<nl; ) {
+        int m = (int) l[i+1].u.i;
         // a parent of the running clause?
         int above = 1;
         int diff  = 0;
         for (int j=0; above && (j<m || j<n); j++) {
-            AVal p = (j < m) ? g->caps[i+2+j] : a_nil();
+            AVal p = (j < m) ? clause_tag(l[i+2+j]) : a_nil();
             AVal t = (j < n) ? own[j]         : a_nil();
             above = clause_above(p, t);
             diff  = diff || !a_eq(p, t);
@@ -1394,7 +1441,7 @@ static AStatus std_super (AFunc* self, int argc, AVal* argv) {
             int cmp = (best == -1);
             for (int j=0; ok && j<CLAUSE_PARS; j++) {
                 AVal a = (j < na) ? args[j] : a_nil();
-                cur[j] = (j < m) ? clause_score(g->caps[i+2+j], a, tags[j]) : 1;
+                cur[j] = (j < m) ? clause_score(clause_tag(l[i+2+j]), a, tags[j]) : 1;
                 ok = (cur[j] > 0);
                 if (cmp == 0) {
                     cmp = cur[j] - bests[j];
@@ -1411,7 +1458,7 @@ static AStatus std_super (AFunc* self, int argc, AVal* argv) {
         return a_error("invalid super : no parent clause of '%s'",
             A_STR_OF(g->caps[0])->s);
     }
-    AVal h = g->caps[best];
+    AVal h = l[best];
     if (h.type != A_FUNC) {
         return a_error("invalid super : expected function : got %s",
             a_typename(h));
@@ -1419,84 +1466,112 @@ static AStatus std_super (AFunc* self, int argc, AVal* argv) {
     return A_FUNC_OF(h)->fn(A_FUNC_OF(h), na, args);
 }
 
-// $clause(cur, name, f, tag1, ..., tagN): the function `cur` (nil, a
-// function with clauses, or a plain function, which becomes the default
-// clause) with one more clause `f`, of N parameters.
-static AStatus std_clause (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal cur  = arg(argc, argv, 0);
-    AVal name = arg(argc, argv, 1);
-    AVal f    = arg(argc, argv, 2);
-    int  n    = (argc > 3) ? argc-3 : 0;
-    const char* id = A_STR_OF(name)->s;
+// A new open function named `name`, with no clauses (owned).
+static AVal open_new (AVal name) {
+    AVal v = a_func(clause_call, 2);
+    AFunc* g = A_FUNC_OF(v);
+    g->caps[0] = name;
+    g->caps[1] = a_tab();           // owned by the function
+    a_inc(g->caps[0]);
+    return v;
+}
+
+// Adds the clause `f` of tags `tags[0..n)` to the open function `g`.
+static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
+    AFunc* fn = A_FUNC_OF(g);
+    const char* id = A_STR_OF(fn->caps[0])->s;
     if (n > CLAUSE_PARS) {
         return a_error("invalid clause : '%s' has too many parameters", id);
     }
-
-    int old = 0;                // captures taken from `cur`
-    int def = 0;                // `cur` is a plain function: the default
-    if (clause_is(cur)) {
-        old = A_FUNC_OF(cur)->ncap - 1;
-        // the same tags twice
-        AFunc* g = A_FUNC_OF(cur);
-        for (int i=1; i<g->ncap; ) {
-            int m = (int) g->caps[i+1].u.i;
-            int same = 1;
-            for (int j=0; same && (j<m || j<n); j++) {
-                AVal t1 = (j < m) ? g->caps[i+2+j] : a_nil();
-                AVal t2 = (j < n) ? argv[3+j]      : a_nil();
-                same = a_eq(t1, t2);
-            }
-            if (same) {
-                return a_error("invalid clause : '%s' already has it", id);
-            }
-            i += 2 + m;
+    // the same tags twice
+    int nl;
+    AVal* l = clause_list(fn, &nl);
+    for (int i=0; i<nl; ) {
+        int m = (int) l[i+1].u.i;
+        int same = 1;
+        for (int j=0; same && (j<m || j<n); j++) {
+            AVal t1 = (j < m) ? clause_tag(l[i+2+j]) : a_nil();
+            AVal t2 = (j < n) ? tags[j]              : a_nil();
+            same = a_eq(t1, t2);
         }
-    } else if (cur.type==A_FUNC || cur.type==A_TASK) {
-        def = 1;
-        int any = 0;
-        for (int j=0; j<n; j++) {
-            any = any || (argv[3+j].type != A_NIL);
-        }
-        if (!any) {
+        if (same) {
             return a_error("invalid clause : '%s' already has it", id);
         }
-    } else if (cur.type != A_NIL) {
+        i += 2 + m;
+    }
+    // a clause lives as long as the function: it cannot hold what a
+    // deeper block owns; a new function lives as its first clause
+    ATab* t0 = A_TAB_OF(fn->caps[1]);
+    if (t0->an==0 && f.type>=A_TAB) {
+        fn->hdr.depth = a_pdepth(f);
+        fn->hdr.lin   = f.u.o->lin;
+    } else if (a_pdepth(f) > a_pdepth(g)) {
+        return a_error("invalid clause : '%s' would outlive what the "
+            "clause refers to", id);
+    }
+    ATab* t = A_TAB_OF(fn->caps[1]);
+    a_tab_set(t, a_int(t->an), f);
+    a_tab_set(t, a_int(t->an), a_int(n));
+    for (int j=0; j<n; j++) {
+        AVal tag = (tags[j].type == A_NIL) ? a_bool(0) : tags[j];
+        a_tab_set(t, a_int(t->an), tag);
+    }
+    return A_OK;
+}
+
+// $open(cur, name, set, f, tag1, ..., tagN): the clause `f`, of N
+// parameters, enters the open function `cur`, which is the result. If
+// `cur` is nil, a new open function. If `cur` is a plain function and
+// the result is assigned (`set`), a new open function, with `cur` as its
+// default clause.
+static AStatus std_open (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal cur  = arg(argc, argv, 0);
+    AVal name = arg(argc, argv, 1);
+    int  set  = a_truthy(arg(argc, argv, 2));
+    AVal f    = arg(argc, argv, 3);
+    int  n    = (argc > 4) ? argc-4 : 0;
+    const char* id = A_STR_OF(name)->s;
+
+    AVal g;
+    if (clause_is(cur)) {
+        g = cur;
+        a_inc(g);
+    } else if (cur.type == A_NIL) {
+        g = open_new(name);
+    } else if (set && (cur.type==A_FUNC || cur.type==A_TASK)) {
+        g = open_new(name);
+        open_add(g, cur, 0, NULL);
+    } else if (cur.type==A_FUNC || cur.type==A_TASK) {
+        return a_error("invalid clause : '%s' is not open", id);
+    } else {
         return a_error("invalid clause : '%s' is not a function : got %s",
             id, a_typename(cur));
     }
-
-    AVal v = a_func(clause_call, 1 + old + 2*def + 2 + n);
-    AFunc* g = A_FUNC_OF(v);
-    int k = 0;
-    g->caps[k++] = name;
-    for (int i=0; i<old; i++) {
-        g->caps[k++] = A_FUNC_OF(cur)->caps[1+i];
+    AStatus st = open_add(g, f, n, &argv[4]);
+    if (st != A_OK) {
+        a_dec(g);
+        return st;
     }
-    if (def) {
-        g->caps[k++] = cur;
-        g->caps[k++] = a_int(0);
-    }
-    g->caps[k++] = f;
-    g->caps[k++] = a_int(n);
-    for (int j=0; j<n; j++) {
-        g->caps[k++] = argv[3+j];
-    }
-    for (int i=0; i<g->ncap; i++) {
-        a_inc(g->caps[i]);
-    }
-    a_func_scope(v);
-    a_push(v);
+    a_push(g);
     return A_OK;
 }
 
 void atm_std_init (void) {
-    atm_g_clause   = a_func(std_clause, 0);
+    atm_g_open     = a_func(std_open, 0);
     atm_g_super    = a_func(std_super, 0);
     CLAUSE_KTAG    = a_strz("tag");
     atm_g_print    = a_func(std_print, 0);
     atm_g_type     = a_func(std_type, 0);
-    atm_g_tostring = a_func(std_tostring, 0);
+    // `tostring` is born open (atmos-oo#13): its native form is the
+    // default clause, and `raw.tostring` (atmos-iter#32a)
+    atm_g_raw = a_tab();
+    field(atm_g_raw, "tostring", std_tostring);
+    field(atm_g_raw, "next",     std_next);
+    AVal tsname = a_strz("tostring");
+    atm_g_tostring = open_new(tsname);
+    open_add(atm_g_tostring, a_tab_get(A_TAB_OF(atm_g_raw), tsname), 0, NULL);
+    a_dec(tsname);
     atm_g_tonumber = a_func(std_tonumber, 0);
     atm_g_assert   = a_func(std_assert, 0);
     atm_g_next     = a_func(std_next, 0);
@@ -1573,7 +1648,8 @@ void atm_std_init (void) {
     a_own(atm_g_assert);
     a_own(atm_g_next);
     a_own(atm_g_iter);
-    a_own(atm_g_clause);
+    a_own(atm_g_open);
+    a_own(atm_g_raw);
     a_own(atm_g_super);
     a_own(atm_g_X);
     a_own(atm_g_math);
@@ -1593,7 +1669,8 @@ void atm_std_quit (void) {
     a_clr(&atm_g_assert);
     a_clr(&atm_g_next);
     a_clr(&atm_g_iter);
-    a_clr(&atm_g_clause);
+    a_clr(&atm_g_open);
+    a_clr(&atm_g_raw);
     a_clr(&atm_g_super);
     a_clr(&CLAUSE_KTAG);
     a_clr(&atm_g_X);

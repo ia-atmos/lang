@@ -469,8 +469,8 @@ static Tk*  PTAGS  = NULL;
 static int  NPTAGS = 0;
 static int  HASTAG = 0;
 
-// Names with clauses so far (`f`, `m.f`), in the order of the program:
-// a later declaration of one of them with no tag is its default clause.
+// Names opened by `var func f` so far (`f`, `m.f`), in the order of the
+// program: a later `var func f` with no tag is a clause of it too.
 static char** CLAUSES  = NULL;
 static int    NCLAUSES = 0;
 
@@ -779,50 +779,18 @@ static Expr* parser_proto (void) {
 
     accept_str_err("(");
     parser_pars(p);
-    Tk* tags = PTAGS;
-    int ntags = NPTAGS;
-    int has   = HASTAG;
-    PTAGS  = NULL;
-    NPTAGS = 0;
-    HASTAG = 0;
-    Clause cl = { tk, name, ntags, tags, p, task };
-    Clause* up = CLAUSE;
-    int is = has || clauses_has(name);
-    if (is) {
-        cl.name = strdup(name);
-        CLAUSE = &cl;
+    if (HASTAG) {
+        err(tk, "invalid parameter : expected 'var %s' for a tag", tk.str);
     }
+    pars_no_tags(tk);
     p->u.proto.blk = proto_body();
-    CLAUSE = up;
 
     Expr* set = mk(E_SET, tk);
     list_add(&set->u.set.dsts, dst);
     set->u.set.src   = p;
     set->u.set.proto = 1;
-
-    // A clause: a parameter has a tag, or the name already has clauses
-    // (then it is their default):
-    //  func f (x :T, y) {...}  -->  set f = $clause(f, "f", func (x,y) {...}, :T, nil)
-    if (is) {
-        if (!clauses_has(name)) {
-            CLAUSES = realloc(CLAUSES, (NCLAUSES+1) * sizeof(char*));
-            CLAUSES[NCLAUSES++] = strdup(name);
-        }
-        Expr* call = mk(E_CALL, tk);
-        call->u.call.f = mk(E_ACC, tk_id(tk, "$clause"));
-        list_add(&call->u.call.es, cur);
-        list_add(&call->u.call.es, mk(E_STR, tk_id(tk, strdup(name))));
-        list_add(&call->u.call.es, p);
-        for (int i=0; i<ntags; i++) {
-            if (tags[i].str == NULL) {
-                list_add(&call->u.call.es, mk(E_NIL, tk_id(tk, "nil")));
-            } else {
-                list_add(&call->u.call.es, mk(E_TAG, tags[i]));
-            }
-        }
-        set->u.set.src = call;
-    }
-    free(tags);
+    (void) cur;
+    (void) name;
     return set;
 }
 
@@ -940,18 +908,98 @@ static Expr* parser_dcl (void) {
     }
     // val func f () {...}  |  var func f  |  pin func f  |  pin var func f
     if (accept_str("func") || accept_str("task")) {
+        Tk ktk = TK0;
         Expr* p = mk(E_PROTO, TK0);
         p->u.proto.task = !strcmp(TK0.str, "task");
         accept_tag_err(TK_ID);
-        dcl->u.dcl.n   = 1;
-        dcl->u.dcl.ids = xalloc(sizeof(Tk));
-        dcl->u.dcl.ids[0] = TK0;
+        Tk id = TK0;
+        // var func m.f (...): the destination and a second copy of it,
+        // which reads the function to extend
+        Expr* dst = mk(E_ACC, TK0);
+        Expr* cur = mk(E_ACC, TK0);
+        char name[256];
+        snprintf(name, sizeof(name), "%s", TK0.str);
+        int dots = 0;
+        while (accept_str(".")) {
+            Tk dot = TK0;
+            accept_field_err();
+            dots = 1;
+            Expr* i1 = mk(E_INDEX, dot);
+            i1->u.index.t    = dst;
+            i1->u.index.kind = IDX_EXPR;
+            i1->u.index.idx  = mk(E_STR, TK0);
+            dst = i1;
+            Expr* i2 = mk(E_INDEX, dot);
+            i2->u.index.t    = cur;
+            i2->u.index.kind = IDX_EXPR;
+            i2->u.index.idx  = mk(E_STR, TK0);
+            cur = i2;
+            size_t len = strlen(name);
+            snprintf(name+len, sizeof(name)-len, ".%s", TK0.str);
+        }
         accept_str_err("(");
         parser_pars(p);
-        pars_no_tags(dcl->u.dcl.ids[0]);
+        Tk* tags = PTAGS;
+        int ntags = NPTAGS;
+        int has   = HASTAG;
+        PTAGS  = NULL;
+        NPTAGS = 0;
+        HASTAG = 0;
+
+        // An open function (atmos-oo#13): every `var func f` and `var
+        // task T`, with or without tags. A clause enters the function
+        // itself, which every path to it sees:
+        //  var func f (x :T) {...}  -->  var f = $open(f, "f", 1, func (x) {...}, :T)
+        int open = !strcmp(dcl->tk.str,"var") || has || dots;
+        if (!open) {
+            free(tags);
+            dcl->u.dcl.n   = 1;
+            dcl->u.dcl.ids = xalloc(sizeof(Tk));
+            dcl->u.dcl.ids[0] = id;
+            p->u.proto.blk = proto_body();
+            dcl->u.dcl.set = p;
+            dcl->u.dcl.rec = 1;
+            return dcl;
+        }
+        if (strcmp(dcl->tk.str,"var") || dcl->u.dcl.mut) {
+            err(ktk, "invalid %s : expected 'var %s' for a clause",
+                ktk.str, ktk.str);
+        }
+        Clause cl = { ktk, strdup(name), ntags, tags, p, p->u.proto.task };
+        Clause* up = CLAUSE;
+        CLAUSE = &cl;
         p->u.proto.blk = proto_body();
-        dcl->u.dcl.set = p;
-        dcl->u.dcl.rec = 1;
+        CLAUSE = up;
+        if (!clauses_has(name)) {
+            CLAUSES = realloc(CLAUSES, (NCLAUSES+1) * sizeof(char*));
+            CLAUSES[NCLAUSES++] = strdup(name);
+        }
+        Expr* call = mk(E_CALL, ktk);
+        call->u.call.f = mk(E_ACC, tk_id(ktk, "$open"));
+        list_add(&call->u.call.es, cur);
+        list_add(&call->u.call.es, mk(E_STR, tk_id(ktk, strdup(name))));
+        list_add(&call->u.call.es, mk(E_BOOL, tk_id(ktk, "true")));
+        list_add(&call->u.call.es, p);
+        for (int i=0; i<ntags; i++) {
+            if (tags[i].str == NULL) {
+                list_add(&call->u.call.es, mk(E_NIL, tk_id(ktk, "nil")));
+            } else {
+                list_add(&call->u.call.es, mk(E_TAG, tags[i]));
+            }
+        }
+        if (dots) {
+            // var func m.f (...)  -->  set m.f = $open(m.f, ...)
+            Expr* set = mk(E_SET, ktk);
+            list_add(&set->u.set.dsts, dst);
+            set->u.set.src = call;
+            return set;
+        }
+        dcl->u.dcl.n   = 1;
+        dcl->u.dcl.ids = xalloc(sizeof(Tk));
+        dcl->u.dcl.ids[0] = id;
+        dcl->u.dcl.set  = call;
+        dcl->u.dcl.rec  = 1;
+        dcl->u.dcl.open = 1;
         return dcl;
     }
 
