@@ -19,6 +19,7 @@ pin target = [x=1, y=2]
 pin from = []
 loop k in iter.keys(source) { set from@(k) = target@(k) }
 X.print(from)
-;; an iterator ends once, and then stays at its end
-pin it = iter.values([7])
-print(it(), it(), it())                         ;; 7 nil nil
+;; a source is a view (atmos-iter#37a): walked again at each walk
+pin vs = iter.values([7, 8])
+X.print(vector.of(vs), vector.of(vs))           ;; [7, 8] [7, 8]
+print(type(vs), vs ?? :iter.values)             ;; table true
