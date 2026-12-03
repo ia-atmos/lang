@@ -14,8 +14,8 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #3 | A deep `print`/`to.string`: cycles, shared values, natives, strings inside | decided: #3a (2026-12-03) |
 | #4 | The form of deep comparison (`X.eq` and the order) | closed 2026-12-03: `is` (#14a), no operator for `is.deep` (the author: "acredito que não") |
 | #5 | Remove `X.xin` (alias of `X.in`) | closed 2026-12-03: `X` goes (#2d); membership is `is.in` |
-| #6 | `io` in a reactive language (blocking reads) | open |
-| #7 | `os.clock`, `os.time` | open |
+| #6 | `io` in a reactive language (blocking reads) | skipped by the author (2026-12-03: "pulamos essa"); #6a stays the recommendation |
+| #7 | `os.clock`, `os.time` | open, put to the author (#7a recommended) |
 | #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
 | #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
 | #11 | The final definition of `??` | decided: #11b (2026-12-03) |
