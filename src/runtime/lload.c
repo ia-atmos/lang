@@ -852,9 +852,7 @@ static int is_field (AVal k) {
             return 0;
         }
     }
-    // `tag=` is not a field in the language (atmos-lang#180): `@("tag")=`
-    AStr* s = A_STR_OF(k);
-    return !(s->len==3 && !memcmp(s->s,"tag",3));
+    return 1;
 }
 
 // A string that `X.load` reads as a tag: `:X.Y`.

@@ -288,8 +288,9 @@ A loop over a table, its length `#`, and `next` do not see it, while
 `??`, `match`, `X.copy`, `X.dump` and `++` carry it (the tag of `a ++ b`
 is the tag of `b`, or else the tag of `a`).
 A tag is a string or `nil` (no tag); assigning any other value is an error.
-The key `"tag"` of a table is an ordinary key, but `t.tag` and the field
-`tag=` of a constructor are errors, to avoid confusion with the tag.
+The key `"tag"` of a table is an ordinary key: `t.tag` and the field `tag=` of
+a constructor read and write it, never the tag (`:T [tag=1]` has the tag `:T`
+and the key `"tag"`).
 
 ```
 pin t = :T [10, 20]
@@ -4685,7 +4686,7 @@ Any other value, such as a function or a task, raises an error.
 A string is written as a string, even if it was created as a tag, except for
 the tag of a table, which is written as `:X [...]`: a tag that cannot be
 written so, such as `"a b"`, raises an error.
-The key `"tag"` is written as `@("tag")=`.
+The key `"tag"` is an ordinary field (`tag=`).
 
 To read and write files, combine them with the functions of
 [`io`](#input-and-output).

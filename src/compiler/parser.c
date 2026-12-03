@@ -136,14 +136,6 @@ static void accept_field_err (void) {
     }
 }
 
-// `t.tag` and `[tag=...]` are no longer the tag of a table: `tag(t)`
-// reads it and `tag(t, :T)` changes it (atmos-lang#180).
-static void field_no_tag (Tk tk, const char* hint) {
-    if (tk.tag==TK_ID && !strcmp(tk.str,"tag")) {
-        err(tk, "invalid field 'tag' : use %s", hint);
-    }
-}
-
 // `func f :T`, `\:T`: the tag of a prototype (atmos-lang#180).
 static void proto_tag (Expr* p) {
     if (accept_tag(TK_TAG)) {
@@ -790,7 +782,6 @@ static Expr* parser_proto (void) {
     while (accept_str(".")) {
         Tk dot = TK0;
         accept_field_err();
-        field_no_tag(TK0, "tag(v) or tag(v, :T)");
         Expr* i1 = mk(E_INDEX, dot);
         i1->u.index.t    = dst;
         i1->u.index.kind = IDX_EXPR;
@@ -1528,7 +1519,6 @@ static Expr* parser_table (void) {
         } else {
             val = parser();
             if (val->tag==E_ACC && accept_str("=")) {
-                field_no_tag(val->tk, ":T [...]");
                 key = mk(E_STR, val->tk);
                 val = parser();
             }
@@ -1981,7 +1971,6 @@ static Expr* parser_idx (Expr* e) {
         accept_str_err(".");
         ret = mk(E_INDEX, TK0);
         accept_field_err();
-        field_no_tag(TK0, "tag(v) or tag(v, :T)");
         ret->u.index.t    = e;
         ret->u.index.kind = IDX_EXPR;
         ret->u.index.idx  = mk(E_STR, TK0);
