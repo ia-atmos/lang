@@ -3806,6 +3806,13 @@ Note that some patterns may modify the final result:
       Therefore, it may awake many times for a single emit, such as a frame
       of an environment: the sum of the `dt` is the time of the emit, and
       `late` is `0` in its last piece.
+    - A pending `:clock` asks the environment for the time as soon as it can:
+      the next deadline is one unit (or a nearer timer), and each wake
+      delivers all the time elapsed since the last one as a single emit,
+      with no backlog of missed ticks.
+      Therefore, a `:clock` makes the program wake as often as the
+      environment allows (every millisecond with SDL, and with almost no
+      sleep with IUP or the built-in clock); `every 16ms` saves the CPU.
     - Time is a whole number of units (see [Types](#types--values)): a time
       to await or to emit with a fraction of the unit is an error.
 - Tasks: task result, terminating task, and task pool
