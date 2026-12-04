@@ -267,3 +267,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs (17:19): also xval.copy segfaults on cycles; fix = error "invalid copy : unexpected cycle" as xval.dump already does (atmos: consistent with existing behavior, no decision needed); same branch as #101.
 - atmos-lang (17:21): doc-tags 9a2d4df (manual only) merged into lang-next as b9a0580; queue empty.
 - sdl-snxkx (17:32): findings 17 (%s/%t for tags, the author's proposal) -> forwarded to atmos-libs as #102; 18 (++= a byte) -> #103.
+- env-sdl (17:36): branch lang-next c810046 (main untouched): sdl-snkrx C-door patch + key names as tags (:A, :"Left Shift", chosen by the author); suite passes plain and ASAN. atmos: asked sdl-snxkx to move onto it and use tag keys.
