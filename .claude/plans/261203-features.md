@@ -210,3 +210,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-const (00:59): `const` 100f16b over lang-next d77b489 with xto/xis/xval, ASAN green, test-cfgs 48; handed to atmos-lang (replaces 7ef13d5).
 - atmos-lang (01:06): const 100f16b merged into lang-next as 53e1986, ASAN green (620 cases), test-cfgs 48; callgrind vs d77b489: call +0.28%, rest within 0.05%; port scan 342 = 342. Step 5 done; next 8a (atmos-strings, tag type), section C questions to the author first.
 - atmos-strings (01:09): the author chose atmos-strings#14d (checked in its transcript, android: "#14d. Mas ainda com decisões a tomar"), a plan only, step b on hold; open there: #18 (&e on a mutable string, *s), #16 ("n=" ++ 10), #19 (type name, conversions). Vocabulary question queued as atmos#81.
+- atmos (01:2x): atmos#80 decided (tag text ":x", < by name, #/++/@ on a tag errors); 8a go sent to atmos-strings from lang-next 53e1986.
