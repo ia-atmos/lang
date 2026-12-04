@@ -145,16 +145,18 @@ env-esp32, env-web) and each port, at the final merge into main:
     env-sdl 14, sdl-tux 12, env-iup 10, others).
 11. Slices in Atmos code (atmos#116a): `string.sub` becomes a slice.
     Review with `.claude/plans/261204-exclusive/reviewslices.py` (lang
-    main c85d9ed, next to review14.py, which it imports; it changes
+    main dcef209, next to review14.py, which it imports; it changes
     nothing): `python3 reviewslices.py <dir or file>...` prints
     `file:line: spot|kept|check: string.sub(...) -> suggested form ;;
     reason`, counts on stderr.
     - spot: `s@(i, j)`, the result read on the spot (operand of `++`, a
       comparison, `#`, a condition, an argument of print, string.*,
       xto.*, tonumber, vector.find/split/join, iter.*).
-    - kept: `*"" ++ s@(i, j)`, the result assigned, stored, used as a
-      key, returned or the value of a block (a branch of `if` takes the
-      context of the whole `if`).
+    - kept: `xval.copy(s@(i, j))` (atmos#121b; was `*"" ++ s@(i, j)`),
+      the result assigned, stored, used as a key, returned or the value
+      of a block (a branch of `if` takes the context of the whole `if`).
+      `xval.copy` of a bytes slice gives `:bytes`, of a table slice
+      `:table` (checked on lang-next 461298a).
     - check: both forms, for an argument of another function: the view
       if it only reads it, the copy if it keeps it or is native.
     Ends: `string.sub(s, i, j)` becomes `s@(i, j+1)` (a trailing
