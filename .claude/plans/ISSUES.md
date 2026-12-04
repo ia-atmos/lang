@@ -817,3 +817,9 @@ C) merged into lang-next b56b252. ATMOS_ASAN=1 make test passes (cases
 663, golden 443); test-cfgs 48. callgrind vs 461298a: 0 on all 11
 benchmarks (call cat lnx lpt nop prtx str tg wr sj pn), same outputs.
 Scan unchanged (166 of 712 compile).
+slices-text #121b (atmos-slices c5c54f4 over b56b252: the manual and the
+a_bytes_c error hint name xval.copy(s) as the copy of a slice; xval.copy
+of a bytes slice makes one copy, not two; new case slice-09) merged
+into lang-next cf8807a. ATMOS_ASAN=1 make test passes (cases 664);
+test-cfgs 48. callgrind vs b56b252: 0 on all 11 benchmarks. Scan
+unchanged. reviewslices.py does not match the hint text.
