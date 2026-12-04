@@ -322,6 +322,22 @@ if s@(1, 3) == "el" { ... }
 if s@(1, 3) ?? "el" { ... }
 ```
 
+### A text used as a key becomes a tag once, where it is read (lang-next, atmos#125a)
+
+String keys compare by identity (atmos#100b). Convert a text that names a
+key to a tag once, where it enters the program, and use the tag.
+
+```
+;; not
+set cache@(xto.tag(path, true)) = img
+...
+val img = cache@(xto.tag(path, true))
+
+;; but
+val key = xto.tag(path, true)       ;; once, where the path is read
+set cache@(key) = img
+```
+
 ## In an environment
 
 ### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
