@@ -627,3 +627,12 @@ per evaluation, `*` elsewhere a compile error; #92c xto.string always
 frozen) merged into lang-next 59bc64d. ATMOS_ASAN=1 make test passes
 (ast 103, cases 635, golden 443); test-cfgs 48. callgrind vs d4f523d,
 same outputs: all 8 benches within +0.07%. Port scan unchanged (519).
+pin-perf (atmos-pin dd1d1e2: A_TAG before A_STR so A_DYN is one compare)
+merged into lang-next 5e44b12. ATMOS_ASAN=1 make test passes (cases 635,
+golden 443); test-cfgs 48. callgrind vs 59bc64d, same outputs: call
+-3.8%, lpt -2.8%, wr -2.6%, cat -1.0%, sk3/prtx/opn/str -0.3..-0.6%, lnx 0.
+Port scan unchanged (519).
+oo-follow (atmos-oo bcda98d, clause choice cache) held: ASAN and
+test-cfgs pass; same-type call sites -60..-69%, lnx -42%, but a call site
+whose argument tag alternates (opn: f(a)+f(c)+f(i), 4 clauses) is +12%:
+the one-entry cache misses every call. Asked atmos-oo for a cheap miss.
