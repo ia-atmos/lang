@@ -266,6 +266,10 @@ A tag is immutable and compared by identity.
 It always shows with its colon: `print(:x)` shows `:x`, and
 [`xto.string(:x)`](#xto) is `":x"`; `xto.string(:x, true)` is its name with
 no colon, `"x"`.
+A tag goes into a text with [`string.format`](#string), whose `%s` writes its
+name and `%t` writes it with its colon
+(`string.format("%s has %d hp", :thief, 10)` is `"thief has 10 hp"`); the
+concatenation `++` refuses a tag.
 A name that is not made of letters, digits, `_` and `.` is written in quotes,
 with the escapes of a string: `:"a b"`, `:"img/a.png"`.
 The quotes are only a way to write the name: `:"x"` is `:x`.
@@ -3192,6 +3196,10 @@ A string concatenates only with a string: `"n=" ++ 10` is an error, written
 One byte is appended to a mutable string in place with `set s@+ = c`, as
 `set s@+ = 'c'`, which the error of `++` with a number points to: "invalid
 operation '++' : unexpected number : use `set s@+ = c` to append a byte".
+A tag is refused too ("invalid operation '++' : unexpected tag"): a tag goes
+into a text with `string.format("%s", t)`, its name, or `%t`, with its colon
+(`string.format("hp of %s: %d", :thief, 10)`), and `xto.string(t, true)` is
+its name alone.
 
 Otherwise, `a ++ b` creates a table with key-values resulting from
 [iterations](#loop) over `a` and `b`, favoring `b` in case of duplicate keys.
@@ -4783,7 +4791,8 @@ native form is in `raw.xto`.
   neither a number nor a string with a number, written as a
   [literal](#literals) (`xto.number("0740")` is `740`)
 - `xto.string(t, true)`: the name of the tag `t`, with no colon
-  (`xto.string(:x, true)` is `"x"`)
+  (`xto.string(:x, true)` is `"x"`); a tag inside a text is written with
+  `string.format("%s", t)`
 - `xto.tag(s)`: the [tag](#hierarchical-tags) written in the string `s`, with
   its colon, as `xto.string` writes it: `xto.tag(":x")` is `:x`, and
   `xto.tag(':"a b"')` is `:"a b"`
@@ -4858,6 +4867,8 @@ The operations on sequences, for bytes and tables alike, are in
   `xto.string`; an error on any other value), and `%%`.
   Only a tag at the top is written by its name: `%s` of a table writes the
   tags inside with their colons.
+  This is the way to put a tag inside a text, since `++` refuses a tag:
+  `string.format("%s %.1f", u.character, u.hp)`.
 - `string.upper(s)`, `string.lower(s)`: converts the letters in `s`, as new
   bytes
 - `string.words(s)`: a vector with the pieces of `s` between blanks, each new
