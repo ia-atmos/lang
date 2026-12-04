@@ -431,6 +431,17 @@ recommended option first.
   a string, plus mutation. What the type `string` still carries is the
   default reading as text: how it prints, `??` by contents, `<` by byte
   order, `++` as text.
+  His next question: "e atribuicao de index? como ficaria consistente?".
+  Answered with one rule: a write takes exactly what a read gives, so
+  `set s@i = (s@i)` is always valid. With `#4a`: an integer 0 to 255
+  (`set s@0 = 72`); a float, a number out of range, a string (even of one
+  byte) or any other value is an error. Positions as in a vector, minus
+  the holes a string cannot have: `i` in `0..#s-1` replaces, `s@+` (or
+  `i == #s`) appends, beyond it is an error, a key that is not an integer
+  (`s.x`) is an error; `nil` at the last position removes it, as in a
+  vector, and anywhere else is an error. A literal or a frozen string
+  refuses every write. The cost in reading (`72` for `H`) is what the
+  literal of `#4b` or the char of `#4e` would pay for.
 
 - 2026-12-04, from `atmos-const`, decisions of the author there that
   settle `#23` and confirm `#15a` and `#12b`:
