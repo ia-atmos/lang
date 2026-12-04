@@ -420,6 +420,17 @@ recommended option first.
 
 ## C. Notes
 
+- 2026-12-04, from `atmos-const`: the author decided there that a tag is
+  never collected, computed ones included ("seria nunca coletar, mesmo
+  para tags calculadas. é importante por causa do load, que pode trazer
+  'novos tipos'"), so `xto.tag(s)` may create new tags, with no
+  "existing only" form. It settles that part of `#17`. The branch `tag`
+  needs no change for it: `xto.tag` already takes any text; a tag that
+  tags an object is kept for the run (`a_tag_id`), and one that nothing
+  refers to is freed and made again equal, which no program can tell
+  (identity is by name). Keeping every tag alive would only change the
+  memory, and may be done if he wants the rule literal.
+
 - 2026-12-04, step 8a implemented (asked by `atmos`, plan `atmos#73`,
   after the author's answers `atmos#80`: a tag shows with its colon; `<`
   on tags by name; `#`, `++`, `@` on a tag are errors). Branch `tag`,
