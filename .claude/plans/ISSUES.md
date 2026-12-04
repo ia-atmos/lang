@@ -796,3 +796,12 @@ instructions (micro +2.6%/+3.0%), with a_is_dead inline. Ports, by
 ray-lessmilk 2, sdl-tux 1), all "alive" tests that now need
 `!(t ?? :xtask.done) && !(t ?? :dead)`; sdl-pingus's own `:dead` tag on
 11 lines, unaffected between tags.
+slices2 (atmos-slices d6f5c26 over 997f49e: #113a/#114c slices, views of
+tables and bytes with no copy, t@(i, j) and vector.slice, types
+slice.table/slice.bytes, writes to the base, length follows the base;
+#11g dead.slice.<kind>; #115a a_bytes_c for C; #118b readers take a
+slice in place) merged into lang-next 0d12617. ATMOS_ASAN=1 make test
+passes (cases 661, golden 443); test-cfgs 48. callgrind vs 997f49e: cp1
++1.0%, call +1.0%, cat +0.5%, cp2 +0.5%, pn +0.5%, prtx +0.4%, sj -2.4%,
+rng -0.5%, str -0.3%, sk3 -0.3%, the rest 0; all within 2%. Scan
+unchanged (166 of 712 compile, same C).
