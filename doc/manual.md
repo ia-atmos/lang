@@ -1153,7 +1153,7 @@ func env (name) {
     r
 }
 val h = "xHOME"
-print(env(h@(1, +) ++ ""))          ;; a path: a copy is bytes
+print(env(xval.copy(h@(1, +))))    ;; a path: a copy is bytes
 print(catch true { env(h@(1, +)) }) ;; false, invalid text : expected bytes : got slice.bytes
 ````
 
@@ -5166,7 +5166,9 @@ true, and `s ?? :table` and `s ?? :bytes` are false.
   It may not be frozen (`&s` is an error).
 - A slice whose base is [dead](#dead-values), or that is itself, is dead:
   its type is `dead.slice.table` or `dead.slice.bytes`.
-- A copy is `[] ++ s` (or `*"" ++ s`), or `xval.copy(s)`, deep.
+- A copy is `xval.copy(s)`: bytes for a slice of bytes, and a table for a
+  slice of a table, deep.
+  `*"" ++ s` (bytes) and `[] ++ s` (a table) also copy.
 
 ## Input and Output
 

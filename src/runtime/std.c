@@ -1595,6 +1595,11 @@ static AStatus copy (AVal* dst, AVal v, CPath* up) {
             return A_ERROR;
         }
         AVal c = a_slice_copy(v);
+        if (c.type == A_STR) {
+            // already a new string: one copy of the bytes (atmos-slices#121b)
+            a_set(dst, c);
+            return A_OK;
+        }
         AStatus st = copy(dst, c, up);
         a_dec(c);
         return st;

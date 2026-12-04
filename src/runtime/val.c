@@ -474,7 +474,7 @@ AStatus a_slice_chk (AVal v) {
 AStatus a_bytes_c_x (AVal v) {
     if (v.type != A_STR) {
         if (v.type == A_SLICE) {
-            return a_error("invalid text : expected bytes : got %s (a copy is `*\"\" ++ s`)",
+            return a_error("invalid text : expected bytes : got %s (a copy is xval.copy(s))",
                 a_typename_sub(v));
         }
         return a_error("invalid text : expected bytes : got %s",
