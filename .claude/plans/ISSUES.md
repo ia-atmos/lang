@@ -594,3 +594,12 @@ port breakage does not hold a merge into lang-next, the port scan is
 information only; tests, ASAN and performance gate. pin-str 1d61741 held:
 callgrind writes +21.8%, string keys +18%, call +6% (inline memcmp in
 a_tab_place grew a_setindex 67 -> 223 lines); atmos-pin redoes it per #88.
+pin-str (atmos-pin 66cc7c0, #38 + atmos#88: strings under the pin, not
+interned, literals one object per site, string keys by identity, == by
+content) merged into lang-next d155c16. ATMOS_ASAN=1 make test passes
+(cases 626, golden 443); test-cfgs 48. callgrind vs c4c3b5f: wr +1.9%
+(was +21.8% on 1d61741), call +3.1%, lpt +2.9%, prtx +0.8%, str -0.6%,
+lnx -1.4%, sk2 (keys by xto.tag(s, true), == on strings) +10.1%. Where:
+call, the pin walk (pin_kid/adopt_rec/pin_deep ~+30M, strings now
+followed by the pin); sk2, malloc/free of each string (no interning).
+Inherent to #38; hot spots sent to atmos-pin. Port scan 405 = 405.
