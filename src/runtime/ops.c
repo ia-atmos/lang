@@ -211,7 +211,7 @@ static AStatus err_cat_num (void) {
 static AStatus cat_str (AVal* dst, AVal a, AVal b) {
     AStr* x = A_STR_OF(a);
     AStr* y = A_STR_OF(b);
-    AVal ret = a_str(x->s, x->len);
+    AVal ret = a_bytes(x->s, x->len);
     a_str_add(A_STR_OF(ret), y->s, y->len);
     a_set(dst, ret);
     return A_OK;

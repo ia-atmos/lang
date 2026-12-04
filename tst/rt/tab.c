@@ -55,8 +55,8 @@ int main (void) {
     assert(get(t,a_num(98))==2 && get(t,a_num(99))==1);
 
     // hash part: any key but nil
-    AVal x = a_strz("x");
-    AVal y = a_strz("y");
+    AVal x = a_tagz("x");
+    AVal y = a_tagz("y");
     a_tab_set(T, x, a_num(1));
     a_tab_set(T, y, a_num(2));
     a_tab_set(T, a_num(-1), a_num(3));

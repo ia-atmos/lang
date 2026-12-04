@@ -124,12 +124,12 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
     if (v.type==A_TAG && a_truthy(arg(argc,argv,1))) {
         // xto.string(t, true): the name of the tag `t`, with no colon
         // (atmos#82a)
-        s = a_str(A_TAG_OF(v)->s, A_TAG_OF(v)->len);
+        s = a_bytes(A_TAG_OF(v)->s, A_TAG_OF(v)->len);
     } else if (v.type==A_STR && !a_str_frozen(v)) {
         if (a_is_fin(v)) {
             return a_err_fin(v);
         }
-        s = a_str(A_STR_OF(v)->s, A_STR_OF(v)->len);
+        s = a_bytes(A_STR_OF(v)->s, A_STR_OF(v)->len);
     } else {
         AStatus st = a_deepstring(v, &s);
         if (st != A_OK) {
@@ -797,7 +797,7 @@ static AStatus std_to_bytes (AFunc* self, int argc, AVal* argv) {
     if (cur_init("xto.bytes", argc, argv, 0, &c, &next) != A_OK) {
         return A_ERROR;
     }
-    AVal ret = a_str("", 0);
+    AVal ret = a_bytes("", 0);
     AStatus st;
     AVal pos=a_nil(), k=a_nil(), v=a_nil();
     while (1) {
@@ -1473,7 +1473,7 @@ static AStatus copy (AVal* dst, AVal v, CPath* up) {
         if (a_is_fin(v)) {
             return a_err_fin(v);
         }
-        a_set(dst, a_str(A_STR_OF(v)->s, A_STR_OF(v)->len));
+        a_set(dst, a_bytes(A_STR_OF(v)->s, A_STR_OF(v)->len));
         return A_OK;
     }
     if (v.type != A_TAB) {
@@ -2334,7 +2334,7 @@ void atm_std_init (void) {
             AVal key  = a_tagz(names[i]);
             char full[16];
             snprintf(full, sizeof(full), "xto.%s", names[i]);
-            AVal name = a_strz(full);
+            AVal name = a_bytesz(full);
             AVal g    = open_new(name);
             open_add(g, a_tab_get(A_TAB_OF(rawto), key), 0, NULL);
             a_tab_set(A_TAB_OF(atm_g_xto), key, g);
@@ -2355,7 +2355,7 @@ void atm_std_init (void) {
     // `var func next (q :Queue, k)`, and a loop over a value of that
     // type walks by the clause
     AVal nxkey  = a_tagz("next");
-    AVal nxname = a_strz("next");
+    AVal nxname = a_bytesz("next");
     RAW_NEXT   = a_tab_get(A_TAB_OF(atm_g_raw), nxkey);
     a_dec(nxkey);
     atm_g_next = open_new(nxname);

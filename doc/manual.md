@@ -1125,9 +1125,11 @@ which must be read into a variable first.
 The interface of the runtime (`src/runtime/atmos.h`) has the operations to inspect and
 create values, such as `a_dbl(v)` to read a number, `A_STR_OF(v)->s` to read
 a string, `A_TAG_OF(v)->s` to read the name of a tag, and `a_int(i)`,
-`a_num(d)`, `a_strz(s)`, and `a_tagz(name)` to create values.
+`a_num(d)`, `a_bytesz(s)`, and `a_tagz(name)` to create values.
 A tag is not a string in C either: the name of a field, the tag of an event,
-and an enumeration are made with `a_tagz`, and a text with `a_strz`.
+and an enumeration are made with `a_tagz`, and a text with `a_bytesz`.
+A string is a key by identity, so that `a_tab_get(t, a_bytesz("k"))` never
+finds the entry `k`: a key is read with `a_tagz("k")`.
 
 A native literal may fail, by assigning an error to the variable `st`:
 `` `if (n < 0) { st = a_error("invalid value : %d", n); }` ``.

@@ -589,15 +589,18 @@ typedef struct AStr {
 
 #define A_STR_OF(v) ((AStr*)(v).u.o)
 
-// A new mutable string with the given contents (owned); with `s` NULL,
-// `len` bytes to be filled by who calls.
-AVal a_str  (const char* s, size_t len);
-AVal a_strz (const char* s);
+// A new mutable string (a value of type `bytes`) with the given contents
+// (owned); with `s` NULL, `len` bytes to be filled by who calls. Named
+// a_strz/a_str before atmos#109a: a string is a key by identity (atmos#88),
+// so a key or a name made in C is a tag, `a_tagz`, and `a_bytesz` is only
+// for text.
+AVal a_bytes  (const char* s, size_t len);
+AVal a_bytesz (const char* s);
 // A literal: one frozen object per site, A_KONST, immune to the pin.
 AVal a_str_lit (const char* s, size_t len);
 // *"...": a new mutable string with the bytes of the literal (atmos#91d).
 static inline AVal a_str_mut (AVal lit) {
-    return a_str(A_STR_OF(lit)->s, A_STR_OF(lit)->len);
+    return a_bytes(A_STR_OF(lit)->s, A_STR_OF(lit)->len);
 }
 // Two strings with the same contents: the pointer inline, the length and
 // the bytes out of line (str.c).
@@ -637,8 +640,8 @@ static inline int a_istext (AVal v) {
     default: a_int)(x)
 
 // A C string that may be NULL, which gives nil (owned).
-static inline AVal a_strn (const char* s) {
-    return (s == NULL) ? a_nil() : a_strz(s);
+static inline AVal a_bytesn (const char* s) {
+    return (s == NULL) ? a_nil() : a_bytesz(s);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
