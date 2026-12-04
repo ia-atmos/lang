@@ -271,6 +271,18 @@ A datum of the program kept in the control, as IUP does
 (`cell=id` at creation, `iup.get(e.h, "CELL")` in the event), is not a
 workaround: the C version does the same.
 
+### A literal is indexed or sliced in parentheses (lang-next, atmos#122c)
+
+On lang-next a literal cannot take `@` directly; the parse error says so.
+
+```
+;; not
+val n = tonumber("0x" ++ "#ff00aa"@(1, +))
+
+;; but
+val n = tonumber("0x" ++ ("#ff00aa")@(1, +))
+```
+
 ## In an environment
 
 ### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
