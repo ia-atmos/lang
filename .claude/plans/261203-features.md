@@ -300,3 +300,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (21:15): slices2 d6f5c26 merged into lang-next 0d12617; ASAN 661, golden 443, test-cfgs 48; callgrind vs 997f49e within 2% (cp1, call +1.0%; sj -2.4%). lang-next tip 0d12617. atmos-libs #29b unblocked.
 - atmos (21:25): the author: "Aguarde lang-next e decidiremos": steps of #119 wait for #29b in lang-next; then decided with the author (step 1 timing, model for step 3).
 - atmos-libs (21:34): #29b on branch iterseq 7ad2a39 (over 0d12617); ASAN 662, test-cfgs 48; tagged-table loop -6.4%, iter.map loop +0.8%; iter.join+xto.bytes 12x vector.join (lazy, byte by byte). Handed to atmos-lang.
+- atmos-lang (21:45): iterseq (#29b) merged into lang-next 461298a; ASAN 662, test-cfgs 48; startup +1.0%, rest 0. lang-next tip 461298a. Work in progress done; #119 steps to decide with the author.
