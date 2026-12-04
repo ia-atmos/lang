@@ -12,25 +12,23 @@ AVal atm_g_string;
 // new bytes (atmos-libs#25a).
 static AStatus str_words (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    if (arg(argc,argv,0).type == A_SLICE) {
-        return atm_unsliced_x(str_words, self, argc, argv, 0);
-    }
-    AStr* s;
-    if (arg_str(argc, argv, 0, "words", &s) != A_OK) {
+    const char* s;
+    int64_t n;
+    if (arg_text(argc, argv, 0, "words", &s, &n) != A_OK) {
         return A_ERROR;
     }
     AVal ret = a_tab();
-    uint32_t i = 0;
-    while (i < s->len) {
-        while (i<s->len && isspace((unsigned char)s->s[i])) {
+    int64_t i = 0;
+    while (i < n) {
+        while (i<n && isspace((unsigned char)s[i])) {
             i++;
         }
-        uint32_t j = i;
-        while (j<s->len && !isspace((unsigned char)s->s[j])) {
+        int64_t j = i;
+        while (j<n && !isspace((unsigned char)s[j])) {
             j++;
         }
         if (j > i) {
-            AVal p = a_bytes(s->s+i, j-i);
+            AVal p = a_bytes(s+i, j-i);
             a_tab_set(A_TAB_OF(ret), a_int(A_TAB_OF(ret)->an), p);
             a_dec(p);
         }
@@ -41,32 +39,29 @@ static AStatus str_words (AFunc* self, int argc, AVal* argv) {
 }
 
 static AStatus str_case (int up, int argc, AVal* argv) {
-    AStr* s;
-    if (arg_str(argc, argv, 0, up ? "upper" : "lower", &s) != A_OK) {
+    const char* s;
+    int64_t n;
+    if (arg_text(argc, argv, 0, up ? "upper" : "lower", &s, &n) != A_OK) {
         return A_ERROR;
     }
-    char* r = malloc(s->len + 1);
-    for (uint32_t i=0; i<s->len; i++) {
-        unsigned char c = (unsigned char) s->s[i];
+    char* r = malloc(n + 1);
+    for (int64_t i=0; i<n; i++) {
+        unsigned char c = (unsigned char) s[i];
         r[i] = up ? toupper(c) : tolower(c);
     }
-    a_push(a_bytes(r, s->len));
+    a_push(a_bytes(r, n));
     free(r);
     return A_OK;
 }
 
 // string.upper(s) / string.lower(s)
 static AStatus str_upper (AFunc* self, int argc, AVal* argv) {
-    if (arg(argc,argv,0).type == A_SLICE) {
-        return atm_unsliced_x(str_upper, self, argc, argv, 0);
-    }
+    (void) self;
     return str_case(1, argc, argv);
 }
 
 static AStatus str_lower (AFunc* self, int argc, AVal* argv) {
-    if (arg(argc,argv,0).type == A_SLICE) {
-        return atm_unsliced_x(str_lower, self, argc, argv, 0);
-    }
+    (void) self;
     return str_case(0, argc, argv);
 }
 
@@ -77,20 +72,18 @@ static AStatus str_lower (AFunc* self, int argc, AVal* argv) {
 // colon), and `%%`. Flags, width, and precision are accepted.
 static AStatus str_format (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    // a slice of bytes as the format; as an argument of `%s`, a_tostring
-    // reads it
-    if (arg(argc,argv,0).type == A_SLICE) {
-        return atm_unsliced_x(str_format, self, argc, argv, 0);
-    }
-    AStr* f;
-    if (arg_str(argc, argv, 0, "format", &f) != A_OK) {
+    // the format: bytes or a slice of bytes, in place; an argument of `%s`
+    // is read by a_tostring
+    const char* f;
+    int64_t fn;
+    if (arg_text(argc, argv, 0, "format", &f, &fn) != A_OK) {
         return A_ERROR;
     }
     Buf b = { NULL, 0, 0 };
     int n = 1;
     AStatus st = A_OK;
-    const char* p   = f->s;
-    const char* end = f->s + f->len;
+    const char* p   = f;
+    const char* end = f + fn;
     while (p<end && st==A_OK) {
         if (*p != '%') {
             buf_add(&b, p++, 1);

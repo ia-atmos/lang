@@ -285,51 +285,110 @@ static AStatus slice_sort (AVal s, AVal cmp) {
 // 0..255, and tables and bytes do not mix.
 ///////////////////////////////////////////////////////////////////////////////
 
-// Argument `i` of `f` as a sequence (a table or bytes, frozen or not).
-static inline AStatus arg_seq (int argc, AVal* argv, int i, const char* f, int64_t* n) {
-    AVal t = arg(argc, argv, i);
-    if (t.type == A_STR) {
-        *n = A_STR_OF(t)->len;
-        return A_OK;
+// A sequence that a function reads, in place (atmos-slices#118b): bytes
+// from `s`, or the positions `off..off+n-1` of the array of the table `t`;
+// a slice is read in its base, with no copy.
+typedef struct {
+    int         bytes;
+    const char* s;
+    ATab*       t;
+    int64_t     off;
+    int64_t     n;
+} Seq;
+
+static const char* seq_kind (const Seq* q) {
+    return q->bytes ? "bytes" : "table";
+}
+
+// `v` as a sequence (a table, bytes or a slice, frozen or not); `ok` is 0
+// if it is none of them, with no error raised.
+static inline AStatus seq_of (AVal v, Seq* q, int* ok) {
+    *ok = 1;
+    switch (v.type) {
+        case A_STR:
+            if (a_is_fin(v)) {
+                return a_err_fin(v);
+            }
+            q->bytes = 1;
+            q->s     = A_STR_OF(v)->s;
+            q->t     = NULL;
+            q->off   = 0;
+            q->n     = A_STR_OF(v)->len;
+            return A_OK;
+        case A_TAB:
+            if (a_is_fin(v)) {
+                return a_err_fin(v);
+            }
+            q->bytes = 0;
+            q->s     = NULL;
+            q->t     = A_TAB_OF(v);
+            q->off   = 0;
+            q->n     = A_TAB_OF(v)->an;
+            return A_OK;
+        case A_SLICE: {
+            if (a_slice_chk(v) != A_OK) {
+                return A_ERROR;
+            }
+            AVal b = A_SLICE_BASE(v);
+            q->n   = a_slice_len(v);
+            q->off = A_SLICE_OFF(v);
+            if (b.type == A_STR) {
+                q->bytes = 1;
+                q->s     = A_STR_OF(b)->s + q->off;
+                q->t     = NULL;
+            } else {
+                q->bytes = 0;
+                q->s     = NULL;
+                q->t     = A_TAB_OF(b);
+            }
+            return A_OK;
+        }
+        default:
+            *ok = 0;
+            return A_OK;
     }
-    if (t.type!=A_TAB && t.type!=A_STR) {
-        return a_error("invalid argument to '%s' : expected table or bytes : got %s",
-            f, a_typename(t));
-    }
-    AVal len = a_nil();
-    if (a_len(&len, t) != A_OK) {
+}
+
+// Argument `i` of `f` as a sequence.
+static inline AStatus arg_seq (int argc, AVal* argv, int i, const char* f, Seq* q) {
+    AVal v = arg(argc, argv, i);
+    int ok;
+    if (seq_of(v, q, &ok) != A_OK) {
         return A_ERROR;
     }
-    *n = len.u.i;
+    if (!ok) {
+        return a_error("invalid argument to '%s' : expected table or bytes : got %s",
+            f, a_typename(v));
+    }
     return A_OK;
 }
 
 // `a` and `b` are both tables or both bytes.
-static AStatus same_kind (AVal a, AVal b, const char* f) {
-    if (a.type != b.type) {
+static AStatus same_kind (const Seq* a, const Seq* b, const char* f) {
+    if (a->bytes != b->bytes) {
         return a_error("invalid argument to '%s' : expected %s : got %s",
-            f, a_typename(a), a_typename(b));
+            f, seq_kind(a), seq_kind(b));
     }
     return A_OK;
 }
 
 // Element `i` of a sequence (borrowed; a byte is an integer).
-static AVal seq_get (AVal v, int64_t i) {
-    if (v.type == A_STR) {
-        return a_int((unsigned char) A_STR_OF(v)->s[i]);
+static AVal seq_get (const Seq* q, int64_t i) {
+    if (q->bytes) {
+        return a_int((unsigned char) q->s[i]);
     }
-    return a_tab_get(A_TAB_OF(v), a_int(i));
+    return q->t->arr[q->off + i];
 }
 
-// A new empty sequence of the kind of `v` (owned).
-static AVal seq_new (AVal v) {
-    return (v.type == A_STR) ? a_bytes("", 0) : a_tab();
+// A new empty sequence of the kind of `q` (owned).
+static AVal seq_new (const Seq* q) {
+    return q->bytes ? a_bytes("", 0) : a_tab();
 }
 
 // Appends the elements `i..j-1` of `src` to `dst`, of the same kind.
-static AStatus seq_add (AVal dst, AVal src, int64_t i, int64_t j) {
+static AStatus seq_add (AVal dst, const Seq* src, int64_t i, int64_t j) {
     if (dst.type == A_STR) {
-        a_str_add(A_STR_OF(dst), A_STR_OF(src)->s + i, j - i);
+        a_str_add(A_STR_OF(dst), src->s + i, j - i);
         return A_OK;
     }
     ATab* t = A_TAB_OF(dst);
@@ -345,19 +404,20 @@ static AStatus seq_add (AVal dst, AVal src, int64_t i, int64_t j) {
 
 // The element `i` of `v` is equal to the element `k` of `x`: bytes by
 // value, members of tables by `xis.deep`.
-static int seq_eq (AVal v, int64_t i, AVal x, int64_t k) {
-    if (v.type == A_STR) {
-        return A_STR_OF(v)->s[i] == A_STR_OF(x)->s[k];
+static int seq_eq (const Seq* v, int64_t i, const Seq* x, int64_t k) {
+    if (v->bytes) {
+        return v->s[i] == x->s[k];
     }
     return a_deep(seq_get(v,i), seq_get(x,k));
 }
 
-// The first position from `i` where `x` (of length `m`) occurs in `v`
-// (of length `n`), or -1.
-static int64_t seq_find (AVal v, int64_t n, AVal x, int64_t m, int64_t i) {
-    if (v.type == A_STR) {
-        const char* s = A_STR_OF(v)->s;
-        const char* p = A_STR_OF(x)->s;
+// The first position from `i` where `x` occurs in `v`, or -1.
+static int64_t seq_find (const Seq* v, const Seq* x, int64_t i) {
+    int64_t n = v->n;
+    int64_t m = x->n;
+    if (v->bytes) {
+        const char* s = v->s;
+        const char* p = x->s;
         if (m == 0) {
             return (i <= n) ? i : -1;
         }
@@ -397,26 +457,26 @@ static int64_t seq_pos (int64_t i, int64_t n) {
 // default); nil if there is none (atmos-slices#14b).
 static AStatus vec_find (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    ATM_UNSLICE(vec_find);
-    int64_t n=0, m=0, i=0;
-    if (arg_seq(argc,argv,0,"find",&n)!=A_OK ||
-        arg_seq(argc,argv,1,"find",&m)!=A_OK ||
-        same_kind(argv[0],argv[1],"find")!=A_OK ||
+    Seq v = {0}, x = {0};
+    int64_t i=0;
+    if (arg_seq(argc,argv,0,"find",&v)!=A_OK ||
+        arg_seq(argc,argv,1,"find",&x)!=A_OK ||
+        same_kind(&v,&x,"find")!=A_OK ||
         arg_int(argc,argv,2,"find",1,0,&i)!=A_OK)
     {
         return A_ERROR;
     }
-    i = seq_pos(i, n);
+    i = seq_pos(i, v.n);
     if (i < 0) {
         i = 0;
     }
-    int64_t at = seq_find(argv[0], n, argv[1], m, i);
+    int64_t at = seq_find(&v, &x, i);
     if (at < 0) {
         a_push(a_nil());
         return A_OK;
     }
     a_push(a_int(at));
-    a_push(a_int(at + m));
+    a_push(a_int(at + x.n));
     return A_OK;
 }
 
@@ -428,14 +488,11 @@ static AStatus vec_slice (AFunc* self, int argc, AVal* argv) {
     (void) self;
     int64_t n=0, i=0, j=0;
     AVal v = arg(argc, argv, 0);
-    if (v.type == A_SLICE) {
-        if (a_slice_chk(v) != A_OK) {
-            return A_ERROR;
-        }
-        n = a_slice_len(v);
-    } else if (arg_seq(argc,argv,0,"slice",&n) != A_OK) {
+    Seq q = {0};
+    if (arg_seq(argc,argv,0,"slice",&q) != A_OK) {
         return A_ERROR;
     }
+    n = q.n;
     if (arg_int(argc,argv,1,"slice",1,0,&i)!=A_OK ||
         arg_int(argc,argv,2,"slice",1,n,&j)!=A_OK)
     {
@@ -461,45 +518,44 @@ static AStatus vec_slice (AFunc* self, int argc, AVal* argv) {
 // vector.repeat(v, n, sep): `n` copies of `v`, with `sep` between them.
 static AStatus vec_repeat (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    ATM_UNSLICE(vec_repeat);
-    int64_t len=0, n=0, m=0;
-    if (arg_seq(argc,argv,0,"repeat",&len)!=A_OK ||
+    Seq a = {0}, b = {0};
+    int64_t n=0;
+    if (arg_seq(argc,argv,0,"repeat",&a)!=A_OK ||
         arg_int(argc,argv,1,"repeat",0,0,&n)!=A_OK)
     {
         return A_ERROR;
     }
     int sep = (arg(argc,argv,2).type != A_NIL);
-    if (sep && (arg_seq(argc,argv,2,"repeat",&m)!=A_OK ||
-                same_kind(argv[0],argv[2],"repeat")!=A_OK))
+    if (sep && (arg_seq(argc,argv,2,"repeat",&b)!=A_OK ||
+                same_kind(&a,&b,"repeat")!=A_OK))
     {
         return A_ERROR;
     }
-    if (argv[0].type == A_STR) {
+    int64_t m = sep ? b.n : 0;
+    if (a.bytes) {
         // one buffer of the final size
-        const char* a = A_STR_OF(argv[0])->s;
-        const char* b = sep ? A_STR_OF(argv[2])->s : NULL;
-        int64_t total = (n > 0) ? n*len + (n-1)*m : 0;
+        int64_t total = (n > 0) ? n*a.n + (n-1)*m : 0;
         AVal ret = a_bytes(NULL, total);
         char* d = A_STR_OF(ret)->s;
         for (int64_t i=0; i<n; i++) {
             if (i>0 && sep) {
-                memcpy(d, b, m);
+                memcpy(d, b.s, m);
                 d += m;
             }
-            memcpy(d, a, len);
-            d += len;
+            memcpy(d, a.s, a.n);
+            d += a.n;
         }
         a_push(ret);
         return A_OK;
     }
-    AVal ret = seq_new(argv[0]);
+    AVal ret = seq_new(&a);
     AStatus st = A_OK;
     for (int64_t i=0; i<n && st==A_OK; i++) {
         if (i>0 && sep) {
-            st = seq_add(ret, argv[2], 0, m);
+            st = seq_add(ret, &b, 0, m);
         }
         if (st == A_OK) {
-            st = seq_add(ret, argv[0], 0, len);
+            st = seq_add(ret, &a, 0, a.n);
         }
     }
     if (st != A_OK) {
@@ -514,29 +570,28 @@ static AStatus vec_repeat (AFunc* self, int argc, AVal* argv) {
 // occurrences of the subsequence `sep`, each of the kind of `v`.
 static AStatus vec_split (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    ATM_UNSLICE(vec_split);
-    int64_t n=0, m=0;
-    if (arg_seq(argc,argv,0,"split",&n)!=A_OK ||
-        arg_seq(argc,argv,1,"split",&m)!=A_OK ||
-        same_kind(argv[0],argv[1],"split")!=A_OK)
+    Seq v = {0}, x = {0};
+    if (arg_seq(argc,argv,0,"split",&v)!=A_OK ||
+        arg_seq(argc,argv,1,"split",&x)!=A_OK ||
+        same_kind(&v,&x,"split")!=A_OK)
     {
         return A_ERROR;
     }
-    if (m == 0) {
+    if (x.n == 0) {
         return a_error("invalid argument to 'split' : empty separator");
     }
     AVal ret = a_tab();
     AStatus st = A_OK;
     int64_t lo = 0;
     while (st == A_OK) {
-        int64_t at = seq_find(argv[0], n, argv[1], m, lo);
-        int64_t hi = (at < 0) ? n : at;
+        int64_t at = seq_find(&v, &x, lo);
+        int64_t hi = (at < 0) ? v.n : at;
         AVal piece;
-        if (argv[0].type == A_STR) {
-            piece = a_bytes(A_STR_OF(argv[0])->s + lo, hi - lo);
+        if (v.bytes) {
+            piece = a_bytes(v.s + lo, hi - lo);
         } else {
-            piece = seq_new(argv[0]);
-            st = seq_add(piece, argv[0], lo, hi);
+            piece = seq_new(&v);
+            st = seq_add(piece, &v, lo, hi);
         }
         if (st == A_OK) {
             a_tab_set(A_TAB_OF(ret), a_int(A_TAB_OF(ret)->an), piece);
@@ -545,13 +600,26 @@ static AStatus vec_split (AFunc* self, int argc, AVal* argv) {
         if (at < 0) {
             break;
         }
-        lo = at + m;
+        lo = at + x.n;
     }
     if (st != A_OK) {
         a_dec(ret);
         return st;
     }
     a_push(ret);
+    return A_OK;
+}
+
+// An element of the vector of `join` as a sequence.
+static inline AStatus join_elem (AVal x, Seq* q) {
+    int ok;
+    if (seq_of(x, q, &ok) != A_OK) {
+        return A_ERROR;
+    }
+    if (!ok) {
+        return a_error("invalid argument to 'join' : expected table or bytes : got %s",
+            a_typename(x));
+    }
     return A_OK;
 }
 
@@ -561,78 +629,74 @@ static AStatus vec_split (AFunc* self, int argc, AVal* argv) {
 // every sequence must be of that kind.
 static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    ATM_UNSLICE(vec_join);
-    int64_t n=0, m=0;
-    if (arg_seq(argc,argv,0,"join",&n) != A_OK) {
+    Seq vs = {0}, b = {0};
+    if (arg_seq(argc,argv,0,"join",&vs) != A_OK) {
         return A_ERROR;
     }
-    if (argv[0].type != A_TAB) {
+    if (vs.bytes) {
         return a_error("invalid argument to 'join' : expected table : got %s",
             a_typename(argv[0]));
     }
+    int64_t n = vs.n;
     int sep = (arg(argc,argv,1).type != A_NIL);
-    if (sep && arg_seq(argc,argv,1,"join",&m)!=A_OK) {
+    if (sep && arg_seq(argc,argv,1,"join",&b)!=A_OK) {
         return A_ERROR;
     }
-    AVal kind = sep ? argv[1] : (n > 0) ? seq_get(argv[0],0) : a_nil();
-    if (kind.type == A_SLICE) {
-        return atm_unsliced_x(vec_join, self, argc, argv, 1);
+    // the kind: of `sep`, or of the first sequence
+    Seq k0 = {0};
+    int kind;       // -1: none (a table), 0: table, 1: bytes
+    if (sep) {
+        kind = b.bytes;
+    } else if (n > 0) {
+        if (join_elem(seq_get(&vs,0), &k0) != A_OK) {
+            return A_ERROR;
+        }
+        kind = k0.bytes;
+    } else {
+        kind = -1;
     }
-    if (kind.type!=A_NIL && kind.type!=A_TAB && kind.type!=A_STR) {
-        return a_error("invalid argument to 'join' : expected table or bytes : got %s",
-            a_typename(kind));
-    }
-    if (kind.type == A_STR) {
+    int64_t m = sep ? b.n : 0;
+    if (kind == 1) {
         // bytes: the total size first, then one buffer
         int64_t total = 0;
         for (int64_t i=0; i<n; i++) {
-            AVal x = seq_get(argv[0], i);
-            if (x.type == A_SLICE) {
-                // slices in the vector: joined as copies (atmos-slices)
-                return atm_unsliced_x(vec_join, self, argc, argv, 1);
+            Seq x = {0};
+            if (join_elem(seq_get(&vs,i), &x) != A_OK) {
+                return A_ERROR;
             }
-            if (x.type != A_STR) {
-                return same_kind(kind, x, "join");
+            if (!x.bytes) {
+                return a_error("invalid argument to 'join' : expected bytes : got table");
             }
-            total += A_STR_OF(x)->len + ((i>0 && sep) ? m : 0);
+            total += x.n + ((i>0 && sep) ? m : 0);
         }
         AVal ret = a_bytes(NULL, total);
         char* d = A_STR_OF(ret)->s;
         for (int64_t i=0; i<n; i++) {
             if (i>0 && sep) {
-                memcpy(d, A_STR_OF(argv[1])->s, m);
+                memcpy(d, b.s, m);
                 d += m;
             }
-            AStr* x = A_STR_OF(seq_get(argv[0], i));
-            memcpy(d, x->s, x->len);
-            d += x->len;
+            Seq x = {0};
+            join_elem(seq_get(&vs,i), &x);
+            memcpy(d, x.s, x.n);
+            d += x.n;
         }
         a_push(ret);
         return A_OK;
     }
-    AVal ret = (kind.type == A_NIL) ? a_tab() : seq_new(kind);
+    AVal ret = a_tab();
     AStatus st = A_OK;
     for (int64_t i=0; i<n && st==A_OK; i++) {
-        AVal x = seq_get(argv[0], i);
-        if (x.type == A_SLICE) {
-            a_dec(ret);
-            return atm_unsliced_x(vec_join, self, argc, argv, 1);
+        Seq x = {0};
+        st = join_elem(seq_get(&vs,i), &x);
+        if (st==A_OK && x.bytes) {
+            st = a_error("invalid argument to 'join' : expected table : got bytes");
         }
-        if (x.type!=A_TAB && x.type!=A_STR) {
-            st = a_error("invalid argument to 'join' : expected table or bytes : got %s",
-                a_typename(x));
-            break;
-        }
-        st = same_kind(ret, x, "join");
         if (st==A_OK && i>0 && sep) {
-            st = seq_add(ret, argv[1], 0, m);
+            st = seq_add(ret, &b, 0, m);
         }
         if (st == A_OK) {
-            AVal len = a_nil();
-            st = a_len(&len, x);
-            if (st == A_OK) {
-                st = seq_add(ret, x, 0, len.u.i);
-            }
+            st = seq_add(ret, &x, 0, x.n);
         }
     }
     if (st != A_OK) {
@@ -641,62 +705,6 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
     }
     a_push(ret);
     return A_OK;
-}
-
-// The functions that read sequences take a slice as a copy of its
-// elements (atmos-slices): the arguments that are slices, and, for
-// `join`, the slices in the vector of its first argument.
-AStatus atm_unsliced_x (AFn f, AFunc* self, int argc, AVal* argv, int join) {
-    int any = 0;
-    for (int i=0; i<argc; i++) {
-        if (argv[i].type == A_SLICE) {
-            if (a_slice_chk(argv[i]) != A_OK) {
-                return A_ERROR;
-            }
-            any = 1;
-        }
-    }
-    AVal vs = (join && argc>0 && argv[0].type==A_TAB) ? argv[0] : a_nil();
-    if (vs.type == A_TAB) {
-        ATab* t = A_TAB_OF(vs);
-        for (uint32_t i=0; i<t->an; i++) {
-            if (t->arr[i].type == A_SLICE) {
-                if (a_slice_chk(t->arr[i]) != A_OK) {
-                    return A_ERROR;
-                }
-                any = 1;
-            }
-        }
-    }
-    if (!any) {
-        return f(self, argc, argv);
-    }
-    AVal* xs = malloc((argc+1) * sizeof(AVal));
-    for (int i=0; i<argc; i++) {
-        xs[i] = (argv[i].type == A_SLICE) ? a_slice_copy(argv[i]) : (a_inc(argv[i]), argv[i]);
-    }
-    if (vs.type == A_TAB) {
-        ATab* t = A_TAB_OF(vs);
-        AVal c = a_tab();
-        for (uint32_t i=0; i<t->an; i++) {
-            AVal x = t->arr[i];
-            if (x.type == A_SLICE) {
-                AVal y = a_slice_copy(x);
-                a_tab_set(A_TAB_OF(c), a_int(i), y);
-                a_dec(y);
-            } else {
-                a_tab_set(A_TAB_OF(c), a_int(i), x);
-            }
-        }
-        a_dec(xs[0]);
-        xs[0] = c;
-    }
-    AStatus st = f(self, argc, xs);
-    for (int i=0; i<argc; i++) {
-        a_dec(xs[i]);
-    }
-    free(xs);
-    return st;
 }
 
 void atm_lib_vector_init (void) {

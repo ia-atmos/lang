@@ -146,8 +146,16 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
 static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
-    if (v.type == A_SLICE) {
-        return atm_unsliced_x(std_tonumber, self, argc, argv, 0);
+    if (v.type==A_SLICE && A_SLICE_BYTES(v)) {
+        // the parse of C needs a NUL at the end: its bytes with one
+        // (atmos-slices#118b)
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        AVal c = a_bytes(A_STR_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v), a_slice_len(v));
+        AStatus st = std_tonumber(self, 1, &c);
+        a_dec(c);
+        return st;
     }
     if (a_isnum(v)) {
         a_push(v);
@@ -919,26 +927,28 @@ static int tag_unquote (const char* s, size_t n, char* out, size_t* m) {
 static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
-    if (v.type == A_SLICE) {
-        return atm_unsliced_x(std_to_tag, self, argc, argv, 0);
-    }
-    if (v.type != A_STR) {
+    if (v.type!=A_STR && !(v.type==A_SLICE && A_SLICE_BYTES(v))) {
         return a_error("invalid argument to 'xto.tag' : expected bytes : got %s",
-            a_typename(v));
+            (v.type == A_SLICE) ? a_typename_sub(v) : a_typename(v));
     }
-    AStr* s = A_STR_OF(v);
+    // bytes, or a slice of bytes in place (atmos-slices#118b)
+    const char* s;
+    int64_t len;
+    if (arg_text(argc, argv, 0, "xto.tag", &s, &len) != A_OK) {
+        return A_ERROR;
+    }
     if (a_truthy(arg(argc, argv, 1))) {
-        if (s->len>0 && s->s[0]==':') {
+        if (len>0 && s[0]==':') {
             return a_error("invalid argument to 'xto.tag' : unexpected ':' in a name");
         }
-        a_push(a_tagn(s->s, s->len));
+        a_push(a_tagn(s, len));
         return A_OK;
     }
-    if (s->len==0 || s->s[0]!=':') {
+    if (len==0 || s[0]!=':') {
         return a_error("invalid argument to 'xto.tag' : expected ':'");
     }
-    const char* name = s->s + 1;
-    size_t n = s->len - 1;
+    const char* name = s + 1;
+    size_t n = len - 1;
     if (n>=2 && name[0]=='"' && name[n-1]=='"') {
         char* buf = malloc(n);
         size_t m;
@@ -1755,6 +1765,25 @@ AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s) {
         return A_ERROR;
     }
     *s = A_STR_OF(v);
+    return A_OK;
+}
+
+AStatus arg_text_x (int argc, AVal* argv, int i, const char* f, const char** s, int64_t* n) {
+    AVal v = arg(argc, argv, i);
+    if (v.type==A_SLICE && A_SLICE_BYTES(v)) {
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        *s = A_STR_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v);
+        *n = a_slice_len(v);
+        return A_OK;
+    }
+    AStr* x;
+    if (arg_str(argc, argv, i, f, &x) != A_OK) {
+        return A_ERROR;
+    }
+    *s = x->s;
+    *n = x->len;
     return A_OK;
 }
 

@@ -169,7 +169,7 @@ static AStatus io_lines (AFunc* self, int argc, AVal* argv) {
     AVal f = arg(argc, argv, 0);
     if (f.type==A_STR || f.type==A_SLICE) {
         // a path: text for C (atmos-slices#115a)
-        const char* path;
+        const char* path = NULL;
         if (a_bytes_c(f, &path) != A_OK) {
             return A_ERROR;
         }

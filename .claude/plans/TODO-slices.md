@@ -204,3 +204,16 @@ idx +0.05, wr +0.06, table loop +0.04, iter.sum +0.03, string.format
   (atmos-envs). `vector.slice` stays a synonym of `v@(i, j)` (the author:
   "não. deixe como sinônimo"). ATMOS_ASAN=1 make test green (cases 660),
   test-cfgs 48.
+- The author's answers relayed by `atmos` (2026-12-04): #116a (migration per
+  case, `s@(i, j)` on the spot, `*"" ++ s@(i, j)` when kept; atmos-lang's
+  reviewslices.py), #117a (the provisional choices accepted), #118b (no
+  copy): done. `find`, `split`, `join` (and slices among its vectors),
+  `repeat`, `string.upper/lower/words/format`, `xto.tag` read a slice in
+  place (a `Seq`: bytes from `base->s + off`, or positions `off + i` of the
+  array of the base); `atm_unsliced_x` removed; `xto.number` copies only into
+  a C buffer for its NUL. `arg_text` and `a_bytes_c` have inline fast paths.
+  Test `slice-08` (both kinds, a slice at the end, empty ones). ATMOS_ASAN=1
+  make test green (cases 661, golden 443, env, cli 49, guide 14); test-cfgs
+  48. callgrind vs 997f49e, same outputs: call 0.00, idx +0.05, wr +0.06,
+  table loop +0.04, iter.sum +0.03, string.format -0.54, split/join/slice
+  -3.09, tag ?? 0.00, ++= +0.40, startup +0.06 (%).

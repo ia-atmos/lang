@@ -67,27 +67,22 @@ AStatus arg_int (int argc, AVal* argv, int i, const char* f, int opt,
     int64_t def, int64_t* n);
 
 
-// Calls `f` with the arguments that are slices replaced by copies of
-// their elements (and, with `join`, the slices in the vector of argument
-// 0), for the functions that read a vector or bytes (atmos-slices).
-AStatus atm_unsliced_x (AFn f, AFunc* self, int argc, AVal* argv, int join);
+// Argument `i` of `f` as text, in place: bytes, or a slice of bytes read
+// in its base (atmos-slices#118b), `n` bytes from `*s`, with no NUL at the
+// end of a slice.
+AStatus arg_text_x (int argc, AVal* argv, int i, const char* f, const char** s, int64_t* n);
 
-// Whether an argument is a slice.
-static inline int atm_has_slice (int argc, AVal* argv) {
-    for (int i=0; i<argc; i++) {
-        if (__builtin_expect(argv[i].type == A_SLICE, 0)) {
-            return 1;
+static inline AStatus arg_text (int argc, AVal* argv, int i, const char* f, const char** s, int64_t* n) {
+    if (i < argc) {
+        AVal v = argv[i];
+        if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
+            *s = A_STR_OF(v)->s;
+            *n = A_STR_OF(v)->len;
+            return A_OK;
         }
     }
-    return 0;
+    return arg_text_x(argc, argv, i, f, s, n);
 }
-
-// At the start of a function `fn` of a library: with a slice among the
-// arguments, `fn` runs again on copies.
-#define ATM_UNSLICE(fn) \
-    if (atm_has_slice(argc, argv)) { \
-        return atm_unsliced_x(fn, self, argc, argv, 0); \
-    }
 
 // Libraries: each creates and releases its global table.
 void atm_lib_string_init (void);
