@@ -951,12 +951,16 @@ AVal a_tostring (AVal v) {
             return v;
         case A_TAG: {
             // a tag shows with its colon (atmos#80)
+            // (a short name needs no allocation for the copy)
             AStr* t = A_TAG_OF(v);
-            char* s = malloc(t->len + 2);
+            char  small[64];
+            char* s = (t->len+1 <= sizeof(small)) ? small : malloc(t->len + 1);
             s[0] = ':';
             memcpy(s+1, t->s, t->len);
             AVal r = a_str(s, t->len + 1);
-            free(s);
+            if (s != small) {
+                free(s);
+            }
             return r;
         }
         default:
