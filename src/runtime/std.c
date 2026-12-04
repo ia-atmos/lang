@@ -508,15 +508,22 @@ enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_FIELDS, VIEW_ZIP,
        VIEW_SPLIT, VIEW_JOIN, VIEW_REPEAT, VIEW_N };
 static AVal VIEW_TAGS[VIEW_N];
 static uint32_t VIEW_IDS[VIEW_N];
-static uint32_t VIEW_PARENT;    // `:iter`, the parent of every view tag
+// The tags of the views are registered one after the other at start, so
+// that the kind of a view is its tag minus the first (VIEW_DENSE); if
+// they were not, the list is searched.
+static uint32_t VIEW_BASE;
+static int VIEW_DENSE;
 
-static int view_kind (AVal x) {
+static inline int view_kind (AVal x) {
     if (x.type != A_TAB) {
         return -1;
     }
     uint32_t tag = A_TAB_OF(x)->hdr.tag;
-    if (tag==0 || a_tag_parents[tag]!=VIEW_PARENT) {
-        // one test for any tag not under `:iter`
+    if (VIEW_DENSE) {
+        uint32_t d = tag - VIEW_BASE;   // a tag before the first wraps
+        return (d < VIEW_N) ? (int) d : -1;
+    }
+    if (tag == 0) {
         return -1;
     }
     for (int i=0; i<VIEW_N; i++) {
@@ -605,6 +612,20 @@ static AStatus zip_step (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
     return A_OK;
 }
 
+// One step of `iter.split`, `iter.join` or `iter.repeat` (lvector.c),
+// apart, so that the step of the other views keeps its code.
+static __attribute__((noinline))
+AStatus seq_step (int kind, ATab* t, AVal* pos, AVal* k, AVal* v) {
+    AVal a0 = (t->an > 0) ? t->arr[0] : a_nil();
+    AVal a1 = (t->an > 1) ? t->arr[1] : a_nil();
+    AVal a2 = (t->an > 2) ? t->arr[2] : a_nil();
+    switch (kind) {
+        case VIEW_SPLIT: return atm_iter_split_next(a0, a1, pos, k, v);
+        case VIEW_JOIN:  return atm_iter_join_next(a0, a1, pos, k, v);
+        default:         return atm_iter_repeat_next(a0, a1, a2, pos, k, v);
+    }
+}
+
 // One step of a view: the next member of its collection that it gives,
 // and the values after the second, which stay on the stack, `*nx` of
 // them (atmos-iter#53d). The element is the first value over a number or
@@ -617,15 +638,8 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
     if (kind == VIEW_ZIP) {
         return zip_step(it, pos, k, v, nx);
     }
-    if (kind==VIEW_SPLIT || kind==VIEW_JOIN || kind==VIEW_REPEAT) {
-        AVal a0 = (t->an > 0) ? t->arr[0] : a_nil();
-        AVal a1 = (t->an > 1) ? t->arr[1] : a_nil();
-        AVal a2 = (t->an > 2) ? t->arr[2] : a_nil();
-        switch (kind) {
-            case VIEW_SPLIT: return atm_iter_split_next(a0, a1, pos, k, v);
-            case VIEW_JOIN:  return atm_iter_join_next(a0, a1, pos, k, v);
-            default:         return atm_iter_repeat_next(a0, a1, a2, pos, k, v);
-        }
+    if (kind >= VIEW_SPLIT) {
+        return seq_step(kind, t, pos, k, v);
     }
     // the collection and the function are at 0 and 1, in the array part
     AVal src = (t->an > 0) ? t->arr[0] : a_nil();
@@ -2507,7 +2521,11 @@ void atm_std_init (void) {
             VIEW_TAGS[i] = a_tagz(tags[i]);
             VIEW_IDS[i]  = a_tag_id(VIEW_TAGS[i]);
         }
-        VIEW_PARENT = a_tag_parents[VIEW_IDS[0]];
+        VIEW_BASE  = VIEW_IDS[0];
+        VIEW_DENSE = 1;
+        for (int i=0; i<VIEW_N; i++) {
+            VIEW_DENSE = VIEW_DENSE && (VIEW_IDS[i] == VIEW_BASE + i);
+        }
         AVal tag = a_tagz("iter");
         AVal f   = a_func(view_next_clause, 0);
         open_add(atm_g_next, f, 1, &tag);
