@@ -395,3 +395,15 @@ open again. He leaves the questions on passing and returning values
 for later ("vou deixar as perguntas sobre passagens e retornos pra
 depois"): #4i, #3c and the rest of the border of the box are not to be
 put again until he asks. #3b.1 stands (not reverted).
+
+Shown to the author, 2026-12-04 (his answer: "ack", no decision):
+- Which projects could use threads (an estimate by the kind of
+  program; no session woken, no port code read): `pico-1oom` (the AI
+  of a turn) is the only clear candidate; `sdl-flare` (path search,
+  maps) medium; the others low. Heavy work in the ports is mostly C
+  library work, which an environment solves with a C thread behind an
+  `await`. No port needs threads today.
+- #3d, alternatives for the constructor of the shared value:
+  (a) `shared [..]` (recommended), (b) `lock [..]`, (c) a sign as
+  `~[..]`, (d) a library function `thread.box(*t)`, (e) `shared val`,
+  (f) a tag `:Shared [..]`. #3d stays open.
