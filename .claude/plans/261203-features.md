@@ -317,3 +317,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (23:28): eq-hint (#123a) merged into lang-next 4ac47b6; ASAN 668, test-cfgs 48, benchmarks identical. lang-next tip 4ac47b6.
 - atmos-lang (23:49): #124c review script revieweq.py (main d22cfc0): on sdl-pingus main finds the 3 door sites as likely; likely/maybe per repo: pico-1oom 75/1104, sdl-flare 23/70, env-pico 15/132, env-ray 10/115 ...; atmos-envs has the path.
 - atmos-libs (23:50): #125a on branch tagkey e85dd72 (manual only); handed to atmos-lang.
+- atmos-lang (23:55): tagkey e85dd72 (#125a) merged into lang-next 45b8a81; ff23750 (#126a) asked.
