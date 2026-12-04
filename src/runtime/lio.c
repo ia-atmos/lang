@@ -35,7 +35,7 @@ static AStatus fail (const char* what) {
     char msg[512];
     snprintf(msg, sizeof(msg), "%s : %s", what, strerror(errno));
     a_push(a_nil());
-    a_push(a_strz(msg));
+    a_push(a_bytesz(msg));
     return A_OK;
 }
 

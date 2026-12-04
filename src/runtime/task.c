@@ -4607,7 +4607,7 @@ AStatus a_main (const AProto* p) {
     AVal proto = a_task(p, 0);
     int base = a_top;
     for (int i=1; i<ARGC; i++) {
-        a_push(a_strz(ARGV[i]));
+        a_push(a_bytesz(ARGV[i]));
     }
     MAIN = task_new(A_FUNC_OF(proto), &ROOT.node, base);
     MAIN->depth = 1;

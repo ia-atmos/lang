@@ -55,8 +55,8 @@ int main (void) {
     assert(get(t,a_num(98))==2 && get(t,a_num(99))==1);
 
     // hash part: any key but nil
-    AVal x = a_strz("x");
-    AVal y = a_strz("y");
+    AVal x = a_tagz("x");
+    AVal y = a_tagz("y");
     a_tab_set(T, x, a_num(1));
     a_tab_set(T, y, a_num(2));
     a_tab_set(T, a_num(-1), a_num(3));
@@ -131,7 +131,9 @@ int main (void) {
     assert(strstr(a_error_msg(), "expected table : got number"));
     assert(a_setindex(u, a_nil(), a_num(1)) == A_ERROR);
     assert(a_setindex(u, a_num(2), a_num(1)) == A_OK);
-    assert(len(u)==3 && len(x)==1);
+    AVal s = a_bytesz("x");
+    assert(len(u)==3 && len(s)==1);
+    a_dec(s);
 
     a_dec(x);
     a_dec(y);
