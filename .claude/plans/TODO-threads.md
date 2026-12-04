@@ -345,3 +345,7 @@ values (`&...`) too; a frozen literal belongs to the program.
 `atmos-const#16` is left here as #3f: a pinned value passed by `&`
 whose block ends before the thread (the author leans to "the thread
 holds it until it ends"). Section 7 of `261204-threads-shared.md`.
+Vocabulary (`atmos-const#17a`, the author, 2026-12-04): what `&` makes
+is "frozen" for every kind; the "closed" function of #4c.1 is a "frozen
+function"; errors read `invalid freeze : open function at @f`. The
+plans here written before that say "constant" and "closed".
