@@ -575,3 +575,10 @@ buffer) merged into lang-next 1438b2d; ATMOS_ASAN=1 make test passes. str
 bench 99.4M -> 96.7M instr. (vs 88.8M on 53e1986: +12.0% -> +8.9%); the
 rest is the intern of ":name" per conversion; a cached ":name" in the
 tag would remove it.
+no-atmos (atmos-envs b0ce2f9, atmos#83: the global atmos removed,
+environment files register by $env, atm_env_clock) merged into
+lang-next eac6f08. ATMOS_ASAN=1 make test passes (cases 623, golden
+443); test-cfgs 48; callgrind vs 1438b2d within 0.12%. Port scan: 342 ->
+405; the 63 new files stop at the environment files that still use
+`atmos`: env-uv env.atm:1774 (56), env-iup env.atm:1038 (7); they migrate
+at the final merge (recipe in 261202-envs-sleep-wake.md).
