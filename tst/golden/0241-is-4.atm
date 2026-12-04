@@ -1,4 +1,4 @@
         print([] ?? [])
-        print(is.deep([1,2,3], [1,2,3]))
+        print(xis.deep([1,2,3], [1,2,3]))
         print(\{} !? \{})
     

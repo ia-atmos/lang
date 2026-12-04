@@ -13,7 +13,7 @@ loop i in iter.keys(ts) { print(:i, i) }        ;; 0 1
 loop _, p in ts { print(:p, p.pub) }            ;; a b
 ;; with the other functions of iter
 print(iter.find(iter.keys(t), \{ it == :y }))   ;; y nil
-print(into.vector(t -> iter.filter(\{ it > 5 })))     ;; [10, 20]
+print(xto.vector(t -> iter.filter(\{ it > 5 })))     ;; [10, 20]
 ;; the Tween of snxkx (eng/anim.atm): the keys of the source
 pin source = [x=5, y=6]
 pin target = [x=1, y=2]
@@ -22,6 +22,6 @@ loop k in iter.keys(source) { set from@(k) = target@(k) }
 print(from)
 ;; a source is a view (atmos-iter#37a): walked again at each walk
 pin vs = iter.keys([7, 8])
-print(into.vector(vs), into.vector(vs))           ;; [0, 1] [0, 1]
+print(xto.vector(vs), xto.vector(vs))           ;; [0, 1] [0, 1]
 print(type(vs), vs ?? :iter.keys)               ;; table true
 print(iter.values)                              ;; nil

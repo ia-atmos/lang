@@ -1,4 +1,4 @@
-// Structural operations: ++ ?? and the module `is`.
+// Structural operations: ++ ?? and the module `xis`.
 
 #include <stdlib.h>
 #include <string.h>
@@ -14,13 +14,13 @@ static int prefix (AStr* a, AStr* b) {
            !memcmp(a->s, b->s, a->len);
 }
 
-// is.dot(s, p): the string `s` is `p`, or begins with `p` and a dot.
+// xis.dot(s, p): the string `s` is `p`, or begins with `p` and a dot.
 int a_dot (AVal s, AVal p) {
     return (s.type == A_STR) && (p.type == A_STR) &&
            prefix(A_STR_OF(p), A_STR_OF(s));
 }
 
-// is.type(v, t): `t` is the type of `v`, or a dot prefix of it
+// xis.type(v, t): `t` is the type of `v`, or a dot prefix of it
 // (`:xtask` of `xtask.dead`, `:number` of `number.integer`).
 int a_is_type (AVal v, AVal t) {
     if (t.type != A_STR) {
@@ -33,13 +33,13 @@ int a_is_type (AVal v, AVal t) {
            (type[st->len]=='\0' || type[st->len]=='.');
 }
 
-// is.tag(v, t): `v` has a tag, and `t` is it or a dot prefix of it.
+// xis.tag(v, t): `v` has a tag, and `t` is it or a dot prefix of it.
 int a_is_tag (AVal v, AVal t) {
     AVal tag = a_tagof(v);
     return (tag.type != A_NIL) && a_dot(tag, t);
 }
 
-// is.deep(a, b): the same value, or the same type and: strings with the
+// xis.deep(a, b): the same value, or the same type and: strings with the
 // same bytes; tables with the same tag and the same fields, each deep.
 int a_deep (AVal a, AVal b) {
     if (a_eq(a, b)) {
@@ -68,10 +68,10 @@ int a_deep (AVal a, AVal b) {
     return 1;
 }
 
-// is.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
-// strings, `is.dot(a, b)`; tables, `b` has no tag or `is.tag(a, tag(b))`,
-// and every field `k=v` of `b` has `is.sub(a@k, v)`; any other value,
-// `is.deep(a, b)`.
+// xis.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
+// strings, `xis.dot(a, b)`; tables, `b` has no tag or `xis.tag(a, tag(b))`,
+// and every field `k=v` of `b` has `xis.sub(a@k, v)`; any other value,
+// `xis.deep(a, b)`.
 int a_is_sub (AVal a, AVal b) {
     if (a_eq(a, b)) {
         return 1;
@@ -97,7 +97,7 @@ int a_is_sub (AVal a, AVal b) {
     }
 }
 
-// a ?? b: is.type(a, b) || is.tag(a, b) || is.sub(a, b)
+// a ?? b: xis.type(a, b) || xis.tag(a, b) || xis.sub(a, b)
 int a_is (AVal v, AVal x) {
     return a_is_type(v, x) || a_is_tag(v, x) || a_is_sub(v, x);
 }

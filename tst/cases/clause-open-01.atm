@@ -4,12 +4,12 @@ val shapes = import "imp/shapes.atm"
 var func shapes.area (s :Sq) { s.w * s.w }
 print(shapes.area(:Sq [w=3]), shapes.total([:Sq [w=3], :Sq [w=2], 10]))
 
-;; `into.string` is born open; `raw.into.string` is its native form, which
+;; `xto.string` is born open; `raw.xto.string` is its native form, which
 ;; `super` reaches
-var func into.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
-var func into.string (v :Vec.Z) { super() ++ "z" }
-print(into.string(:Vec [x=1,y=2]), into.string(:Vec.Z [x=3,y=4]), into.string(10))
-print(raw.into.string(10), type(raw.next))
+var func xto.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func xto.string (v :Vec.Z) { super() ++ "z" }
+print(xto.string(:Vec [x=1,y=2]), xto.string(:Vec.Z [x=3,y=4]), xto.string(10))
+print(raw.xto.string(10), type(raw.next))
 
 ;; a `var func` is open with no tags too, and a later clause extends it
 var func name (x) { "any" }
@@ -17,5 +17,5 @@ val keep = name
 var func name (x :Dog) { "dog" }
 print(keep(:Dog []), keep == name)
 
-;; `print` and `%s` go through `into.string`
+;; `print` and `%s` go through `xto.string`
 print(:Vec [x=5,y=6], string.format("<%s>", :Vec.Z [x=7,y=8]))

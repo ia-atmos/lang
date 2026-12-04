@@ -1,7 +1,7 @@
-        print(is.sub(10, 10))
-        print(is.sub(10, 20))
-        print(is.sub(:x, :x.y))
-        print(is.sub(:x.y, :x))
-        print(is.sub([], [1,2,3]))
-        print(is.sub([1,2,3], []))
+        print(xis.sub(10, 10))
+        print(xis.sub(10, 20))
+        print(xis.sub(:x, :x.y))
+        print(xis.sub(:x.y, :x))
+        print(xis.sub([], [1,2,3]))
+        print(xis.sub([1,2,3], []))
     

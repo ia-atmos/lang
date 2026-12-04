@@ -1,5 +1,5 @@
 print(type(nil), type(true), type(1), type("s"), type([]), type(print))
 print(type(:x) == :string, type())
-print(into.string(1) ++ into.string(nil) ++ into.string(true), into.string("s"))
-print(into.number("10") + 1, into.number("0x10"), into.number(" 1.5 "), into.number(5))
-print(into.number("x"), into.number("1x"), into.number(""), into.number(nil), into.number([]))
+print(xto.string(1) ++ xto.string(nil) ++ xto.string(true), xto.string("s"))
+print(xto.number("10") + 1, xto.number("0x10"), xto.number(" 1.5 "), xto.number(5))
+print(xto.number("x"), xto.number("1x"), xto.number(""), xto.number(nil), xto.number([]))

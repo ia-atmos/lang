@@ -8,17 +8,17 @@ spawn @ts P(10)
 spawn @ts P(20)
 spawn @ts P(30)
 do {
-    val us = into.vector(iter.filter(ts, \(t) { t.pub.x > 15 }))
+    val us = xto.vector(iter.filter(ts, \(t) { t.pub.x > 15 }))
     print(#us, (us@0).pub.x, (us@1).pub.x)      ;; 2 20 30
     loop _, t in us {
         set t.pub.x += 1
     }
 }
-print(#into.vector(iter.filter(ts, \(t) { t.pub.x == 21 })))      ;; 1
-print(#into.vector(iter.filter(ts, \(t) { false })))              ;; 0
-print(#into.vector(iter.filter(tasks(), \(t) { true })))          ;; 0
-print(into.vector(iter.filter([1,2,3,4], \(v) { v % 2 == 0 }))) ;; [2,4]
-print(into.vector(iter.filter([a=1,b=2,c=3], \(v,k) { k != :b })))
+print(#xto.vector(iter.filter(ts, \(t) { t.pub.x == 21 })))      ;; 1
+print(#xto.vector(iter.filter(ts, \(t) { false })))              ;; 0
+print(#xto.vector(iter.filter(tasks(), \(t) { true })))          ;; 0
+print(xto.vector(iter.filter([1,2,3,4], \(v) { v % 2 == 0 }))) ;; [2,4]
+print(xto.vector(iter.filter([a=1,b=2,c=3], \(v,k) { k != :b })))
 ;; the collection comes first: a pipe chains them
-print([1,2,3,4,5] -> iter.filter(\{ it > 1 }) -> iter.filter(\{ it < 5 }) -> into.vector)
+print([1,2,3,4,5] -> iter.filter(\{ it > 1 }) -> iter.filter(\{ it < 5 }) -> xto.vector)
 print([1,2,3] -> iter.find(\{ it > 1 }))
