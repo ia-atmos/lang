@@ -21,7 +21,7 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
 | `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
 | `#14` | Line between a static constant and a frozen value | answered 2026-12-04 with neither option: static = immediates and tags only; all else dynamic and follows the pin, strings and `&[...]` included (see below) |
-| `#18` | #6a under the new split: a literal `&[...]` follows the pin | asked 2026-12-04 |
+| `#18` | #6a under the new split: a literal `&[...]` follows the pin | decided 2026-12-04: `#18a`, built at each evaluation (#6a dropped) |
 | `#15` | `&t` of a pinned tree: keeps the pin, or an error | to ask here |
 | `#16` | A pinned frozen value passed into a thread | to ask here (with atmos-threads) |
 | `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | to ask here |
@@ -440,3 +440,15 @@ pointer); it asks the author A (with the strings migration of
 atmos-strings, recommended there), B (now, no interning, `==` by
 content) or C (whole migration now). It will not touch A_KONST in
 tab.c/task.c without this session.
+
+## #18 (2026-12-04)
+
+The author: "#18a, mas antes confirme como seria a mesma situacao com
+string?". Checked on lang-next 53e1986: a string literal is `atm_K[n]`
+(coder.c, E_STR), one object per program, made at load, shared by every
+site with the same contents and, by interning, by computed strings too:
+`func f () { pin s = "abc" ; s }` called twice gives `abc abc`, and
+`f() == "a" ++ "bc"` is true (the same object). A pin that finalized it
+would kill it for every site and every equal string. Same answer as
+#18a: a literal string made at each evaluation, which needs the end of
+interning (atmos-pin#38 option A, atmos-strings migration step 2).
