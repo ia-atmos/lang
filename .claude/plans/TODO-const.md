@@ -22,6 +22,8 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
 | `#14` | Line between a static constant and a frozen value | answered 2026-12-04 with neither option: static = immediates and tags only; all else dynamic and follows the pin, strings and `&[...]` included (see below) |
 | `#18` | #6a under the new split: a literal `&[...]` follows the pin | decided 2026-12-04: `#18a`, built at each evaluation (#6a dropped) |
+| `#19` | `==` of `"..."` and `&[...]` | the author 2026-12-04: identity only ("apenas se for o mesmo objeto mesmo") |
+| `#20` | Literals `"..."` and `&[...]` one object per site | the author 2026-12-04: "parece a melhor solucao por local" (revisits #18a; with atmos-strings and atmos-pin) |
 | `#15` | `&t` of a pinned tree: keeps the pin, or an error | to ask here |
 | `#16` | A pinned frozen value passed into a thread | to ask here (with atmos-threads) |
 | `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | to ask here |
@@ -473,3 +475,19 @@ block of a string's pin kept in the reference (AVal padding), not in
 the object, with no dead state. If it goes ahead, the same idea would
 let a constant table keep one object per site (#6a) under a pin, which
 is what #18a gave up.
+
+## Per site, and the pin (2026-12-04)
+
+The author: "1. o == nao é importante nesse caso, apenas se for o mesmo
+objeto mesmo 2. parece a melhor solucao por local 3. ainda preciso
+entender a questao do pin. sendo por local, ja estaria prealocada. é um
+valor so, pode guardar normalmente teto/etc. entao nao entendo se
+precisa tratar diferente do resto dos dinamicos. a unica diferenca seria
+na desalocar, me parece".
+Answer given: the block state (depth, ceiling, pinned) in the object
+supposes one holder at a time; an object per site has many at once:
+recursion, the tasks of one prototype (a pool of 100 `Enemy` each
+`pin path = &[...]`), a result kept from an earlier iteration. The
+second pin is `unexpected pinned value`, a name in an outer block
+forbids a pin inside (ceiling). Hence the scope in the reference, or a
+pin of a site literal that copies, or one that only refers.
