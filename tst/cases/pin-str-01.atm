@@ -1,0 +1,46 @@
+;; A string made at run time follows the pin as a table does; a literal
+;; is one object per site, and a pin only refers to it (atmos-pin#38).
+
+pin G = []
+val ok1, er1 = catch true {
+    do {
+        pin s = "abc" ++ "1"
+        set G.s = s                 ;; escape
+    }
+}
+print(ok1, er1)
+
+do {
+    pin k = "lit"                   ;; a literal: the pin only refers to it
+    set G.k = k
+}
+print(G.k)
+
+func f () {
+    pin s = "x" ++ "y"
+    s                               ;; escape
+}
+val ok2, er2 = catch true { f() }
+print(ok2, er2)
+
+func g () {
+    val s = "x" ++ "y"              ;; unpinned: leaves the function
+    s
+}
+print(g())
+
+val ok3, er3 = catch true {
+    do {
+        pin t = [s = "a" ++ "b"]    ;; deep: the string is pinned with t
+        set G.t = t.s
+    }
+}
+print(ok3, er3)
+
+;; equal by content, as keys too
+val a = "ab" ++ "c"
+val b = "a" ++ "bc"
+print(a == b, a == "abc")
+val u = []
+set u@a = 2
+print(u@b)

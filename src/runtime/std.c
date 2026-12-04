@@ -39,6 +39,10 @@ AVal atm_g_G;
 // `v` as a string through the open function `tostring` (atmos-oo#13):
 // its native form, unless a clause was added to it (owned).
 AStatus a_tostring_open (AVal v, AVal* out) {
+    // a dead string has no content to show (atmos-pin#38)
+    if (v.type==A_STR && a_is_fin(v)) {
+        return a_err_fin(v);
+    }
     AFunc* g = A_FUNC_OF(atm_g_tostring);
     if (A_TAB_OF(g->caps[1])->an <= 2) {
         return a_deepstring(v, out);
@@ -1610,6 +1614,9 @@ AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s) {
     if (v.type != A_STR) {
         return a_error("invalid argument to '%s' : expected string : got %s",
             f, a_typename(v));
+    }
+    if (a_is_fin(v)) {
+        return a_err_fin(v);
     }
     *s = A_STR_OF(v);
     return A_OK;

@@ -164,6 +164,12 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
     int str_a = (a.type==A_STR || a_isnum(a));
     int str_b = (b.type==A_STR || a_isnum(b));
     if (str_a && str_b) {
+        if (a_is_fin(a)) {
+            return a_err_fin(a);
+        }
+        if (a_is_fin(b)) {
+            return a_err_fin(b);
+        }
         return cat_str(dst, a, b);
     }
     if (a.type!=A_TAB || b.type!=A_TAB) {

@@ -438,6 +438,9 @@ AStatus a_len (AVal* dst, AVal v) {
             a_set(dst, a_int(A_TAB_OF(v)->an));
             return A_OK;
         case A_STR:
+            if (a_is_fin(v)) {
+                return a_err_fin(v);
+            }
             a_set(dst, a_int(A_STR_OF(v)->len));
             return A_OK;
         case A_TASKS:

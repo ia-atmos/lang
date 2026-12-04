@@ -44,6 +44,10 @@ typedef enum {
     A_BOX
 } AType;
 
+// A dynamic value, for the pin (atmos-pin#38): a string, or a value from
+// A_TAB on. Nil, booleans, numbers and tags are static.
+#define A_DYN(v) ((v).type==A_STR || (v).type>=A_TAB)
+
 typedef struct AObj {
     int32_t  rc;
     uint8_t  type;
@@ -1235,7 +1239,7 @@ static inline AStatus a_chk (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return A_OK;
 #endif
-    if (v.type<A_TAB || v.u.o->pinned) {
+    if (!A_DYN(v) || v.u.o->pinned) {
         return A_OK;
     }
     return a_chk_unpinned(v);
@@ -1261,7 +1265,7 @@ static inline void a_name (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return;
 #endif
-    if (v.type>=A_TAB && !v.u.o->pinned && d>0) {
+    if (A_DYN(v) && !v.u.o->pinned && d>0) {
         if (v.u.o->ceil==0 || d<v.u.o->ceil) {
             a_ceil(v, d, a_lin);
         }
@@ -1280,7 +1284,7 @@ static inline void a_unname (AVal* vs, int n, int d) {
 #endif
     for (int i=0; i<n; i++) {
         AVal v = vs[i];
-        if (v.type>=A_TAB && v.type!=A_BOX && !v.u.o->pinned &&
+        if (A_DYN(v) && v.type!=A_BOX && !v.u.o->pinned &&
             v.u.o->ceil!=0 && (int)v.u.o->ceil>=d)
         {
             a_unname_x(&vs[i], 1, d);
@@ -1310,7 +1314,7 @@ void a_ret_forget (AObj* o);
 
 // x = v, in a `where`: pins the value if it is unpinned.
 static inline AStatus a_pin_opt (AVal* slot) {
-    if (slot->type<A_TAB || slot->u.o->pinned) {
+    if (!A_DYN(*slot) || slot->u.o->pinned) {
         return A_OK;
     }
     return a_pin(slot);
@@ -1414,7 +1418,7 @@ static inline int a_is_fin (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return 0;
 #endif
-    return v.type>=A_TAB && v.u.o->pinned==A_FIN;
+    return A_DYN(v) && v.u.o->pinned==A_FIN;
 }
 
 // set :out place = v: a place of an outer block refers to a task or a
@@ -1436,7 +1440,7 @@ static inline AStatus a_chk_store (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return A_OK;
 #endif
-    if (v.type>=A_TAB && a_pdepth(v)>d) {
+    if (A_DYN(v) && a_pdepth(v)>d) {
         return a_err_pinned(v);
     }
     return A_OK;
@@ -1454,7 +1458,7 @@ static inline AStatus a_chk_tab (ATab* t, AVal v) {
 #ifdef ATM_PIN_OFF
     (void) t; (void) v; return A_OK;
 #endif
-    return (v.type < A_TAB) ? A_OK : a_hold(&t->hdr, v);
+    return (!A_DYN(v)) ? A_OK : a_hold(&t->hdr, v);
 }
 
 // The place of a key that exists in a table, found with no search: an
@@ -1500,7 +1504,7 @@ static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
     if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_STR &&
         t.u.o->pinned<A_FIN) {
         AVal* p = a_tab_place(A_TAB_OF(t), k);
-        if (p!=NULL && p->type<A_TAB) {
+        if (p!=NULL && !A_DYN(*p)) {
             a_set(p, v);
             return A_OK;
         }
@@ -1515,7 +1519,7 @@ static inline void a_born (AVal x, AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) x; (void) v; return;
 #endif
-    if (v.type>=A_TAB && !x.u.o->pinned) {
+    if (A_DYN(v) && !x.u.o->pinned) {
         int p = a_pdepth(v);
         if (p > (int)x.u.o->depth) {
             x.u.o->depth = p;
