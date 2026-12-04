@@ -5,7 +5,7 @@
             } with {
                 20
             }
-            X.print(x,y)
+            print(x,y)
         }
         emit(:10)
         nil

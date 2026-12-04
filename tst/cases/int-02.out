@@ -1,6 +1,6 @@
 20	20	30	30
 4	40
-[1=real, 1.5=frac]
+[1="real", 1.5="frac"]
 4	8	number.integer	number.float	true	true
 0
 1

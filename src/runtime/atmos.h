@@ -1722,7 +1722,6 @@ extern AVal atm_g_tostring;
 extern AVal atm_g_tonumber;
 extern AVal atm_g_into;
 extern AVal atm_g_assert;
-extern AVal atm_g_X;
 extern AVal atm_g_is;
 extern AVal atm_g_data;
 extern AVal atm_g_math;
@@ -1751,7 +1750,7 @@ int a_clause_is (AVal f);
 
 // Deep string representation: tables as `:Tag [v, k=v]`, with sorted
 // keys (owned). Fails on keys that are neither numbers nor strings.
-AStatus a_xtostring (AVal* dst, AVal v);
+AStatus a_deepstring (AVal v, AVal* out);
 
 // Deep copy of tables. Fails on a pinned value that is not a table.
 AStatus a_xcopy (AVal* dst, AVal v);

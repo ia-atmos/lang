@@ -9,7 +9,7 @@ print(catch true { data.loadx("inc/none", "import 'base.atm'\n1") })
 print(data.loadx("inc/loadx", "import 'empty.atm'\n1"))
 
 ;; a cycle of imports ends: a file is only imported once
-X.print(data.loadx("inc/loadx/cycle", "import 'a.atm'\n[A, B]"))
+print(data.loadx("inc/loadx/cycle", "import 'a.atm'\n[A, B]"))
 print(catch true { data.loadx("inc/loadx/cycle", "import 'b.atm'\n[A, B]") })
 
 ;; the error is in a file imported by a file: its name and its line
@@ -47,7 +47,7 @@ var m = ""
 loop i in 2000 {
     set m = m ++ "K" ++ i ++ " = " ++ i ++ "\n"
 }
-X.print(data.loadx(m ++ "[K0, K999, K1999]"))
+print(data.loadx(m ++ "[K0, K999, K1999]"))
 
 ;; a dump of what was read with names is read back by data.load, equal
 val a = data.loadx(io.read(io.open("inc/slides.atm"), :all))

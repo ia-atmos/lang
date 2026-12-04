@@ -10,12 +10,12 @@ loop {
     set t@(k2) = nil
     set k = k2
 }
-X.print(t)
+print(t)
 ;; a dead key set again is a new key, at the end
 pin u = [a=1, b=2, c=3]
 set u.a = nil
 set u.a = 4
-X.print(u)
+print(u)
 loop k3, v3 in u { print(k3, v3) }
 ;; a key that never was is still an error
 print(catch true { next([a=1], :z) })
@@ -23,4 +23,4 @@ print(catch true { next([a=1], :z) })
 pin w = []
 set w@(w) = 1
 set w@(w) = nil
-X.print(w)
+print(w)

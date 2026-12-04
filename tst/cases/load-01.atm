@@ -1,6 +1,6 @@
 ;; data.load reads values written with the constructors of the language
-X.print(data.load("[1, 2, 3]"))
-X.print(data.load(" [ x=10, y=[1,[2]], 'a', :T [ v=true ] ] ;; end "))
+print(data.load("[1, 2, 3]"))
+print(data.load(" [ x=10, y=[1,[2]], 'a', :T [ v=true ] ] ;; end "))
 print(data.load("10"), data.load("-10"), data.load("1.5"), data.load("'s'"), data.load(":a.b"), data.load("nil"), data.load("true"))
 print(type(data.load("10")), data.load("10") + 1, data.load("1e2"), data.load("0x10"))
 pin t = data.load("[]")
@@ -13,7 +13,7 @@ print(c.keys.l.shot, c.keys.r.move@3, c.state ?? :game)
 print(c@10, c.t, c@("s p"))
 print(string.len(c.text), string.find(c.text, '"quoted"'))
 print(c.esc)
-X.print(c.neg)
+print(c.neg)
 
 ;; clocks are numbers of microseconds, as in the language
 print(data.load("1s"), data.load("1h30min") == 1h30min, data.load("[t=500ms, 2.5s]").t, data.load("10us"))

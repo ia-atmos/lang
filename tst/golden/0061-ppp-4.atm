@@ -6,5 +6,5 @@
         set t@0  = t@0 + 1
         set t@(1)  = t@(1) + 1
         set t@2  = 99
-        X.print(t)
+        print(t)
     

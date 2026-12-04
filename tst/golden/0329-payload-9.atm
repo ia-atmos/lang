@@ -1,6 +1,6 @@
         task tsk () {
             var e = await until (func (x) { ((x??:X) && (x.v==10), x) })
-            X.print(e)
+            print(e)
         }
         spawn tsk()
         emit(:X [v=99])

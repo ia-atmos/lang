@@ -3,22 +3,22 @@ vector.insert(t, 40)
 vector.insert(t, 0, 5)
 vector.insert(t, 2, 15)
 vector.insert(t, #t, 50)
-X.print(t)
+print(t)
 print(vector.remove(t), vector.remove(t, 0), vector.remove(t, 1))
-X.print(t)
+print(t)
 pin e = []
 print(vector.remove(e), #e)
 vector.insert(e, :x)
-X.print(e)
+print(e)
 
 pin v = [3, 1, 2.5, -4, 10, 1]
 vector.sort(v)
-X.print(v)
+print(v)
 vector.sort(v, func (a, b) { a > b })
-X.print(v)
+print(v)
 pin ws = ["pear", "fig", "apple", "kiwi"]
 vector.sort(ws)
-X.print(ws)
+print(ws)
 ;; stable
 pin ps = [[k=2,n=:a], [k=1,n=:b], [k=2,n=:c], [k=1,n=:d]]
 vector.sort(ps, func (a, b) { a.k < b.k })

@@ -1,5 +1,5 @@
         pin fff = func (...) {
-            X.print(...)
+            print(...)
         }
         pin T = task () {
             val e = await(true)

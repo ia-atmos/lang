@@ -2,6 +2,6 @@ pin t = [1, [2, 3], x=[y=10]]
 pin u = data.copy(t)
 set t@1@0 = 99
 set t.x.y = 99
-X.print(t)
-X.print(u)
+print(t)
+print(u)
 print(data.copy(10), data.copy("s"), data.copy(nil))

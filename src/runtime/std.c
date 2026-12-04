@@ -23,7 +23,6 @@ AVal atm_g_raw;
 AVal atm_g_into;
 AVal atm_g_super;
 AVal atm_g_super_task;
-AVal atm_g_X;
 AVal atm_g_is;
 AVal atm_g_data;
 AVal atm_g_atmos;
@@ -40,8 +39,7 @@ AVal atm_g_G;
 AStatus a_tostring_open (AVal v, AVal* out) {
     AFunc* g = A_FUNC_OF(atm_g_tostring);
     if (A_TAB_OF(g->caps[1])->an <= 2) {
-        *out = a_tostring(v);
-        return A_OK;
+        return a_deepstring(v, out);
     }
     int base = a_top;
     a_pushc(v);
@@ -112,8 +110,12 @@ static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
 // tostring(v)
 static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_tostring(arg(argc,argv,0)));
-    return A_OK;
+    AVal s;
+    AStatus st = a_deepstring(arg(argc,argv,0), &s);
+    if (st == A_OK) {
+        a_push(s);
+    }
+    return st;
 }
 
 // tonumber(v): a number, or a string holding a whole number literal:
@@ -1142,7 +1144,7 @@ static AStatus math_randomseed (AFunc* self, int argc, AVal* argv) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// X
+// DEEP STRINGS (atmos-libs#3a)
 ///////////////////////////////////////////////////////////////////////////////
 
 // Number of a key, if it is a number or a numeric string.
@@ -1173,27 +1175,27 @@ static int kcmp (const void* p1, const void* p2) {
     return ret;
 }
 
-// The tables on the path from the root of an X.tostring, to write a
-// table that refers to one of them as `<cycle>`.
+// The tables being written by `into.string`, from the root down to the
+// current one (atmos-libs#3a): a table already on the path is written
+// `<cycle>`. The path lives across the open calls of the fields, so
+// that a clause of a type inside a table keeps it.
 typedef struct XPath {
     ATab*         t;
     struct XPath* up;
 } XPath;
+static XPath* DEEP = NULL;
 
-static AStatus xtostring (Buf* b, AVal v, XPath* up) {
-    if (v.type != A_TAB) {
-        AVal s = a_tostring(v);
-        buf_str(b, s);
-        a_dec(s);
-        return A_OK;
-    }
-    for (XPath* p=up; p!=NULL; p=p->up) {
+// A table: its tag, and each field with `into.string`, a string
+// between quotes.
+static AStatus deep_table (Buf* b, AVal v) {
+    for (XPath* p=DEEP; p!=NULL; p=p->up) {
         if (p->t == A_TAB_OF(v)) {
             buf_add(b, "<cycle>", 7);
             return A_OK;
         }
     }
-    XPath path = { A_TAB_OF(v), up };
+    XPath path = { A_TAB_OF(v), DEEP };
+    DEEP = &path;
 
     // collects the entries
     ATab* t = A_TAB_OF(v);
@@ -1240,24 +1242,44 @@ static AStatus xtostring (Buf* b, AVal v, XPath* up) {
                 buf_add(b, "=", 1);
                 a_dec(s);
             }
-            st = xtostring(b, es[j].v, &path);
+            if (es[j].v.type == A_STR) {
+                char* q = a_dump_text(es[j].v);
+                buf_add(b, q, strlen(q));
+                free(q);
+            } else {
+                AVal s;
+                st = a_tostring_open(es[j].v, &s);
+                if (st == A_OK) {
+                    buf_str(b, s);
+                    a_dec(s);
+                }
+            }
         }
         buf_add(b, "]", 1);
     }
     free(es);
+    DEEP = path.up;
     return st;
 }
 
-AStatus a_xtostring (AVal* dst, AVal v) {
-    Buf b = { NULL, 0, 0 };
-    AStatus st = xtostring(&b, v, NULL);
-    if (st == A_OK) {
-        a_set(dst, a_str(b.s ? b.s : "", b.n));
+// The native `into.string` (`raw.into.string`), deep: a table with its
+// fields, any other value as itself (owned).
+AStatus a_deepstring (AVal v, AVal* out) {
+    if (v.type != A_TAB) {
+        *out = a_tostring(v);
+        return A_OK;
     }
-    free(b.s);
+    Buf b = { NULL, 0, 0 };
+    AStatus st = deep_table(&b, v);
+    if (st == A_OK) {
+        *out = buf_val(&b);
+    } else {
+        free(b.s);
+    }
     return st;
 }
 
+// Deep copy of tables, for data.copy.
 AStatus a_xcopy (AVal* dst, AVal v) {
     if (v.type != A_TAB) {
         // the copy is free to go anywhere
@@ -1288,36 +1310,6 @@ AStatus a_xcopy (AVal* dst, AVal v) {
     } else {
         a_dec(ret);
     }
-    return st;
-}
-
-// X.tostring(v)
-static AStatus x_tostring (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal s = a_nil();
-    AStatus st = a_xtostring(&s, arg(argc,argv,0));
-    if (st == A_OK) {
-        a_push(s);
-    }
-    return st;
-}
-
-// X.print(...)
-static AStatus x_print (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    Buf b = { NULL, 0, 0 };
-    AStatus st = A_OK;
-    for (int i=0; i<argc && st==A_OK; i++) {
-        if (i > 0) {
-            buf_add(&b, "\t", 1);
-        }
-        st = xtostring(&b, argv[i], NULL);
-    }
-    if (st == A_OK) {
-        fwrite(b.s, 1, b.n, stdout);
-        fputc('\n', stdout);
-    }
-    free(b.s);
     return st;
 }
 
@@ -1998,10 +1990,6 @@ void atm_std_init (void) {
     field(atm_g_iter, "keys",   std_keys);
     field(atm_g_iter, "fields", std_fields);
 
-    atm_g_X = a_tab();
-    field(atm_g_X, "tostring", x_tostring);
-    field(atm_g_X, "print",    x_print);
-
     atm_g_is = a_tab();
     field(atm_g_is, "deep", is_deep);
     field(atm_g_is, "dot",  is_dot);
@@ -2063,7 +2051,6 @@ void atm_std_init (void) {
     a_own(atm_g_into);
     a_own(atm_g_super);
     a_own(atm_g_super_task);
-    a_own(atm_g_X);
     a_own(atm_g_is);
     a_own(atm_g_data);
     a_own(atm_g_math);
@@ -2089,7 +2076,6 @@ void atm_std_quit (void) {
     a_clr(&atm_g_into);
     a_clr(&atm_g_super);
     a_clr(&atm_g_super_task);
-    a_clr(&atm_g_X);
     a_clr(&atm_g_is);
     a_clr(&atm_g_data);
     for (int i=0; i<atm_nenvs; i++) {

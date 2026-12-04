@@ -1,6 +1,6 @@
         spawn (task () {
             val v = await(true)
-            X.print(v@0)
+            print(v@0)
             await(false)
         }) (nil)
         do {

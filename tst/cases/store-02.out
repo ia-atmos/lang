@@ -4,11 +4,11 @@ false	invalid escape : table pinned at store-02.atm:7
 false	invalid escape : table pinned at store-02.atm:7
 2	true
 true
-true	table: 0x?
-true	table: 0x?
-true	table: 0x?
-true	table: 0x?
-true	table: 0x?
-true	table: 0x?
+true	[[1, b=[2]]]
+true	[x=[1, b=[2]]]
+true	[1, [1, b=[2]], [2]]
+true	[1, a=[1, b=[2]], b=[2]]
+true	[1, a=[1, b=[2]], b=[2]]
+true	[[1, b=[2]]]
 1	2	false
 1	1

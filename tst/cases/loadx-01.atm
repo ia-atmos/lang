@@ -1,21 +1,21 @@
 ;; data.loadx reads what data.load reads, with names defined before the value
-X.print(data.loadx("[1, x=2, :T [3]]"))
+print(data.loadx("[1, x=2, :T [3]]"))
 print(data.loadx("10"), data.loadx("'s'"), data.loadx(":a.b"), data.loadx("nil"), data.loadx("1s"))
 
 ;; a name is used as a value
-X.print(data.loadx("T = [1]\n[T, t=T]"))
-X.print(data.loadx("A = [1]\nB = [A, x=2]\n[B, A]"))
-X.print(data.loadx("T = :X [1]\nT"))
+print(data.loadx("T = [1]\n[T, t=T]"))
+print(data.loadx("A = [1]\nB = [A, x=2]\n[B, A]"))
+print(data.loadx("T = :X [1]\nT"))
 
 ;; a name holds any value
-X.print(data.loadx("N = 10 S = 'a' Z = nil B = true\n[size=N, S, z=Z, b=B, @(S)=N]"))
+print(data.loadx("N = 10 S = 'a' Z = nil B = true\n[size=N, S, z=Z, b=B, @(S)=N]"))
 print(data.loadx("N = -1\nN"), data.loadx("C = 1min\nC"))
 
 ;; a field may have the name of a name
-X.print(data.loadx("T = [1]\n[T=T, x=T]"))
+print(data.loadx("T = [1]\n[T=T, x=T]"))
 
 ;; the first definition wins: a later one is read and ignored
-X.print(data.loadx("A = 1\nA = 2\nB = [A]\nA = 3\n[A, B]"))
+print(data.loadx("A = 1\nA = 2\nB = [A]\nA = 3\n[A, B]"))
 print(catch true { data.loadx("A = 1\nA = [\n1") })
 print(catch true { data.loadx("A = 1\nA = [B]\n1") })
 
@@ -23,7 +23,7 @@ print(catch true { data.loadx("A = 1\nA = [B]\n1") })
 val v = data.loadx("T = [[1]]\n[T, T]")
 set v@0@0@0 = 9
 set v@0@+ = 2
-X.print(v)
+print(v)
 
 ;; the same value as data.load of the expanded text
 val s = io.read(io.open("inc/slides.atm"), :all)

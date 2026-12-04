@@ -1,4 +1,4 @@
         pin t = []
         set t@(#t) = nil
-        X.print(t)
+        print(t)
     

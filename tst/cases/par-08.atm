@@ -14,7 +14,7 @@ spawn {
         :body
     }
     print(ok2)
-    X.print(s)
+    print(s)
 }
 emit(:Z)
 emit(:X [1])

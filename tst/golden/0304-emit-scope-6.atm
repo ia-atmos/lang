@@ -2,9 +2,9 @@
         set tk = task (v) {
             print(v)
             val e1 = await until (func(x) { x && x@(0) })
-            X.print(e1)
+            print(e1)
             val e2 = await until (\{ it && it@0 })
-            X.print(e2)
+            print(e2)
         }
         print(:1)
         spawn (tk) (10)

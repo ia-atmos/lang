@@ -2,7 +2,7 @@
             val evt = await(true)
             do {
                 val x = evt@(0)
-                X.print(x)
+                print(x)
                 await(true)
             }
         }) ()

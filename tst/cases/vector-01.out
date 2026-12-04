@@ -2,10 +2,10 @@
 50	5	15
 [10, 20, 30, 40]
 nil	0
-[x]
+["x"]
 [-4, 1, 1, 2.5, 3, 10]
 [10, 3, 2.5, 1, 1, -4]
-[apple, fig, kiwi, pear]
+["apple", "fig", "kiwi", "pear"]
 bdac
 1, a, 2.5	xy	[]
 false	invalid comparison : string with number

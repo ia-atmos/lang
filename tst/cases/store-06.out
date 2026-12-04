@@ -8,7 +8,7 @@ false	invalid escape : function pinned at store-06.atm:11
 false	invalid escape : function pinned at store-06.atm:21
 1
 true
-true	table: 0x?
+true	[function: 0x?]
 1
 6
 false	invalid escape : function pinned at store-06.atm:4

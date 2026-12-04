@@ -5,6 +5,6 @@ print(catch true { set t@# = 1 })
 print(catch true { set t@# = nil })
 set t@+ = 10
 set t@# = 20
-X.print(t)
+print(t)
 set t@# = nil
-X.print(t)
+print(t)

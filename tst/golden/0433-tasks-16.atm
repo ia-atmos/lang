@@ -7,7 +7,7 @@
         loop _,t in ts {
             var x = t.pub
             emit @t (:nil)
-            X.print(x)
+            print(x)
         }
         print(999)
     

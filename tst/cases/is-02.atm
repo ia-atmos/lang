@@ -7,7 +7,7 @@ print([p=:Pos [x=1]] ?? [p=:Pos], [p=:Pos [x=1]] ?? [p=:Pos []], [1,2,3] ?? [1,2
 pin p = :Pos [x=0, y=5]
 print(match p { :Pos [x=1] => :one ; :Pos [x=0] => \{ it.y } ; else => :no })
 print(match p { [y=:number] => :num ; else => :no })
-X.print(catch :Err [code=404] { throw(:Err.Http [code=404, url="x"]) })
+print(catch :Err [code=404] { throw(:Err.Http [code=404, url="x"]) })
 print(catch :Err [code=500] { catch :Err [code=404] { throw(:Err [code=404]) } ; :ok })
 spawn {
     val a = await :Pt until (it.x ?? :number)

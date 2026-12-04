@@ -1,6 +1,6 @@
         pin T = task () {
             do {
-                X.print(tag(await(true)))
+                print(tag(await(true)))
             }
         }
         pin t = spawn T()
