@@ -60,18 +60,27 @@ int a_is_tag (AVal v, AVal t) {
     return (tag.type != A_NIL) && a_tag_under(tag, t);
 }
 
-// xis.deep(a, b): the same value, or the same type and: strings with the
-// same bytes; tables with the same tag and the same fields, each deep.
-int a_deep (AVal a, AVal b) {
-    if (a_eq(a, b)) {
-        return 1;
-    } else if (a.type==A_STR && b.type==A_STR) {
-        return a_str_eq(a, b);
-    } else if (a.type!=A_TAB || b.type!=A_TAB) {
-        return 0;
+// CYCLES (atmos-libs#27): xis.deep and xis.sub keep the pairs of tables
+// they are comparing on the current path, in a stack on the C stack (as
+// `print` does). A pair met again on its own path is a cycle: it holds,
+// and any difference shows elsewhere on the walk.
+typedef struct Pair {
+    ATab* a;
+    ATab* b;
+    struct Pair* up;
+} Pair;
+static Pair* PATH = NULL;
+
+static int on_path (ATab* a, ATab* b) {
+    for (Pair* p=PATH; p!=NULL; p=p->up) {
+        if (p->a==a && p->b==b) {
+            return 1;
+        }
     }
-    ATab* ta = A_TAB_OF(a);
-    ATab* tb = A_TAB_OF(b);
+    return 0;
+}
+
+static int deep_tab (ATab* ta, ATab* tb) {
     if (!a_eq(a_tag_str(ta->hdr.tag), a_tag_str(tb->hdr.tag))) {
         return 0;
     }
@@ -89,6 +98,28 @@ int a_deep (AVal a, AVal b) {
         }
     }
     return 1;
+}
+
+// xis.deep(a, b): the same value, or the same type and: strings with the
+// same bytes; tables with the same tag and the same fields, each deep.
+int a_deep (AVal a, AVal b) {
+    if (a_eq(a, b)) {
+        return 1;
+    } else if (a.type==A_STR && b.type==A_STR) {
+        return a_str_eq(a, b);
+    } else if (a.type!=A_TAB || b.type!=A_TAB) {
+        return 0;
+    }
+    ATab* ta = A_TAB_OF(a);
+    ATab* tb = A_TAB_OF(b);
+    if (on_path(ta, tb)) {
+        return 1;
+    }
+    Pair pair = { ta, tb, PATH };
+    PATH = &pair;
+    int ret = deep_tab(ta, tb);
+    PATH = pair.up;
+    return ret;
 }
 
 // xis.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
@@ -109,14 +140,21 @@ int a_is_sub (AVal a, AVal b) {
         if (bt.type!=A_NIL && !a_is_tag(a, bt)) {
             return 0;
         }
+        ATab* ta = A_TAB_OF(a);
+        ATab* tb = A_TAB_OF(b);
+        if (on_path(ta, tb)) {
+            return 1;
+        }
+        Pair pair = { ta, tb, PATH };
+        PATH = &pair;
+        int ret = 1;
         uint32_t pos = 0;
         AVal k, v;
-        while (a_tab_next(A_TAB_OF(b), &pos, &k, &v)) {
-            if (!a_is_sub(a_tab_get(A_TAB_OF(a), k), v)) {
-                return 0;
-            }
+        while (ret && a_tab_next(tb, &pos, &k, &v)) {
+            ret = a_is_sub(a_tab_get(ta, k), v);
         }
-        return 1;
+        PATH = pair.up;
+        return ret;
     } else {
         return 0;
     }

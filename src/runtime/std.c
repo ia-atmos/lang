@@ -1460,6 +1460,14 @@ AStatus a_deepstring (AVal v, AVal* out) {
     return st;
 }
 
+// The tables being copied, on the current path: a table met again on its
+// own path is a cycle, an error as in xval.dump (atmos-libs#27).
+typedef struct CPath {
+    ATab* t;
+    struct CPath* up;
+} CPath;
+static CPath* COPY = NULL;
+
 // Deep copy of tables and strings, for xval.copy.
 AStatus a_xcopy (AVal* dst, AVal v) {
     // a string: a new mutable one (atmos-strings #18b)
@@ -1478,6 +1486,13 @@ AStatus a_xcopy (AVal* dst, AVal v) {
         a_cpy(dst, v);
         return A_OK;
     }
+    for (CPath* p=COPY; p!=NULL; p=p->up) {
+        if (p->t == A_TAB_OF(v)) {
+            return a_error("invalid copy : unexpected cycle");
+        }
+    }
+    CPath path = { A_TAB_OF(v), COPY };
+    COPY = &path;
     AVal ret = a_tab();
     uint32_t pos = 0;
     AVal k, x;
@@ -1493,6 +1508,7 @@ AStatus a_xcopy (AVal* dst, AVal v) {
         }
         a_dec(c);
     }
+    COPY = path.up;
     if (st == A_OK) {
         A_TAB_OF(ret)->hdr.tag = A_TAB_OF(v)->hdr.tag;
         a_set(dst, ret);
