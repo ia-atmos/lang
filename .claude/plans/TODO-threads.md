@@ -360,3 +360,24 @@ Decided by the author, 2026-12-04:
   abort abandons the thread (in the normal flow the thread ends before
   the block of anything it names). No restriction on the programmer.
   This is also the answer here to `atmos-const#16`.
+
+Strings and tags after `lang-next` (read at 4b5549e, 2026-12-04; the
+author's question: "o que vc disse sobre strings vale na verdade para
+tags?"). Yes:
+- A tag is now its own type: interned, immutable, static for the pin.
+  What the plans here say about strings (one global intern table,
+  equality by pointer, a header the thread must not write) now holds
+  for tags. A tag crosses freely, with no annotation, as a number. In
+  the runtime it still is a heap object counted in `a_inc`/`a_dec`
+  (`v.type >= A_TAG`), so the header test stays for tags, and a tag
+  made inside a thread (`xto.tag(s)`) meets the global table: a lock
+  there, or refused (open).
+- A string is now `bytes`: not interned, compared by identity, mutable
+  (`*"abc"`, `a ++ b`) or frozen (a literal, `&s`). So it falls in the
+  groups of the table: frozen string by `&`, mutable string by `*`
+  (a flat copy of the bytes, never refused). `str.c`'s table is no
+  longer a concern for strings.
+- Open (#4i): a mutable string inside a table passed by `*`: copied
+  with it (recommended, it is flat) or refused as a nested table.
+The plans written before this (261125, 261202, 261204) describe the
+old strings.
