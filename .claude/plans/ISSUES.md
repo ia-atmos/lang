@@ -683,3 +683,8 @@ test passes (cases 642); test-cfgs 48; port scan unchanged (546).
 callgrind vs 8481bac, same outputs: lnx -12.7% (vs main now +0.9%, was
 +15.5%), op0 -17.6%, opn -8.7%, op1 -1.8%, op5 (5 tags over 6 clauses,
 cache off) +2.1%, the rest within 1.2%.
+doc-tags (atmos-strings 9a2d4df, manual only: xis.sub pseudo-code gives
+xis.dot to tags and deep equality otherwise; text dictionaries keyed by
+xto.tag(s, true)) merged into lang-next b9a0580. ATMOS_ASAN=1 make test
+passes (guide 14 examples, 0 differences). No code changed, so no
+callgrind or scan.
