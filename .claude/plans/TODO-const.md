@@ -20,6 +20,14 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#11` | A sign (`&`) or a keyword (`const`) | decided 2026-12-03 in atmos (atmos#75 "4"): `#11b`, `&`; copy stays `*` (threads#4h) |
 | `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
 | `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
+| `#14` | Line between a static constant and a frozen value | answered 2026-12-04 with neither option: static = immediates and tags only; all else dynamic and follows the pin, strings and `&[...]` included (see below) |
+| `#18` | #6a under the new split: a literal `&[...]` follows the pin | decided 2026-12-04: `#18a`; replaced the same day by #20 (per site) and #21 (3.3) |
+| `#19` | `==` of `"..."` and `&[...]` | the author 2026-12-04: identity only ("apenas se for o mesmo objeto mesmo"); for strings, atmos-strings#12b stands: `==` with a string operand is an error, identity by `raw.equal`, content by `??` |
+| `#20` | Literals `"..."` and `&[...]` one object per site | the author 2026-12-04: "parece a melhor solucao por local" (revisits #18a; with atmos-strings and atmos-pin) |
+| `#21` | The pin of a literal frozen per site (`&[...]`, `"..."`) | decided 2026-12-04: 3.3, a pin only refers to it; the literal belongs to the program, as a tag (replaces #18a) |
+| `#15` | `&t` of a pinned tree: keeps the pin, or an error | decided 2026-12-04: `#15a`, freezes in place and keeps the pin (writes error, escape error, finalized with its block) |
+| `#16` | A pinned frozen value passed into a thread | the author 2026-12-04 leans `#16b` (the thread holds the block of the value), "não faz diferença agora": deferred to atmos-threads (threads on hold); does not block step 3 |
+| `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | decided 2026-12-04: `#17a`, "congelado/frozen" for all `&` makes (tables, strings, functions; "fechada" becomes "frozen function"); section "Frozen Values"; errors `invalid set : frozen table`, `invalid freeze : ...` |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
@@ -366,3 +374,180 @@ lands: merge lang-next into `const`; rename in `std.c` (list of
 Done 2026-12-04: lang-next d77b489 merged into `const`; names switched
 (std.c `a_konst_lib` list and `raw.xto`, resolver `builtin_konst`,
 manual, konst-03).
+
+## Merged (2026-12-04)
+
+`const` 100f16b merged into lang-next as 53e1986 by atmos-lang (ASAN
+green, test-cfgs 48). callgrind vs lang-next d77b489: call +0.28%, prt
++0.05%, lpt +0.01%, str/lnx 0; a write bench (field and index writes,
+300k steps) 0.00%. Port scan: no file changes state.
+
+## Constant against frozen (from atmos-strings #22, via atmos, 2026-12-04)
+
+The author (atmos-strings, 2026-12-04): "essa é a confusao sobre
+constante vs congelado. um valor congelado continua sendo dinamico e
+portanto deve seguir as regras do pin ... 2. entendo que tags devem ser
+imunes ao pin 3. mas strings e &[...] nao deveriam ser". Also decided
+there: atmos-strings#18b (`&e` freezes a string in place when it is the
+only reference, else an error) and #20a (the same for a table that is a
+tree held by one reference).
+
+What changes in `const` as merged (lang-next 53e1986):
+- #5a narrows: only a static constant has no block (a tag, a literal
+  string, a constructor of literals only, the library tables); it is the
+  one object of its site (#6a) and a pin must not finalize it. A frozen
+  value (`&[f()]`, `&(a ++ b)`, `&t`) is born unpinned, with the floor
+  of its entries, and follows the pin as a table: `pin k = &[f()]` is
+  finalized with its block, `set G.k = k` is an escape.
+- The flag moves out of `AObj.pinned` for frozen values: a pinned
+  frozen table has `pinned` 1 or 2. A byte `konst` in the padding of
+  ATab (offset 60; ATab stays 80 bytes) marks "no write"; static ones
+  keep A_KONST (depth 0). The write fast path tests two things again.
+- The compiler already separates both (`konst_lit`); `a_konst` would
+  seal a frozen table without moving it to depth 0, and owning its
+  functions only if it is static.
+- `&t` (#20a) freezes in place: a tree held once, every entry freezable.
+- Threads: a pinned frozen value passed by `&` could be finalized by its
+  block while the thread reads it (atmos-threads).
+- Vocabulary (atmos#81): "constante" static, "congelado" frozen.
+
+Questions sent to `atmos` (#14 to #17), one at a time.
+
+## #14, the author's answer (2026-12-04)
+
+"* estático: somente valores não dinâmicos (nil,true,number,etc). a
+única exceção são as tags (lang-next). * dinâmicos: todos os outros.
+devem respeitar o pin, mesmo strings! isso ja deveria ser assim. mais um
+motivo pra separar tags/strings. * dinâmicos congelados: representam uma
+ideia, mas continuam sendo dinamicos. gostaria de revisar pq os
+congelados devem existir. certamente por causa de threads, mas tem outro
+motivo importante que esta me escapando agora".
+
+Consequences to raise after his review: a literal `&[1, 2]` is dynamic,
+so #6a (one object per site) cannot stand with a pin that finalizes it
+(either built at each evaluation, or the site's object is owned by the
+program and a pin of it is refused); strings follow the pin
+(atmos-strings); library tables are owned by the runtime and stay so.
+Reasons given for frozen values: threads; an emitted event shared by
+the tasks that receive it; data a module or library exposes (no
+importer rewrites `math.pi` or an export table); returning or passing
+internal data without a defensive copy; deep and acyclic, so the counts
+reclaim it with no cycle search.
+The author (2026-12-04): "ack. os motivos sao esses". Asked to tell
+atmos, atmos-pin and atmos-strings of the split static / dynamic (+
+frozen), and to pass to atmos-pin the fix of strings that today escape
+the pin. Sent the same day.
+atmos-pin (2026-12-04) recorded it as atmos-pin#38: a string can follow
+the pin only if it stops being interned (`==` and keys compare by
+pointer); it asks the author A (with the strings migration of
+atmos-strings, recommended there), B (now, no interning, `==` by
+content) or C (whole migration now). It will not touch A_KONST in
+tab.c/task.c without this session.
+
+## #18 (2026-12-04)
+
+The author: "#18a, mas antes confirme como seria a mesma situacao com
+string?". Checked on lang-next 53e1986: a string literal is `atm_K[n]`
+(coder.c, E_STR), one object per program, made at load, shared by every
+site with the same contents and, by interning, by computed strings too:
+`func f () { pin s = "abc" ; s }` called twice gives `abc abc`, and
+`f() == "a" ++ "bc"` is true (the same object). A pin that finalized it
+would kill it for every site and every equal string. Same answer as
+#18a: a literal string made at each evaluation, which needs the end of
+interning (atmos-pin#38 option A, atmos-strings migration step 2).
+
+## Tags never collected (the author, 2026-12-04)
+
+Asked here whether interned tags that are never collected make sense.
+Fact (lang-next, val.c `a_tag_id`): a string used as a tag enters a
+global registry with a reference never released. Risk shown: tags made
+from strings at run time grow it without bound (Erlang atoms, Ruby
+symbols before 2.2). The author: "seria nunca coletar, mesmo para tags
+calculadas. é importante por causa do load, que pode trazer 'novos
+tipos'". Decided: a tag is never collected, computed ones included.
+Told atmos and atmos-strings (tag type, `xto.tag`).
+
+## atmos-pin#38 waits (2026-12-04)
+
+The author there: "nao. vamos aguardar"; strings stay one shared object
+per contents, compared in O(1), with the pin "só uma regra de escopo
+para o usuario entender". Design discussed there, not approved: the
+block of a string's pin kept in the reference (AVal padding), not in
+the object, with no dead state. If it goes ahead, the same idea would
+let a constant table keep one object per site (#6a) under a pin, which
+is what #18a gave up.
+
+## Per site, and the pin (2026-12-04)
+
+The author: "1. o == nao é importante nesse caso, apenas se for o mesmo
+objeto mesmo 2. parece a melhor solucao por local 3. ainda preciso
+entender a questao do pin. sendo por local, ja estaria prealocada. é um
+valor so, pode guardar normalmente teto/etc. entao nao entendo se
+precisa tratar diferente do resto dos dinamicos. a unica diferenca seria
+na desalocar, me parece".
+Answer given: the block state (depth, ceiling, pinned) in the object
+supposes one holder at a time; an object per site has many at once:
+recursion, the tasks of one prototype (a pool of 100 `Enemy` each
+`pin path = &[...]`), a result kept from an earlier iteration. The
+second pin is `unexpected pinned value`, a name in an outer block
+forbids a pin inside (ceiling). Hence the scope in the reference, or a
+pin of a site literal that copies, or one that only refers.
+
+## #21 (2026-12-04): 3.3
+
+Options put: 3.1 the block of a pin in the reference (a dynamic check,
+two mechanisms of pin, the pin binds names, not values), 3.2 a pin
+copies, 3.3 a pin only refers. The author: "3.3".
+Result: a literal frozen per site (`&[...]` of literals, `"..."`) is
+one object per site, belongs to the program as a tag, and a pin only
+refers to it (as today in lang-next). A frozen value made at run time
+(`&[f()]`, `&t`, a computed string frozen by `&`) is one object per
+evaluation and follows the pin in its object.
+What changes in `const` as merged: only the frozen values made at run
+time; today they are A_KONST with depth 0 as the literals. They need
+the "no write" mark outside `pinned` (the free byte of ATab, offset 60)
+and the floor of their entries, so that a pin takes them. #6a comes
+back as it was. Not implemented.
+
+## Merge order (atmos#73, 2026-12-04)
+
+Decided by the author: (1) atmos-strings 8a+, (2) atmos-pin: strings
+follow the pin (#38 option A), (3) atmos-const: run-time frozen tables
+follow the pin and literals one object per site (#19 to #21), once #15
+and #16 are answered. Branch `const` to be cut from lang-next after (2)
+merges; `atmos` tells when. No implementation before that.
+
+## #17, from atmos (2026-12-04)
+
+In atmos the author said: "#81 fechado é uma funcao constante? usa o
+mesmo simbolo. quero um nome que funcione para todos os casos", and
+"constante confunde um pouco com val. tem outros nomes/sinonimos?"
+(offered: imutável, puro, congelado, selado, fixo, permanente; none
+picked). Decided only: "estático" = immediates and tags; "congelado" =
+a dynamic value that cannot be written. Open (#17): one word for what
+`&` makes, functions included; the section title; the error texts.
+
+## Step 3 of atmos#86 (2026-12-04): frozen, built
+
+Branch `const`, merged with lang-next d155c16 first (dbe27030).
+
+- Mark: `ATab.frozen` (a byte in the padding before `idx`; ATab stays 80
+  bytes); `a_is_frozen`. `A_KONST` (pinned==8) now only marks a literal
+  (and the library tables, strings literals): a pin only refers to it.
+- Constructor: `a_freeze_new(t, lit)` checks the entries, sets `frozen`,
+  and for a literal also A_KONST, depth 0. A run-time frozen table is born
+  pinned like any table, and follows the pin (#14). The `a_own` of function
+  entries and the "pinned function" check are gone.
+- `&e` = `a_freeze(v)`: a mutable table is frozen in place when it and each
+  mutable table inside have rc==1, leaves freezable; it keeps tag, block,
+  pin (#15a, #18b, #20a). Else `invalid freeze : shared table` / `open
+  function` / `mutable table at @k` / type name.
+- Errors: `invalid set : frozen table`, `invalid tag : frozen table`,
+  `invalid freeze : ...`.
+- Tests: konst-01..07 texts; konst-04 now shows a run-time frozen table
+  taken into a pinned table's block (escape error); konst-05 `&t` of a
+  pinned sole table succeeds; konst-08 new (pin of run-time frozen, literal
+  immune, freeze in place, shared errors).
+- Manual: section "Frozen Values" (was "Constant Tables").
+- #19: `==` stays identity for tables; strings unchanged here.
+- #16 stays with atmos-threads.

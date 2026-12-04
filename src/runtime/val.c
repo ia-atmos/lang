@@ -615,10 +615,10 @@ AStatus a_settag (AVal v, AVal tag) {
             if (a_is_fin(v)) {
                 return a_err_fin(v);
             }
-            // a constant gets its tag in its constructor, `:X &[...]`
+            // a frozen table gets its tag in its constructor, `:X &[...]`
             // (atmos-const#13a)
-            if (a_is_konst(v)) {
-                return a_error("invalid tag : constant table");
+            if (a_is_frozen(v)) {
+                return a_error("invalid tag : frozen table");
             }
             v.u.o->tag = a_tag_id(tag);
             return A_OK;

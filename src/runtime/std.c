@@ -1779,9 +1779,9 @@ static AVal RAW_NEXT;
 // nil for its native walk: the loop asks once, when it starts
 // (atmos-iter#30a).
 AVal atm_next_clause (AVal x) {
-    // a loop over a constant walks it natively (atmos-const, atmos#73):
-    // a clause of `next` is open code, which a constant cannot reach
-    if (a_is_konst(x)) {
+    // a loop over a frozen table walks it natively (atmos-const, atmos#73):
+    // a clause of `next` is open code, which a frozen table cannot reach
+    if (a_is_frozen(x)) {
         return a_nil();
     }
     if (!clause_is(atm_g_next) || clause_argtag(x)==NULL) {
@@ -2199,11 +2199,11 @@ void atm_std_init (void) {
     A_FUNC_OF(atm_g_tag)->closed    = 1;
     A_FUNC_OF(atm_g_assert)->closed = 1;
 
-    // the tables of the libraries are constants (atmos-const#3a); `_G` is
+    // the tables of the libraries are frozen (atmos-const#3a); `_G` is
     // the table of the program, and `atmos` is to go (atmos-envs)
     {
         AVal k = a_tagz("xto");
-        a_konst_lib(a_tab_get(A_TAB_OF(atm_g_raw), k));
+        a_freeze_lib(a_tab_get(A_TAB_OF(atm_g_raw), k));
         a_dec(k);
     }
     AVal* libs[] = {
@@ -2211,7 +2211,7 @@ void atm_std_init (void) {
         &atm_g_iter, &atm_g_raw, &atm_g_xto, &atm_g_xis, &atm_g_xval,
     };
     for (size_t i=0; i<sizeof(libs)/sizeof(libs[0]); i++) {
-        a_konst_lib(*libs[i]);
+        a_freeze_lib(*libs[i]);
     }
 }
 

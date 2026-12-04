@@ -1,4 +1,4 @@
-;; &e: the value of any expression must be a constant (#10a)
+;; &e: the value of any expression becomes frozen (#10a)
 val k = &[1]
 func f () { k }
 print(&f() == k)
@@ -10,7 +10,7 @@ print(catch true { &t })
 var c = 0
 val h = func () { c }
 print(catch true { &h })
-;; a name of a constant expression is a constant for the closed functions
+;; a name of a frozen expression is frozen for the closed functions
 val kf = &f()
 func usekf () { kf@0 }
 print((&[u=usekf]).u())

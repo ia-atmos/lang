@@ -1,15 +1,15 @@
-false	invalid set : constant table
-false	invalid set : constant table
-false	invalid set : constant table
-false	invalid set : constant table
-false	invalid set : constant table
-false	invalid set : constant table
-false	invalid set : constant table
-false	invalid set : constant table
-false	invalid set : constant table
-false	invalid tag : constant table
-false	invalid tag : constant table
+false	invalid set : frozen table
+false	invalid set : frozen table
+false	invalid set : frozen table
+false	invalid set : frozen table
+false	invalid set : frozen table
+false	invalid set : frozen table
+false	invalid set : frozen table
+false	invalid set : frozen table
+false	invalid set : frozen table
+false	invalid tag : frozen table
+false	invalid tag : frozen table
 [1, 2, x=3]
-false	invalid set : constant table
-false	invalid set : constant table
+false	invalid set : frozen table
+false	invalid set : frozen table
 1	true
