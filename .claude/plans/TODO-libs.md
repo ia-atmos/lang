@@ -496,3 +496,4 @@ Handed to `atmos-lang` (2026-12-04): branch `cycle` 3452b3b over `lang-next` 9d0
 
 #28a handed to `atmos-lang` (2026-12-04): branch `fmttag` c2cdd45 over `lang-next` b9a0580; ASAN (643), test-cfgs (48) green.
 `cycle` merged into `lang-next` as 61064eb by `atmos-lang` (2026-12-04): ASAN (644), test-cfgs (48); callgrind vs b9a0580: table-pattern `??` +1.5%, `xis.deep`+`xis.in`+`xval.copy` +1.9%, tag `??` +1.1%. `fmttag` merged locally on it as 805e81f, tests running.
+`fmttag` merged into `lang-next` as 805e81f by `atmos-lang` (2026-12-04): ASAN (645), test-cfgs (48), format bench -3.8%.
