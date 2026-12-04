@@ -243,7 +243,9 @@ recommended option first.
   within 0.07%.
 - 2026-12-04, the rename of `#28i` done on branch `bytes` (6ef3664, from
   lang-next 59bc64d): `type(s)` is `:bytes`, messages, native kind
-  `:bytes e`, manual section Bytes; handed to `atmos-lang`. The library
+  `:bytes e`, manual section Bytes; merged into `lang-next` as 68ea44f
+  by `atmos-lang` (suite and 48 configurations green, benches 0.00%;
+  port scan 519 to 546, all from one native `:string` of env-ray). The library
   part was decided in `atmos-libs` as its `#20a` to `#25a` (with
   `vector.repeat`, `vector.slice`, `string.words`; `xto.bytes`;
   `string.join` dropped; no `bytes.*`), to implement there.
