@@ -237,3 +237,12 @@ into "no text" silently). Decision by the author (#120a, via atmos).
 - Test native-14 (bytes, slice, number, tag, two texts, dead bytes, C goes on
   with "", `$x : text` as C). Manual: Native Literals next to a_bytes_c.
 - Gate: ASAN make test (cases 663), plain, test-cfgs 48.
+
+## #121b: xval.copy names the copy of a slice (2026-12-04)
+
+Author's decision (sdl-snxkx finding 27). Manual: Slices and the a_bytes_c
+example use `xval.copy(s)`; `*"" ++ s` (bytes) and `[] ++ s` (table) still
+copy. The a_bytes_c error hint says `xval.copy(s)`. xval.copy of a bytes
+slice made two copies (a_slice_copy, then copy() of the new string): now one
+(the new string is the result). A table slice stays deep (a shallow table,
+then the deep copy). Test slice-09. Gate: ASAN/plain cases 664, cfgs 48.
