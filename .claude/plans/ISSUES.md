@@ -643,3 +643,9 @@ callgrind vs 5e44b12, same outputs: same-tag call sites -57..-67%, the
 alternating 3-tag site -61% (was +12% with one entry), lnx -39%; worst
 case 5 tags over 6 clauses (cache off) +1.35%; other benches within
 +0.4%. Port scan unchanged (519).
+bytes (atmos-strings 6ef3664, #28i: the string type is named bytes,
+type(s) is :bytes, native kind `:bytes e`) merged into lang-next 68ea44f.
+ATMOS_ASAN=1 make test passes (cases 639, golden 443); test-cfgs 48.
+callgrind vs 11c245d: 0.00% on all 10 benches, same outputs. Port scan
+(information, #89): 519 -> 546, the 27 new are one env-ray native
+`:string TextSubtext(...)` reached by 27 files; 26 others now stop at it.
