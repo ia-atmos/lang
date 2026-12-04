@@ -338,6 +338,16 @@ val key = xto.tag(path, true)       ;; once, where the path is read
 set cache@(key) = img
 ```
 
+### Membership in a set is `xis.in` (lang-next, atmos#126a)
+
+```
+;; not
+if iter.any([:F, :Space], \(x) { x == it.key }) { ... }
+
+;; but
+if xis.in(it.key, [:F, :Space]) { ... }
+```
+
 ## In an environment
 
 ### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
