@@ -9,10 +9,10 @@
 #                       ++, a comparison, #, ??, a condition, or an
 #                       argument of print, string.*, xto.*, tonumber,
 #                       vector.find/split/join, iter.*
-#   *"" ++ s@(i, j)     the result is kept: assigned, stored in a table,
+#   xval.copy(s@(i, j)) the result is kept: assigned, stored in a table,
 #                       used as a key, or returned
 #   check               an argument of another function: s@(i, j) if it
-#                       only reads it, *"" ++ s@(i, j) if it keeps it or
+#                       only reads it, xval.copy(s@(i, j)) if it keeps it or
 #                       is native (C)
 #
 # Ends: string.sub (main, both ends included) gets j+1, vector.slice
@@ -127,7 +127,8 @@ def review(src):
         base = txt[0].strip()
         f = form(fn, txt, base)
         how, why = context(m, mo.start(), e)
-        sug = {'spot': f, 'kept': '*"" ++ ' + f, 'check': f + '  or  *"" ++ ' + f}[how]
+        # the copy of a slice is xval.copy (atmos#121b)
+        sug = {'spot': f, 'kept': 'xval.copy(%s)' % f, 'check': '%s  or  xval.copy(%s)' % (f, f)}[how]
         line = src.count('\n', 0, mo.start()) + 1
         old = ' '.join(src[mo.start():e].split())
         out.append((line, how, old, sug, why))
