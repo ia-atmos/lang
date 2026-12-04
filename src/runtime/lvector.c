@@ -343,9 +343,9 @@ static int64_t seq_pos (int64_t i, int64_t n) {
     return (i < 0) ? i + n : i;
 }
 
-// vector.find(v, sub, i): the first and last positions of the first
+// vector.find(v, sub, i): the start and the end (excluded) of the first
 // occurrence of the subsequence `sub` in `v`, from position `i` on (0 by
-// default); nil if there is none.
+// default); nil if there is none (atmos-slices#14b).
 static AStatus vec_find (AFunc* self, int argc, AVal* argv) {
     (void) self;
     int64_t n=0, m=0, i=0;
@@ -366,19 +366,19 @@ static AStatus vec_find (AFunc* self, int argc, AVal* argv) {
         return A_OK;
     }
     a_push(a_int(at));
-    a_push(a_int(at + m - 1));
+    a_push(a_int(at + m));
     return A_OK;
 }
 
-// vector.slice(v, i, j): a new sequence with the elements `i` to `j`,
-// both included; they default to the first and the last, and a negative
-// one counts from the end.
+// vector.slice(v, i, j): a new sequence with the elements from `i` up to
+// `j` excluded (atmos-slices#14b): `j - i` of them; `i` defaults to 0 and
+// `j` to the length, and a negative one counts from the end.
 static AStatus vec_slice (AFunc* self, int argc, AVal* argv) {
     (void) self;
     int64_t n=0, i=0, j=0;
     if (arg_seq(argc,argv,0,"slice",&n)!=A_OK ||
         arg_int(argc,argv,1,"slice",1,0,&i)!=A_OK ||
-        arg_int(argc,argv,2,"slice",1,-1,&j)!=A_OK)
+        arg_int(argc,argv,2,"slice",1,n,&j)!=A_OK)
     {
         return A_ERROR;
     }
@@ -387,15 +387,15 @@ static AStatus vec_slice (AFunc* self, int argc, AVal* argv) {
     if (i < 0) {
         i = 0;
     }
-    if (j >= n) {
-        j = n - 1;
+    if (j > n) {
+        j = n;
     }
     if (argv[0].type == A_STR) {
-        a_push(a_str(A_STR_OF(argv[0])->s + i, (i <= j) ? j-i+1 : 0));
+        a_push(a_str(A_STR_OF(argv[0])->s + i, (i < j) ? j-i : 0));
         return A_OK;
     }
     AVal ret = seq_new(argv[0]);
-    if (i<=j && seq_add(ret, argv[0], i, j+1)!=A_OK) {
+    if (i<j && seq_add(ret, argv[0], i, j)!=A_OK) {
         a_dec(ret);
         return A_ERROR;
     }
