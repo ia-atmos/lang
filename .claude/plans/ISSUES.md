@@ -811,3 +811,9 @@ one by one); vector.split/join/repeat kept as the fast forms; view kind
 by tag minus the first) merged into lang-next 461298a. ATMOS_ASAN=1 make
 test passes (cases 662); test-cfgs 48. callgrind vs 0d12617: nop
 (startup) +1.0%, the rest 0. Scan unchanged.
+slices-text (atmos-slices 3d31659 over 461298a, #120a: a_text(v), the
+checked text of bytes in a native expression, and $x:text in embedded
+C) merged into lang-next b56b252. ATMOS_ASAN=1 make test passes (cases
+663, golden 443); test-cfgs 48. callgrind vs 461298a: 0 on all 11
+benchmarks (call cat lnx lpt nop prtx str tg wr sj pn), same outputs.
+Scan unchanged (166 of 712 compile).
