@@ -217,6 +217,14 @@ recommended option first.
 
 ## C. Notes
 
+- 2026-12-04, `atmos#98` (perf, given by `atmos`): `??` on tags was
+  +28.5% against main 5999a74 (memcmp on the text in `a_dot`). Branch
+  `tag-is` 5325352: each tag keeps its parent's index (`a_tag_parents`,
+  `a_tag_under`), `??` against a tag skips the tests that cannot hold, the
+  type test stops at the first letter. Merged into `lang-next` as 8481bac
+  by `atmos-lang`: `??` on tags -31.1% against 5eb03ba, -11.5% against
+  main; startup +0.9%; the rest within 0.1%.
+
 - 2026-12-04, step b (`#14d`) implemented, asked by `atmos` (lang-next
   adaa16a: 8a+, pin-str with `#88`, frozen values step 3). Branch
   `strings` 15e9522: strings as mutable packed vectors of bytes, frozen
