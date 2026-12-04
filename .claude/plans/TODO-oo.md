@@ -96,3 +96,10 @@ Not implemented.
 `raw.into.string`). The notes above on `a_tostring_open`, the Clauses
 section and tests clause-open-01, clause-super-01, func-val-01 apply to
 `into.string`. No reply asked.
+
+2026-12-04, asked by atmos: the three follow-ups of #13 done on branch
+`oo-follow` (bcda98d, from lang-next 59bc64d), handed to atmos-lang:
+clause choice cache (last choice per open function, by argument tags and
+types; 0.62s -> 0.26s on 3M calls with 4 clauses), `Super(...)` outside
+await/spawn a compile error, `Super(a,b)` args evaluated once.
+ASAN make test and make test-cfgs pass.
