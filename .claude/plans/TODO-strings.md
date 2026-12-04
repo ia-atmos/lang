@@ -452,8 +452,9 @@ recommended option first.
   `s@0 == "H"` false or an error), the kind of rule JavaScript and PHP
   are known for. The syntax is the cost: `'a'` is a string today. In the
   ports, 1703 literals use single quotes (5% of 31777), 1357 of them
-  with one character already (1216 in env-pico, mostly anchors and key
-  names, which become tags with the tag type), 346 longer. Options: `'a'`
+  with one character already (1216 in env-pico: `'!'` 670, `'%'` 430
+  and `'#'` 81, the unit markers of its positions, read in C as
+  strings), 346 longer. Options: `'a'`
   for the integer and `"..."` alone for strings (C, Go, Rust, Dynamic
   Céu), with those 1703 to review; or a prefix as Erlang's `$a`, with
   nothing to migrate.
