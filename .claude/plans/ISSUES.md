@@ -701,3 +701,11 @@ name without the colon, `%t` with it) merged into lang-next 805e81f.
 ATMOS_ASAN=1 make test passes (cases 645); test-cfgs 48; scan unchanged.
 callgrind vs 61064eb: str (format "%s %s" with a tag) -3.8% with the
 expected shorter output; the rest 0.
+atmos-slices#11g decided by the author (2026-12-04, "#11g", then "Ok" to
+the revision; verified in atmos-slices): dead data has type
+`:dead.<kind>` (`:dead.table`, `:dead.bytes`, `:dead.function`,
+`:dead.tasks`, `:dead.native`), `v ?? :dead` matches any; task states
+`xtask.running`, `xtask.suspended`, `xtask.done` (terminated, in scope),
+and `:dead.xtask` out of scope (was `xtask.dead.gone`); `await`/`watching`
+of any `:dead.*` returns at once. Not implemented; no branch yet. Ports:
+7 `?? :xtask.dead` (env-ray 4, ray-lessmilk 2, sdl-tux 1) change.
