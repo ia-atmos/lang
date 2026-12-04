@@ -479,3 +479,4 @@ After #20a-#25a: `string` = `format`, `lower`, `upper`, `words`;
 `slice`, `sort`, `split` (tables 0..n-1 and `:bytes`); `xto` gains
 `bytes`; gone: `string.len`, `sub`, `find`, `rep`, `split`, `join`,
 `byte`, `char`. Not implemented; to be scheduled with `atmos`.
+Scheduled by `atmos` (2026-12-04): #20a-#25a are implemented after the `:bytes` rename of `atmos-strings` is merged into `lang-next`, from that head, at its signal; then tests, manual, ASAN, test-cfgs, hand to `atmos-lang`.
