@@ -84,7 +84,7 @@ static AVal intern (const char* s, size_t len, uint8_t type) {
 // mutable object of its own (atmos-strings #2b), which follows the pin as a
 // table does. Its hash is of its identity: it is a key by identity
 // (atmos#88), and its contents change.
-AVal a_str (const char* s, size_t len) {
+AVal a_bytes (const char* s, size_t len) {
     static uint32_t ids = 0;
     AStr* x = malloc(sizeof(AStr) + len + 1);
     x->hdr.rc     = 1;
@@ -110,7 +110,7 @@ AVal a_str (const char* s, size_t len) {
 // A literal of the program: one frozen object per site, which belongs to
 // no block (atmos-const#20, #21): a pin only refers to it, as to a tag.
 AVal a_str_lit (const char* s, size_t len) {
-    AVal v = a_str(s, len);
+    AVal v = a_bytes(s, len);
     v.u.o->pinned = A_KONST;
     A_STR_OF(v)->frozen = 1;
     return v;
@@ -154,8 +154,8 @@ void a_str_add (AStr* x, const char* s, size_t n) {
     x->s[x->len] = '\0';
 }
 
-AVal a_strz (const char* s) {
-    return a_str(s, strlen(s));
+AVal a_bytesz (const char* s) {
+    return a_bytes(s, strlen(s));
 }
 
 AVal a_tagn (const char* s, size_t len) {

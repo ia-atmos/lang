@@ -27,7 +27,7 @@ static AStatus str_words (AFunc* self, int argc, AVal* argv) {
             j++;
         }
         if (j > i) {
-            AVal p = a_str(s->s+i, j-i);
+            AVal p = a_bytes(s->s+i, j-i);
             a_tab_set(A_TAB_OF(ret), a_int(A_TAB_OF(ret)->an), p);
             a_dec(p);
         }
@@ -47,7 +47,7 @@ static AStatus str_case (int up, int argc, AVal* argv) {
         unsigned char c = (unsigned char) s->s[i];
         r[i] = up ? toupper(c) : tolower(c);
     }
-    a_push(a_str(r, s->len));
+    a_push(a_bytes(r, s->len));
     free(r);
     return A_OK;
 }

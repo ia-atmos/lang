@@ -30,7 +30,7 @@ static inline void buf_str (Buf* b, AVal s) {
 
 // The buffer as a string (owned), releasing the buffer.
 static inline AVal buf_val (Buf* b) {
-    AVal v = a_str(b->s ? b->s : "", b->n);
+    AVal v = a_bytes(b->s ? b->s : "", b->n);
     free(b->s);
     b->s = NULL;
     b->n = b->cap = 0;

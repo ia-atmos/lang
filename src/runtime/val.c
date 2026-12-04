@@ -46,7 +46,7 @@ static AVal err_pinned (AVal v) {
         snprintf(buf, sizeof(buf), "invalid escape : %s pinned at %s:%d",
             type, atm_files[A_LIN_FILE(lin)], (int)A_LIN_LINE(lin));
     }
-    return a_strz(buf);
+    return a_bytesz(buf);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -126,7 +126,7 @@ AStatus a_escape_err (void) {
     for (int i=a_pay_n-1; i>0; i--) {
         a_put(&a_pay[i], a_pay[i-1]);
     }
-    a_pay[0] = a_strz("invalid escape : no matching block");
+    a_pay[0] = a_bytesz("invalid escape : no matching block");
     return A_ERROR;
 }
 
@@ -136,7 +136,7 @@ AStatus a_error (const char* fmt, ...) {
     vsnprintf(ERR, sizeof(ERR), fmt, ap);
     va_end(ap);
     a_pay_clear();
-    a_pay_add(a_strz(ERR));
+    a_pay_add(a_bytesz(ERR));
     return a_throw();
 }
 
@@ -1040,13 +1040,13 @@ AVal a_tostring (AVal v) {
     char buf[64];
     switch (v.type) {
         case A_NIL:
-            return a_strz("nil");
+            return a_bytesz("nil");
         case A_BOOL:
-            return a_strz(v.u.b ? "true" : "false");
+            return a_bytesz(v.u.b ? "true" : "false");
         case A_INT:
         case A_NUM:
             a_num_fmt(buf, sizeof(buf), v);
-            return a_strz(buf);
+            return a_bytesz(buf);
         case A_STR:
             a_inc(v);
             return v;
@@ -1059,7 +1059,7 @@ AVal a_tostring (AVal v) {
         default:
             snprintf(buf, sizeof(buf), "%s: %p",
                 a_typename(v), (void*)v.u.o);
-            return a_strz(buf);
+            return a_bytesz(buf);
     }
 }
 

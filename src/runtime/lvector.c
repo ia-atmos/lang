@@ -274,7 +274,7 @@ static AVal seq_get (AVal v, int64_t i) {
 
 // A new empty sequence of the kind of `v` (owned).
 static AVal seq_new (AVal v) {
-    return (v.type == A_STR) ? a_str("", 0) : a_tab();
+    return (v.type == A_STR) ? a_bytes("", 0) : a_tab();
 }
 
 // Appends the elements `i..j-1` of `src` to `dst`, of the same kind.
@@ -391,7 +391,7 @@ static AStatus vec_slice (AFunc* self, int argc, AVal* argv) {
         j = n;
     }
     if (argv[0].type == A_STR) {
-        a_push(a_str(A_STR_OF(argv[0])->s + i, (i < j) ? j-i : 0));
+        a_push(a_bytes(A_STR_OF(argv[0])->s + i, (i < j) ? j-i : 0));
         return A_OK;
     }
     AVal ret = seq_new(argv[0]);
@@ -423,7 +423,7 @@ static AStatus vec_repeat (AFunc* self, int argc, AVal* argv) {
         const char* a = A_STR_OF(argv[0])->s;
         const char* b = sep ? A_STR_OF(argv[2])->s : NULL;
         int64_t total = (n > 0) ? n*len + (n-1)*m : 0;
-        AVal ret = a_str(NULL, total);
+        AVal ret = a_bytes(NULL, total);
         char* d = A_STR_OF(ret)->s;
         for (int64_t i=0; i<n; i++) {
             if (i>0 && sep) {
@@ -476,7 +476,7 @@ static AStatus vec_split (AFunc* self, int argc, AVal* argv) {
         int64_t hi = (at < 0) ? n : at;
         AVal piece;
         if (argv[0].type == A_STR) {
-            piece = a_str(A_STR_OF(argv[0])->s + lo, hi - lo);
+            piece = a_bytes(A_STR_OF(argv[0])->s + lo, hi - lo);
         } else {
             piece = seq_new(argv[0]);
             st = seq_add(piece, argv[0], lo, hi);
@@ -531,7 +531,7 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
             }
             total += A_STR_OF(x)->len + ((i>0 && sep) ? m : 0);
         }
-        AVal ret = a_str(NULL, total);
+        AVal ret = a_bytes(NULL, total);
         char* d = A_STR_OF(ret)->s;
         for (int64_t i=0; i<n; i++) {
             if (i>0 && sep) {

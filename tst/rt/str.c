@@ -17,8 +17,8 @@ int main (void) {
     atm_init(0, NULL);
 
     // equal contents are two objects, equal by content, not the same
-    AVal a = a_strz("hello");
-    AVal b = a_str("hello world", 5);
+    AVal a = a_bytesz("hello");
+    AVal b = a_bytes("hello world", 5);
     assert(a.type == A_STR);
     assert(a.u.o != b.u.o);
     assert(!a_eq(a, b) && a_eq(a, a));
@@ -27,11 +27,11 @@ int main (void) {
     assert(A_STR_OF(a)->len == 5);
     assert(!strcmp(A_STR_OF(a)->s, "hello"));
 
-    AVal c = a_strz("world");
+    AVal c = a_bytesz("world");
     assert(!a_str_eq(c, a));
 
     // a mutable string grows in place, and stays NUL-terminated
-    AVal g = a_strz("ab");
+    AVal g = a_bytesz("ab");
     assert(!a_str_frozen(g));
     for (int i=0; i<100; i++) {
         a_str_add(A_STR_OF(g), "cd", 2);
@@ -43,16 +43,16 @@ int main (void) {
     a_dec(g);
 
     // embedded NUL and the empty string
-    AVal z1 = a_str("a\0b", 3);
-    AVal z2 = a_str("a\0c", 3);
+    AVal z1 = a_bytes("a\0b", 3);
+    AVal z2 = a_bytes("a\0c", 3);
     assert(!a_str_eq(z1, z2));
-    AVal e = a_strz("");
+    AVal e = a_bytesz("");
     assert(A_STR_OF(e)->len == 0);
 
     // a released string can be created again
     a_dec(a);
     a_dec(b);
-    AVal d = a_strz("hello");
+    AVal d = a_bytesz("hello");
     assert(d.u.o->rc == 1);
 
     // a tag is interned apart from the string with the same bytes
@@ -79,11 +79,11 @@ int main (void) {
     char buf[32];
     for (int i=0; i<N; i++) {
         snprintf(buf, sizeof(buf), "s%d", i);
-        vs[i] = a_strz(buf);
+        vs[i] = a_bytesz(buf);
     }
     for (int i=0; i<N; i++) {
         snprintf(buf, sizeof(buf), "s%d", i);
-        AVal x = a_strz(buf);
+        AVal x = a_bytesz(buf);
         assert(a_str_eq(x, vs[i]));
         a_dec(x);
     }
@@ -92,7 +92,7 @@ int main (void) {
     }
     for (int i=1; i<N; i+=2) {
         snprintf(buf, sizeof(buf), "s%d", i);
-        AVal x = a_strz(buf);
+        AVal x = a_bytesz(buf);
         assert(a_str_eq(x, vs[i]));
         a_dec(x);
         a_dec(vs[i]);

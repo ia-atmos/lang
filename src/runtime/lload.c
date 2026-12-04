@@ -283,7 +283,7 @@ static AStatus string (Load* l, AVal* dst) {
         l->s++;
     }
     if (n == 2) {
-        a_set(dst, a_strz(""));
+        a_set(dst, a_bytesz(""));
         return A_OK;
     }
 
@@ -301,7 +301,7 @@ static AStatus string (Load* l, AVal* dst) {
         if (m != n) {
             return fail(l, "unterminated string");
         }
-        a_set(dst, a_str(s, (l->s - n) - s));
+        a_set(dst, a_bytes(s, (l->s - n) - s));
         return A_OK;
     }
 

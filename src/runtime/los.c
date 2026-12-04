@@ -35,7 +35,7 @@ static AStatus os_getenv (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     const char* v = getenv(s->s);
-    a_push((v == NULL) ? a_nil() : a_strz(v));
+    a_push((v == NULL) ? a_nil() : a_bytesz(v));
     return A_OK;
 }
 
@@ -64,7 +64,7 @@ static AStatus os_remove (AFunc* self, int argc, AVal* argv) {
         char msg[512];
         snprintf(msg, sizeof(msg), "%s : %s", s->s, strerror(errno));
         a_push(a_nil());
-        a_push(a_strz(msg));
+        a_push(a_bytesz(msg));
     }
     return A_OK;
 }
