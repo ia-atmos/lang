@@ -271,3 +271,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs (17:44): #102a on fmttag c2cdd45 (over b9a0580), ASAN 643, test-cfgs 48; cycle re-handed as 514d824 (merged b9a0580); both with atmos-lang.
 - sdl-snxkx (17:49): sdl-snkrx lang-next f408af7 on env-sdl lang-next c810046 (lang b9a0580), no patch left; keys as tags (it.key == :Escape, match e.key, KEY_ACTION@(e.key)); 43/43 plain and ASAN. Findings 15 and env-sdl part of 13/16 resolved; 13 remains for other C code using a_strz keys.
 - atmos-lang (17:54): cycle (#101a) merged as 61064eb (+1.1..1.9% on pattern/xis paths), fmttag (#102a) merged as 805e81f; ASAN green, test-cfgs 48, scan unchanged. lang-next tip 805e81f.
+- atmos-strings (18:28): #100b and #103a on branch keys-doc 2b76392 (from 805e81f): key rules documented, `++` with a number points to `set s@+ = c`, case strcat-num-01; ASAN 646, test-cfgs 48; handed to atmos-lang.
