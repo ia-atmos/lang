@@ -274,3 +274,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-strings (18:28): #100b and #103a on branch keys-doc 2b76392 (from 805e81f): key rules documented, `++` with a number points to `set s@+ = c`, case strcat-num-01; ASAN 646, test-cfgs 48; handed to atmos-lang.
 - atmos (18:40): #104a sent to env-sdl (lang-next); atmos-slices#14b (exclusive ends) assigned to atmos-lang, branch exclusive after keys-doc.
 - atmos-lang: keys-doc (#100b, #103a) merged as ebf65e3; lang-next tip ebf65e3.
+- env-sdl (18:38): #104a on env-sdl lang-next fad71dc (main untouched): key, path, text, title, passes, align/flip/blend raise at the border; tst/errors.atm 16 cases; suite plain and ASAN; sdl-snxkx asked to rerun its 43 tests.
