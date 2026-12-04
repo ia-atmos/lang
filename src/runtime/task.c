@@ -4180,6 +4180,9 @@ static void clr_deep (AVal v, uint32_t d) {
     } else {
         o->pinned = A_FIN;
         o->depth  = 0;
+        if (v.type == A_TAB) {
+            A_TAB_OF(v)->slow = 1;
+        }
     }
     switch (v.type) {
         case A_TAB: {
