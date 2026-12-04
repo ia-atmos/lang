@@ -441,3 +441,8 @@ Notes: `is.in` keeps the rule of `X.in` (`is.sup(v, x)` for a value or
 a non-numeric key); a tag inside a table prints quoted (`["x"]` for
 `[:x]`) until tags are a type; the path of `<cycle>` is a static of
 the runtime (one writer at a time).
+Merged into `lang-next` as bcc5b24 by `atmos-lang` (2026-12-04):
+`ATMOS_ASAN=1 make test` and `make test-cfgs` (48) pass. Raised by
+`atmos-lang` with `atmos`: the globals `data` and `is` hide names of
+the ports by atmos-lang#178 (about 68 declarations in 6 ports), as `to`
+did; a rename may come from there.
