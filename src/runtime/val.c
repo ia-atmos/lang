@@ -770,26 +770,16 @@ const char* a_typename (AVal v) {
 // its block ended, data that its block finalized. The reference stays
 // valid, and a use of its content is an error.
 int a_is_dead (AVal v) {
-    if (!A_DYN(v)) {
-        return 0;
-    }
-    switch (v.type) {
-        case A_XTASK:
-            // a task that terminated keeps its pub and its final value
-            // while it is in scope
-            return A_TASK_OF(v)->gone;
-        case A_TASKS:
-            return ((ANode*)v.u.o)->dead || v.u.o->pinned==3;
-        default:
-            return v.u.o->pinned == A_FIN;
-    }
+    // a task that terminated keeps its pub and its final value while it
+    // is in scope: only out of it is it dead
+    return a_is_dead_i(v);
 }
 
 // The name of the type with its subtype: the state of a task
-// (`xtask.running`, `xtask.suspended`, `xtask.dead` when it terminated,
-// `xtask.dead.gone` when it also left its scope), and `.dead` for any
-// other value whose block ended; a number is `number.integer` or
-// `number.float` (atmos-libs#18a).
+// (`xtask.running`, `xtask.suspended`, `xtask.done` when it terminated
+// in scope); a value whose block ended is `dead.<kind>` (`dead.table`,
+// `dead.xtask` for a task out of scope, atmos-slices#11g), under `:dead`;
+// a number is `number.integer` or `number.float` (atmos-libs#18a).
 const char* a_typename_sub (AVal v) {
     if (v.type == A_INT) {
         return "number.integer";
@@ -798,23 +788,25 @@ const char* a_typename_sub (AVal v) {
         return "number.float";
     }
     if (v.type == A_XTASK) {
+        if (A_TASK_OF(v)->gone) {
+            return "dead.xtask";
+        }
         switch (A_TASK_OF(v)->status) {
             case T_RUNNING:   return "xtask.running";
             case T_SUSPENDED: return "xtask.suspended";
-            default:
-                return A_TASK_OF(v)->gone ? "xtask.dead.gone" : "xtask.dead";
+            default:          return "xtask.done";
         }
     }
     if (!a_is_dead(v)) {
         return a_typename(v);
     }
     switch (v.type) {
-        case A_STR:   return "bytes.dead";
-        case A_TAB:   return "table.dead";
-        case A_FUNC:  return "function.dead";
-        case A_TASK:  return "task.dead";
-        case A_TASKS: return "tasks.dead";
-        case A_NAT:   return "native.dead";
+        case A_STR:   return "dead.bytes";
+        case A_TAB:   return "dead.table";
+        case A_FUNC:  return "dead.function";
+        case A_TASK:  return "dead.task";
+        case A_TASKS: return "dead.tasks";
+        case A_NAT:   return "dead.native";
         default:      return a_typename(v);
     }
 }

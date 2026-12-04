@@ -385,6 +385,13 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
     *done = 0;
     switch (r->kind) {
         case PK_VAL:
+            if (r->v.type!=A_XTASK && a_is_dead(r->v)) {
+                // a dead value returns at once, with itself
+                // (atmos-slices#11g); a dead task gives its value below
+                pay1(r->v);
+                *done = 1;
+                break;
+            }
             switch (r->v.type) {
                 case A_BOOL:
                     r->kind = r->v.u.b ? PK_TRUE : PK_FALSE;
@@ -447,6 +454,16 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
         case PK_ALL:
             if (r->v.type != A_TASKS) {
                 return a_error("invalid await : expected tasks pool");
+            }
+            // a dead pool returns at once, as a drained one
+            // (atmos-slices#11g)
+            if (a_is_dead(r->v)) {
+                a_pay_clear();
+                a_pay_add(a_nil());
+                a_pay_add(a_nil());
+                a_pay_addc(r->v);
+                *done = 1;
+                break;
             }
             // a pool that is already empty has drained: no value, no task
             if (r->kind==PK_ALL && a_tasks_len(A_TASKS_OF(r->v))==0) {

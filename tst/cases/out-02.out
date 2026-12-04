@@ -8,6 +8,6 @@ false	invalid set :out : expected task or pool : got table
 false	invalid set :out : expected pinned task
 false	invalid set :out : expected pinned pool
 :xtask.suspended	2
-:xtask.dead.gone
+:dead.xtask
 :xtask.suspended	2
-:xtask.dead.gone
+:dead.xtask

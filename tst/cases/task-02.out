@@ -4,4 +4,4 @@ true	:task
 20
 true	:xtask.suspended	:xtask.suspended
 :X
-:xtask.dead
+:xtask.done

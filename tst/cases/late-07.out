@@ -2,13 +2,13 @@ U ends
 defer c
 defer U 2
 defer U 1
-:xtask.dead
+:xtask.done
 B
 inner goes on
 aborted	:xtask.suspended
 defer inner
 defer V 1
-:xtask.dead
+:xtask.done
 defer c
 2	2
 :end

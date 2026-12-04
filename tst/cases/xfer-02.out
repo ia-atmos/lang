@@ -13,7 +13,7 @@ true
 :dead	1
 false	invalid escape : task pinned at xfer-02.atm:44
 false	invalid escape : task pinned at xfer-02.atm:52
-:xtask.dead
+:xtask.done
 :5
 1	:xtask.suspended
 :dead	:e

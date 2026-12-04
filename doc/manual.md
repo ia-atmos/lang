@@ -2607,7 +2607,7 @@ do {                                ;; a map
     set :out hud.enemy = e          ;; a table outside refers to it
     <...>
 }                                   ;; the enemy is aborted, and out of scope
-print(hud.enemy ?? :xtask.dead)     ;; --> true
+print(hud.enemy ?? :dead)           ;; --> true
 ```
 
 The place may be a field or an index of a table, the next index of a
@@ -2646,23 +2646,31 @@ spawn {
 A task ends in two steps:
 
 - It terminates: its body ends, or it is aborted.
-  The task is dead (`t ?? :xtask.dead`).
+  The task is done (`t ?? :xtask.done`).
   While it is in scope, its `pub` and its final value remain:
   `t.pub`, `t.ret`, and `await t`, which returns at once.
 - It leaves its scope: the block that the task is attached to terminates.
-  Its `pub` and its final value are gone (`t ?? :xtask.dead.gone`), and
-  only a place written with `set :out` may still refer to it.
+  The task is dead (`t ?? :dead.xtask`): its `pub` and its final value are
+  gone, and only a place written with `set :out` may still refer to it.
 
 A pool and pinned data have the second step only: when their block
-terminates, a pool is aborted, and data is finalized
-(`ts ?? :tasks.dead`, `x ?? :table.dead`, `s ?? :bytes.dead`).
+terminates, a pool is aborted, and data is finalized.
+
+A dead value has the type `dead.<kind>`, under `:dead`, instead of the
+type of its kind: `dead.table`, `dead.bytes`, `dead.function`,
+`dead.task`, `dead.xtask`, `dead.tasks`, and `dead.native`.
+Hence, `v ?? :dead` tests whether any value is dead, and a dead table is
+no longer a `:table` (`x ?? :table` is false, `x ?? :dead.table` is
+true).
 
 A reference to a value whose block terminated remains valid, and what the
 value held is gone:
 
 - The reference may be compared with `==`, tested with `??`, stored,
   passed, and printed.
-  A task may be awaited (`await t`, `watching t`), which returns at once.
+  It may be awaited (`await v`, `watching v`, `await :any ts`), which
+  returns at once: a task with its final value, which is gone out of its
+  scope, a pool as a drained one, and any other value with itself.
 - A use of what the value held raises an error, such as
   `invalid access : dead table pinned at prog.atm:10`, with the line of the
   pin: the `pub` and the final value of a task that is out of scope, an
@@ -2677,7 +2685,7 @@ If the task leaves its scope, the name refers to a dead value:
 ```
 val bag = hud.enemy.pub.bag         ;; a table that the enemy owns
 await :next_map                     ;; the map of the enemy terminates
-print(bag ?? :table.dead)           ;; --> true
+print(bag ?? :dead.table)           ;; --> true
 print(#bag)                         ;; ERROR: invalid access : dead table ...
 ```
 
@@ -3115,8 +3123,8 @@ The expression `a ?? b` is true if any of the following is true, each a
 function of the library [`xis`](#xis):
 
 - `xis.type(a, b)`: `b` is `type(a)`, or a "dot prefix" of it (e.g.,
-  `[] ?? :table`, `1 ?? :number`, and `t ?? :xtask` for a task `t` of type
-  `xtask.dead`)
+  `[] ?? :table`, `1 ?? :number`, `t ?? :xtask` for a task `t` of type
+  `xtask.done`, and `x ?? :dead` for a value `x` of type `dead.table`)
 - `xis.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
   `f ?? :X` for a function `func f :X.Y (...)`)
 - `xis.sub(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
@@ -4743,10 +4751,10 @@ there is no `require`.
   `:bytes`, `:tag`, `:table`, `function`, `task`, `xtask`, `tasks`, or `native`.
   A number has its kind as a subtype: `number.integer` or `number.float`.
   The type of a spawned task has its state as a subtype: `xtask.running`,
-  `xtask.suspended`, `xtask.dead` when it terminated, and
-  `xtask.dead.gone` when it also left its scope.
-  The type of any other [dead value](#dead-values) has the subtype `dead`,
-  as `table.dead` and `tasks.dead`.
+  `xtask.suspended`, and `xtask.done` when it terminated in its scope.
+  A [dead value](#dead-values), whose block terminated, has the type
+  `dead.<kind>`, as `dead.table`, `dead.tasks`, and `dead.xtask` for a
+  task out of its scope: `v ?? :dead` holds for any of them.
   A type is tested with `??` or [`xis.type`](#xis), which accept the subtypes:
   `v ?? :xtask`, `1 ?? :number`
 - `tag(v)`: the [tag](#hierarchical-tags) of `v`, or `nil`

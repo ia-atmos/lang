@@ -1870,6 +1870,21 @@ const char* a_typename (AVal v);
 const char* a_typename_sub (AVal v);
 int a_is_dead (AVal v);
 
+// The test of a_is_dead, inline for `??` (atmos-slices#11g).
+static inline int a_is_dead_i (AVal v) {
+    if (!A_DYN(v)) {
+        return 0;
+    }
+    switch (v.type) {
+        case A_XTASK:
+            return A_TASK_OF(v)->gone;
+        case A_TASKS:
+            return ((ANode*)v.u.o)->dead || v.u.o->pinned==3;
+        default:
+            return v.u.o->pinned == A_FIN;
+    }
+}
+
 // Writes a number as `print` shows it: an integer as `5`, a float with
 // 14 significant digits and always as a float (`5.0`).
 int a_num_fmt (char* buf, size_t n, AVal v);

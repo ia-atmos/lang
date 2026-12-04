@@ -25,7 +25,8 @@ int a_dot (AVal s, AVal p) {
 }
 
 // xis.type(v, t): `t` is the type of `v`, or a dot prefix of it
-// (`:xtask` of `xtask.dead`, `:number` of `number.integer`).
+// (`:xtask` of `xtask.done`, `:number` of `number.integer`, `:dead` of
+// `dead.table`).
 int a_is_type (AVal v, AVal t) {
     if (t.type != A_TAG) {
         return 0;
@@ -38,8 +39,16 @@ int a_is_type (AVal v, AVal t) {
         [A_TAG]='t', [A_TAB]='t', [A_FUNC]='f', [A_TASK]='t', [A_XTASK]='x',
         [A_TASKS]='t', [A_NAT]='n', [A_BOX]='b'
     };
-    if (st->len==0 || FIRST[v.type]!=st->s[0]) {
+    if (st->len == 0) {
         return 0;
+    }
+    if (FIRST[v.type] != st->s[0]) {
+        // `:dead.<kind>` (atmos-slices#11g): only a dead value; other
+        // tags with a `d` (`:draw`) stop at the text
+        if (st->s[0]!='d' || !a_is_dead_i(v) || st->len<4 ||
+            memcmp(st->s,"dead",4) || (st->len>4 && st->s[4]!='.')) {
+            return 0;
+        }
     }
     const char* type = a_typename_sub(v);
     size_t n = strlen(type);

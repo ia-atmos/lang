@@ -2,7 +2,7 @@ defer U 2
 after abort	:xtask.suspended
 defer inner
 defer U 1
-end	:xtask.dead
+end	:xtask.done
 defer 1
 defer 2
 defer 3
