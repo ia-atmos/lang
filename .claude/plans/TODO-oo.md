@@ -113,3 +113,6 @@ lang-next. Branch `oo-next-fast` (8068739, from lang-next 5eb03ba): a call
 whose arguments only the default clause can take skips the choice; cache
 keyed by tag id. lnx -15.4% vs 5eb03ba (+4.9% vs main 5999a74). Handed
 to atmos-lang.
+Merged into lang-next as 9d0c409 by atmos-lang: lnx -12.7% (+0.9% vs
+main, was +15.5%), op0 -17.6%, opn -8.7%, op1 -1.8%; op5 (5 tags cycling,
+cache off) +2.1% (+3.7% vs main), accepted. #98 closed.
