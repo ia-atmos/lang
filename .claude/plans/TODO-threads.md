@@ -349,3 +349,14 @@ Vocabulary (`atmos-const#17a`, the author, 2026-12-04): what `&` makes
 is "frozen" for every kind; the "closed" function of #4c.1 is a "frozen
 function"; errors read `invalid freeze : open function at @f`. The
 plans here written before that say "constant" and "closed".
+
+Decided by the author, 2026-12-04:
+- The shared box belongs to a block (it follows the pin), as every
+  dynamic value in Atmos.
+- #3f.1: a value passed by `&` (frozen value or shared box) is held by
+  the thread until the thread really ends: ref++ at entry, ref-- at the
+  end of the thread. For the program the value dies with its block, in
+  step with it; only the memory is released late, and only when an
+  abort abandons the thread (in the normal flow the thread ends before
+  the block of anything it names). No restriction on the programmer.
+  This is also the answer here to `atmos-const#16`.
