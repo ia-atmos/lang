@@ -249,3 +249,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (13:31): pin-perf dd1d1e2 merged into lang-next as 5e44b12, ASAN green, test-cfgs 48; callgrind call -3.8%, lpt -2.8%, writes -2.6%, nothing slower. oo-follow still held; its next head goes on 5e44b12.
 - atmos (13:41): atmos-libs #20a-#25a (library split) recorded as #95; atmos-libs implements after the :bytes rename is merged.
 - atmos-strings (13:40): :bytes rename on branch bytes 6ef3664 (corrected from f7d3eb1) (from 59bc64d), ASAN green, test-cfgs 48; handed to atmos-lang.
+- atmos-lang (13:47): oo-follow (atmos-oo 8d949c2, 4-entry clause cache) merged into lang-next as 11c245d, ASAN green, test-cfgs 48; alternating site -61%, same-tag -57..-67%, worst case (cache off) +1.35%. bytes 6ef3664 merging next.
