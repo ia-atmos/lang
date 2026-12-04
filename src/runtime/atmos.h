@@ -1709,15 +1709,9 @@ static inline int a_eq (AVal a, AVal b) {
     }
 }
 
-// The operand of `==` or `!=` that is a string (atmos-strings #12b):
-// "invalid operation '==' : unexpected bytes".
-AStatus a_err_eq (int neg);
-
-// a == b, a != b (`neg`): `a_eq`, an error with a string operand.
+// a == b, a != b (`neg`): `a_eq`, by identity for every dynamic value,
+// strings included (atmos#105c, back to atmos-strings #8a).
 static inline AStatus a_eqop (AVal* dst, AVal a, AVal b, int neg) {
-    if (a.type==A_STR || b.type==A_STR) {
-        return a_err_eq(neg);
-    }
     a_set(dst, a_bool(a_eq(a,b) != neg));
     return A_OK;
 }

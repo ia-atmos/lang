@@ -22,7 +22,7 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
 | `#14` | Line between a static constant and a frozen value | answered 2026-12-04 with neither option: static = immediates and tags only; all else dynamic and follows the pin, strings and `&[...]` included (see below) |
 | `#18` | #6a under the new split: a literal `&[...]` follows the pin | decided 2026-12-04: `#18a`; replaced the same day by #20 (per site) and #21 (3.3) |
-| `#19` | `==` of `"..."` and `&[...]` | the author 2026-12-04: identity only ("apenas se for o mesmo objeto mesmo"); for strings, atmos-strings#12b stands: `==` with a string operand is an error, identity by `raw.equal`, content by `??` |
+| `#19` | `==` of `"..."` and `&[...]` | the author 2026-12-04: identity only ("apenas se for o mesmo objeto mesmo"); for strings, atmos-strings#12b stood (`==` with a string operand an error) until the author's atmos#105c (2026-12-04): `==` on strings is identity too, as #8a; content by `??` |
 | `#20` | Literals `"..."` and `&[...]` one object per site | the author 2026-12-04: "parece a melhor solucao por local" (revisits #18a; with atmos-strings and atmos-pin) |
 | `#21` | The pin of a literal frozen per site (`&[...]`, `"..."`) | decided 2026-12-04: 3.3, a pin only refers to it; the literal belongs to the program, as a tag (replaces #18a) |
 | `#15` | `&t` of a pinned tree: keeps the pin, or an error | decided 2026-12-04: `#15a`, freezes in place and keeps the pin (writes error, escape error, finalized with its block) |

@@ -159,11 +159,6 @@ int a_is_sub (AVal a, AVal b) {
     return sub(a, b, NULL);
 }
 
-AStatus a_err_eq (int neg) {
-    return a_error("invalid operation '%s' : unexpected bytes",
-        neg ? "!=" : "==");
-}
-
 // a ?? b: xis.type(a, b) || xis.tag(a, b) || xis.sub(a, b)
 int a_is (AVal v, AVal x) {
     if (x.type == A_TAG) {
