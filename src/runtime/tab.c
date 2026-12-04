@@ -582,6 +582,7 @@ AStatus a_freeze_new (AVal t, int lit) {
         }
     }
     tab->frozen = 1;
+    tab->slow   = 1;
     if (lit) {
         frozen_lit(&tab->hdr);
     }
@@ -620,6 +621,7 @@ static AStatus freeze_chk (AVal t) {
 static void freeze_set (AVal t) {
     ATab* tab = A_TAB_OF(t);
     tab->frozen = 1;
+    tab->slow   = 1;
     uint32_t pos = 0;
     AVal k, x;
     while (a_tab_next(tab, &pos, &k, &x)) {
@@ -652,6 +654,7 @@ AStatus a_freeze (AVal v) {
 
 void a_freeze_lib (AVal t) {
     A_TAB_OF(t)->frozen = 1;
+    A_TAB_OF(t)->slow   = 1;
     frozen_lit(t.u.o);
 }
 

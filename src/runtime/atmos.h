@@ -627,6 +627,9 @@ typedef struct ATab {
     // frozen (atmos-const): nothing writes into it; it takes the padding
     // before `idx`
     uint8_t  frozen;
+    // frozen or finalized (A_FIN): a write takes the slow path, with one
+    // test in the fast one (atmos-const#22)
+    uint8_t  slow;
     int32_t* idx;
     uint32_t icap;
 } ATab;
@@ -1510,9 +1513,9 @@ static inline AStatus a_index (AVal* dst, AVal t, AVal k) {
 // table or a task is written here: there is nothing to check, to hold
 // or to retire, and the shape of the table does not change.
 static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
-    // neither finalized nor frozen
+    // neither finalized nor frozen: one test (atmos-const#22)
     if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_STR &&
-        t.u.o->pinned!=A_FIN && !A_TAB_OF(t)->frozen) {
+        !A_TAB_OF(t)->slow) {
         AVal* p = a_tab_place(A_TAB_OF(t), k);
         if (p!=NULL && !A_DYN(*p)) {
             a_set(p, v);
