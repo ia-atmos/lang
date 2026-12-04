@@ -24,7 +24,7 @@ print(catch true { &[f=nat] })
 func ev (i) { if i == 0 => true => od(i - 1) }
 func od (i) { if i == 0 => false => ev(i - 1) }
 print((&[e=ev]).e(4))
-;; `next` and `into` are open: a function that names them is not closed
+;; `next` and `xto` are open: a function that names them is not closed
 func nx (q) { next(q, nil) }
 print(catch true { &[f=nx] })
 ;; the functions of the libraries are closed

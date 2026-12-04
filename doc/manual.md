@@ -1357,7 +1357,7 @@ A closed function has no captures and no [native code](#native-literals),
 and every global name that it reaches holds a constant: a literal, a
 constant table, a closed function, or the value of an `&` expression.
 The functions of the libraries are closed, except `next` and those of
-`into`, which are open (see [Clauses](#clauses)).
+`xto`, which are open (see [Clauses](#clauses)).
 A constructor that gets any other value raises an error, with the key of
 the entry: `invalid constant : mutable table at @1`, or
 `invalid constant : open function at @f`.
@@ -1368,7 +1368,7 @@ Any write raises `invalid set : constant table`: a `set` of a key, `@+`,
 `@#`, and the functions of [`vector`](#vector).
 The one write accepted is of the function a key already holds, which changes
 nothing: a [clause](#clauses) of a function of a library, as
-`var func into.string (v :T)`, extends that function in place.
+`var func xto.string (v :T)`, extends that function in place.
 
 A constant belongs to no block (see
 [Lexical Memory Management](#lexical-memory-management)): it is released
@@ -1382,7 +1382,7 @@ Like any table, a constant is compared by identity: `&[1] == &[1]` is
 A loop over a constant walks it natively, with no clause of `next`.
 
 The tables of the libraries are constants (`math`, `string`, `vector`,
-`os`, `io`, `iter`, `raw`, `into`, `is`, `data`), and `_G` is not.
+`os`, `io`, `iter`, `raw`, `xto`, `xis`, `xval`), and `_G` is not.
 
 The prefix `&` also applies to any other expression, `&e`, which raises an
 error if the value of `e` is not a constant (`invalid constant : mutable

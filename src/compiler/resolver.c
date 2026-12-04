@@ -1303,11 +1303,11 @@ Var** resolver_main (Expr* prog, int* n) {
 // CLOSED FUNCTIONS (atmos-const#8a, atmos-threads#4c.1)
 ///////////////////////////////////////////////////////////////////////////////
 
-// The names of the runtime that are not constants: `next` and `into` are
+// The names of the runtime that are not constants: `next` and `xto` are
 // open (atmos-iter#30a), `_G` and `atmos` are mutable tables.
 static int builtin_konst (const char* id) {
     static const char* NO[] = {
-        "next", "into", "_G", "atmos", "$open", "$super", "$super_task",
+        "next", "xto", "_G", "atmos", "$open", "$super", "$super_task",
         NULL
     };
     for (int i=0; NO[i]!=NULL; i++) {

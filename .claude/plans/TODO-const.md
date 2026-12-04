@@ -363,3 +363,6 @@ Branch `const` rebased on lang-next bcc5b24. What is where:
 lands: merge lang-next into `const`; rename in `std.c` (list of
 `a_konst_lib`, `raw.into` key), `resolver.c` (`builtin_konst`: `into`
 -> `xto`), the manual section and the tests konst-03.
+Done 2026-12-04: lang-next d77b489 merged into `const`; names switched
+(std.c `a_konst_lib` list and `raw.xto`, resolver `builtin_konst`,
+manual, konst-03).
