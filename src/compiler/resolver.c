@@ -680,7 +680,8 @@ static void no_ctor (Expr* e, const char* op) {
         if (!strcmp(op, "index")) {
             err(e->tk, "invalid index : unexpected constructor");
         } else {
-            err(e->tk, "invalid operation '%s' : unexpected constructor", op);
+            err(e->tk, "invalid operation '%s' : unexpected constructor : "
+                "use `??` to compare contents", op);
         }
     }
 }
