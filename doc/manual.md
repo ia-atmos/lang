@@ -266,6 +266,10 @@ A tag is immutable and compared by identity.
 It always shows with its colon: `print(:x)` shows `:x`, and
 [`xto.string(:x)`](#xto) is `":x"`; `xto.string(:x, true)` is its name with
 no colon, `"x"`.
+A tag goes into a text with [`string.format`](#string), whose `%s` writes its
+name and `%t` writes it with its colon
+(`string.format("%s has %d hp", :thief, 10)` is `"thief has 10 hp"`); the
+concatenation `++` refuses a tag.
 A name that is not made of letters, digits, `_` and `.` is written in quotes,
 with the escapes of a string: `:"a b"`, `:"img/a.png"`.
 The quotes are only a way to write the name: `:"x"` is `:x`.
@@ -3192,6 +3196,10 @@ A string concatenates only with a string: `"n=" ++ 10` is an error, written
 One byte is appended to a mutable string in place with `set s@+ = c`, as
 `set s@+ = 'c'`, which the error of `++` with a number points to: "invalid
 operation '++' : unexpected number : use `set s@+ = c` to append a byte".
+A tag is refused too ("invalid operation '++' : unexpected tag"): a tag goes
+into a text with `string.format("%s", t)`, its name, or `%t`, with its colon
+(`string.format("hp of %s: %d", :thief, 10)`), and `xto.string(t, true)` is
+its name alone.
 
 Otherwise, `a ++ b` creates a table with key-values resulting from
 [iterations](#loop) over `a` and `b`, favoring `b` in case of duplicate keys.
@@ -3642,14 +3650,16 @@ supported:
 - `:function`:
     ranges over calls to the given function, until it returns `nil`
 - `(:number,:number)`:
-    ranges from the first number up to the second number inclusive
+    ranges from the first number up to the second number, which is excluded:
+    `(a,b)` has `b-a` iterations, and `(0,#v)` ranges over the indexes of `v`
 - `(:number,:number,:number)`:
-    ranges from the first number to the second inclusive, by the third, the
-    step, which may be negative or a float (`(10,0,-2)`, `(0.0,1.0,0.25)`);
+    ranges from the first number towards the second, which is excluded, by
+    the third, the step, which may be negative or a float (`(10,0,-2)` is
+    `10, 8, 6, 4, 2`, `(0.0,1.0,0.25)` stops at `0.75`);
     a range that the step moves away from is empty, and a step of `0` is an
     error
 - `:number`:
-    equivalent to `(0,x-1)` where `x` is the given number, which is the
+    equivalent to `(0,x)` where `x` is the given number, which is the
     number of iterations
 - `:nil`:
     raises an error, `invalid loop : unexpected nil` (a numeric infinite loop
@@ -3676,7 +3686,7 @@ loop i {
 ```
 
 ```
-val x = loop i in (1,3) {
+val x = loop i in (1,4) {
     print(i)        ;; --> 1, 2, 3
 }
 print(x)            ;; --> nil
@@ -4783,7 +4793,8 @@ native form is in `raw.xto`.
   neither a number nor a string with a number, written as a
   [literal](#literals) (`xto.number("0740")` is `740`)
 - `xto.string(t, true)`: the name of the tag `t`, with no colon
-  (`xto.string(:x, true)` is `"x"`)
+  (`xto.string(:x, true)` is `"x"`); a tag inside a text is written with
+  `string.format("%s", t)`
 - `xto.tag(s)`: the [tag](#hierarchical-tags) written in the string `s`, with
   its colon, as `xto.string` writes it: `xto.tag(":x")` is `:x`, and
   `xto.tag(':"a b"')` is `:"a b"`
@@ -4840,7 +4851,7 @@ es -> iter.filter(\{ it.hp > 0 }) -> xto.vector(es)   ;; es is [[hp=3], [hp=5]]
 - `math.pow(x, y)`: `x` to the power of `y`, as a float
 - `math.random()`: a random float in `[0,1)`
 - `math.random(n)`: a random integer from `0` to `n-1`
-- `math.random(a, b)`: a random integer from `a` to `b`
+- `math.random(a, b)`: a random integer from `a` to `b-1`
 - `math.randomseed(n)`: sets the seed of the random numbers
 - `math.huge`: the infinity
 - `math.pi`: the value of π
@@ -4858,6 +4869,8 @@ The operations on sequences, for bytes and tables alike, are in
   `xto.string`; an error on any other value), and `%%`.
   Only a tag at the top is written by its name: `%s` of a table writes the
   tags inside with their colons.
+  This is the way to put a tag inside a text, since `++` refuses a tag:
+  `string.format("%s %.1f", u.character, u.hp)`.
 - `string.upper(s)`, `string.lower(s)`: converts the letters in `s`, as new
   bytes
 - `string.words(s)`: a vector with the pieces of `s` between blanks, each new
@@ -4890,10 +4903,10 @@ The members of an iterable `xs` are:
   tasks
 - in a string, each byte `v` (an integer) and its index `k`
 - in a number `n`, each `v` from `0` to `n-1`, with `k` as `nil`
-- in a range `(a, b)`, each `v` from `a` up to `b` inclusive, with `k` as
+- in a range `(a, b)`, each `v` from `a` up to `b` excluded, with `k` as
   `nil`: the two numbers come before the function, as in
   `iter.find((a, b), f)` or `(a, b) -> iter.find(f)`
-- in a range with a step `(a, b, s)`, each `v` from `a` to `b` inclusive by
+- in a range with a step `(a, b, s)`, each `v` from `a` towards `b` excluded by
   `s`, as in a [loop](#loop): `iter.find((a, b, s), f)`
 - in a function, the first and second values `v` and `k` of each call, until
   it evaluates to `nil`
@@ -4991,11 +5004,13 @@ kind of their first argument, a table or bytes.
 Tables and bytes do not mix, and an element of bytes is an integer `0` to
 `255`:
 
-- `vector.find(v, sub [, i])`: the first and last positions of the first
-  occurrence of the subsequence `sub` in `v`, from position `i` on (members of
-  tables compared by [`xis.deep`](#xis)); or `nil`
-- `vector.slice(v [, i [, j]])`: the elements from positions `i` to `j`, both
-  included, which default to the first and the last
+- `vector.find(v, sub [, i])`: the position of the first occurrence of the
+  subsequence `sub` in `v`, from position `i` on, and the position just after
+  it, so that `vector.slice(v, vector.find(v, sub))` is the occurrence
+  (members of tables compared by [`xis.deep`](#xis)); or `nil`
+- `vector.slice(v [, i [, j]])`: the elements from position `i` up to `j`
+  excluded, which default to `0` and to `#v`, so that the result has `j-i`
+  elements
 - `vector.repeat(v, n [, sep])`: `n` copies of `v`, separated by `sep`
 - `vector.split(v, sep)`: a vector with the pieces of `v` between the
   occurrences of the subsequence `sep`
@@ -5015,8 +5030,8 @@ pin cs = []
 val c = vector.insert(cs, [x=1])    ;; `cs` owns the table, `c` refers to it
 vector.clear(cs)                    ;; []
 
-vector.find([1,2,3], [2,3])         ;; 1, 2
-vector.slice("hello", 1, 3)         ;; ell
+vector.find([1,2,3], [2,3])         ;; 1, 3
+vector.slice("hello", 1, 4)         ;; ell
 vector.split("a,b,,c", ",")         ;; ["a", "b", "", "c"]
 vector.join([[1],[2]], [0])         ;; [1, 0, 2]
 vector.repeat("ab", 2, "-")         ;; ab-ab

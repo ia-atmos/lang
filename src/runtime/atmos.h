@@ -1815,9 +1815,9 @@ static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, 
             x   = p;
             end = (p >= it.u.i);
         } else {
-            // a..b
+            // a..b-1 (atmos-slices#14b)
             x   = (AInt) ((AUInt)it.u.i + (AUInt)p);
-            end = (x > lim.u.i);
+            end = (x >= lim.u.i);
         }
         a_set(k, end ? a_nil() : a_int(x));
         *pos = a_int((AInt) ((AUInt)p + 1));

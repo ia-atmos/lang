@@ -284,7 +284,7 @@ static AStatus std_next (AFunc* self, int argc, AVal* argv) {
 // The collection of a function of `iter`: what `loop ... in` walks,
 // but `nil`, which `a_next` walks. Its members are `v, k`: in a table or a pool, the value and
 // its key; over a number `n`, `v` goes from `0` to `n-1` and `k` is
-// `nil`; over two numbers `a, b`, from `a` up to `b` inclusive, as the
+// `nil`; over two numbers `a, b`, from `a` up to `b` excluded, as the
 // range of a loop, and over three, `a, b, s`, by the step `s`; over a function, the first and second values of each
 // call, until it gives `nil`.
 typedef struct {
@@ -1269,7 +1269,7 @@ static AStatus math_max (AFunc* self, int argc, AVal* argv) {
 
 // math.random(): [0,1)
 // math.random(n): 0..n-1
-// math.random(a, b): a..b
+// math.random(a, b): a..b-1 (atmos-slices#14b)
 static AStatus math_random (AFunc* self, int argc, AVal* argv) {
     (void) self;
     double r = rand() / (RAND_MAX + 1.0);
@@ -1287,7 +1287,6 @@ static AStatus math_random (AFunc* self, int argc, AVal* argv) {
         if (argn(argc, argv, 1, "random", &b) != A_OK) {
             return A_ERROR;
         }
-        b = b + 1;
     }
     if (b <= a) {
         return a_error("invalid argument to 'random' : empty interval");

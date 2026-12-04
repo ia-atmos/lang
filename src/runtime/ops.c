@@ -518,7 +518,8 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             AVal x;
             int end;
             if (step.type != A_NIL) {
-                // a..b by s: a, a+s, a+2s, ... while not past b; each
+                // a..b by s: a, a+s, a+2s, ... while before b, which is
+                // excluded (atmos-slices#14b); each
                 // value is computed from `a`, so a float step does
                 // not drift
                 if (!a_isnum(step) || !a_isnum(lim)) {
@@ -535,12 +536,12 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
                     x = a_num(a_float(it) + (AFloat)p * a_float(step));
                 }
                 int c = a_num_cmp(x, lim);
-                end = (c != 0) && (c != -sgn);
+                end = (c != -sgn);
             } else if (a_isnum(lim)) {
-                // a..b
+                // a..b-1 (atmos-slices#14b)
                 x = (it.type == A_INT) ? a_int(it.u.i + p) : a_num(it.u.n + p);
                 int c = a_num_cmp(x, lim);
-                end = (c!=-1 && c!=0);
+                end = (c != -1);
             } else if (lim.type == A_NIL) {
                 // 0..n-1
                 x   = a_int(p);
