@@ -516,3 +516,13 @@ follow the pin (#38 option A), (3) atmos-const: run-time frozen tables
 follow the pin and literals one object per site (#19 to #21), once #15
 and #16 are answered. Branch `const` to be cut from lang-next after (2)
 merges; `atmos` tells when. No implementation before that.
+
+## #17, from atmos (2026-12-04)
+
+In atmos the author said: "#81 fechado é uma funcao constante? usa o
+mesmo simbolo. quero um nome que funcione para todos os casos", and
+"constante confunde um pouco com val. tem outros nomes/sinonimos?"
+(offered: imutável, puro, congelado, selado, fixo, permanente; none
+picked). Decided only: "estático" = immediates and tags; "congelado" =
+a dynamic value that cannot be written. Open (#17): one word for what
+`&` makes, functions included; the section title; the error texts.
