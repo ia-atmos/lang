@@ -21,9 +21,10 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
 | `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
 | `#14` | Line between a static constant and a frozen value | answered 2026-12-04 with neither option: static = immediates and tags only; all else dynamic and follows the pin, strings and `&[...]` included (see below) |
-| `#18` | #6a under the new split: a literal `&[...]` follows the pin | decided 2026-12-04: `#18a`, built at each evaluation (#6a dropped) |
+| `#18` | #6a under the new split: a literal `&[...]` follows the pin | decided 2026-12-04: `#18a`; replaced the same day by #20 (per site) and #21 (3.3) |
 | `#19` | `==` of `"..."` and `&[...]` | the author 2026-12-04: identity only ("apenas se for o mesmo objeto mesmo"); for strings, atmos-strings#12b stands: `==` with a string operand is an error, identity by `raw.equal`, content by `??` |
 | `#20` | Literals `"..."` and `&[...]` one object per site | the author 2026-12-04: "parece a melhor solucao por local" (revisits #18a; with atmos-strings and atmos-pin) |
+| `#21` | The pin of a literal frozen per site (`&[...]`, `"..."`) | decided 2026-12-04: 3.3, a pin only refers to it; the literal belongs to the program, as a tag (replaces #18a) |
 | `#15` | `&t` of a pinned tree: keeps the pin, or an error | to ask here |
 | `#16` | A pinned frozen value passed into a thread | to ask here (with atmos-threads) |
 | `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | to ask here |
@@ -491,3 +492,19 @@ recursion, the tasks of one prototype (a pool of 100 `Enemy` each
 second pin is `unexpected pinned value`, a name in an outer block
 forbids a pin inside (ceiling). Hence the scope in the reference, or a
 pin of a site literal that copies, or one that only refers.
+
+## #21 (2026-12-04): 3.3
+
+Options put: 3.1 the block of a pin in the reference (a dynamic check,
+two mechanisms of pin, the pin binds names, not values), 3.2 a pin
+copies, 3.3 a pin only refers. The author: "3.3".
+Result: a literal frozen per site (`&[...]` of literals, `"..."`) is
+one object per site, belongs to the program as a tag, and a pin only
+refers to it (as today in lang-next). A frozen value made at run time
+(`&[f()]`, `&t`, a computed string frozen by `&`) is one object per
+evaluation and follows the pin in its object.
+What changes in `const` as merged: only the frozen values made at run
+time; today they are A_KONST with depth 0 as the literals. They need
+the "no write" mark outside `pinned` (the free byte of ATab, offset 60)
+and the floor of their entries, so that a pin takes them. #6a comes
+back as it was. Not implemented.
