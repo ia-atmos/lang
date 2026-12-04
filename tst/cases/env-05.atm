@@ -3,11 +3,11 @@
 ```:prelude.c
 #include <stdio.h>
 static void lib_poll (void) {
-    AVal e = a_strz("go");
+    AVal e = a_tagz("go");
     atm_emit(e);            // the callback ignores the status
     a_dec(e);
     printf("callback goes on\n");
-    e = a_strz("go");
+    e = a_tagz("go");
     atm_emit(e);            // fails at once: the step already failed
     a_dec(e);
 }

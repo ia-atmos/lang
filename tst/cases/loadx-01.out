@@ -1,16 +1,16 @@
 [1, :T [3], x=2]
-10	s	a.b	nil	1000000
+10	s	:a.b	nil	1000000
 [[1], t=[1]]
 [[[1], x=2], [1]]
 :X [1]
-["a", a=10, b=true, size=10]
+["a", b=true, size=10, @("a")=10]
 -1	60000000
 [T=[1], x=[1]]
 [1, [1]]
 false	invalid load : line 3 : expected ',' or ']'
 false	invalid load : line 2 : undefined name : B
 [[[9], 2], [[1]]]
-true	true	true	blue
+true	true	true	:blue
 :S [[a=1], t=[a=1]]
 2
 false	invalid load : line 1 : undefined name : A

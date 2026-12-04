@@ -8,7 +8,7 @@ static void wake (void) {
     if (WHO != NULL) {
         struct ATask* w = WHO;
         WHO = NULL;
-        AVal x = a_strz("x");
+        AVal x = a_tagz("x");
         if (TO) {
             atm_emit_to(a_obj(&w->node.hdr), x);
         } else {

@@ -1,19 +1,19 @@
 defer U 2
-after abort	xtask.suspended
+after abort	:xtask.suspended
 defer inner
 defer U 1
-end	xtask.dead
+end	:xtask.dead
 defer 1
 defer 2
 defer 3
-par	one
+par	:one
 defer 3
 defer 1
 defer 2
-par	three
+par	:three
 defer in
 defer w
-loop	out
+loop	:out
 defer E
-false	Late
-end
+false	:Late
+:end

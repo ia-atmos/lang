@@ -21,7 +21,7 @@ static AStatus run_clock (AStatus st) {
 
 // The function `name` of the environment `i`, or nil.
 static AVal env_fn (int i, const char* name) {
-    AVal k = a_strz(name);
+    AVal k = a_tagz(name);
     AVal f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
     a_dec(k);
     return f;
@@ -37,7 +37,7 @@ static AStatus env_call (int i, const char* name, int* end) {
         return A_OK;
     }
     int base = a_top;
-    a_push(a_strz((i == 0) ? "primary" : "secondary"));
+    a_push(a_tagz((i == 0) ? "primary" : "secondary"));
     atm_step_begin();
     AStatus st = atm_step_end(a_call(f, base));
     if (st == A_OK) {

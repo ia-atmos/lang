@@ -1,6 +1,6 @@
-abort_parent
-child_defer
-parent_defer
-xtask.dead
-self_defer
-xtask.dead
+:abort_parent
+:child_defer
+:parent_defer
+:xtask.dead
+:self_defer
+:xtask.dead

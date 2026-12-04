@@ -1,10 +1,10 @@
 close	b
 false	invalid escape : native pinned at native-11.atm:31
-in
+:in
 close	c
-out
+:out
 close	d
 close	a
 close	window
-end
+:end
 close	window

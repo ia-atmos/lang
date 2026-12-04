@@ -40,7 +40,7 @@
 // and doubles.
 typedef enum {
     A_NIL, A_BOOL, A_INT, A_NUM,
-    A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT,
+    A_STR, A_TAG, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT,
     A_BOX
 } AType;
 
@@ -197,20 +197,20 @@ static inline AVal a_obj (AObj* o) {
 // TAGS (atmos-lang#180)
 //
 // Every object has a tag, held in its header as an index in a registry
-// of the strings used as tags: a string that becomes a tag is kept for
-// the rest of the run, and its own header holds its index (strings are
+// of the tags used so: a tag (A_TAG) that tags an object is kept for
+// the rest of the run, and its own header holds its index (tags are
 // interned and take no tag themselves). A table, a task and a pool may
 // change their tag; a function or a task prototype has the tag it was
 // created with; a native has its C kind; the other values have none.
 
-// The index of the tag `s` (a string), registered at its first use; 0
-// for nil.
+// The index of the tag `s` (an A_TAG), registered at its first use; 0
+// for nil, or for any other value.
 uint32_t a_tag_id (AVal s);
 
-// The tag of the index (borrowed): a string, or nil for 0.
+// The tag of the index (borrowed): a tag, or nil for 0.
 AVal a_tag_str (uint32_t id);
 
-// The tag of any value (borrowed): a string, or nil.
+// The tag of any value (borrowed): a tag, or nil.
 AVal a_tagof (AVal v);
 
 static inline int a_truthy (AVal v) {
@@ -532,7 +532,10 @@ AStatus a_catch (AVal cnd, int* ok);
 ///////////////////////////////////////////////////////////////////////////////
 
 // Strings are immutable and interned: equal contents share one
-// object, so equality is a pointer comparison. Tags are strings.
+// object, so equality is a pointer comparison.
+// A tag (`:x`) is a type of its own, A_TAG, with the same layout: the
+// name with no colon, interned apart from the strings, so `:x` and
+// "x" are different values.
 // Contents are NUL-terminated for C interop.
 
 typedef struct AStr {
@@ -547,6 +550,16 @@ typedef struct AStr {
 // Interned string with the given contents (owned).
 AVal a_str  (const char* s, size_t len);
 AVal a_strz (const char* s);
+
+// Interned tag with the given name, with no colon (owned).
+AVal a_tagn (const char* s, size_t len);
+AVal a_tagz (const char* s);
+#define A_TAG_OF(v) ((AStr*)(v).u.o)
+
+// A string or a tag: both hold bytes.
+static inline int a_istext (AVal v) {
+    return v.type==A_STR || v.type==A_TAG;
+}
 
 // A C number as an integer or as a float, according to its type.
 #define a_number(x) _Generic((x),                                   \
@@ -1421,19 +1434,19 @@ static inline AStatus a_chk_tab (ATab* t, AVal v) {
 }
 
 // The place of a key that exists in a table, found with no search: an
-// integer inside the array part, or a string that is the first of its
-// chain in the hash part (strings are interned: the same contents are
+// integer inside the array part, or a string or tag that is the first of its
+// chain in the hash part (strings and tags are interned: the same contents are
 // the same object). NULL otherwise: the general case decides.
 static inline AVal* a_tab_place (ATab* t, AVal k) {
     if (k.type == A_INT) {
         if ((AUInt)k.u.i < t->an) {
             return &t->arr[k.u.i];
         }
-    } else if (k.type==A_STR && t->elive>0) {
+    } else if ((k.type==A_STR || k.type==A_TAG) && t->elive>0) {
         int32_t e = t->idx[A_STR_OF(k)->hash & (t->icap - 1)];
         // the key "tag" is never an entry, a removed entry has a nil key,
         // and a dead key a nil value (atmos-iter#45a)
-        if (e>=0 && t->ents[e].k.type==A_STR && t->ents[e].k.u.o==k.u.o
+        if (e>=0 && t->ents[e].k.type==k.type && t->ents[e].k.u.o==k.u.o
             && t->ents[e].v.type!=A_NIL) {
             return &t->ents[e].v;
         }

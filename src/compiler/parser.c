@@ -459,6 +459,18 @@ static Tk tk_id (Tk tk, const char* str) {
     return tk;
 }
 
+// The key of a field, `t.x` or `[x=v]`: the tag `:x`.
+static Expr* mk_field (Tk tk) {
+    char* s = xalloc(tk.len + 2);
+    s[0] = ':';
+    memcpy(s+1, tk.str, tk.len);
+    s[tk.len+1] = '\0';
+    tk.tag = TK_TAG;
+    tk.str = s;
+    tk.len = tk.len + 1;
+    return mk(E_TAG, tk);
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // PROTOS
 ///////////////////////////////////////////////////////////////////////////////
@@ -521,10 +533,9 @@ static Expr* clause_name (Tk tk, const char* name) {
         idx->u.index.t    = e;
         idx->u.index.kind = IDX_EXPR;
         Tk k = tk;
-        k.tag = TK_STR;
         k.str = strdup(id);
         k.len = strlen(id);
-        idx->u.index.idx  = mk(E_STR, k);
+        idx->u.index.idx  = mk_field(k);
         e = idx;
     }
     return e;
@@ -796,12 +807,12 @@ static Expr* parser_proto (void) {
         Expr* i1 = mk(E_INDEX, dot);
         i1->u.index.t    = dst;
         i1->u.index.kind = IDX_EXPR;
-        i1->u.index.idx  = mk(E_STR, TK0);
+        i1->u.index.idx  = mk_field(TK0);
         dst = i1;
         Expr* i2 = mk(E_INDEX, dot);
         i2->u.index.t    = cur;
         i2->u.index.kind = IDX_EXPR;
-        i2->u.index.idx  = mk(E_STR, TK0);
+        i2->u.index.idx  = mk_field(TK0);
         cur = i2;
         size_t len = strlen(name);
         snprintf(name+len, sizeof(name)-len, ".%s", TK0.str);
@@ -958,12 +969,12 @@ static Expr* parser_dcl (void) {
             Expr* i1 = mk(E_INDEX, dot);
             i1->u.index.t    = dst;
             i1->u.index.kind = IDX_EXPR;
-            i1->u.index.idx  = mk(E_STR, TK0);
+            i1->u.index.idx  = mk_field(TK0);
             dst = i1;
             Expr* i2 = mk(E_INDEX, dot);
             i2->u.index.t    = cur;
             i2->u.index.kind = IDX_EXPR;
-            i2->u.index.idx  = mk(E_STR, TK0);
+            i2->u.index.idx  = mk_field(TK0);
             cur = i2;
             size_t len = strlen(name);
             snprintf(name+len, sizeof(name)-len, ".%s", TK0.str);
@@ -1572,13 +1583,13 @@ static Expr* parser_table (void) {
         } else if (field_key()) {
             // a keyword as the name of a field, as in `t.loop`
             next();
-            key = mk(E_STR, TK0);
+            key = mk_field(TK0);
             accept_str_err("=");
             val = parser();
         } else {
             val = parser();
             if (val->tag==E_ACC && accept_str("=")) {
-                key = mk(E_STR, val->tk);
+                key = mk_field(val->tk);
                 val = parser();
             }
         }
@@ -2057,7 +2068,7 @@ static Expr* parser_idx (Expr* e) {
         accept_field_err();
         ret->u.index.t    = e;
         ret->u.index.kind = IDX_EXPR;
-        ret->u.index.idx  = mk(E_STR, TK0);
+        ret->u.index.idx  = mk_field(TK0);
     }
     return ret;
 }

@@ -41,7 +41,9 @@ static void grow (void) {
     free(old);
 }
 
-AVal a_str (const char* s, size_t len) {
+// An interned string or tag: the two kinds share the table, and equal
+// contents of different kinds are different objects.
+static AVal intern (const char* s, size_t len, uint8_t type) {
     if ((CNT+1)*2 > CAP) {
         grow();
     }
@@ -49,7 +51,8 @@ AVal a_str (const char* s, size_t len) {
     size_t i = h & (CAP - 1);
     while (TAB[i] != NULL) {
         AStr* x = TAB[i];
-        if (x->hash==h && x->len==len && !memcmp(x->s,s,len)) {
+        if (x->hash==h && x->len==len && x->hdr.type==type &&
+            !memcmp(x->s,s,len)) {
             x->hdr.rc++;
             return a_obj(&x->hdr);
         }
@@ -58,7 +61,7 @@ AVal a_str (const char* s, size_t len) {
 
     AStr* x = malloc(sizeof(AStr) + len + 1);
     x->hdr.rc     = 1;
-    x->hdr.type   = A_STR;
+    x->hdr.type   = type;
     x->hdr.pinned = 0;
     x->hdr.depth  = 0;
     x->hdr.lin    = 0;
@@ -74,8 +77,20 @@ AVal a_str (const char* s, size_t len) {
     return a_obj(&x->hdr);
 }
 
+AVal a_str (const char* s, size_t len) {
+    return intern(s, len, A_STR);
+}
+
 AVal a_strz (const char* s) {
     return a_str(s, strlen(s));
+}
+
+AVal a_tagn (const char* s, size_t len) {
+    return intern(s, len, A_TAG);
+}
+
+AVal a_tagz (const char* s) {
+    return a_tagn(s, strlen(s));
 }
 
 // Removes the string from the table, shifting back the entries that

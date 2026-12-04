@@ -679,7 +679,7 @@ emit :X
 ```
 
 <!-- tst/guide/16-errors.out
-false	Y
+false	:Y
 -->
 
 In the example, we spawn a parent task that catches errors of type `:Y`.

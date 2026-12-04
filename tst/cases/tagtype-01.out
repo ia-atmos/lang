@@ -1,0 +1,19 @@
+:tag	true	true	false	true
+false	true	true	false
+:x	:x	true	[:T.A]
+1	1	2	3	nil
+[x=1, y=3, @("x")=2]
+true	:y	nil	true
+:a b	:k
+true	false	false	false
+true	true	false	invalid xis.dot : expected tags or strings : got tag and string
+true	false	true	false	invalid comparison : tag with string
+false	invalid operation '#' : unexpected tag
+false	invalid operation '++' : unexpected tag
+false	invalid index : expected table : got tag
+false	invalid argument to 'len' : expected string : got tag
+false	invalid tag : expected tag or nil : got string
+:T	:tag	nil
+[:a, "a", k=:v, @("k")="v"]	true	true	:v	v
+1	2	3
+:go	true	false

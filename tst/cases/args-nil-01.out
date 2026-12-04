@@ -2,13 +2,13 @@
 5
 7
 nil	10	20
-done
+:done
 1	nil	nil
-done
+:done
 nil	nil	nil
-done
+:done
 1	nil	3	nil
 nil	3	nil
-nil	xtask.suspended
-1	xtask.dead
+nil	:xtask.suspended
+1	:xtask.dead
 false	invalid index : expected table : got xtask
