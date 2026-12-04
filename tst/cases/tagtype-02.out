@@ -12,6 +12,6 @@ false	invalid argument to 'xto.tag' : invalid quoted name
 [:"a b", :x, :"T 1" [1], k=:"n\n"]
 true
 true	true
-:"T 1" [x=1]	:"T 1"	:tag|:"a b"
+:"T 1" [x=1]	:"T 1"	tag|a b
 1	[@(:"img/a.png")=1]
 true	nil

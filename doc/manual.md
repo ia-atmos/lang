@@ -2858,7 +2858,7 @@ The value is still a function (`type(area)` is `'function'`), and the same one
 after each clause.
 
 `xto.string` is born open, with its native form as the default clause, which
-`print` and the `%s` of `string.format` also use.
+`print` and `string.format` also use.
 `next` is born open too: a [loop](#loop) over a tagged table with a clause of
 `next` for its tag walks by that clause, chosen once when the loop starts, and
 so do the functions of [`iter`](#iter); any other value is walked natively,
@@ -4748,8 +4748,8 @@ The library `xto` converts values.
 Each function is open: [clauses](#clauses) may extend it for a tag, and its
 native form is in `raw.xto`.
 
-- `xto.string(v)`: converts `v` to a string; `print` and the `%s` of
-  `string.format` use it.
+- `xto.string(v)`: converts `v` to a string; `print` and `string.format`
+  (`%s`, but for a tag, and `%t`) use it.
   The result is always a [frozen](#frozen-values) string: a frozen string
   is itself, a mutable one gives a frozen copy, and any other value a new
   frozen string; a mutable text is `*""` followed by `set s ++= xto.string(v)`.
@@ -4834,7 +4834,11 @@ The operations on sequences, for bytes and tables alike, are in
 
 - `string.format(fmt, ...)`: formats its arguments as `printf` in C, with the
   conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
-  (numbers), `%s` (any value, as `xto.string`), and `%%`
+  (numbers), `%s` (any value, as `xto.string`, but a tag by its name, with
+  no colon, as `xto.string(t, true)`), `%t` (a tag, with its colon, as
+  `xto.string`; an error on any other value), and `%%`.
+  Only a tag at the top is written by its name: `%s` of a table writes the
+  tags inside with their colons.
 - `string.upper(s)`, `string.lower(s)`: converts the letters in `s`, as new
   bytes
 - `string.words(s)`: a vector with the pieces of `s` between blanks, each new
@@ -4843,7 +4847,8 @@ The operations on sequences, for bytes and tables alike, are in
 Examples:
 
 ```
-string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|:ok"
+string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
+string.format("%s|%t", :class.ranger, :x)   ;; "class.ranger|:x"
 string.upper("ok")                          ;; OK
 string.words(" one  two ")                  ;; ["one", "two"]
 ```
