@@ -1,7 +1,7 @@
 [1, 2, 3]
 [a, :T [v=true], x=10, y=[1, [2]]]
 10	-10	1.5	s	a.b	nil	true
-number	11	100.0	16
+number.integer	11	100.0	16
 0	true
 true	rocks	5	1.5	false	nil
 640	480	2
