@@ -636,3 +636,10 @@ oo-follow (atmos-oo bcda98d, clause choice cache) held: ASAN and
 test-cfgs pass; same-type call sites -60..-69%, lnx -42%, but a call site
 whose argument tag alternates (opn: f(a)+f(c)+f(i), 4 clauses) is +12%:
 the one-entry cache misses every call. Asked atmos-oo for a cheap miss.
+oo-follow (atmos-oo 8d949c2: clause cache of 4 entries, off after many
+misses; Super only in await/spawn; Super args once) merged into lang-next
+11c245d. ATMOS_ASAN=1 make test passes (cases 639); test-cfgs 48.
+callgrind vs 5e44b12, same outputs: same-tag call sites -57..-67%, the
+alternating 3-tag site -61% (was +12% with one entry), lnx -39%; worst
+case 5 tags over 6 clauses (cache off) +1.35%; other benches within
++0.4%. Port scan unchanged (519).
