@@ -120,3 +120,11 @@ mesmo"), `vector.sort` on a slice accepted ("sort aceito").
   `)`, so `t@(i, j)` is a syntax error today: no program has it, no
   ambiguity. `t@((i, j))` stays an index by `i` (parenthesis revert a
   multi-value). Proposed as #12 (sugar for `vector.slice(v, i, j)`).
+- #12a decided by the author: `v@(i, j)`, sugar for `vector.slice(v, i, j)`;
+  both indexes required; `#` is the last position (`v@(2, #)`); no step
+  (`v@(i, j, s)` an error); `set v@(i, j) = x` a compile error; `(i, j)`
+  in constructors, spawn pools and emit targets a compile error. He then
+  asked whether other languages take `j` inclusive or exclusive (answered:
+  0-based languages mostly exclusive, 1-based mostly inclusive; kept
+  inclusive, as `loop (a, b)`, `vector.slice` and `@#`, unless he says
+  otherwise).
