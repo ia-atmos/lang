@@ -210,6 +210,14 @@ uint32_t a_tag_id (AVal s);
 // The tag of the index (borrowed): a tag, or nil for 0.
 AVal a_tag_str (uint32_t id);
 
+// The text of the tag `t` (borrowed): `:x`, or `:"a b"` for a name that
+// is not made of letters, digits, `_` and `.` (atmos-strings#17a).
+AVal a_tag_text (AVal t);
+
+// The name `s` of `n` bytes is written with no quotes: letters, digits,
+// `_` and `.` only.
+int a_tag_isname (const char* s, size_t n);
+
 // The tag of any value (borrowed): a tag, or nil.
 AVal a_tagof (AVal v);
 
@@ -555,6 +563,11 @@ AVal a_strz (const char* s);
 AVal a_tagn (const char* s, size_t len);
 AVal a_tagz (const char* s);
 #define A_TAG_OF(v) ((AStr*)(v).u.o)
+
+// The tag named by a C string that may be NULL, which gives nil (owned).
+static inline AVal a_tagzn (const char* s) {
+    return (s == NULL) ? a_nil() : a_tagz(s);
+}
 
 // A string or a tag: both hold bytes.
 static inline int a_istext (AVal v) {

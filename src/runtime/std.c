@@ -1,5 +1,6 @@
 // Standard library.
 
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -111,8 +112,14 @@ static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
 // tostring(v)
 static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    // xto.string(t, true): the name of the tag `t`, with no colon (atmos#82a)
+    AVal v = arg(argc,argv,0);
+    if (v.type==A_TAG && a_truthy(arg(argc,argv,1))) {
+        a_push(a_str(A_TAG_OF(v)->s, A_TAG_OF(v)->len));
+        return A_OK;
+    }
     AVal s;
-    AStatus st = a_deepstring(arg(argc,argv,0), &s);
+    AStatus st = a_deepstring(v, &s);
     if (st == A_OK) {
         a_push(s);
     }
@@ -767,16 +774,103 @@ static AStatus std_to_table (AFunc* self, int argc, AVal* argv) {
 
 // xto.tag(v): the tag whose name is the string `v`; a tag is itself; nil
 // for any other value.
+// The escapes of a quoted name (`\n`, `\t`, `\r`, `\\`, `\"`, `\'`,
+// `\xHH`, `\ddd`), decoded into `out`; 0 if one is invalid.
+static int tag_unquote (const char* s, size_t n, char* out, size_t* m) {
+    size_t k = 0;
+    for (size_t i=0; i<n; i++) {
+        char c = s[i];
+        if (c != '\\') {
+            if (c == '"') {
+                return 0;
+            }
+            out[k++] = c;
+            continue;
+        }
+        if (++i == n) {
+            return 0;
+        }
+        c = s[i];
+        switch (c) {
+            case 'n':  out[k++] = '\n'; break;
+            case 't':  out[k++] = '\t'; break;
+            case 'r':  out[k++] = '\r'; break;
+            case '\\': out[k++] = '\\'; break;
+            case '"':  out[k++] = '"';  break;
+            case '\'': out[k++] = '\''; break;
+            case 'x': {
+                int v = 0;
+                for (int j=0; j<2; j++) {
+                    if (++i >= n || !isxdigit((unsigned char)s[i])) {
+                        return 0;
+                    }
+                    int d = (unsigned char) s[i];
+                    v = v*16 + (isdigit(d) ? d-'0' : (tolower(d)-'a'+10));
+                }
+                out[k++] = (char) v;
+                break;
+            }
+            default:
+                if (isdigit((unsigned char)c)) {
+                    int v = c - '0';
+                    for (int j=0; j<2 && i+1<n && isdigit((unsigned char)s[i+1]); j++) {
+                        v = v*10 + (s[++i] - '0');
+                    }
+                    if (v > 255) {
+                        return 0;
+                    }
+                    out[k++] = (char) v;
+                } else {
+                    return 0;
+                }
+                break;
+        }
+    }
+    *m = k;
+    return 1;
+}
+
+// xto.tag(s): the tag written in the string `s`, with its colon, as
+// `xto.string` writes it: `":x"`, `":a.b"`, `":\"a b\""`.
+// xto.tag(s, true): the tag whose name is `s`, with no colon.
+// Any other argument is an error (atmos#82c).
 static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
-    if (v.type == A_TAG) {
-        a_pushc(v);
-    } else if (v.type == A_STR) {
-        a_push(a_tagn(A_STR_OF(v)->s, A_STR_OF(v)->len));
-    } else {
-        a_push(a_nil());
+    if (v.type != A_STR) {
+        return a_error("invalid argument to 'xto.tag' : expected string : got %s",
+            a_typename(v));
     }
+    AStr* s = A_STR_OF(v);
+    if (a_truthy(arg(argc, argv, 1))) {
+        if (s->len>0 && s->s[0]==':') {
+            return a_error("invalid argument to 'xto.tag' : unexpected ':' in a name");
+        }
+        a_push(a_tagn(s->s, s->len));
+        return A_OK;
+    }
+    if (s->len==0 || s->s[0]!=':') {
+        return a_error("invalid argument to 'xto.tag' : expected ':'");
+    }
+    const char* name = s->s + 1;
+    size_t n = s->len - 1;
+    if (n>=2 && name[0]=='"' && name[n-1]=='"') {
+        char* buf = malloc(n);
+        size_t m;
+        int ok = tag_unquote(name+1, n-2, buf, &m);
+        if (ok) {
+            a_push(a_tagn(buf, m));
+        }
+        free(buf);
+        if (!ok) {
+            return a_error("invalid argument to 'xto.tag' : invalid quoted name");
+        }
+        return A_OK;
+    }
+    if (!a_tag_isname(name, n)) {
+        return a_error("invalid argument to 'xto.tag' : expected a name or a quoted name after ':'");
+    }
+    a_push(a_tagn(name, n));
     return A_OK;
 }
 
@@ -1259,10 +1353,16 @@ static AStatus deep_table (Buf* b, AVal v) {
                 buf_add(b, q, strlen(q));
                 buf_add(b, ")=", 2);
                 free(q);
-            } else if (es[j].k.type == A_TAG) {
+            } else if (es[j].k.type==A_TAG &&
+                       a_tag_isname(A_TAG_OF(es[j].k)->s, A_TAG_OF(es[j].k)->len)) {
                 // a field: `x=`
                 buf_str(b, es[j].k);
                 buf_add(b, "=", 1);
+            } else if (es[j].k.type == A_TAG) {
+                // any other tag key: `@(:"a b")=`
+                buf_add(b, "@(", 2);
+                buf_str(b, a_tag_text(es[j].k));
+                buf_add(b, ")=", 2);
             } else {
                 AVal s = a_tostring(es[j].k);
                 buf_str(b, s);

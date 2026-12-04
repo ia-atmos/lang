@@ -1,6 +1,6 @@
         pin T = task (n) {
             set pub = n
-            await(xto.tag(xto.string(n)))
+            await(xto.tag(xto.string(n), true))
         }
         pin ts = tasks(2)
         spawn @ts T(1)

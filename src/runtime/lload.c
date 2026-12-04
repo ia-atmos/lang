@@ -370,9 +370,18 @@ static AStatus string (Load* l, AVal* dst) {
     return A_OK;
 }
 
-// TAG: the name after the colon.
+// TAG: the name after the colon, or a string after it (`:"a b"`).
 static AStatus tag (Load* l, AVal* dst) {
     const char* s = ++l->s;
+    if (l->s<l->end && *l->s=='"') {
+        AVal x = a_nil();
+        AStatus st = string(l, &x);
+        if (st == A_OK) {
+            a_set(dst, a_tagn(A_STR_OF(x)->s, A_STR_OF(x)->len));
+        }
+        a_dec(x);
+        return st;
+    }
     while (l->s<l->end && (is_id(*l->s) || *l->s=='.')) {
         l->s++;
     }
@@ -855,20 +864,6 @@ static int is_field (AVal k) {
     return 1;
 }
 
-// A tag that `X.load` reads as one: `:X.Y`.
-static int is_tag (AVal v) {
-    if (v.type!=A_TAG || A_STR_OF(v)->len==0) {
-        return 0;
-    }
-    for (uint32_t i=0; i<A_STR_OF(v)->len; i++) {
-        char c = A_STR_OF(v)->s[i];
-        if (!is_id(c) && c!='.') {
-            return 0;
-        }
-    }
-    return 1;
-}
-
 static AStatus dump (Dump* d, AVal v) {
     char num[64];
     switch (v.type) {
@@ -928,11 +923,8 @@ static AStatus dump (Dump* d, AVal v) {
             return A_OK;
         }
         case A_TAG:
-            if (!is_tag(v)) {
-                return dfail("invalid tag : not written as ':X'");
-            }
-            dstr(d, ":");
-            buf_str(&d->b, v);
+            // `:x`, or `:"a b"` (atmos-strings#17a)
+            buf_str(&d->b, a_tag_text(v));
             return A_OK;
         case A_TAB:
             break;
@@ -954,14 +946,8 @@ static AStatus dump (Dump* d, AVal v) {
 
     // :X [...]
     AVal tag = a_tag_str(t->hdr.tag);
-    int tagged = is_tag(tag);
-    if (!tagged && tag.type!=A_NIL) {
-        d->depth--;
-        return dfail("invalid tag : not written as ':X'");
-    }
-    if (tagged) {
-        dstr(d, ":");
-        buf_str(&d->b, tag);
+    if (tag.type != A_NIL) {
+        buf_str(&d->b, a_tag_text(tag));
         dstr(d, " ");
     }
     dstr(d, "[");

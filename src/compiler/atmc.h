@@ -26,11 +26,13 @@ char* file_read (const char* path, size_t* len);
 //      `:number.float e`       ... always to a float
 //      `:boolean e`    ... to a boolean
 //      `:string e`     ... to a string (NULL gives nil)
+//      `:tag e`        ... a C string to the tag of that name (NULL gives
+//                      nil; atmos#82f)
 //      `:atmos e`      C expression of type AVal (owned); `:value` is
 //                      its former name
 typedef enum {
     NAT_STMT, NAT_PRE, NAT_INT, NAT_NUM, NAT_BOOL, NAT_STR, NAT_VAL,
-    NAT_NUMBER, NAT_ERR,
+    NAT_NUMBER, NAT_TAG, NAT_ERR,
     // `:prelude.c`: C that only the unit of its file has (`NAT_PRE` is
     // `:prelude.h`, which every unit has)
     NAT_ONCE,
@@ -464,5 +466,10 @@ typedef struct CUnit {
 // Compiles the program to its C units, one per module: the program
 // first. Returns how many.
 int coder_main (Expr* prog, CUnit** units);
+
+
+// The bytes of a quoted single-line literal, with its escapes decoded
+// (owned); `*len` takes their number.
+char* str_decode (Tk tk, int* len);
 
 #endif

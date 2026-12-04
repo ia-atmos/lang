@@ -86,7 +86,10 @@ AVal a_strz (const char* s) {
 }
 
 AVal a_tagn (const char* s, size_t len) {
-    return intern(s, len, A_TAG);
+    // a tag is never collected: the registry holds it
+    AVal t = intern(s, len, A_TAG);
+    a_tag_id(t);
+    return t;
 }
 
 AVal a_tagz (const char* s) {
