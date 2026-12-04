@@ -458,6 +458,20 @@ recommended option first.
   for the integer and `"..."` alone for strings (C, Go, Rust, Dynamic
   Céu), with those 1703 to review; or a prefix as Erlang's `$a`, with
   nothing to migrate.
+  His lean (2026-12-04): "Acho que faz sentido separar ' e \"", then
+  "Como ficaria ' no contexto de string, ex ++?". Answered: with no char
+  type, `'c'` is the integer 99 and nothing at run time tells it from
+  `99`. Today `++` turns a number into its text (`"n=" ++ 10` is
+  `"n=10"`), so `"ab" ++ 'c'` would be `"ab99"`. The three ways out, all
+  for `#16`: keep it (the trap, with `set s@+ = 'c'` or
+  `"ab" ++ string.char('c')` to append); `++` appends a number as a byte
+  (`"abc"`, but `"n=" ++ 10` becomes `"n="` and a line feed: breaks the
+  idiom the ports use); `++` of a string and a number is an error (no
+  trap, every `"n=" ++ n` takes `xto.string(n)`). Also `print('a')`
+  shows `97` and `print(s@0)` a number. Only a char type (`#4e`) makes
+  `"ab" ++ 'c'` be `"abc"` and `"n=" ++ 10` be `"n=10"` at once, since
+  the run time then knows which is which: this question is the case for
+  the type.
 
 - 2026-12-04, from `atmos-const`, decisions of the author there that
   settle `#23` and confirm `#15a` and `#12b`:
