@@ -603,3 +603,9 @@ lnx -1.4%, sk2 (keys by xto.tag(s, true), == on strings) +10.1%. Where:
 call, the pin walk (pin_kid/adopt_rec/pin_deep ~+30M, strings now
 followed by the pin); sk2, malloc/free of each string (no interning).
 Inherent to #38; hot spots sent to atmos-pin. Port scan 405 = 405.
+const frozen values (atmos-const 2711a20, step 3 of atmos#86: ATab.frozen,
+&[...] per site, run-time frozen follows the pin, &e in place) merged
+into lang-next adaa16a. ATMOS_ASAN=1 make test passes (cases 627, golden
+443); test-cfgs 48. callgrind vs d155c16: wr +1.42% (the fast path tests
+pinned!=A_FIN && !frozen), the rest within 0.07%, same outputs. Port
+scan 405 = 405.
