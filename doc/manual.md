@@ -58,7 +58,7 @@
         - `spawn` `await` `emit` `mute`
         - `par` `watching`
 * STANDARD LIBRARIES
-    - `math` `string` `iter` `vector` `io` `os` `data` `is` `atmos`
+    - `math` `string` `iter` `vector` `io` `os` `xto` `xval` `xis` `atmos`
 * SYNTAX
     * Ambiguities
 
@@ -285,7 +285,7 @@ The constructor `:Pos [x=10,y=20]` creates a table with the tag `:Pos`.
 The tag is in the header of a value, never one of its keys:
 [`tag(v)`](#basic-functions) reads it, and `tag(v, :T)` changes it.
 A loop over a table, its length `#`, and `next` do not see it, while
-`??`, `match`, `data.copy`, `data.dump` and `++` carry it (the tag of `a ++ b`
+`??`, `match`, `xval.copy`, `xval.dump` and `++` carry it (the tag of `a ++ b`
 is the tag of `b`, or else the tag of `a`).
 A tag is a string or `nil` (no tag); assigning any other value is an error.
 The key `"tag"` of a table is an ordinary key: `t.tag` and the field `tag=` of
@@ -1003,8 +1003,8 @@ The literals for `nil`, `boolean` and `number` follow the same
 A number with no fractional part and no exponent is an integer (e.g., `10`,
 `0xFF`), and any other is a float (e.g., `1.5`, `1e3`).
 As in Lua, leading zeros do not make an octal number: `0740` is `740`; only
-`0x` starts a base other than ten. The same holds for [`into.number`](#basic-functions)
-and [`data.load`](#data).
+`0x` starts a base other than ten. The same holds for [`xto.number`](#basic-functions)
+and [`xval.load`](#xval).
 A dot belongs to a number only before a digit, such that `t@0.x` is the field
 `x` of `t@0`, and `5.` is not a number.
 
@@ -2723,17 +2723,17 @@ same tag keeps it, and another tag is an error.
 The value is still a function (`type(area)` is `'function'`), and the same one
 after each clause.
 
-`into.string` is born open, with its native form as the default clause, which
+`xto.string` is born open, with its native form as the default clause, which
 `print` and the `%s` of `string.format` also use.
 `next` is born open too: a [loop](#loop) over a tagged table with a clause of
 `next` for its tag walks by that clause, chosen once when the loop starts, and
 so do the functions of [`iter`](#iter); any other value is walked natively,
 as `raw.next` does.
 The table `raw` holds the native form of each function that is born open:
-`raw.into.string` and `raw.next`.
+`raw.xto.string` and `raw.next`.
 
 ```
-var func into.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func xto.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                  ;; --> (1,2)
 ```
 
@@ -2934,7 +2934,7 @@ The exponentiation is the function [`math.pow`](#math).
 Next, we decribe the operations that Atmos modifies or introduces:
     (`??` `!?`), (`#`), and (`++`).
 The operations for membership and structural comparison are functions of the
-[library `is`](#is).
+[library `xis`](#xis).
 
 Examples:
 
@@ -2955,17 +2955,17 @@ Examples:
 The operators `??` and `!?` ("is" and "is not") check the equivalence between
 their operands.
 The expression `a ?? b` is true if any of the following is true, each a
-function of the library [`is`](#is):
+function of the library [`xis`](#xis):
 
-- `is.type(a, b)`: `b` is `type(a)`, or a "dot prefix" of it (e.g.,
+- `xis.type(a, b)`: `b` is `type(a)`, or a "dot prefix" of it (e.g.,
   `[] ?? :table`, `1 ?? :number`, and `t ?? :xtask` for a task `t` of type
   `xtask.dead`)
-- `is.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
+- `xis.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
   `f ?? :X` for a function `func f :X.Y (...)`)
-- `is.sub(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
+- `xis.sub(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
   `10 ?? 10`); or strings, `b` is "dot prefix" of `a` (e.g.,
   `'x.y.z' ?? 'x.y'`); or tables, every field `k=v` of `b` has
-  `is.sub(a@(k), v)`, and the tag of `b`, if any, is a tag of `a` (e.g.,
+  `xis.sub(a@(k), v)`, and the tag of `b`, if any, is a tag of `a` (e.g.,
   `[x=1,y=2] ?? [x=1]`)
 
 In the last rule, the table `b` works as a pattern: `a` may have other fields.
@@ -4568,7 +4568,7 @@ there is no `require`.
 - `_G`: a table of the program, seen by every file and
   [module](#import) with no declaration
 - `print(...)`: prints its arguments, separated by tabs, each with
-  [`into.string`](#into) (a table with its contents)
+  [`xto.string`](#xto) (a table with its contents)
 - `type(v)`: the type of `v` as a string: `nil`, `boolean`, `number`,
   `string`, `table`, `function`, `task`, `xtask`, `tasks`, or `native`.
   A number has its kind as a subtype: `number.integer` or `number.float`.
@@ -4577,7 +4577,7 @@ there is no `require`.
   `xtask.dead.gone` when it also left its scope.
   The type of any other [dead value](#dead-values) has the subtype `dead`,
   as `table.dead` and `tasks.dead`.
-  A type is tested with `??` or [`is.type`](#is), which accept the subtypes:
+  A type is tested with `??` or [`xis.type`](#xis), which accept the subtypes:
   `v ?? :xtask`, `1 ?? :number`
 - `tag(v)`: the [tag](#hierarchical-tags) of `v` as a string, or `nil`
   for no tag; a native has its C kind as its tag
@@ -4585,7 +4585,7 @@ there is no `require`.
   `t`, a string or `nil`, and evaluates to `v`; any other value raises an
   error (`invalid tag : a function keeps the tag of its creation`)
 - `raw`: the native form of each open function of the runtime: `raw.next`,
-  and `raw.into.string`, `raw.into.number`, `raw.into.vector`, `raw.into.table`;
+  and `raw.xto.string`, `raw.xto.number`, `raw.xto.vector`, `raw.xto.table`;
   and `raw.equal(a, b)`, the identity of `a` and `b`, the native `==`
 - `assert(v [, msg])`: raises an error with `msg` if `v` is falsy, and
   evaluates to its arguments otherwise
@@ -4600,53 +4600,53 @@ there is no `require`.
   (inside a thread, and over a constant, a loop walks with
   `raw.next`, ignoring the clauses of `next`)
 
-## Into
+## Xto
 
-The library `into` converts values.
+The library `xto` converts values.
 Each function is open: [clauses](#clauses) may extend it for a tag, and its
-native form is in `raw.into`.
+native form is in `raw.xto`.
 
-- `into.string(v)`: converts `v` to a string; `print` and the `%s` of
+- `xto.string(v)`: converts `v` to a string; `print` and the `%s` of
   `string.format` use it.
   A table is written with its tag and its fields, sorted by key, each with
-  `into.string` (so a clause applies inside too), a string between quotes:
+  `xto.string` (so a clause applies inside too), a string between quotes:
   `:T [1, 2, k="x"]`.
   A table shared by two fields is written at each place; a table that is
   already on the path from the root (a cycle) is written `<cycle>`.
   A function, a task or a native is written as its type and address
-- `into.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
+- `xto.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
   neither a number nor a string with a number, written as a
-  [literal](#literals) (`into.number("0740")` is `740`)
-- `into.vector(xs)`: a new [vector](#vector) with the members of the
+  [literal](#literals) (`xto.number("0740")` is `740`)
+- `xto.vector(xs)`: a new [vector](#vector) with the members of the
   [iterable](#iter) `xs`, in the order of the walk, at the keys `0`, `1`,
   `2`...: the snapshot of a lazy iterable
-- `into.table(xs)`: a new table with exactly the keys and values of the
+- `xto.table(xs)`: a new table with exactly the keys and values of the
   iterable `xs`, as `loop k, v in xs` gives them
 
 The combinators of [`iter`](#iter) keep the keys of their iterable (a
 filter leaves holes in a vector); only a sink gives new keys, and among them
-only `into.vector` renumbers.
+only `xto.vector` renumbers.
 
-`into.vector` and `into.table` take an optional destination, a table, as their
-last argument: `into.vector(xs, t)`, `into.table(xs, t)`.
+`xto.vector` and `xto.table` take an optional destination, a table, as their
+last argument: `xto.vector(xs, t)`, `xto.table(xs, t)`.
 They write into it as the walk goes, with no snapshot, as a loop that assigns
 to the keys of a table, under the same rule: a chain over `t` itself that
 writes ahead of what it still reads is undefined (filtering or mapping `t`
 into itself is not, since the writes never pass the reads).
-At the end, `t` keeps only what was written: `into.vector` clears its indexes
-after the count and keeps its other keys, and `into.table` clears every key it
+At the end, `t` keeps only what was written: `xto.vector` clears its indexes
+after the count and keeps its other keys, and `xto.table` clears every key it
 did not write.
 
 Examples:
 
 ```
-var func into.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func xto.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                          ;; --> (1,2)
-print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> into.vector)        ;; [3, 5]
-print([a=1, b=0] -> iter.filter(\{ it > 0 }) -> into.table)        ;; [a=1]
-print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> into.table)        ;; [3, 2=5]
+print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> xto.vector)        ;; [3, 5]
+print([a=1, b=0] -> iter.filter(\{ it > 0 }) -> xto.table)        ;; [a=1]
+print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> xto.table)        ;; [3, 2=5]
 pin es = [[hp=3], [hp=0], [hp=5]]
-es -> iter.filter(\{ it.hp > 0 }) -> into.vector(es)   ;; es is [[hp=3], [hp=5]]
+es -> iter.filter(\{ it.hp > 0 }) -> xto.vector(es)   ;; es is [[hp=3], [hp=5]]
 ```
 
 ## Math
@@ -4688,7 +4688,7 @@ A negative position counts from the end: `-1` is the last byte.
 - `string.rep(s, n [, sep])`: `n` copies of `s`, separated by `sep`
 - `string.format(fmt, ...)`: formats its arguments as `printf` in C, with the
   conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
-  (numbers), `%s` (any value, as `into.string`), and `%%`
+  (numbers), `%s` (any value, as `xto.string`), and `%%`
 
 Examples:
 
@@ -4746,7 +4746,7 @@ Functions:
 - `iter.keys(xs)`: the keys of the table, pool or string `xs`, in the order of
   the walk: `loop k in iter.keys(t) {...}` (`:iter.keys`)
   (for the values alone, `loop _, v in t {...}`, or the snapshot
-  `into.vector(t)`)
+  `xto.vector(t)`)
 - `iter.fields(t)`: the fields of the table `t` whose keys are not numbers,
   with their values, in the order of the walk (`:iter.fields`):
   `loop k, v in iter.fields(t) {...}` skips the positional items (for those
@@ -4770,14 +4770,14 @@ They are walked by a loop or by `iter`, not by an explicit `next`.
 Since each walk computes them again, a function with effects (one that
 changes a variable or a table) runs again at each walk: take a snapshot to run
 it once.
-To keep the members, take a snapshot with [`into.vector`](#into), which may be
+To keep the members, take a snapshot with [`xto.vector`](#xto), which may be
 kept and walked across awaits:
 
 ```
 pin vivos = es -> iter.filter(\{ it.hp > 0 })          ;; nothing walked yet
 loop e in vivos { ... }                                 ;; walks es now
 vivos ?? :iter                                          ;; true
-pin foto = es -> iter.filter(\{ it.hp > 0 }) -> into.vector   ;; a vector
+pin foto = es -> iter.filter(\{ it.hp > 0 }) -> xto.vector   ;; a vector
 ```
 
 They refer to their iterable, and follow the rules of a [closure](#pin): they
@@ -4787,9 +4787,9 @@ Examples:
 
 ```
 val e = iter.find(enemies, \(e) { e.hp <= 0 })      ;; the first dead enemy, or nil
-val es = enemies -> iter.filter(\{ it.hp > 0 }) -> into.vector   ;; the live enemies
+val es = enemies -> iter.filter(\{ it.hp > 0 }) -> xto.vector   ;; the live enemies
 val i = iter.find(10, \{ it*it > 20 })               ;; 5
-val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> into.vector
+val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> xto.vector
 loop k in iter.keys([x=1, y=2]) { print(k) }        ;; x, y
 loop _, v in [10, 20] { print(v) }                  ;; 10, 20
 val d = iter.min(enemies, \(e) { dist(me, e) })      ;; the closest enemy
@@ -4856,20 +4856,20 @@ loop l in io.lines("data.txt") {
 - `os.exit([code])`: terminates the program at once, with no
   [defers](#defer)
 
-## Data
+## Xval
 
-The library `data` deals with values as data: it copies them, and writes and
+The library `xval` deals with values as data: it copies them, and writes and
 reads them as text.
 
-- `data.copy(v)`: deep copy of `v`
-- `data.dump(v)`: writes a value as data
-- `data.load(s)`: reads a value written as data
-- `data.loadx([dir,] s)`: reads a value written as data, with names and imports
+- `xval.copy(v)`: deep copy of `v`
+- `xval.dump(v)`: writes a value as data
+- `xval.load(s)`: reads a value written as data
+- `xval.loadx([dir,] s)`: reads a value written as data, with names and imports
 
 ### Load and Dump
 
-The function `data.load(s)` reads the value written in the string `s`, and
-`data.dump(v)` writes the value `v` as a string that `data.load` reads.
+The function `xval.load(s)` reads the value written in the string `s`, and
+`xval.dump(v)` writes the value `v` as a string that `xval.load` reads.
 They are meant for data, such as configuration files and saved states, in the
 way of JSON.
 
@@ -4895,7 +4895,7 @@ them is an error.
 The result is a regular value, with new tables that can be modified.
 An invalid text raises an error with the line of the problem.
 
-A dump is the reverse: `data.load(data.dump(v))` is [structurally equal](#deep-equality)
+A dump is the reverse: `xval.load(xval.dump(v))` is [structurally equal](#deep-equality)
 to `v`.
 Only data can be written: `nil`, booleans, numbers, strings, and tables of
 them, with no cycles.
@@ -4922,20 +4922,20 @@ Examples:
 
 ```
 pin f = io.open("config.atm")
-val c = data.load(io.read(f, :all))
+val c = xval.load(io.read(f, :all))
 print(c ?? :Config, c.title, c.size@0)      ;; --> true, Rocks, 640
-print(data.load("[1, [2, 3]]")@1@0)            ;; --> 2
+print(xval.load("[1, [2, 3]]")@1@0)            ;; --> 2
 ```
 
 ```
-val s = data.dump(:Pos [x=10, y=20, "a"])
+val s = xval.dump(:Pos [x=10, y=20, "a"])
 print(s)                                    ;; --> :Pos ["a", x=10, y=20]
 io.write(io.open("pos.atm", "w"), s)        ;; saves it
 ```
 
 ### Load with Names
 
-The function `data.loadx(s)` reads what `data.load` reads, and also accepts
+The function `xval.loadx(s)` reads what `xval.load` reads, and also accepts
 definitions of names before the value:
 
 ```
@@ -4953,7 +4953,7 @@ or as the result itself.
 A name may have any identifier, except `nil`, `true`, `false`, and `import`.
 
 Each use of a name is a copy of its value.
-Therefore, the result is the same that `data.load` gives for the text with each
+Therefore, the result is the same that `xval.load` gives for the text with each
 name replaced by its value: the names do not exist in the result, and no table
 is shared between two uses.
 
@@ -4970,8 +4970,8 @@ The imported file only has definitions and other imports, with no value of its
 own.
 A file is only imported once: other occurrences have no effect.
 
-The file name is relative to the directory `dir` in `data.loadx(dir, s)`, or to
-the current directory in `data.loadx(s)`.
+The file name is relative to the directory `dir` in `xval.loadx(dir, s)`, or to
+the current directory in `xval.loadx(s)`.
 Inside an imported file, the name is relative to that file.
 An error inside an imported file shows its name before the line.
 
@@ -4983,10 +4983,10 @@ that the file has already built with it.
 
 There are still no operations, functions, or calls: a text with names is data.
 A text may grow much larger when it is read, since a name may be used many
-times: `data.loadx` is meant for texts that the program trusts, and `data.load` for
+times: `xval.loadx` is meant for texts that the program trusts, and `xval.load` for
 any other.
 
-The function `data.dump` writes no names: a value that was read with names is
+The function `xval.dump` writes no names: a value that was read with names is
 written in full.
 
 Examples:
@@ -5004,14 +5004,14 @@ LOGO  = :image ["logo.png", style=TITLE]
 
 ```
 pin f = io.open("slides.atm")
-val s = data.loadx(io.read(f, :all))
+val s = xval.loadx(io.read(f, :all))
 print(s ?? :Slides, (s@1@0).style.anchor)   ;; --> true, C
 
-val v = data.loadx("T = [1]  [T, T]")
+val v = xval.loadx("T = [1]  [T, T]")
 set v@0@0 = 9                               ;; each use is a copy
 print(v)                                  ;; --> [[9], [1]]
 
-data.loadx("[T]")          ;; error: invalid load : line 1 : undefined name : T
+xval.loadx("[T]")          ;; error: invalid load : line 1 : undefined name : T
 ```
 
 ```
@@ -5030,7 +5030,7 @@ import "theme.atm"
 
 ```
 pin f = io.open("decks/talk.atm")
-val s = data.loadx("decks", io.read(f, :all))  ;; imports decks/theme.atm
+val s = xval.loadx("decks", io.read(f, :all))  ;; imports decks/theme.atm
 print((s@0@0).style.color)                  ;; --> blue
 ```
 
@@ -5041,90 +5041,90 @@ import "theme.atm"
 TITLE                   ;; --> [anchor=C, color=red]
 ```
 
-## Is
+## Xis
 
-The library `is` holds the questions about values, each with the value
-first: `is.f(a, b)` reads "`a` is f of `b`".
+The library `xis` holds the questions about values, each with the value
+first: `xis.f(a, b)` reads "`a` is f of `b`".
 The equivalence operator [`??`](#equivalence) is three of them together.
 
 Two are primitive:
 
-- `is.deep(a, b)`: deep equality: `a` and `b` are the same value
+- `xis.deep(a, b)`: deep equality: `a` and `b` are the same value
   (`raw.equal`), or have the same type and are strings with the same bytes,
-  or tables with the same tag and the same fields, each `is.deep`
-- `is.dot(s, p)`: the string `s` is `p`, or begins with `p` and a dot: `x.y`
+  or tables with the same tag and the same fields, each `xis.deep`
+- `xis.dot(s, p)`: the string `s` is `p`, or begins with `p` and a dot: `x.y`
   is `x`, `xy` is not; an error if `s` or `p` is not a string
 
 ```
-is.deep([1,[2]], [1,[2]])       ;; --> true
-is.deep(:T [x=1], [x=1])        ;; --> false (different tags)
-is.deep([@([])=1], [@([])=1])   ;; --> false (keys are not the same)
-is.dot('x.y', 'x')              ;; --> true
-is.dot('xy', 'x')               ;; --> false
+xis.deep([1,[2]], [1,[2]])       ;; --> true
+xis.deep(:T [x=1], [x=1])        ;; --> false (different tags)
+xis.deep([@([])=1], [@([])=1])   ;; --> false (keys are not the same)
+xis.dot('x.y', 'x')              ;; --> true
+xis.dot('xy', 'x')               ;; --> false
 ```
 
 The others are defined with them, as follows.
 
-`is.type(v, t)`: `t` is the [type](#basic-functions) of `v`, or a dot prefix
+`xis.type(v, t)`: `t` is the [type](#basic-functions) of `v`, or a dot prefix
 of it:
 
 ```
-func is.type (v, t) {
-    is.dot(type(v), t)
+func xis.type (v, t) {
+    xis.dot(type(v), t)
 }
 ```
 
-`is.tag(v, t)`: `v` has a [tag](#hierarchical-tags), and `t` is it or a dot
+`xis.tag(v, t)`: `v` has a [tag](#hierarchical-tags), and `t` is it or a dot
 prefix of it:
 
 ```
-func is.tag (v, t) {
-    (tag(v) != nil) && is.dot(tag(v), t)
+func xis.tag (v, t) {
+    (tag(v) != nil) && xis.dot(tag(v), t)
 }
 ```
 
-`is.sub(a, b)`: `a` is a structural subtype of `b`: a string under a dot
+`xis.sub(a, b)`: `a` is a structural subtype of `b`: a string under a dot
 prefix, a table with at least the fields of `b` and a tag under its tag:
 
 ```
-func is.sub (a, b) {
+func xis.sub (a, b) {
     ifs {
-        !is.deep(type(a), type(b)) => false   ;; (integer and float are numbers)
-        is.type(a, :string) => is.dot(a, b)
-        is.type(a, :table)  => ((tag(b) == nil) || is.tag(a, tag(b))) &&
-                               iter.all(b, \(v,k) { is.sub(a@k, v) })
-        else => is.deep(a, b)
+        !xis.deep(type(a), type(b)) => false   ;; (integer and float are numbers)
+        xis.type(a, :string) => xis.dot(a, b)
+        xis.type(a, :table)  => ((tag(b) == nil) || xis.tag(a, tag(b))) &&
+                               iter.all(b, \(v,k) { xis.sub(a@k, v) })
+        else => xis.deep(a, b)
     }
 }
 ```
 
-`is.sup(a, b)`: `a` is a structural supertype of `b`:
+`xis.sup(a, b)`: `a` is a structural supertype of `b`:
 
 ```
-func is.sup (a, b) {
-    is.sub(b, a)
+func xis.sup (a, b) {
+    xis.sub(b, a)
 }
 ```
 
 The order is partial: `[x=1]` and `[y=1]` are unrelated, so that
-`is.sup(a, b)` is not `!is.sub(a, b)`.
+`xis.sup(a, b)` is not `!xis.sub(a, b)`.
 
-`is.in(v, t)`: `v` is a member of `t`: in a table, `is.sup(v, x)` for a value
+`xis.in(v, t)`: `v` is a member of `t`: in a table, `xis.sup(v, x)` for a value
 `x` or for a key `x` that is not a number; in a pool, one of its tasks; in a
 number `n`, an integer from `0` to `n-1`.
 
 Examples:
 
 ```
-is.type(1, :number)                     ;; --> true
-is.type(1, :number.float)               ;; --> false
-is.tag(:Pos.Abs [], :Pos)               ;; --> true
-is.sub([x=1, y=2], [x=1])               ;; --> true
-is.sub(:Enemy.Boss [x=1], :Enemy [])    ;; --> true
-is.sub([x=1], [x=:number])              ;; --> false (a field is a value)
-is.sup(:x, :x.y)                        ;; --> true
-is.in(:x, [x=10, y=20])                 ;; --> true
-!is.in(1, [10,20,30])                   ;; --> true
+xis.type(1, :number)                     ;; --> true
+xis.type(1, :number.float)               ;; --> false
+xis.tag(:Pos.Abs [], :Pos)               ;; --> true
+xis.sub([x=1, y=2], [x=1])               ;; --> true
+xis.sub(:Enemy.Boss [x=1], :Enemy [])    ;; --> true
+xis.sub([x=1], [x=:number])              ;; --> false (a field is a value)
+xis.sup(:x, :x.y)                        ;; --> true
+xis.in(:x, [x=10, y=20])                 ;; --> true
+!xis.in(1, [10,20,30])                   ;; --> true
 ```
 
 ## Atmos

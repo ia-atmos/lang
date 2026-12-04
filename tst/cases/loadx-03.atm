@@ -1,26 +1,26 @@
-;; data.loadx: robustness of the reader and of its imports
+;; xval.loadx: robustness of the reader and of its imports
 
 ;; a file that is missing, a directory, an empty name, an empty file
-print(catch true { data.loadx("inc/loadx", "import 'none.atm'\n1") })
-print(catch true { data.loadx("inc/loadx", "import 'dir'\n1") })
-print(catch true { data.loadx("inc/loadx", "\nimport ''\n1") })
-print(catch true { data.loadx("import '.'\n1") })
-print(catch true { data.loadx("inc/none", "import 'base.atm'\n1") })
-print(data.loadx("inc/loadx", "import 'empty.atm'\n1"))
+print(catch true { xval.loadx("inc/loadx", "import 'none.atm'\n1") })
+print(catch true { xval.loadx("inc/loadx", "import 'dir'\n1") })
+print(catch true { xval.loadx("inc/loadx", "\nimport ''\n1") })
+print(catch true { xval.loadx("import '.'\n1") })
+print(catch true { xval.loadx("inc/none", "import 'base.atm'\n1") })
+print(xval.loadx("inc/loadx", "import 'empty.atm'\n1"))
 
 ;; a cycle of imports ends: a file is only imported once
-print(data.loadx("inc/loadx/cycle", "import 'a.atm'\n[A, B]"))
-print(catch true { data.loadx("inc/loadx/cycle", "import 'b.atm'\n[A, B]") })
+print(xval.loadx("inc/loadx/cycle", "import 'a.atm'\n[A, B]"))
+print(catch true { xval.loadx("inc/loadx/cycle", "import 'b.atm'\n[A, B]") })
 
 ;; the error is in a file imported by a file: its name and its line
-print(catch true { data.loadx("inc", "import 'loadx/cycle/b.atm'\n1") })
+print(catch true { xval.loadx("inc", "import 'loadx/cycle/b.atm'\n1") })
 
 ;; a value that expands to many tables: 2^15 leaves
 var s = "A0 = [1, 1]\n"
 loop i in 14 {
     set s = s ++ "A" ++ (i+1) ++ " = [A" ++ i ++ ", A" ++ i ++ "]\n"
 }
-val v = data.loadx(s ++ "A14")
+val v = xval.loadx(s ++ "A14")
 var k = 0
 var t = v
 loop {
@@ -28,9 +28,9 @@ loop {
     set k = k + 1
     set t = t@1
 }
-print(k, string.len(data.dump(v)))
+print(k, string.len(xval.dump(v)))
 
-;; nesting through names: up to the limit of data.load, and not beyond
+;; nesting through names: up to the limit of xval.load, and not beyond
 func chain (n) {
     var r = "N0 = [1]\n"
     loop i in n {
@@ -38,19 +38,19 @@ func chain (n) {
     }
     r ++ "N" ++ n
 }
-print(data.loadx(chain(199)) ?? :table)
-print(catch true { data.loadx(chain(200)) })
-print(catch true { data.loadx(chain(1000)) })
+print(xval.loadx(chain(199)) ?? :table)
+print(catch true { xval.loadx(chain(200)) })
+print(catch true { xval.loadx(chain(1000)) })
 
 ;; many names
 var m = ""
 loop i in 2000 {
     set m = m ++ "K" ++ i ++ " = " ++ i ++ "\n"
 }
-print(data.loadx(m ++ "[K0, K999, K1999]"))
+print(xval.loadx(m ++ "[K0, K999, K1999]"))
 
-;; a dump of what was read with names is read back by data.load, equal
-val a = data.loadx(io.read(io.open("inc/slides.atm"), :all))
-val d = data.dump(a)
-print(is.deep(data.load(d), a), is.deep(data.loadx(d), a), data.dump(data.load(d)) == d)
+;; a dump of what was read with names is read back by xval.load, equal
+val a = xval.loadx(io.read(io.open("inc/slides.atm"), :all))
+val d = xval.dump(a)
+print(xis.deep(xval.load(d), a), xis.deep(xval.loadx(d), a), xval.dump(xval.load(d)) == d)
 print(d)

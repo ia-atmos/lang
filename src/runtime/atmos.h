@@ -1644,18 +1644,18 @@ AStatus a_cat (AVal* dst, AVal a, AVal b);
 // set a ++= b, with `a` a table: in place (see `a_cat_set` in ops.c).
 AStatus a_cat_set (AVal a, AVal b);
 
-// The module `is` (atmos-libs#14a): two primitives, `is.deep` and
-// `is.dot`, and the rest defined with them.
-int a_deep    (AVal a, AVal b);   // is.deep: deep equality
-int a_dot     (AVal s, AVal p);   // is.dot: `s` is `p` or `p` and a dot
-int a_is_type (AVal v, AVal t);   // is.type: dot prefix of the type
-int a_is_tag  (AVal v, AVal t);   // is.tag: dot prefix of the tag
-int a_is_sub  (AVal a, AVal b);   // is.sub: structural subtype
+// The module `xis` (atmos-libs#14a): two primitives, `xis.deep` and
+// `xis.dot`, and the rest defined with them.
+int a_deep    (AVal a, AVal b);   // xis.deep: deep equality
+int a_dot     (AVal s, AVal p);   // xis.dot: `s` is `p` or `p` and a dot
+int a_is_type (AVal v, AVal t);   // xis.type: dot prefix of the type
+int a_is_tag  (AVal v, AVal t);   // xis.tag: dot prefix of the tag
+int a_is_sub  (AVal a, AVal b);   // xis.sub: structural subtype
 
-// v ?? x: is.type(v, x) || is.tag(v, x) || is.sub(v, x)
+// v ?? x: xis.type(v, x) || xis.tag(v, x) || xis.sub(v, x)
 int a_is (AVal v, AVal x);
 
-// is.in(v, t): `v` is a value or a non-numeric key of a table, a task
+// xis.in(v, t): `v` is a value or a non-numeric key of a table, a task
 // of a pool, or a number in a range.
 AStatus a_in (AVal* dst, AVal v, AVal t);
 
@@ -1753,10 +1753,10 @@ extern AVal atm_g_type;
 extern AVal atm_g_tag;
 extern AVal atm_g_tostring;
 extern AVal atm_g_tonumber;
-extern AVal atm_g_into;
+extern AVal atm_g_xto;
 extern AVal atm_g_assert;
-extern AVal atm_g_is;
-extern AVal atm_g_data;
+extern AVal atm_g_xis;
+extern AVal atm_g_xval;
 extern AVal atm_g_math;
 extern AVal atm_g_string;
 extern AVal atm_g_vector;
