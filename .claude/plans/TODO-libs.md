@@ -484,3 +484,7 @@ Scheduled by `atmos` (2026-12-04): #20a-#25a are implemented after the `:bytes` 
 
 Handed to `atmos-lang` (2026-12-04): branch `seqlib` 5cd95cc over `lang-next` 68ea44f; ASAN suite and test-cfgs (48) green.
 Merged into `lang-next` as 5eb03ba by `atmos-lang` (2026-12-04), from `seqlib` 9ad4ead (bytes fast paths after the performance hold): split -4.2%, join -15.8%, find -37.7%, slice -0.9% vs the old `string.*`; other benches within +0.22%; ASAN (640 cases) and test-cfgs (48) green.
+
+| #27 | Cycle guard for `??`, `xis.deep/sub/sup/in` (segfault on cyclic tables, reported by `atmos` from sdl-snxkx) and `xval.copy`: a pair of tables met again on its own path #27a holds (coinductive, recommended) or #27b holds only if identical; `xval.copy` of a cycle is an error as `xval.dump` | sent to `atmos` (2026-12-04), awaiting the letter |
+
+Branch `cycle` 8cade2f over `lang-next` 9d0c409 (implements #27a; the path of pairs passed down as an argument, no static state, no cache; also fixes the Xis section, where `xis.sub` had the dot rule on bytes instead of tags). ASAN (644 cases) and test-cfgs (48) green. Callgrind vs 9d0c409: table pattern `??` +5.2%, `xis.deep` +4.0%, `xis.in` +2.8%, `xval.copy` +0.9%. Manual text on cycles drafted, not committed until the letter.
