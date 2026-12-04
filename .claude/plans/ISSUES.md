@@ -538,3 +538,12 @@ merged into lang-next e194847. ATMOS_ASAN=1 make test passes (613, 443).
 Port scan: first errors 187 (5999a74) -> 432 (828b933) -> 291 (e194847);
 the 104 new files vs 5999a74 all stop at tostring (27) or tonumber (77);
 no `into` collision. Scan in scratchpad scan-ln-e194847.tsv.
+libs (atmos-libs 16710f6, plan step 4) merged into lang-next bcc5b24.
+ATMOS_ASAN=1 make test passes (613, 443); make test-cfgs 48 pass. Port
+scan: first errors 291 (e194847) -> 394; 103 new files: X undeclared
+(40), and the new modules hide port names by #178: `data` (61 files;
+pico-1oom lbxgfx.atm:9 and uidefs.atm:41, sdl-tux and sdl-snxkx data.atm:3,
+env-ray gameplay.atm:1578) and `is` (2, sdl-snxkx classes.atm:6); about
+68 `data`/`is` declarations in 6 ports. Raised with atmos (as #77 for
+`to`). C differs in 265 files that compile on both (deep into.string,
+??). Scan in scratchpad scan-ln-bcc5b24.tsv.
