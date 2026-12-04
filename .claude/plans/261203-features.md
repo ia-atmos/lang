@@ -240,3 +240,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-strings (12:15): strings 2b74c37 (15e9522 + merge of lang-next 41bf43a, no conflicts), ASAN green, test-cfgs 48; handed to atmos-lang.
 - atmos-lang (12:23): strings step b 2b74c37 merged into lang-next as d4f523d, ASAN green, test-cfgs 48; callgrind concatenation -68%, print -3.6%, rest within 1.1%; port scan (info) 405 -> 519 (== with a constructor, multi-byte single quotes).
 - atmos-strings (12:38): #91d and #92c on strings-mut (128b520, 2691363, from d4f523d), ASAN green, test-cfgs 48; handed to atmos-lang. The author discusses strings#28 (type name, part of #19) directly in atmos-strings.
+- atmos-lang (12:46): strings-mut (#91d, #92c; 2691363) merged into lang-next as 59bc64d, ASAN green, test-cfgs 48, callgrind within +0.07%, port scan unchanged (519).
