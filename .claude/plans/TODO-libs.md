@@ -422,3 +422,10 @@ wait for its signal after `iter-next` is merged into `lang-next`, then
 branch `libs` from `lang-next`; when `X` goes, keep the cycle handling
 of `X.tostring` (main a7cc716) in the deep `to.string`, and move the
 case `tst/cases/xtostring-cycle-01` instead of deleting it.
+
+Renamed (atmos#77, the author, 2026-12-04): the module `to` is now
+`into` (`to` collided with about 55 locals and parameters in the ports,
+`into` with about 6); `raw.to.*` becomes `raw.into.*`. Every `to.*` in
+this file reads `into.*` from now: `into.number`, `into.string` (deep,
+#3a), `into.table`, `into.vector`. `atmos-iter` renames it on
+`lang-next` before `libs`.
