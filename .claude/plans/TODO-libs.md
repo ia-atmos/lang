@@ -499,3 +499,4 @@ Handed to `atmos-lang` (2026-12-04): branch `cycle` 3452b3b over `lang-next` 9d0
 `fmttag` merged into `lang-next` as 805e81f by `atmos-lang` (2026-12-04): ASAN (645), test-cfgs (48), format bench -3.8%.
 Assigned by `atmos` to `atmos-lang` (2026-12-04, branch `exclusive`, #14b of atmos-slices): `vector.slice` with an exclusive end (default `#v`), `vector.find` with a start and an exclusive end, `math.random(a, b)` as `a..b-1`. `atmos-lang` sends the head here to check.
 #107a (atmos, the author 2026-12-04, manual only): a tag inside a text by `string.format("%s", t)`, `++` refuses tags. Handed to `atmos-lang`: branch `tagtext` 028fcd7 over `lang-next` ebf65e3; guide green.
+`tagtext` merged into `lang-next` d08bb1c; #14b (`exclusive`, by `atmos-lang`) in `lang-next` cac4c86, its library part checked here on d08bb1c (slice, find, math.random; manual matches): no remarks.
