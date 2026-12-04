@@ -480,3 +480,4 @@ After #20a-#25a: `string` = `format`, `lower`, `upper`, `words`;
 `bytes`; gone: `string.len`, `sub`, `find`, `rep`, `split`, `join`,
 `byte`, `char`. Not implemented; to be scheduled with `atmos`.
 Scheduled by `atmos` (2026-12-04): #20a-#25a are implemented after the `:bytes` rename of `atmos-strings` is merged into `lang-next`, from that head, at its signal; then tests, manual, ASAN, test-cfgs, hand to `atmos-lang`.
+| #26 | Choices made in implementing #21a, by the session, to be confirmed: `vector.join(vs, sep)` gives the kind of `sep`, or of the first member without `sep`, a table if `vs` is empty; `vector.find` compares members of tables by `xis.deep` (bytes by value); the reading functions accept frozen vectors; `vector.find(v, "")` gives `0, -1` | by the session, to be confirmed (sent to `atmos`) |
