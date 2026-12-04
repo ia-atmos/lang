@@ -33,10 +33,10 @@ recommended option first.
 | `#22` | Constant against frozen, and the pin: a frozen value is dynamic and follows the pin; tags immune; strings and `&[...]` not | Decided by him in `atmos-const` (2026-12-04): static values are nil, booleans, numbers and tags only; every other value is dynamic and follows the pin, strings too; a frozen value stays dynamic. `#21` settled by it: `&t` freezes in place and the value keeps following the pin |
 | `#23` | A literal string under `#22`: it is dynamic and follows the pin, so it cannot be one object per site that a pin finalizes (against `#14d`, "built once per site, no block") | Settled 2026-12-04 by the author in `atmos-const` (its `#20`, `#21`): a literal is one object per site and a pin only refers to it; a string made at run time follows the pin |
 | `#24` | Settled by `#17a` (2026-12-04): `xto.tag(s)` takes any text again, so a dictionary by text is keyed by `xto.tag(path)` as `#3` said |
-| `#25` | The copy `*e` of `#18b`: not in the language (`xval.copy` only) | Sent to `atmos` 2026-12-04: `#25a` (`*e` as `xval.copy(e)`, any value) recommended, `#25b` strings only, `#25c` none in step b |
-| `#26` | What `xto.string(v)` gives now that strings are mutable (part of `#19`) | Sent to `atmos` 2026-12-04: `#26a` (always a new mutable string) recommended, `#26b` as today (the branch), `#26c` always frozen |
-| `#27` | `var s = ""` then `set s ++= x`: the literal is frozen | Sent to `atmos` 2026-12-04: `#27a` (in place if mutable, else rebinds to `s ++ x`) recommended, `#27b` an error (the branch today), `#27c` `""` mutable |
-| `#28` | The name of the type: `string` or `buffer` (part of `#19`) | Put to the author 2026-12-04: `#28a` `string` recommended |
+| `#25` | The copy `*e` of `#18b`: not in the language (`xval.copy` only) | Decided 2026-12-04 through `atmos` (`atmos#91d`): `*"..."` a mutable literal, not an operator |
+| `#26` | What `xto.string(v)` gives now that strings are mutable (part of `#19`) | Decided 2026-12-04 through `atmos` (`atmos#92c`): always a frozen string |
+| `#27` | `var s = ""` then `set s ++= x`: the literal is frozen | Settled by `#91d` as `#27b`: an error; the idiom is `var s = *""` |
+| `#28` | The name of the type: `string`, `buffer`, `bytes`, `chars` (part of `#19`) | Put to the author 2026-12-04: `#28a` `string` recommended; also `#28e` (`:string.buffer` by the frozen flag), `#28f` (`:string`/`:buffer` by visible content, O(1) with a counter), `#28g` (`:string` and a predicate `string.printable`) |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
@@ -233,6 +233,14 @@ recommended option first.
   `string.format` -1.6%, the rest within 1.1%. Port scan (information
   only, ports paused): 405 to 519, mostly `==` with a constructor and
   single quotes of more than one byte.
+- 2026-12-04, the author decided through `atmos`: `#91d` (`#25`): `*"..."`
+  is a modifier of string literals, a new mutable string at each
+  evaluation, `*` before anything else a compile error, a copy is
+  `xval.copy(e)`; it settles `#93` (`#27`) as `#27b` (the idiom is
+  `var s = *""`); `#92c` (`#26`): `xto.string(v)` always gives a frozen
+  string. Branch `strings-mut` (128b520, 2691363) merged into `lang-next`
+  as 59bc64d by `atmos-lang`: suite and 48 configurations green, benches
+  within 0.07%.
 - 2026-12-04, the author: "devemos chamar de string ou de buffer?". Put as
   `#28` (part of `#19`): `#28a` `string` (recommended), `#28b` `buffer`,
   `#28c` both (`String`/`StringBuilder`).
