@@ -128,3 +128,12 @@ mesmo"), `vector.sort` on a slice accepted ("sort aceito").
   0-based languages mostly exclusive, 1-based mostly inclusive; kept
   inclusive, as `loop (a, b)`, `vector.slice` and `@#`, unless he says
   otherwise).
+- The author asked (2026-12-04) "poderia obrigar < e =? tanto para loops,
+  slices, etc? existem funcoes q dependem de um j tbm?". Checked on
+  lang-next: no unary `<` or `=` (unary ops are `-`, `!`, `~`, `#`, `&`),
+  so `(a, <b)` / `(a, =b)` are free syntax; a range today is only a
+  multi-valued expression, so the marker needs the compiler to see the
+  range (loop, `@(i, j)`, `iter.*((a, b), f)`). Functions with an
+  inclusive end: `vector.slice`, `vector.find` (last position),
+  `math.random(a, b)`; `@#` is the last position. In lang-next .atm files:
+  20 range loops, 11 ranges passed to `iter.*`. Asked as #13.
