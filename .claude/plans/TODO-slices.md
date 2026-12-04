@@ -217,3 +217,7 @@ idx +0.05, wr +0.06, table loop +0.04, iter.sum +0.03, string.format
   48. callgrind vs 997f49e, same outputs: call 0.00, idx +0.05, wr +0.06,
   table loop +0.04, iter.sum +0.03, string.format -0.54, split/join/slice
   -3.09, tag ?? 0.00, ++= +0.40, startup +0.06 (%).
+- Merged by `atmos-lang` into lang-next 0d12617 (2026-12-04), over 997f49e,
+  no conflicts; its gate green (cases 661, golden 443, guide 14,
+  test-cfgs 48); its callgrind within its 2% bar (call +1.0%, sj -2.4%);
+  port scan unchanged. Recorded in ISSUES (main dc15280).
