@@ -13,7 +13,7 @@ recommended option first.
 | `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1b` (his answer: "#1b"), replacing `#1a` (decided earlier the same day) |
 | `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Decided 2026-12-01: `#2b` (his answer: "B") |
 | `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `into.tag(s)` (was written `tag(s)`; `atmos#77`) |
-| `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Skipped by the author 2026-12-01 ("Pular essa"); reopened by him 2026-12-04 (what `s@i` gives, and the size of a char); put again with `#4e` recommended |
+| `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Decided 2026-12-04: a literal with no type (his answer: "Literal sem tipo"): `s@i` is an integer 0 to 255 (`#4a`); `'c'` is a literal of that integer and `"..."` alone writes strings (the separation of `'` and `"`, his lean) |
 | `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Decided 2026-12-01: `#5a` (his answer: "A") |
 | `#6` | The migration: one step or two (tags, then strings), on a branch, measured on the ports | Decided 2026-12-01: a long-term plan, nothing now (his answer: "É só um plano de longo prazo. Nada agora"); `#6a` and `#6b` stay recorded below |
 | `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Decided 2026-12-01: `#8a` (his answer: "#8a") |
@@ -24,7 +24,7 @@ recommended option first.
 | `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Settled 2026-12-03 by `atmos-libs#11b` (his remark: "#13 ja esta respondido em atmos-libs, acredito eu"): `??` on two strings is equality by content (whole bytes, the `#13a` reading), not the prefix rule of vectors; `??` is owned by `atmos-libs` |
 | `#14` | Review asked by the author (2026-12-04): should a string become a vector at all, with or without a char, bytes or UTF-8 | Put to the author 2026-12-04: `#14a` recommended first; after his remark on tags and `&` literals the recommendation changed to `#14d` (a vector, with constant literals). Decided 2026-12-04: `#14d` (his answer: "#14d. Mas ainda com decisões a tomar"); the decisions are `#15` to `#19` |
 | `#15` | Constant strings: interned or not, and `==` between two constants | Decided 2026-12-04: `#15a` (his answer: "#15a") |
-| `#16` | `++` with strings: a number operand (`"n=" ++ 10` is text today, an element in a vector), a vector operand, `[] ++ "..."` | Partly decided 2026-12-04: `[] ++ ""` is an error (his "3. []++\"\" Erro"); `"n=" ++ 10` still queued |
+| `#16` | `++` with strings: a number operand (`"n=" ++ 10` is text today, an element in a vector), a vector operand, `[] ++ "..."` | Partly decided 2026-12-04: `[] ++ ""` is an error (his "3. []++\"\" Erro"); a string with a number put to him 2026-12-04 (`#16a` recommended) |
 | `#17` | A tag made from arbitrary text by `into.tag(s)`: dots and hierarchy, how `data` writes it | Queued |
 | `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Decided 2026-12-04: `#18b` (his answer: "#18b. mas vamos discutir"): in place when it is the only reference, an error otherwise; the table half is `#20` |
 | `#19` | The name of the type and the conversions (`type(s)`, `s ?? :table`, a vector of integers to text, `into.string` of a vector) | Queued; with `atmos-libs` |
@@ -35,6 +35,16 @@ recommended option first.
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
+
+- `#16` `++` of a string and a number, now that `'c'` is a number (`#4`).
+  - `#16a` (recommended) As today: the number becomes its text.
+    `"n=" ++ 10` is `"n=10"` (the idiom of the ports), and `"ab" ++ 'c'`
+    is `"ab99"`: the trap, written in the manual; a byte is appended
+    with `set s@+ = 'c'`.
+  - `#16b` A string with a number is an error: no trap; every
+    `"n=" ++ n` becomes `"n=" ++ xto.string(n)`.
+  - `#16c` The number is appended as a byte: `"ab" ++ 'c'` is `"abc"`,
+    and `"n=" ++ 10` is `"n="` and a line feed, silently.
 
 - `#4` reopened. His considerations (2026-12-04): "1. Indexar: erro,
   string congelada, char (tipo novo) 2. * \"...\" . Vira mutável ok
@@ -417,6 +427,16 @@ recommended option first.
   literal string and `&[1, 2]` as static) is not his: only tags are
   static. `#14d` said a literal string is "a constant: no block, built
   once per site"; that is now open as `#23`.
+
+- `#4` (2026-12-04): "Literal sem tipo". No char type: `s@i` gives an
+  integer 0 to 255 and `set s@i` takes one (the rule of symmetry: a write
+  takes what a read gives); `'c'` is a literal of that integer, fixed at
+  compile time (as C, Go, Erlang), and strings are written with `"..."`
+  only. A string is then a mutable packed buffer of bytes, read as text
+  by `print`, `string.*`, `??`, `<` and `++`. Migration: the 1703 literals
+  in single quotes of the ports; the 346 longer than one character become
+  compile errors (loud), the 1357 of one character change meaning in
+  silence (1216 in env-pico: `'!'`, `'%'`, `'#'`, its unit markers).
 
 ## C. Notes
 
