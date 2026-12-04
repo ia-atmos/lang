@@ -830,3 +830,10 @@ e414ef8 over cf8807a. Conflict in the manual's Slices list with #121b,
 resolved by keeping both items. ATMOS_ASAN=1 make test passes (cases
 667); test-cfgs 48. callgrind vs cf8807a: 0 on all 11 benchmarks. Scan
 unchanged.
+eq-hint (atmos-strings 40cf6e7 over e414ef8, atmos#123a: no language
+change; the error of a constructor in == or != ends with "use `??` to
+compare contents"; manual Bytes; strvec-err-03) merged into lang-next
+4ac47b6. ATMOS_ASAN=1 make test passes (cases 668); test-cfgs 48. The
+benchmark executables are byte-identical to e414ef8's. Scan: 166 of 712
+compile as before; the first error of 100 files gains the hint (pico-1oom
+86, sdl-tux 10, sdl-snxkx 2, env-pico 2), no other change.
