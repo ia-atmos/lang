@@ -558,6 +558,16 @@ typedef struct AStr {
 // Interned string with the given contents (owned).
 AVal a_str  (const char* s, size_t len);
 AVal a_strz (const char* s);
+// A literal: one object per site, constant (A_KONST), immune to the pin.
+AVal a_str_lit (const char* s, size_t len);
+// Two strings with the same content (they are not interned): the
+// length and the hash first, then the bytes.
+static inline int a_str_eq (AVal a, AVal b) {
+    AStr* x = A_STR_OF(a);
+    AStr* y = A_STR_OF(b);
+    return x==y || (x->hash==y->hash && x->len==y->len &&
+                    __builtin_memcmp(x->s, y->s, x->len)==0);
+}
 
 // Interned tag with the given name, with no colon (owned).
 AVal a_tagn (const char* s, size_t len);
@@ -1416,7 +1426,8 @@ AStatus a_out_tab (AVal t, AVal k, AVal v);
 AStatus a_out_pub (AVal v);
 
 static inline int a_same (AVal a, AVal b) {
-    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o);
+    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o ||
+                              (a.type==A_STR && a_str_eq(a,b)));
 }
 
 // A pinned value may only be stored where it cannot outlive its pin
@@ -1448,8 +1459,8 @@ static inline AStatus a_chk_tab (ATab* t, AVal v) {
 
 // The place of a key that exists in a table, found with no search: an
 // integer inside the array part, or a string or tag that is the first of its
-// chain in the hash part (strings and tags are interned: the same contents are
-// the same object). NULL otherwise: the general case decides.
+// chain in the hash part (a tag is interned; a string compares by content,
+// atmos-pin#38). NULL otherwise: the general case decides.
 static inline AVal* a_tab_place (ATab* t, AVal k) {
     if (k.type == A_INT) {
         if ((AUInt)k.u.i < t->an) {
@@ -1459,7 +1470,9 @@ static inline AVal* a_tab_place (ATab* t, AVal k) {
         int32_t e = t->idx[A_STR_OF(k)->hash & (t->icap - 1)];
         // the key "tag" is never an entry, a removed entry has a nil key,
         // and a dead key a nil value (atmos-iter#45a)
-        if (e>=0 && t->ents[e].k.type==k.type && t->ents[e].k.u.o==k.u.o
+        if (e>=0 && t->ents[e].k.type==k.type &&
+            (t->ents[e].k.u.o==k.u.o ||
+             (k.type==A_STR && a_str_eq(t->ents[e].k, k)))
             && t->ents[e].v.type!=A_NIL) {
             return &t->ents[e].v;
         }
@@ -1629,6 +1642,7 @@ static inline int a_eq (AVal a, AVal b) {
         case A_BOOL: return a.u.b == b.u.b;
         case A_INT:  return a.u.i == b.u.i;
         case A_NUM:  return a.u.n == b.u.n;
+        case A_STR:  return a_str_eq(a, b);
         default:     return a.u.o == b.u.o;
     }
 }
