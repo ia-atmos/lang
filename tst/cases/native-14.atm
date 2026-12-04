@@ -1,0 +1,45 @@
+;; `$x:text` and a_text(v): the text of bytes in a native expression, and an
+;; error for a slice, dead bytes, or another value (atmos-slices#120a)
+```:prelude.c
+#include <string.h>
+```
+func len (s) {
+    `:number strlen($s:text)`
+}
+func len2 (a, b) {
+    ;; two texts: the first error stays
+    `:number strlen(a_text($a)) + strlen($b:text)`
+}
+print(len("hello"), len2("ab", "cde"))
+val h = "xhello"
+print(catch true { len(h@(1, +)) })
+print(catch true { len(10) })
+print(catch true { len2(:x, h@(0, 1)) })
+print(len(h@(1, +) ++ ""))
+var c = 0
+func cnt (s) {
+    ;; the C around goes on with "", then the native raises
+    `$c = a_int(strlen($s:text) + 1);`
+}
+print(catch true { cnt([]) }, c)
+;; `$x : text` is C, as in a conditional
+val text = 7
+print(`:atmos 1 ? $text : $text`)
+task T () {
+    set pub = "ab" ++ "c"
+    await false
+}
+pin g = []
+spawn {
+    await :start
+    val s = g.t.pub
+    print(len(s))
+    await :go
+    print(catch true { len(s) })
+}
+do {
+    pin t = spawn T()
+    set :out g.t = t
+    emit :start
+}
+emit :go

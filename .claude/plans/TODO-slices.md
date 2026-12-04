@@ -217,3 +217,23 @@ idx +0.05, wr +0.06, table loop +0.04, iter.sum +0.03, string.format
   48. callgrind vs 997f49e, same outputs: call 0.00, idx +0.05, wr +0.06,
   table loop +0.04, iter.sum +0.03, string.format -0.54, split/join/slice
   -3.09, tag ?? 0.00, ++= +0.40, startup +0.06 (%).
+
+## #120a: a_text and `$x:text` (2026-12-04)
+
+From sdl-snxkx finding 26 (a native that tests `v.type == A_STR` turns a view
+into "no text" silently). Decision by the author (#120a, via atmos).
+
+- `a_text(v)` (atmos.h): macro over the inline `a_text_st(v, &st)`, slow path
+  `a_text_x` (val.c). Mechanism: the runtime has no longjmp (statuses only),
+  so it sets the native's `st` to the a_bytes_c error (the first error stays)
+  and gives "": the C around it goes on with "", and the `if (st != A_OK)`
+  that the compiler emits after every native literal raises.
+- `$x:text` (coder.c gen_nat): `a_text(<var>)`. Fits the grammar: `nat_id`
+  stops at `:`, the resolver counts only `$id`. Only C ambiguity: a
+  conditional `c ? $x:text` with a C name `text`; written `$x : text`.
+  No `$id:` in lang or the 16 ports.
+- Lang's own C natives already use arg_text/a_bytes_c (no `st` in scope); the
+  splice replaces `A_STR_OF($name)->s` in tests native-11/13, repin-01/02.
+- Test native-14 (bytes, slice, number, tag, two texts, dead bytes, C goes on
+  with "", `$x : text` as C). Manual: Native Literals next to a_bytes_c.
+- Gate: ASAN make test (cases 663), plain, test-cfgs 48.
