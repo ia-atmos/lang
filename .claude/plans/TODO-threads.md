@@ -381,3 +381,11 @@ tags?"). Yes:
   with it (recommended, it is flat) or refused as a nested table.
 The plans written before this (261125, 261202, 261204) describe the
 old strings.
+
+Decided by the author, 2026-12-04:
+- #3b.1: a table that enters or leaves the shared box crosses only
+  with an explicit `*` (a copy); without it, an error. Same rule as
+  the list of the thread.
+- #4i.1: a mutable string inside a table passed by `*` is copied with
+  it (flat bytes); only a nested table or an open function is refused.
+  By the same reasoning a mutable string crosses the box with `*`.
