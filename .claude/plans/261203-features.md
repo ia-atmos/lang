@@ -273,3 +273,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (17:54): cycle (#101a) merged as 61064eb (+1.1..1.9% on pattern/xis paths), fmttag (#102a) merged as 805e81f; ASAN green, test-cfgs 48, scan unchanged. lang-next tip 805e81f.
 - atmos-strings (18:28): #100b and #103a on branch keys-doc 2b76392 (from 805e81f): key rules documented, `++` with a number points to `set s@+ = c`, case strcat-num-01; ASAN 646, test-cfgs 48; handed to atmos-lang.
 - atmos (18:40): #104a sent to env-sdl (lang-next); atmos-slices#14b (exclusive ends) assigned to atmos-lang, branch exclusive after keys-doc.
+- atmos-lang: keys-doc (#100b, #103a) merged as ebf65e3; lang-next tip ebf65e3.
