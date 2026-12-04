@@ -54,7 +54,7 @@ From the [original implementation][atmos-lua], which compiles to Lua:
   #14d): `s@i` is an integer byte, `'c'` is the integer of a byte, a
   string is written `"..."`; a literal is frozen, one per site, and
   `*"..."` is a new mutable one at each evaluation (atmos#91d); `==` on a
-  string is an error (`??` compares the bytes, `raw.equal` the identity);
+  string is by identity, as on a table (atmos#105c; `??` compares the bytes);
   `++` takes two strings. In C, `A_STR_OF(v)->s` is valid until the next
   write into the string, and `a_str_add` appends to a mutable one.
 - An unknown identifier is a compile error: globals are static.

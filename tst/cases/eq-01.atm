@@ -2,6 +2,7 @@ print(1 == 1, 1 == 2, 1 != 2, nil == nil, nil == false)
 val x = "x"
 print(:x == :x, x ?? ("" ++ "x"), x !? "y", raw.equal(x, x), raw.equal(x, "x"))
 print(1 == :x, true == true, print == print)
-;; `==` and `!=` on a string are errors (atmos-strings #12b)
-print(catch true { x == x })
-print(catch true { 1 != x })
+;; `==` and `!=` on a string compare identities, as on a table (atmos#105c)
+val y = "" ++ "x"
+val z = y
+print(x == nil, x != nil, x == x, y == z, x == y, x != y, x ?? y, 1 != x)

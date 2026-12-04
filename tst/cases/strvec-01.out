@@ -30,6 +30,4 @@ false	invalid freeze : shared bytes at @0
 false	invalid set : frozen bytes
 false	invalid set : frozen bytes
 true	false	true	false
-false	invalid operation '==' : unexpected bytes
-false	invalid operation '!=' : unexpected bytes
-false	invalid operation '==' : unexpected bytes
+true	true	false	false

@@ -1,5 +1,5 @@
 :tag	true	true	false	true
-false	false	true	false	false	invalid operation '==' : unexpected bytes
+false	false	true	false	true	false
 :x	:x	true	[:T.A]
 1	1	2	3	nil
 [x=1, y=3, @("x")=2]

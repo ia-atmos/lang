@@ -1304,10 +1304,9 @@ A string is built with a mutable literal: `var s = *""`, then
 The prefix `&` freezes a mutable string in place, if it has a single
 reference (otherwise, `invalid freeze : shared bytes`).
 
-A string is compared by identity, as a table, so that `==` and `!=` on a string
-are errors: `invalid operation '==' : unexpected bytes`.
-The identity is given by [`raw.equal(a, b)`](#basic-functions), and the
-contents by `a ?? b` (see [Equivalence](#equivalence)).
+A string is compared by identity with `==` and `!=`, as a table: two strings
+with the same bytes are different values, and `s == nil` tests for a string.
+The contents are compared by `a ?? b` (see [Equivalence](#equivalence)).
 A string is a key of a table by identity, as any reference: a dictionary by
 text is keyed by tags, as `xto.tag(name, true)`.
 A constructor, as `"..."` or `[...]`, is a new value that no other value is
@@ -2293,9 +2292,8 @@ do {
 }
 ```
 
-Two strings compare by content with `??`, and by identity with `raw.equal`;
-`==` on a string is an error, and a string key of a table is matched by
-identity ([Bytes](#bytes)).
+Two strings compare by content with `??`, and by identity with `==`, and a
+string key of a table is matched by identity ([Bytes](#bytes)).
 
 A dynamic value is in one of two states:
 
@@ -3063,7 +3061,7 @@ x                   ;; ERR: `x`,`+` not at same line
 -->
 
 Atmos mimics the semantics of standard [Lua operators][lua-operators] for
-    (`==` `!=`, with an error on a [string](#bytes)),
+    (`==` `!=`, by identity on a [string](#bytes)),
     (`>` `<` `>=` `<=`),
     (`+` `-` `*`),
     (`!` `||` `&&`), and

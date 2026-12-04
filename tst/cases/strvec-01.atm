@@ -59,7 +59,5 @@ print(catch true { set k@0@0 = 'a' })
 print(catch true { set k.x@0 = 'a' })
 ;; ?? by contents, raw.equal by identity
 print(c ?? "Abcd", c ?? "abcd", raw.equal(c, c), raw.equal(c, xval.copy(c)))
-;; == on a string is an error
-print(catch true { c == c })
-print(catch true { c != nil })
-print(catch true { nil == c })
+;; == on a string is identity (atmos#105c)
+print(c == c, c != nil, nil == c, c == xval.copy(c))
