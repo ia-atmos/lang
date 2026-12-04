@@ -25,16 +25,34 @@ recommended option first.
 | `#14` | Review asked by the author (2026-12-04): should a string become a vector at all, with or without a char, bytes or UTF-8 | Put to the author 2026-12-04: `#14a` recommended first; after his remark on tags and `&` literals the recommendation changed to `#14d` (a vector, with constant literals). Decided 2026-12-04: `#14d` (his answer: "#14d. Mas ainda com decisões a tomar"); the decisions are `#15` to `#19` |
 | `#15` | Constant strings: interned or not, and `==` between two constants | Decided 2026-12-04: `#15a` (his answer: "#15a") |
 | `#16` | `++` with strings: a number operand (`"n=" ++ 10` is text today, an element in a vector), a vector operand, `[] ++ "..."` | Decided 2026-12-04: `[] ++ ""` is an error (his "3. []++\"\" Erro"), and a string with a number too (`#16b`, his answer "B") |
-| `#17` | A tag made from arbitrary text by `xto.tag(s)`: dots and hierarchy, how `xval.dump` writes it | Put to the author 2026-12-04 (`#17a` recommended); never collected and created freely: decided in `atmos-const` |
+| `#17` | A tag made from arbitrary text by `xto.tag(s)`: dots and hierarchy, how `xval.dump` writes it | Decided 2026-12-04: `#17e` (his answer: "E"): dots always a hierarchy; `xto.tag` refuses a text that is not an identifier with dots; never collected (decided in `atmos-const`) |
 | `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Decided 2026-12-04: `#18b` (his answer: "#18b. mas vamos discutir"): in place when it is the only reference, an error otherwise; the table half is `#20` |
 | `#19` | The name of the type and the conversions (`type(s)`, `s ?? :table`, a vector of integers to text, `into.string` of a vector) | Queued; with `atmos-libs` |
 | `#20` | `&e` freezing other types: a uniquely referenced table (a tree), and why a pinned value cannot | Decided 2026-12-04: `#20a` (his answer: "#20a. mas antes me mostre um exemplo que de problema com pin x = &[...]"); not sent yet: the example changed the proposal, see `#21` |
 | `#21` | `&` of a pinned value in the proposal to `atmos-const`: release the pin, or an error | Suspended 2026-12-04 by his objection ("perai. essa é a confusao sobre constante vs congelado"): moved to `atmos-const` through `atmos`, with `#20a`, as `#22` |
 | `#22` | Constant against frozen, and the pin: a frozen value is dynamic and follows the pin; tags immune; strings and `&[...]` not | Decided by him in `atmos-const` (2026-12-04): static values are nil, booleans, numbers and tags only; every other value is dynamic and follows the pin, strings too; a frozen value stays dynamic. `#21` settled by it: `&t` freezes in place and the value keeps following the pin |
 | `#23` | A literal string under `#22`: it is dynamic and follows the pin, so it cannot be one object per site that a pin finalizes (against `#14d`, "built once per site, no block") | Settled 2026-12-04 by the author in `atmos-const` (its `#20`, `#21`): a literal is one object per site and a pin only refers to it; a string made at run time follows the pin |
+| `#24` | A dictionary by text after `#17e` (paths, names read from files): `#3` sent it to `xto.tag(s)`, which now refuses a path | Put to the author 2026-12-04 |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
+
+- `#24` With `#17e`, a text that is not an identifier cannot become a
+  tag, and a string is a key by identity only (`#8a`). The caches of the
+  ports by file path (`SOUNDS@path`, `FONTS_CACHE@name`,
+  `view.imgs@("images/" ++ path)`, about 500 sites by name, `#3`) and
+  keys read from data files (`st.base@(l@0 ++ "_resist")`) have no key
+  left that finds an equal text again.
+  - `#24a` (recommended) A key by contents for strings in a table that
+    asks for it: `xval.dict()` (or a tag of the table, `:dict []`) makes a
+    table whose string keys are compared and hashed by bytes, frozen on
+    insert (`&*k`, so a later write to the text cannot move the key).
+    Plain tables keep `#8a`.
+  - `#24b` Strings are keys by contents in every table, frozen on
+    insert: `==` stays identity (`#8a`), only keys differ.
+  - `#24c` The program escapes the text into an identifier before
+    `xto.tag` (a function of the library, as `xto.tag(xto.id(path))`).
+  - `#24d` Nothing: such caches use a vector and a search.
 
 - `#17` A tag made from any text (`xto.tag(s)`, created freely and never
   collected, as decided in `atmos-const`). Two rules are open: whether
@@ -198,6 +216,12 @@ recommended option first.
   (or `string.format`). No trap with `'c'`, which is a number; a byte is
   appended with `set s@+ = 'c'`. The error is at run time, so the ports
   find each case when it runs, not at compile time.
+
+- `#17` (2026-12-04): `#17e`. Dots always make the hierarchy;
+  `xto.tag(s)` refuses (an error) a text that is not an identifier with
+  dots, so every tag is written `:a.b` and no quoted form exists. To do
+  on the branch `tag` (now in `lang-next`): `xto.tag` today accepts any
+  text; waits for `#24`, which may change it.
 
 ## C. Notes
 
