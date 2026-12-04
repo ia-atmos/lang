@@ -230,6 +230,9 @@ recommended option first.
   code and data), tags never collected, and the text of a tag kept with
   it (no allocation per conversion). `ATMOS_ASAN=1 make test` green
   (1268 cases), `make test-cfgs` 48. Handed to `atmos-lang`.
+  Merged into `lang-next` as c4c3b5f by `atmos-lang`: suite and 48
+  configurations green, port scan unchanged; the bench of `%s` of a tag
+  went to +2.4% against the base before the tag type (was +12%).
 
 - 2026-12-04, his reading of `#4a` (not a decision; `#4` stays open):
   "se index retorna numero. o que estamos fazendo com string é
