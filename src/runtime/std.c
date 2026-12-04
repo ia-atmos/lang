@@ -1869,15 +1869,22 @@ AVal atm_next_clause (AVal x) {
 // caps[3] the entry to replace next, caps[4] a budget of misses: the
 // cache stops being filled when it misses much more than it hits, until
 // a new clause. Then CLAUSE_E entries of: the clause chosen (nil for
-// none), the tag of each argument (owned, so the weak intern table does
-// not reuse it while cached), and its type.
+// none), the id of the tag of each argument, and its type.
+// caps[5] is the default clause, of no tags (nil for none), and caps[6]
+// a bit per type: those whose name some clause has as a tag, and tags
+// and native values (which have a kind). An argument with no tag
+// matches a tag only by its type name, so a call whose arguments have
+// no tag and none of these types takes the default clause, with no
+// choice (a call of `next` over a plain table).
 #define CLAUSE_N    2
 #define CLAUSE_R    3
 #define CLAUSE_B    4
+#define CLAUSE_D    5
+#define CLAUSE_M    6
 #define CLAUSE_E    4
 #define CLAUSE_P    4
 #define CLAUSE_ES   (1 + 2*CLAUSE_P)
-#define CLAUSE_X(i) (5 + (i)*CLAUSE_ES)
+#define CLAUSE_X(i) (7 + (i)*CLAUSE_ES)
 #define CLAUSE_CAPS CLAUSE_X(CLAUSE_E)
 #define CLAUSE_BUDGET 32
 
@@ -1889,35 +1896,29 @@ static void clause_reset (AFunc* self) {
     self->caps[CLAUSE_B] = a_int(CLAUSE_BUDGET);
 }
 
-static int clause_hit (AVal* e, int n, AStr** tags, int* types) {
+// The key of an argument: its type and the id of its tag (0 for none).
+// A tag is never collected, so an id always names the same tag.
+static int clause_hit (AVal* e, int n, uint32_t* ids, int* types) {
     if (e[0].type == A_NIL) {
         return 0;
     }
     for (int j=0; j<n; j++) {
-        AVal k = e[1+j];
-        if ((tags[j]==NULL ? k.type!=A_NIL : k.u.o!=&tags[j]->hdr) ||
-            e[1+CLAUSE_P+j].u.i != types[j])
-        {
+        if ((uint32_t) e[1+j].u.i != ids[j] || e[1+CLAUSE_P+j].u.i != types[j]) {
             return 0;
         }
     }
     return 1;
 }
 
-static void clause_keep (AVal* e, int n, AStr** tags, int* types, AVal f) {
+static void clause_keep (AVal* e, int n, uint32_t* ids, int* types, AVal f) {
     for (int j=0; j<n; j++) {
-        AVal k = a_nil();
-        if (tags[j] != NULL) {
-            k = a_obj(&tags[j]->hdr);
-            k.type = A_TAG;
-        }
-        a_cpy(&e[1+j], k);
+        e[1+j] = a_int((AInt) ids[j]);
         e[1+CLAUSE_P+j] = a_int(types[j]);
     }
     a_cpy(&e[0], f);
 }
 
-static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
+static __attribute__((noinline)) AStatus clause_call_slow (AFunc* self, int argc, AVal* argv) {
     AVal f = a_nil();
     // only a default clause (an open function nobody extended, as
     // `tostring`): no choice to make
@@ -1926,19 +1927,21 @@ static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
     if (t->an==2 && t->arr[1].u.i==0) {
         f = t->arr[0];
     } else {
-        AStr* tags[CLAUSE_P];
+        uint32_t ids[CLAUSE_P];
         int types[CLAUSE_P];
         int ok = (n >= 0) && (self->caps[CLAUSE_B].u.i > 0);
         for (int j=0; ok && j<n; j++) {
             AVal a = arg(argc, argv, j);
-            tags[j]  = clause_argtag(a);
             types[j] = a.type;
+            // a tag: its own id; an object: the id of its tag
+            ids[j] = (a.type==A_TAG || (a.type>=A_TAB && a.type<=A_TASKS)) ?
+                        a.u.o->tag : 0;
             ok = (a.type != A_NAT);     // its type name is its kind
         }
         if (ok) {
             for (int i=0; i<CLAUSE_E; i++) {
                 AVal* e = &self->caps[CLAUSE_X(i)];
-                if (clause_hit(e, n, tags, types)) {
+                if (clause_hit(e, n, ids, types)) {
                     f = e[0];
                     AInt b = self->caps[CLAUSE_B].u.i;
                     if (b < CLAUSE_BUDGET) {
@@ -1956,12 +1959,43 @@ static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
         }
         if (ok) {
             int r = (int) self->caps[CLAUSE_R].u.i;
-            clause_keep(&self->caps[CLAUSE_X(r)], n, tags, types, f);
+            clause_keep(&self->caps[CLAUSE_X(r)], n, ids, types, f);
             self->caps[CLAUSE_R] = a_int((r + 1) % CLAUSE_E);
             self->caps[CLAUSE_B] = a_int(self->caps[CLAUSE_B].u.i - 4);
         }
     }
 CALL:
+    if (f.type != A_FUNC) {
+        return a_error("invalid call : expected function : got %s",
+            a_typename(f));
+    }
+    return A_FUNC_OF(f)->fn(A_FUNC_OF(f), argc, argv);
+}
+
+static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
+    // arguments that only the default clause takes (as for an open
+    // function nobody extended): no choice to make
+    int  n = (int) self->caps[CLAUSE_N].u.i;
+    AVal f = self->caps[CLAUSE_D];
+    if (n<0 || f.type==A_NIL) {
+        return clause_call_slow(self, argc, argv);
+    }
+    AInt m = self->caps[CLAUSE_M].u.i;
+    for (int j=0; j<n; j++) {
+        if (j >= argc) {
+            if (m & 1) {            // a clause names `nil`
+                return clause_call_slow(self, argc, argv);
+            }
+            break;
+        }
+        AVal a = argv[j];
+        // a type some clause names, a tag, a native value (its kind), or
+        // an object with a tag
+        if (((m >> a.type) & 1) ||
+            (a.type>=A_TAB && a.type<=A_TASKS && a.u.o->tag!=0)) {
+            return clause_call_slow(self, argc, argv);
+        }
+    }
     if (f.type != A_FUNC) {
         return a_error("invalid call : expected function : got %s",
             a_typename(f));
@@ -2070,6 +2104,7 @@ static AVal open_new (AVal name) {
     g->caps[0] = name;
     g->caps[1] = a_tab();           // owned by the function
     g->caps[CLAUSE_N] = a_int(0);
+    g->caps[CLAUSE_M] = a_int((((AInt) 1) << A_TAG) | (((AInt) 1) << A_NAT));
     a_inc(g->caps[0]);
     return v;
 }
@@ -2126,6 +2161,28 @@ static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
         cn = (n > CLAUSE_P) ? -1 : n;
     }
     fn->caps[CLAUSE_N] = a_int(cn);
+    // the default clause, and the types named by its tags
+    int dflt = 1;
+    AInt m = fn->caps[CLAUSE_M].u.i;
+    for (int j=0; j<n; j++) {
+        if (tags[j].type == A_NIL) {
+            continue;
+        }
+        dflt = 0;
+        if (tags[j].type == A_TAG) {
+            for (int ty=A_NIL; ty<=A_BOX; ty++) {
+                AVal x = a_nil();
+                x.type = (AType) ty;
+                if (!strcmp(a_typename(x), A_STR_OF(tags[j])->s)) {
+                    m |= ((AInt) 1) << ty;
+                }
+            }
+        }
+    }
+    fn->caps[CLAUSE_M] = a_int(m);
+    if (dflt) {
+        a_cpy(&fn->caps[CLAUSE_D], f);
+    }
     return A_OK;
 }
 
