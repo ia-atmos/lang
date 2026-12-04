@@ -26,7 +26,7 @@ int OPT_NENVS = 0;
 static Tk TK0;
 static Tk TK1;
 
-static const char* UNOS[] = { "-", "#", "!", "~", NULL };
+static const char* UNOS[] = { "-", "#", "!", "~", "&", NULL };
 
 static const char* BINS[] = {
     "==", "!=",
@@ -49,6 +49,7 @@ static Expr* parser_at_err (void);
 static Expr* parser_2_suf (Expr* pre);
 static Expr* parser_3_met (Expr* pre);
 static Expr* parser_4_pre (Expr* pre);
+static void konst_mark (Expr* e);
 static Expr* parser_5_bin (Expr* pre);
 static Expr* parser_6_pip (Expr* pre);
 
@@ -860,7 +861,7 @@ static int starts_expr (void) {
         "{", "}", ")", "]", ",", "=", "=>", ">", "else", "in", "on",
         "where", "with", NULL
     };
-    static const char* PRE[] = { "-", "!", "#", "~", NULL };
+    static const char* PRE[] = { "-", "!", "#", "~", "&", NULL };
     if (TK0.sep!=TK1.sep || check_tag(TK_EOF)) {
         return 0;
     }
@@ -1665,12 +1666,25 @@ static Expr* parser_1_prim (void) {
         }
         return mk(E_ACC, TK0);
 
-    // tag: :X  :X [...]  :X (...)
+    // tag: :X  :X [...]  :X (...)  :X &[...]
     } else if (accept_tag(TK_TAG)) {
         Tk tag = TK0;
         if ((check_str("(") || check_str("[")) && TK0.sep==TK1.sep) {
             Expr* e = mk(E_TAGGED, tag);
             e->u.tagged.e = parser_1_prim();
+            return e;
+        } else if (check_tag(TK_OP) && !strcmp(TK1.str,"&") &&
+                   TK0.sep==TK1.sep)
+        {
+            // a constant gets its tag in its constructor (atmos-const#13a)
+            next();
+            accept_str_err("[");
+            Expr* e = mk(E_TAGGED, tag);
+            int angle = ANGLE;
+            ANGLE = 0;
+            e->u.tagged.e = parser_table();
+            ANGLE = angle;
+            konst_mark(e);
             return e;
         } else {
             return mk(E_TAG, tag);
@@ -2155,13 +2169,44 @@ static Expr* parser_3_met (Expr* pre) {
     return e;
 }
 
+// &[...]: the table is a constant, and so is each constructor written
+// directly as one of its entries (atmos-const#9a).
+static void konst_mark (Expr* e) {
+    if (e == NULL) {
+        return;
+    }
+    if (e->tag == E_TAGGED) {
+        e = e->u.tagged.e;
+    }
+    if (e->tag != E_TABLE) {
+        return;
+    }
+    e->u.table.konst = 1;
+    for (int i=0; i<e->u.table.vs.n; i++) {
+        konst_mark(e->u.table.ks.v[i]);
+        konst_mark(e->u.table.vs.v[i]);
+    }
+}
+
+static int is_konst_ctor (Expr* e) {
+    return e->tag==E_TABLE ||
+           (e->tag==E_TAGGED && e->u.tagged.e->tag==E_TABLE);
+}
+
 static Expr* parser_4_pre (Expr* pre) {
     if (pre!=NULL || !check_op(UNOS)) {
         return parser_3_met(pre);
     }
     next();
-    Expr* e = mk(E_UNO, TK0);
-    e->u.uno.e = parser_4_pre(NULL);
+    Tk tk = TK0;
+    Expr* x = parser_4_pre(NULL);
+    // &[...]  &:X [...]: a constant constructor; &e: a check
+    if (!strcmp(tk.str,"&") && is_konst_ctor(x)) {
+        konst_mark(x);
+        return x;
+    }
+    Expr* e = mk(E_UNO, tk);
+    e->u.uno.e = x;
     return e;
 }
 
@@ -2197,6 +2242,11 @@ static int check_level (int lvl) {
         if (!strcmp(TK1.str,"&&") || !strcmp(TK1.str,"||")) {
             err(TK1, "pattern error : use parentheses to disambiguate");
         }
+    }
+    // a `&` that starts a line is unary, a constant (atmos-const#11b):
+    // the binary `&` stays on the line of its left operand
+    if (!strcmp(TK1.str,"&") && TK0.sep!=TK1.sep) {
+        return 0;
     }
     for (int i=0; i<8 && LEVELS[lvl][i]!=NULL; i++) {
         if (!strcmp(LEVELS[lvl][i], TK1.str)) {

@@ -1,0 +1,368 @@
+# TODO of the session `atmos-const` (was `atmos-table`)
+
+Constants (first, constant tables, which do not exist today). Opened 2026-12-02 by
+`atmos-threads` on the author's request. Material: `261202-table.md`
+(branch `threads`). Prototype: branch `const` (was `table`), cut from main d4bbb91.
+
+## Index of items
+
+| Item | Title | State |
+|---|---|---|
+| `#1` | Syntax of a constant constructor | decided 2026-12-02: `#1a`, `&[...]` |
+| `#2` | Deep or shallow (was `atmos-threads#4f`, moved 2026-12-02) | decided 2026-12-02: `#2a`, deep |
+| `#3` | Library tables built constant (was `atmos-threads#4e`, moved 2026-12-02) | decided 2026-12-02: `#3a`, the 8 tables constant, `_G` mutable |
+| `#4` | Value of an imported module constant or not (with `atmos-import`) | decided 2026-12-02: `#4a`, the module decides (`&[...]` or `[...]`) |
+| `#5` | A constant table has no block, counted as a string | decided 2026-12-02: `#5a`, no block |
+| `#6` | A literal constant table built once | decided 2026-12-02: `#6a`, once per site |
+| `#7` | Equality and interning of constant tables | decided 2026-12-02: `#7a`, identity |
+| `#9` | A `[...]` written inside `&[...]` is constant too | decided 2026-12-02: `#9a`, yes |
+| `#10` | `&e` before any expression, checked | decided 2026-12-02: `#10a` |
+| `#11` | A sign (`&`) or a keyword (`const`) | decided 2026-12-03 in atmos (atmos#75 "4"): `#11b`, `&`; copy stays `*` (threads#4h) |
+| `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
+| `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
+| `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
+
+## What exists (main d4bbb91)
+
+- Every table is mutable. `val` forbids rebinding the name, not
+  writing the contents (manual, "Local Variables").
+- The author (2026-12-02): constancy belongs in the constructor, not in
+  the declaration, "pq val significa outra coisa parecida".
+- Measured by `atmos-lang` (see the material): a `konst` byte in the
+  padding of `ATab`, writes enter at `a_setindex`/`a_setindex_x`, plus
+  `lvector.c` and `a_tag`; cost +0.6% to +3.5% on write loops, near
+  zero if folded with "finalized" into one "no write" byte.
+
+## #1: syntax
+
+Free prefixes: unary `&` (only binary today), a new keyword. Taken:
+`#` (length: `#[1,2]` is valid), `!` (not), `-`, `~`.
+
+| Option | Example | With a tag |
+|---|---|---|
+| a. `&[...]` | `val k = &[1, 2, 3]` | `:Pos &[x=1]` |
+| b. keyword `const [...]` | `val k = const [1, 2, 3]` | `const :Pos [x=1]` |
+| c. function `freeze(t)` | `val k = freeze([1, 2, 3])` | `freeze(:Pos [x=1])` |
+
+Recommended: a. Short, constructor-level as the author wants, and the
+same sign as `&` of threads (passed by reference, so immutable). c
+freezes an existing table, which is not a constructor and makes deep
+checks run on tables that already have names.
+
+## Moved from atmos-threads (2026-12-02)
+
+The author: "#4e e f movem pra lá?". `#4e` became `#3`, `#4f` became
+`#2`. What threads needs: a deep constant table passes by `&` as a
+string does; if shallow is also chosen, tell `atmos-threads` which form
+is the deep one.
+
+## #2: deep or shallow
+
+| Option | Meaning |
+|---|---|
+| a. deep | every entry (key and value) is nil, a boolean, a number, a tag, a string, a constant table, or a function with no captures; checked once at the end of the constructor, one type test per entry |
+| b. shallow | only the entries of the table itself are fixed; an entry may be a mutable table |
+| c. both | `&[...]` deep, another form shallow |
+
+Recommended: a. Only a deep one passes by `&` into a thread, it is
+acyclic (no cycle search), and it is the one that can be built once
+for a literal. A shallow one protects little: `k.cfg.x = 1` still works.
+Error, at the end of the constructor:
+`invalid constant : mutable table at @2` (the key of the bad entry).
+
+## #3: library tables
+
+Found in main d4bbb91 (`std.c`, `lstring.c`, `lvector.c`, `los.c`,
+`lio.c`): `math`, `string`, `vector`, `os`, `io`, `iter`, `atmos`, `X`
+hold only C functions with no captures, plus two numbers in `math`
+(`pi`, `huge`). All qualify as deep constants with no change of
+contents. `_G` is the writable table of the program
+(`set _G.debug = true` in the manual) and stays mutable.
+
+| Option | Meaning |
+|---|---|
+| a. constant | the 8 tables above built constant; `_G` mutable |
+| b. mutable | as today; `&math` is refused in a thread |
+
+Recommended: a. Nothing in tests, ports or doc writes into them
+(`atmos-lang`), and `&math` passes into a thread with no copy.
+Error on a write: `set math.pi = 3` raises `invalid set : constant table`.
+
+## Note from atmos-threads (2026-12-02): a "closed" bit
+
+"A function with no captures" (#2a) may still read top-level globals,
+which are C globals, not captures (`var n = 0`, `func f () { n }`).
+`atmos-threads#4c.1` lets a function into a thread only if it reaches
+`val` globals passable by `&`. So `&[f=f]` stays a valid constant
+table, but must not pass into a thread. Plan: while the constructor
+visits each entry, also record a "closed" bit (every function entry
+closed in the `#4c.1` sense, a per-function flag of the compiler, and
+every nested constant table closed). A thread checks it in O(1). No new
+restriction on constant tables outside threads. For the implementation.
+
+## #4: the value of a module
+
+Manual, "Import": the value of a module is the value of the end of its
+body, usually a table of exports (`[area=area]`); the example
+`counter.atm` returns `cnt`, a table it keeps writing (`cnt.n`).
+Top-level names of a module are C globals, so its functions have no
+captures and `&[area=area]` is already a valid constant.
+
+| Option | Meaning |
+|---|---|
+| a. as written | the module decides: ending with `&[area=area]` gives a constant; `[...]` stays mutable |
+| b. forced | `import` makes the value constant; `counter.atm` breaks (`cnt` holds a counter that changes) |
+
+Recommended: a. No new rule, `counter.atm` keeps working, and a module
+that wants to be shared with threads writes `&[...]`. Optional later:
+the manual shows the export table as `&[area=area]`.
+
+## #5: no block
+
+A string is a value type and belongs to no block (manual, "Types &
+Values"). A deep constant table is acyclic (#2a) and its functions have
+no captures, so counts alone reclaim it at the right point: it needs
+neither a block nor a pin.
+
+| Option | Meaning |
+|---|---|
+| a. no block | as a string: no escape check, may leave any block, may go anywhere; `pin k = &[...]` is allowed and means `val` |
+| b. as any table | it belongs to a block, escapes are checked, a cycle cannot exist anyway |
+
+Recommended: a. Removes the escape checks on every store of a constant,
+lets a function return `&[...]` built inside it with no pin, and makes
+the passage by `&` into a thread the same as a string's.
+Open point for a: a function with no captures inside a constant also
+leaves its block; it holds nothing of that block, so it is safe.
+
+## Note from atmos-import (2026-12-02)
+
+No conflict with #4a. The value of a module is a hidden top-level
+`val $mod` (`atm_V_<mod>` in its C unit), read by every `import`; a
+top-level `func` is a `val` (main 556a41c) with no captures, so
+`&[area=area]` fits the rule of #2a with nothing on the import side.
+
+## #6: a literal built once
+
+A literal constant: `&[...]` whose keys and values are all known at
+compile time (numbers, strings, tags, nil, booleans, nested literal
+constants, top-level functions).
+
+| Option | Meaning |
+|---|---|
+| a. once per site | built at the start of the program (or at its first evaluation), every evaluation returns the same table |
+| b. at every evaluation | as a mutable table today |
+
+Recommended: a. A `&[...]` in a loop or a function called per frame
+costs nothing after the first time. With #5a the table lives until the
+program ends, as a string literal. Observable only through identity:
+two evaluations of the same site give tables that are `==` (see #7).
+
+## #5b (2026-12-02)
+
+The author doubted #5a ("Posso ter &[x] com x sendo local. Não poderia
+escapar"). Answer: `&[x]` stores the value of `x`, and #2a refuses
+every value tied to a block. The author: `#5b1`, "ok pq só guarda
+constantes". #5a stands. One nuance told him: a function with no
+captures may read a `var` global; globals outlive every block, so no
+escape, and threads use the "closed" bit for it.
+
+## #6a, how (told to the author)
+
+Per site, a static C variable (`static AVal K_n`), nil at start. The
+site tests it: nil, it builds the table, marks it constant, keeps one
+count for the runtime; otherwise it returns it. Freed at the end of the
+program. Lazy, so top-level functions in the literal are already
+initialized. Per site only: no interning across sites (that is #7).
+
+## #7: equality and interning
+
+Today `==` on tables is identity; `X.eq` compares deeply.
+
+| Option | `&[1] == &[1]` (two sites) | Cost |
+|---|---|---|
+| a. identity | `false`; same site `true` (#6a) | none |
+| b. intern literals | `true` for two literals, but `&[x]` with `x=1` vs `&[1]` `false` | a table of literals per program, across modules |
+| c. by contents, as a string | always `true` | `==` walks both; as a key, a hash of the contents |
+
+Recommended: a. b makes `==` depend on how a table was built; c is
+coherent with "as a string" but makes every key lookup with a
+constant table walk it, and `X.eq` already gives deep equality.
+
+## #8: one meaning for `&` (the author, 2026-12-02)
+
+The author, after the "closed" bit was explained: "me parece que seria
+melhor ter um comportamento único para & e recusar abertas, não?"
+
+| Option | Meaning |
+|---|---|
+| a. refuse open | a function entry of `&[...]` must be closed (`atmos-threads#4c.1`); no bit; every constant passes into a thread |
+| b. keep the bit | `&[f=f]` with `f` open is a constant, refused only by a thread |
+
+Recommended: a. One rule: `&` means "can go anywhere", threads
+included. The check stays one test per entry (the flag of the function
+is computed by the compiler). What it refuses: a constant holding a
+function that reads a `var` global, `_G`, or a mutable table global,
+e.g. the export table of a module with state (`counter.atm`), which
+then stays `[...]`. Error: `invalid constant : open function at @f`.
+Depends on threads: a function with a native literal (`` `...` ``) is
+opaque; whether it counts as closed is `atmos-threads#4c`'s rule.
+
+## The "closed" flag (from atmos-threads, 2026-12-02)
+
+Not on any branch; to be written on `table` and reused by threads. Rule
+(`atmos-threads#4c.1`): a function is closed when it has no captures and
+every global it names is a `val` whose value is passable by `&` (an
+immediate, a string, a constant table, a closed function), recursively:
+a fixpoint over the top-level functions. Open point for the compiler: a
+`val` whose initializer is not visibly constant (`val m = import "x"`,
+`val k = f()`) is unknown at compile time. A function with a native
+literal: `atmos-threads#4g`, recommended there "not closed".
+
+## #10: `&e` (the author, 2026-12-02)
+
+The author, on `val k = f()` unknown to the compiler: "não seria o caso
+de permitir & antes de qq expressão e isso ser verificado?"
+
+| Option | Meaning |
+|---|---|
+| a. `&e`, checked | unary `&` on any expression: on a constructor it builds a constant (`&[...]`, #9a inside); on anything else it checks at run time that the value is passable (immediate, string, constant table, closed function) and raises `invalid constant : mutable table` otherwise. The compiler then knows `val k = &f()` is constant, for the closed flag |
+| b. only `&[...]` | as decided in #1a; `val k = f()` makes a function that names `k` open |
+
+Recommended: a. The check is O(1) (the constant bit of a table, the
+closed flag of a function; no walk, constancy is already deep), it is
+the same `&` as `thread (&x)` of threads, and it closes the gap of
+`import` and calls (`val geo = &import "geo.atm"`). Parsing: unary `&`
+joins `-`, `!`, `#`, `~` (`starts_expr` in `parser.c`), the same
+line rules as unary `-`.
+
+## #11: sign or keyword (the author, 2026-12-02)
+
+The author: "Em dúvida se ficaremos com & e * ou se mudamos pra
+keywords". `*` (copy into a thread) is of `atmos-threads`; here only
+the sign of a constant.
+
+| Option | Example |
+|---|---|
+| a. keyword `const` | `const [[0,1],[1,0]]`, `const import "geo.atm"`, `thread (const math)` |
+| b. sign `&` | `&[[0,1],[1,0]]`, `&import "geo.atm"`, `thread (&math)` |
+
+Recommended: a. With #10a it is an operator on any expression, not a
+mark on brackets, and a word reads better there (`&import`, `&f()`).
+In C, the language of the audience and the target, `&x` is the address
+of a mutable place, the opposite of a constant (only Rust reads `&` as
+shared and immutable). `&` and `*` are also binary operators, so a
+unary use at the start of a line depends on the line rules. `const` is
+free (no keyword, no name in tests or examples). Against: longer
+inside an argument list of a thread.
+
+## Native literals (atmos-threads#4g, 2026-12-02)
+
+The author: "#4g aberta, não pode ser fechada certo?". A function with a
+native literal in its body, or reaching one through the functions it
+names, is open: it enters neither a constant nor a thread. If #11 makes
+the constant a keyword, `atmos-threads#4h` asks whether the copy `*`
+becomes one too (recommended there `copy`).
+
+## From atmos-iter, via atmos (atmos#69, 2026-12-03)
+
+Decided there: `#30a` one polymorphic `next(x, k)`, extensible at run
+time (so `next` and `tostring` reach mutable dispatch: not closed in
+the #8a sense); `#31d`/`#32a` a constant package `raw` with the native
+form of each such built-in (`raw.next`, `raw.tostring`), which passes
+by `&` into a thread. For this session: `raw` is built constant as the
+tables of #3a. The C functions of the runtime count as closed (implied
+by #3a); only a native literal of a program is open (atmos-threads#4g).
+
+## Plan of the author for new features (atmos#71/#73, 2026-12-03)
+
+Map: `261203-features.md` on main. Integration branch `lang-next`;
+this session is step 5, after oo-open, next, atmos-iter and atmos-libs.
+Do not implement yet. Points raised to `atmos`:
+- Blocking: #11 only.
+- #3a names `atmos` and `X`, which atmos-envs and atmos-libs #2d
+  remove. The rule stands as "every library table or module of the
+  runtime (with `raw`, `to`), not `_G`"; the list follows libs.
+- #180: `tag(k, :T)` on a constant changes it; proposed an error, the
+  tag given only at construction (`:Pos &[...]`). Item #13.
+- `next` open (atmos-iter #30a): if `loop ... in` calls the global
+  `next`, every function with such a loop is open and cannot enter a
+  constant (#8a). To check with atmos-iter and atmos-threads.
+- Mutable strings (atmos-strings #2b, on hold) would take strings out
+  of the entries of a constant, or need them frozen.
+
+## Loops in closed code (the author, via atmos, 2026-12-03)
+
+"Claro que dentro de threads pode ser percorrido diferente, basta
+documentar" (`261203-features.md` §7, main 2fb0d67). A `loop ... in`
+inside a thread walks with `raw.next`, so an implicit loop does not
+make a function open for #8a; only an explicit call of `next` or `to.*`
+does. The manual must say that in a thread and in a constant a loop
+walks natively, ignoring a `next` clause.
+
+## #11b and the line rule (2026-12-03)
+
+The author chose `&` (rejected: `const`, `$`, `freeze(...)`, `frozen`,
+`[| |]`), concerned with `f()` on one line and `&[...]` on the next
+read as `f() & [...]`. He asked that a leading `&` be unary "as `-`
+is", with a test and a line in the manual.
+Found on main (d4bbb91 build): `-` is NOT handled that way today.
+`val x = 10` newline `-1` gives `x == 9`; `val y = 6` newline `& 3`
+gives `y == 2` (`check_level` in `parser.c` does not look at lines).
+No `.atm` in tst/exs starts a line with a binary `&`. Plan: a `&` that
+starts a line is unary (binary `&` stays on the line of its left
+operand), with a test and the manual; `-` is left as it is (not ours).
+
+## #13: tag on a constant
+
+| Option | Meaning |
+|---|---|
+| a. error | `tag(k, :T)` on a constant raises `invalid tag : constant table`; the tag goes at construction, `:Pos &[x=1]` |
+| b. allowed | the tag is in the header, not an entry, so it may change |
+
+Recommended: a. A constant is shared (threads, literals built once,
+#6a): changing its tag changes it for everyone, and a thread may read
+it at the same time.
+
+## Implementation (step 5 of atmos#73, 2026-12-04)
+
+Branch `const` rebased on lang-next bcc5b24. What is where:
+- Runtime: `A_KONST` (8) in `AObj.pinned` (5 and 7 are transient states
+  of an adoption), depth 0: no block (#5a), and a write tests
+  `pinned < A_FIN` once for "finalized or constant". `a_konst` seals at
+  the end of the constructor (deep check, functions owned by the
+  runtime so no `pin` finalizes them later), `a_konst_chk` for `&e`,
+  `a_konst_lib` for the libraries. Guards: `a_setindex_x`, `a_out_tab`,
+  `a_tag`, `a_settag` (`tag(k,:T)`), `vector.*`. `a_pin`/`a_pin_set` of a
+  constant only refer to it. `AFunc.closed` in the padding before
+  `caps`. Library functions (`field`), `print`, `type`, `tag`,
+  `assert` are closed; `next`, `into.*` (open, ncap 2) are not.
+- Libraries constant: math, string, vector, os, io, iter, raw (and
+  raw.into), into, is, data. Not `_G`, not `atmos` (to go with envs).
+- A write of the same function a key holds is accepted: `var func
+  into.string (v :Vec)` compiles to `set into.string = $open(...)`,
+  which gives back the same open function.
+- Compiler: unary `&` (parser `UNOS`, `starts_expr`); a `&` that starts
+  a line is never binary (`check_level`); `&[...]`, `&:X [...]`,
+  `:X &[...]` mark the table and its directly written constructors
+  (#9a); other `&e` is `E_UNO` with `a_konst_chk`. Closed functions:
+  resolver records global names per function (`grefs`) and native
+  literals (`nat`), then a greatest fixpoint (`closed_all`); a global
+  is a constant if builtin (not next, into, _G, atmos, clause helpers),
+  or a `val`/`pin` (not `var`, not redefined) whose definition is a
+  literal, a constant constructor, `&e`, or a closed function.
+- #6a: a constant of literals only is cached in a `static AVal` per
+  site. Loops: `atm_next_clause` returns nil for a constant.
+- Tests: cases konst-01..07, ast konst-1. Manual: "Constant Tables",
+  operators, operations, precedence, memory management.
+
+## Pending: rename of atmos#79 (2026-12-04)
+
+`data` -> `xval`, `into` -> `xto` (`raw.into` -> `raw.xto`), `is` ->
+`xis`, done by atmos-libs on lang-next, merged before `const`. When it
+lands: merge lang-next into `const`; rename in `std.c` (list of
+`a_konst_lib`, `raw.into` key), `resolver.c` (`builtin_konst`: `into`
+-> `xto`), the manual section and the tests konst-03.
+Done 2026-12-04: lang-next d77b489 merged into `const`; names switched
+(std.c `a_konst_lib` list and `raw.xto`, resolver `builtin_konst`,
+manual, konst-03).

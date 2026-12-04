@@ -425,6 +425,7 @@ AVal a_func (AFn fn, int ncap) {
     f->fn   = fn;
     f->task = NULL;
     f->ncap = ncap;
+    f->closed = 0;
     a_nils(f->caps, ncap);
     return a_obj(&f->hdr);
 }
@@ -534,6 +535,11 @@ AStatus a_settag (AVal v, AVal tag) {
         case A_TAB: case A_XTASK: case A_TASKS:
             if (a_is_fin(v)) {
                 return a_err_fin(v);
+            }
+            // a constant gets its tag in its constructor, `:X &[...]`
+            // (atmos-const#13a)
+            if (a_is_konst(v)) {
+                return a_error("invalid tag : constant table");
             }
             v.u.o->tag = a_tag_id(tag);
             return A_OK;

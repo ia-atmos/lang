@@ -365,6 +365,17 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
     if (a_is_fin(t)) {
         return a_err_fin(t);
     }
+    if (a_is_konst(t)) {
+        // the same function again changes nothing: a clause of an open
+        // function of a library, `var func into.string (v :T)`, sets the
+        // function that it extended in place
+        if (k.type!=A_NIL && v.type>=A_FUNC &&
+            a_same(a_tab_get(A_TAB_OF(t),k), v))
+        {
+            return A_OK;
+        }
+        return a_err_konst();
+    }
     if (k.type==A_NIL || (k.type==A_NUM && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
             (k.type == A_NIL) ? "nil" : "nan");
@@ -385,6 +396,9 @@ AStatus a_out_tab (AVal t, AVal k, AVal v) {
     AStatus st = check(t);
     if (st != A_OK) {
         return st;
+    }
+    if (a_is_konst(t)) {
+        return a_err_konst();
     }
     if (k.type==A_NIL || (k.type==A_NUM && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
@@ -488,8 +502,103 @@ AStatus a_tag (AVal t, AVal tag) {
         return a_error("invalid tag operation : expected table : got %s",
             a_typename(t));
     }
+    // a constant gets its tag in its constructor, `:X &[...]`
+    // (atmos-const#13a)
+    if (a_is_konst(t)) {
+        return a_error("invalid tag : constant table");
+    }
     A_TAB_OF(t)->hdr.tag = a_tag_id(tag);
     return A_OK;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// CONSTANTS (atmos-const)
+///////////////////////////////////////////////////////////////////////////////
+
+AStatus a_err_konst (void) {
+    return a_error("invalid set : constant table");
+}
+
+// What a constant may hold: 0 if `v` may be an entry, or the name of
+// what it is not.
+static const char* konst_bad (AVal v) {
+    switch (v.type) {
+        case A_NIL: case A_BOOL: case A_INT: case A_NUM: case A_STR:
+            return NULL;
+        case A_TAB:
+            return (v.u.o->pinned == A_KONST) ? NULL : "mutable table";
+        case A_FUNC:
+            if (!A_FUNC_OF(v)->closed) {
+                return "open function";
+            }
+            // a function that a block finalizes would leave the constant
+            // with a dead entry
+            if (v.u.o->pinned!=0 && v.u.o->depth!=0) {
+                return "pinned function";
+            }
+            return NULL;
+        default:
+            return a_typename(v);
+    }
+}
+
+// The key of an entry in an error: `@0`, `@x`, or the type of the key.
+static AStatus konst_err (const char* what, AVal k) {
+    if (k.type == A_INT) {
+        return a_error("invalid constant : %s at @%lld", what,
+            (long long) k.u.i);
+    } else if (k.type == A_STR) {
+        return a_error("invalid constant : %s at @%s", what,
+            A_STR_OF(k)->s);
+    } else {
+        return a_error("invalid constant : %s at a key of type %s", what,
+            a_typename(k));
+    }
+}
+
+static void konst_seal (AObj* o) {
+    o->pinned = A_KONST;
+    o->depth  = 0;
+    o->ceil   = 0;
+    o->clin   = 0;
+}
+
+AStatus a_konst (AVal t) {
+    ATab* tab = A_TAB_OF(t);
+    uint32_t pos = 0;
+    AVal k, x;
+    while (a_tab_next(tab, &pos, &k, &x)) {
+        const char* bad = konst_bad(k);
+        if (bad != NULL) {
+            return konst_err(bad, k);
+        }
+        bad = konst_bad(x);
+        if (bad != NULL) {
+            return konst_err(bad, k);
+        }
+    }
+    // a function goes with the constant, out of all blocks: no `pin` may
+    // take it later and finalize it at the end of a block
+    pos = 0;
+    while (a_tab_next(tab, &pos, &k, &x)) {
+        if (x.type==A_FUNC && !x.u.o->pinned) {
+            a_own(x);
+        }
+    }
+    konst_seal(&tab->hdr);
+    return A_OK;
+}
+
+AStatus a_konst_chk (AVal v) {
+    const char* bad = konst_bad(v);
+    if (bad != NULL) {
+        return a_error("invalid constant : %s", bad);
+    }
+    return A_OK;
+}
+
+void a_konst_lib (AVal t) {
+    konst_seal(t.u.o);
 }
 
 AStatus a_tab_fill (AVal t, int i, int n) {

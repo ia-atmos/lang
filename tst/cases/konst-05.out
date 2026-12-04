@@ -1,0 +1,6 @@
+true
+1	s	nil	T	true
+6
+false	invalid constant : mutable table
+false	invalid constant : open function
+1

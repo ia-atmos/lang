@@ -3476,6 +3476,11 @@ AStatus a_pin (AVal* slot) {
     if ((v.type==A_XTASK || v.type==A_TASKS) && is_up((ANode*)v.u.o)) {
         return a_error("invalid assignment : unexpected parent task");
     }
+    // a constant belongs to no block (atmos-const#5a): `pin k = &[...]`
+    // is a `val`
+    if (v.u.o->pinned == A_KONST) {
+        return A_OK;
+    }
     if (v.u.o->pinned) {
         return a_err_owned(v);
     }
@@ -4024,7 +4029,9 @@ void a_ret_forget (AObj* o) {
 }
 
 AStatus a_pin_set (AVal* slot, AVal v, int d) {
-    if (v.type >= A_TAB) {
+    // a constant belongs to no block (atmos-const#5a): the slot only
+    // refers to it
+    if (v.type>=A_TAB && !a_is_konst(v)) {
         // the same value again
         if (slot->type==v.type && slot->u.o==v.u.o) {
             return A_OK;

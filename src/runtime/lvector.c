@@ -12,6 +12,10 @@ static AStatus arg_vec (int argc, AVal* argv, const char* f, int64_t* n) {
         return a_error("invalid argument to '%s' : expected table : got %s",
             f, a_typename(t));
     }
+    // every function of `vector` writes into its table
+    if (a_is_konst(t)) {
+        return a_err_konst();
+    }
     AVal len = a_nil();
     if (a_len(&len, t) != A_OK) {
         return A_ERROR;

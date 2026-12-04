@@ -1,0 +1,27 @@
+;; a constant belongs to no block (#5a): it is counted, as a string
+func orig () { &[x=0, y=0] }
+print(orig())
+func mk (v) { &[v, [v]] }
+do {
+    val c = mk(5)
+    set _G.c = c
+}
+print(_G.c)
+;; `pin` refers to it, as a `val`
+pin pk = &[1]
+print(pk)
+do {
+    pin h = [0]
+    set h@0 = mk(7)
+    set _G.h = h@0
+}
+print(_G.h)
+var vv = &[1]
+set vv = &[2]
+print(vv)
+;; and it leaves any block
+val r = do {
+    val iv = &[3, [4]]
+    iv
+}
+print(r)

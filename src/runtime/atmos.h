@@ -670,6 +670,11 @@ typedef struct AFunc {
     AFn  fn;
     const struct AProto* task;
     int  ncap;
+    // closed (atmos-const#8a, atmos-threads#4c.1): no captures, and every
+    // global it reaches is a constant; set by the compiler and by the
+    // libraries. Only a closed function enters a constant table. It
+    // takes the padding before `caps`.
+    int  closed;
     AVal caps[];
 } AFunc;
 
@@ -1341,6 +1346,32 @@ AStatus a_err_pinned (AVal v);
 // f:10".
 #define A_FIN 6
 
+// A constant table (atmos-const): `&[...]`, deep, sealed at the end of its
+// constructor. It belongs to no block (depth 0, released by its counts,
+// as a string, #5a), and nothing writes into it: `pinned` holds A_KONST
+// (8: 5 and 7 are transient states of an adoption, task.c),
+// so that a write tests `pinned >= A_FIN` once for both states.
+#define A_KONST 8
+
+static inline int a_is_konst (AVal v) {
+    return v.type==A_TAB && v.u.o->pinned==A_KONST;
+}
+
+// "invalid set : constant table"
+AStatus a_err_konst (void);
+
+// Seals the table `t`, which a constructor `&[...]` just filled: every key
+// and value must be nil, a boolean, a number, a string, a constant
+// table, or a closed function (atmos-const#2a, #8a).
+AStatus a_konst (AVal t);
+
+// &e: `v` must be a constant (atmos-const#10a): nil, a boolean, a number,
+// a string, a constant table, or a closed function.
+AStatus a_konst_chk (AVal v);
+
+// The tables of the libraries, sealed with no check (atmos-const#3a).
+void a_konst_lib (AVal t);
+
 AStatus a_err_fin (AVal v);
 
 static inline int a_is_fin (AVal v) {
@@ -1426,7 +1457,9 @@ static inline AStatus a_index (AVal* dst, AVal t, AVal k) {
 // table or a task is written here: there is nothing to check, to hold
 // or to retire, and the shape of the table does not change.
 static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
-    if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_STR && !a_is_fin(t)) {
+    // neither finalized nor constant (A_FIN, A_KONST): one test
+    if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_STR &&
+        t.u.o->pinned<A_FIN) {
         AVal* p = a_tab_place(A_TAB_OF(t), k);
         if (p!=NULL && p->type<A_TAB) {
             a_set(p, v);
