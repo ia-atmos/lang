@@ -508,3 +508,11 @@ time; today they are A_KONST with depth 0 as the literals. They need
 the "no write" mark outside `pinned` (the free byte of ATab, offset 60)
 and the floor of their entries, so that a pin takes them. #6a comes
 back as it was. Not implemented.
+
+## Merge order (atmos#73, 2026-12-04)
+
+Decided by the author: (1) atmos-strings 8a+, (2) atmos-pin: strings
+follow the pin (#38 option A), (3) atmos-const: run-time frozen tables
+follow the pin and literals one object per site (#19 to #21), once #15
+and #16 are answered. Branch `const` to be cut from lang-next after (2)
+merges; `atmos` tells when. No implementation before that.
