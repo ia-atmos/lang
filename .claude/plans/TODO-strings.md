@@ -29,11 +29,45 @@ recommended option first.
 | `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Decided 2026-12-04: `#18b` (his answer: "#18b. mas vamos discutir"): in place when it is the only reference, an error otherwise; the table half is `#20` |
 | `#19` | The name of the type and the conversions (`type(s)`, `s ?? :table`, a vector of integers to text, `into.string` of a vector) | Queued; with `atmos-libs` |
 | `#20` | `&e` freezing other types: a uniquely referenced table (a tree), and why a pinned value cannot | Decided 2026-12-04: `#20a` (his answer: "#20a. mas antes me mostre um exemplo que de problema com pin x = &[...]"); not sent yet: the example changed the proposal, see `#21` |
-| `#21` | `&` of a pinned value in the proposal to `atmos-const`: release the pin, or an error | Put to the author 2026-12-04 (`#21a` recommended: release the pin) |
+| `#21` | `&` of a pinned value in the proposal to `atmos-const`: release the pin, or an error | Suspended 2026-12-04 by his objection ("perai. essa é a confusao sobre constante vs congelado"): moved to `atmos-const` through `atmos`, with `#20a`, as `#22` |
+| `#22` | Constant against frozen, and the pin: a frozen value is dynamic and follows the pin; tags immune; strings and `&[...]` not | His position (2026-12-04); sent to `atmos` for `atmos-const` |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
+- `#22` His objection (2026-12-04): "perai. essa é a confusao sobre
+  constante vs congelado. um valor congelado continua sendo dinamico e
+  portanto deve seguir as regras do pin. 1. isso deveria valer para
+  strings tb. entendendo que hoje nao vale né? como é hoje? como se fosse
+  um numero? mas esta gastando memoria, certo? vale por contagem de
+  referencia? é a ideia de internalizar? 2. entendo que tags devem ser
+  imunes ao pin 3. mas strings e &[...] nao deveriam ser. string ja nao
+  deveria ser hoje. essa discussao deve ir pra sessao atmos-const?"
+  - How it is today (run on `lang-next` 53e1986): a string is a heap
+    object, immutable, interned (one object per contents, in a weak
+    table), kept by its reference count and freed with the last
+    reference. It has no block: the manual lists the dynamic values as
+    table, function, native, task and pool. A pin does nothing to it:
+    `do { pin s = "abc" ++ n ; set G.s = s } ; print(G.s)` prints the
+    string. The same for a constant, even one built at run time:
+    `do { pin k = &[one(), 2] ; set G.k = k }` leaves `[1, 2]` in `G`,
+    where the mutable `pin t = [one(), 2]` is `invalid escape`.
+  - Why it holds together today: a string and a deep constant hold no
+    mutable reference, so they make no cycle and the counts always
+    reclaim them; they have no finalizer. What the pin adds for them is
+    only the lexical bound (dies with the block, cannot leave it).
+  - The distinction his objection asks for exists in the compiler
+    already (`konst_lit` in `coder.c`): a constructor whose entries are
+    all literals is built once per site (`atmos-const#6a`), any other
+    `&[...]` at each evaluation. So: a static constant (a tag, a literal
+    string, `&[1, 2]`) belongs to the program, as a number, and must be
+    immune (a pin that finalized the one object of a site would kill it
+    for the next evaluation of that site); a frozen value (`&[f()]`,
+    `&(a ++ b)`, `&t`) is made at run time, is dynamic, and can follow
+    the pin as any table.
+  - Answered: yes, it belongs to `atmos-const` (the pin of constants) and
+    touches `atmos-pin`; sent through `atmos`. `#20a` and `#21` go with
+    it and are not sent as they were.
 - `#21` The example he asked for, run on `lang-next` 53e1986:
   - `pin x = &[1, 2, 3]` gives no problem: the pin does not take hold of
     a constant. `func f () { pin x = &[1,2,3] ; print(#x) }` called twice
