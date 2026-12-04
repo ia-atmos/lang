@@ -26,8 +26,8 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#20` | Literals `"..."` and `&[...]` one object per site | the author 2026-12-04: "parece a melhor solucao por local" (revisits #18a; with atmos-strings and atmos-pin) |
 | `#21` | The pin of a literal frozen per site (`&[...]`, `"..."`) | decided 2026-12-04: 3.3, a pin only refers to it; the literal belongs to the program, as a tag (replaces #18a) |
 | `#15` | `&t` of a pinned tree: keeps the pin, or an error | decided 2026-12-04: `#15a`, freezes in place and keeps the pin (writes error, escape error, finalized with its block) |
-| `#16` | A pinned frozen value passed into a thread | asked 2026-12-04 (with atmos-threads) |
-| `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | to ask here |
+| `#16` | A pinned frozen value passed into a thread | the author 2026-12-04 leans `#16b` (the thread holds the block of the value), "não faz diferença agora": deferred to atmos-threads (threads on hold); does not block step 3 |
+| `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | asked 2026-12-04 |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
 ## What exists (main d4bbb91)
