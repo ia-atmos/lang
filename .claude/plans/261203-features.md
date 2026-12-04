@@ -250,3 +250,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (13:41): atmos-libs #20a-#25a (library split) recorded as #95; atmos-libs implements after the :bytes rename is merged.
 - atmos-strings (13:40): :bytes rename on branch bytes 6ef3664 (corrected from f7d3eb1) (from 59bc64d), ASAN green, test-cfgs 48; handed to atmos-lang.
 - atmos-lang (13:47): oo-follow (atmos-oo 8d949c2, 4-entry clause cache) merged into lang-next as 11c245d, ASAN green, test-cfgs 48; alternating site -61%, same-tag -57..-67%, worst case (cache off) +1.35%. bytes 6ef3664 merging next.
+- atmos-lang (13:55): bytes 6ef3664 (#28i/#94) merged into lang-next as 68ea44f, ASAN green, test-cfgs 48, callgrind 0.00%; port scan (info) 519 -> 546. atmos: go to atmos-libs for #95 from 68ea44f.
