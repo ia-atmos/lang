@@ -20,7 +20,7 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#11` | A sign (`&`) or a keyword (`const`) | decided 2026-12-03 in atmos (atmos#75 "4"): `#11b`, `&`; copy stays `*` (threads#4h) |
 | `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
 | `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
-| `#14` | Line between a static constant and a frozen value | sent to `atmos` 2026-12-04 |
+| `#14` | Line between a static constant and a frozen value | decided 2026-12-04 (atmos#84, "1"): `#14a`, static = literals only, known at compile time; the rest of `&` is frozen |
 | `#15` | `&t` of a pinned tree: keeps the pin, or an error | sent to `atmos` 2026-12-04 |
 | `#16` | A pinned frozen value passed into a thread | sent to `atmos` 2026-12-04 (with atmos-threads) |
 | `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | sent to `atmos` 2026-12-04 |
