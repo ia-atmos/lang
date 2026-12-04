@@ -696,3 +696,8 @@ doc-tags resolved to doc-tags' wording, as atmos-libs did). The repro
 ATMOS_ASAN=1 make test passes (cases 644); test-cfgs 48; scan unchanged.
 callgrind vs b9a0580, same outputs: table-pattern ?? +1.5%, xis.deep +
 xis.in + xval.copy +1.9%, tag ?? +1.1%, the rest 0.
+fmttag (atmos-libs c2cdd45, #28a: string.format `%s` of a tag writes its
+name without the colon, `%t` with it) merged into lang-next 805e81f.
+ATMOS_ASAN=1 make test passes (cases 645); test-cfgs 48; scan unchanged.
+callgrind vs 61064eb: str (format "%s %s" with a tag) -3.8% with the
+expected shorter output; the rest 0.
