@@ -514,6 +514,10 @@ typedef struct Clause {
 } Clause;
 static Clause* CLAUSE = NULL;
 
+// The calls `Super(...)` not yet seen as the call of `await` or `spawn`.
+static Expr** SUPERS  = NULL;
+static int    NSUPERS = 0;
+
 // The block form of a context being parsed: `enter` and `leave` are
 // statements of its block (not of a function inside it).
 static Expr* CTXE = NULL;
@@ -545,7 +549,7 @@ static Expr* clause_name (Tk tk, const char* name) {
 // body of a task clause:
 //  super(a, b)  -->  $super(f, n, tag1, ..., tagN, a, b)
 //  super()      -->  $super(f, n, tag1, ..., tagN, x, y, ...)   (its parameters)
-//  Super(a, b)  -->  $super_task(f, n, tag1, ..., tagN, a, b)(a, b)
+//  Super(a, b)  -->  $super_task(f, n, tag1, ..., tagN)(a, b)   (await, spawn)
 static Expr* parser_super (Tk tk) {
     Clause* c = CLAUSE;
     if (!check_str("(") || TK0.sep!=TK1.sep) {
@@ -586,15 +590,29 @@ static Expr* parser_super (Tk tk) {
     if (!c->task) {
         return call;
     }
-    // in a task clause: `$super_task(...)` is the parent task, called
-    // with the same arguments, for `await Super()` and `spawn Super()`
+    // in a task clause: `$super_task(...)` are the parent tasks, called
+    // with the arguments (evaluated once), only as the call of `await`
+    // or `spawn`
     Expr* call2 = mk(E_CALL, tk);
     call2->u.call.f = call;
     int skip = 2 + c->ntags;
     for (int i=skip; i<call->u.call.es.n; i++) {
         list_add(&call2->u.call.es, call->u.call.es.v[i]);
     }
+    call->u.call.es.n = skip;
+    SUPERS = realloc(SUPERS, (NSUPERS+1) * sizeof(Expr*));
+    SUPERS[NSUPERS++] = call2;
     return call2;
+}
+
+// `await Super(...)` or `spawn Super(...)`: the call `e` is allowed.
+static void super_ok (Expr* e) {
+    for (int i=NSUPERS-1; i>=0; i--) {
+        if (SUPERS[i] == e) {
+            SUPERS[i] = SUPERS[--NSUPERS];
+            return;
+        }
+    }
 }
 
 // Only a named prototype (`func f`, `func m.f`) takes clauses.
@@ -859,6 +877,7 @@ static Expr* parser_spawn (void) {
     if (call->tag != E_CALL) {
         err(tk, "expected call syntax");
     }
+    super_ok(call);
     e->u.spawn.f    = call->u.call.f;
     e->u.spawn.args = call->u.call.es;
     return parser_7_out(e);
@@ -1011,8 +1030,13 @@ static Expr* parser_dcl (void) {
         Clause cl = { ktk, strdup(name), ntags, tags, p, p->u.proto.task };
         Clause* up = CLAUSE;
         CLAUSE = &cl;
+        int nsup = NSUPERS;
         p->u.proto.blk = proto_body();
         CLAUSE = up;
+        if (NSUPERS > nsup) {
+            err(SUPERS[nsup]->tk,
+                "invalid Super : expected 'await Super(...)' or 'spawn Super(...)'");
+        }
         if (!clauses_has(name)) {
             CLAUSES = realloc(CLAUSES, (NCLAUSES+1) * sizeof(char*));
             CLAUSES[NCLAUSES++] = strdup(name);
@@ -1399,6 +1423,7 @@ static Patt* parser_await_1_prim (void) {
         Tk tk = TK1;
         Expr* e = parser_2_suf(NULL);
         if (e->tag == E_CALL) {
+            super_ok(e);
             Patt* p = mkp(PT_SPAWN, tk);
             p->e    = e->u.call.f;
             p->args = e->u.call.es;

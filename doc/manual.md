@@ -2888,8 +2888,9 @@ clause, they are an error.
 [Tasks](#tasks) may also have clauses: `spawn T(...)`, `spawn @p T(...)` and
 `await T(...)` choose the task by the arguments.
 In a task clause, `Super(...)` is the parent task applied to the arguments,
-to be awaited or spawned: `await Super()` runs the behavior of the parent
-inside the child, which may run it in parallel with its own, or abort it:
+only as the call of `await` or `spawn`; the arguments are evaluated once.
+`await Super()` runs the behavior of the parent inside the child, which may
+run it in parallel with its own, or abort it:
 
 ```
 var task Bad (b :Bad.Walker) {
@@ -2921,6 +2922,8 @@ Errors:
 - `invalid clause : 'area' keeps the tag of its creation`:
     a later clause with another tag for the function.
 - `invalid super : no parent clause of 'area'`.
+- `invalid Super : expected 'await Super(...)' or 'spawn Super(...)'`:
+    a `Super(...)` that is not the call of an `await` or a `spawn`.
 - `invalid parameter : expected 'var func' for a tag`:
     a tag in a parameter of a `func f`.
 - `invalid parameter : unexpected tag`:

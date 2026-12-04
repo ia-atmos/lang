@@ -1,0 +1,1 @@
+clause-super-err-06.atm : line 1 : near 'Super' : invalid Super : expected 'await Super(...)' or 'spawn Super(...)'
