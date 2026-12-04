@@ -90,3 +90,9 @@ only caught at run time; `Super(a,b)` args evaluated twice. No conflict with
 the order: const #8a refuses open functions, consistent with #13; whoever
 removes `tostring` (#33d/#39a) must open `to.string` the same way.
 Not implemented.
+
+2026-12-04, from atmos (atmos#77): on `lang-next`, `tostring` became an open
+`to.string`, and `to` is being renamed `into` (`into.string` born open,
+`raw.into.string`). The notes above on `a_tostring_open`, the Clauses
+section and tests clause-open-01, clause-super-01, func-val-01 apply to
+`into.string`. No reply asked.
