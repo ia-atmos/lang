@@ -1,4 +1,1 @@
-==> ERROR:
- |  env-clock-03.atm:3 (call)
- v  env-clock-03.atm:3 (throw)
-==> invalid environment : expected secondary mode
+atmos : invalid environment : clock : must be the first (primary only)

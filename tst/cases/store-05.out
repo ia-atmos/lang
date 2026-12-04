@@ -11,4 +11,4 @@ true
 true	function: 0x?
 false	invalid escape : table pinned at store-05.atm:7
 false	invalid escape : table pinned at store-05.atm:7
-false	X	1
+false	:X	1

@@ -1,4 +1,4 @@
 (set f = (func (x) { x }))
-(set (@ (@ t "x") "f") = (func () { }))
+(set (@ (@ t :x) :f) = (func () { }))
 (set T = (task (v) { }))
-(set (@ t "T") = (task () { }))
+(set (@ t :T) = (task () { }))

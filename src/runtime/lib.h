@@ -44,7 +44,7 @@ static inline AVal arg (int argc, AVal* argv, int i) {
 
 // Field `name` of the library table `t`: a function, or a constant.
 static inline void field (AVal t, const char* name, AFn fn) {
-    AVal k = a_strz(name);
+    AVal k = a_tagz(name);
     AVal f = a_func(fn, 0);
     // a function of a library is closed (atmos-const#3a): its C code
     // reaches no mutable global of the program
@@ -55,7 +55,7 @@ static inline void field (AVal t, const char* name, AFn fn) {
 }
 
 static inline void konst (AVal t, const char* name, AVal v) {
-    AVal k = a_strz(name);
+    AVal k = a_tagz(name);
     a_tab_set(A_TAB_OF(t), k, v);
     a_dec(k);
 }
@@ -66,8 +66,6 @@ AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s);
 AStatus arg_int (int argc, AVal* argv, int i, const char* f, int opt,
     int64_t def, int64_t* n);
 
-// atmos.clock(), in envs.c.
-AStatus atmos_clock (AFunc* self, int argc, AVal* argv);
 
 // Libraries: each creates and releases its global table.
 void atm_lib_string_init (void);

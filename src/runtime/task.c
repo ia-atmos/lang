@@ -393,7 +393,10 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     r->kind = PK_IS;
                     break;
                 case A_STR:
-                    if (!strcmp(A_STR_OF(r->v)->s,"clock")) {
+                    r->kind = PK_IS;
+                    break;
+                case A_TAG:
+                    if (!strcmp(A_TAG_OF(r->v)->s,"clock")) {
                         r->kind = PK_TICK;
                         return leaf_start1(r, done);
                     }
@@ -1382,7 +1385,7 @@ static void frame_free (ATask* t) {
 static void clr_deep (AVal v, uint32_t d);
 
 static void task_free_held (ATask* t, AVal x) {
-    if (x.type>=A_TAB && x.type!=A_XTASK && x.type!=A_TASKS &&
+    if (A_DYN(x) && x.type!=A_XTASK && x.type!=A_TASKS &&
         x.u.o->pinned==2 && x.u.o->rc>1)
     {
         if (t->pool != NULL) {
@@ -2273,11 +2276,11 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
         return A_OK;
     } else if (a_isnum(to)) {
         lvl = a_dbl(to);
-    } else if (to.type==A_STR && !strcmp(A_STR_OF(to)->s,"task")) {
+    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"task")) {
         // default
-    } else if (to.type==A_STR && !strcmp(A_STR_OF(to)->s,"parent")) {
+    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"parent")) {
         lvl = 1;
-    } else if (to.type==A_STR && !strcmp(A_STR_OF(to)->s,"global")) {
+    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"global")) {
         *ret = &ROOT.node;
         return A_OK;
     } else {
@@ -2908,7 +2911,7 @@ AStatus a_pub_set (ATask* t, AVal v) {
     AVal old = t->pub;
     a_inc(v);
     t->pub = v;
-    if (old.type>=A_TAB && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
+    if (A_DYN(old) && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
         !(old.type==v.type && old.u.o==v.u.o))
     {
         a_retire(old, d, &t->node.hdr);
@@ -2928,7 +2931,7 @@ static void pin_deep (AVal v, int d, int how) {
         return;
     }
 #endif
-    if (v.type<A_TAB || v.type==A_BOX || v.u.o->pinned) {
+    if (!A_DYN(v) || v.type==A_BOX || v.u.o->pinned) {
         return;
     }
     AObj* o = v.u.o;
@@ -3016,7 +3019,7 @@ static void pin_kid (AVal v, int d) {
     }
     return;
 #endif
-    if (v.type>=A_TAB && v.type!=A_BOX && !v.u.o->pinned &&
+    if (A_DYN(v) && v.type!=A_BOX && !v.u.o->pinned &&
         v.u.o->ceil!=0 && d>(int)v.u.o->ceil)
     {
         // the holder is inside the block of the name
@@ -3054,7 +3057,7 @@ void a_name_arg (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return;
 #endif
-    if (v.type<A_TAB || v.u.o->pinned) {
+    if (!A_DYN(v) || v.u.o->pinned) {
         return;
     }
     if (a_cur!=NULL && v.u.o->ceil!=0) {
@@ -3070,7 +3073,7 @@ void a_name_arg (AVal v, int d) {
 }
 
 void a_ceil (AVal v, int d, uint32_t lin) {
-    if (v.type<A_TAB || v.type==A_BOX || v.u.o->pinned) {
+    if (!A_DYN(v) || v.type==A_BOX || v.u.o->pinned) {
         return;
     }
     AObj* o = v.u.o;
@@ -3089,7 +3092,7 @@ void a_ceil (AVal v, int d, uint32_t lin) {
 // ceiling, deep.
 static void ceil_up (AVal v, int d, uint32_t lin) {
     (void) lin;
-    if (v.type<A_TAB || v.type==A_BOX || v.u.o->pinned) {
+    if (!A_DYN(v) || v.type==A_BOX || v.u.o->pinned) {
         return;
     }
     AObj* o = v.u.o;
@@ -3131,7 +3134,7 @@ AStatus a_out_pub (AVal v) {
     a_inc(v);
     t->pub = v;
     int d = node_adepth(&t->node);
-    if (old.type>=A_TAB && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
+    if (A_DYN(old) && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
         !(old.type==v.type && old.u.o==v.u.o))
     {
         a_retire(old, d, &t->node.hdr);
@@ -3225,7 +3228,7 @@ static int     ADOPT_NSTK  = 0;
 static int     ADOPT_CSTK  = 0;
 
 static void adopt_out (AVal v) {
-    if (v.type<A_TAB || v.type==A_BOX || v.u.o->pinned!=ADOPT_SEEN) {
+    if (!A_DYN(v) || v.type==A_BOX || v.u.o->pinned!=ADOPT_SEEN) {
         return;
     }
     AdoptV* x = &ADOPT_VIS[v.u.o->clin];
@@ -3304,7 +3307,7 @@ static void adopt_end (void) {
 }
 
 static int adopt_rec (AVal v, int d, int top) {
-    if (v.type<A_TAB || v.type==A_BOX) {
+    if (!A_DYN(v) || v.type==A_BOX) {
         return 1;
     }
     AObj* o = v.u.o;
@@ -3436,7 +3439,7 @@ void a_func_scope (AVal f) {
 }
 
 int a_pdepth (AVal v) {
-    if (v.type < A_TAB) {
+    if (!A_DYN(v)) {
         return 0;
     }
     // the block of a pinned value, or the floor of an unpinned one
@@ -3469,7 +3472,7 @@ int a_pdepth (AVal v) {
 
 AStatus a_pin (AVal* slot) {
     AVal v = *slot;
-    if (v.type < A_TAB) {
+    if (!A_DYN(v)) {
         return A_OK;
     }
     // taking the running task or an ancestor would abort upwards
@@ -3533,7 +3536,7 @@ static int xfer_mark_task (ATask* t, int d) {
 // Marks what leaves. Returns the deepest block among the values that
 // stay but are still held by what leaves.
 static int xfer_mark (AVal v, int d) {
-    if (v.type < A_TAB) {
+    if (!A_DYN(v)) {
         return 0;
     }
     AObj* o = v.u.o;
@@ -3637,7 +3640,7 @@ static int xfer_mark (AVal v, int d) {
 // What was marked either leaves (`ok`), unpinned and with its floor at
 // the block `m` of what it still holds, or goes back to the block.
 static void xfer_set (AVal v, int ok, int m, int d) {
-    if (v.type<A_TAB || v.u.o->depth!=XFER) {
+    if (!A_DYN(v) || v.u.o->depth!=XFER) {
         return;
     }
     AObj* o = v.u.o;
@@ -3897,7 +3900,7 @@ static void ret_add (AObj* o, int d, const void* key) {
 }
 
 void a_retire (AVal old, int d, const void* key) {
-    if (old.type < A_TAB) {
+    if (!A_DYN(old)) {
         a_dec(old);
         return;
     }
@@ -3939,7 +3942,7 @@ void a_retire (AVal old, int d, const void* key) {
 // of the block) is left alone.
 static void ret_children (AVal v, int d, const void* key) {
     #define RET_KID(x) \
-        if ((x).type>=A_TAB && (x).type!=A_XTASK && (x).type!=A_TASKS && \
+        if (A_DYN((x)) && (x).type!=A_XTASK && (x).type!=A_TASKS && \
             (x).u.o->pinned==2 && (int)(x).u.o->depth==d && \
             (x).u.o->rc==1) { \
             a_inc(x); a_retire(x, d, key); \
@@ -4031,7 +4034,7 @@ void a_ret_forget (AObj* o) {
 AStatus a_pin_set (AVal* slot, AVal v, int d) {
     // a constant belongs to no block (atmos-const#5a): the slot only
     // refers to it
-    if (v.type>=A_TAB && !a_is_konst(v)) {
+    if (A_DYN(v) && v.u.o->pinned!=A_KONST) {
         // the same value again
         if (slot->type==v.type && slot->u.o==v.u.o) {
             return A_OK;
@@ -4058,7 +4061,7 @@ AStatus a_pin_set (AVal* slot, AVal v, int d) {
     AVal old = *slot;
     a_inc(v);
     *slot = v;
-    if (old.type>=A_TAB && old.u.o->pinned==1 && (int)old.u.o->depth==d) {
+    if (A_DYN(old) && old.u.o->pinned==1 && (int)old.u.o->depth==d) {
         a_retire(old, d, slot);
     } else {
         a_dec(old);
@@ -4135,14 +4138,14 @@ void a_own (AVal v) {
 // becomes owned by the runtime, at its floor, and is released when
 // nobody refers to it.
 static void evt_own (AVal evt) {
-    if (evt.type>=A_TAB && evt.type!=A_XTASK && evt.type!=A_TASKS) {
+    if (A_DYN(evt) && evt.type!=A_XTASK && evt.type!=A_TASKS) {
         pin_deep(evt, a_pdepth(evt), 1);
     }
 }
 
 // A value held by the one that is being released, and pinned with it.
 static int clr_held (AVal x, uint32_t d) {
-    return x.type>=A_TAB && x.u.o->pinned==2 && x.u.o->depth==d;
+    return A_DYN(x) && x.u.o->pinned==2 && x.u.o->depth==d;
 }
 
 static void clr_deep (AVal v, uint32_t d);
@@ -4255,7 +4258,7 @@ void a_pin_clr (AVal* slot) {
     }
     AVal v = *slot;
     // only what is still pinned in this very block
-    if (v.type<A_TAB || v.u.o->pinned!=1 || v.u.o->depth!=(uint32_t)a_depth) {
+    if (!A_DYN(v) || v.u.o->pinned!=1 || v.u.o->depth!=(uint32_t)a_depth) {
         return;
     }
     clr_deep(v, a_depth);

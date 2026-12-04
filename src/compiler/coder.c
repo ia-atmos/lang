@@ -212,6 +212,7 @@ static int slot_isname (Unit* u, int s) {
 typedef struct Const {
     const char* s;
     int         len;
+    int         tag;    // a tag (`:x`, with no colon) or a string
 } Const;
 
 // What the coder collects for the C unit of each module: constants,
@@ -270,20 +271,33 @@ static const char* lin_c (int lin) {
 #define DECLS (OUTS[CUR].decls)
 #define FUNCS (OUTS[CUR].funcs)
 
-static int konst (const char* s, int len) {
-    for (int i=0; i<KN; i++) {
-        if (KS[i].len==len && !memcmp(KS[i].s,s,len)) {
+static int konst_x (const char* s, int len, int tag) {
+    // a string literal is one object per site (atmos-const#20): only
+    // tags are shared
+    for (int i=0; tag && i<KN; i++) {
+        if (KS[i].len==len && KS[i].tag==tag && !memcmp(KS[i].s,s,len)) {
             return i;
         }
     }
     KS = realloc(KS, (KN+1) * sizeof(Const));
     KS[KN].s   = s;
     KS[KN].len = len;
+    KS[KN].tag = tag;
     return KN++;
 }
 
+// A string constant.
+static int konst (const char* s, int len) {
+    return konst_x(s, len, 0);
+}
+
+// A tag constant: the name with no colon.
+static int konst_tag (const char* s, int len) {
+    return konst_x(s, len, 1);
+}
+
 // Decodes the escapes of a single-line string literal, as in Lua.
-static char* decode (Tk tk, int* len) {
+char* str_decode (Tk tk, int* len) {
     char* ret = xalloc(tk.len*4 + 1);
     int n = 0;
     for (int i=0; i<tk.len; i++) {
@@ -953,7 +967,7 @@ static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
     }
     if (tag != NULL) {
         out_try(u, "a_tag(%s, atm_K[%d])", d.c,
-            konst(tag->tk.str+1,tag->tk.len-1));
+            konst_tag(tag->tk.str+1,tag->tk.len-1));
     }
     if (konst_) {
         out_try(u, "a_konst(%s)", d.c);
@@ -973,7 +987,7 @@ static Opnd gen_tagged (Unit* u, Expr* e) {
         return gen_table_tag(u, x, e);
     }
     Opnd t = gen_expr(u, e->u.tagged.e);
-    out_try(u, "a_tag(%s, atm_K[%d])", t.c, konst(e->tk.str+1,e->tk.len-1));
+    out_try(u, "a_tag(%s, atm_K[%d])", t.c, konst_tag(e->tk.str+1,e->tk.len-1));
     return t;
 }
 
@@ -1377,7 +1391,7 @@ static void gen_do (Unit* u, Expr* e, Dst d) {
     }
     Hnd h = hnd_none();
     h.esc  = ++u->nlabels;
-    h.esck = konst(e->tk.str+1, e->tk.len-1);
+    h.esck = konst_tag(e->tk.str+1, e->tk.len-1);
     h.escd = d;
     gen_block_x(u, es, d, h);
     out0(u, "LE_%d: ;", h.esc);
@@ -2479,7 +2493,7 @@ static Opnd gen_proto (Unit* u, Expr* e) {
     if (e->u.proto.tag.str != NULL) {
         Tk tg = e->u.proto.tag;
         out(u, "%s.u.o->tag = a_tag_id(atm_K[%d]);", d.c,
-            konst(tg.str+1,tg.len-1));
+            konst_tag(tg.str+1,tg.len-1));
     }
     for (int i=0; i<p->ncaps; i++) {
         out(u, "a_cpy(&A_FUNC_OF(%s)->caps[%d], %s);",
@@ -2546,7 +2560,7 @@ static void gen_nat (Unit* u, Expr* e, Dst d) {
     static const char* CONV[] = {
         NULL, NULL,
         "a_int((AInt)(", "a_num((double)(", "a_bool(0 != (",
-        "a_strn((", "((", "a_number(("
+        "a_strn((", "((", "a_number((", "a_tagzn(("
     };
     Opnd t = opnd_tmp(u);
     buf_add(&u->body, line);
@@ -2598,8 +2612,8 @@ static Opnd* gen_filters (Unit* u, Patt** fs, int nf, int* n);
 
 // The constants of a context value: its tag and its two keys.
 static const char* ctx_keys (void) {
-    return xfmt("atm_K[%d], atm_K[%d], atm_K[%d]", konst("Context",7),
-        konst("enter",5), konst("leave",5));
+    return xfmt("atm_K[%d], atm_K[%d], atm_K[%d]", konst_tag("Context",7),
+        konst_tag("enter",5), konst_tag("leave",5));
 }
 
 // in [<P>] X, ...: binds what the next spawn or pool creates.
@@ -3054,7 +3068,7 @@ static void gen_mute_on (Unit* u, Expr* e, Dst d) {
     Patt** fs = mute_filt(e->u.mute_on.fs, e->u.mute_on.nf);
     Opnd* os = gen_filters(u, fs, e->u.mute_on.nf, &n);
     out(u, "    a_trail_mute(t, %d, atm_K[%d], fs, %d);",
-        id, konst(e->tk.str+1,e->tk.len-1), e->u.mute_on.nf);
+        id, konst_tag(e->tk.str+1,e->tk.len-1), e->u.mute_on.nf);
     out(u, "}");
     for (int i=0; i<n; i++) {
         opnd_rel(u, os[i]);
@@ -3205,13 +3219,13 @@ static Opnd gen_expr (Unit* u, Expr* e) {
             int len = e->tk.len;
             const char* str = e->tk.str;
             if (e->tk.tag==TK_STR && !e->tk.multi) {
-                str = decode(e->tk, &len);
+                str = str_decode(e->tk, &len);
             }
             return opnd_c(xfmt("atm_K[%d]", konst(str,len)));
         }
         case E_TAG:
-            // a tag is the string after the colon
-            return opnd_c(xfmt("atm_K[%d]", konst(e->tk.str+1,e->tk.len-1)));
+            // a tag is the name after the colon
+            return opnd_c(xfmt("atm_K[%d]", konst_tag(e->tk.str+1,e->tk.len-1)));
         case E_ACC:
             return gen_acc(u, e);
         case E_INDEX:
@@ -3467,8 +3481,9 @@ static char* unit_c (int mod, const char* main) {
         buf_add(&c, "static void atm_consts_init (void) {\n");
     }
     for (int i=0; i<KN; i++) {
-        buf_add(&c, xfmt("    atm_K[%d] = a_str(%s, %d);\n",
-            i, quote(KS[i].s,KS[i].len), KS[i].len));
+        buf_add(&c, xfmt("    atm_K[%d] = %s(%s, %d);\n",
+            i, KS[i].tag ? "a_tagn" : "a_str_lit",
+            quote(KS[i].s,KS[i].len), KS[i].len));
     }
     buf_add(&c, "}\n\n");
 

@@ -1,9 +1,9 @@
-color	red
-w	10
+:color	:red
+:w	10
 0	a
 1	b
-x
-y
-z
-w
+:x
+:y
+:z
+:w
 false	invalid argument to 'fields' : expected table, tasks or string : got number

@@ -9,7 +9,7 @@ spawn {
     val v = await(t.ms * 1ms)
     print(v)            ;; --> 1000: the time past 2ms, after 3ms
     val e = (await :X) ?? :X
-    print("got " ++ tag(await :Y))     ;; --> got Y
+    print("got " ++ xto.string(tag(await :Y)))     ;; --> got :Y
     print(e)            ;; --> true
 }
 emit @:global 3ms

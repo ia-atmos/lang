@@ -1,0 +1,2 @@
+;; an environment in a mode it does not take is an error
+print(:unreachable)

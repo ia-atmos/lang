@@ -40,9 +40,13 @@
 // and doubles.
 typedef enum {
     A_NIL, A_BOOL, A_INT, A_NUM,
-    A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT,
+    A_STR, A_TAG, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT,
     A_BOX
 } AType;
+
+// A dynamic value, for the pin (atmos-pin#38): a string, or a value from
+// A_TAB on. Nil, booleans, numbers and tags are static.
+#define A_DYN(v) ((v).type==A_STR || (v).type>=A_TAB)
 
 typedef struct AObj {
     int32_t  rc;
@@ -197,20 +201,28 @@ static inline AVal a_obj (AObj* o) {
 // TAGS (atmos-lang#180)
 //
 // Every object has a tag, held in its header as an index in a registry
-// of the strings used as tags: a string that becomes a tag is kept for
-// the rest of the run, and its own header holds its index (strings are
+// of the tags used so: a tag (A_TAG) that tags an object is kept for
+// the rest of the run, and its own header holds its index (tags are
 // interned and take no tag themselves). A table, a task and a pool may
 // change their tag; a function or a task prototype has the tag it was
 // created with; a native has its C kind; the other values have none.
 
-// The index of the tag `s` (a string), registered at its first use; 0
-// for nil.
+// The index of the tag `s` (an A_TAG), registered at its first use; 0
+// for nil, or for any other value.
 uint32_t a_tag_id (AVal s);
 
-// The tag of the index (borrowed): a string, or nil for 0.
+// The tag of the index (borrowed): a tag, or nil for 0.
 AVal a_tag_str (uint32_t id);
 
-// The tag of any value (borrowed): a string, or nil.
+// The text of the tag `t` (borrowed): `:x`, or `:"a b"` for a name that
+// is not made of letters, digits, `_` and `.` (atmos-strings#17a).
+AVal a_tag_text (AVal t);
+
+// The name `s` of `n` bytes is written with no quotes: letters, digits,
+// `_` and `.` only.
+int a_tag_isname (const char* s, size_t n);
+
+// The tag of any value (borrowed): a tag, or nil.
 AVal a_tagof (AVal v);
 
 static inline int a_truthy (AVal v) {
@@ -532,7 +544,10 @@ AStatus a_catch (AVal cnd, int* ok);
 ///////////////////////////////////////////////////////////////////////////////
 
 // Strings are immutable and interned: equal contents share one
-// object, so equality is a pointer comparison. Tags are strings.
+// object, so equality is a pointer comparison.
+// A tag (`:x`) is a type of its own, A_TAG, with the same layout: the
+// name with no colon, interned apart from the strings, so `:x` and
+// "x" are different values.
 // Contents are NUL-terminated for C interop.
 
 typedef struct AStr {
@@ -547,6 +562,30 @@ typedef struct AStr {
 // Interned string with the given contents (owned).
 AVal a_str  (const char* s, size_t len);
 AVal a_strz (const char* s);
+// A literal: one object per site, constant (A_KONST), immune to the pin.
+AVal a_str_lit (const char* s, size_t len);
+// Two strings with the same content (they are not interned): the
+// pointer inline, the hash, the length and the bytes out of line (str.c),
+// so that a table access that inlines it stays small.
+int a_str_eq_x (AStr* x, AStr* y);
+static inline int a_str_eq (AVal a, AVal b) {
+    return A_STR_OF(a)==A_STR_OF(b) || a_str_eq_x(A_STR_OF(a), A_STR_OF(b));
+}
+
+// Interned tag with the given name, with no colon (owned).
+AVal a_tagn (const char* s, size_t len);
+AVal a_tagz (const char* s);
+#define A_TAG_OF(v) ((AStr*)(v).u.o)
+
+// The tag named by a C string that may be NULL, which gives nil (owned).
+static inline AVal a_tagzn (const char* s) {
+    return (s == NULL) ? a_nil() : a_tagz(s);
+}
+
+// A string or a tag: both hold bytes.
+static inline int a_istext (AVal v) {
+    return v.type==A_STR || v.type==A_TAG;
+}
 
 // A C number as an integer or as a float, according to its type.
 #define a_number(x) _Generic((x),                                   \
@@ -1199,7 +1238,7 @@ static inline AStatus a_chk (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return A_OK;
 #endif
-    if (v.type<A_TAB || v.u.o->pinned) {
+    if (!A_DYN(v) || v.u.o->pinned) {
         return A_OK;
     }
     return a_chk_unpinned(v);
@@ -1225,7 +1264,7 @@ static inline void a_name (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return;
 #endif
-    if (v.type>=A_TAB && !v.u.o->pinned && d>0) {
+    if (A_DYN(v) && !v.u.o->pinned && d>0) {
         if (v.u.o->ceil==0 || d<v.u.o->ceil) {
             a_ceil(v, d, a_lin);
         }
@@ -1244,7 +1283,7 @@ static inline void a_unname (AVal* vs, int n, int d) {
 #endif
     for (int i=0; i<n; i++) {
         AVal v = vs[i];
-        if (v.type>=A_TAB && v.type!=A_BOX && !v.u.o->pinned &&
+        if (A_DYN(v) && v.type!=A_BOX && !v.u.o->pinned &&
             v.u.o->ceil!=0 && (int)v.u.o->ceil>=d)
         {
             a_unname_x(&vs[i], 1, d);
@@ -1274,7 +1313,7 @@ void a_ret_forget (AObj* o);
 
 // x = v, in a `where`: pins the value if it is unpinned.
 static inline AStatus a_pin_opt (AVal* slot) {
-    if (slot->type<A_TAB || slot->u.o->pinned) {
+    if (!A_DYN(*slot) || slot->u.o->pinned) {
         return A_OK;
     }
     return a_pin(slot);
@@ -1378,7 +1417,7 @@ static inline int a_is_fin (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return 0;
 #endif
-    return v.type>=A_TAB && v.u.o->pinned==A_FIN;
+    return A_DYN(v) && v.u.o->pinned==A_FIN;
 }
 
 // set :out place = v: a place of an outer block refers to a task or a
@@ -1390,7 +1429,8 @@ AStatus a_out_tab (AVal t, AVal k, AVal v);
 AStatus a_out_pub (AVal v);
 
 static inline int a_same (AVal a, AVal b) {
-    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o);
+    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o ||
+                              (a.type==A_STR && a_str_eq(a,b)));
 }
 
 // A pinned value may only be stored where it cannot outlive its pin
@@ -1399,7 +1439,7 @@ static inline AStatus a_chk_store (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return A_OK;
 #endif
-    if (v.type>=A_TAB && a_pdepth(v)>d) {
+    if (A_DYN(v) && a_pdepth(v)>d) {
         return a_err_pinned(v);
     }
     return A_OK;
@@ -1417,23 +1457,25 @@ static inline AStatus a_chk_tab (ATab* t, AVal v) {
 #ifdef ATM_PIN_OFF
     (void) t; (void) v; return A_OK;
 #endif
-    return (v.type < A_TAB) ? A_OK : a_hold(&t->hdr, v);
+    return (!A_DYN(v)) ? A_OK : a_hold(&t->hdr, v);
 }
 
 // The place of a key that exists in a table, found with no search: an
-// integer inside the array part, or a string that is the first of its
-// chain in the hash part (strings are interned: the same contents are
-// the same object). NULL otherwise: the general case decides.
+// integer inside the array part, or a string or tag that is the first of its
+// chain in the hash part, as the same object (a tag is interned; a string
+// key is matched by identity, atmos#88). NULL otherwise: the general case
+// decides.
 static inline AVal* a_tab_place (ATab* t, AVal k) {
     if (k.type == A_INT) {
         if ((AUInt)k.u.i < t->an) {
             return &t->arr[k.u.i];
         }
-    } else if (k.type==A_STR && t->elive>0) {
+    } else if ((k.type==A_STR || k.type==A_TAG) && t->elive>0) {
         int32_t e = t->idx[A_STR_OF(k)->hash & (t->icap - 1)];
         // the key "tag" is never an entry, a removed entry has a nil key,
         // and a dead key a nil value (atmos-iter#45a)
-        if (e>=0 && t->ents[e].k.type==A_STR && t->ents[e].k.u.o==k.u.o
+        if (e>=0 && t->ents[e].k.type==k.type &&
+            t->ents[e].k.u.o==k.u.o
             && t->ents[e].v.type!=A_NIL) {
             return &t->ents[e].v;
         }
@@ -1461,7 +1503,7 @@ static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
     if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_STR &&
         t.u.o->pinned<A_FIN) {
         AVal* p = a_tab_place(A_TAB_OF(t), k);
-        if (p!=NULL && p->type<A_TAB) {
+        if (p!=NULL && !A_DYN(*p)) {
             a_set(p, v);
             return A_OK;
         }
@@ -1476,7 +1518,7 @@ static inline void a_born (AVal x, AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) x; (void) v; return;
 #endif
-    if (v.type>=A_TAB && !x.u.o->pinned) {
+    if (A_DYN(v) && !x.u.o->pinned) {
         int p = a_pdepth(v);
         if (p > (int)x.u.o->depth) {
             x.u.o->depth = p;
@@ -1603,6 +1645,7 @@ static inline int a_eq (AVal a, AVal b) {
         case A_BOOL: return a.u.b == b.u.b;
         case A_INT:  return a.u.i == b.u.i;
         case A_NUM:  return a.u.n == b.u.n;
+        case A_STR:  return a_str_eq(a, b);
         default:     return a.u.o == b.u.o;
     }
 }
@@ -1758,6 +1801,7 @@ extern AVal atm_g_assert;
 extern AVal atm_g_xis;
 extern AVal atm_g_xval;
 extern AVal atm_g_math;
+extern AVal atm_g_env;      // $env, internal (atmos-envs#18)
 extern AVal atm_g_string;
 extern AVal atm_g_vector;
 extern AVal atm_g_os;
@@ -1837,7 +1881,7 @@ AStatus atm_stop (void);
 // nearest timer and delivers the time elapsed, and `*end` tells that no
 // timer can awake the program. Not alone (with secondaries): sleeps at
 // most 1 ms and delivers the whole units elapsed. It is the driver of a
-// program with no environment, and the `step` of `atmos.clock()`.
+// program with no environment, and of `--env=clock` with no `sleep`.
 AStatus atm_clock_step (int alone, int* end);
 
 // The environments with `sleep` (envs.c, atmos-envs#10): the loop that
@@ -1855,9 +1899,13 @@ int     atm_env_fds  (int* fds, int n);
 // chunk ends the program silently.
 extern int atm_test_mode;
 
-extern AVal atm_g_atmos;
+// The built-in clock as an environment (`--env=clock`): a new table,
+// primary only, whose `sleep` waits on the descriptors of the
+// secondaries; it has no `step` (envs.c).
+AVal atm_env_clock (void);
 
-// Environments registered by `atmos.env`, in order: the first is the
+// Environments registered by the compiler (the last value of each
+// environment file, atmos-envs#18), in order: the first is the
 // primary. The generic `main` (src/runtime/main.c), used when the program
 // defines none, drives them:
 //

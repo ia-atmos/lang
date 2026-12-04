@@ -4,9 +4,9 @@ false
 true
 true	nil
 false	5000
-true	done
-false	Z
+true	:done
+false	:Z
 true	1	2	3
-one	nil
-reply
-timeout
+:one	nil
+:reply
+:timeout

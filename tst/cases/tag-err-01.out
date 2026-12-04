@@ -1,4 +1,4 @@
 ==> ERROR:
  |  tag-err-01.atm:2 (call)
  v  tag-err-01.atm:2 (throw)
-==> invalid tag : expected string or nil : got number
+==> invalid tag : expected tag or nil : got number

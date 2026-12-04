@@ -370,16 +370,25 @@ static AStatus string (Load* l, AVal* dst) {
     return A_OK;
 }
 
-// TAG: the string after the colon.
+// TAG: the name after the colon, or a string after it (`:"a b"`).
 static AStatus tag (Load* l, AVal* dst) {
     const char* s = ++l->s;
+    if (l->s<l->end && *l->s=='"') {
+        AVal x = a_nil();
+        AStatus st = string(l, &x);
+        if (st == A_OK) {
+            a_set(dst, a_tagn(A_STR_OF(x)->s, A_STR_OF(x)->len));
+        }
+        a_dec(x);
+        return st;
+    }
     while (l->s<l->end && (is_id(*l->s) || *l->s=='.')) {
         l->s++;
     }
     if (l->s == s) {
         return fail(l, "invalid tag");
     }
-    a_set(dst, a_str(s, l->s - s));
+    a_set(dst, a_tagn(s, l->s - s));
     return A_OK;
 }
 
@@ -432,7 +441,7 @@ static AStatus table (Load* l, AVal t) {
             }
             if (q<l->end && *q=='=') {
                 key = 1;
-                k = a_str(l->s, p - l->s);
+                k = a_tagn(l->s, p - l->s);
                 l->s = p;
             }
         }
@@ -844,25 +853,11 @@ static AStatus dfail (const char* msg) {
 
 // A name that `X.load` reads as a field: `id=`.
 static int is_field (AVal k) {
-    if (k.type!=A_STR || A_STR_OF(k)->len==0 || !is_id1(A_STR_OF(k)->s[0])) {
+    if (k.type!=A_TAG || A_STR_OF(k)->len==0 || !is_id1(A_STR_OF(k)->s[0])) {
         return 0;
     }
     for (uint32_t i=0; i<A_STR_OF(k)->len; i++) {
         if (!is_id(A_STR_OF(k)->s[i])) {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-// A string that `X.load` reads as a tag: `:X.Y`.
-static int is_tag (AVal v) {
-    if (v.type!=A_STR || A_STR_OF(v)->len==0) {
-        return 0;
-    }
-    for (uint32_t i=0; i<A_STR_OF(v)->len; i++) {
-        char c = A_STR_OF(v)->s[i];
-        if (!is_id(c) && c!='.') {
             return 0;
         }
     }
@@ -927,6 +922,10 @@ static AStatus dump (Dump* d, AVal v) {
             dstr(d, "\"");
             return A_OK;
         }
+        case A_TAG:
+            // `:x`, or `:"a b"` (atmos-strings#17a)
+            buf_str(&d->b, a_tag_text(v));
+            return A_OK;
         case A_TAB:
             break;
         default:
@@ -947,14 +946,8 @@ static AStatus dump (Dump* d, AVal v) {
 
     // :X [...]
     AVal tag = a_tag_str(t->hdr.tag);
-    int tagged = is_tag(tag);
-    if (!tagged && tag.type!=A_NIL) {
-        d->depth--;
-        return dfail("invalid tag : not written as ':X'");
-    }
-    if (tagged) {
-        dstr(d, ":");
-        buf_str(&d->b, tag);
+    if (tag.type != A_NIL) {
+        buf_str(&d->b, a_tag_text(tag));
         dstr(d, " ");
     }
     dstr(d, "[");

@@ -5,7 +5,7 @@
 static AStatus engine_frame (void) {
     AStatus st = A_OK;
     for (int i=0; i<2 && st==A_OK; i++) {
-        AVal e = a_strz("tic");
+        AVal e = a_tagz("tic");
         st = atm_emit(e);
         a_dec(e);
     }
@@ -15,7 +15,7 @@ int main (int argc, char** argv) {
     atm_init(argc, argv);
     AStatus st = atm_main();
     for (int i=0; i<3 && st==A_OK && atm_alive(); i++) {
-        AVal e = a_strz("frame");
+        AVal e = a_tagz("frame");
         st = atm_emit(e);
         a_dec(e);
     }

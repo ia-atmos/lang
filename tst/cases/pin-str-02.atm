@@ -1,0 +1,26 @@
+;; A string pinned in a block is dead after it, as data: the reference
+;; stays valid, and a use of its content is an error (atmos-pin#38).
+
+task T () {
+    set pub = [s = "ab" ++ "c"]
+    await false
+}
+pin g = []
+spawn {
+    await :start
+    val s = g.t.pub.s               ;; a string that the task owns
+    await :go
+    print(s ?? :string.dead, s ?? :string)
+    val ok1, e1 = catch true { print(s) }
+    print(ok1, e1)
+    val ok2, e2 = catch true { #s }
+    print(ok2, e2)
+    val ok3, e3 = catch true { s ++ "x" }
+    print(ok3, e3)
+}
+do {
+    pin t = spawn T()
+    set :out g.t = t
+    emit :start
+}
+emit :go

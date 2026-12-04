@@ -1,7 +1,7 @@
 10
-b
-sub
+:b
+:no
 true
 true
 nil	100
-T
+:T

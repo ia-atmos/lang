@@ -4,8 +4,8 @@
 ```:prelude.c
 static AStatus evt_emit (AVal h, int born) {
     AVal evt = a_tab();
-    AVal k   = a_strz("h");
-    AVal tag = a_strz("action");
+    AVal k   = a_tagz("h");
+    AVal tag = a_tagz("action");
     a_tag(evt, tag);
     AStatus st = born ? a_tab_field(evt, k, h) : a_setindex(evt, k, h);
     if (st == A_OK) {

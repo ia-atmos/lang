@@ -131,7 +131,7 @@ static AStatus io_read (AFunc* self, int argc, AVal* argv) {
         read_line(fp);
         return A_OK;
     }
-    if (mode.type != A_STR) {
+    if (mode.type != A_TAG) {
         return a_error("invalid argument to 'read' : expected %s : got %s",
             (i == 0) ? "file" : ":all", a_typename(mode));
     }

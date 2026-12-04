@@ -20,13 +20,13 @@ pin ws = ["pear", "fig", "apple", "kiwi"]
 vector.sort(ws)
 print(ws)
 ;; stable
-pin ps = [[k=2,n=:a], [k=1,n=:b], [k=2,n=:c], [k=1,n=:d]]
+pin ps = [[k=2,n="a"], [k=1,n="b"], [k=2,n="c"], [k=1,n="d"]]
 vector.sort(ps, func (a, b) { a.k < b.k })
 print(string.join([(ps@0).n, (ps@1).n, (ps@2).n, (ps@3).n], ""))
 vector.sort([])
 vector.sort([1])
 
-print(string.join([1, "a", 2.5], ", "), string.join([:x, :y]), "[" ++ string.join([]) ++ "]")
+print(string.join([1, "a", 2.5], ", "), string.join(["x", "y"]), "[" ++ string.join([]) ++ "]")
 
 print(catch true { vector.sort([1, "a"]) })
 print(catch true { vector.sort([2, 1], func (a, b) { throw(:err) }) })

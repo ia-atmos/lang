@@ -1,6 +1,6 @@
 false	invalid tag : a function keeps the tag of its creation
 false	invalid tag : unexpected number
-false	invalid tag : unexpected string
+false	invalid tag : unexpected tag
 ==> ERROR:
  |  tag-err-04.atm:6 (call)
  v  tag-err-04.atm:6 (throw)

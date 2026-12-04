@@ -1,5 +1,6 @@
 // Values, memory, value stack, calls, and arithmetic.
 
+#include <ctype.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -36,8 +37,8 @@ static AVal err_pinned (AVal v) {
     const char* type = (v.type == A_XTASK) ? "task" :
                        (v.type == A_TASKS) ? "pool" :
                        (v.type == A_BOX)   ? "variable" : a_typename(v);
-    uint32_t lin = (v.type >= A_TAB) ? v.u.o->lin : 0;
-    if (v.type < A_TAB) {
+    uint32_t lin = (A_DYN(v)) ? v.u.o->lin : 0;
+    if (!A_DYN(v)) {
         snprintf(buf, sizeof(buf), "invalid escape : pinned value");
     } else if (lin == 0) {
         snprintf(buf, sizeof(buf), "invalid escape : pinned %s", type);
@@ -58,7 +59,7 @@ AStatus a_throw (void) {
     TRACE_MORE = 0;
     // an error unwinds the pin blocks before it is caught
     for (int i=0; i<a_pay_n; i++) {
-        if (a_pay[i].type>=A_TAB && a_pdepth(a_pay[i])>0) {
+        if (A_DYN(a_pay[i]) && a_pdepth(a_pay[i])>0) {
             AVal msg = err_pinned(a_pay[i]);
             a_pay_clear();
             a_pay_add(msg);
@@ -369,11 +370,12 @@ void a_node_free (ANode* n);
 void a_free (AObj* o) {
     // no place written with `set :out` keeps a freed value
     // what left this holder and is still alive is no longer its
-    if (a_nrets>0 && o->type>=A_TAB) {
+    if (a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)) {
         a_ret_forget(o);
     }
     switch (o->type) {
         case A_STR:
+        case A_TAG:
             a_str_free((AStr*) o);
             break;
         case A_TAB:
@@ -478,14 +480,19 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
 // TAGS
 ///////////////////////////////////////////////////////////////////////////////
 
-// The registry: TAGS[i] is the string of index i (i>0), with a
-// reference; the string's own header holds i.
+// The registry: TAGS[i] is the tag of index i (i>0), with a
+// reference; the tag's own header holds i. Every tag is registered when
+// it is made, so no tag is ever collected, computed ones included
+// (atmos-const, the author 2026-12-04: "seria nunca coletar, mesmo para
+// tags calculadas"). TEXTS[i] is its text (`:x`, `:"a b"`), made at the
+// first conversion and kept, so that a tag converts with no allocation.
 static AVal*    TAGS  = NULL;
+static AVal*    TEXTS = NULL;
 static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
 
 uint32_t a_tag_id (AVal s) {
-    if (s.type != A_STR) {
+    if (s.type != A_TAG) {
         return 0;
     }
     AObj* o = s.u.o;
@@ -494,17 +501,89 @@ uint32_t a_tag_id (AVal s) {
     }
     if (NTAGS == CTAGS || TAGS == NULL) {
         CTAGS = (CTAGS == 0) ? 64 : 2*CTAGS;
-        TAGS = realloc(TAGS, CTAGS * sizeof(AVal));
-        TAGS[0] = a_nil();
+        TAGS  = realloc(TAGS,  CTAGS * sizeof(AVal));
+        TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
+        TAGS[0]  = a_nil();
+        TEXTS[0] = a_nil();
     }
     a_inc(s);
-    TAGS[NTAGS] = s;
+    TAGS[NTAGS]  = s;
+    TEXTS[NTAGS] = a_nil();
     o->tag = NTAGS;
     return NTAGS++;
 }
 
 AVal a_tag_str (uint32_t id) {
     return (id == 0) ? a_nil() : TAGS[id];
+}
+
+int a_tag_isname (const char* s, size_t n) {
+    for (size_t i=0; i<n; i++) {
+        unsigned char c = (unsigned char) s[i];
+        if (!(isalnum(c) || c=='_' || c=='.')) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// `"..."`: the bytes of `s` between quotes, with the escapes that a
+// string literal and `xval.load` read, into `b` (owned, NUL-terminated).
+static char* tag_quote (const char* s, size_t n, size_t* len) {
+    char* b = malloc(4*n + 3);
+    size_t k = 0;
+    b[k++] = '"';
+    for (size_t i=0; i<n; i++) {
+        unsigned char c = (unsigned char) s[i];
+        switch (c) {
+            case '\n': b[k++]='\\'; b[k++]='n';  break;
+            case '\t': b[k++]='\\'; b[k++]='t';  break;
+            case '\r': b[k++]='\\'; b[k++]='r';  break;
+            case '\\': b[k++]='\\'; b[k++]='\\'; break;
+            case '"':
+                // the data has no escape for the delimiter
+                k += sprintf(b+k, "\\x22");
+                break;
+            default:
+                if (c < 32 || c == 127) {
+                    k += sprintf(b+k, "\\x%02X", c);
+                } else {
+                    b[k++] = c;
+                }
+                break;
+        }
+    }
+    b[k++] = '"';
+    b[k] = '\0';
+    *len = k;
+    return b;
+}
+
+AVal a_tag_text (AVal t) {
+    uint32_t id = a_tag_id(t);
+    if (TEXTS[id].type == A_NIL) {
+        AStr* x = A_TAG_OF(t);
+        if (a_tag_isname(x->s, x->len)) {
+            char  small[64];
+            char* s = (x->len+1 <= sizeof(small)) ? small : malloc(x->len + 1);
+            s[0] = ':';
+            memcpy(s+1, x->s, x->len);
+            TEXTS[id] = a_str(s, x->len + 1);
+            if (s != small) {
+                free(s);
+            }
+        } else {
+            size_t n;
+            char* q = tag_quote(x->s, x->len, &n);
+            char* s = malloc(n + 1);
+            s[0] = ':';
+            memcpy(s+1, q, n);
+            TEXTS[id] = a_str(s, n + 1);
+            free(q);
+            free(s);
+        }
+    }
+    return TEXTS[id];
 }
 
 AVal a_tagof (AVal v) {
@@ -515,7 +594,7 @@ AVal a_tagof (AVal v) {
             // its C kind, registered at the first read
             ANat* n = A_NAT_OF(v);
             if (n->hdr.tag==0 && n->kind!=NULL) {
-                AVal k = a_strz(n->kind);
+                AVal k = a_tagz(n->kind);
                 n->hdr.tag = a_tag_id(k);
                 a_dec(k);
             }
@@ -527,8 +606,8 @@ AVal a_tagof (AVal v) {
 }
 
 AStatus a_settag (AVal v, AVal tag) {
-    if (tag.type!=A_STR && tag.type!=A_NIL) {
-        return a_error("invalid tag : expected string or nil : got %s",
+    if (tag.type!=A_TAG && tag.type!=A_NIL) {
+        return a_error("invalid tag : expected tag or nil : got %s",
             a_typename(tag));
     }
     switch (v.type) {
@@ -653,6 +732,7 @@ const char* a_typename (AVal v) {
         case A_INT:   return "number";
         case A_NUM:   return "number";
         case A_STR:   return "string";
+        case A_TAG:   return "tag";
         case A_TAB:   return "table";
         case A_FUNC:  return "function";
         case A_TASK:  return "task";
@@ -668,7 +748,7 @@ const char* a_typename (AVal v) {
 // its block ended, data that its block finalized. The reference stays
 // valid, and a use of its content is an error.
 int a_is_dead (AVal v) {
-    if (v.type < A_TAB) {
+    if (!A_DYN(v)) {
         return 0;
     }
     switch (v.type) {
@@ -707,6 +787,7 @@ const char* a_typename_sub (AVal v) {
         return a_typename(v);
     }
     switch (v.type) {
+        case A_STR:   return "string.dead";
         case A_TAB:   return "table.dead";
         case A_FUNC:  return "function.dead";
         case A_TASK:  return "task.dead";
@@ -916,8 +997,9 @@ AStatus a_less (int eq, AVal* dst, AVal a, AVal b) {
         a_set(dst, a_bool(c!=2 && (eq ? c<=0 : c<0)));
         return A_OK;
     }
-    if (a.type==A_STR && b.type==A_STR) {
-        // byte order, shorter first on a common prefix
+    if ((a.type==A_STR && b.type==A_STR) || (a.type==A_TAG && b.type==A_TAG)) {
+        // byte order, shorter first on a common prefix; two tags, by
+        // their names
         AStr* x = A_STR_OF(a);
         AStr* y = A_STR_OF(b);
         size_t n = (x->len < y->len) ? x->len : y->len;
@@ -946,6 +1028,12 @@ AVal a_tostring (AVal v) {
         case A_STR:
             a_inc(v);
             return v;
+        case A_TAG: {
+            // a tag shows with its colon (atmos#80), kept with the tag
+            AVal r = a_tag_text(v);
+            a_inc(r);
+            return r;
+        }
         default:
             snprintf(buf, sizeof(buf), "%s: %p",
                 a_typename(v), (void*)v.u.o);

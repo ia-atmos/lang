@@ -52,7 +52,6 @@ static int   NGLOBALS = 0;
 
 // Global variables provided by the runtime.
 static const char* BUILTINS[][2] = {
-    { "atmos",    "atm_g_atmos"    },
     { "math",     "atm_g_math"     },
     { "print",    "atm_g_print"    },
     { "type",     "atm_g_type"     },
@@ -76,6 +75,8 @@ static const char* BUILTINS[][2] = {
     { "$open",    "atm_g_open"     },
     { "$super",   "atm_g_super"    },
     { "$super_task", "atm_g_super_task" },
+    // the registration of an environment file's value (atmos-envs#18)
+    { "$env",     "atm_g_env"      },
     { NULL, NULL }
 };
 

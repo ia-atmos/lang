@@ -1,6 +1,6 @@
 (await (&& :X :Y))
 (await (! :X))
-(await (until :X (func (it) { (== (@ it "n") 3) })))
+(await (until :X (func (it) { (== (@ it :n) 3) })))
 (await (&& (|| :X :Y) :Z))
 (await (|| (! :X) :Y))
 (await (|| :X 5ms))

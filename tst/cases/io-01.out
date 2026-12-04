@@ -1,4 +1,4 @@
-native
+:native
 false	invalid argument to 'write' : closed file
 false	invalid argument to 'close' : closed file
 one	2	[]	last	nil

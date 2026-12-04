@@ -13,6 +13,11 @@
 #
 # A case that is only rewritten must still give the output that the
 # reference expects.
+#
+# Since the tag type (atmos-strings#1b, atmos#80), a tag is not a string
+# and shows with its colon: `print(:x)` gives `:x`, where the reference
+# gives `x`. The outputs of the golden cases that print a tag differ
+# from the reference by that colon only, and are not listed one by one.
 
 BASE0 = 'indexes start at 0'
 MSG   = 'the error has another message'
@@ -77,7 +82,7 @@ ADAPT = {
     '0235': { 'sub': PUSH },
     '0241': { 'ops': True, 'accept': '?? compares tables field by field' },
     '0242': { 'ops': True },
-    '0243': { 'accept': 'a tag is a string or nil (atmos-tag#3a)' },
+    '0243': { 'accept': 'a tag is a tag or nil (atmos-tag#3a, atmos-strings#1b)' },
     '0244': { 'sub': [('(\\===)(', 'X.eq(')] },
     '0253': END,
     '0254': END,
@@ -110,7 +115,7 @@ ADAPT = {
     '0317': IDX,
     '0318': IDX,
     '0319': IDX,
-    '0321': { 'sub': [("type(e)!='table'", "type(e)=='string'")] },
+    '0321': { 'sub': [("type(e)!='table'", "type(e)==:tag")] },
     '0323': IDX,
     '0327': IDX,
     '0328': IDX,
@@ -125,7 +130,8 @@ ADAPT = {
     '0379': END,
     '0423': END,
     '0425': { 'accept': TYPE },
-    '0438': { 'sub': [('atmos.gc()', '')],
+    '0438': { 'sub': [('atmos.gc()', ''),
+                      ('await((xto.string(n)))', 'await(xto.tag(xto.string(n), true))')],
               'accept': 'a terminated task leaves its pool at once' },
     '0444': IDX,
     '0458': END,

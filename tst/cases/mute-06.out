@@ -1,7 +1,7 @@
-t	Y
-t	0
-t	:T [true]
-b	:T [true]
-t	X
-t	Y
-b	Y
+:t	:Y
+:t	0
+:t	:T [true]
+:b	:T [true]
+:t	:X
+:t	:Y
+:b	:Y

@@ -18,7 +18,7 @@ ababab	ab-ab-ab	true
 42    42|42   |00042
 ff FF 10 A
 3.14 0.5 1.500000e+03
-a 10 true        tag|
+a 10 true       :tag|
 100% 7
 false	invalid format : expected integer : got float
 false	invalid format : missing argument
