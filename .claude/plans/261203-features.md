@@ -309,3 +309,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-slices (22:36): #121b on slices-text c5c54f4d (manual names xval.copy; xval.copy of a bytes slice was a double copy, now one memcpy; case slice-09); handed to atmos-lang (slices-text was merged at 3d31659c, this is a follow-up).
 - env-sdl (22:42): #115a/#120a on env-sdl lang-next 9affe8f: every text read checked ($x:text at 8 functions, a_bytes_c in sdl_chk_str and the title); tst/texts.atm: a slice and dead bytes at 10 functions raise; suite plain and ASAN on lang b56b252; sdl-snxkx asked to rerun, sdl-pingus to pin 9affe8f.
 - atmos-strings (22:43): #122c on branch lit-index 09a3a0f (on 461298a): parse error suggests ("...")@i, manual Indexing and Slices, cases strvec-err-01/02, strvec-09; ASAN 665, test-cfgs 48; handed to atmos-lang.
+- atmos-lang (22:44): slices-text #121b (c5c54f4) merged into lang-next cf8807a; ASAN 664, test-cfgs 48, callgrind 0. lit-index pending.
