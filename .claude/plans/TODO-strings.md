@@ -26,12 +26,39 @@ recommended option first.
 | `#15` | Constant strings: interned or not, and `==` between two constants | Decided 2026-12-04: `#15a` (his answer: "#15a") |
 | `#16` | `++` with strings: a number operand (`"n=" ++ 10` is text today, an element in a vector), a vector operand, `[] ++ "..."` | Queued |
 | `#17` | A tag made from arbitrary text by `into.tag(s)`: dots and hierarchy, how `data` writes it | Queued |
-| `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Put to the author 2026-12-04 (`#18a` recommended), from his question on freezing; the table half goes to `atmos-const` |
+| `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Decided 2026-12-04: `#18b` (his answer: "#18b. mas vamos discutir"): in place when it is the only reference, an error otherwise; the table half is `#20` |
 | `#19` | The name of the type and the conversions (`type(s)`, `s ?? :table`, a vector of integers to text, `into.string` of a vector) | Queued; with `atmos-libs` |
+| `#20` | `&e` freezing other types: a uniquely referenced table (a tree), and why a pinned value cannot | Put to the author 2026-12-04 (`#20a` recommended: send it to `atmos-const`) |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
+- `#20` His questions on `#18b` (2026-12-04): "da pra fazer pra todos os
+  tipos? pq exige q o valor nao esteja preso a um bloco?". Answered:
+  - By type: a string, O(1) (no references inside). A table, if it is a
+    tree owned by one reference: every nested table also held once (by
+    its parent), every leaf a value a constant may hold (immediates,
+    tags, constant strings and tables, closed functions); one walk,
+    O(n), marks all of it, and any shared or unfreezable entry is the
+    error. A function: nothing to do (a closed one already passes, an
+    open one cannot). A task, a pool, a native: never (live values).
+  - "The only reference" must count the name written in `&name`, or a
+    string built in a variable (`set s ++= x` in a loop, then `&s`)
+    could never be frozen: allowed when the holder is that name alone,
+    or a temporary (`&(a ++ b)`, `&f()`, `&*s`); after it the name reads
+    a constant.
+  - The pin: a constant has no block (`atmos-const#5a`): it lives by its
+    counts and may be stored anywhere or passed to a thread. A pinned
+    value belongs to a block that finalizes it at its end, whatever
+    refers to it; frozen in place it would be a constant that dies with
+    a block. So `&` of a pinned value is an error (or would have to
+    unpin, against what the `pin` declares). It does not concern
+    strings: a string holds no reference and has no block; it is a
+    restriction of tables only.
+  - `#20a` (recommended) Send the table half to `atmos-const` through
+    `atmos`, as a proposal to extend its `#10a`: `&e` freezes a tree
+    held by one reference and not pinned; otherwise the error of today.
+  - `#20b` Strings only; tables stay with `&[...]` at the constructor.
 - `#18` His question (2026-12-04): "Sobre congelar um valor, pq não? Se
   só tem uma referência, &v poderia congelar?". Today `&e` on what is
   not a constructor only checks (`atmos-const#10a`), so a computed
@@ -274,6 +301,11 @@ recommended option first.
 - `#15` (2026-12-04): `#15a`. A constant string may be shared by the
   implementation, never observably: `==` on strings stays an error and a
   literal as an index too, constant or not.
+
+- `#18` (2026-12-04): `#18b`. `&e` on a mutable string freezes it in
+  place when it is the only reference, and is an error otherwise
+  (`invalid constant : shared string`; write `&*s`). `*s` gives a
+  mutable copy.
 
 ## C. Notes
 
