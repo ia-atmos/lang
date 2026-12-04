@@ -1,0 +1,13 @@
+;; xto.string(v) always gives a frozen string (atmos#92c)
+val m = *"ab"
+val a = xto.string(m)
+val l = "lit"
+print(a, raw.equal(a, m), raw.equal(xto.string(l), l), raw.equal(xto.string(:x), xto.string(:x)))
+loop _, v in [m, l, :x, 10, 1.5, [1, "a"]] {
+    val s = xto.string(v)
+    print(s, catch true { set s@+ = 'z' })
+}
+print(xto.string(:x, true), catch true { val t = xto.string(:x, true) ; set t@0 = 'y' })
+var b = *""
+set b ++= xto.string(1)
+print(b)

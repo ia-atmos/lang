@@ -269,6 +269,9 @@ struct Expr {
     // a call or an await whose argument has no parentheses (`f x`,
     // `await x`): it cannot be the left operand of a binary operator
     const char* bare;
+    // `*"..."`: a string literal that is a new mutable string at each
+    // evaluation, not the frozen one of its site (atmos#91d)
+    int   mut;
     // resolver: variable of an access
     Var*  var;
     // resolver: variables of a declaration, loop, or prototype

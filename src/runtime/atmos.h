@@ -577,6 +577,10 @@ AVal a_str  (const char* s, size_t len);
 AVal a_strz (const char* s);
 // A literal: one frozen object per site, A_KONST, immune to the pin.
 AVal a_str_lit (const char* s, size_t len);
+// *"...": a new mutable string with the bytes of the literal (atmos#91d).
+static inline AVal a_str_mut (AVal lit) {
+    return a_str(A_STR_OF(lit)->s, A_STR_OF(lit)->len);
+}
 // Two strings with the same contents: the pointer inline, the length and
 // the bytes out of line (str.c).
 int a_str_eq_x (AStr* x, AStr* y);

@@ -114,20 +114,31 @@ static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
 }
 
 // tostring(v)
+// xto.string(v) always gives a frozen string (atmos#92c): a string itself
+// if it is frozen, else a frozen copy; a tag its frozen text; any other
+// value a new frozen string.
 static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    // xto.string(t, true): the name of the tag `t`, with no colon (atmos#82a)
     AVal v = arg(argc,argv,0);
-    if (v.type==A_TAG && a_truthy(arg(argc,argv,1))) {
-        a_push(a_str(A_TAG_OF(v)->s, A_TAG_OF(v)->len));
-        return A_OK;
-    }
     AVal s;
-    AStatus st = a_deepstring(v, &s);
-    if (st == A_OK) {
-        a_push(s);
+    if (v.type==A_TAG && a_truthy(arg(argc,argv,1))) {
+        // xto.string(t, true): the name of the tag `t`, with no colon
+        // (atmos#82a)
+        s = a_str(A_TAG_OF(v)->s, A_TAG_OF(v)->len);
+    } else if (v.type==A_STR && !a_str_frozen(v)) {
+        if (a_is_fin(v)) {
+            return a_err_fin(v);
+        }
+        s = a_str(A_STR_OF(v)->s, A_STR_OF(v)->len);
+    } else {
+        AStatus st = a_deepstring(v, &s);
+        if (st != A_OK) {
+            return st;
+        }
     }
-    return st;
+    A_STR_OF(s)->frozen = 1;
+    a_push(s);
+    return A_OK;
 }
 
 // tonumber(v): a number, or a string holding a whole number literal:

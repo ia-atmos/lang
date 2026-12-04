@@ -882,7 +882,9 @@ static int konst_lit (Expr* e) {
         return 1;
     }
     switch (e->tag) {
-        case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
+        case E_STR:
+            return !e->mut;
+        case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
         case E_CLK:
             return 1;
         case E_PARENS:
@@ -1501,10 +1503,11 @@ static int op_scalar (const char* op) {
 // An expression whose value is never an object.
 static int expr_scalar (Expr* e) {
     switch (e->tag) {
+        case E_STR:
+            return !e->mut;
         case E_NIL:
         case E_BOOL:
         case E_NUM:
-        case E_STR:
         case E_TAG:
         case E_CLK:
             return 1;
@@ -3224,6 +3227,12 @@ static Opnd gen_expr (Unit* u, Expr* e) {
             const char* str = e->tk.str;
             if (e->tk.tag==TK_STR && !e->tk.multi) {
                 str = str_decode(e->tk, &len);
+            }
+            if (e->mut) {
+                // *"...": a new mutable copy of the frozen literal
+                Opnd d = opnd_tmp(u);
+                out(u, "a_set(&%s, a_str_mut(atm_K[%d]));", d.c, konst(str,len));
+                return d;
             }
             return opnd_c(xfmt("atm_K[%d]", konst(str,len)));
         }

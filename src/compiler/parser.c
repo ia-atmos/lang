@@ -872,7 +872,7 @@ static int starts_expr (void) {
         "{", "}", ")", "]", ",", "=", "=>", ">", "else", "in", "on",
         "where", "with", NULL
     };
-    static const char* PRE[] = { "-", "!", "#", "~", "&", NULL };
+    static const char* PRE[] = { "-", "!", "#", "~", "&", "*", NULL };
     if (TK0.sep!=TK1.sep || check_tag(TK_EOF)) {
         return 0;
     }
@@ -2205,6 +2205,18 @@ static int is_konst_ctor (Expr* e) {
 }
 
 static Expr* parser_4_pre (Expr* pre) {
+    // *"...": a modifier of a string literal, not an operator (atmos#91d)
+    if (pre==NULL && check_tag(TK_OP) && !strcmp(TK1.str,"*")) {
+        next();
+        Tk tk = TK0;
+        if (!accept_tag(TK_STR)) {
+            err(tk, "invalid '*' : expected a string literal "
+                    "(a copy is xval.copy(e))");
+        }
+        Expr* e = mk(E_STR, TK0);
+        e->mut = 1;
+        return e;
+    }
     if (pre!=NULL || !check_op(UNOS)) {
         return parser_3_met(pre);
     }
