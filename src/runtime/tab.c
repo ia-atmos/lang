@@ -85,7 +85,7 @@ static uint32_t hash (AVal k) {
 // (atmos#88, anticipating atmos-strings #3, #8a); a dictionary by text is
 // keyed by `xto.tag(s)`.
 static inline int key_eq (AVal a, AVal b) {
-    return a.type==b.type && (a.type<A_STR ? a_eq(a,b) : a.u.o==b.u.o);
+    return a.type==b.type && (a.type<A_TAG ? a_eq(a,b) : a.u.o==b.u.o);
 }
 
 // Position in `idx` of the key, or of the empty slot where it goes.

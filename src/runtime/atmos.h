@@ -34,19 +34,20 @@
 // VALUES
 ///////////////////////////////////////////////////////////////////////////////
 
-// Types from A_STR on are heap objects with an AObj header.
+// Types from A_TAG on are heap objects with an AObj header. A tag comes
+// before a string, so that the dynamic values are one range (A_DYN).
 // A_BOX is internal: it never reaches a program as a value.
 // A_INT and A_NUM are the two subtypes of `number`: 64-bit integers
 // and doubles.
 typedef enum {
     A_NIL, A_BOOL, A_INT, A_NUM,
-    A_STR, A_TAG, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT,
+    A_TAG, A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT,
     A_BOX
 } AType;
 
-// A dynamic value, for the pin (atmos-pin#38): a string, or a value from
-// A_TAB on. Nil, booleans, numbers and tags are static.
-#define A_DYN(v) ((v).type==A_STR || (v).type>=A_TAB)
+// A dynamic value, for the pin (atmos-pin#38): a value from A_STR on.
+// Nil, booleans, numbers and tags are static.
+#define A_DYN(v) ((v).type >= A_STR)
 
 typedef struct AObj {
     int32_t  rc;
@@ -311,7 +312,7 @@ extern int          a_pay_n;
 void a_free (AObj* o);
 
 static inline void a_inc (AVal v) {
-    if (v.type >= A_STR) {
+    if (v.type >= A_TAG) {
         v.u.o->rc++;
     }
 }
@@ -321,7 +322,7 @@ static inline void a_inc (AVal v) {
 void a_dropped (AObj* o);
 
 static inline void a_dec (AVal v) {
-    if (v.type >= A_STR) {
+    if (v.type >= A_TAG) {
         if (--v.u.o->rc == 0) {
             a_free(v.u.o);
         } else if (v.u.o->rc==1 &&
@@ -1472,7 +1473,7 @@ AStatus a_out_tab (AVal t, AVal k, AVal v);
 AStatus a_out_pub (AVal v);
 
 static inline int a_same (AVal a, AVal b) {
-    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o);
+    return a.type==b.type && (a.type<A_TAG || a.u.o==b.u.o);
 }
 
 // A pinned value may only be stored where it cannot outlive its pin
@@ -1542,7 +1543,7 @@ static inline AStatus a_index (AVal* dst, AVal t, AVal k) {
 // or to retire, and the shape of the table does not change.
 static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
     // neither finalized nor frozen: one test (atmos-const#22)
-    if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_STR &&
+    if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_TAG &&
         !A_TAB_OF(t)->slow) {
         AVal* p = a_tab_place(A_TAB_OF(t), k);
         if (p!=NULL && !A_DYN(*p)) {
