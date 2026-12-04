@@ -471,5 +471,11 @@ join 36, split 32, find 25, char 21, lower/upper 8, rep 3.
 | #21 | New `vector.*`: `find(v, sub [, i])`, `sub(v, i, j)`, `rep(v, n [, sep])`, `split(v, sep)`, `join(vs, sep)`; the result has the type of the first argument; a `:bytes` holds only bytes 0..255; no mixing of tables and bytes | decided: #21a (2026-12-04), names in #25 |
 | #22 | No `bytes.*` now (only for binary formats, when a port asks) | decided: #22a (2026-12-04, his "a") |
 | #23 | `string.byte` goes (`s@i`, `xto.vector(s)`); `string.char` becomes `xto.bytes(v)`, the inverse of `xto.vector(s)` | decided: #23a (2026-12-04, his "a"); answers `atmos-strings#19` on `xto.bytes` |
-| #24 | `string.join` goes (`vector.join` over `xto.string` of each) | put to the author (#24a recommended) |
+| #24 | `string.join` goes (`vector.join` over `xto.string` of each) | decided: #24a (2026-12-04, his "a") |
 | #25 | Clearer names: `vector.rep` -> `vector.repeat`; `vector.sub` -> `vector.slice` (`sub` is `xis.sub`, a subtype); `string.split(s)` by blanks -> `string.words(s)` (`vector.split` takes a separator); `vector.find` kept (a subsequence; `iter.find` takes a predicate) | decided: #25a (2026-12-04, his "a") |
+
+After #20a-#25a: `string` = `format`, `lower`, `upper`, `words`;
+`vector` = `clear`, `find`, `insert`, `join`, `remove`, `repeat`,
+`slice`, `sort`, `split` (tables 0..n-1 and `:bytes`); `xto` gains
+`bytes`; gone: `string.len`, `sub`, `find`, `rep`, `split`, `join`,
+`byte`, `char`. Not implemented; to be scheduled with `atmos`.
