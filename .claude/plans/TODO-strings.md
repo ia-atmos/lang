@@ -317,6 +317,12 @@ recommended option first.
     conversion). Fixed on `tag` as 6d244af (a stack buffer for a short
     name), suite green, handed back to `atmos-lang`. The choices (1) to
     (6) below go to the author as `atmos#82`.
+  - 6d244af merged into `lang-next` by `atmos-lang` (ASAN green): the
+    bench of `string.format` with a tag is +8.9% against the base before
+    the tag type (was +12.0%); what remains is the interning of ":name"
+    at each conversion. Its suggestion, not blocking and not done: keep
+    the ":name" string in the tag (a field in every `AStr`, or a side
+    table). Left as it is: only the conversion of a tag to text pays.
   - What the ports will meet: `a_strz` for a field, an event or an
     enumeration in C; `type(x) == 'table'`; `x == "s"` with a tag;
     `k ++ ...` with a key; `io.read(f, "all")`; every printed tag.
