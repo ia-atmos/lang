@@ -483,3 +483,4 @@ Scheduled by `atmos` (2026-12-04): #20a-#25a are implemented after the `:bytes` 
 | #26 | Choices made in implementing #21a, by the session, to be confirmed: `vector.join(vs, sep)` gives the kind of `sep`, or of the first member without `sep`, a table if `vs` is empty; `vector.find` compares members of tables by `xis.deep` (bytes by value); the reading functions accept frozen vectors; `vector.find(v, "")` gives `0, -1` | confirmed as is by the author (2026-12-04, atmos#96a) |
 
 Handed to `atmos-lang` (2026-12-04): branch `seqlib` 5cd95cc over `lang-next` 68ea44f; ASAN suite and test-cfgs (48) green.
+Merged into `lang-next` as 5eb03ba by `atmos-lang` (2026-12-04), from `seqlib` 9ad4ead (bytes fast paths after the performance hold): split -4.2%, join -15.8%, find -37.7%, slice -0.9% vs the old `string.*`; other benches within +0.22%; ASAN (640 cases) and test-cfgs (48) green.
