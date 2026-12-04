@@ -22,7 +22,7 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
 | `#14` | Line between a static constant and a frozen value | answered 2026-12-04 with neither option: static = immediates and tags only; all else dynamic and follows the pin, strings and `&[...]` included (see below) |
 | `#18` | #6a under the new split: a literal `&[...]` follows the pin | decided 2026-12-04: `#18a`, built at each evaluation (#6a dropped) |
-| `#19` | `==` of `"..."` and `&[...]` | the author 2026-12-04: identity only ("apenas se for o mesmo objeto mesmo") |
+| `#19` | `==` of `"..."` and `&[...]` | the author 2026-12-04: identity only ("apenas se for o mesmo objeto mesmo"); for strings, atmos-strings#12b stands: `==` with a string operand is an error, identity by `raw.equal`, content by `??` |
 | `#20` | Literals `"..."` and `&[...]` one object per site | the author 2026-12-04: "parece a melhor solucao por local" (revisits #18a; with atmos-strings and atmos-pin) |
 | `#15` | `&t` of a pinned tree: keeps the pin, or an error | to ask here |
 | `#16` | A pinned frozen value passed into a thread | to ask here (with atmos-threads) |
