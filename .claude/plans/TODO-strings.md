@@ -31,7 +31,7 @@ recommended option first.
 | `#20` | `&e` freezing other types: a uniquely referenced table (a tree), and why a pinned value cannot | Decided 2026-12-04: `#20a` (his answer: "#20a. mas antes me mostre um exemplo que de problema com pin x = &[...]"); not sent yet: the example changed the proposal, see `#21` |
 | `#21` | `&` of a pinned value in the proposal to `atmos-const`: release the pin, or an error | Suspended 2026-12-04 by his objection ("perai. essa é a confusao sobre constante vs congelado"): moved to `atmos-const` through `atmos`, with `#20a`, as `#22` |
 | `#22` | Constant against frozen, and the pin: a frozen value is dynamic and follows the pin; tags immune; strings and `&[...]` not | Decided by him in `atmos-const` (2026-12-04): static values are nil, booleans, numbers and tags only; every other value is dynamic and follows the pin, strings too; a frozen value stays dynamic. `#21` settled by it: `&t` freezes in place and the value keeps following the pin |
-| `#23` | A literal string under `#22`: it is dynamic and follows the pin, so it cannot be one object per site that a pin finalizes (against `#14d`, "built once per site, no block") | Open; for when step (b) is taken up |
+| `#23` | A literal string under `#22`: it is dynamic and follows the pin, so it cannot be one object per site that a pin finalizes (against `#14d`, "built once per site, no block") | Settled 2026-12-04 by the author in `atmos-const` (its `#20`, `#21`): a literal is one object per site and a pin only refers to it; a string made at run time follows the pin |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
@@ -419,6 +419,20 @@ recommended option first.
   once per site"; that is now open as `#23`.
 
 ## C. Notes
+
+- 2026-12-04, from `atmos-const`, decisions of the author there that
+  settle `#23` and confirm `#15a` and `#12b`:
+  - its `#20`: a literal `"..."`, as `&[...]`, is one object per site,
+    with no interning per program;
+  - its `#19`: `==` only by identity; `#12b` stands (`==` on strings is an
+    error, `raw.equal` the identity, `??` the contents);
+  - its `#21` (option 3.3): a pin of a literal only refers to it; the
+    literal belongs to the program, as a tag. A string made at run time
+    (computed, or frozen by `&`) follows the pin as any dynamic value.
+  It was passed to `atmos-pin` (its `#38`). So `#14d` holds as written
+  for the literal ("no block, built once per site"), and the rule "only
+  tags are static" of `#22` has the literal as its second exception for
+  the pin.
 
 - 2026-12-04, from `atmos-const`: the author decided there that a tag is
   never collected, computed ones included ("seria nunca coletar, mesmo
