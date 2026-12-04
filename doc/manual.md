@@ -4938,9 +4938,9 @@ The library `iter` has functions over an *iterable*, any value that
 [`next`](#basic-functions) walks, as a [loop](#loop) does: a table, a pool, a
 string, a number, a range, a function, a value with a clause of `next`, or the
 result of a function of `iter`.
-Its functions are *sources* (`keys`, `values`, `fields`, `zip`), which give an
-iterable from a value, *combinators* (`map`, `filter`), which give an iterable
-from another, and *sinks* (`find`, `any`, `all`, `fold`, `sum`, `min`,
+Its functions are *sources* (`keys`, `values`, `fields`, `zip`, `split`,
+`repeat`), which give an iterable from a value, *combinators* (`map`,
+`filter`, `join`), which give an iterable from another, and *sinks* (`find`, `any`, `all`, `fold`, `sum`, `min`,
 `max`), which walk an iterable to give one value.
 The iterable comes first, so that a [pipe](#pipes) chains them.
 The members of an iterable `xs` are:
@@ -4987,6 +4987,29 @@ Functions:
   the shorter ends (`:iter.zip`): the key of each step is a new table with the
   keys of the iterables, and the elements follow, one per iterable:
   `loop _, a, b in iter.zip(xs, ys) {...}`
+- `iter.split(v, sep)`: the pieces of the [vector](#vector) `v` between the
+  occurrences of the subsequence `sep`, at keys `0`, `1`, `2`..., each a
+  [slice](#vector) of `v`, with no copy (`:iter.split`)
+- `iter.join(vs [, sep])`: the elements of the vectors of the iterable `vs`
+  one after the other, with the elements of `sep` between them, at keys `0`,
+  `1`, `2`... (`:iter.join`); the vectors are of the kind of `sep`, or of the
+  first one
+- `iter.repeat(v, n [, sep])`: the elements of `n` copies of the vector `v`,
+  with the elements of `sep` between them, at keys `0`, `1`, `2`...
+  (`:iter.repeat`)
+
+The last three are the lazy forms of [`vector.split`, `vector.join` and
+`vector.repeat`](#vector), which build their result at once and faster.
+A walk of `join` or `repeat` gives the elements one by one (a byte is an
+integer), and [`xto.bytes`](#xto) or `xto.vector` collects them:
+
+```
+xto.bytes(iter.join(["a","b"], ", "))            ;; "a, b", as vector.join
+xto.vector(iter.split("a,b", ","))               ;; ["a", "b"], two slices
+"x=1;y=2" -> iter.split(";") -> iter.map(\(p) { vector.split(p, "=") }) -> xto.vector
+                                                 ;; [["x", "1"], ["y", "2"]]
+xto.bytes(iter.join(iter.split("a b c", " "), "+"))   ;; "a+b+c", no vector between
+```
 
 When an iterable gives more than a key and a value (`iter.zip`, a function
 that returns more, a clause of `next`), the function of `find`, `filter`,
@@ -4994,8 +5017,8 @@ that returns more, a clause of `next`), the function of `find`, `filter`,
 `\(a, _, b) { ... }` over a zip; `filter` passes them all on, and `map` gives
 the key and its one result.
 
-The results of `map`, `filter`, `keys`, `fields` and `zip` are tagged
-tables (`:iter.map [xs, f]`, and so on), and lazy: nothing is computed until a
+The results of `map`, `filter`, `keys`, `fields`, `zip`, `split`, `join`
+and `repeat` are tagged tables (`:iter.map [xs, f]`, and so on), and lazy: nothing is computed until a
 loop or a sink walks them, one member at a time, and each walk starts again
 from the beginning, so they may be walked more than once.
 They are walked by a loop or by `iter`, not by an explicit `next`.
@@ -5062,6 +5085,16 @@ Tables and bytes do not mix, and an element of bytes is an integer `0` to
 - `vector.join(vs [, sep])`: the vectors of `vs` one after the other,
   separated by `sep`; the result has the kind of `sep`, or of the first
   vector without `sep`
+
+The last three build their result at once; [`iter.split`, `iter.join` and
+`iter.repeat`](#iter) are their lazy forms, which give it one member at a
+time:
+
+```
+vector.split(v, sep)       ;; xto.vector(iter.split(v, sep)), each piece copied
+vector.join(vs, sep)       ;; xto.bytes(iter.join(vs, sep)), or xto.vector for tables
+vector.repeat(v, n, sep)   ;; xto.bytes(iter.repeat(v, n, sep)), or xto.vector
+```
 
 This function gives a slice of its vector, with no copy:
 

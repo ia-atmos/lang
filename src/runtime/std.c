@@ -500,16 +500,29 @@ static AStatus std_all (AFunc* self, int argc, AVal* argv) {
 //    side, until the shorter ends, as `[kx, ky, ...], ex, ey, ...`: the
 //    keys of the collections in a new table, then each element
 //    (atmos-iter#51a, #53d)
+//  - `:iter.split [v, sep]`, `:iter.join [vs, sep]`, `:iter.repeat [v, n,
+//    sep]`: the lazy forms of `vector.split`, `vector.join` and
+//    `vector.repeat`, stepped in lvector.c (atmos-libs#29b)
 // They are not called; an explicit `next` over one is an error.
-enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_FIELDS, VIEW_ZIP, VIEW_N };
+enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_FIELDS, VIEW_ZIP,
+       VIEW_SPLIT, VIEW_JOIN, VIEW_REPEAT, VIEW_N };
 static AVal VIEW_TAGS[VIEW_N];
 static uint32_t VIEW_IDS[VIEW_N];
+// The tags of the views are registered one after the other at start, so
+// that the kind of a view is its tag minus the first (VIEW_DENSE); if
+// they were not, the list is searched.
+static uint32_t VIEW_BASE;
+static int VIEW_DENSE;
 
-static int view_kind (AVal x) {
+static inline int view_kind (AVal x) {
     if (x.type != A_TAB) {
         return -1;
     }
     uint32_t tag = A_TAB_OF(x)->hdr.tag;
+    if (VIEW_DENSE) {
+        uint32_t d = tag - VIEW_BASE;   // a tag before the first wraps
+        return (d < VIEW_N) ? (int) d : -1;
+    }
     if (tag == 0) {
         return -1;
     }
@@ -599,6 +612,20 @@ static AStatus zip_step (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
     return A_OK;
 }
 
+// One step of `iter.split`, `iter.join` or `iter.repeat` (lvector.c),
+// apart, so that the step of the other views keeps its code.
+static __attribute__((noinline))
+AStatus seq_step (int kind, ATab* t, AVal* pos, AVal* k, AVal* v) {
+    AVal a0 = (t->an > 0) ? t->arr[0] : a_nil();
+    AVal a1 = (t->an > 1) ? t->arr[1] : a_nil();
+    AVal a2 = (t->an > 2) ? t->arr[2] : a_nil();
+    switch (kind) {
+        case VIEW_SPLIT: return atm_iter_split_next(a0, a1, pos, k, v);
+        case VIEW_JOIN:  return atm_iter_join_next(a0, a1, pos, k, v);
+        default:         return atm_iter_repeat_next(a0, a1, a2, pos, k, v);
+    }
+}
+
 // One step of a view: the next member of its collection that it gives,
 // and the values after the second, which stay on the stack, `*nx` of
 // them (atmos-iter#53d). The element is the first value over a number or
@@ -610,6 +637,9 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
     ATab* t  = A_TAB_OF(it);
     if (kind == VIEW_ZIP) {
         return zip_step(it, pos, k, v, nx);
+    }
+    if (kind >= VIEW_SPLIT) {
+        return seq_step(kind, t, pos, k, v);
     }
     // the collection and the function are at 0 and 1, in the array part
     AVal src = (t->an > 0) ? t->arr[0] : a_nil();
@@ -1151,6 +1181,38 @@ static AStatus std_keys (AFunc* self, int argc, AVal* argv) {
 static AStatus std_fields (AFunc* self, int argc, AVal* argv) {
     (void) self;
     return src_new("fields", VIEW_FIELDS, argc, argv);
+}
+
+// iter.split(v, sep), iter.join(vs [, sep]), iter.repeat(v, n [, sep]):
+// views with the pieces of `v` between the occurrences of `sep`, as
+// slices of `v`; the elements of the sequences of `vs` one after the
+// other, with `sep` between them; the elements of `n` copies of `v`,
+// with `sep` between them (atmos-libs#29b).
+static AStatus std_isplit (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v = arg(argc,argv,0), sep = arg(argc,argv,1);
+    if (atm_iter_split_chk(v, sep) != A_OK) {
+        return A_ERROR;
+    }
+    return view_push(VIEW_SPLIT, v, sep, a_nil(), a_nil());
+}
+
+static AStatus std_ijoin (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal vs = arg(argc,argv,0), sep = arg(argc,argv,1);
+    if (atm_iter_join_chk(vs, sep) != A_OK) {
+        return A_ERROR;
+    }
+    return view_push(VIEW_JOIN, vs, sep, a_nil(), a_nil());
+}
+
+static AStatus std_irepeat (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v = arg(argc,argv,0), n = arg(argc,argv,1), sep = arg(argc,argv,2);
+    if (atm_iter_repeat_chk(v, n, sep) != A_OK) {
+        return A_ERROR;
+    }
+    return view_push(VIEW_REPEAT, v, n, sep, a_nil());
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -2453,10 +2515,16 @@ void atm_std_init (void) {
     a_dec(nxname);
     {
         const char* tags[VIEW_N] = { "iter.map", "iter.filter", "iter.keys",
-                                     "iter.fields", "iter.zip" };
+                                     "iter.fields", "iter.zip", "iter.split",
+                                     "iter.join", "iter.repeat" };
         for (int i=0; i<VIEW_N; i++) {
             VIEW_TAGS[i] = a_tagz(tags[i]);
             VIEW_IDS[i]  = a_tag_id(VIEW_TAGS[i]);
+        }
+        VIEW_BASE  = VIEW_IDS[0];
+        VIEW_DENSE = 1;
+        for (int i=0; i<VIEW_N; i++) {
+            VIEW_DENSE = VIEW_DENSE && (VIEW_IDS[i] == VIEW_BASE + i);
         }
         AVal tag = a_tagz("iter");
         AVal f   = a_func(view_next_clause, 0);
@@ -2478,6 +2546,9 @@ void atm_std_init (void) {
     field(atm_g_iter, "zip",    std_zip);
     field(atm_g_iter, "keys",   std_keys);
     field(atm_g_iter, "fields", std_fields);
+    field(atm_g_iter, "join",   std_ijoin);
+    field(atm_g_iter, "repeat", std_irepeat);
+    field(atm_g_iter, "split",  std_isplit);
 
     atm_g_xis = a_tab();
     field(atm_g_xis, "deep", is_deep);

@@ -95,4 +95,13 @@ void atm_lib_io_init (void);
 void atm_lib_io_quit (void);
 void atm_lib_load_init (void);
 
+// The views `iter.split`, `iter.join` and `iter.repeat` (lvector.c,
+// atmos-libs#29b): the check of their arguments, and one step of a walk.
+AStatus atm_iter_split_chk   (AVal v, AVal sep);
+AStatus atm_iter_split_next  (AVal v, AVal sep, AVal* pos, AVal* k, AVal* e);
+AStatus atm_iter_join_chk    (AVal vs, AVal sep);
+AStatus atm_iter_join_next   (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e);
+AStatus atm_iter_repeat_chk  (AVal v, AVal n, AVal sep);
+AStatus atm_iter_repeat_next (AVal v, AVal n, AVal sep, AVal* pos, AVal* k, AVal* e);
+
 #endif
