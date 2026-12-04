@@ -1343,6 +1343,22 @@ Key_Val : At `=´ Expr           ;; computed key
 
 The `At` (`@`) keys follow the same [indexing rules](#indexing).
 
+A key is matched by value for numbers, booleans and tags, and by identity for
+every reference: a string, a table (a vector or a tagged one included), a
+function, and a task.
+Two strings with the same bytes are two keys, so that a key made by a
+conversion is not found by another conversion of the same value:
+
+```
+pin t = []
+set t@(xto.string(10)) = :ten
+print(t@(xto.string(10)))       ;; --> nil (another string)
+set t@(xto.tag("10", true)) = :ten
+print(t@(xto.tag("10", true)))  ;; --> :ten (the same tag)
+```
+
+A dictionary by text is keyed by tags, with `xto.tag(s, true)`.
+
 Like [table constructors in Lua][lua-table], it accepts assignments in three
 formats:
 
@@ -3172,7 +3188,10 @@ The operator `++` ("concat") concatenates its operands into a new value.
 For two [strings](#bytes), `a ++ b` is a new mutable string with the bytes of
 `a` followed by those of `b`.
 A string concatenates only with a string: `"n=" ++ 10` is an error, written
-`"n=" ++ xto.string(10)`, and a byte is appended with `set s@+ = b`.
+`"n=" ++ xto.string(10)`.
+One byte is appended to a mutable string in place with `set s@+ = c`, as
+`set s@+ = 'c'`, which the error of `++` with a number points to: "invalid
+operation '++' : unexpected number : use `set s@+ = c` to append a byte".
 
 Otherwise, `a ++ b` creates a table with key-values resulting from
 [iterations](#loop) over `a` and `b`, favoring `b` in case of duplicate keys.

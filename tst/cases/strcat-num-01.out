@@ -1,0 +1,6 @@
+false	invalid operation '++' : unexpected number : use `set s@+ = c` to append a byte
+false	invalid operation '++' : unexpected number : use `set s@+ = c` to append a byte
+false	invalid operation '++' : unexpected number : use `set s@+ = c` to append a byte
+c
+false	invalid operation '++' : unexpected number
+false	invalid operation '++' : unexpected bytes
