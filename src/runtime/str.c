@@ -105,6 +105,11 @@ AVal a_str_lit (const char* s, size_t len) {
     return v;
 }
 
+__attribute__((noinline))
+int a_str_eq_x (AStr* x, AStr* y) {
+    return x->hash==y->hash && x->len==y->len && !memcmp(x->s, y->s, x->len);
+}
+
 AVal a_strz (const char* s) {
     return a_str(s, strlen(s));
 }

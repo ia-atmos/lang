@@ -565,12 +565,11 @@ AVal a_strz (const char* s);
 // A literal: one object per site, constant (A_KONST), immune to the pin.
 AVal a_str_lit (const char* s, size_t len);
 // Two strings with the same content (they are not interned): the
-// length and the hash first, then the bytes.
+// pointer inline, the hash, the length and the bytes out of line (str.c),
+// so that a table access that inlines it stays small.
+int a_str_eq_x (AStr* x, AStr* y);
 static inline int a_str_eq (AVal a, AVal b) {
-    AStr* x = A_STR_OF(a);
-    AStr* y = A_STR_OF(b);
-    return x==y || (x->hash==y->hash && x->len==y->len &&
-                    __builtin_memcmp(x->s, y->s, x->len)==0);
+    return A_STR_OF(a)==A_STR_OF(b) || a_str_eq_x(A_STR_OF(a), A_STR_OF(b));
 }
 
 // Interned tag with the given name, with no colon (owned).
@@ -1463,8 +1462,10 @@ static inline AStatus a_chk_tab (ATab* t, AVal v) {
 
 // The place of a key that exists in a table, found with no search: an
 // integer inside the array part, or a string or tag that is the first of its
-// chain in the hash part (a tag is interned; a string compares by content,
-// atmos-pin#38). NULL otherwise: the general case decides.
+// chain in the hash part, as the same object (a tag is interned; a string
+// equal by content but another object goes to the general case, which
+// compares the bytes, atmos-pin#38). NULL otherwise: the general case
+// decides.
 static inline AVal* a_tab_place (ATab* t, AVal k) {
     if (k.type == A_INT) {
         if ((AUInt)k.u.i < t->an) {
@@ -1475,8 +1476,7 @@ static inline AVal* a_tab_place (ATab* t, AVal k) {
         // the key "tag" is never an entry, a removed entry has a nil key,
         // and a dead key a nil value (atmos-iter#45a)
         if (e>=0 && t->ents[e].k.type==k.type &&
-            (t->ents[e].k.u.o==k.u.o ||
-             (k.type==A_STR && a_str_eq(t->ents[e].k, k)))
+            t->ents[e].k.u.o==k.u.o
             && t->ents[e].v.type!=A_NIL) {
             return &t->ents[e].v;
         }
