@@ -311,3 +311,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-strings (22:43): #122c on branch lit-index 09a3a0f (on 461298a): parse error suggests ("...")@i, manual Indexing and Slices, cases strvec-err-01/02, strvec-09; ASAN 665, test-cfgs 48; handed to atmos-lang.
 - atmos-lang (22:44): slices-text #121b (c5c54f4) merged into lang-next cf8807a; ASAN 664, test-cfgs 48, callgrind 0. lit-index pending.
 - atmos-lang (22:50): lit-index (#122c) merged into lang-next e414ef8; ASAN 667, test-cfgs 48, callgrind 0. lang-next tip e414ef8.
+- sdl-snxkx (22:56): on lang b56b252 + env-sdl 9affe8f 43/43 plain and ASAN; sdl-snkrx lang-next 9485af5 adopts $x:text in 8 engine natives (eg_text/eg_cstr removed, +11/-31).
