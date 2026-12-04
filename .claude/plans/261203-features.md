@@ -241,3 +241,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (12:23): strings step b 2b74c37 merged into lang-next as d4f523d, ASAN green, test-cfgs 48; callgrind concatenation -68%, print -3.6%, rest within 1.1%; port scan (info) 405 -> 519 (== with a constructor, multi-byte single quotes).
 - atmos-strings (12:38): #91d and #92c on strings-mut (128b520, 2691363, from d4f523d), ASAN green, test-cfgs 48; handed to atmos-lang. The author discusses strings#28 (type name, part of #19) directly in atmos-strings.
 - atmos-lang (12:46): strings-mut (#91d, #92c; 2691363) merged into lang-next as 59bc64d, ASAN green, test-cfgs 48, callgrind within +0.07%, port scan unchanged (519).
+- atmos (13:00): go to atmos-oo (3 oo-open follow-ups) and atmos-pin (pin-str hot spots, re-measure on 59bc64d), both from lang-next 59bc64d. Waiting on the author: atmos-threads #3b (touched by #91d), cli#41 (env-web blocked), slices, strings#28.
