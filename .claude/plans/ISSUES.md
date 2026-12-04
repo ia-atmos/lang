@@ -582,3 +582,9 @@ lang-next eac6f08. ATMOS_ASAN=1 make test passes (cases 623, golden
 405; the 63 new files stop at the environment files that still use
 `atmos`: env-uv env.atm:1774 (56), env-iup env.atm:1038 (7); they migrate
 at the final merge (recipe in 261202-envs-sleep-wake.md).
+tag 8a+ (atmos-strings e514194: atmos#82a/c/f, #17a `:"a b"`, tags never
+collected, the text of a tag kept with it) merged into lang-next
+c4c3b5f. ATMOS_ASAN=1 make test passes (cases 624, golden 443);
+test-cfgs 48. callgrind vs eac6f08: str -6.0% (90.9M; vs 88.8M before
+the tag type: +2.4%, was +12.0%), call -0.24%, prtx +0.14%, rest 0. Port
+scan 405 = 405.
