@@ -1771,6 +1771,7 @@ extern AVal atm_g_assert;
 extern AVal atm_g_xis;
 extern AVal atm_g_xval;
 extern AVal atm_g_math;
+extern AVal atm_g_env;      // $env, internal (atmos-envs#18)
 extern AVal atm_g_string;
 extern AVal atm_g_vector;
 extern AVal atm_g_os;
@@ -1850,7 +1851,7 @@ AStatus atm_stop (void);
 // nearest timer and delivers the time elapsed, and `*end` tells that no
 // timer can awake the program. Not alone (with secondaries): sleeps at
 // most 1 ms and delivers the whole units elapsed. It is the driver of a
-// program with no environment, and the `step` of `atmos.clock()`.
+// program with no environment, and of `--env=clock` with no `sleep`.
 AStatus atm_clock_step (int alone, int* end);
 
 // The environments with `sleep` (envs.c, atmos-envs#10): the loop that
@@ -1868,9 +1869,13 @@ int     atm_env_fds  (int* fds, int n);
 // chunk ends the program silently.
 extern int atm_test_mode;
 
-extern AVal atm_g_atmos;
+// The built-in clock as an environment (`--env=clock`): a new table,
+// primary only, whose `sleep` waits on the descriptors of the
+// secondaries; it has no `step` (envs.c).
+AVal atm_env_clock (void);
 
-// Environments registered by `atmos.env`, in order: the first is the
+// Environments registered by the compiler (the last value of each
+// environment file, atmos-envs#18), in order: the first is the
 // primary. The generic `main` (src/runtime/main.c), used when the program
 // defines none, drives them:
 //

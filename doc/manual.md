@@ -58,7 +58,7 @@
         - `spawn` `await` `emit` `mute`
         - `par` `watching`
 * STANDARD LIBRARIES
-    - `math` `string` `iter` `vector` `io` `os` `xto` `xval` `xis` `atmos`
+    - `math` `string` `iter` `vector` `io` `os` `xto` `xval` `xis`
 * SYNTAX
     * Ambiguities
 
@@ -640,7 +640,7 @@ Its name is reserved: `--env=clock` (or `clock` in the `env` of a `.cfg`)
 names it, and it may only be the first environment, the primary, so that
 environments that only take the secondary mode run under it
 (`--env=clock --env=uv/`).
-Its file is `atmos.clock()`, a new table of this environment.
+Its file gives a new table of this environment, made in C (`atm_env_clock()`).
 With secondaries, it sleeps at most 1 ms at each step, so that they poll their
 input, and it waits instead of terminating when no timer is left.
 
@@ -679,8 +679,6 @@ A last statement that is not a value (a declaration, a `set`, a `test` block)
 registers nothing.
 The environments are registered in the order of the `env` of a `.cfg`, and then
 of `--env`.
-(During the move of the environments to this form, `atmos.env(t)` still
-registers a table, and a file that calls it ends with its `nil`.)
 
 After the main chunk, while it is pending, the runtime loops:
 
@@ -721,8 +719,9 @@ that cannot take its mode is an error.
 An environment with no `step` and no `sleep` makes the runtime return after
 the main chunk, so that a host, such as a browser, emits to the program.
 (During the move of the environments to this table, a primary with no `sleep`
-runs as before: its `step` receives the mode, waits up to `atmos.next()`, and
-emits the time itself; `quit` is the former name of `finalize`.)
+runs as before: its `step` receives the mode, waits by itself (in C,
+`atm_next()` gives the time to the nearest timer), and emits the time itself;
+`quit` is the former name of `finalize`.)
 The table must be unpinned: the runtime owns it.
 Callbacks of a library in C may emit from inside a `step`, as below.
 
@@ -5148,13 +5147,6 @@ xis.sup(:x, :x.y)                        ;; --> true
 xis.in(:x, [x=10, y=20])                 ;; --> true
 !xis.in(1, [10,20,30])                   ;; --> true
 ```
-
-## Atmos
-
-- `atmos.next()`: the time until the nearest [timer](#await) expires, in
-  microseconds, or `nil` if there are no timers (only during the move of the
-  environments to `sleep`, which receives it as `dt`; then the table `atmos`
-  goes away)
 
 # SYNTAX
 

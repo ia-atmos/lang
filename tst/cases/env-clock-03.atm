@@ -1,4 +1,2 @@
-;; the clock is primary only
-atmos.env([mode=[primary=true], step=func () { true }])
-atmos.env(atmos.clock())
+;; the clock is primary only: in a later position it is an error
 print(:unreachable)

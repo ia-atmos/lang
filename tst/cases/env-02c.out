@@ -1,0 +1,4 @@
+==> ERROR:
+ |  env/02t/env.atm:2 (call)
+ v  env/02t/env.atm:2 (throw)
+==> invalid environment : expected table

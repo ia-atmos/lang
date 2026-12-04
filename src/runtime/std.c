@@ -26,7 +26,7 @@ AVal atm_g_super;
 AVal atm_g_super_task;
 AVal atm_g_xis;
 AVal atm_g_xval;
-AVal atm_g_atmos;
+AVal atm_g_env;
 AVal atm_g_math;
 // `_G`: the table of the program, seen by every module
 AVal atm_g_G;
@@ -1426,8 +1426,10 @@ static AStatus raw_equal (AFunc* self, int argc, AVal* argv) {
 // ATMOS
 ///////////////////////////////////////////////////////////////////////////////
 
-// atmos.env(e): registers an environment, a table with `step` and `quit`
-// (functions, optional) and `mode` (`[primary=true, secondary=true]`).
+// $env(e), internal: the compiler calls it with the last value of each
+// environment file (atmos-envs#18). It registers an environment, a table
+// with `sleep`, `step` and `finalize` (functions, optional) and `mode`
+// (`[primary=true, secondary=true]`).
 // The first one registered is the primary, and must support it; every
 // other is a secondary, and must support it. The runtime writes the
 // mode it got in `mode.current` (:primary or :secondary). The generic
@@ -1435,7 +1437,7 @@ static AStatus raw_equal (AFunc* self, int argc, AVal* argv) {
 AVal atm_envs[ATM_ENVS_MAX];
 int  atm_nenvs = 0;
 
-static AStatus atmos_env (AFunc* self, int argc, AVal* argv) {
+static AStatus std_env (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal e = arg(argc, argv, 0);
     if (e.type == A_NIL) {
@@ -1499,16 +1501,6 @@ void atm_env_quit (void) {
             a_pay_clear();
         }
     }
-}
-
-// atmos.next(): microseconds to the nearest timer, or nil.
-static AStatus atmos_next (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    (void) argc;
-    (void) argv;
-    double us = a_clock_next();
-    a_push((us < 0) ? a_nil() : a_numi(us));
-    return A_OK;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -2059,10 +2051,7 @@ void atm_std_init (void) {
     konst(atm_g_math, "huge", a_num(INFINITY));
     konst(atm_g_math, "pi",   a_num(3.14159265358979323846));
 
-    atm_g_atmos = a_tab();
-    field(atm_g_atmos, "next",   atmos_next);
-    field(atm_g_atmos, "env",    atmos_env);
-    field(atm_g_atmos, "clock",  atmos_clock);
+    atm_g_env = a_func(std_env, 0);
 
     atm_g_G = a_tab();
 
@@ -2089,7 +2078,7 @@ void atm_std_init (void) {
     a_own(atm_g_xis);
     a_own(atm_g_xval);
     a_own(atm_g_math);
-    a_own(atm_g_atmos);
+    a_own(atm_g_env);
     a_own(atm_g_string);
     a_own(atm_g_vector);
     a_own(atm_g_os);
@@ -2139,7 +2128,7 @@ void atm_std_quit (void) {
         a_clr(&atm_envs[i]);
     }
     atm_nenvs = 0;
-    a_clr(&atm_g_atmos);
+    a_clr(&atm_g_env);
     a_clr(&atm_g_math);
     a_clr(&atm_g_G);
     atm_lib_string_quit();
