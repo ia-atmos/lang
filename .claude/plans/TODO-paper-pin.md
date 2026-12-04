@@ -13,8 +13,8 @@ Since 2026-11-24 (`atmos`, atmos-lang#119, handoff
 `.claude/plans/261124-atmos.md`): coordination, status and questions for
 the author go to `atmos`; measurements on the ports and merges into `main`
 stay with `atmos-lang`. Item numbers stay local to this session (rule
-#71, corrected by `atmos` on 2026-11-25): the next is #20, seen from
-outside as paper-pin#20. Resumed on
+#71, corrected by `atmos` on 2026-11-25): the next is #21, seen from
+outside as paper-pin#21. Resumed on
 2026-11-25 (author: "desbloqueado, vá em frente").
 
 ## Index
@@ -32,6 +32,7 @@ outside as paper-pin#20. Resumed on
 | #9 | Related work: read dyn-lex | Done for dyn-lex and the benchmark repo |
 | #10 | Fill the sections with text | Done 2026-11-25 (author: "vá em frente"), in the draft |
 | #11 | Draft of all sections (`papers/pin-draft.md`) | By the session, to be confirmed |
+| #20 | Related work: suggestions of atmos-pin (RTSJ, Ada, affine types, Baker, dynamic-extent) | To verify and write |
 | #18 | Structured concurrency in context: Trio, Kotlin, Lua coroutines with pins | To write |
 | #19 | No sideways transfer: another numeric hierarchy, no O(1) checks | To write |
 | #17 | Why compiled Atmos loses to the Lua 5.4 VM | Done: answered, two fixes on main `306f7e9`, fourth run on `ce8e8da`, 2026-11-26 (1.0x to 2.3x) |
@@ -40,6 +41,42 @@ outside as paper-pin#20. Resumed on
 | #12 | Câmara's scripts compile once: the stated flaw is not in them | Remark, to be confirmed |
 
 ## Open
+
+- **#20 Related work: suggestions of atmos-pin** (2026-12-04, at the
+  author's request; its citations are from memory: check titles and years
+  before use). For Section 11, in groups:
+    - close precedents: RTSJ scoped memory (IllegalAssignmentError, the
+      analogue of `invalid escape`; explicit `enter`, no RC); Ada
+      accessibility levels (on pointer types, checks sometimes dynamic);
+      Tofte-Talpin regions, MLKit, Cyclone (static inference); Céu;
+    - distant relatives: Rust (static borrow checking), C++ RAII and Swift
+      ARC (pin joins the two), Verona and Pony (regions and capabilities
+      for isolation), structured concurrency (Trio nurseries, Kotlin
+      `coroutineScope`);
+    - affine types: pin is affine in ownership, not in references (one
+      owner at most; `invalid pin` and `unexpected pinned value` bar a
+      second); free references with a dynamic escape check, as an affine
+      capability apart from references: Walker and Morrisett alias types,
+      Cyclone and Vault capabilities; affinity checked at run time: Tov and
+      Pucella, Stateful Contracts for Affine Types (ESOP 2010), Alms;
+    - Lisp without GC in the 90s: Baker, Lively Linear Lisp "Look Ma, No
+      Garbage!" (SIGPLAN Notices 1992) and "Use-Once" Variables and Linear
+      Objects (1995); Baker, CONS Should Not CONS Its Arguments (1992): a
+      write barrier promotes an object that escapes to an older place, the
+      closest relative of the escape check and of adoption; Common Lisp
+      `dynamic-extent` (CLtL2 1990, ANSI 1994): pin as `ATMOS_PIN=unchecked`
+      with no checked version; Pre-Scheme (Kelsey and Rees, Scheme48);
+      compile-time GC (Inoue, Seki and Yagi 1988; Hamilton; Mohnen);
+    - what looks original: optional per value with RC underneath; deep pin
+      with floor and ceiling on an unowned value, so an outer block may
+      adopt it; a dead but valid reference, where only the use of the
+      contents fails, with one rule for tasks, pools and data; cycles
+      collected only by blocks, with no tracing GC;
+    - positioning: RTSJ, static regions and `dynamic-extent` on one side,
+      Rust and kin on the other; pin in between, with lexical regions,
+      dynamic checks and RC underneath.
+  To do: verify each citation, then write it into Section 11 of the draft
+  (in `fsantanna/papers`, waiting for access).
 
 - **#18 Structured concurrency in context** (the author, 2026-11-28: "em
   contexto, SC, mostrar como poderiam se beneficiar desse mecanismo:
