@@ -246,3 +246,5 @@ copy. The a_bytes_c error hint says `xval.copy(s)`. xval.copy of a bytes
 slice made two copies (a_slice_copy, then copy() of the new string): now one
 (the new string is the result). A table slice stays deep (a shallow table,
 then the deep copy). Test slice-09. Gate: ASAN/plain cases 664, cfgs 48.
+
+Merged: #120a in lang-next b56b252, #121b in lang-next cf8807a (atmos-lang, 2026-12-04; ASAN cases 664, cfgs 48, callgrind 0 on 11).
