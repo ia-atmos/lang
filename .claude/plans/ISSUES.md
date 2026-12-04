@@ -777,3 +777,22 @@ position, lim and step at 2 and 3, internal) merged into lang-next
 638e7c8. ATMOS_ASAN=1 make test passes (cases 647); test-cfgs 48.
 callgrind vs 4b5549e: iter.sum over a range -39.5% (now +2.4% vs main
 5999a74), rng -14.9%, the rest 0. The #95 iter.sum regression is closed.
+dead (atmos-lang 997f49e, atmos-slices#11g, the author's go "1" to
+atmos-lang implementing it) merged into lang-next (fast-forward from
+638e7c8). A dead value has the type dead.<kind> under :dead (dead.table,
+dead.bytes, dead.function, dead.task, dead.tasks, dead.native, and
+dead.xtask for a task out of scope, was xtask.dead.gone); a task that
+terminated in scope is xtask.done (was xtask.dead); a dead value is no
+longer of its kind (`x ?? :table` false). await/watching of a dead value
+returns at once: a task with its value as before, a pool (:any/:all) as
+drained, any other value with itself (a dead table or string waited
+forever, a dead function or native was an error). Manual (Dead Values,
+`??`, type), 16 cases and 3 goldens renamed, new case dead-01.
+ATMOS_ASAN=1 make test passes (cases 648, golden 443); test-cfgs 48.
+callgrind vs 638e7c8: the standard set 0, tg -1.1%; `??` with a tag that
+begins with d (`:draw`) or `:dead` over a live value about +5
+instructions (micro +2.6%/+3.0%), with a_is_dead inline. Ports, by
+261204-dead/review11g.py (read-only): 7 `?? :xtask.dead` (env-ray 4,
+ray-lessmilk 2, sdl-tux 1), all "alive" tests that now need
+`!(t ?? :xtask.done) && !(t ?? :dead)`; sdl-pingus's own `:dead` tag on
+11 lines, unaffected between tags.
