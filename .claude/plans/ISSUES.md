@@ -726,3 +726,39 @@ numbers/booleans/tags, by identity for references; #103a: `++` with a
 number says "use `set s@+ = c`") merged into lang-next ebf65e3.
 ATMOS_ASAN=1 make test passes (cases 646); test-cfgs 48; scan unchanged.
 callgrind vs 805e81f: cat (++) +0.5% (one test more), the rest 0.
+exclusive (atmos-lang cac4c86, atmos-slices#14b: exclusive ends
+everywhere) merged into lang-next (fast-forward). Changed: `loop ... in
+(a, b)` and `(a, b, s)` (integers and floats) stop before b, also in
+iter.* over a range and in a pipe `(a, b) -> iter.*`; vector.slice(v, i,
+j) excludes j, default j = #v, #result = j - i; vector.find's second
+result is the end + 1, so slice(v, find(v, sub)) is the match (find of
+"" gives 0, 0); math.random(a, b) is a..b-1, and random(a, a) is now an
+"empty interval" error; `t@#` and `loop i in n` unchanged. Rewrite: (a,
+b) -> (a, b+1); integer step s>0 -> b+1, s<0 -> b-1, float step by hand;
+slice(v, i, j) -> (v, i, j+1), j = -k -> -(k-1), j = -1 -> omitted;
+find: +1 where the second result is kept; random(a, b) -> (a, b+1).
+Manual (Loop, Iter, Math, Vector), 12 cases and 2 goldens rewritten by
+the rule with the same outputs, find outputs updated, new case
+exclusive-01. ATMOS_ASAN=1 make test passes (cases 647, golden 443);
+test-cfgs 48. callgrind vs ebf65e3: two-number ranges 0, negative step
+-0.5%, float step -0.5%, iter.sum over a range 0, the standard set 0
+(|delta| <= 0.07%). Found on the way (#95, not from #14b): iter.sum over
+a range costs +69% on lang-next vs main 5999a74. Ports (local copies,
+nothing pushed, #89), by 261204-exclusive/rw14.py: 194 ranges, 83
+slice ends (plus 16 string.sub with no j: rename only), 54
+math.random(a, b), 25 find with only the first result kept (rename
+only), 0 step ranges; by port: pico-1oom 90 ranges/30 slices, env-ray
+28, env-pico 24/4/16 random, sdl-flare 15/7, sdl-snxkx 11/5/2, sdl-tux
+5/11, sdl-pingus 5/4/15, env-web 4/0/15, env-uv 4, doom 3/2, env-iup
+2/5, pico-slides 2/8, pico-frescogo 1/3, ray-lessmilk 0/3, env-sdl 0/0/6.
+The rewrite applied to the copies adds no compile error (166 of 712
+files compile on lang-next; 18 of them change C); copies restored. Not
+found by the script: a range held in a variable or returned by a call.
+eq-id (atmos-strings 9f294d6, atmos#105c: `==`/`!=` on strings by
+identity, a_err_eq gone, constructor compile error kept) merged into
+lang-next abc37f6. ATMOS_ASAN=1 make test passes (cases 647); test-cfgs
+48. callgrind vs cac4c86: lnx -0.45%, the rest 0.
+tagtext (atmos-libs 028fcd7, atmos#107a, manual only: a tag into a text
+by string.format %s/%t, `++` refuses a tag, xto.string(t, true))
+merged into lang-next d08bb1c; examples checked on the build.
+ATMOS_ASAN=1 make test passes (cases 647, guide 14); test-cfgs 48.
