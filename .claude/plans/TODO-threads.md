@@ -6,7 +6,7 @@ prototypes them on the branch `threads` of this repository (cut from
 does not merge into `main`: when the author approves a merge,
 `atmos-lang` measures the ports and merges.
 
-Last update: 2026-12-02.
+Last update: 2026-12-04.
 
 Work with no input: `261125-threads-runtime.md`, the global state a
 thread meets in `rt/` (by the session, to be confirmed).
@@ -327,3 +327,14 @@ dentro de threads pode ser percorrido diferente, basta documentar").
 An implicit `loop ... in` does not make a function open (#4c.1,
 `atmos-const#8a`); only an explicit call of `next` or `to.*` does. The
 manual states the difference.
+
+## The shared value (2026-12-04)
+
+The author agreed with the recommendations of 2026-12-04 ("As suas
+recomendações estou de acordo"): #3a (data, only inside `lock`, copied
+at the border), the result copied out, an abort abandons the thread,
+the result arrives as an event of the loop, an option of the build.
+He asked for a design of the shared value: `261204-threads-shared.md`
+(a proposal). Open with him: #3b (explicit `*` or automatic copy of
+tables at the border; asked), then #3c, #3d, #3e; `print` / `io` in the
+block and the boards.
