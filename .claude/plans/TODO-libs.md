@@ -454,3 +454,21 @@ over `xis.*`. Read the names above in this file with this mapping where
 the text is older (the decisions keep their numbers). Implemented on the
 branch `rename` from `lang-next` bcc5b24.
 Merged into `lang-next` as d77b489 by `atmos-lang` (2026-12-04): ASAN suite and test-cfgs (48) pass; no module collision left in the ports.
+
+## #20 to #24. The text against the sequence (from `atmos-strings`, 2026-12-04)
+
+Context (`lang-next` 59bc64d, `atmos-strings`): a string is a mutable
+packed vector of bytes, of type `:bytes` (`atmos-strings#28i`, the
+author); `string.*` keeps only what assumes text, the operations of
+sequences go to `vector.*`. Proposal of `atmos-strings`, sent at the
+author's request ("sim, manda pro atmos-libs"), numbered here. Port
+counts of `string.*` (16 repositories): format 968, byte 117, sub 100,
+join 36, split 32, find 25, char 21, lower/upper 8, rep 3.
+
+| # | Title | State |
+|---|---|---|
+| #20 | One rule per library: `iter` walks anything, lazy, no positions; `vector` sequences by position (tables 0..n-1 and `:bytes`); `string` reads `:bytes` as text (`format`, `upper`, `lower`, `split(s)` by blanks); `xto` converts; `string.len` goes (`#s`) | put to the author (#20a recommended) |
+| #21 | New `vector.*`: `find(v, sub [, i])`, `sub(v, i, j)`, `rep(v, n [, sep])`, `split(v, sep)`, `join(vs, sep)`; the result has the type of the first argument; a `:bytes` holds only bytes 0..255; no mixing of tables and bytes | after #20 |
+| #22 | No `bytes.*` now (only for binary formats, when a port asks) | after #20 |
+| #23 | `string.byte` goes (`s@i`, `xto.vector(s)`); `string.char` becomes `xto.bytes(v)`, the inverse of `xto.vector(s)` | after #20; touches `atmos-strings#19` |
+| #24 | `string.join` goes (`vector.join` over `xto.string` of each) | after #21 |
