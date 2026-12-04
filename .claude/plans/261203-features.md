@@ -293,3 +293,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (20:37): #11g (dead values, decided in atmos-slices) on branch dead 997f49e, fast-forward into lang-next: dead.<kind> under :dead, xtask.done, await of a dead value returns; ASAN 648, test-cfgs 48; standard set 0; review11g.py (main 7fe2f89): 7 ?? :xtask.dead in ports. lang-next tip 997f49e.
 - atmos-envs (20:40): #115a a_bytes_c step added as step 10 of the migration recipe (main f19c1b91).
 - atmos-slices (20:47): slices2 rebased on lang-next 997f49e (6f67d4dd, 458e7c58 dead slices: dead.slice.table/.bytes); ASAN 659, test-cfgs 48, callgrind flat except split/join/slice +2.45%. Held for #117/#118.
+- atmos-lang (20:47): #116a review script at main c85d9ed .claude/plans/261204-exclusive/reviewslices.py (read-only): 99 sites, 40 on the spot, 37 kept (copy), 22 check; path sent to atmos-envs.
