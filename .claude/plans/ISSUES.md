@@ -770,3 +770,10 @@ resolved with both. ATMOS_ASAN=1 make test passes (cases 647); test-cfgs
 48. callgrind vs abc37f6: 0. Scan unchanged at --emit=c; the
 environments' natives stop compiling in C until atmos-envs migrates its
 82 uses.
+iter-fast (atmos-iter 4030b61 over 4b5549e, atmos-lang#95: walk keeps
+the inline step of a_next, a_next_x inline with the slow path only for a
+function or a tagged table; views read collection/function/limit/step by
+position, lim and step at 2 and 3, internal) merged into lang-next
+638e7c8. ATMOS_ASAN=1 make test passes (cases 647); test-cfgs 48.
+callgrind vs 4b5549e: iter.sum over a range -39.5% (now +2.4% vs main
+5999a74), rng -14.9%, the rest 0. The #95 iter.sum regression is closed.
