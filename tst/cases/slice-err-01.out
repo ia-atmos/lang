@@ -1,0 +1,10 @@
+false	invalid argument to 'insert' : unexpected slice
+false	invalid argument to 'remove' : unexpected slice
+false	invalid argument to 'clear' : unexpected slice
+false	invalid set : nil in a slice
+false	invalid index : out of the slice
+false	invalid set : a slice does not grow
+false	invalid freeze : slice
+false	invalid set : expected table or mutable variable : got slice
+false	invalid index : expected integer : got tag
+false	invalid set : frozen table

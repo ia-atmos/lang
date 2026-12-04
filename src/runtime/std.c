@@ -146,6 +146,9 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
 static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
+    if (v.type == A_SLICE) {
+        return atm_unsliced_x(std_tonumber, self, argc, argv, 0);
+    }
     if (a_isnum(v)) {
         a_push(v);
         return A_OK;
@@ -312,7 +315,7 @@ static AStatus cur_init (const char* name, int argc, AVal* argv, int nrest,
             *next   = 3;
         }
     }
-    if (c->xs.type!=A_TAB && c->xs.type!=A_TASKS && c->xs.type!=A_STR && c->xs.type!=A_FUNC && !a_isnum(c->xs)) {
+    if (c->xs.type!=A_TAB && c->xs.type!=A_SLICE && c->xs.type!=A_TASKS && c->xs.type!=A_STR && c->xs.type!=A_FUNC && !a_isnum(c->xs)) {
         return a_error("invalid argument to '%s' : expected table, tasks, string, number or function : got %s",
             name, a_typename(c->xs));
     }
@@ -916,6 +919,9 @@ static int tag_unquote (const char* s, size_t n, char* out, size_t* m) {
 static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
+    if (v.type == A_SLICE) {
+        return atm_unsliced_x(std_to_tag, self, argc, argv, 0);
+    }
     if (v.type != A_STR) {
         return a_error("invalid argument to 'xto.tag' : expected bytes : got %s",
             a_typename(v));
@@ -1100,7 +1106,7 @@ static AStatus std_zip (AFunc* self, int argc, AVal* argv) {
     a_tag(t, VIEW_TAGS[VIEW_ZIP]);
     for (int i=0; i<argc; i++) {
         AVal xs = argv[i];
-        if (xs.type!=A_TAB && xs.type!=A_TASKS && xs.type!=A_STR && xs.type!=A_FUNC && !a_isnum(xs)) {
+        if (xs.type!=A_TAB && xs.type!=A_SLICE && xs.type!=A_TASKS && xs.type!=A_STR && xs.type!=A_FUNC && !a_isnum(xs)) {
             a_dec(t);
             return a_error("invalid argument to 'zip' : expected table, tasks, string, number or function : got %s",
                 a_typename(xs));
@@ -1120,7 +1126,7 @@ static AStatus std_zip (AFunc* self, int argc, AVal* argv) {
 // pool or a string, in the order of the walk (atmos-iter#37a).
 static AStatus src_new (const char* name, int kind, int argc, AVal* argv) {
     AVal xs = arg(argc, argv, 0);
-    if (xs.type!=A_TAB && xs.type!=A_TASKS && xs.type!=A_STR) {
+    if (xs.type!=A_TAB && xs.type!=A_SLICE && xs.type!=A_TASKS && xs.type!=A_STR) {
         return a_error("invalid argument to '%s' : expected table, tasks or string : got %s",
             name, a_typename(xs));
     }
@@ -1447,7 +1453,14 @@ static AStatus deep_table (Buf* b, AVal v) {
                 buf_add(b, "=", 1);
                 a_dec(s);
             }
-            if (es[j].v.type == A_STR) {
+            if (es[j].v.type==A_SLICE && A_SLICE_BASE(es[j].v).type==A_STR &&
+                a_slice_chk(es[j].v)==A_OK) {
+                AVal c = a_slice_copy(es[j].v);
+                char* q = a_dump_text(c);
+                buf_add(b, q, strlen(q));
+                free(q);
+                a_dec(c);
+            } else if (es[j].v.type == A_STR) {
                 char* q = a_dump_text(es[j].v);
                 buf_add(b, q, strlen(q));
                 free(q);
@@ -1470,6 +1483,17 @@ static AStatus deep_table (Buf* b, AVal v) {
 // The native `xto.string` (`raw.xto.string`), deep: a table with its
 // fields, any other value as itself (owned).
 AStatus a_deepstring (AVal v, AVal* out) {
+    // a slice shows as its elements, as the vector of its base
+    // (atmos-slices)
+    if (v.type == A_SLICE) {
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        AVal c = a_slice_copy(v);
+        AStatus st = a_deepstring(c, out);
+        a_dec(c);
+        return st;
+    }
     if (v.type != A_TAB) {
         *out = a_tostring(v);
         return A_OK;
@@ -1492,6 +1516,17 @@ typedef struct CPath {
 } CPath;
 
 static AStatus copy (AVal* dst, AVal v, CPath* up) {
+    // a slice: a copy of its elements, of the kind of its base
+    // (atmos-slices#10)
+    if (v.type == A_SLICE) {
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        AVal c = a_slice_copy(v);
+        AStatus st = copy(dst, c, up);
+        a_dec(c);
+        return st;
+    }
     // a string: a new mutable one (atmos-strings #18b)
     if (v.type == A_STR) {
         if (a_is_fin(v)) {

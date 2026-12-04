@@ -386,6 +386,7 @@ void a_free (AObj* o) {
             a_node_free((ANode*) o);
             break;
         case A_TASK:
+        case A_SLICE:
         case A_FUNC: {
             AFunc* f = (AFunc*) o;
             for (int i=0; i<f->ncap; i++) {
@@ -430,6 +431,53 @@ AVal a_func (AFn fn, int ncap) {
     f->closed = 0;
     a_nils(f->caps, ncap);
     return a_obj(&f->hdr);
+}
+
+AVal a_slice (AVal base, int64_t off, int64_t cap) {
+    AVal v = a_func(NULL, 3);
+    v.type = A_SLICE;
+    v.u.o->type = A_SLICE;
+    a_inc(base);
+    A_FUNC_OF(v)->caps[0] = base;
+    A_FUNC_OF(v)->caps[1] = a_int(off);
+    A_FUNC_OF(v)->caps[2] = a_int(cap);
+    // its floor is the block of its base, as a closure's (#4): the one
+    // capture that is an object
+    int d = a_pdepth(base);
+    v.u.o->depth = d;
+    v.u.o->lin   = (d > 0) ? base.u.o->lin : 0;
+    return v;
+}
+
+int64_t a_slice_len (AVal v) {
+    AVal b = A_SLICE_BASE(v);
+    int64_t n = (b.type == A_STR) ? (int64_t) A_STR_OF(b)->len
+                                  : (int64_t) A_TAB_OF(b)->an;
+    n -= A_SLICE_OFF(v);
+    if (n < 0) {
+        return 0;
+    }
+    return (n < A_SLICE_CAP(v)) ? n : A_SLICE_CAP(v);
+}
+
+AStatus a_slice_chk (AVal v) {
+    AVal b = A_SLICE_BASE(v);
+    return a_is_fin(b) ? a_err_fin(b) : A_OK;
+}
+
+AVal a_slice_copy (AVal v) {
+    AVal b = A_SLICE_BASE(v);
+    int64_t off = A_SLICE_OFF(v);
+    int64_t n   = a_slice_len(v);
+    if (b.type == A_STR) {
+        return a_bytes(A_STR_OF(b)->s + off, (size_t) n);
+    }
+    AVal t = a_tab();
+    ATab* x = A_TAB_OF(b);
+    for (int64_t i=0; i<n; i++) {
+        a_tab_set(A_TAB_OF(t), a_int(i), x->arr[off + i]);
+    }
+    return t;
 }
 
 AVal a_task (const AProto* p, int ncap) {
@@ -761,6 +809,7 @@ const char* a_typename (AVal v) {
         case A_XTASK: return "xtask";
         case A_TASKS: return "tasks";
         case A_NAT:   return "native";
+        case A_SLICE: return "slice";
         case A_BOX:   return "box";
     }
     return "?";
@@ -786,6 +835,10 @@ const char* a_typename_sub (AVal v) {
     }
     if (v.type == A_NUM) {
         return "number.float";
+    }
+    if (v.type == A_SLICE) {
+        // the kind of its base (atmos-slices#10)
+        return (A_SLICE_BASE(v).type == A_STR) ? "slice.bytes" : "slice.table";
     }
     if (v.type == A_XTASK) {
         if (A_TASK_OF(v)->gone) {
@@ -1042,6 +1095,13 @@ AVal a_tostring (AVal v) {
         case A_STR:
             a_inc(v);
             return v;
+        case A_SLICE:
+            // a slice of bytes is text, as its bytes (atmos-slices)
+            if (A_SLICE_BASE(v).type==A_STR && !a_is_fin(A_SLICE_BASE(v))) {
+                return a_slice_copy(v);
+            }
+            snprintf(buf, sizeof(buf), "%s: %p", a_typename(v), (void*)v.u.o);
+            return a_bytesz(buf);
         case A_TAG: {
             // a tag shows with its colon (atmos#80), kept with the tag
             AVal r = a_tag_text(v);

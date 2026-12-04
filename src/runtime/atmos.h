@@ -41,7 +41,7 @@
 // and doubles.
 typedef enum {
     A_NIL, A_BOOL, A_INT, A_NUM,
-    A_TAG, A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT,
+    A_TAG, A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT, A_SLICE,
     A_BOX
 } AType;
 
@@ -783,6 +783,30 @@ AVal a_func (AFn fn, int ncap);
 // A closure is born with its floor at the deepest block among its
 // captures. Called once they are set.
 void a_func_scope (AVal f);
+
+// A slice (atmos-slices): positions `off` to `off+cap-1` of a base
+// vector, a table or bytes, with no copy. It has the layout of a
+// function with three captures (`caps[0]` the base, `caps[1]` and
+// `caps[2]` integers), so that the rules of memory treat it as a closure
+// over its base: it holds the base by a count, and does not leave the
+// block of a pinned base (#4).
+#define A_SLICE_BASE(v) (A_FUNC_OF(v)->caps[0])
+#define A_SLICE_OFF(v)  (A_FUNC_OF(v)->caps[1].u.i)
+#define A_SLICE_CAP(v)  (A_FUNC_OF(v)->caps[2].u.i)
+
+// New slice of `base` (a table or bytes, borrowed), from position `off`,
+// with `cap` positions (owned).
+AVal a_slice (AVal base, int64_t off, int64_t cap);
+
+// The length of a slice now: its positions that the base still has (#3).
+int64_t a_slice_len (AVal v);
+
+// A new table or bytes with the elements of a slice now (owned), for the
+// functions that read a vector.
+AVal a_slice_copy (AVal v);
+
+// An error if the base of a slice is dead (its block ended).
+AStatus a_slice_chk (AVal v);
 
 // A captured mutable variable lives in a box, shared by the function
 // that declares it and by the closures that capture it.

@@ -12,6 +12,9 @@ AVal atm_g_string;
 // new bytes (atmos-libs#25a).
 static AStatus str_words (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    if (arg(argc,argv,0).type == A_SLICE) {
+        return atm_unsliced_x(str_words, self, argc, argv, 0);
+    }
     AStr* s;
     if (arg_str(argc, argv, 0, "words", &s) != A_OK) {
         return A_ERROR;
@@ -54,12 +57,16 @@ static AStatus str_case (int up, int argc, AVal* argv) {
 
 // string.upper(s) / string.lower(s)
 static AStatus str_upper (AFunc* self, int argc, AVal* argv) {
-    (void) self;
+    if (arg(argc,argv,0).type == A_SLICE) {
+        return atm_unsliced_x(str_upper, self, argc, argv, 0);
+    }
     return str_case(1, argc, argv);
 }
 
 static AStatus str_lower (AFunc* self, int argc, AVal* argv) {
-    (void) self;
+    if (arg(argc,argv,0).type == A_SLICE) {
+        return atm_unsliced_x(str_lower, self, argc, argv, 0);
+    }
     return str_case(0, argc, argv);
 }
 
@@ -70,6 +77,11 @@ static AStatus str_lower (AFunc* self, int argc, AVal* argv) {
 // colon), and `%%`. Flags, width, and precision are accepted.
 static AStatus str_format (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    // a slice of bytes as the format; as an argument of `%s`, a_tostring
+    // reads it
+    if (arg(argc,argv,0).type == A_SLICE) {
+        return atm_unsliced_x(str_format, self, argc, argv, 0);
+    }
     AStr* f;
     if (arg_str(argc, argv, 0, "format", &f) != A_OK) {
         return A_ERROR;

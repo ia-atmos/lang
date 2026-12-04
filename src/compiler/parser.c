@@ -2071,10 +2071,95 @@ static int is_prefix (Expr* e) {
     }
 }
 
-// t@(e)  t@1  t@i  t@#  t@+  t.id
+// A position of a slice `t@(i, j)`: an expression, or `#`, the last
+// position (-1); `+`, the end, only as `j` (NULL: the default, the
+// length).
+static Expr* slice_pos (int end) {
+    if (accept_str("#")) {
+        Tk num = TK0;
+        num.tag = TK_NUM;
+        num.str = "-1";
+        num.len = 2;
+        return mk(E_NUM, num);
+    }
+    if (end && accept_str("+")) {
+        return NULL;
+    }
+    if (!end && check_str("+")) {
+        err(TK1, "invalid slice : '+' is only the end");
+    }
+    return parser();
+}
+
+// t@(i, j): `vector.slice(t, i, j)` (atmos-slices#12a), with `j` excluded
+// (#14b); both positions are required, and there is no step.
+static Expr* parser_slice (Expr* t, Tk tk) {
+    int angle = ANGLE;
+    ANGLE = 0;
+    Expr* i = slice_pos(0);
+    accept_str_err(",");
+    Expr* j = slice_pos(1);
+    if (check_str(",")) {
+        err(TK1, "invalid slice : unexpected step");
+    }
+    ANGLE = angle;
+    accept_str_err(")");
+    Expr* f = mk(E_INDEX, tk);
+    f->u.index.t    = mk(E_ACC, tk_id(tk, "vector"));
+    f->u.index.kind = IDX_EXPR;
+    f->u.index.idx  = mk_field(tk_id(tk, "slice"));
+    Expr* call = mk(E_CALL, tk);
+    call->u.call.f = f;
+    list_add(&call->u.call.es, t);
+    list_add(&call->u.call.es, i);
+    if (j != NULL) {
+        list_add(&call->u.call.es, j);
+    }
+    return call;
+}
+
+// The next tokens are `(` and an expression or `#`, then `,`: a slice.
+static int check_slice (void) {
+    if (!check_str("(")) {
+        return 0;
+    }
+    Lex lex = lexer_save();
+    Tk t1 = TK1;
+    Tk t0 = TK0;
+    accept_str("(");
+    int depth = 0;
+    int ret = 0;
+    // scans to the `,` or `)` at the level of the parenthesis
+    while (TK1.tag != TK_EOF) {
+        if (depth==0 && check_str(",")) {
+            ret = 1;
+            break;
+        }
+        if (depth==0 && check_str(")")) {
+            break;
+        }
+        if (check_str("(") || check_str("[") || check_str("{")) {
+            depth++;
+        } else if (check_str(")") || check_str("]") || check_str("}")) {
+            depth--;
+        }
+        next();
+    }
+    lexer_restore(lex);
+    TK1 = t1;
+    TK0 = t0;
+    return ret;
+}
+
+// t@(e)  t@1  t@i  t@#  t@+  t.id  t@(i, j)
 static Expr* parser_idx (Expr* e) {
     Expr* ret;
     if (accept_str("@")) {
+        if (check_slice()) {
+            Tk tk = TK0;
+            accept_str("(");
+            return parser_slice(e, tk);
+        }
         ret = mk(E_INDEX, TK0);
         ret->u.index.t = e;
         ret->u.index.idx = parser_at();

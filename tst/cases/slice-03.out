@@ -1,0 +1,4 @@
+:slice.bytes	hello	5	104	true	false
+Hello world	HELLO	0	5
+Hello-world	nil	123
+Jello	Hello	Hello!

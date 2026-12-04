@@ -8,6 +8,10 @@ AVal atm_g_vector;
 // Argument 0 of function `f` as a table, with its length.
 static AStatus arg_vec (int argc, AVal* argv, const char* f, int64_t* n) {
     AVal t = arg(argc, argv, 0);
+    if (t.type == A_SLICE) {
+        // a slice does not grow nor shrink (atmos-slices)
+        return a_error("invalid argument to '%s' : unexpected slice", f);
+    }
     if (t.type!=A_TAB && t.type!=A_STR) {
         return a_error("invalid argument to '%s' : expected table : got %s",
             f, a_typename(t));
@@ -184,9 +188,19 @@ static AStatus msort (AVal cmp, AVal* v, AVal* tmp, int64_t n) {
 
 // vector.sort(t, cmp): sorts in place. `cmp(a,b)` tells whether `a`
 // comes before `b`, and defaults to `a < b`. The sort is stable.
+static AStatus slice_sort (AVal s, AVal cmp);
+
 static AStatus vec_sort (AFunc* self, int argc, AVal* argv) {
     (void) self;
     int64_t n;
+    if (arg(argc,argv,0).type == A_SLICE) {
+        AVal cmp = arg(argc, argv, 1);
+        if (cmp.type!=A_NIL && cmp.type!=A_FUNC) {
+            return a_error("invalid argument to 'sort' : expected function : got %s",
+                a_typename(cmp));
+        }
+        return slice_sort(argv[0], cmp);
+    }
     if (arg_vec(argc, argv, "sort", &n) != A_OK) {
         return A_ERROR;
     }
@@ -223,6 +237,41 @@ static AStatus vec_sort (AFunc* self, int argc, AVal* argv) {
         if (st == A_OK) {
             a_tab_set(t, a_int(i), v[i]);
         }
+        a_dec(v[i]);
+    }
+    free(v);
+    free(tmp);
+    return st;
+}
+
+// vector.sort(s, cmp) of a slice: sorts its positions of the base in
+// place (atmos-slices); each write goes through the slice, so a frozen
+// base refuses it.
+static AStatus slice_sort (AVal s, AVal cmp) {
+    if (a_slice_chk(s) != A_OK) {
+        return A_ERROR;
+    }
+    int64_t n = a_slice_len(s);
+    AVal* v   = malloc((n+1) * sizeof(AVal));
+    AVal* tmp = malloc((n+1) * sizeof(AVal));
+    AStatus st = A_OK;
+    for (int64_t i=0; i<n; i++) {
+        v[i] = a_nil();
+        if (st == A_OK) {
+            st = a_index_x(&v[i], s, a_int(i));
+        }
+    }
+    if (st == A_OK) {
+        st = msort(cmp, v, tmp, n);
+    }
+    // the positions that the slice still has, if the comparator changed
+    // the base
+    for (int64_t i=0; st==A_OK && i<n && i<a_slice_len(s); i++) {
+        if (v[i].type != A_NIL) {
+            st = a_setindex_x(s, a_int(i), v[i]);
+        }
+    }
+    for (int64_t i=0; i<n; i++) {
         a_dec(v[i]);
     }
     free(v);
@@ -348,6 +397,7 @@ static int64_t seq_pos (int64_t i, int64_t n) {
 // default); nil if there is none (atmos-slices#14b).
 static AStatus vec_find (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    ATM_UNSLICE(vec_find);
     int64_t n=0, m=0, i=0;
     if (arg_seq(argc,argv,0,"find",&n)!=A_OK ||
         arg_seq(argc,argv,1,"find",&m)!=A_OK ||
@@ -370,14 +420,23 @@ static AStatus vec_find (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// vector.slice(v, i, j): a new sequence with the elements from `i` up to
-// `j` excluded (atmos-slices#14b): `j - i` of them; `i` defaults to 0 and
-// `j` to the length, and a negative one counts from the end.
+// vector.slice(v, i, j): a slice of `v` with no copy (atmos-slices#10b),
+// the positions from `i` up to `j` excluded (#14b): `j - i` of them; `i`
+// defaults to 0 and `j` to the length, and a negative one counts from
+// the end. A slice of a slice is a slice of the same base (#7).
 static AStatus vec_slice (AFunc* self, int argc, AVal* argv) {
     (void) self;
     int64_t n=0, i=0, j=0;
-    if (arg_seq(argc,argv,0,"slice",&n)!=A_OK ||
-        arg_int(argc,argv,1,"slice",1,0,&i)!=A_OK ||
+    AVal v = arg(argc, argv, 0);
+    if (v.type == A_SLICE) {
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        n = a_slice_len(v);
+    } else if (arg_seq(argc,argv,0,"slice",&n) != A_OK) {
+        return A_ERROR;
+    }
+    if (arg_int(argc,argv,1,"slice",1,0,&i)!=A_OK ||
         arg_int(argc,argv,2,"slice",1,n,&j)!=A_OK)
     {
         return A_ERROR;
@@ -390,22 +449,19 @@ static AStatus vec_slice (AFunc* self, int argc, AVal* argv) {
     if (j > n) {
         j = n;
     }
-    if (argv[0].type == A_STR) {
-        a_push(a_bytes(A_STR_OF(argv[0])->s + i, (i < j) ? j-i : 0));
-        return A_OK;
+    int64_t cap = (i < j) ? j-i : 0;
+    if (v.type == A_SLICE) {
+        a_push(a_slice(A_SLICE_BASE(v), A_SLICE_OFF(v)+i, cap));
+    } else {
+        a_push(a_slice(v, i, cap));
     }
-    AVal ret = seq_new(argv[0]);
-    if (i<j && seq_add(ret, argv[0], i, j)!=A_OK) {
-        a_dec(ret);
-        return A_ERROR;
-    }
-    a_push(ret);
     return A_OK;
 }
 
 // vector.repeat(v, n, sep): `n` copies of `v`, with `sep` between them.
 static AStatus vec_repeat (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    ATM_UNSLICE(vec_repeat);
     int64_t len=0, n=0, m=0;
     if (arg_seq(argc,argv,0,"repeat",&len)!=A_OK ||
         arg_int(argc,argv,1,"repeat",0,0,&n)!=A_OK)
@@ -458,6 +514,7 @@ static AStatus vec_repeat (AFunc* self, int argc, AVal* argv) {
 // occurrences of the subsequence `sep`, each of the kind of `v`.
 static AStatus vec_split (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    ATM_UNSLICE(vec_split);
     int64_t n=0, m=0;
     if (arg_seq(argc,argv,0,"split",&n)!=A_OK ||
         arg_seq(argc,argv,1,"split",&m)!=A_OK ||
@@ -504,6 +561,7 @@ static AStatus vec_split (AFunc* self, int argc, AVal* argv) {
 // every sequence must be of that kind.
 static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    ATM_UNSLICE(vec_join);
     int64_t n=0, m=0;
     if (arg_seq(argc,argv,0,"join",&n) != A_OK) {
         return A_ERROR;
@@ -517,6 +575,9 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal kind = sep ? argv[1] : (n > 0) ? seq_get(argv[0],0) : a_nil();
+    if (kind.type == A_SLICE) {
+        return atm_unsliced_x(vec_join, self, argc, argv, 1);
+    }
     if (kind.type!=A_NIL && kind.type!=A_TAB && kind.type!=A_STR) {
         return a_error("invalid argument to 'join' : expected table or bytes : got %s",
             a_typename(kind));
@@ -526,6 +587,10 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
         int64_t total = 0;
         for (int64_t i=0; i<n; i++) {
             AVal x = seq_get(argv[0], i);
+            if (x.type == A_SLICE) {
+                // slices in the vector: joined as copies (atmos-slices)
+                return atm_unsliced_x(vec_join, self, argc, argv, 1);
+            }
             if (x.type != A_STR) {
                 return same_kind(kind, x, "join");
             }
@@ -549,6 +614,10 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
     AStatus st = A_OK;
     for (int64_t i=0; i<n && st==A_OK; i++) {
         AVal x = seq_get(argv[0], i);
+        if (x.type == A_SLICE) {
+            a_dec(ret);
+            return atm_unsliced_x(vec_join, self, argc, argv, 1);
+        }
         if (x.type!=A_TAB && x.type!=A_STR) {
             st = a_error("invalid argument to 'join' : expected table or bytes : got %s",
                 a_typename(x));
@@ -572,6 +641,62 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
     }
     a_push(ret);
     return A_OK;
+}
+
+// The functions that read sequences take a slice as a copy of its
+// elements (atmos-slices): the arguments that are slices, and, for
+// `join`, the slices in the vector of its first argument.
+AStatus atm_unsliced_x (AFn f, AFunc* self, int argc, AVal* argv, int join) {
+    int any = 0;
+    for (int i=0; i<argc; i++) {
+        if (argv[i].type == A_SLICE) {
+            if (a_slice_chk(argv[i]) != A_OK) {
+                return A_ERROR;
+            }
+            any = 1;
+        }
+    }
+    AVal vs = (join && argc>0 && argv[0].type==A_TAB) ? argv[0] : a_nil();
+    if (vs.type == A_TAB) {
+        ATab* t = A_TAB_OF(vs);
+        for (uint32_t i=0; i<t->an; i++) {
+            if (t->arr[i].type == A_SLICE) {
+                if (a_slice_chk(t->arr[i]) != A_OK) {
+                    return A_ERROR;
+                }
+                any = 1;
+            }
+        }
+    }
+    if (!any) {
+        return f(self, argc, argv);
+    }
+    AVal* xs = malloc((argc+1) * sizeof(AVal));
+    for (int i=0; i<argc; i++) {
+        xs[i] = (argv[i].type == A_SLICE) ? a_slice_copy(argv[i]) : (a_inc(argv[i]), argv[i]);
+    }
+    if (vs.type == A_TAB) {
+        ATab* t = A_TAB_OF(vs);
+        AVal c = a_tab();
+        for (uint32_t i=0; i<t->an; i++) {
+            AVal x = t->arr[i];
+            if (x.type == A_SLICE) {
+                AVal y = a_slice_copy(x);
+                a_tab_set(A_TAB_OF(c), a_int(i), y);
+                a_dec(y);
+            } else {
+                a_tab_set(A_TAB_OF(c), a_int(i), x);
+            }
+        }
+        a_dec(xs[0]);
+        xs[0] = c;
+    }
+    AStatus st = f(self, argc, xs);
+    for (int i=0; i<argc; i++) {
+        a_dec(xs[i]);
+    }
+    free(xs);
+    return st;
 }
 
 void atm_lib_vector_init (void) {

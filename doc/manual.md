@@ -1209,15 +1209,19 @@ Atmos also provides the type [`tag`](#hierarchical-tags), and three new types
 related to tasks:
     `task`, `xtask`, and `tasks`.
 
-Finally, the type `native` represents resources of [C](#native), such as
+The type `native` represents resources of [C](#native), such as
 files.
+
+Finally, the type `slice` is a piece of a vector with no copy (see
+[Slices](#slices)), `slice.table` or `slice.bytes` after its base.
 
 Atmos differentiates between *value* and *reference* types:
 
 - Value types are built from the [basic literals](#literals):
     `nil`, `boolean`, `number`, and `tag`.
 - Reference types are built from constructors:
-    `bytes`, `function`, `table`, `task`, `xtask`, `tasks`, and `native`.
+    `bytes`, `function`, `table`, `task`, `xtask`, `tasks`, `native`, and
+    `slice`.
 
 A `number` is either an `integer` with 64 bits or a `float` with double
 precision, as in Lua.
@@ -3240,6 +3244,9 @@ Atmos uses the at (`@`) or dot (`.`) notations to index [tables](#table):
 Expr : Expr At                  ;; t@(e)  t@0  t@i  t@:x
      | Expr `@´ (`#´ | `+´)     ;; t@#  t@+
      | Expr `.´ ID              ;; t.x
+     | Expr `@´ `(´ Pos `,´ (Pos | `+´) `)´    ;; t@(i, j)  t@(i, +)
+
+Pos  : Expr | `#´
 
 At   : `@´ `(´ Expr `)´         ;; t@(e)
      | `@´ (NUM | ID | TAG)     ;; t@0  t@i  t@:x
@@ -3262,6 +3269,14 @@ value to it is an error.
 
 The same `At` rules apply to [table constructors](#table),
 [spawn pools](#tasks), and [emit targets](#emit).
+
+The form `t@(i, j)` is a [slice](#slices) of the vector `t`, from position
+`i` up to `j` excluded, the same as `vector.slice(t, i, j)`.
+Both positions are required: `#` is the last position, and `+`, only as
+`j`, is the end (`t@(2, +)` goes up to the last element).
+A slice has no step (`t@(i, j, s)` is an error), and it is not a place:
+`set t@(i, j) = x` is an error, and so is `(i, j)` in a constructor, a pool
+or a target.
 
 Atmos mimics the semantics of [Lua indexing][lua-indexing] for tables.
 A [string](#bytes) is indexed as a vector of bytes.
@@ -4748,8 +4763,10 @@ there is no `require`.
 - `print(...)`: prints its arguments, separated by tabs, each with
   [`xto.string`](#xto) (a table with its contents)
 - `type(v)`: the type of `v` as a tag: `:nil`, `:boolean`, `:number`,
-  `:bytes`, `:tag`, `:table`, `function`, `task`, `xtask`, `tasks`, or `native`.
-  A number has its kind as a subtype: `number.integer` or `number.float`.
+  `:bytes`, `:tag`, `:table`, `function`, `task`, `xtask`, `tasks`, `native`, or
+  `slice`.
+  A number has its kind as a subtype: `number.integer` or `number.float`, and
+  a slice the kind of its base: `slice.table` or `slice.bytes`.
   The type of a spawned task has its state as a subtype: `xtask.running`,
   `xtask.suspended`, and `xtask.done` when it terminated in its scope.
   A [dead value](#dead-values), whose block terminated, has the type
@@ -5008,7 +5025,8 @@ These functions change the vector in place:
   before `b`, and defaults to `a < b`; the sort is stable
 
 These functions read their vectors, frozen or not, and give a new one of the
-kind of their first argument, a table or bytes.
+kind of their first argument, a table or bytes (a [slice](#slices) is read as
+its elements, and gives the kind of its base).
 Tables and bytes do not mix, and an element of bytes is an integer `0` to
 `255`:
 
@@ -5016,15 +5034,46 @@ Tables and bytes do not mix, and an element of bytes is an integer `0` to
   subsequence `sub` in `v`, from position `i` on, and the position just after
   it, so that `vector.slice(v, vector.find(v, sub))` is the occurrence
   (members of tables compared by [`xis.deep`](#xis)); or `nil`
-- `vector.slice(v [, i [, j]])`: the elements from position `i` up to `j`
-  excluded, which default to `0` and to `#v`, so that the result has `j-i`
-  elements
 - `vector.repeat(v, n [, sep])`: `n` copies of `v`, separated by `sep`
 - `vector.split(v, sep)`: a vector with the pieces of `v` between the
   occurrences of the subsequence `sep`
 - `vector.join(vs [, sep])`: the vectors of `vs` one after the other,
   separated by `sep`; the result has the kind of `sep`, or of the first
   vector without `sep`
+
+This function gives a slice of its vector, with no copy:
+
+- `vector.slice(v [, i [, j]])`: the positions of `v` from `i` up to `j`
+  excluded, which default to `0` and to `#v`, so that the slice has `j-i`
+  elements; the same as `v@(i, j)`
+
+### Slices
+
+A slice is a piece of a vector with no copy: `v@(i, j)` or
+`vector.slice(v, i, j)` refers to the positions `i` up to `j` excluded of its
+*base*, a table or bytes.
+Its type is `slice.table` or `slice.bytes`, after its base: `s ?? :slice` is
+true, and `s ?? :table` and `s ?? :bytes` are false.
+
+- A read `s@k` is the element `k` of the slice, `v@(i+k)`, or `nil` out of it,
+  and `#s`, `s@#`, a [loop](#loop), the functions of [`iter`](#iter), `print`,
+  `++` (a copy) and `??` take a slice as a vector; the functions of
+  [`string`](#string) take a slice of bytes as text.
+- A write `set s@k = x` writes its base, `v@(i+k)`, so that a change of one
+  shows in the other; a frozen base refuses it.
+- A slice keeps its positions in its base while the base changes, and its
+  length is what the base still has of them: a slice from position `2` of a
+  vector of four has one element after `vector.remove(v)`, and none after
+  `vector.clear(v)`.
+- A slice does not grow nor shrink: `set s@k = nil`, a write out of it,
+  `set s@+`, `set s ++= x`, and `vector.insert`, `vector.remove` and
+  `vector.clear` are errors; `vector.sort(s)` sorts its positions of the base
+  in place.
+- A slice of a slice is a slice of the same base.
+- A slice holds its base as a [closure](#pin) holds what it captures: by its
+  count, and, when the base is pinned, it does not leave the block of the pin.
+  It may not be frozen (`&s` is an error).
+- A copy is `[] ++ s` (or `*"" ++ s`), or `xval.copy(s)`, deep.
 
 Examples:
 
@@ -5037,6 +5086,11 @@ vector.remove(t)                    ;; 3
 pin cs = []
 val c = vector.insert(cs, [x=1])    ;; `cs` owns the table, `c` refers to it
 vector.clear(cs)                    ;; []
+
+pin bs = [10, 20, 30, 40]
+val ss = bs@(1, 3)                  ;; 20, 30, with no copy
+set ss@0 = 21                       ;; bs is [10, 21, 30, 40]
+vector.sort(bs@(0, 3), \(a, b) { a > b })    ;; bs is [30, 21, 10, 40]
 
 vector.find([1,2,3], [2,3])         ;; 1, 3
 vector.slice("hello", 1, 4)         ;; ell
