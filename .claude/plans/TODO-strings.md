@@ -241,6 +241,12 @@ recommended option first.
   string. Branch `strings-mut` (128b520, 2691363) merged into `lang-next`
   as 59bc64d by `atmos-lang`: suite and 48 configurations green, benches
   within 0.07%.
+- 2026-12-04, the rename of `#28i` done on branch `bytes` (6ef3664, from
+  lang-next 59bc64d): `type(s)` is `:bytes`, messages, native kind
+  `:bytes e`, manual section Bytes; handed to `atmos-lang`. The library
+  part was decided in `atmos-libs` as its `#20a` to `#25a` (with
+  `vector.repeat`, `vector.slice`, `string.words`; `xto.bytes`;
+  `string.join` dropped; no `bytes.*`), to implement there.
 - 2026-12-04, `#28i` decided after a discussion of names (`string`,
   `buffer`, `bytes`, `chars`; a type by the frozen flag or by visible
   content; what in `xto`/`string.*` assumes text). His point: `xto.string`
