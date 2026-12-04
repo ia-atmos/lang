@@ -649,3 +649,12 @@ ATMOS_ASAN=1 make test passes (cases 639, golden 443); test-cfgs 48.
 callgrind vs 11c245d: 0.00% on all 10 benches, same outputs. Port scan
 (information, #89): 519 -> 546, the 27 new are one env-ray native
 `:string TextSubtext(...)` reached by 27 files; 26 others now stop at it.
+seqlib (atmos-libs 9ad4ead, #20a-#25a: vector find/slice/repeat/split/
+join on tables and bytes, string = format/lower/upper/words, xto.bytes)
+merged into lang-next 5eb03ba. First head 5cd95cc held: on bytes the new
+split/join/slice were +44/+65/+37% per call vs string.split/join/sub;
+9ad4ead adds a bytes fast path: now split -4.2%, join -15.8%, find
+-37.7%, slice -0.9% (net of the loop). ATMOS_ASAN=1 make test passes
+(cases 640); test-cfgs 48. callgrind vs 68ea44f: other benches within
++0.22%, same outputs. Port scan unchanged (546): removed string.*
+functions fail only at run time, which the scan does not reach.
