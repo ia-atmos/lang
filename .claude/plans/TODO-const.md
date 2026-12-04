@@ -452,3 +452,14 @@ site with the same contents and, by interning, by computed strings too:
 would kill it for every site and every equal string. Same answer as
 #18a: a literal string made at each evaluation, which needs the end of
 interning (atmos-pin#38 option A, atmos-strings migration step 2).
+
+## Tags never collected (the author, 2026-12-04)
+
+Asked here whether interned tags that are never collected make sense.
+Fact (lang-next, val.c `a_tag_id`): a string used as a tag enters a
+global registry with a reference never released. Risk shown: tags made
+from strings at run time grow it without bound (Erlang atoms, Ruby
+symbols before 2.2). The author: "seria nunca coletar, mesmo para tags
+calculadas. é importante por causa do load, que pode trazer 'novos
+tipos'". Decided: a tag is never collected, computed ones included.
+Told atmos and atmos-strings (tag type, `xto.tag`).
