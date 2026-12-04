@@ -1,0 +1,26 @@
+;; ??, xis.deep, xis.sub and xis.in stop at a cycle (it was a crash):
+;; a pair of tables met again on its own path holds
+pin a = [n=1]
+set a.me = a
+pin b = [n=1]
+set b.me = b
+print(a ?? b, xis.deep(a,b), xis.sub(a,b), xis.sup(a,b), xis.in(a,[b]))
+;; a difference elsewhere is still found
+set b.n = 2
+print(a ?? b, xis.deep(a,b), xis.sub(a,b), xis.sup(a,b), xis.in(a,[b]))
+;; cycles of different lengths
+pin c = [n=1]
+pin d = [n=1, me=c]
+set c.me = d
+set b.n = 1
+print(a ?? c, xis.deep(a,c), xis.deep(c,d))
+;; the probe of sdl-snxkx: a parent pointing back to a child
+pin u = [n=1]
+pin e1 = [parent=u]
+set u.target = e1
+pin e2 = [parent=u]
+print(e1 ?? e2, e2 ?? e1)
+set a.me = nil
+set b.me = nil
+set c.me = nil
+set u.target = nil

@@ -5038,7 +5038,7 @@ loop l in io.lines("data.txt") {
 The library `xval` deals with values as data: it copies them, and writes and
 reads them as text.
 
-- `xval.copy(v)`: deep copy of `v`
+- `xval.copy(v)`: deep copy of `v`; an error if `v` holds a cycle
 - `xval.dump(v)`: writes a value as data
 - `xval.load(s)`: reads a value written as data
 - `xval.loadx([dir,] s)`: reads a value written as data, with names and imports
@@ -5307,6 +5307,26 @@ xis.sub([x=1], [x=:number])              ;; --> false (a field is a value)
 xis.sup(:x, :x.y)                        ;; --> true
 xis.in(:x, [x=10, y=20])                 ;; --> true
 !xis.in(1, [10,20,30])                   ;; --> true
+```
+
+### Cycles
+
+`xis.deep` and `xis.sub` (and so `xis.sup`, `xis.in` and `??`) walk tables
+that may hold cycles.
+On the way down, they keep the pairs of tables being compared; a pair met
+again on its own path is a cycle, and holds.
+Any difference shows elsewhere on the walk, so that two values are equal when
+no finite inspection tells them apart:
+
+```
+pin a = [n=1]
+set a.me = a
+pin b = [n=1]
+set b.me = b
+xis.deep(a, b)       ;; --> true
+a ?? b               ;; --> true
+set b.n = 2
+xis.deep(a, b)       ;; --> false
 ```
 
 # SYNTAX
