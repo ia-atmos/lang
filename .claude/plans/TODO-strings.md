@@ -12,7 +12,7 @@ recommended option first.
 |---|---|---|
 | `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1b` (his answer: "#1b"), replacing `#1a` (decided earlier the same day) |
 | `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Decided 2026-12-01: `#2b` (his answer: "B") |
-| `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `tag(s)` |
+| `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `into.tag(s)` (was written `tag(s)`; `atmos#77`) |
 | `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Skipped by the author 2026-12-01 ("Pular essa"); open, not to put again unless he asks |
 | `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Decided 2026-12-01: `#5a` (his answer: "A") |
 | `#6` | The migration: one step or two (tags, then strings), on a branch, measured on the ports | Decided 2026-12-01: a long-term plan, nothing now (his answer: "É só um plano de longo prazo. Nada agora"); `#6a` and `#6b` stay recorded below |
@@ -22,11 +22,54 @@ recommended option first.
 | `#11` | A constructor as an index (`t@"x"`, `t@[]`): a compile error, as in `==` (`#8a`), since no later lookup can match a new value | Decided 2026-12-01: `#11a` (his answer: "#11a") |
 | `#12` | `==` on strings in general: an error for any string operand, identity by a function (`rawequal`/`raw.equal`), and `??`/`match` by content | Decided 2026-12-03: `#12b` (his answer: "#12b. consult atmos-libs, raw.* already proposed"); the part on `??` moved to `#13` |
 | `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Settled 2026-12-03 by `atmos-libs#11b` (his remark: "#13 ja esta respondido em atmos-libs, acredito eu"): `??` on two strings is equality by content (whole bytes, the `#13a` reading), not the prefix rule of vectors; `??` is owned by `atmos-libs` |
+| `#14` | Review asked by the author (2026-12-04): should a string become a vector at all, with or without a char, bytes or UTF-8 | Put to the author 2026-12-04: `#14a` recommended (no: an immutable value; a packed vector of bytes apart) |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
-(nothing)
+- His review of the page of the comparison
+  (https://claude.ai/artifact/3PJb6Zj9GLqjEMeZDPUgn4, version 3): "falta
+  eu revisar o artefato" (2026-12-01). Nothing to ask; wait for his
+  remarks. (This note was lost in an edit of 2026-12-01 and restored.)
+- `#14` His request (2026-12-04): "Gostaria que você revisasse a proposta
+  e diga se string deve ou não virar vetor? Com ou sem char? Char, Utf-8
+  ou outro?". The review of this session:
+  - Against the vector (`#2b`). Each decision after it patched a
+    consequence, and each patch made strings unlike vectors again: `==`
+    by identity (`#8a`), then an error on constructors, then on any
+    string (`#12b`) with `raw.equal`; `??` by whole content and not the
+    rule of vectors (`#13`); a literal as an index an error (`#11a`);
+    text dictionaries through `into.tag(s)`, which interns arbitrary
+    text as tags that have no literal and get a hierarchy from their
+    dots (`"a.b.png"`); a loop over a string that disagrees with `s@i`;
+    a constant string as `&"..."`. What stays shared with vectors is
+    indexing and appending.
+  - The memory rules. A reference type lives under `pin` and the
+    ceilings; strings are the values most stored (41% of the 18514
+    literals of the ports go into a constructor, 27% to a user function).
+  - The other languages. Every language that began with mutable strings
+    moved towards immutable ones (Ruby: frozen literals, chilled in 3.4;
+    Scheme: immutable literals); Swift mutates only as a value; none
+    went the other way. Python, Go, Java, Julia keep two types: text
+    (immutable) and a buffer of bytes (mutable, a vector).
+  - What the vector was for is kept apart: a packed vector of bytes is
+    the first case of `#9` (his own idea: the API of vectors with a
+    special implementation), for buffers (pico-1oom), with conversions
+    in `into`; building is `set s ++= x` in place when the string is
+    held once (`S-b`).
+  - With the tag type (8a) strings lose the roles of name, key of a
+    field and enumeration, so interning every string is no longer
+    needed, and what is left is text.
+  - `#14a` (recommended) A string stays an immutable value: `==` and
+    keys by content, free to store, not interned (`S-b`). No char type:
+    `s@i` and a loop give a string of one character, `string.byte` an
+    integer (as main 88901ab). Bytes, UTF-8 by convention, O(1) indexes;
+    a library `utf8` later (characters, length, code points as
+    integers). A mutable packed vector of bytes comes with `#9`. It
+    replaces `#2b`, `#7a`, `#12b` and the string half of `#8a` and
+    `#11a` (the compile error stays for tables: `t == []`, `t@[]`).
+  - `#14b` Keep `#2b` (a mutable vector of bytes) and its rules.
+  - `#14c` `#14a` with a char type or code points in the core.
 
 ## Recorded options of `#6` (not to put again unless he asks)
 
