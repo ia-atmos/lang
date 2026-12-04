@@ -1000,7 +1000,7 @@ The literals for `nil`, `boolean` and `number` follow the same
 A number with no fractional part and no exponent is an integer (e.g., `10`,
 `0xFF`), and any other is a float (e.g., `1.5`, `1e3`).
 As in Lua, leading zeros do not make an octal number: `0740` is `740`; only
-`0x` starts a base other than ten. The same holds for [`to.number`](#basic-functions)
+`0x` starts a base other than ten. The same holds for [`into.number`](#basic-functions)
 and [`X.load`](#x).
 A dot belongs to a number only before a digit, such that `t@0.x` is the field
 `x` of `t@0`, and `5.` is not a number.
@@ -2650,17 +2650,17 @@ same tag keeps it, and another tag is an error.
 The value is still a function (`type(area)` is `'function'`), and the same one
 after each clause.
 
-`to.string` is born open, with its native form as the default clause, which
+`into.string` is born open, with its native form as the default clause, which
 `print` and the `%s` of `string.format` also use.
 `next` is born open too: a [loop](#loop) over a tagged table with a clause of
 `next` for its tag walks by that clause, chosen once when the loop starts, and
 so do the functions of [`iter`](#iter); any other value is walked natively,
 as `raw.next` does.
 The table `raw` holds the native form of each function that is born open:
-`raw.to.string` and `raw.next`.
+`raw.into.string` and `raw.next`.
 
 ```
-var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func into.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                  ;; --> (1,2)
 ```
 
@@ -4502,7 +4502,7 @@ there is no `require`.
   `t`, a string or `nil`, and evaluates to `v`; any other value raises an
   error (`invalid tag : a function keeps the tag of its creation`)
 - `raw`: the native form of each open function of the runtime: `raw.next`,
-  and `raw.to.string`, `raw.to.number`, `raw.to.vector`, `raw.to.table`
+  and `raw.into.string`, `raw.into.number`, `raw.into.vector`, `raw.into.table`
 - `assert(v [, msg])`: raises an error with `msg` if `v` is falsy, and
   evaluates to its arguments otherwise
 - `next(x [, k])`: the key and value that follow the key `k` in `x`, or the
@@ -4516,47 +4516,47 @@ there is no `require`.
   (inside a thread, and over a constant, a loop walks with
   `raw.next`, ignoring the clauses of `next`)
 
-## To
+## Into
 
-The library `to` converts values.
+The library `into` converts values.
 Each function is open: [clauses](#clauses) may extend it for a tag, and its
-native form is in `raw.to`.
+native form is in `raw.into`.
 
-- `to.string(v)`: converts `v` to a string; `print` and the `%s` of
+- `into.string(v)`: converts `v` to a string; `print` and the `%s` of
   `string.format` use it
-- `to.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
+- `into.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
   neither a number nor a string with a number, written as a
-  [literal](#literals) (`to.number("0740")` is `740`)
-- `to.vector(xs)`: a new [vector](#vector) with the members of the
+  [literal](#literals) (`into.number("0740")` is `740`)
+- `into.vector(xs)`: a new [vector](#vector) with the members of the
   [iterable](#iter) `xs`, in the order of the walk, at the keys `0`, `1`,
   `2`...: the snapshot of a lazy iterable
-- `to.table(xs)`: a new table with exactly the keys and values of the
+- `into.table(xs)`: a new table with exactly the keys and values of the
   iterable `xs`, as `loop k, v in xs` gives them
 
 The combinators of [`iter`](#iter) keep the keys of their iterable (a
 filter leaves holes in a vector); only a sink gives new keys, and among them
-only `to.vector` renumbers.
+only `into.vector` renumbers.
 
-`to.vector` and `to.table` take an optional destination, a table, as their
-last argument: `to.vector(xs, t)`, `to.table(xs, t)`.
+`into.vector` and `into.table` take an optional destination, a table, as their
+last argument: `into.vector(xs, t)`, `into.table(xs, t)`.
 They write into it as the walk goes, with no snapshot, as a loop that assigns
 to the keys of a table, under the same rule: a chain over `t` itself that
 writes ahead of what it still reads is undefined (filtering or mapping `t`
 into itself is not, since the writes never pass the reads).
-At the end, `t` keeps only what was written: `to.vector` clears its indexes
-after the count and keeps its other keys, and `to.table` clears every key it
+At the end, `t` keeps only what was written: `into.vector` clears its indexes
+after the count and keeps its other keys, and `into.table` clears every key it
 did not write.
 
 Examples:
 
 ```
-var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func into.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                          ;; --> (1,2)
-X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.vector)        ;; [3, 5]
-X.print([a=1, b=0] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [a=1]
-X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> to.table)        ;; [3, 2=5]
+X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> into.vector)        ;; [3, 5]
+X.print([a=1, b=0] -> iter.filter(\{ it > 0 }) -> into.table)        ;; [a=1]
+X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> into.table)        ;; [3, 2=5]
 pin es = [[hp=3], [hp=0], [hp=5]]
-es -> iter.filter(\{ it.hp > 0 }) -> to.vector(es)   ;; es is [[hp=3], [hp=5]]
+es -> iter.filter(\{ it.hp > 0 }) -> into.vector(es)   ;; es is [[hp=3], [hp=5]]
 ```
 
 ## Math
@@ -4598,7 +4598,7 @@ A negative position counts from the end: `-1` is the last byte.
 - `string.rep(s, n [, sep])`: `n` copies of `s`, separated by `sep`
 - `string.format(fmt, ...)`: formats its arguments as `printf` in C, with the
   conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
-  (numbers), `%s` (any value, as `to.string`), and `%%`
+  (numbers), `%s` (any value, as `into.string`), and `%%`
 
 Examples:
 
@@ -4656,7 +4656,7 @@ Functions:
 - `iter.keys(xs)`: the keys of the table, pool or string `xs`, in the order of
   the walk: `loop k in iter.keys(t) {...}` (`:iter.keys`)
   (for the values alone, `loop _, v in t {...}`, or the snapshot
-  `to.vector(t)`)
+  `into.vector(t)`)
 - `iter.fields(t)`: the fields of the table `t` whose keys are not numbers,
   with their values, in the order of the walk (`:iter.fields`):
   `loop k, v in iter.fields(t) {...}` skips the positional items (for those
@@ -4680,14 +4680,14 @@ They are walked by a loop or by `iter`, not by an explicit `next`.
 Since each walk computes them again, a function with effects (one that
 changes a variable or a table) runs again at each walk: take a snapshot to run
 it once.
-To keep the members, take a snapshot with [`to.vector`](#to), which may be
+To keep the members, take a snapshot with [`into.vector`](#into), which may be
 kept and walked across awaits:
 
 ```
 pin vivos = es -> iter.filter(\{ it.hp > 0 })          ;; nothing walked yet
 loop e in vivos { ... }                                 ;; walks es now
 vivos ?? :iter                                          ;; true
-pin foto = es -> iter.filter(\{ it.hp > 0 }) -> to.vector   ;; a vector
+pin foto = es -> iter.filter(\{ it.hp > 0 }) -> into.vector   ;; a vector
 ```
 
 They refer to their iterable, and follow the rules of a [closure](#pin): they
@@ -4697,9 +4697,9 @@ Examples:
 
 ```
 val e = iter.find(enemies, \(e) { e.hp <= 0 })      ;; the first dead enemy, or nil
-val es = enemies -> iter.filter(\{ it.hp > 0 }) -> to.vector   ;; the live enemies
+val es = enemies -> iter.filter(\{ it.hp > 0 }) -> into.vector   ;; the live enemies
 val i = iter.find(10, \{ it*it > 20 })               ;; 5
-val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> to.vector
+val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> into.vector
 loop k in iter.keys([x=1, y=2]) { print(k) }        ;; x, y
 loop _, v in [10, 20] { print(v) }                  ;; 10, 20
 val d = iter.min(enemies, \(e) { dist(me, e) })      ;; the closest enemy

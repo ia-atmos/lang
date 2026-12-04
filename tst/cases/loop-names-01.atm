@@ -18,7 +18,7 @@ loop k, s, w in iter.zip(xs, ys) -> iter.map(\(x, _, y) { x ++ y }) { print(:m, 
 val e = iter.find(iter.zip(xs, ys), \(x, _, y) { y == 20 })
 print(e)
 print(iter.fold(iter.zip(ys, ys), 0, \(acc, a, _, b) { acc + a*b }))
-X.print(iter.zip(xs, ys) -> to.vector)                  ;; the first elements
+X.print(iter.zip(xs, ys) -> into.vector)                  ;; the first elements
 ;; a clause of next may give more values
 var func next (q :Q, k) {
     val j = if k == nil => 0 => k + 1

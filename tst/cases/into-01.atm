@@ -1,0 +1,13 @@
+;; the module into (atmos-iter#33d, #39a; named into by atmos#77): open conversions, natives in raw.into
+var func into.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+print(:Vec [x=1, y=2])                          ;; (1,2)
+print(into.string(10), raw.into.string(:Vec [x=1, y=2]) ?? :string)
+print(into.number("0740"), into.number("x"))        ;; 740 nil
+X.print([3, 0, 5] -> iter.filter(\{ it > 0 }) -> into.vector)        ;; [3, 5]
+X.print([a=1, b=0] -> iter.filter(\{ it > 0 }) -> into.table)        ;; [a=1]
+X.print(into.vector("ab"), into.vector(3), into.table([10, 20]))
+;; a type converts on its own, apart from its walk
+var func into.vector (c :Set) { c -> iter.keys -> raw.into.vector }
+X.print(into.vector(:Set [x=true, y=true]))       ;; [x, y]
+print(catch true { into.vector(true) })
+print(type(into), type(raw.into))
