@@ -323,3 +323,35 @@ operand), with a test and the manual; `-` is left as it is (not ours).
 Recommended: a. A constant is shared (threads, literals built once,
 #6a): changing its tag changes it for everyone, and a thread may read
 it at the same time.
+
+## Implementation (step 5 of atmos#73, 2026-12-04)
+
+Branch `const` rebased on lang-next bcc5b24. What is where:
+- Runtime: `A_KONST` (8) in `AObj.pinned` (5 and 7 are transient states
+  of an adoption), depth 0: no block (#5a), and a write tests
+  `pinned < A_FIN` once for "finalized or constant". `a_konst` seals at
+  the end of the constructor (deep check, functions owned by the
+  runtime so no `pin` finalizes them later), `a_konst_chk` for `&e`,
+  `a_konst_lib` for the libraries. Guards: `a_setindex_x`, `a_out_tab`,
+  `a_tag`, `a_settag` (`tag(k,:T)`), `vector.*`. `a_pin`/`a_pin_set` of a
+  constant only refer to it. `AFunc.closed` in the padding before
+  `caps`. Library functions (`field`), `print`, `type`, `tag`,
+  `assert` are closed; `next`, `into.*` (open, ncap 2) are not.
+- Libraries constant: math, string, vector, os, io, iter, raw (and
+  raw.into), into, is, data. Not `_G`, not `atmos` (to go with envs).
+- A write of the same function a key holds is accepted: `var func
+  into.string (v :Vec)` compiles to `set into.string = $open(...)`,
+  which gives back the same open function.
+- Compiler: unary `&` (parser `UNOS`, `starts_expr`); a `&` that starts
+  a line is never binary (`check_level`); `&[...]`, `&:X [...]`,
+  `:X &[...]` mark the table and its directly written constructors
+  (#9a); other `&e` is `E_UNO` with `a_konst_chk`. Closed functions:
+  resolver records global names per function (`grefs`) and native
+  literals (`nat`), then a greatest fixpoint (`closed_all`); a global
+  is a constant if builtin (not next, into, _G, atmos, clause helpers),
+  or a `val`/`pin` (not `var`, not redefined) whose definition is a
+  literal, a constant constructor, `&e`, or a closed function.
+- #6a: a constant of literals only is cached in a `static AVal` per
+  site. Loops: `atm_next_clause` returns nil for a constant.
+- Tests: cases konst-01..07, ast konst-1. Manual: "Constant Tables",
+  operators, operations, precedence, memory management.

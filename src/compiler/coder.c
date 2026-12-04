@@ -727,6 +727,10 @@ static Opnd gen_uno (Unit* u, Expr* e) {
         out_try(u, "a_len(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "~")) {
         out_try(u, "a_bnot(&%s, %s)", d.c, x.c);
+    } else if (!strcmp(e->tk.str, "&")) {
+        // &e: the value must be a constant (atmos-const#10a)
+        out_try(u, "a_konst_chk(%s)", x.c);
+        out(u, "a_cpy(&%s, %s);", d.c, x.c);
     } else {
         out(u, "a_not(&%s, %s);", d.c, x.c);
     }
@@ -854,11 +858,68 @@ static void gen_born_in (Unit* u, Expr* val, const char* holder) {
     }
 }
 
+// A constant written only with literals (atmos-const#6a): numbers,
+// strings, tags, nil, booleans, clocks, and such constants inside.
+static int konst_lit (Expr* e) {
+    if (e == NULL) {
+        return 1;
+    }
+    switch (e->tag) {
+        case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
+        case E_CLK:
+            return 1;
+        case E_PARENS:
+            return konst_lit(e->u.parens.e);
+        case E_TAGGED:
+            return konst_lit(e->u.tagged.e);
+        case E_TABLE:
+            if (!e->u.table.konst) {
+                return 0;
+            }
+            for (int i=0; i<e->u.table.vs.n; i++) {
+                if (!konst_lit(e->u.table.ks.v[i]) ||
+                    !konst_lit(e->u.table.vs.v[i]))
+                {
+                    return 0;
+                }
+            }
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag);
+
 // [ e, id=e, @(k)=e ]: positional entries are numbered from 0, and
 // the last entry, if positional, gives all of its values.
 static Opnd gen_table (Unit* u, Expr* e) {
+    return gen_table_tag(u, e, NULL);
+}
+
+static int NKTABS = 0;
+
+// The table `e`, with the tag of `tag` (an E_TAGGED, or NULL). A constant
+// gets its tag before it is sealed (atmos-const#13a), and a literal one
+// is built once, the first time its constructor runs (#6a).
+static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
+    int konst_ = e->u.table.konst;
+    int once = konst_ && konst_lit(e);
+    int kt = 0;
     Opnd d = opnd_tmp(u);
+    if (once) {
+        kt = NKTABS++;
+        out(u, "static AVal atm_KT%d;", kt);
+        out(u, "if (atm_KT%d.type != A_NIL) {", kt);
+        out(u, "    a_cpy(&%s, atm_KT%d);", d.c, kt);
+        out(u, "} else {");
+        u->ind++;
+    }
     out(u, "a_set(&%s, a_tab());", d.c);
+    if (u->born==e && konst_) {
+        // a constant belongs to no block (atmos-const#5a)
+        u->born = NULL;
+    }
     if (u->born == e) {
         // pinned from birth, so it may hold other pinned values
         u->born = NULL;
@@ -890,11 +951,27 @@ static Opnd gen_table (Unit* u, Expr* e) {
             opnd_rel(u, v);
         }
     }
+    if (tag != NULL) {
+        out_try(u, "a_tag(%s, atm_K[%d])", d.c,
+            konst(tag->tk.str+1,tag->tk.len-1));
+    }
+    if (konst_) {
+        out_try(u, "a_konst(%s)", d.c);
+    }
+    if (once) {
+        out(u, "a_cpy(&atm_KT%d, %s);", kt, d.c);
+        u->ind--;
+        out(u, "}");
+    }
     return d;
 }
 
 // :X [...]: tags the table in place.
 static Opnd gen_tagged (Unit* u, Expr* e) {
+    Expr* x = e->u.tagged.e;
+    if (x->tag==E_TABLE && x->u.table.konst) {
+        return gen_table_tag(u, x, e);
+    }
     Opnd t = gen_expr(u, e->u.tagged.e);
     out_try(u, "a_tag(%s, atm_K[%d])", t.c, konst(e->tk.str+1,e->tk.len-1));
     return t;
@@ -1467,7 +1544,8 @@ static void gen_dcl (Unit* u, Expr* e) {
         if (tab->tag == E_TAGGED) {
             tab = tab->u.tagged.e;
         }
-        int born = (e->vars[0]->kind==V_PIN && tab->tag==E_TABLE);
+        int born = (e->vars[0]->kind==V_PIN && tab->tag==E_TABLE &&
+                    !tab->u.table.konst);
         // pin x = spawn T(...)
         if (e->vars[0]->kind==V_PIN && tab->tag==E_SPAWN &&
             tab->u.spawn.pool==NULL)
@@ -2394,6 +2472,9 @@ static Opnd gen_proto (Unit* u, Expr* e) {
     } else {
         const char* name = gen_func(e);
         out(u, "a_set(&%s, a_func(%s, %d));", d.c, name, p->ncaps);
+        if (p->closed) {
+            out(u, "A_FUNC_OF(%s)->closed = 1;", d.c);
+        }
     }
     if (e->u.proto.tag.str != NULL) {
         Tk tg = e->u.proto.tag;

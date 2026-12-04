@@ -1,0 +1,8 @@
+[1, 2, x=3]	2	3
+-1
+:Pos [x=1, y=2]	Pos	true
+:Pos [x=3]	Pos
+true	true
+false
+false	[1]
+[b=true, f=1.5, k=[1, 2, x=3], s="a", t="T"]

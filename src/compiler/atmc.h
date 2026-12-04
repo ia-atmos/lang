@@ -276,7 +276,8 @@ struct Expr {
     union {
         struct { Expr* t; IdxKind kind; Expr* idx; }    index;
         // positional entries have a NULL key
-        struct { List ks; List vs; }                    table;
+        // konst: `&[...]`, a constant (atmos-const)
+        struct { List ks; List vs; int konst; }         table;
         struct { Expr* e; }                             tagged;
         struct { Expr* e; }                             uno;
         struct { Expr* e1; Expr* e2; }                  bin;
@@ -393,6 +394,8 @@ struct Var {
     // prototype that defines it, as in `task T () {...}`, and if
     // anything else assigns it
     Expr*   def;
+    // the initialization of a declaration of one name (atmos-const#8a)
+    Expr*   init;
     int     redef;
     // mutable and captured by a closure: lives in a shared box
     int     boxed;
@@ -428,6 +431,13 @@ struct Proto {
     // variable that names the function, if `val func f`: inside the
     // body it is the function itself, not a capture
     Var*   self;
+    // closed (atmos-const#8a, atmos-threads#4c.1): a function with no
+    // captures and no native literal, whose global names (`grefs`, also
+    // those of the functions inside it) are constants
+    int    nat;
+    Var**  grefs;
+    int    ngrefs;
+    int    closed;
 };
 
 // Binds every access to its declaration and checks assignments.

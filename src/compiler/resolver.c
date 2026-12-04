@@ -85,6 +85,7 @@ static const char* SPECIALS[] = {
 };
 
 static void res (Expr* e);
+static void closed_all (void);
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -216,8 +217,24 @@ static Var* lookup (const char* id) {
 
 // A variable of an enclosing function is captured by every function
 // from the current one up to its owner. Static variables are not.
+// A global name used in `PROTO`: it decides if the functions up to the
+// one that declares it are closed (atmos-const#8a).
+static void gref (Var* v) {
+    for (Proto* p=PROTO; p!=NULL && p!=v->proto; p=p->up) {
+        int has = 0;
+        for (int i=0; i<p->ngrefs; i++) {
+            has = has || (p->grefs[i] == v);
+        }
+        if (!has) {
+            p->grefs = realloc(p->grefs, (p->ngrefs+1) * sizeof(Var*));
+            p->grefs[p->ngrefs++] = v;
+        }
+    }
+}
+
 static void capture (Var* v) {
     if (v->csym!=NULL || v->global) {
+        gref(v);
         return;
     }
     for (Proto* p=PROTO; p!=v->proto; p=p->up) {
@@ -247,8 +264,12 @@ static void capture (Var* v) {
 // Variable that names the next function to be resolved.
 static Var* SELF = NULL;
 
+static Proto** PROTOS = NULL;
+
 static Proto* proto_new (int dots, int task) {
     Proto* p = xalloc(sizeof(Proto));
+    PROTOS = realloc(PROTOS, (NPROTOS+1) * sizeof(Proto*));
+    PROTOS[NPROTOS] = p;
     p->id   = NPROTOS++;
     p->mod  = MOD;
     p->lid  = MODLID[MOD]++;
@@ -703,6 +724,10 @@ static void res (Expr* e) {
             if ((kind==NAT_PRE || kind==NAT_ONCE) && n>0) {
                 err(e->tk, "invalid native : unexpected variable");
             }
+            // C code may reach any state: never closed (atmos-threads#4g)
+            for (Proto* p=PROTO; p!=NULL; p=p->up) {
+                p->nat = 1;
+            }
             e->vars = xalloc((n+1) * sizeof(Var*));
             n = 0;
             for (const char* p=s; *p!='\0'; p++) {
@@ -897,6 +922,9 @@ static void res (Expr* e) {
             for (int i=0; i<e->u.dcl.n; i++) {
                 e->vars[i] = declare(e->u.dcl.ids[i], kind);
                 e->vars[i]->pmut = e->u.dcl.mut;
+            }
+            if (e->u.dcl.n == 1) {
+                e->vars[0]->init = e->u.dcl.set;
             }
             if (e->u.dcl.n==1 && e->u.dcl.set!=NULL &&
                 e->u.dcl.set->tag==E_PROTO)
@@ -1265,9 +1293,93 @@ Var** resolver_main (Expr* prog, int* n) {
     scope_pop();
     scope_pop();
     chk_spawns();
+    closed_all();
 
     *n = NGLOBALS;
     return GLOBALS;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// CLOSED FUNCTIONS (atmos-const#8a, atmos-threads#4c.1)
+///////////////////////////////////////////////////////////////////////////////
+
+// The names of the runtime that are not constants: `next` and `into` are
+// open (atmos-iter#30a), `_G` and `atmos` are mutable tables.
+static int builtin_konst (const char* id) {
+    static const char* NO[] = {
+        "next", "into", "_G", "atmos", "$open", "$super", "$super_task",
+        NULL
+    };
+    for (int i=0; NO[i]!=NULL; i++) {
+        if (!strcmp(NO[i], id)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// An expression that is known to give a constant.
+static int expr_konst (Expr* e) {
+    if (e == NULL) {
+        return 0;
+    }
+    switch (e->tag) {
+        case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
+        case E_CLK:
+            return 1;
+        case E_PARENS:
+            return expr_konst(e->u.parens.e);
+        case E_TABLE:
+            return e->u.table.konst;
+        case E_TAGGED:
+            return e->u.tagged.e->tag==E_TABLE && e->u.tagged.e->u.table.konst;
+        case E_UNO:
+            return !strcmp(e->tk.str, "&");
+        case E_PROTO:
+            return e->proto!=NULL && e->proto->closed;
+        default:
+            return 0;
+    }
+}
+
+// A global name whose value is a constant.
+static int var_konst (Var* v) {
+    if (v->csym != NULL) {
+        return builtin_konst(v->tk.str);
+    }
+    if (v->env || v->kind==V_VAR || v->pmut || v->redef) {
+        return 0;
+    }
+    if (v->def != NULL) {
+        return expr_konst(v->def);
+    }
+    return expr_konst(v->init);
+}
+
+static void closed_all (void) {
+    for (int i=0; i<NPROTOS; i++) {
+        Proto* p = PROTOS[i];
+        p->closed = (p!=PROTO_MAIN && !p->module && !p->task &&
+                     p->ncaps==0 && !p->nat);
+    }
+    // the largest set: functions that call each other may all be closed
+    int chg = 1;
+    while (chg) {
+        chg = 0;
+        for (int i=0; i<NPROTOS; i++) {
+            Proto* p = PROTOS[i];
+            if (!p->closed) {
+                continue;
+            }
+            for (int j=0; j<p->ngrefs; j++) {
+                if (!var_konst(p->grefs[j])) {
+                    p->closed = 0;
+                    chg = 1;
+                    break;
+                }
+            }
+        }
+    }
 }
 
 int resolver_globals (int mod, Var*** vs) {

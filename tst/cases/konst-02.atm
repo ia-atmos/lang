@@ -1,0 +1,20 @@
+;; nothing writes into a constant
+val k = &[1, 2, x=3]
+print(catch true { set k.x = 10 })
+print(catch true { set k@0 = 10 })
+print(catch true { set k.y = "a" })
+print(catch true { set k@+ = 3 })
+print(catch true { set k@# = nil })
+print(catch true { vector.insert(k, 3) })
+print(catch true { vector.remove(k, 0) })
+print(catch true { vector.clear(k) })
+print(catch true { vector.sort(k) })
+;; nor gives it a tag after its constructor (#13a)
+print(catch true { tag(k, :T) })
+print(catch true { :T (k) })
+print(k)
+;; the libraries are constants (#3a), `_G` is not
+print(catch true { set math.pi = 3 })
+print(catch true { set string.trim = 1 })
+set _G.ok = 1
+print(_G.ok, math.pi > 3)

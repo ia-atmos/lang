@@ -46,6 +46,9 @@ static inline AVal arg (int argc, AVal* argv, int i) {
 static inline void field (AVal t, const char* name, AFn fn) {
     AVal k = a_strz(name);
     AVal f = a_func(fn, 0);
+    // a function of a library is closed (atmos-const#3a): its C code
+    // reaches no mutable global of the program
+    A_FUNC_OF(f)->closed = 1;
     a_tab_set(A_TAB_OF(t), k, f);
     a_dec(k);
     a_dec(f);

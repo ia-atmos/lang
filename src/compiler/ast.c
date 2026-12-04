@@ -91,7 +91,8 @@ void ast_dump (Expr* e) {
             printf(")");
             break;
         case E_TABLE:
-            printf("[");
+            // a constant (atmos-const)
+            printf("%s[", e->u.table.konst ? "&" : "");
             for (int i=0; i<e->u.table.vs.n; i++) {
                 if (i > 0) {
                     printf(" ");
