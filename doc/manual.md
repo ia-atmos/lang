@@ -299,7 +299,9 @@ A string is another key: `t@(s)` is not `t.x`, even if `s` holds `"x"`.
 A string key is matched by identity, as any reference: `t@s` finds the
 entry only with the same string object `s`, not with another string of the
 same content (a constructor as an index, as `t@("x")`, is a compile error).
-A dictionary by text is keyed by tags, with `xto.tag(s, true)`.
+A dictionary by text is keyed by tags, with `xto.tag(s, true)`: the text is
+converted once, where it enters the program, and the tag is used from then on
+(see [Tables](#table)).
 
 Tags can also be used to "tag" values, introducing the notion of lightweight
 user types in Atmos.
@@ -1401,6 +1403,16 @@ print(t@(xto.tag("10", true)))  ;; --> :ten (the same tag)
 ```
 
 A dictionary by text is keyed by tags, with `xto.tag(s, true)`.
+A text that names a key is converted to a tag once, where it enters the
+program (read from a file, a command line, or another library), and the tag
+is kept and used from then on, instead of converting the text at each access:
+
+```
+val key = xto.tag(path, true)       ;; once, where `path` comes in
+set images@key = load(path)
+...
+draw(images@key)                    ;; the tag, with no conversion
+```
 
 Like [table constructors in Lua][lua-table], it accepts assignments in three
 formats:
@@ -4865,7 +4877,9 @@ native form is in `raw.xto`.
 - `xto.tag(s, true)`: the tag whose name is the string `s`: `xto.tag("x",
   true)` is `:x`, and `xto.tag("img/a.png", true)` is `:"img/a.png"`.
   A string with no colon, a colon with `true`, or any value that is not a
-  string is an error
+  string is an error.
+  It is the key of a dictionary by text: convert once, where the text comes
+  in (`val key = xto.tag(path, true)`), then use `key`
 - `xto.vector(xs)`: a new [vector](#vector) with the members of the
   [iterable](#iter) `xs`, in the order of the walk, at the keys `0`, `1`,
   `2`...: the snapshot of a lazy iterable
