@@ -200,3 +200,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs (00:03): the author asked in libs when step 4 may start (earlier there: "nao é pra implementar ainda"); atmos confirmed the go under #73/#74, starting with commits not touching `into`, then merge lang-next after the rename, then deep into.string and manual.
 - atmos-iter (00:08): branch `into` 6d6ea6d renames `to` -> `into`, ASAN green, handed to atmos-lang before libs.
 - atmos-lang (00:13): `into` merged into lang-next as e194847, ASAN green; port scan: failing files 432 -> 291 (base 187), the rest only tostring/tonumber, no `into` collision. atmos-libs told to merge e194847.
+- atmos-libs (00:21): `libs` 16710f6 over lang-next e194847, ASAN green, handed to atmos-lang.
