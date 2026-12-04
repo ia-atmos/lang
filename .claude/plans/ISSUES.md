@@ -762,3 +762,11 @@ tagtext (atmos-libs 028fcd7, atmos#107a, manual only: a tag into a text
 by string.format %s/%t, `++` refuses a tag, xto.string(t, true))
 merged into lang-next d08bb1c; examples checked on the build.
 ATMOS_ASAN=1 make test passes (cases 647, guide 14); test-cfgs 48.
+bytes-api (atmos-strings 7032a6c over eq-id, atmos#109a: C API
+a_strz/a_str/a_strn renamed a_bytesz/a_bytes/a_bytesn, no alias; `:bytes
+e` emits a_bytesn; tst/rt/tab.c keys by a_tagz) merged into lang-next
+4b5549e. One conflict, in vec_slice (exclusive length vs the rename),
+resolved with both. ATMOS_ASAN=1 make test passes (cases 647); test-cfgs
+48. callgrind vs abc37f6: 0. Scan unchanged at --emit=c; the
+environments' natives stop compiling in C until atmos-envs migrates its
+82 uses.
