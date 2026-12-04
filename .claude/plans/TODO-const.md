@@ -434,3 +434,9 @@ The author (2026-12-04): "ack. os motivos sao esses". Asked to tell
 atmos, atmos-pin and atmos-strings of the split static / dynamic (+
 frozen), and to pass to atmos-pin the fix of strings that today escape
 the pin. Sent the same day.
+atmos-pin (2026-12-04) recorded it as atmos-pin#38: a string can follow
+the pin only if it stops being interned (`==` and keys compare by
+pointer); it asks the author A (with the strings migration of
+atmos-strings, recommended there), B (now, no interning, `==` by
+content) or C (whole migration now). It will not touch A_KONST in
+tab.c/task.c without this session.
