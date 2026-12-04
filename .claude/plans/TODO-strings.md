@@ -33,6 +33,9 @@ recommended option first.
 | `#22` | Constant against frozen, and the pin: a frozen value is dynamic and follows the pin; tags immune; strings and `&[...]` not | Decided by him in `atmos-const` (2026-12-04): static values are nil, booleans, numbers and tags only; every other value is dynamic and follows the pin, strings too; a frozen value stays dynamic. `#21` settled by it: `&t` freezes in place and the value keeps following the pin |
 | `#23` | A literal string under `#22`: it is dynamic and follows the pin, so it cannot be one object per site that a pin finalizes (against `#14d`, "built once per site, no block") | Settled 2026-12-04 by the author in `atmos-const` (its `#20`, `#21`): a literal is one object per site and a pin only refers to it; a string made at run time follows the pin |
 | `#24` | Settled by `#17a` (2026-12-04): `xto.tag(s)` takes any text again, so a dictionary by text is keyed by `xto.tag(path)` as `#3` said |
+| `#25` | The copy `*e` of `#18b`: not in the language (`xval.copy` only) | Sent to `atmos` 2026-12-04: `#25a` (`*e` as `xval.copy(e)`, any value) recommended, `#25b` strings only, `#25c` none in step b |
+| `#26` | What `xto.string(v)` gives now that strings are mutable (part of `#19`) | Sent to `atmos` 2026-12-04: `#26a` (always a new mutable string) recommended, `#26b` as today (the branch), `#26c` always frozen |
+| `#27` | `var s = ""` then `set s ++= x`: the literal is frozen | Sent to `atmos` 2026-12-04: `#27a` (in place if mutable, else rebinds to `s ++ x`) recommended, `#27b` an error (the branch today), `#27c` `""` mutable |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
@@ -212,6 +215,17 @@ recommended option first.
   for the whole run.
 
 ## C. Notes
+
+- 2026-12-04, step b (`#14d`) implemented, asked by `atmos` (lang-next
+  adaa16a: 8a+, pin-str with `#88`, frozen values step 3). Branch
+  `strings` 15e9522: strings as mutable packed vectors of bytes, frozen
+  literals, `&s` in place, `==` on a string an error, constructors in
+  `==` and as an index compile errors, `'c'` a byte, `++` of two strings
+  only. `ATMOS_ASAN=1 make test` green, `make test-cfgs` 48. Three new
+  choices sent to `atmos`, not decided here: `#25` (the copy `*e`, not in
+  the language; `xval.copy` meanwhile), `#26` (what `xto.string` gives
+  for a string or a tag), `#27` (`var s = ""` then `set s ++= x`, an
+  error since the literal is frozen).
 
 - 2026-12-04, `atmos-pin` (implementing its `#38`, the end of interning of
   strings, on a branch after 8a+) asked, at the author's request, which
