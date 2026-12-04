@@ -1,0 +1,1 @@
+strvec-err-02.atm : line 2 : near '@' : a literal is indexed in parentheses : (*"...")@i

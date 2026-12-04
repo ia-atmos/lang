@@ -1,0 +1,3 @@
+;; a literal in parentheses is indexed and sliced (atmos#122c)
+val f = func (s) { s }
+print(("abc")@1, (*"abc")@2, ("#ff00aa")@(1, +), f "abc"@0)

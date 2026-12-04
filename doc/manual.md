@@ -3313,6 +3313,9 @@ or a target.
 
 Atmos mimics the semantics of [Lua indexing][lua-indexing] for tables.
 A [string](#bytes) is indexed as a vector of bytes.
+A string literal is not a prefix of `@`: it is indexed or sliced inside
+parentheses, as in `("abc")@1` or `("#ff00aa")@(1, +)`, and `"abc"@1` is
+a syntax error.
 An index that is a constructor (`t@("x")`, `t@([])`) is a compile error.
 Indexing a task evaluates to `nil`, except for the fields
 [`pub` and `ret`](#pub).
@@ -5169,6 +5172,8 @@ true, and `s ?? :table` and `s ?? :bytes` are false.
 - A copy is `xval.copy(s)`: bytes for a slice of bytes, and a table for a
   slice of a table, deep.
   `*"" ++ s` (bytes) and `[] ++ s` (a table) also copy.
+- A [string literal](#indexing) is sliced inside parentheses:
+  `("#ff00aa")@(1, +)`.
 
 ## Input and Output
 

@@ -2200,6 +2200,11 @@ static Expr* parser_2_suf (Expr* pre) {
             TK0.sep==TK1.sep ||
             check_str("@") || check_str(".")
         );
+        if (!ok && e->tag==E_STR && check_str("@")) {
+            // "abc"@1: a literal is not a prefix (atmos#122c)
+            err(TK1, "a literal is indexed in parentheses : (\"...\")@i");
+            return NULL;
+        }
         if (!ok) {
             if (jux != 0) {
                 e->bare = "call";
@@ -2325,6 +2330,9 @@ static Expr* parser_4_pre (Expr* pre) {
         }
         Expr* e = mk(E_STR, TK0);
         e->mut = 1;
+        if (check_str("@")) {
+            err(TK1, "a literal is indexed in parentheses : (*\"...\")@i");
+        }
         return e;
     }
     if (pre!=NULL || !check_op(UNOS)) {
