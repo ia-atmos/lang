@@ -22,7 +22,7 @@ func window () {
     `:value res_new("window", a_nil())`
 }
 func layer (name, parent) {
-    `:value res_new(A_STR_OF($name)->s, $parent)`
+    `:value res_new($name:text, $parent)`
 }
 
 pin win = window()

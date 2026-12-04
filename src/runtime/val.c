@@ -483,6 +483,17 @@ AStatus a_bytes_c_x (AVal v) {
     return a_err_fin(v);
 }
 
+const char* a_text_x (AVal v, AStatus* st) {
+    if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
+        return A_STR_OF(v)->s;
+    }
+    if (*st == A_OK) {
+        // the first error stays: a second one would replace its payload
+        *st = a_bytes_c_x(v);
+    }
+    return "";
+}
+
 AVal a_slice_copy (AVal v) {
     AVal b = A_SLICE_BASE(v);
     int64_t off = A_SLICE_OFF(v);

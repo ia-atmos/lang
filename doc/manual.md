@@ -1126,6 +1126,8 @@ variable holds: a plain `$x = v` leaks a string or a table that is there.
 Only a variable can follow the `$`: what comes after its name is C, such that
 `$t.x` is the member `x` of the `AVal`, and not the field `x` of the table `t`,
 which must be read into a variable first.
+The one exception is `$x:text`, the text of the bytes `x` for C (see below);
+a C conditional writes `$x : text` with spaces.
 The interface of the runtime (`src/runtime/atmos.h`) has the operations to inspect and
 create values, such as `a_dbl(v)` to read a number, `A_STR_OF(v)->s` to read
 a string, `A_TAG_OF(v)->s` to read the name of a tag, and `a_int(i)`,
@@ -1154,6 +1156,15 @@ val h = "xHOME"
 print(env(h@(1, +) ++ ""))          ;; a path: a copy is bytes
 print(catch true { env(h@(1, +)) }) ;; false, invalid text : expected bytes : got slice.bytes
 ````
+
+In an expression, `$x:text` is the same text, checked: `a_text($x)` in C,
+which takes the place of `a_bytes_c` and its temporary.
+For a value that is not live bytes, it assigns the error to `st` (see below),
+unless `st` holds one already, and gives the empty text `""`: the C around it
+goes on with `""`, and the error is raised right after the literal.
+The function above is then `` `:bytes getenv($name:text)` `` (`nil` for a name
+that is not set), and a
+native that reads two texts is `` `:number strlen($a:text) + strlen($b:text)` ``.
 
 A native literal may fail, by assigning an error to the variable `st`:
 `` `if (n < 0) { st = a_error("invalid value : %d", n); }` ``.
@@ -1192,7 +1203,7 @@ Examples:
 #include <string.h>
 ```
 val s = "hello"
-val n = `:number strlen(A_STR_OF($s)->s)`       ;; 5
+val n = `:number strlen($s:text)`              ;; 5
 var x = 1
 `a_set(&$x, a_int($x.u.i + 1));`        ;; x becomes 2
 print(n, x)                             ;; --> 5, 2

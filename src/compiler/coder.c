@@ -2525,7 +2525,8 @@ static Pre* PRES  = NULL;
 static int  NPRES = 0;
 
 // `C code`: statements, declarations, or an expression converted
-// according to its tag. `$x` is the variable `x`, as an `AVal`.
+// according to its tag. `$x` is the variable `x`, as an `AVal`, and
+// `$x:text` its text as bytes, checked.
 static void gen_nat (Unit* u, Expr* e, Dst d) {
     const char* s;
     NatKind kind = nat_kind(e->tk.str, &s);
@@ -2535,7 +2536,13 @@ static void gen_nat (Unit* u, Expr* e, Dst d) {
     int n = 0;
     while (*s != '\0') {
         int len = (s[0] == '$') ? nat_id(s+1) : 0;
-        if (len > 0) {
+        if (len > 0 && !strncmp(s+1+len, ":text", 5) &&
+            nat_id(s+1+len+1) == 4)
+        {
+            // `$x:text`: the text of bytes, checked (atmos-slices#120a)
+            buf_add(&code, xfmt("a_text(%s)", var_c(u, e->vars[n++])));
+            s += 1 + len + 5;
+        } else if (len > 0) {
             buf_add(&code, var_c(u, e->vars[n++]));
             s += 1 + len;
         } else {

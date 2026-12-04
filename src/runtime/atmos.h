@@ -819,6 +819,16 @@ AStatus a_slice_chk (AVal v);
 // a_bytes_c_x gives its error.
 AStatus a_bytes_c_x (AVal v);
 
+// a_text(v): the same text, as an expression, for native code, where the
+// variable `AStatus st` is in scope (atmos-slices#120a). On a value that is
+// not live bytes, it sets `st` to the error of a_bytes_c, unless `st` holds
+// one already, and gives "": the C around it goes on with an empty text, and
+// the native raises right after its literal. `$x:text` in a native literal
+// is `a_text($x)`.
+// a_text_x is its slow path.
+const char* a_text_x (AVal v, AStatus* st);
+#define a_text(v) a_text_st((v), &st)
+
 
 // A captured mutable variable lives in a box, shared by the function
 // that declares it and by the closures that capture it.
@@ -1527,6 +1537,14 @@ static inline AStatus a_bytes_c (AVal v, const char** s) {
         return A_OK;
     }
     return a_bytes_c_x(v);
+}
+
+// See a_text (atmos-slices#120a).
+static inline const char* a_text_st (AVal v, AStatus* st) {
+    if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
+        return A_STR_OF(v)->s;
+    }
+    return a_text_x(v, st);
 }
 
 // set :out place = v: a place of an outer block refers to a task or a
