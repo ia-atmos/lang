@@ -268,3 +268,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (17:21): doc-tags 9a2d4df (manual only) merged into lang-next as b9a0580; queue empty.
 - sdl-snxkx (17:32): findings 17 (%s/%t for tags, the author's proposal) -> forwarded to atmos-libs as #102; 18 (++= a byte) -> #103.
 - env-sdl (17:36): branch lang-next c810046 (main untouched): sdl-snkrx C-door patch + key names as tags (:A, :"Left Shift", chosen by the author); suite passes plain and ASAN. atmos: asked sdl-snxkx to move onto it and use tag keys.
+- atmos-libs (17:44): #102a on fmttag c2cdd45 (over b9a0580), ASAN 643, test-cfgs 48; cycle re-handed as 514d824 (merged b9a0580); both with atmos-lang.
