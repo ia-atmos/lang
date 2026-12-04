@@ -453,3 +453,4 @@ collided with names in the ports under atmos-lang#178, so `data` is
 over `xis.*`. Read the names above in this file with this mapping where
 the text is older (the decisions keep their numbers). Implemented on the
 branch `rename` from `lang-next` bcc5b24.
+Merged into `lang-next` as d77b489 by `atmos-lang` (2026-12-04): ASAN suite and test-cfgs (48) pass; no module collision left in the ports.
