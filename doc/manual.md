@@ -4749,6 +4749,9 @@ native form is in `raw.xto`.
 
 - `xto.string(v)`: converts `v` to a string; `print` and the `%s` of
   `string.format` use it.
+  The result is always a [frozen](#frozen-values) string: a frozen string
+  is itself, a mutable one gives a frozen copy, and any other value a new
+  frozen string; a mutable text is `*""` followed by `set s ++= xto.string(v)`.
   A table is written with its tag and its fields, sorted by key, each with
   `xto.string` (so a clause applies inside too), a string between quotes and
   a tag with its colon: `:T [1, 2, k="x", s=:on]`; a key that is a string is
