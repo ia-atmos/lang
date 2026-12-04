@@ -420,6 +420,18 @@ recommended option first.
 
 ## C. Notes
 
+- 2026-12-04, his reading of `#4a` (not a decision; `#4` stays open):
+  "se index retorna numero. o que estamos fazendo com string é
+  basicamente um array de char que pode ser interpretado depois de varias
+  formas diferentes? o \"\" é só um construtor conveniente, mas
+  verdadeiramente, uma string é um buffer de char mutavel?". Answered:
+  yes. With an integer at each index a string is a mutable packed buffer
+  of bytes, and text is an interpretation given by the functions
+  (`print`, `string.*`, a library `utf8`, C); it is Lua's and C's view of
+  a string, plus mutation. What the type `string` still carries is the
+  default reading as text: how it prints, `??` by contents, `<` by byte
+  order, `++` as text.
+
 - 2026-12-04, from `atmos-const`, decisions of the author there that
   settle `#23` and confirm `#15a` and `#12b`:
   - its `#20`: a literal `"..."`, as `&[...]`, is one object per site,
