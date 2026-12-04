@@ -22,10 +22,65 @@ recommended option first.
 | `#11` | A constructor as an index (`t@"x"`, `t@[]`): a compile error, as in `==` (`#8a`), since no later lookup can match a new value | Decided 2026-12-01: `#11a` (his answer: "#11a") |
 | `#12` | `==` on strings in general: an error for any string operand, identity by a function (`rawequal`/`raw.equal`), and `??`/`match` by content | Decided 2026-12-03: `#12b` (his answer: "#12b. consult atmos-libs, raw.* already proposed"); the part on `??` moved to `#13` |
 | `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Settled 2026-12-03 by `atmos-libs#11b` (his remark: "#13 ja esta respondido em atmos-libs, acredito eu"): `??` on two strings is equality by content (whole bytes, the `#13a` reading), not the prefix rule of vectors; `??` is owned by `atmos-libs` |
-| `#14` | Review asked by the author (2026-12-04): should a string become a vector at all, with or without a char, bytes or UTF-8 | Put to the author 2026-12-04: `#14a` recommended first; after his remark on tags and `&` literals the recommendation changed to `#14d` (a vector, with constant literals) |
+| `#14` | Review asked by the author (2026-12-04): should a string become a vector at all, with or without a char, bytes or UTF-8 | Put to the author 2026-12-04: `#14a` recommended first; after his remark on tags and `&` literals the recommendation changed to `#14d` (a vector, with constant literals). Decided 2026-12-04: `#14d` (his answer: "#14d. Mas ainda com decisões a tomar"); the decisions are `#15` to `#19` |
+| `#15` | Constant strings: interned or not, and `==` between two constants | Put to the author 2026-12-04 (`#15a` recommended: sharing allowed but not observable, `==` stays an error) |
+| `#16` | `++` with strings: a number operand (`"n=" ++ 10` is text today, an element in a vector), a vector operand, `[] ++ "..."` | Queued |
+| `#17` | A tag made from arbitrary text by `into.tag(s)`: dots and hierarchy, how `data` writes it | Queued |
+| `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Queued; with `atmos-const` |
+| `#19` | The name of the type and the conversions (`type(s)`, `s ?? :table`, a vector of integers to text, `into.string` of a vector) | Queued; with `atmos-libs` |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
+
+- `#15` and his six questions of 2026-12-04, answered:
+  - Q1 "strings fechadas podem ser internalizadas? Devem?": they can,
+    since a constant never changes; they should only as a choice of the
+    implementation (the literals of a unit already share `atm_K`), never
+    as a rule a program can see. If interning were visible, `"x" == s`
+    would hold for a literal and fail for a computed string: Java's trap.
+  - Q2 "podem ser comparadas com ==? Vale a pena esse caso especial?":
+    possible if every constant string were interned; not worth it: the
+    same `a == b` would work or raise by how `a` was made, and `??`
+    already compares content.
+  - Q3 "chave pelo conteúdo ... são casos de legado": in part. Keys read
+    from data files and option names are identifiers that arrive as
+    text, converted once at the border with `into.tag`. The caches by
+    file path (`SOUNDS@path`, `view.imgs@(...)`) are a real pattern of
+    engines, not legacy, and also convert at the border. It strengthens
+    the idea if `into.tag` takes any text (`#17`).
+  - Q4 "casos reais para strings constantes": (1) a deep `&[...]` needs
+    its strings constant (`atmos-const#2a`, `#9a`); (2) passing to a
+    thread by `&`; (3) a literal costs nothing per evaluation, as today
+    (`atm_K`): 18.5k sites, per-frame draws, the ESP32; (4) a stable
+    `char*` for C. Corrected: the memory argument of `#14a` was wrong for
+    strings; a string holds no reference, so it makes no cycle and needs
+    no block, constant or not (as `atmos-const#5a` says of a constant).
+    The cost of the constant literal: `val s = "abc"` cannot be edited,
+    `*"abc"` copies.
+  - Q5 "virar não constante, [] ++ \"...\"? outras interações": `[] ++ s`
+    gives a generic vector of integers, not a string; the copy is `*s`
+    (or `s ++ ""`). Interactions to settle: `"n=" ++ 10` (text today,
+    1082 uses of `++` with strings; an element in a vector) `#16`;
+    `set s@+ = v` takes only an integer 0 to 255; `vector.*` and `iter.*`
+    over strings give integers; `into.string([104,105])` (text or
+    `[104, 105]`) and `type(s)` `#19`; `<` exists for strings only;
+    `data` loads strings mutable; `&e` on a mutable string `#18`;
+    `s.x` an error; slices `#10`.
+  - Q6 "print, format etc": with a constant literal nothing allocates
+    and nothing needs the optimization of `#7a`: `print("x")` and the
+    format string pass the constant; a computed string (`++`,
+    `string.format`) is one allocation with no interning, cheaper than
+    today.
+  - Term: "constant" (`atmos-const`: born so at its constructor, deep).
+    "Frozen" is an existing value made immutable later (Ruby `freeze`,
+    refused as `atmos-const#1c`); "closed" is of a function that reaches
+    no mutable state (`atmos-threads`). Not the same; `atmos` asked to
+    fix the vocabulary for all sessions.
+  - `#15a` (recommended) A constant string may be shared by the
+    implementation, never observably: `==` on strings stays an error
+    (`#12b`) and a literal as an index too (`#11a`), constant or not.
+  - `#15b` Every constant string is interned, and `==` and keys work
+    between constants (an error if either is mutable).
 
 - His review of the page of the comparison
   (https://claude.ai/artifact/3PJb6Zj9GLqjEMeZDPUgn4, version 3): "falta
