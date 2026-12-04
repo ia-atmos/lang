@@ -283,6 +283,45 @@ val n = tonumber("0x" ++ "#ff00aa"@(1, +))
 val n = tonumber("0x" ++ ("#ff00aa")@(1, +))
 ```
 
+### A tag inside a text goes by `%s` (lang-next, atmos#107a)
+
+`%s` of a tag writes its name; `xto.string(t, true)` gives the bare name
+alone. `++` refuses tags.
+
+```
+;; not
+"[" ++ xto.string(color, true) ++ "]" ++ name
+
+;; but
+string.format("[%s]%s", color, name)
+```
+
+### A slice is copied with `xval.copy` (lang-next, atmos#121b)
+
+A slice (`s@(i, j)`) is a view of its base. Where the piece is kept,
+stored, used as a key, returned or passed to C, copy it.
+
+```
+;; not
+set tok.str = *"" ++ buf@(a, b)
+
+;; but
+set tok.str = xval.copy(buf@(a, b))
+```
+
+### Content is compared with `??` (lang-next, atmos#105c, #123a)
+
+`==` compares identity; a literal in `==` is a compile error. `??`
+compares content, also of a slice.
+
+```
+;; not
+if s@(1, 3) == "el" { ... }
+
+;; but
+if s@(1, 3) ?? "el" { ... }
+```
+
 ## In an environment
 
 ### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
@@ -360,6 +399,19 @@ task Pisca (txt) {
         await 500ms
     }
 }
+```
+
+### Text from Atmos is read with `$s:text` (lang-next, atmos#120a)
+
+A native that reads a text argument uses `$s:text`: a slice, a dead
+string or a non-string raises instead of being skipped.
+
+```
+;; not
+`:number text_width(($s.type == A_STR) ? A_STR_OF($s)->s : "")`
+
+;; but
+`:number text_width($s:text)`
 ```
 
 ## Traps
