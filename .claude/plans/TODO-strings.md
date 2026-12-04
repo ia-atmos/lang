@@ -213,6 +213,15 @@ recommended option first.
 
 ## C. Notes
 
+- 2026-12-04, step 8a+ done (given by `atmos`; the author's `atmos#82` in
+  the session `atmos`: a `xto.string(:x, true)` is "x"; b `??` on strings
+  by contents; c `xto.tag(":x")`, `xto.tag("x", true)`, errors otherwise;
+  d `string.*` refuse a tag; e `@("k")=` kept; f native kind `:tag e`).
+  Branch `tag` e514194 over `lang-next` eac6f08, with `#17a` (`:"a b"` in
+  code and data), tags never collected, and the text of a tag kept with
+  it (no allocation per conversion). `ATMOS_ASAN=1 make test` green
+  (1268 cases), `make test-cfgs` 48. Handed to `atmos-lang`.
+
 - 2026-12-04, his reading of `#4a` (not a decision; `#4` stays open):
   "se index retorna numero. o que estamos fazendo com string é
   basicamente um array de char que pode ser interpretado depois de varias
