@@ -326,7 +326,7 @@ int a_tab_after (ATab* t, AVal k, uint32_t* pos) {
 ///////////////////////////////////////////////////////////////////////////////
 
 AStatus a_err_frozen_str (void) {
-    return a_error("invalid set : frozen string");
+    return a_error("invalid set : frozen bytes");
 }
 
 // The position `k` in the string `s`.
@@ -376,7 +376,7 @@ static AStatus str_setindex (AVal s, AVal k, AVal v) {
         } else if (i == n) {
             return A_OK;
         }
-        return a_error("invalid set : nil inside a string");
+        return a_error("invalid set : nil inside bytes");
     }
     int64_t b;
     if (!a_isnum(v) || !a_toint(v,&b) || b<0 || b>255) {
@@ -631,7 +631,7 @@ static const char* frozen_bad (AVal v) {
         case A_NIL: case A_BOOL: case A_INT: case A_NUM: case A_TAG:
             return NULL;
         case A_STR:
-            return A_STR_OF(v)->frozen ? NULL : "mutable string";
+            return A_STR_OF(v)->frozen ? NULL : "mutable bytes";
         case A_TAB:
             return A_TAB_OF(v)->frozen ? NULL : "mutable table";
         case A_FUNC:
@@ -670,7 +670,7 @@ static const char* freeze_str_chk (AVal v) {
     if (v.type!=A_STR || A_STR_OF(v)->frozen) {
         return frozen_bad(v);
     }
-    return (v.u.o->rc == 1) ? NULL : "shared string";
+    return (v.u.o->rc == 1) ? NULL : "shared bytes";
 }
 
 static void freeze_str (AVal v) {
@@ -759,7 +759,7 @@ AStatus a_freeze (AVal v) {
             return a_err_fin(v);
         }
         if (v.u.o->rc != 1) {
-            return a_error("invalid freeze : shared string");
+            return a_error("invalid freeze : shared bytes");
         }
         A_STR_OF(v)->frozen = 1;
         return A_OK;

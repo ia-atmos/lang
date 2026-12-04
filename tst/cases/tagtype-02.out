@@ -5,8 +5,8 @@ true	true	true
 true	true
 false	invalid argument to 'xto.tag' : expected ':'
 false	invalid argument to 'xto.tag' : unexpected ':' in a name
-false	invalid argument to 'xto.tag' : expected string : got tag
-false	invalid argument to 'xto.tag' : expected string : got number
+false	invalid argument to 'xto.tag' : expected bytes : got tag
+false	invalid argument to 'xto.tag' : expected bytes : got number
 false	invalid argument to 'xto.tag' : expected a name or a quoted name after ':'
 false	invalid argument to 'xto.tag' : invalid quoted name
 [:"a b", :x, :"T 1" [1], k=:"n\n"]

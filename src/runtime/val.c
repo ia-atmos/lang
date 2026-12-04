@@ -731,7 +731,7 @@ const char* a_typename (AVal v) {
         case A_BOOL:  return "boolean";
         case A_INT:   return "number";
         case A_NUM:   return "number";
-        case A_STR:   return "string";
+        case A_STR:   return "bytes";
         case A_TAG:   return "tag";
         case A_TAB:   return "table";
         case A_FUNC:  return "function";
@@ -787,7 +787,7 @@ const char* a_typename_sub (AVal v) {
         return a_typename(v);
     }
     switch (v.type) {
-        case A_STR:   return "string.dead";
+        case A_STR:   return "bytes.dead";
         case A_TAB:   return "table.dead";
         case A_FUNC:  return "function.dead";
         case A_TASK:  return "task.dead";

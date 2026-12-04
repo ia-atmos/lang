@@ -1437,7 +1437,7 @@ AStatus a_err_pinned (AVal v);
 
 // "invalid set : frozen table"
 AStatus a_err_frozen (void);
-// "invalid set : frozen string"
+// "invalid set : frozen bytes"
 AStatus a_err_frozen_str (void);
 
 // Seals the table `t`, which a constructor `&[...]` just filled, after a
@@ -1692,7 +1692,7 @@ static inline int a_eq (AVal a, AVal b) {
 }
 
 // The operand of `==` or `!=` that is a string (atmos-strings #12b):
-// "invalid operation '==' : unexpected string".
+// "invalid operation '==' : unexpected bytes".
 AStatus a_err_eq (int neg);
 
 // a == b, a != b (`neg`): `a_eq`, an error with a string operand.

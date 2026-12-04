@@ -1,4 +1,4 @@
-:nil	:boolean	:number.integer	:string	:table	:function
+:nil	:boolean	:number.integer	:bytes	:table	:function
 true	false	:nil
 1niltrue	s
 11	16	1.5	5

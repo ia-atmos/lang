@@ -1,18 +1,18 @@
 :tag	true	true	false	true
-false	false	true	false	false	invalid operation '==' : unexpected string
+false	false	true	false	false	invalid operation '==' : unexpected bytes
 :x	:x	true	[:T.A]
 1	1	2	3	nil
 [x=1, y=3, @("x")=2]
 true	:y	true
 :"a b"	:k
 true	false	false	false
-true	true	false	invalid xis.dot : expected tags or strings : got tag and string
-true	false	true	false	invalid comparison : tag with string
+true	true	false	invalid xis.dot : expected tags or bytes : got tag and bytes
+true	false	true	false	invalid comparison : tag with bytes
 false	invalid operation '#' : unexpected tag
 false	invalid operation '++' : unexpected tag
 false	invalid index : expected table : got tag
-false	invalid argument to 'len' : expected string : got tag
-false	invalid tag : expected tag or nil : got string
+false	invalid argument to 'len' : expected bytes : got tag
+false	invalid tag : expected tag or nil : got bytes
 :T	:tag	nil
 [:a, "a", k=:v, @("x")="v"]	true	true	:v
 1	2	3

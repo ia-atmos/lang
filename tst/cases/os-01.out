@@ -9,5 +9,5 @@ false	invalid argument to 'next' : expected table, string, number, tasks or func
 0	1	2
 :number.integer	true
 :number.float	true
-nil	:string
+nil	:bytes
 :bye

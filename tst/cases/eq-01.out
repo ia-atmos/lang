@@ -1,5 +1,5 @@
 true	false	true	true	false
 true	true	true	true	false
 false	true	true
-false	invalid operation '==' : unexpected string
-false	invalid operation '!=' : unexpected string
+false	invalid operation '==' : unexpected bytes
+false	invalid operation '!=' : unexpected bytes

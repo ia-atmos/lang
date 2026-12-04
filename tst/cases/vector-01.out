@@ -8,11 +8,11 @@ nil	0
 ["apple", "fig", "kiwi", "pear"]
 bdac
 1, a, 2.5	xy	[]
-false	invalid comparison : string with number
+false	invalid comparison : bytes with number
 false	:err
 false	invalid argument to 'insert' : position out of bounds
 false	invalid argument to 'remove' : position out of bounds
-false	invalid argument to 'join' : expected string or number : got table
+false	invalid argument to 'join' : expected bytes or number : got table
 false	invalid argument to 'insert' : expected table : got number
 false	invalid escape : table pinned at vector-01.atm:41
 false	invalid escape : table pinned at vector-01.atm:41

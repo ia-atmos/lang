@@ -1,7 +1,7 @@
 012!
 Ab	ab	false
-["x", "y"]	false	invalid set : frozen string
-false	invalid set : frozen string
+["x", "y"]	false	invalid set : frozen bytes
+false	invalid set : frozen bytes
 multi
 line
-false	invalid set : frozen string
+false	invalid set : frozen bytes

@@ -4,6 +4,6 @@ true
 false	invalid operation '++' : unexpected number
 false	invalid operation '++' : unexpected number
 false	invalid operation '++' : unexpected number
-false	invalid operation '++' : unexpected string
-false	invalid operation '++' : unexpected string
+false	invalid operation '++' : unexpected bytes
+false	invalid operation '++' : unexpected bytes
 Abc

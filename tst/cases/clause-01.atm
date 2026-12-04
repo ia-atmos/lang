@@ -23,7 +23,7 @@ print(hit(1, 2))
 
 ;; types and plain tags
 var func show (x :number) { "num" }
-var func show (x :string) { "str" }
+var func show (x :bytes) { "str" }
 var func show (x :table)  { "tab" }
 var func show (x :a.b)    { "tag a.b" }
 print(show(1), show("x"), show([]), show(:a.b.c), show(:P [1]))

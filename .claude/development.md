@@ -49,7 +49,8 @@ From the [original implementation][atmos-lua], which compiles to Lua:
   `print(:x)` shows `:x`, the name of a field (`t.x`, `[x=1]`) is the
   tag `:x`, and `xto.tag(s)` makes a tag from a string. In C, `a_tagz`
   makes a tag and `a_strz` a string (atmos-strings#1b, atmos#80).
-- A string is a mutable vector of bytes, by reference (atmos-strings #2b,
+- A string is a value of type `bytes` (atmos-strings #28i), a mutable
+  vector of bytes, by reference (atmos-strings #2b,
   #14d): `s@i` is an integer byte, `'c'` is the integer of a byte, a
   string is written `"..."`; a literal is frozen, one per site, and
   `*"..."` is a new mutable one at each evaluation (atmos#91d); `==` on a

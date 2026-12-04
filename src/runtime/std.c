@@ -853,7 +853,7 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
     if (v.type != A_STR) {
-        return a_error("invalid argument to 'xto.tag' : expected string : got %s",
+        return a_error("invalid argument to 'xto.tag' : expected bytes : got %s",
             a_typename(v));
     }
     AStr* s = A_STR_OF(v);
@@ -1484,7 +1484,7 @@ static AStatus is_dot (AFunc* self, int argc, AVal* argv) {
     AVal s = arg(argc, argv, 0);
     AVal p = arg(argc, argv, 1);
     if (!a_istext(s) || p.type!=s.type) {
-        return a_error("invalid xis.dot : expected tags or strings : got %s and %s",
+        return a_error("invalid xis.dot : expected tags or bytes : got %s and %s",
             a_typename(s), a_typename(p));
     }
     a_push(a_bool(a_dot(s, p)));
@@ -1631,7 +1631,7 @@ void atm_env_quit (void) {
 AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s) {
     AVal v = arg(argc, argv, i);
     if (v.type != A_STR) {
-        return a_error("invalid argument to '%s' : expected string : got %s",
+        return a_error("invalid argument to '%s' : expected bytes : got %s",
             f, a_typename(v));
     }
     if (a_is_fin(v)) {

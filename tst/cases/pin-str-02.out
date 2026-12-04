@@ -1,4 +1,4 @@
 true	true
-false	invalid access : dead string pinned at pin-str-02.atm:5
-false	invalid access : dead string pinned at pin-str-02.atm:5
-false	invalid access : dead string pinned at pin-str-02.atm:5
+false	invalid access : dead bytes pinned at pin-str-02.atm:5
+false	invalid access : dead bytes pinned at pin-str-02.atm:5
+false	invalid access : dead bytes pinned at pin-str-02.atm:5
