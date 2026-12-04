@@ -613,3 +613,12 @@ atmos-const#22a (ATab.slow: one test in the write fast path; set with
 frozen and where clr_deep sets A_FIN, the only place) merged into
 lang-next 41bf43a. ATMOS_ASAN=1 make test passes; test-cfgs 48.
 callgrind: wr -1.40% vs adaa16a, 0.00% vs d155c16; rest within 0.4%.
+strings step b (atmos-strings 2b74c37, #14d: a string is a mutable
+packed byte vector, literals frozen per site, == with a string an error,
+'c' a byte, hash by identity) merged into lang-next d4f523d (its commit
+15e9522 says "work in progress"; open with the author: atmos #91-#93).
+ATMOS_ASAN=1 make test passes (cases 632, golden 443); test-cfgs 48.
+callgrind vs 41bf43a, same outputs: cat (s = s ++ "ab") -68.5%, prtx
+-3.6%, str -1.6%, sk3 -1.0%, lpt +1.1%, lnx +0.4%, call/wr 0. Port scan
+(information, #89): 405 -> 519; new: `== constructor` 62+5 (e.g.
+`type(x) == :table` style), multi-byte single quotes 28+.
