@@ -312,3 +312,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (22:44): slices-text #121b (c5c54f4) merged into lang-next cf8807a; ASAN 664, test-cfgs 48, callgrind 0. lit-index pending.
 - atmos-lang (22:50): lit-index (#122c) merged into lang-next e414ef8; ASAN 667, test-cfgs 48, callgrind 0. lang-next tip e414ef8.
 - sdl-snxkx (22:56): on lang b56b252 + env-sdl 9affe8f 43/43 plain and ASAN; sdl-snkrx lang-next 9485af5 adopts $x:text in 8 engine natives (eg_text/eg_cstr removed, +11/-31).
+- atmos-strings (23:22): #123a on branch eq-hint 40cf6e7 (on e414ef8): constructor in == suggests ??, manual Bytes shows s@(1, 3) ?? "el"; ASAN 668, test-cfgs 48; handed to atmos-lang.
