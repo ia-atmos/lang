@@ -246,3 +246,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (13:20): strings#28i (type :bytes) checked in atmos-strings transcript; rename go to atmos-strings; library moves with atmos-libs.
 - atmos-pin (13:18): pin-perf dd1d1e23 (from 59bc64d), no change of meaning (A_TAG before A_STR in AType, one compare for the dynamic test): callgrind call -4.1% (below pre-#38 base), writes -2.7%, strings -0.9%; ASAN green, test-cfgs 48; handed to atmos-lang.
 - atmos-lang (13:22): oo-follow bcda98d held: same-type call sites -60..-69% (next loop -42%), alternating argument types +12% (one-entry cache misses); atmos-oo asked to make the miss cheap; merge when within 1-2%.
+- atmos-lang (13:31): pin-perf dd1d1e2 merged into lang-next as 5e44b12, ASAN green, test-cfgs 48; callgrind call -3.8%, lpt -2.8%, writes -2.6%, nothing slower. oo-follow still held; its next head goes on 5e44b12.
