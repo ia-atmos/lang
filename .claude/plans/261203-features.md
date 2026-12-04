@@ -298,3 +298,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs (20:55): #29b decided by the author there ("b", checked): lazy iter.split/join/repeat; vector.* stay as the fast form. Queued after slices2 (iter.split yields slices).
 - atmos-slices (21:04): #118b done on slices2 d6f5c269 (slices read in place, atm_unsliced_x gone, case slice-08); ASAN 661, test-cfgs 48; callgrind vs 997f49e split/join/slice -3.09%, format -0.54%, ++= +0.40%. Handed to atmos-lang.
 - atmos-lang (21:15): slices2 d6f5c26 merged into lang-next 0d12617; ASAN 661, golden 443, test-cfgs 48; callgrind vs 997f49e within 2% (cp1, call +1.0%; sj -2.4%). lang-next tip 0d12617. atmos-libs #29b unblocked.
+- atmos (21:25): the author: "Aguarde lang-next e decidiremos": steps of #119 wait for #29b in lang-next; then decided with the author (step 1 timing, model for step 3).
