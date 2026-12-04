@@ -805,3 +805,9 @@ passes (cases 661, golden 443); test-cfgs 48. callgrind vs 997f49e: cp1
 +1.0%, call +1.0%, cat +0.5%, cp2 +0.5%, pn +0.5%, prtx +0.4%, sj -2.4%,
 rng -0.5%, str -0.3%, sk3 -0.3%, the rest 0; all within 2%. Scan
 unchanged (166 of 712 compile, same C).
+iterseq (atmos-libs 7ad2a39 over 0d12617, atmos-libs#29b: lazy
+iter.split (pieces as slices), iter.join and iter.repeat (the elements
+one by one); vector.split/join/repeat kept as the fast forms; view kind
+by tag minus the first) merged into lang-next 461298a. ATMOS_ASAN=1 make
+test passes (cases 662); test-cfgs 48. callgrind vs 0d12617: nop
+(startup) +1.0%, the rest 0. Scan unchanged.
