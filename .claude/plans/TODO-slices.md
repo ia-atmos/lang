@@ -181,3 +181,18 @@ The author decided `#113a` in `atmos` ("slices pode entrar?", then
 - Ports (default branches, 16 clones): 0 `vector.slice`, 88 `string.sub`
   still to migrate; 136 reads of `A_STR_OF` in C (natives and envs).
 - Put to `atmos` as #15 to #18 (not covered by a decision).
+
+## Rebased (2026-12-04)
+
+The author decided `#114c` in `atmos` (checked: "#114c, confirme o que e",
+then "confirmo. significa adicionar slices inteiramente, certo?"): slices
+go in full, tables and strings. `slices2` rebased onto lang-next 997f49e
+(dead values #11g): a slice that is finalized itself, or whose base is
+dead, is dead: type `dead.slice.table` / `dead.slice.bytes`, `await` of it
+returns at once, a use of its content is the error of the base (test
+`slice-06`; the kind is kept in the field `closed`, as the captures of a
+finalized slice are cleared). Held by `atmos` until #15 to #18 are
+answered. ATMOS_ASAN=1 make test: cases 659, golden 443, env, cli 49,
+guide 14 pass; test-cfgs 48. callgrind vs 997f49e, same outputs: call 0.00,
+idx +0.05, wr +0.06, table loop +0.04, iter.sum +0.03, string.format
++0.40, split/join/slice +2.45, tag ?? 0.00, ++= +0.40, startup +0.07 (%).

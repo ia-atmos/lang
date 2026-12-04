@@ -793,6 +793,9 @@ void a_func_scope (AVal f);
 #define A_SLICE_BASE(v) (A_FUNC_OF(v)->caps[0])
 #define A_SLICE_OFF(v)  (A_FUNC_OF(v)->caps[1].u.i)
 #define A_SLICE_CAP(v)  (A_FUNC_OF(v)->caps[2].u.i)
+// The kind of its base, kept when the slice itself is finalized and its
+// captures cleared: 1 for bytes (in the field `closed`, unused by a slice).
+#define A_SLICE_BYTES(v) (A_FUNC_OF(v)->closed)
 
 // New slice of `base` (a table or bytes, borrowed), from position `off`,
 // with `cap` positions (owned).
@@ -1904,6 +1907,10 @@ static inline int a_is_dead_i (AVal v) {
             return A_TASK_OF(v)->gone;
         case A_TASKS:
             return ((ANode*)v.u.o)->dead || v.u.o->pinned==3;
+        case A_SLICE:
+            // finalized itself, or its base (atmos-slices#11g)
+            return v.u.o->pinned==A_FIN ||
+                   (A_DYN(A_SLICE_BASE(v)) && A_SLICE_BASE(v).u.o->pinned==A_FIN);
         default:
             return v.u.o->pinned == A_FIN;
     }

@@ -2662,7 +2662,9 @@ terminates, a pool is aborted, and data is finalized.
 
 A dead value has the type `dead.<kind>`, under `:dead`, instead of the
 type of its kind: `dead.table`, `dead.bytes`, `dead.function`,
-`dead.task`, `dead.xtask`, `dead.tasks`, and `dead.native`.
+`dead.task`, `dead.xtask`, `dead.tasks`, `dead.native`, and
+`dead.slice.table` or `dead.slice.bytes` for a [slice](#slices) of a dead
+base.
 Hence, `v ?? :dead` tests whether any value is dead, and a dead table is
 no longer a `:table` (`x ?? :table` is false, `x ?? :dead.table` is
 true).
@@ -5047,6 +5049,31 @@ This function gives a slice of its vector, with no copy:
   excluded, which default to `0` and to `#v`, so that the slice has `j-i`
   elements; the same as `v@(i, j)`
 
+Examples:
+
+```
+pin t = [3, 1, 2]
+vector.sort(t)                      ;; [1, 2, 3]
+vector.insert(t, 0, 0)              ;; [0, 1, 2, 3]
+vector.remove(t)                    ;; 3
+
+pin cs = []
+val c = vector.insert(cs, [x=1])    ;; `cs` owns the table, `c` refers to it
+vector.clear(cs)                    ;; []
+
+pin bs = [10, 20, 30, 40]
+val ss = bs@(1, 3)                  ;; 20, 30, with no copy
+set ss@0 = 21                       ;; bs is [10, 21, 30, 40]
+vector.sort(bs@(0, 3), \(a, b) { a > b })    ;; bs is [30, 21, 10, 40]
+
+vector.find([1,2,3], [2,3])         ;; 1, 3
+vector.slice("hello", 1, 4)         ;; ell
+vector.split("a,b,,c", ",")         ;; ["a", "b", "", "c"]
+vector.join([[1],[2]], [0])         ;; [1, 0, 2]
+vector.repeat("ab", 2, "-")         ;; ab-ab
+[0, 1, 2] -> iter.map(xto.string) -> xto.vector -> vector.join("-")   ;; 0-1-2
+```
+
 ### Slices
 
 A slice is a piece of a vector with no copy: `v@(i, j)` or
@@ -5073,32 +5100,9 @@ true, and `s ?? :table` and `s ?? :bytes` are false.
 - A slice holds its base as a [closure](#pin) holds what it captures: by its
   count, and, when the base is pinned, it does not leave the block of the pin.
   It may not be frozen (`&s` is an error).
+- A slice whose base is [dead](#dead-values), or that is itself, is dead:
+  its type is `dead.slice.table` or `dead.slice.bytes`.
 - A copy is `[] ++ s` (or `*"" ++ s`), or `xval.copy(s)`, deep.
-
-Examples:
-
-```
-pin t = [3, 1, 2]
-vector.sort(t)                      ;; [1, 2, 3]
-vector.insert(t, 0, 0)              ;; [0, 1, 2, 3]
-vector.remove(t)                    ;; 3
-
-pin cs = []
-val c = vector.insert(cs, [x=1])    ;; `cs` owns the table, `c` refers to it
-vector.clear(cs)                    ;; []
-
-pin bs = [10, 20, 30, 40]
-val ss = bs@(1, 3)                  ;; 20, 30, with no copy
-set ss@0 = 21                       ;; bs is [10, 21, 30, 40]
-vector.sort(bs@(0, 3), \(a, b) { a > b })    ;; bs is [30, 21, 10, 40]
-
-vector.find([1,2,3], [2,3])         ;; 1, 3
-vector.slice("hello", 1, 4)         ;; ell
-vector.split("a,b,,c", ",")         ;; ["a", "b", "", "c"]
-vector.join([[1],[2]], [0])         ;; [1, 0, 2]
-vector.repeat("ab", 2, "-")         ;; ab-ab
-[0, 1, 2] -> iter.map(xto.string) -> xto.vector -> vector.join("-")   ;; 0-1-2
-```
 
 ## Input and Output
 

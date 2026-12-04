@@ -92,8 +92,8 @@ static int on_path (Pair* path, ATab* a, ATab* b) {
 // (atmos-slices): `f` runs on copies of the slices among `a` and `b`. A
 // slice of a dead base matches nothing but itself.
 static int by_copy (int (*f)(AVal,AVal,Pair*), AVal a, AVal b, Pair* up) {
-    if ((a.type==A_SLICE && a_is_fin(A_SLICE_BASE(a))) ||
-        (b.type==A_SLICE && a_is_fin(A_SLICE_BASE(b)))) {
+    if ((a.type==A_SLICE && a_is_dead_i(a)) ||
+        (b.type==A_SLICE && a_is_dead_i(b))) {
         return 0;
     }
     AVal x = (a.type == A_SLICE) ? a_slice_copy(a) : a;

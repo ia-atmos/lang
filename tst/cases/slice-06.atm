@@ -1,0 +1,26 @@
+;; a slice of a dead base is dead (atmos-slices#11g): its type is
+;; `dead.slice.<kind>`, an await of it returns at once, and a use of its
+;; content is an error
+task T () {
+    set pub = [bag=[1, 2, 3], s="ab" ++ "c"]
+    await false
+}
+pin g = []
+spawn {
+    await :start
+    val v = g.t.pub.bag@(1, +)
+    val w = g.t.pub.s@(0, 2)
+    print(type(v), type(w), v, w)
+    await :go
+    print(type(v), type(w), v ?? :dead, w ?? :dead.slice.bytes, v ?? :slice)
+    print((await v) == v)
+    print(catch true { #v })
+    print(catch true { v@0 })
+    print(catch true { w ++ "x" })
+}
+do {
+    pin t = spawn T()
+    set :out g.t = t
+    emit :start
+}
+emit :go

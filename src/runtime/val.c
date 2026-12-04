@@ -441,6 +441,7 @@ AVal a_slice (AVal base, int64_t off, int64_t cap) {
     A_FUNC_OF(v)->caps[0] = base;
     A_FUNC_OF(v)->caps[1] = a_int(off);
     A_FUNC_OF(v)->caps[2] = a_int(cap);
+    A_SLICE_BYTES(v) = (base.type == A_STR);
     // its floor is the block of its base, as a closure's (#4): the one
     // capture that is an object
     int d = a_pdepth(base);
@@ -461,6 +462,10 @@ int64_t a_slice_len (AVal v) {
 }
 
 AStatus a_slice_chk (AVal v) {
+    // the slice itself pinned and finalized, then its base
+    if (a_is_fin(v)) {
+        return a_err_fin(v);
+    }
     AVal b = A_SLICE_BASE(v);
     return a_is_fin(b) ? a_err_fin(b) : A_OK;
 }
@@ -837,8 +842,12 @@ const char* a_typename_sub (AVal v) {
         return "number.float";
     }
     if (v.type == A_SLICE) {
-        // the kind of its base (atmos-slices#10)
-        return (A_SLICE_BASE(v).type == A_STR) ? "slice.bytes" : "slice.table";
+        // the kind of its base (atmos-slices#10), under `dead` when it or its
+        // base is (#11g)
+        if (a_is_dead_i(v)) {
+            return A_SLICE_BYTES(v) ? "dead.slice.bytes" : "dead.slice.table";
+        }
+        return A_SLICE_BYTES(v) ? "slice.bytes" : "slice.table";
     }
     if (v.type == A_XTASK) {
         if (A_TASK_OF(v)->gone) {
