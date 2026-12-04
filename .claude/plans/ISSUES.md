@@ -547,3 +547,9 @@ env-ray gameplay.atm:1578) and `is` (2, sdl-snxkx classes.atm:6); about
 68 `data`/`is` declarations in 6 ports. Raised with atmos (as #77 for
 `to`). C differs in 265 files that compile on both (deep into.string,
 ??). Scan in scratchpad scan-ln-bcc5b24.tsv.
+rename (atmos-libs aa3044c, atmos#79: data/is/into -> xval/xis/xto,
+#178 unchanged) merged into lang-next d77b489. ATMOS_ASAN=1 make test
+passes (613, 443); test-cfgs 48. Port scan: first errors 394 -> 342
+(base 5999a74: 187); the 155 new files vs the base stop only at removed
+names: tonumber 74, X 62, tostring 19; no module collision left.
+Scan in scratchpad scan-ln-d77b489.tsv.
