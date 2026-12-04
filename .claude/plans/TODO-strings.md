@@ -122,6 +122,13 @@ recommended option first.
 
 ## C. Notes
 
+- 2026-12-04, `atmos` (`atmos#77`, the author): the module `to` is
+  renamed `into`, so the converter of step (a) is `into.tag(s)` (native
+  `raw.into.tag`), not `to.tag` or `tag(s)`. Step 8a (the tag type) is
+  in the integration plan, as the base for strings later; the open
+  questions of step (a) (below, 2026-12-03) go to the author through
+  `atmos` when 8a's turn comes.
+
 - 2026-12-03, `atmos` (`atmos#71`/`#73`, `261203-features.md`): step (a),
   the tag type and `to.tag`, is step 8a of the integration plan, after
   `atmos-libs`; step (b), mutable strings, is on hold ("Estou em dúvidas
