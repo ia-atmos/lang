@@ -490,6 +490,7 @@ static AVal*    TAGS  = NULL;
 static AVal*    TEXTS = NULL;
 static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
+uint32_t*       a_tag_parents = NULL;
 
 uint32_t a_tag_id (AVal s) {
     if (s.type != A_TAG) {
@@ -499,16 +500,37 @@ uint32_t a_tag_id (AVal s) {
     if (o->tag != 0) {
         return o->tag;
     }
+    // the parent first, so that it has a smaller index (a_tag_under)
+    uint32_t parent = 0;
+    AStr* x = A_TAG_OF(s);
+    const char* dot = NULL;
+    for (uint32_t k=x->len; k>0; k--) {
+        if (x->s[k-1] == '.') {
+            dot = x->s + k - 1;
+            break;
+        }
+    }
+    if (dot != NULL) {
+        AVal p = a_tagn(x->s, dot - x->s);  // registers it
+        parent = p.u.o->tag;
+        a_dec(p);                           // the registry holds it
+    }
+    if (o->tag != 0) {
+        return o->tag;
+    }
     if (NTAGS == CTAGS || TAGS == NULL) {
         CTAGS = (CTAGS == 0) ? 64 : 2*CTAGS;
         TAGS  = realloc(TAGS,  CTAGS * sizeof(AVal));
         TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
+        a_tag_parents = realloc(a_tag_parents, CTAGS * sizeof(uint32_t));
         TAGS[0]  = a_nil();
         TEXTS[0] = a_nil();
+        a_tag_parents[0] = 0;
     }
     a_inc(s);
     TAGS[NTAGS]  = s;
     TEXTS[NTAGS] = a_nil();
+    a_tag_parents[NTAGS] = parent;
     o->tag = NTAGS;
     return NTAGS++;
 }

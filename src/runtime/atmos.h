@@ -215,6 +215,22 @@ uint32_t a_tag_id (AVal s);
 // The tag of the index (borrowed): a tag, or nil for 0.
 AVal a_tag_str (uint32_t id);
 
+// The hierarchy of tags, by index (atmos#98): the parent of `:a.b.c` is
+// `:a.b` (its name up to the last dot), and `:a` has none (0). Filled when
+// a tag is registered, so that a test of the hierarchy compares indexes,
+// with no bytes.
+extern uint32_t* a_tag_parents;
+
+// `t` is `p`, or `p` and a dot and more (xis.dot of two tags).
+static inline int a_tag_under (AVal t, AVal p) {
+    uint32_t i = t.u.o->tag;
+    uint32_t j = p.u.o->tag;
+    while (i > j) {             // a parent is registered before its child
+        i = a_tag_parents[i];
+    }
+    return i == j;
+}
+
 // The text of the tag `t` (borrowed): `:x`, or `:"a b"` for a name that
 // is not made of letters, digits, `_` and `.` (atmos-strings#17a).
 AVal a_tag_text (AVal t);
