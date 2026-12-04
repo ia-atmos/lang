@@ -277,6 +277,44 @@ recommended option first.
 
 ## C. Notes
 
+- 2026-12-04, step 8a implemented (asked by `atmos`, plan `atmos#73`,
+  after the author's answers `atmos#80`: a tag shows with its colon; `<`
+  on tags by name; `#`, `++`, `@` on a tag are errors). Branch `tag`,
+  one commit b8b06d5 over `lang-next` 53e1986; `ATMOS_ASAN=1 make test`
+  passes (lex 33, ast 102, cases 621, golden 443, env, cli 49, guide 14)
+  and `make test-cfgs` passes (48 configurations). Handed to `atmos-lang`
+  to measure and merge; nothing on `main`. Strings are untouched (step b
+  on hold).
+  - What it does: type `A_TAG`, interned apart from strings; `:x == "x"`
+    is false (`#1b`; the message of `atmos` said "an error", the author's
+    decision is false); names (`t.x`, `[x=1]`) are tag keys; `type(v)`
+    gives a tag; `xto.tag(s)` and `raw.xto.tag`; `tag(v, x)` takes a tag
+    or nil (`#5a`); `xval.load`/`dump` keep tags and strings apart; C:
+    `a_tagn`, `a_tagz`, `A_TAG_OF`.
+  - Choices of the session, to be confirmed (sent to `atmos`):
+    (1) `??` on two strings is equality only, the hierarchy is of tags
+    (`'x.y' ?? 'x'` is false); `xis.dot` takes two tags or two strings.
+    (2) `xto.tag(s)` uses the text as it is, any text, with no colon
+    stripped, so `xto.tag(xto.string(:x))` is not `:x`; a value that is
+    not a string or a tag gives nil.
+    (3) Nothing gives the name of a tag with no colon: `k ++ v` over the
+    keys of a table is an error, and `xto.string(k)` gives `":k"`; four
+    tests wrote that and were adapted.
+    (4) `string.join` and the other `string.*` refuse a tag, as `++`;
+    `%s` of `string.format` shows `:x`.
+    (5) A string key shows as `@("k")=` in `xto.string` and `xval.dump`.
+    (6) No native kind `:tag` (a C string to a tag) yet.
+  - Measured in lang's tests: 531 files changed; 469 expected outputs
+    only gained the colon of a printed tag (199 of them golden cases,
+    now different from the reference by that colon: a note in
+    `tst/adapt.py` and `ADAPTED.md`); about 25 cases changed by rule
+    (`:x == "x"`, `type(e) == 'string'`, `"x.y" ?? "x"`, a string where a
+    tag is awaited); 8 cases built events or keys with `a_strz` in C and
+    now use `a_tagz`.
+  - What the ports will meet: `a_strz` for a field, an event or an
+    enumeration in C; `type(x) == 'table'`; `x == "s"` with a tag;
+    `k ++ ...` with a key; `io.read(f, "all")`; every printed tag.
+
 - 2026-12-04, `atmos` (`atmos#77`, the author): the module `to` is
   renamed `into`, so the converter of step (a) is `into.tag(s)` (native
   `raw.into.tag`), not `to.tag` or `tag(s)`. Step 8a (the tag type) is
