@@ -278,3 +278,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-snxkx (18:49): #104a checked, sdl-snkrx lang-next b4c3379 on env-sdl fad71dc: 43/43 identical plain and ASAN, no new error hit. #104a closed.
 - atmos-strings (18:51): #105c on branch eq-id 9f294d6 (from ebf65e3): string == by identity, constructor compile error kept, manual, development.md, TODO-const #19; ASAN 646, test-cfgs 48; handed to atmos-lang.
 - atmos-libs (18:51): #107a on branch tagtext 028fcd7 (manual only); handed to atmos-lang.
+- atmos-strings (19:04): #109a on branch bytes-api 7032a6c (on eq-id 9f294d6): a_strz/a_str/a_strn renamed a_bytesz/a_bytes/a_bytesn, no alias; ASAN, test-cfgs 48; handed to atmos-lang. env-sdl asked to migrate on its lang-next branch.
