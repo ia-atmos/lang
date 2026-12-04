@@ -463,3 +463,13 @@ symbols before 2.2). The author: "seria nunca coletar, mesmo para tags
 calculadas. é importante por causa do load, que pode trazer 'novos
 tipos'". Decided: a tag is never collected, computed ones included.
 Told atmos and atmos-strings (tag type, `xto.tag`).
+
+## atmos-pin#38 waits (2026-12-04)
+
+The author there: "nao. vamos aguardar"; strings stay one shared object
+per contents, compared in O(1), with the pin "só uma regra de escopo
+para o usuario entender". Design discussed there, not approved: the
+block of a string's pin kept in the reference (AVal padding), not in
+the object, with no dead state. If it goes ahead, the same idea would
+let a constant table keep one object per site (#6a) under a pin, which
+is what #18a gave up.
