@@ -570,3 +570,8 @@ a_tostring case A_TAG, ~530 instr.); suggested a stack buffer or a cached
 ":name" in the tag. Port scan: 342 = 342 (the breakage is at run time:
 :x == "x", t@("x") vs t.x, C fields/events need a_tagz; the scan of
 compile errors does not see it). C differs in 368 files.
+tag fix (atmos-strings 6d244af: a tag to string with a 64-byte stack
+buffer) merged into lang-next 1438b2d; ATMOS_ASAN=1 make test passes. str
+bench 99.4M -> 96.7M instr. (vs 88.8M on 53e1986: +12.0% -> +8.9%); the
+rest is the intern of ":name" per conversion; a cached ":name" in the
+tag would remove it.
