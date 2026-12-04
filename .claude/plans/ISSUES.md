@@ -622,3 +622,8 @@ callgrind vs 41bf43a, same outputs: cat (s = s ++ "ab") -68.5%, prtx
 -3.6%, str -1.6%, sk3 -1.0%, lpt +1.1%, lnx +0.4%, call/wr 0. Port scan
 (information, #89): 405 -> 519; new: `== constructor` 62+5 (e.g.
 `type(x) == :table` style), multi-byte single quotes 28+.
+strings-mut (atmos-strings 2691363: #91d `*"..."` a new mutable string
+per evaluation, `*` elsewhere a compile error; #92c xto.string always
+frozen) merged into lang-next 59bc64d. ATMOS_ASAN=1 make test passes
+(ast 103, cases 635, golden 443); test-cfgs 48. callgrind vs d4f523d,
+same outputs: all 8 benches within +0.07%. Port scan unchanged (519).
