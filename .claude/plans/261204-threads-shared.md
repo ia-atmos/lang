@@ -25,9 +25,9 @@ block, the boards.
 
 A box with three things: its own heap (neither the program's nor a
 thread's), a mutex, and an atomic count on its header. It holds one
-root value, usually a table. Like a constant (`atmos-const#5`), it
-belongs to no block and is counted: an abandoned thread may hold it
-after the task that made it ended.
+root value, usually a table. An abandoned thread may hold it after the
+task that made it ended, so its life cannot end with a block alone:
+see section 7.
 
 In the table of groups it is the row "shared": `&s` passes it into a
 thread, `*s` is refused.
@@ -125,3 +125,30 @@ Consequences:
 | #3c | A constant table through the box loses its identity | accept it and state it; the other way is an atomic count on every constant |
 | #3d | The constructor: a keyword (`shared [...]`), a sign, or a function of the library | a keyword before the constructor, as `&` is for a constant |
 | #3e | Waking on a change: `await s` (or `loop on s`) awakes the task when a thread releases the box after writing | yes, later: it replaces polling with an event, in the reactive style |
+
+## 7. After the rules of 2026-12-04 in `atmos-const`
+
+Told by `atmos-const` on 2026-12-04 (decisions of the author there):
+static values are `nil`, booleans, numbers and tags; every other value
+is dynamic and follows the pin, strings too; a frozen value (`&...`,
+the word that replaces "constant") stays dynamic. A frozen literal
+(`&[1,2]`, `"abc"`) belongs to the program; one made at run time
+follows the pin in its object. This replaces `atmos-const#5` ("belongs
+to no block"), on which section 1 leaned.
+
+What it changes here:
+
+- `atmos-const#16`, left for this session: a pinned frozen value passed
+  into a thread by `&`, whose block may end while the thread reads it.
+  The author leans to #16b, the thread holds the block of the value
+  until it ends, over #16a, an error at the start of the thread. #16b
+  is the line already in the design ("the `&` values are held until
+  the thread really ends").
+- The shared box takes the same rule: it follows the pin as any dynamic
+  value, and a thread that received it by `&` holds it until the thread
+  ends. No rule of its own is needed.
+- Tags are static: they cross as numbers do.
+
+| # | Question | Recommended |
+|---|---|---|
+| #3f | (`atmos-const#16`) A pinned value passed by `&` whose block ends before the thread | #16b for frozen values and for the shared box alike: the thread holds them until it ends |

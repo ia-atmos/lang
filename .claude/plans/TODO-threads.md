@@ -338,3 +338,10 @@ He asked for a design of the shared value: `261204-threads-shared.md`
 (a proposal). Open with him: #3b (explicit `*` or automatic copy of
 tables at the border; asked), then #3c, #3d, #3e; `print` / `io` in the
 block and the boards.
+
+From `atmos-const` (2026-12-04): static values are nil, booleans,
+numbers, tags; every other value follows the pin, strings and frozen
+values (`&...`) too; a frozen literal belongs to the program.
+`atmos-const#16` is left here as #3f: a pinned value passed by `&`
+whose block ends before the thread (the author leans to "the thread
+holds it until it ends"). Section 7 of `261204-threads-shared.md`.
