@@ -100,7 +100,9 @@ AVal a_str (const char* s, size_t len) {
     x->cap    = len;
     x->frozen = 0;
     x->s      = x->buf;
-    memcpy(x->s, s, len);
+    if (s != NULL) {
+        memcpy(x->s, s, len);
+    }
     x->s[len] = '\0';
     return a_obj(&x->hdr);
 }

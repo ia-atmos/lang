@@ -573,7 +573,8 @@ typedef struct AStr {
 
 #define A_STR_OF(v) ((AStr*)(v).u.o)
 
-// A new mutable string with the given contents (owned).
+// A new mutable string with the given contents (owned); with `s` NULL,
+// `len` bytes to be filled by who calls.
 AVal a_str  (const char* s, size_t len);
 AVal a_strz (const char* s);
 // A literal: one frozen object per site, A_KONST, immune to the pin.
