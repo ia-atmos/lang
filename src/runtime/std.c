@@ -336,6 +336,64 @@ typedef int (*Each) (AVal v, AVal k, AVal r, void* ud, AStatus* st);
 
 // Walks the collection of the arguments with `f(v, k)`, which is
 // argument `*next` (optional if `opt`).
+// The steps of a walk; `many` is a constant in each of its two uses, so
+// that a source that gives two values at most (a number, a range, a
+// string, a pool, a table with no tag) keeps the step of a_next, with no
+// test for more values (atmos-lang#95).
+static inline __attribute__((always_inline)) AStatus walk_steps (Cur* c,
+    AVal f, Each each, void* ud, int many)
+{
+    AStatus st = A_OK;
+    AVal pos=a_nil(), k=a_nil(), v=a_nil();
+    while (1) {
+        int nx = 0;
+        if (many) {
+            st = a_next_x_slow(c->xs, c->lim, c->step, &pos, &k, &v, &nx);
+        } else {
+            st = a_next(c->xs, c->lim, c->step, &pos, &k, &v);
+        }
+        if (st!=A_OK || k.type==A_NIL) {
+            if (many && nx>0) {
+                a_settop(a_top - nx);
+            }
+            break;
+        }
+        AVal vv = c->swap ? k : v;
+        AVal kk = c->swap ? v : k;
+        AVal r = a_nil();
+        if (f.type == A_FUNC) {
+            // f(v, k, ...): the values after the second follow
+            // (atmos-iter#53d)
+            int ex = a_top - nx;
+            int base = a_top;
+            a_pushc(vv);
+            a_pushc(kk);
+            for (int i=0; many && i<nx; i++) {
+                a_pushc(a_stk[ex+i]);
+            }
+            st = a_call(f, base);
+            if (st != A_OK) {
+                a_settop(ex);
+                break;
+            }
+            r = (a_top > base) ? a_stk[base] : a_nil();
+            a_inc(r);
+            a_settop(ex);
+        } else if (many && nx>0) {
+            a_settop(a_top - nx);
+        }
+        int stop = each(vv, kk, r, ud, &st);
+        a_dec(r);
+        if (stop || st!=A_OK) {
+            break;
+        }
+    }
+    a_clr(&k);
+    a_clr(&v);
+    a_clr(&pos);
+    return st;
+}
+
 static AStatus walk (const char* name, int argc, AVal* argv, int nrest,
     int opt, Each each, void* ud)
 {
@@ -348,47 +406,12 @@ static AStatus walk (const char* name, int argc, AVal* argv, int nrest,
     if (!(opt && f.type==A_NIL) && arg_fn(name, f)!=A_OK) {
         return A_ERROR;
     }
-    AStatus st = A_OK;
-    AVal pos=a_nil(), k=a_nil(), v=a_nil();
-    while (1) {
-        int nx = 0;
-        st = a_next_x(c.xs, c.lim, c.step, &pos, &k, &v, &nx);
-        if (st!=A_OK || k.type==A_NIL) {
-            a_settop(a_top - nx);
-            break;
-        }
-        int ex = a_top - nx;
-        AVal vv = c.swap ? k : v;
-        AVal kk = c.swap ? v : k;
-        AVal r = a_nil();
-        if (f.type == A_FUNC) {
-            // f(v, k, ...): the values after the second follow
-            // (atmos-iter#53d)
-            int base = a_top;
-            a_pushc(vv);
-            a_pushc(kk);
-            for (int i=0; i<nx; i++) {
-                a_pushc(a_stk[ex+i]);
-            }
-            st = a_call(f, base);
-            if (st != A_OK) {
-                a_settop(ex);
-                break;
-            }
-            r = (a_top > base) ? a_stk[base] : a_nil();
-            a_inc(r);
-        }
-        a_settop(ex);
-        int stop = each(vv, kk, r, ud, &st);
-        a_dec(r);
-        if (stop || st!=A_OK) {
-            break;
-        }
+    // only a function or a tagged table may give more than two values
+    if (a_next_many(c.xs)) {
+        return walk_steps(&c, f, each, ud, 1);
+    } else {
+        return walk_steps(&c, f, each, ud, 0);
     }
-    a_clr(&k);
-    a_clr(&v);
-    a_clr(&pos);
-    return st;
 }
 
 // iter.find(xs, f): the first member `v` of `xs` for which `f(v, k)`
@@ -456,7 +479,7 @@ static AStatus std_all (AFunc* self, int argc, AVal* argv) {
 // The results of the combinators and sources of `iter` (atmos-iter#37a):
 // tagged tables, lazy, walked again at each walk, by `a_next` with the
 // position of the walk of their collection:
-//  - `:iter.map [xs, f]`, `:iter.filter [xs, f]` (with `lim` and `step`
+//  - `:iter.map [xs, f]`, `:iter.filter [xs, f]` (`[xs, f, lim, step]`
 //    for a range): `f(v, k)` in place of each member, or the members
 //    for which it is truthy
 //  - `:iter.keys [xs]`, `:iter.fields [xs]`: the keys, the fields
@@ -470,7 +493,6 @@ static AStatus std_all (AFunc* self, int argc, AVal* argv) {
 enum { VIEW_MAP, VIEW_FILTER, VIEW_KEYS, VIEW_FIELDS, VIEW_ZIP, VIEW_N };
 static AVal VIEW_TAGS[VIEW_N];
 static uint32_t VIEW_IDS[VIEW_N];
-static AVal VIEW_KLIM, VIEW_KSTEP;
 
 static int view_kind (AVal x) {
     if (x.type != A_TAB) {
@@ -578,7 +600,8 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
     if (kind == VIEW_ZIP) {
         return zip_step(it, pos, k, v, nx);
     }
-    AVal src = a_tab_get(t, a_int(0));
+    // the collection and the function are at 0 and 1, in the array part
+    AVal src = (t->an > 0) ? t->arr[0] : a_nil();
     if (kind==VIEW_KEYS || kind==VIEW_FIELDS) {
         while (1) {
             AStatus st = a_next(src, a_nil(), a_nil(), pos, k, v);
@@ -591,9 +614,11 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
         }
         return A_OK;
     }
-    AVal f    = a_tab_get(t, a_int(1));
-    AVal lim  = (t->elive > 0) ? a_tab_get(t, VIEW_KLIM)  : a_nil();
-    AVal step = (t->elive > 0) ? a_tab_get(t, VIEW_KSTEP) : a_nil();
+    AVal f    = (t->an > 1) ? t->arr[1] : a_nil();
+    // the limit and the step of a range are at 2 and 3, in the array
+    // part, read with no search (atmos-lang#95)
+    AVal lim  = (t->an > 2) ? t->arr[2] : a_nil();
+    AVal step = (t->an > 3) ? t->arr[3] : a_nil();
     int first = atm_elem_first(src);
     while (1) {
         int sx = 0;
@@ -658,10 +683,10 @@ static AStatus view_push (int kind, AVal xs, AVal f, AVal lim, AVal step) {
         st = a_setindex(t, a_int(1), f);
     }
     if (st==A_OK && lim.type!=A_NIL) {
-        st = a_setindex(t, VIEW_KLIM, lim);
+        st = a_setindex(t, a_int(2), lim);
     }
     if (st==A_OK && step.type!=A_NIL) {
-        st = a_setindex(t, VIEW_KSTEP, step);
+        st = a_setindex(t, a_int(3), step);
     }
     if (st != A_OK) {
         a_dec(t);
@@ -2367,8 +2392,6 @@ void atm_std_init (void) {
             VIEW_TAGS[i] = a_tagz(tags[i]);
             VIEW_IDS[i]  = a_tag_id(VIEW_TAGS[i]);
         }
-        VIEW_KLIM  = a_tagz("lim");
-        VIEW_KSTEP = a_tagz("step");
         AVal tag = a_tagz("iter");
         AVal f   = a_func(view_next_clause, 0);
         open_add(atm_g_next, f, 1, &tag);
