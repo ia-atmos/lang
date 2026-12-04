@@ -558,3 +558,12 @@ atmos-lang measured +1.42% on writes after step 3 (two tests:
 `pinned!=A_FIN && !frozen`). The author chose A: `ATab.slow` (offset 61,
 ATab stays 80 B), set with `frozen` and when clr_deep finalizes a table
 (A_FIN); the fast path of a_setindex tests only `!slow`.
+
+## #16, closed on the thread side (atmos-threads#3f.1, 2026-12-04)
+
+The author decided in atmos-threads: a value passed to a thread by `&`
+(frozen value or shared box) is held by the thread until it really ends
+(ref++ at entry, ref-- at the end). For the program it dies with its block;
+only the memory is released late, when an abort abandons the thread. The
+shared box belongs to a block (follows the pin). Recorded in
+TODO-threads.md on branch `threads`. Nothing to do here.
