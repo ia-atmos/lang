@@ -272,7 +272,9 @@ static const char* lin_c (int lin) {
 #define FUNCS (OUTS[CUR].funcs)
 
 static int konst_x (const char* s, int len, int tag) {
-    for (int i=0; i<KN; i++) {
+    // a string literal is one object per site (atmos-const#20): only
+    // tags are shared
+    for (int i=0; tag && i<KN; i++) {
         if (KS[i].len==len && KS[i].tag==tag && !memcmp(KS[i].s,s,len)) {
             return i;
         }
@@ -3480,7 +3482,7 @@ static char* unit_c (int mod, const char* main) {
     }
     for (int i=0; i<KN; i++) {
         buf_add(&c, xfmt("    atm_K[%d] = %s(%s, %d);\n",
-            i, KS[i].tag ? "a_tagn" : "a_str",
+            i, KS[i].tag ? "a_tagn" : "a_str_lit",
             quote(KS[i].s,KS[i].len), KS[i].len));
     }
     buf_add(&c, "}\n\n");

@@ -1,0 +1,8 @@
+pin-str-01.atm : line 21 : near 's' : warning : pinned value given away by its block (expected 'val' at line 20)
+false	invalid escape : string pinned at pin-str-01.atm:7
+lit
+false	invalid escape : string pinned at pin-str-01.atm:20
+xy
+false	invalid escape : string pinned at pin-str-01.atm:34
+true	true
+2	nil

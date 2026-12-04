@@ -37,8 +37,8 @@ static AVal err_pinned (AVal v) {
     const char* type = (v.type == A_XTASK) ? "task" :
                        (v.type == A_TASKS) ? "pool" :
                        (v.type == A_BOX)   ? "variable" : a_typename(v);
-    uint32_t lin = (v.type >= A_TAB) ? v.u.o->lin : 0;
-    if (v.type < A_TAB) {
+    uint32_t lin = (A_DYN(v)) ? v.u.o->lin : 0;
+    if (!A_DYN(v)) {
         snprintf(buf, sizeof(buf), "invalid escape : pinned value");
     } else if (lin == 0) {
         snprintf(buf, sizeof(buf), "invalid escape : pinned %s", type);
@@ -59,7 +59,7 @@ AStatus a_throw (void) {
     TRACE_MORE = 0;
     // an error unwinds the pin blocks before it is caught
     for (int i=0; i<a_pay_n; i++) {
-        if (a_pay[i].type>=A_TAB && a_pdepth(a_pay[i])>0) {
+        if (A_DYN(a_pay[i]) && a_pdepth(a_pay[i])>0) {
             AVal msg = err_pinned(a_pay[i]);
             a_pay_clear();
             a_pay_add(msg);
@@ -370,7 +370,7 @@ void a_node_free (ANode* n);
 void a_free (AObj* o) {
     // no place written with `set :out` keeps a freed value
     // what left this holder and is still alive is no longer its
-    if (a_nrets>0 && o->type>=A_TAB) {
+    if (a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)) {
         a_ret_forget(o);
     }
     switch (o->type) {
@@ -748,7 +748,7 @@ const char* a_typename (AVal v) {
 // its block ended, data that its block finalized. The reference stays
 // valid, and a use of its content is an error.
 int a_is_dead (AVal v) {
-    if (v.type < A_TAB) {
+    if (!A_DYN(v)) {
         return 0;
     }
     switch (v.type) {
@@ -787,6 +787,7 @@ const char* a_typename_sub (AVal v) {
         return a_typename(v);
     }
     switch (v.type) {
+        case A_STR:   return "string.dead";
         case A_TAB:   return "table.dead";
         case A_FUNC:  return "function.dead";
         case A_TASK:  return "task.dead";

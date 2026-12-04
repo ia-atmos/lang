@@ -77,8 +77,37 @@ static AVal intern (const char* s, size_t len, uint8_t type) {
     return a_obj(&x->hdr);
 }
 
+// A string is not interned (atmos-pin#38): each one made at run time is an
+// object of its own, which follows the pin as a table does. Two strings
+// compare by content (a_str_eq). Tags stay interned.
 AVal a_str (const char* s, size_t len) {
-    return intern(s, len, A_STR);
+    AStr* x = malloc(sizeof(AStr) + len + 1);
+    x->hdr.rc     = 1;
+    x->hdr.type   = A_STR;
+    x->hdr.pinned = 0;
+    x->hdr.depth  = 0;
+    x->hdr.lin    = 0;
+    x->hdr.ceil   = 0;
+    x->hdr.clin   = 0;
+    x->hdr.tag    = 0;
+    x->hash = hash(s, len);
+    x->len  = len;
+    memcpy(x->s, s, len);
+    x->s[len] = '\0';
+    return a_obj(&x->hdr);
+}
+
+// A literal of the program: one object per site, which belongs to no
+// block (atmos-const#20, #21): a pin only refers to it, as to a tag.
+AVal a_str_lit (const char* s, size_t len) {
+    AVal v = a_str(s, len);
+    v.u.o->pinned = A_KONST;
+    return v;
+}
+
+__attribute__((noinline))
+int a_str_eq_x (AStr* x, AStr* y) {
+    return x->hash==y->hash && x->len==y->len && !memcmp(x->s, y->s, x->len);
 }
 
 AVal a_strz (const char* s) {
@@ -99,6 +128,9 @@ AVal a_tagz (const char* s) {
 // Removes the string from the table, shifting back the entries that
 // follow it in the same probe sequence.
 void a_str_free (AStr* s) {
+    if (s->hdr.type == A_STR) {
+        return;                 // not interned
+    }
     size_t i = s->hash & (CAP - 1);
     while (TAB[i] != s) {
         i = (i + 1) & (CAP - 1);

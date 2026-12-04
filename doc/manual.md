@@ -292,6 +292,11 @@ print(pos.x, pos@:y)    ;; -> 10, 20
 
 The name of a field is a tag: `t.x` is `t@:x`, and `[x=1]` is `[@:x=1]`.
 A string is another key: `t@("x")` is not `t.x`.
+A string key is matched by identity, as any reference: `t@s` finds the
+entry only with the same string object `s`, not with another string of the
+same content, so `t@("x")` written in two places reaches two different
+keys.
+A dictionary by text is keyed by tags, with `xto.tag(s)`.
 
 Tags can also be used to "tag" values, introducing the notion of lightweight
 user types in Atmos.
@@ -368,15 +373,18 @@ The blocks of the program add what counting alone cannot do: they reclaim
 pinned cycles, they give each value a lexical point of death, and they
 rule out the use of a value that was reclaimed.
 
-Every dynamic value (a table, a function, a native value, a task, or a pool
-of tasks) belongs to a block of the program, which reclaims the value when
-it terminates.
+Every dynamic value (a string, a table, a function, a native value, a task,
+or a pool of tasks) belongs to a block of the program, which reclaims the
+value when it terminates.
+Nil, booleans, numbers, and tags are static, and follow no block.
 A value may only be stored where its block lasts at least as long as the
 place that stores it, so that no reference outlives the value it refers to.
 The one exception is explicit: a place written with [`set :out`](#pin)
 refers to a task or a pool of an inner block.
 A [constant table](#constant-tables) belongs to no block: it holds no value
-of a block and has no cycle, so its counts alone release it, as a string.
+of a block and has no cycle, so its counts alone release it.
+Neither does a string literal: each literal is one object of the program,
+and a `pin` only refers to it, as to a tag.
 When that block terminates, the task is out of scope: the reference remains
 valid, and a use of what the task held is an error.
 
@@ -1294,12 +1302,12 @@ Examples:
 ```
 val k = "idx"
 pin t = [      ;; all 3 formats:
-    @k = 10,   ;; same as [ @(k)=10, @("v")="x", @(0)=20, @(1)=30 ]
+    @k = 10,   ;; same as [ @(k)=10, @(:v)="x", @(0)=20, @(1)=30 ]
     v = "x",
     20, 30
 ]
 print(type(t))              ;; --> :table
-print(t.idx, t@("v"), t@1)  ;; --> 10, x, 30
+print(t@k, t.v, t@1)        ;; --> 10, x, 30
 ```
 
 <!-- exs/val-02-vector.atm -->
@@ -2168,9 +2176,26 @@ do {
 
 #### Pin
 
-Every dynamic value belongs to a block: tasks, pools, tables, functions, and
-native values.
-Values of other types, such as numbers and strings, are not affected.
+Every dynamic value belongs to a block: tasks, pools, tables, functions,
+native values, and strings made when the program executes.
+Static values (nil, booleans, numbers, and tags) are not affected, and
+neither is a string literal, which belongs to the program: each literal
+is one object, and a `pin` of it only refers to it.
+
+```
+do {
+    pin s = "ab" ++ "c"
+    set G.s = s         ;; ERROR: invalid escape : string pinned at ...
+}
+do {
+    pin k = "abc"       ;; a literal
+    set G.k = k         ;; OK
+}
+```
+
+Two strings compare by content with `==`, even when they are different
+objects, but a string key of a table is matched by identity
+([Hierarchical Tags](#hierarchical-tags)).
 
 A dynamic value is in one of two states:
 
@@ -2526,7 +2551,7 @@ A task ends in two steps:
 
 A pool and pinned data have the second step only: when their block
 terminates, a pool is aborted, and data is finalized
-(`ts ?? :tasks.dead`, `x ?? :table.dead`).
+(`ts ?? :tasks.dead`, `x ?? :table.dead`, `s ?? :string.dead`).
 
 A reference to a value whose block terminated remains valid, and what the
 value held is gone:
@@ -2538,7 +2563,8 @@ value held is gone:
   `invalid access : dead table pinned at prog.atm:10`, with the line of the
   pin: the `pub` and the final value of a task that is out of scope, an
   index, an assignment to a field, a length or an iteration of a dead
-  table, a call of a dead function, and an iteration of or a spawn into a
+  table, a length, a concatenation, a conversion or a print of a dead
+  string, a call of a dead function, and an iteration of or a spawn into a
   dead pool.
 
 A name may refer to data of a task that it read through the `pub`.

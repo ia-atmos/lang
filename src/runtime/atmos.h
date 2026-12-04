@@ -44,6 +44,10 @@ typedef enum {
     A_BOX
 } AType;
 
+// A dynamic value, for the pin (atmos-pin#38): a string, or a value from
+// A_TAB on. Nil, booleans, numbers and tags are static.
+#define A_DYN(v) ((v).type==A_STR || (v).type>=A_TAB)
+
 typedef struct AObj {
     int32_t  rc;
     uint8_t  type;
@@ -558,6 +562,15 @@ typedef struct AStr {
 // Interned string with the given contents (owned).
 AVal a_str  (const char* s, size_t len);
 AVal a_strz (const char* s);
+// A literal: one object per site, constant (A_KONST), immune to the pin.
+AVal a_str_lit (const char* s, size_t len);
+// Two strings with the same content (they are not interned): the
+// pointer inline, the hash, the length and the bytes out of line (str.c),
+// so that a table access that inlines it stays small.
+int a_str_eq_x (AStr* x, AStr* y);
+static inline int a_str_eq (AVal a, AVal b) {
+    return A_STR_OF(a)==A_STR_OF(b) || a_str_eq_x(A_STR_OF(a), A_STR_OF(b));
+}
 
 // Interned tag with the given name, with no colon (owned).
 AVal a_tagn (const char* s, size_t len);
@@ -1225,7 +1238,7 @@ static inline AStatus a_chk (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return A_OK;
 #endif
-    if (v.type<A_TAB || v.u.o->pinned) {
+    if (!A_DYN(v) || v.u.o->pinned) {
         return A_OK;
     }
     return a_chk_unpinned(v);
@@ -1251,7 +1264,7 @@ static inline void a_name (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return;
 #endif
-    if (v.type>=A_TAB && !v.u.o->pinned && d>0) {
+    if (A_DYN(v) && !v.u.o->pinned && d>0) {
         if (v.u.o->ceil==0 || d<v.u.o->ceil) {
             a_ceil(v, d, a_lin);
         }
@@ -1270,7 +1283,7 @@ static inline void a_unname (AVal* vs, int n, int d) {
 #endif
     for (int i=0; i<n; i++) {
         AVal v = vs[i];
-        if (v.type>=A_TAB && v.type!=A_BOX && !v.u.o->pinned &&
+        if (A_DYN(v) && v.type!=A_BOX && !v.u.o->pinned &&
             v.u.o->ceil!=0 && (int)v.u.o->ceil>=d)
         {
             a_unname_x(&vs[i], 1, d);
@@ -1300,7 +1313,7 @@ void a_ret_forget (AObj* o);
 
 // x = v, in a `where`: pins the value if it is unpinned.
 static inline AStatus a_pin_opt (AVal* slot) {
-    if (slot->type<A_TAB || slot->u.o->pinned) {
+    if (!A_DYN(*slot) || slot->u.o->pinned) {
         return A_OK;
     }
     return a_pin(slot);
@@ -1404,7 +1417,7 @@ static inline int a_is_fin (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return 0;
 #endif
-    return v.type>=A_TAB && v.u.o->pinned==A_FIN;
+    return A_DYN(v) && v.u.o->pinned==A_FIN;
 }
 
 // set :out place = v: a place of an outer block refers to a task or a
@@ -1416,7 +1429,8 @@ AStatus a_out_tab (AVal t, AVal k, AVal v);
 AStatus a_out_pub (AVal v);
 
 static inline int a_same (AVal a, AVal b) {
-    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o);
+    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o ||
+                              (a.type==A_STR && a_str_eq(a,b)));
 }
 
 // A pinned value may only be stored where it cannot outlive its pin
@@ -1425,7 +1439,7 @@ static inline AStatus a_chk_store (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return A_OK;
 #endif
-    if (v.type>=A_TAB && a_pdepth(v)>d) {
+    if (A_DYN(v) && a_pdepth(v)>d) {
         return a_err_pinned(v);
     }
     return A_OK;
@@ -1443,13 +1457,14 @@ static inline AStatus a_chk_tab (ATab* t, AVal v) {
 #ifdef ATM_PIN_OFF
     (void) t; (void) v; return A_OK;
 #endif
-    return (v.type < A_TAB) ? A_OK : a_hold(&t->hdr, v);
+    return (!A_DYN(v)) ? A_OK : a_hold(&t->hdr, v);
 }
 
 // The place of a key that exists in a table, found with no search: an
 // integer inside the array part, or a string or tag that is the first of its
-// chain in the hash part (strings and tags are interned: the same contents are
-// the same object). NULL otherwise: the general case decides.
+// chain in the hash part, as the same object (a tag is interned; a string
+// key is matched by identity, atmos#88). NULL otherwise: the general case
+// decides.
 static inline AVal* a_tab_place (ATab* t, AVal k) {
     if (k.type == A_INT) {
         if ((AUInt)k.u.i < t->an) {
@@ -1459,7 +1474,8 @@ static inline AVal* a_tab_place (ATab* t, AVal k) {
         int32_t e = t->idx[A_STR_OF(k)->hash & (t->icap - 1)];
         // the key "tag" is never an entry, a removed entry has a nil key,
         // and a dead key a nil value (atmos-iter#45a)
-        if (e>=0 && t->ents[e].k.type==k.type && t->ents[e].k.u.o==k.u.o
+        if (e>=0 && t->ents[e].k.type==k.type &&
+            t->ents[e].k.u.o==k.u.o
             && t->ents[e].v.type!=A_NIL) {
             return &t->ents[e].v;
         }
@@ -1487,7 +1503,7 @@ static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
     if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_STR &&
         t.u.o->pinned<A_FIN) {
         AVal* p = a_tab_place(A_TAB_OF(t), k);
-        if (p!=NULL && p->type<A_TAB) {
+        if (p!=NULL && !A_DYN(*p)) {
             a_set(p, v);
             return A_OK;
         }
@@ -1502,7 +1518,7 @@ static inline void a_born (AVal x, AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) x; (void) v; return;
 #endif
-    if (v.type>=A_TAB && !x.u.o->pinned) {
+    if (A_DYN(v) && !x.u.o->pinned) {
         int p = a_pdepth(v);
         if (p > (int)x.u.o->depth) {
             x.u.o->depth = p;
@@ -1629,6 +1645,7 @@ static inline int a_eq (AVal a, AVal b) {
         case A_BOOL: return a.u.b == b.u.b;
         case A_INT:  return a.u.i == b.u.i;
         case A_NUM:  return a.u.n == b.u.n;
+        case A_STR:  return a_str_eq(a, b);
         default:     return a.u.o == b.u.o;
     }
 }

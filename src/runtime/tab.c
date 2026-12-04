@@ -81,6 +81,13 @@ static uint32_t hash (AVal k) {
     return (uint32_t) x;
 }
 
+// The same key: a string key is matched by identity, as any reference
+// (atmos#88, anticipating atmos-strings #3, #8a); a dictionary by text is
+// keyed by `xto.tag(s)`.
+static inline int key_eq (AVal a, AVal b) {
+    return a.type==b.type && (a.type<A_STR ? a_eq(a,b) : a.u.o==b.u.o);
+}
+
 // Position in `idx` of the key, or of the empty slot where it goes.
 static uint32_t probe (ATab* t, AVal k) {
     uint32_t i = hash(k) & (t->icap - 1);
@@ -89,7 +96,7 @@ static uint32_t probe (ATab* t, AVal k) {
         if (e == EMPTY) {
             return i;
         }
-        if (a_eq(t->ents[e].k, k)) {
+        if (key_eq(t->ents[e].k, k)) {
             return i;
         }
         i = (i + 1) & (t->icap - 1);
@@ -438,6 +445,9 @@ AStatus a_len (AVal* dst, AVal v) {
             a_set(dst, a_int(A_TAB_OF(v)->an));
             return A_OK;
         case A_STR:
+            if (a_is_fin(v)) {
+                return a_err_fin(v);
+            }
             a_set(dst, a_int(A_STR_OF(v)->len));
             return A_OK;
         case A_TASKS:
