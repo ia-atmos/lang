@@ -1746,11 +1746,13 @@ void atm_env_quit (void) {
 AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s) {
     AVal v = arg(argc, argv, i);
     if (v.type != A_STR) {
+        // a slice of bytes is not text for C (atmos-slices#115a)
         return a_error("invalid argument to '%s' : expected bytes : got %s",
-            f, a_typename(v));
+            f, (v.type == A_SLICE) ? a_typename_sub(v) : a_typename(v));
     }
-    if (a_is_fin(v)) {
-        return a_err_fin(v);
+    const char* p;
+    if (a_bytes_c(v, &p) != A_OK) {
+        return A_ERROR;
     }
     *s = A_STR_OF(v);
     return A_OK;

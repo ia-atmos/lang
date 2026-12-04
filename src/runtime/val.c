@@ -470,6 +470,22 @@ AStatus a_slice_chk (AVal v) {
     return a_is_fin(b) ? a_err_fin(b) : A_OK;
 }
 
+AStatus a_bytes_c (AVal v, const char** s) {
+    if (v.type != A_STR) {
+        if (v.type == A_SLICE) {
+            return a_error("invalid text : expected bytes : got %s (a copy is `*\"\" ++ s`)",
+                a_typename_sub(v));
+        }
+        return a_error("invalid text : expected bytes : got %s",
+            a_typename(v));
+    }
+    if (a_is_fin(v)) {
+        return a_err_fin(v);
+    }
+    *s = A_STR_OF(v)->s;
+    return A_OK;
+}
+
 AVal a_slice_copy (AVal v) {
     AVal b = A_SLICE_BASE(v);
     int64_t off = A_SLICE_OFF(v);

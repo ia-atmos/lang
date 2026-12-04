@@ -196,3 +196,11 @@ answered. ATMOS_ASAN=1 make test: cases 659, golden 443, env, cli 49,
 guide 14 pass; test-cfgs 48. callgrind vs 997f49e, same outputs: call 0.00,
 idx +0.05, wr +0.06, table loop +0.04, iter.sum +0.03, string.format
 +0.40, split/join/slice +2.45, tag ?? 0.00, ++= +0.40, startup +0.07 (%).
+- #115a (the author, relayed by `atmos`, 2026-12-04): `a_bytes_c(v, &s)`, the
+  text of bytes for C with its NUL, an error for a slice of bytes, dead bytes
+  or any other value; used by `arg_str` (every native of lang that reads a
+  text argument) and `io.lines`; documented in the manual (Native Literals),
+  test `slice-07`. The environments move to it at the final merge
+  (atmos-envs). `vector.slice` stays a synonym of `v@(i, j)` (the author:
+  "não. deixe como sinônimo"). ATMOS_ASAN=1 make test green (cases 660),
+  test-cfgs 48.

@@ -811,6 +811,13 @@ AVal a_slice_copy (AVal v);
 // An error if the base of a slice is dead (its block ended).
 AStatus a_slice_chk (AVal v);
 
+// The text of the bytes `v` for C, ended by a NUL, in `*s` (borrowed:
+// valid while `v` is): an error for a slice of bytes, which has no NUL of
+// its own (atmos-slices#115a), for dead bytes, and for any other value.
+// A native that reads text from a value that it has not checked uses it
+// instead of `A_STR_OF(v)->s`.
+AStatus a_bytes_c (AVal v, const char** s);
+
 // A captured mutable variable lives in a box, shared by the function
 // that declares it and by the closures that capture it.
 typedef struct ABox {

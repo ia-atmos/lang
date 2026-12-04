@@ -167,11 +167,16 @@ static AStatus lines_next (AFunc* self, int argc, AVal* argv) {
 static AStatus io_lines (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal f = arg(argc, argv, 0);
-    if (f.type == A_STR) {
-        FILE* fp = fopen(A_STR_OF(f)->s, "r");
+    if (f.type==A_STR || f.type==A_SLICE) {
+        // a path: text for C (atmos-slices#115a)
+        const char* path;
+        if (a_bytes_c(f, &path) != A_OK) {
+            return A_ERROR;
+        }
+        FILE* fp = fopen(path, "r");
         if (fp == NULL) {
             return a_error("invalid argument to 'lines' : %s : %s",
-                A_STR_OF(f)->s, strerror(errno));
+                path, strerror(errno));
         }
         f = a_nat(fp, file_fin, FILE_KIND);
     } else {

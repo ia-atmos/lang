@@ -1135,6 +1135,26 @@ and an enumeration are made with `a_tagz`, and a text with `a_bytesz`.
 A string is a key by identity, so that `a_tab_get(t, a_bytesz("k"))` never
 finds the entry `k`: a key is read with `a_tagz("k")`.
 
+`A_STR_OF(v)->s` is only for a value already known to be bytes.
+A value that comes from the program may be a [slice](#slices) of bytes,
+which has no text of its own for C (no `NUL` at its end): a native reads
+text with `a_bytes_c(v, &s)`, which gives the text of bytes ended by a `NUL`,
+and an error for a slice, for dead bytes, or for any other value:
+
+````
+```:prelude.c
+#include <stdlib.h>
+```
+func env (name) {
+    var r = nil
+    `const char* s; st = a_bytes_c($name, &s); if (st == A_OK) { a_set(&$r, a_bytesz(getenv(s) ? getenv(s) : "")); }`
+    r
+}
+val h = "xHOME"
+print(env(h@(1, +) ++ ""))          ;; a path: a copy is bytes
+print(catch true { env(h@(1, +)) }) ;; false, invalid text : expected bytes : got slice.bytes
+````
+
 A native literal may fail, by assigning an error to the variable `st`:
 `` `if (n < 0) { st = a_error("invalid value : %d", n); }` ``.
 The error is raised right after the literal, as a [throw](#exceptions) of the
