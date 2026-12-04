@@ -131,7 +131,9 @@ int main (void) {
     assert(strstr(a_error_msg(), "expected table : got number"));
     assert(a_setindex(u, a_nil(), a_num(1)) == A_ERROR);
     assert(a_setindex(u, a_num(2), a_num(1)) == A_OK);
-    assert(len(u)==3 && len(x)==1);
+    AVal s = a_bytesz("x");
+    assert(len(u)==3 && len(s)==1);
+    a_dec(s);
 
     a_dec(x);
     a_dec(y);
