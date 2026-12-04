@@ -137,3 +137,6 @@ mesmo"), `vector.sort` on a slice accepted ("sort aceito").
   inclusive end: `vector.slice`, `vector.find` (last position),
   `math.random(a, b)`; `@#` is the last position. In lang-next .atm files:
   20 range loops, 11 ranges passed to `iter.*`. Asked as #13.
+- The author, on #13: "acho que vamos ter que mudar tudo para exclusivo:
+  loop, slice, libs, etc". Consequences listed back and the transition
+  asked as #14 (not yet confirmed; nothing sent to other sessions).
