@@ -671,3 +671,8 @@ Causes of the slower: tg: `??` goes a_is_sub -> a_dot -> memcmp on the
 tag text (+17M of 103M); lnx: clause_call of the open `next` 16.5M ->
 59.5M. Merge lang-next into main: git merge-tree is clean; main has 183
 commits after 5999a74, all under .claude.
+tag-is (atmos-strings 5325352, atmos#98: each tag keeps its parent's
+index, `??` and xis.dot walk indexes, no memcmp) merged into lang-next
+8481bac. ATMOS_ASAN=1 make test passes (cases 641); test-cfgs 48.
+callgrind vs 5eb03ba, same outputs: tg (`??` on tags) -31.1% (vs main
+5999a74 now -11.5%, was +28.5%); startup +0.9%; the rest within 0.1%.
