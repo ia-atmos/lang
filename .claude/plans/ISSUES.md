@@ -561,3 +561,12 @@ wr (field and index writes, new bench) 0. Port scan: first errors
 342 = 342, no new or fixed file; C differs in 124 files that compile on
 both. Its history has old plan commits twice (merge -s ours on its side;
 code is lang-next + the const commits).
+tag (atmos-strings b8b06d5, plan step 8a: A_TAG, names are tag keys)
+merged into lang-next c964498. ATMOS_ASAN=1 make test passes (cases 621,
+golden 443); test-cfgs 48. callgrind vs 53e1986: call +0.14%, lnx
++0.12%, lpt +0.02%, prtx +0.77%, wr +1.48%, str +12.0%: a tag to string
+(%s, print) builds ":name" by malloc + intern + free each time (val.c
+a_tostring case A_TAG, ~530 instr.); suggested a stack buffer or a cached
+":name" in the tag. Port scan: 342 = 342 (the breakage is at run time:
+:x == "x", t@("x") vs t.x, C fields/events need a_tagz; the scan of
+compile errors does not see it). C differs in 368 files.
