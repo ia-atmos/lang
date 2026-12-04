@@ -119,5 +119,12 @@ env-esp32, env-web) and each port, at the final merge into main:
    reserved name of the compiler.
 7. Tests: no `return` needed in `test` blocks; under `--test` no loop
    runs (no clock, no `sleep`, no `step`).
-8. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
+8. C strings (lang-next 4b5549e, atmos#109a): `a_strz`, `a_str` and
+   `a_strn` are gone, with no alias. Classify each use: a key, a name or
+   an event tag becomes `a_tagz` (string keys are by identity since #88,
+   so an `a_strz` key silently found nothing); real text becomes
+   `a_bytesz`, `a_bytes` or `a_bytesn`. Known uses: 82 (env-pico 13,
+   env-web 11, env-esp32 10, env-uv 10, others; env-sdl already done on
+   its lang-next).
+9. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
    `atmos.next`, `atmos.clock` have no use left in a program.
