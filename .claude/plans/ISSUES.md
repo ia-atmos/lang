@@ -837,3 +837,8 @@ compare contents"; manual Bytes; strvec-err-03) merged into lang-next
 benchmark executables are byte-identical to e414ef8's. Scan: 166 of 712
 compile as before; the first error of 100 files gains the hint (pico-1oom
 86, sdl-tux 10, sdl-snxkx 2, env-pico 2), no other change.
+tagkey (atmos-libs e85dd72 over 4ac47b6, atmos#125a: manual only; a text
+that names a key is converted to a tag once, where it enters the
+program, at Hierarchical Tags, Tables and xto.tag) merged into lang-next
+45b8a81. ATMOS_ASAN=1 make test passes (cases 668, guide 14); test-cfgs
+48. No code change: no callgrind or scan.
