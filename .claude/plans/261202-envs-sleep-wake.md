@@ -137,5 +137,11 @@ env-esp32, env-web) and each port, at the final merge into main:
    kept), random. It does not see a range built at run time. Checked on
    sdl-snxkx (the 20 sites of bad906e). Port copies on main: range 201,
    slice 83, random 54, find 0.
-10. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
+10. String slices (#114c, branch slices2; #115a): a string slice
+    (`:slice.bytes`) is not a NUL-terminated string. Every read of
+    `A_STR_OF(v)->s` on a value that comes from Atmos moves to the
+    checked accessor `a_bytes_c(v)`, which raises an error on a slice.
+    Known uses: 136 (env-pico 25, env-web 25, env-uv 21, doom 14,
+    env-sdl 14, sdl-tux 12, env-iup 10, others).
+11. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
    `atmos.next`, `atmos.clock` have no use left in a program.
