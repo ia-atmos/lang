@@ -389,3 +389,9 @@ Decided by the author, 2026-12-04:
 - #4i.1: a mutable string inside a table passed by `*` is copied with
   it (flat bytes); only a nested table or an open function is refused.
   By the same reasoning a mutable string crosses the box with `*`.
+
+Reverted by the author, 2026-12-04: #4i.1 ("reverte #4i.1"). #4i is
+open again. He leaves the questions on passing and returning values
+for later ("vou deixar as perguntas sobre passagens e retornos pra
+depois"): #4i, #3c and the rest of the border of the box are not to be
+put again until he asks. #3b.1 stands (not reverted).
