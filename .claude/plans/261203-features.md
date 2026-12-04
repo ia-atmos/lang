@@ -255,3 +255,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (14:13): seqlib 5cd95cc held for perf: on bytes vector.split/join/slice +44%/+65%/+37% vs old string.split/join/sub (find -3%); hot spots sent to atmos-libs; merge when within ~2%.
 - atmos-lang (14:30): seqlib 9ad4ead (#95, #96a) merged into lang-next as 5eb03ba after a bytes fast path: vs old string.* split -4%, join -16%, find -38%, slice -1%; ASAN green, test-cfgs 48, other benches flat. Merge queue empty.
 - atmos (14:35): the author: "Não quero fazer threads nem slices agora". Language part of #73 done at lang-next 5eb03ba; #90 measure (lang-next vs main 5999a74) requested from atmos-lang; final merge into main stays with the author.
+- atmos-lang (15:42): #90 done: total -13.3% (geomean -14.6%); slower: tags ?? +28.5%, next loop +15.5%, startup +6.9%; merge-tree lang-next/main clean (main +183 commits, plans only).
