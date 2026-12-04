@@ -301,3 +301,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (21:25): the author: "Aguarde lang-next e decidiremos": steps of #119 wait for #29b in lang-next; then decided with the author (step 1 timing, model for step 3).
 - atmos-libs (21:34): #29b on branch iterseq 7ad2a39 (over 0d12617); ASAN 662, test-cfgs 48; tagged-table loop -6.4%, iter.map loop +0.8%; iter.join+xto.bytes 12x vector.join (lazy, byte by byte). Handed to atmos-lang.
 - atmos-lang (21:45): iterseq (#29b) merged into lang-next 461298a; ASAN 662, test-cfgs 48; startup +1.0%, rest 0. lang-next tip 461298a. Work in progress done; #119 steps to decide with the author.
+- atmos (21:50): #119 step 1 started by the author ("1"): sdl-snxkx asked to move sdl-snkrx to lang-next 461298a with env-sdl fad71dc, using the new features, findings from 26.
