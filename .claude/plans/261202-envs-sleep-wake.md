@@ -143,5 +143,23 @@ env-esp32, env-web) and each port, at the final merge into main:
     checked accessor `a_bytes_c(v)`, which raises an error on a slice.
     Known uses: 136 (env-pico 25, env-web 25, env-uv 21, doom 14,
     env-sdl 14, sdl-tux 12, env-iup 10, others).
-11. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
+11. Slices in Atmos code (atmos#116a): `string.sub` becomes a slice.
+    Review with `.claude/plans/261204-exclusive/reviewslices.py` (lang
+    main c85d9ed, next to review14.py, which it imports; it changes
+    nothing): `python3 reviewslices.py <dir or file>...` prints
+    `file:line: spot|kept|check: string.sub(...) -> suggested form ;;
+    reason`, counts on stderr.
+    - spot: `s@(i, j)`, the result read on the spot (operand of `++`, a
+      comparison, `#`, a condition, an argument of print, string.*,
+      xto.*, tonumber, vector.find/split/join, iter.*).
+    - kept: `*"" ++ s@(i, j)`, the result assigned, stored, used as a
+      key, returned or the value of a block (a branch of `if` takes the
+      context of the whole `if`).
+    - check: both forms, for an argument of another function: the view
+      if it only reads it, the copy if it keeps it or is native.
+    Ends: `string.sub(s, i, j)` becomes `s@(i, j+1)` (a trailing
+    constant folded); j = -1, j = #s-1 or no j becomes `+`; j = -2
+    becomes `#`; vector.slice keeps j. Port copies on main: 99 sites
+    (40 spot, 37 kept, 22 check; pico-1oom 33, sdl-tux 14, sdl-flare 11).
+12. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
    `atmos.next`, `atmos.clock` have no use left in a program.
