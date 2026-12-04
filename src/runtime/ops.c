@@ -103,7 +103,7 @@ int a_is_sub (AVal a, AVal b) {
 }
 
 AStatus a_err_eq (int neg) {
-    return a_error("invalid operation '%s' : unexpected string",
+    return a_error("invalid operation '%s' : unexpected bytes",
         neg ? "!=" : "==");
 }
 

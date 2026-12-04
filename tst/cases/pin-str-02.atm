@@ -10,7 +10,7 @@ spawn {
     await :start
     val s = g.t.pub.s               ;; a string that the task owns
     await :go
-    print(s ?? :string.dead, s ?? :string)
+    print(s ?? :bytes.dead, s ?? :bytes)
     val ok1, e1 = catch true { print(s) }
     print(ok1, e1)
     val ok2, e2 = catch true { #s }

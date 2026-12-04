@@ -25,7 +25,7 @@ char* file_read (const char* path, size_t* len);
 //      `:number.integer e`     ... always to an integer
 //      `:number.float e`       ... always to a float
 //      `:boolean e`    ... to a boolean
-//      `:string e`     ... to a string (NULL gives nil)
+//      `:bytes e`      ... to bytes, a C string (NULL gives nil)
 //      `:tag e`        ... a C string to the tag of that name (NULL gives
 //                      nil; atmos#82f)
 //      `:atmos e`      C expression of type AVal (owned); `:value` is

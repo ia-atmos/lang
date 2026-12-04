@@ -138,7 +138,7 @@ check 0 "$(cat "$CASES/native-10.out")" n10
 # escapes in the strings of a .cfg (\" \\); a flag goes to the shell
 # as it is, so it carries its own shell quotes
 cat > q.atm <<'ATM'
-print(`:string S`)
+print(`:bytes S`)
 ATM
 cat > q.cfg <<'CFG'
 [ cc=[flags=["'-DS=\"q\\\\z\"'"]] ]

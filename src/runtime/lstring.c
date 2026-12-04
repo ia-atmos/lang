@@ -366,7 +366,7 @@ static AStatus str_join (AFunc* self, int argc, AVal* argv) {
         if (x.type!=A_STR && !a_isnum(x)) {
             free(b.s);
             return a_error("invalid argument to 'join' : "
-                "expected string or number : got %s", a_typename(x));
+                "expected bytes or number : got %s", a_typename(x));
         }
         if (i>0 && sep!=NULL) {
             buf_add(&b, sep->s, sep->len);

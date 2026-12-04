@@ -1,4 +1,4 @@
 ==> ERROR:
  |  math-err-01.atm:1 (call)
  v  math-err-01.atm:1 (throw)
-==> invalid argument to 'floor' : expected number : got string
+==> invalid argument to 'floor' : expected number : got bytes

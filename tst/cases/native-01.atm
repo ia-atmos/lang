@@ -12,7 +12,7 @@ print(y, type(y))
 print(`:number sqrt(a_dbl($y) + 4)`)
 print(`:boolean $x.u.i > 5`, `:boolean 0`)
 val s = "hello"
-print(`:string A_STR_OF($s)->s + 1`, `:string NULL`)
+print(`:bytes A_STR_OF($s)->s + 1`, `:bytes NULL`)
 print(`:atmos a_strz("owned")`)
 
 ;; statements

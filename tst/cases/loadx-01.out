@@ -25,7 +25,7 @@ false	invalid load : line 2 : expected value
 false	invalid load : line 2 : expected ',' or ']'
 false	invalid load : line 1 : expected value
 false	invalid load : line 1 : expected value
-false	invalid argument to 'loadx' : expected string : got number
+false	invalid argument to 'loadx' : expected bytes : got number
 false	invalid load : line 1 : unexpected name : expected value
 false	invalid load : line 1 : unexpected name : expected value
 false	invalid load : line 2 : too many nested tables
