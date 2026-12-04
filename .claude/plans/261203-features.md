@@ -296,3 +296,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (20:47): #116a review script at main c85d9ed .claude/plans/261204-exclusive/reviewslices.py (read-only): 99 sites, 40 on the spot, 37 kept (copy), 22 check; path sent to atmos-envs.
 - atmos-slices (20:53): #115a on slices2 3c5fd80a: a_bytes_c(v, &s) in atmos.h, used by arg_str and io.lines, manual, case slice-07; ASAN 660, test-cfgs 48. #118b in progress.
 - atmos-libs (20:55): #29b decided by the author there ("b", checked): lazy iter.split/join/repeat; vector.* stay as the fast form. Queued after slices2 (iter.split yields slices).
+- atmos-slices (21:04): #118b done on slices2 d6f5c269 (slices read in place, atm_unsliced_x gone, case slice-08); ASAN 661, test-cfgs 48; callgrind vs 997f49e split/join/slice -3.09%, format -0.54%, ++= +0.40%. Handed to atmos-lang.
