@@ -366,3 +366,10 @@ lands: merge lang-next into `const`; rename in `std.c` (list of
 Done 2026-12-04: lang-next d77b489 merged into `const`; names switched
 (std.c `a_konst_lib` list and `raw.xto`, resolver `builtin_konst`,
 manual, konst-03).
+
+## Merged (2026-12-04)
+
+`const` 100f16b merged into lang-next as 53e1986 by atmos-lang (ASAN
+green, test-cfgs 48). callgrind vs lang-next d77b489: call +0.28%, prt
++0.05%, lpt +0.01%, str/lnx 0; a write bench (field and index writes,
+300k steps) 0.00%. Port scan: no file changes state.
