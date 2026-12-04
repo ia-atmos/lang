@@ -381,10 +381,9 @@ A value may only be stored where its block lasts at least as long as the
 place that stores it, so that no reference outlives the value it refers to.
 The one exception is explicit: a place written with [`set :out`](#pin)
 refers to a task or a pool of an inner block.
-A [constant table](#constant-tables) belongs to no block: it holds no value
-of a block and has no cycle, so its counts alone release it.
-Neither does a string literal: each literal is one object of the program,
-and a `pin` only refers to it, as to a tag.
+Neither does a string literal or a literal [frozen table](#frozen-values),
+as `&[1, 2]`: each literal is one object of the program, and a `pin` only
+refers to it, as to a tag.
 When that block terminates, the task is out of scope: the reference remains
 valid, and a use of what the task held is an error.
 
@@ -977,7 +976,7 @@ The following operators are supported in Atmos:
     &    |    ^    ~    <<   >>     ;; bitwise
     #                               ;; length
     ++                              ;; concatenation
-    &                               ;; constant (prefix)
+    &                               ;; freeze (prefix)
 ```
 
 Operators are used in [operation](#operations) expressions.
@@ -1371,56 +1370,69 @@ A new type adds its entry to the table, in its own file, with no change to
 See [Ambiguities](#ambiguities):
     `:X` ⏎ `[]` reads as two statements `:X ; []` (not constructor `:X []`).
 
-### Constant Tables
+### Frozen Values
 
-A table constructor prefixed with `&` creates a *constant table*, which
-nothing may write into after its constructor:
+The prefix `&` makes a *frozen value*, which nothing may write into.
+Prefixed to a table constructor, it creates a *frozen table*:
 
 ```
-Const : `&´ Table
-      | TAG `&´ Table
+Frozen : `&´ Table
+       | TAG `&´ Table
 ```
 
-A constant is deep: each key and each value is `nil`, a boolean, a number,
-a string, a constant table, or a closed function.
-A constructor written directly as an entry of `&[...]` is a constant too,
+A frozen table is deep: each key and each value is `nil`, a boolean, a
+number, a tag, a string, a frozen table, or a frozen function.
+A constructor written directly as an entry of `&[...]` is frozen too,
 as in `&[[0,1], [1,0]]`.
-A closed function has no captures and no [native code](#native-literals),
-and every global name that it reaches holds a constant: a literal, a
-constant table, a closed function, or the value of an `&` expression.
-The functions of the libraries are closed, except `next` and those of
+A *frozen function* has no captures and no [native code](#native-literals),
+and every global name that it reaches holds a frozen value: a literal, a
+frozen table, a frozen function, or the value of an `&` expression.
+The functions of the libraries are frozen, except `next` and those of
 `xto`, which are open (see [Clauses](#clauses)).
 A constructor that gets any other value raises an error, with the key of
-the entry: `invalid constant : mutable table at @1`, or
-`invalid constant : open function at @f`.
+the entry: `invalid freeze : mutable table at @1`, or
+`invalid freeze : open function at @f`.
 
-A constant gets its tag only in its constructor, `:Pos &[x=1]`: a
-`tag(k, :T)` raises `invalid tag : constant table`.
-Any write raises `invalid set : constant table`: a `set` of a key, `@+`,
+A frozen table gets its tag only in its constructor, `:Pos &[x=1]`: a
+`tag(k, :T)` raises `invalid tag : frozen table`.
+Any write raises `invalid set : frozen table`: a `set` of a key, `@+`,
 `@#`, and the functions of [`vector`](#vector).
 The one write accepted is of the function a key already holds, which changes
 nothing: a [clause](#clauses) of a function of a library, as
 `var func xto.string (v :T)`, extends that function in place.
 
-A constant belongs to no block (see
-[Lexical Memory Management](#lexical-memory-management)): it is released
-by its counts, as a string, and may be returned, stored, and kept
-anywhere.
-A `pin` of a constant only refers to it, as a `val`.
-A constructor with only literals is built once, the first time it is
-evaluated: each evaluation of `&[1, 2]` gives the same table.
-Like any table, a constant is compared by identity: `&[1] == &[1]` is
+A frozen table is dynamic, as any table (see
+[Lexical Memory Management](#lexical-memory-management)), with one
+exception, the *literal*: a constructor with only literals, as
+`&[1, [2, "a"], x=:X]`, is one table per place in the code, built the
+first time it is evaluated, and each evaluation gives that same table.
+A literal belongs to the program, as a tag or a string literal: it follows
+no block, and a `pin` only refers to it, as a `val`.
+Any other frozen table, as `&[f()]`, is a new table at each evaluation,
+which follows the `pin` as any table: unpinned, it is released by its
+counts; pinned, or held by a pinned table, it belongs to that block.
+Like any table, a frozen table is compared by identity: `&[1] == &[1]` is
 `false` for two constructors.
-A loop over a constant walks it natively, with no clause of `next`.
+A loop over a frozen table walks it natively, with no clause of `next`.
 
-The tables of the libraries are constants (`math`, `string`, `vector`,
+The tables of the libraries are frozen (`math`, `string`, `vector`,
 `os`, `io`, `iter`, `raw`, `xto`, `xis`, `xval`), and `_G` is not.
 
-The prefix `&` also applies to any other expression, `&e`, which raises an
-error if the value of `e` is not a constant (`invalid constant : mutable
-table`), and is the value otherwise.
-A global name declared with `&` holds a constant for the closed functions
-that use it, as in `val geo = &import "geo.atm"`.
+The prefix `&` also applies to any other expression, `&e`, whose value is
+then frozen, and is the value of `&e`:
+
+- a static value, a string, a frozen table, and a frozen function are
+  already frozen;
+- a mutable table is frozen in place, along with the tables inside it, if
+  each of them has a single reference (the table that holds it, or, for
+  `e`, the name or the call that gives it), and the other values inside are
+  frozen; the table keeps its tag, its block, and its `pin`;
+- any other value raises an error: `invalid freeze : shared table`,
+  `invalid freeze : open function`, or `invalid freeze : mutable table at
+  @0`, as for a constructor.
+
+A global name declared with `&` holds a frozen value for the frozen
+functions that use it, as in `val geo = &import "geo.atm"`.
 
 A `&` that starts a line is always this prefix, never the binary `&` of the
 line above: the binary `&` stays on the line of its left operand.
@@ -1431,14 +1443,17 @@ Examples:
 val dirs = &[[0,1], [1,0], [0,-1], [-1,0]]
 print(dirs@1@0)                 ;; --> 1
 val p = :Pos &[x=1, y=2]
-set p.x = 10                    ;; ERROR: invalid set : constant table
+set p.x = 10                    ;; ERROR: invalid set : frozen table
 pin t = [1]
-val k = &[10, t]                ;; ERROR: invalid constant : mutable table at @1
+val k = &[10, t]                ;; ERROR: invalid freeze : mutable table at @1
 
 func origin () {
-    &[x=0, y=0]                 ;; leaves the function with no pin
+    [x=0, y=0]
 }
-val o = &origin()               ;; checked: a constant
+val o = &origin()               ;; frozen in place
+val s = [1]
+val ss = [s]
+val fs = &s                     ;; ERROR: invalid freeze : shared table
 ```
 
 ## Function
@@ -2945,7 +2960,7 @@ Atmos provides the [operators](#operators) as follows:
 - concatenation: `++`
 
 Unary operators (`-`, `!`, `~`, `#`, and `&` of a
-[constant](#constant-tables)) use prefix notation, while binary operators
+[frozen value](#frozen-values)) use prefix notation, while binary operators
 (all others, including binary `-` and `&`) use infix notation:
 
 ```
@@ -4649,7 +4664,7 @@ there is no `require`.
   `n` from `0` to `n-1`, a pool by the positions of its live tasks, and a
   function by calling it; as in a loop, the key `k` may have just been cleared
   (`set t@(k) = nil`), and the walk goes on after it
-  (inside a thread, and over a constant, a loop walks with
+  (inside a thread, and over a frozen table, a loop walks with
   `raw.next`, ignoring the clauses of `next`)
 
 ## Xto

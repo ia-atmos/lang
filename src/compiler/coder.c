@@ -743,7 +743,7 @@ static Opnd gen_uno (Unit* u, Expr* e) {
         out_try(u, "a_bnot(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "&")) {
         // &e: the value must be a constant (atmos-const#10a)
-        out_try(u, "a_konst_chk(%s)", x.c);
+        out_try(u, "a_freeze(%s)", x.c);
         out(u, "a_cpy(&%s, %s);", d.c, x.c);
     } else {
         out(u, "a_not(&%s, %s);", d.c, x.c);
@@ -930,8 +930,8 @@ static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
         u->ind++;
     }
     out(u, "a_set(&%s, a_tab());", d.c);
-    if (u->born==e && konst_) {
-        // a constant belongs to no block (atmos-const#5a)
+    if (u->born==e && once) {
+        // a literal belongs to no block (atmos-const#21)
         u->born = NULL;
     }
     if (u->born == e) {
@@ -970,7 +970,7 @@ static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
             konst_tag(tag->tk.str+1,tag->tk.len-1));
     }
     if (konst_) {
-        out_try(u, "a_konst(%s)", d.c);
+        out_try(u, "a_freeze_new(%s, %d)", d.c, once);
     }
     if (once) {
         out(u, "a_cpy(&atm_KT%d, %s);", kt, d.c);

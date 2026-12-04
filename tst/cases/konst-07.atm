@@ -1,5 +1,5 @@
-;; a loop over a constant walks it natively: a clause of `next` is open
-;; code, which a constant does not reach
+;; a loop over a frozen table walks it natively: a clause of `next` is open
+;; code, which a frozen table does not reach
 var func next (q :Q, k) {
     val j = if k == nil => 0 => k + 1
     if j < #q => (j, q@(j) * 10) => nil

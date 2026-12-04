@@ -1,6 +1,6 @@
 true
 1	s	nil	:T	true
 6
-false	invalid constant : mutable table
-false	invalid constant : open function
+true	[1]
+false	invalid freeze : open function
 1

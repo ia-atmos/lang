@@ -1,10 +1,10 @@
-;; a constant holds only constants (#2a, #8a)
+;; a frozen table holds only frozen values (#2a, #8a)
 val t = [1]
 print(catch true { &[10, t] })
 print(catch true { &[x=[1]] == nil })
 print(catch true { &[@(t)=1] })
 ;; a function enters only if it is closed: no captures, no native code,
-;; and the globals it names are constants
+;; and the globals it names are frozen
 var n = 0
 func get_n () { n }
 print(catch true { &[f=get_n] })

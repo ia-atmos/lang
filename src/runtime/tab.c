@@ -373,7 +373,7 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
     if (a_is_fin(t)) {
         return a_err_fin(t);
     }
-    if (a_is_konst(t)) {
+    if (a_is_frozen(t)) {
         // the same function again changes nothing: a clause of an open
         // function of a library, `var func into.string (v :T)`, sets the
         // function that it extended in place
@@ -382,7 +382,7 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
         {
             return A_OK;
         }
-        return a_err_konst();
+        return a_err_frozen();
     }
     if (k.type==A_NIL || (k.type==A_NUM && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
@@ -405,8 +405,8 @@ AStatus a_out_tab (AVal t, AVal k, AVal v) {
     if (st != A_OK) {
         return st;
     }
-    if (a_is_konst(t)) {
-        return a_err_konst();
+    if (a_is_frozen(t)) {
+        return a_err_frozen();
     }
     if (k.type==A_NIL || (k.type==A_NUM && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
@@ -513,104 +513,146 @@ AStatus a_tag (AVal t, AVal tag) {
         return a_error("invalid tag operation : expected table : got %s",
             a_typename(t));
     }
-    // a constant gets its tag in its constructor, `:X &[...]`
+    // a frozen table gets its tag in its constructor, `:X &[...]`
     // (atmos-const#13a)
-    if (a_is_konst(t)) {
-        return a_error("invalid tag : constant table");
+    if (a_is_frozen(t)) {
+        return a_error("invalid tag : frozen table");
     }
     A_TAB_OF(t)->hdr.tag = a_tag_id(tag);
     return A_OK;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// CONSTANTS (atmos-const)
+// FROZEN VALUES (atmos-const)
 ///////////////////////////////////////////////////////////////////////////////
 
-AStatus a_err_konst (void) {
-    return a_error("invalid set : constant table");
+AStatus a_err_frozen (void) {
+    return a_error("invalid set : frozen table");
 }
 
-// What a constant may hold: 0 if `v` may be an entry, or the name of
-// what it is not.
-static const char* konst_bad (AVal v) {
+// What a frozen table may hold: NULL if `v` may be an entry, or the name
+// of what it is not.
+static const char* frozen_bad (AVal v) {
     switch (v.type) {
         case A_NIL: case A_BOOL: case A_INT: case A_NUM: case A_STR:
         case A_TAG:
             return NULL;
         case A_TAB:
-            return (v.u.o->pinned == A_KONST) ? NULL : "mutable table";
+            return A_TAB_OF(v)->frozen ? NULL : "mutable table";
         case A_FUNC:
-            if (!A_FUNC_OF(v)->closed) {
-                return "open function";
-            }
-            // a function that a block finalizes would leave the constant
-            // with a dead entry
-            if (v.u.o->pinned!=0 && v.u.o->depth!=0) {
-                return "pinned function";
-            }
-            return NULL;
+            return A_FUNC_OF(v)->closed ? NULL : "open function";
         default:
             return a_typename(v);
     }
 }
 
 // The key of an entry in an error: `@0`, `@x`, or the type of the key.
-static AStatus konst_err (const char* what, AVal k) {
+static AStatus frozen_err (const char* what, AVal k) {
     if (k.type == A_INT) {
-        return a_error("invalid constant : %s at @%lld", what,
+        return a_error("invalid freeze : %s at @%lld", what,
             (long long) k.u.i);
     } else if (k.type == A_TAG) {
-        return a_error("invalid constant : %s at @%s", what,
+        return a_error("invalid freeze : %s at @%s", what,
             A_STR_OF(k)->s);
     } else {
-        return a_error("invalid constant : %s at a key of type %s", what,
+        return a_error("invalid freeze : %s at a key of type %s", what,
             a_typename(k));
     }
 }
 
-static void konst_seal (AObj* o) {
+// A literal belongs to the program, as a tag: no block, no pin (#21).
+static void frozen_lit (AObj* o) {
     o->pinned = A_KONST;
     o->depth  = 0;
     o->ceil   = 0;
     o->clin   = 0;
 }
 
-AStatus a_konst (AVal t) {
+AStatus a_freeze_new (AVal t, int lit) {
     ATab* tab = A_TAB_OF(t);
     uint32_t pos = 0;
     AVal k, x;
     while (a_tab_next(tab, &pos, &k, &x)) {
-        const char* bad = konst_bad(k);
-        if (bad != NULL) {
-            return konst_err(bad, k);
+        const char* bad = frozen_bad(k);
+        if (bad == NULL) {
+            bad = frozen_bad(x);
         }
-        bad = konst_bad(x);
         if (bad != NULL) {
-            return konst_err(bad, k);
+            return frozen_err(bad, k);
         }
     }
-    // a function goes with the constant, out of all blocks: no `pin` may
-    // take it later and finalize it at the end of a block
-    pos = 0;
+    tab->frozen = 1;
+    if (lit) {
+        frozen_lit(&tab->hdr);
+    }
+    return A_OK;
+}
+
+// &t: `t` may be frozen in place if it is a tree of tables, each held by
+// one reference, with leaves that may be frozen (#18b, #20a).
+static AStatus freeze_chk (AVal t) {
+    if (t.u.o->rc != 1) {
+        return a_error("invalid freeze : shared table");
+    }
+    ATab* tab = A_TAB_OF(t);
+    uint32_t pos = 0;
+    AVal k, x;
     while (a_tab_next(tab, &pos, &k, &x)) {
-        if (x.type==A_FUNC && !x.u.o->pinned) {
-            a_own(x);
+        AVal vs[2] = { k, x };
+        for (int i=0; i<2; i++) {
+            AVal v = vs[i];
+            if (v.type==A_TAB && !A_TAB_OF(v)->frozen) {
+                if (freeze_chk(v) != A_OK) {
+                    return A_ERROR;
+                }
+                continue;
+            }
+            const char* bad = frozen_bad(v);
+            if (bad != NULL) {
+                return frozen_err(bad, k);
+            }
         }
     }
-    konst_seal(&tab->hdr);
     return A_OK;
 }
 
-AStatus a_konst_chk (AVal v) {
-    const char* bad = konst_bad(v);
+// The pin, the block and the tag stay as they are (#15a).
+static void freeze_set (AVal t) {
+    ATab* tab = A_TAB_OF(t);
+    tab->frozen = 1;
+    uint32_t pos = 0;
+    AVal k, x;
+    while (a_tab_next(tab, &pos, &k, &x)) {
+        if (k.type==A_TAB && !A_TAB_OF(k)->frozen) {
+            freeze_set(k);
+        }
+        if (x.type==A_TAB && !A_TAB_OF(x)->frozen) {
+            freeze_set(x);
+        }
+    }
+}
+
+AStatus a_freeze (AVal v) {
+    if (v.type==A_TAB && !A_TAB_OF(v)->frozen) {
+        if (a_is_fin(v)) {
+            return a_err_fin(v);
+        }
+        if (freeze_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        freeze_set(v);
+        return A_OK;
+    }
+    const char* bad = frozen_bad(v);
     if (bad != NULL) {
-        return a_error("invalid constant : %s", bad);
+        return a_error("invalid freeze : %s", bad);
     }
     return A_OK;
 }
 
-void a_konst_lib (AVal t) {
-    konst_seal(t.u.o);
+void a_freeze_lib (AVal t) {
+    A_TAB_OF(t)->frozen = 1;
+    frozen_lit(t.u.o);
 }
 
 AStatus a_tab_fill (AVal t, int i, int n) {

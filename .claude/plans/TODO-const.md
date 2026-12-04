@@ -526,3 +526,28 @@ mesmo simbolo. quero um nome que funcione para todos os casos", and
 picked). Decided only: "estático" = immediates and tags; "congelado" =
 a dynamic value that cannot be written. Open (#17): one word for what
 `&` makes, functions included; the section title; the error texts.
+
+## Step 3 of atmos#86 (2026-12-04): frozen, built
+
+Branch `const`, merged with lang-next d155c16 first (dbe27030).
+
+- Mark: `ATab.frozen` (a byte in the padding before `idx`; ATab stays 80
+  bytes); `a_is_frozen`. `A_KONST` (pinned==8) now only marks a literal
+  (and the library tables, strings literals): a pin only refers to it.
+- Constructor: `a_freeze_new(t, lit)` checks the entries, sets `frozen`,
+  and for a literal also A_KONST, depth 0. A run-time frozen table is born
+  pinned like any table, and follows the pin (#14). The `a_own` of function
+  entries and the "pinned function" check are gone.
+- `&e` = `a_freeze(v)`: a mutable table is frozen in place when it and each
+  mutable table inside have rc==1, leaves freezable; it keeps tag, block,
+  pin (#15a, #18b, #20a). Else `invalid freeze : shared table` / `open
+  function` / `mutable table at @k` / type name.
+- Errors: `invalid set : frozen table`, `invalid tag : frozen table`,
+  `invalid freeze : ...`.
+- Tests: konst-01..07 texts; konst-04 now shows a run-time frozen table
+  taken into a pinned table's block (escape error); konst-05 `&t` of a
+  pinned sole table succeeds; konst-08 new (pin of run-time frozen, literal
+  immune, freeze in place, shared errors).
+- Manual: section "Frozen Values" (was "Constant Tables").
+- #19: `==` stays identity for tables; strings unchanged here.
+- #16 stays with atmos-threads.

@@ -1,0 +1,39 @@
+;; a frozen table made at run time follows the pin (#14, #15a)
+func one () { 1 }
+print(catch true {
+    val r1 = do {
+        pin p = &[one()]
+        p
+    }
+    r1
+})
+;; a literal does not: it belongs to the program (#21)
+val r = do {
+    pin p = &[1]
+    p
+}
+print(r)
+;; &t freezes `t` in place, when `t` is its only reference (#18b, #20a)
+var t = [1, [2]]
+val ft = &t
+print(ft, t == ft)
+print(catch true { set t@1@0 = 3 })
+;; a pinned tree keeps its pin (#15a)
+print(catch true {
+    val r2 = do {
+        pin pt = [1]
+        val fp = &pt
+        fp
+    }
+    r2
+})
+;; a shared table is not frozen
+val s = [1]
+val ss = [s]
+print(catch true { &s })
+print(catch true { &[s] })
+set s@0 = 2
+print(s)
+;; nor a tree with a shared table inside
+val u = [s]
+print(catch true { &u })

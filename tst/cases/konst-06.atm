@@ -1,4 +1,4 @@
-;; a `&` that starts a line is a constant, not the binary `&` (#11b)
+;; a `&` that starts a line is a frozen value, not the binary `&` (#11b)
 val y = 6
 & [3]
 print(y)

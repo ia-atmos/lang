@@ -624,11 +624,18 @@ typedef struct ATab {
     uint32_t en;
     uint32_t ecap;
     uint32_t elive;
+    // frozen (atmos-const): nothing writes into it; it takes the padding
+    // before `idx`
+    uint8_t  frozen;
     int32_t* idx;
     uint32_t icap;
 } ATab;
 
 #define A_TAB_OF(v) ((ATab*)(v).u.o)
+
+static inline int a_is_frozen (AVal v) {
+    return v.type==A_TAB && A_TAB_OF(v)->frozen;
+}
 
 // New empty table (owned).
 AVal a_tab (void);
@@ -1385,31 +1392,35 @@ AStatus a_err_pinned (AVal v);
 // f:10".
 #define A_FIN 6
 
-// A constant table (atmos-const): `&[...]`, deep, sealed at the end of its
-// constructor. It belongs to no block (depth 0, released by its counts,
-// as a string, #5a), and nothing writes into it: `pinned` holds A_KONST
-// (8: 5 and 7 are transient states of an adoption, task.c),
-// so that a write tests `pinned >= A_FIN` once for both states.
+// A frozen table (atmos-const, #17a): what `&` makes. Nothing writes into
+// it, and what it holds is frozen too (#2a): nil, booleans, numbers, tags,
+// strings, frozen tables and frozen functions. The mark is `frozen` in the
+// table (its padding).
+//  - A literal, `&[...]` of literals only, is one object per site, built
+//    once (#20): it belongs to the program, as a tag, and a pin only refers
+//    to it (#21). It also has `pinned` A_KONST and depth 0 (8: 5 and 7 are
+//    transient states of an adoption, task.c).
+//  - Any other frozen table is made at run time (`&[f()]`, `&t`): it is
+//    dynamic, and follows the pin as any table (#14, #15a).
 #define A_KONST 8
 
-static inline int a_is_konst (AVal v) {
-    return v.type==A_TAB && v.u.o->pinned==A_KONST;
-}
 
-// "invalid set : constant table"
-AStatus a_err_konst (void);
+// "invalid set : frozen table"
+AStatus a_err_frozen (void);
 
-// Seals the table `t`, which a constructor `&[...]` just filled: every key
-// and value must be nil, a boolean, a number, a string, a constant
-// table, or a closed function (atmos-const#2a, #8a).
-AStatus a_konst (AVal t);
+// Seals the table `t`, which a constructor `&[...]` just filled, after a
+// check of its entries: `lit` for a literal (A_KONST, no block), else a
+// table made at run time, which keeps its floor and may be pinned.
+AStatus a_freeze_new (AVal t, int lit);
 
-// &e: `v` must be a constant (atmos-const#10a): nil, a boolean, a number,
-// a string, a constant table, or a closed function.
-AStatus a_konst_chk (AVal v);
+// &e (#10a, #18b, #20a): `v` becomes frozen in place, or is already
+// frozen. A mutable table is frozen in place when it is a tree held by one
+// reference (its holder), with leaves that may be frozen; it keeps its pin
+// (#15a). Otherwise an error.
+AStatus a_freeze (AVal v);
 
 // The tables of the libraries, sealed with no check (atmos-const#3a).
-void a_konst_lib (AVal t);
+void a_freeze_lib (AVal t);
 
 AStatus a_err_fin (AVal v);
 
@@ -1499,9 +1510,9 @@ static inline AStatus a_index (AVal* dst, AVal t, AVal k) {
 // table or a task is written here: there is nothing to check, to hold
 // or to retire, and the shape of the table does not change.
 static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
-    // neither finalized nor constant (A_FIN, A_KONST): one test
+    // neither finalized nor frozen
     if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_STR &&
-        t.u.o->pinned<A_FIN) {
+        t.u.o->pinned!=A_FIN && !A_TAB_OF(t)->frozen) {
         AVal* p = a_tab_place(A_TAB_OF(t), k);
         if (p!=NULL && !A_DYN(*p)) {
             a_set(p, v);

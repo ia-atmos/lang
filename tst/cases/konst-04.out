@@ -1,6 +1,6 @@
 [x=0, y=0]
 [5, [5]]
 [1]
-[7, [7]]
+false	invalid escape : table pinned at tst/cases/konst-04.atm:17
 [2]
 [3, [4]]
