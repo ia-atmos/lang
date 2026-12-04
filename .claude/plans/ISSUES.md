@@ -588,3 +588,9 @@ c4c3b5f. ATMOS_ASAN=1 make test passes (cases 624, golden 443);
 test-cfgs 48. callgrind vs eac6f08: str -6.0% (90.9M; vs 88.8M before
 the tag type: +2.4%, was +12.0%), call -0.24%, prtx +0.14%, rest 0. Port
 scan 405 = 405.
+Standing rules (atmos#88, #89, 2026-12-04): string table keys compare by
+identity (no content compare in a_setindex/a_index); ports are paused:
+port breakage does not hold a merge into lang-next, the port scan is
+information only; tests, ASAN and performance gate. pin-str 1d61741 held:
+callgrind writes +21.8%, string keys +18%, call +6% (inline memcmp in
+a_tab_place grew a_setindex 67 -> 223 lines); atmos-pin redoes it per #88.
