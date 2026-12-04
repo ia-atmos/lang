@@ -23,15 +23,36 @@ recommended option first.
 | `#12` | `==` on strings in general: an error for any string operand, identity by a function (`rawequal`/`raw.equal`), and `??`/`match` by content | Decided 2026-12-03: `#12b` (his answer: "#12b. consult atmos-libs, raw.* already proposed"); the part on `??` moved to `#13` |
 | `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Settled 2026-12-03 by `atmos-libs#11b` (his remark: "#13 ja esta respondido em atmos-libs, acredito eu"): `??` on two strings is equality by content (whole bytes, the `#13a` reading), not the prefix rule of vectors; `??` is owned by `atmos-libs` |
 | `#14` | Review asked by the author (2026-12-04): should a string become a vector at all, with or without a char, bytes or UTF-8 | Put to the author 2026-12-04: `#14a` recommended first; after his remark on tags and `&` literals the recommendation changed to `#14d` (a vector, with constant literals). Decided 2026-12-04: `#14d` (his answer: "#14d. Mas ainda com decisões a tomar"); the decisions are `#15` to `#19` |
-| `#15` | Constant strings: interned or not, and `==` between two constants | Put to the author 2026-12-04 (`#15a` recommended: sharing allowed but not observable, `==` stays an error) |
+| `#15` | Constant strings: interned or not, and `==` between two constants | Decided 2026-12-04: `#15a` (his answer: "#15a") |
 | `#16` | `++` with strings: a number operand (`"n=" ++ 10` is text today, an element in a vector), a vector operand, `[] ++ "..."` | Queued |
 | `#17` | A tag made from arbitrary text by `into.tag(s)`: dots and hierarchy, how `data` writes it | Queued |
-| `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Queued; with `atmos-const` |
+| `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Put to the author 2026-12-04 (`#18a` recommended), from his question on freezing; the table half goes to `atmos-const` |
 | `#19` | The name of the type and the conversions (`type(s)`, `s ?? :table`, a vector of integers to text, `into.string` of a vector) | Queued; with `atmos-libs` |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
+- `#18` His question (2026-12-04): "Sobre congelar um valor, pq não? Se
+  só tem uma referência, &v poderia congelar?". Today `&e` on what is
+  not a constructor only checks (`atmos-const#10a`), so a computed
+  string could never become a constant, and `&[name = a ++ b]` would be
+  refused. `atmos-const` refused `freeze(t)` because other names would
+  see the value change; a single reference removes that objection, and
+  in Atmos the counts are part of the semantics. Precedents: Clojure's
+  transients (`persistent!`, O(1)), Rust (`String` into `Box<str>` by a
+  move), Swift's `isKnownUniquelyReferenced`. For a string it is O(1):
+  no references inside, no block.
+  - `#18a` (recommended) `&e` on a mutable string gives a constant with
+    its contents: in place when it is the only reference (the result of
+    `++`, of a call, of `*s`), a copy otherwise. One meaning, no error;
+    the copy is only skipped. `*s` gives a mutable copy.
+  - `#18b` In place when it is the only reference, an error otherwise
+    (`invalid constant : shared string`; write `&*s`). No hidden copy.
+  - `#18c` `&e` only checks, as `atmos-const#10a`: a computed string is
+    never a constant.
+  - For tables the same idea needs the deep check of the entries and an
+    unpinned value; it is `atmos-const`'s to decide, sent through
+    `atmos` if he wants.
 - `#15` and his six questions of 2026-12-04, answered:
   - Q1 "strings fechadas podem ser internalizadas? Devem?": they can,
     since a constant never changes; they should only as a choice of the
@@ -249,6 +270,10 @@ recommended option first.
   when their bytes are equal, and a string literal may be a pattern of
   `match`; the dot prefix of strings (`'x.y' ?? 'x'`) joins `is.tag`
   when tags are a type. Further questions on `??` go to `atmos-libs`.
+
+- `#15` (2026-12-04): `#15a`. A constant string may be shared by the
+  implementation, never observably: `==` on strings stays an error and a
+  literal as an index too, constant or not.
 
 ## C. Notes
 
