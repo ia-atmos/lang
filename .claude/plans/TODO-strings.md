@@ -311,6 +311,12 @@ recommended option first.
     (`:x == "x"`, `type(e) == 'string'`, `"x.y" ?? "x"`, a string where a
     tag is awaited); 8 cases built events or keys with `a_strz` in C and
     now use `a_tagz`.
+  - Merged by `atmos-lang` into `lang-next` as c964498 (2026-12-04), its
+    suite and 48 configurations green; callgrind against 53e1986: within
+    +1.5%, except `string.format("%s", :tag)` +12% (an allocation per
+    conversion). Fixed on `tag` as 6d244af (a stack buffer for a short
+    name), suite green, handed back to `atmos-lang`. The choices (1) to
+    (6) below go to the author as `atmos#82`.
   - What the ports will meet: `a_strz` for a field, an event or an
     enumeration in C; `type(x) == 'table'`; `x == "s"` with a tag;
     `k ++ ...` with a key; `io.read(f, "all")`; every printed tag.
