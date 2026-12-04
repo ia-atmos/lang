@@ -275,3 +275,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (18:40): #104a sent to env-sdl (lang-next); atmos-slices#14b (exclusive ends) assigned to atmos-lang, branch exclusive after keys-doc.
 - atmos-lang: keys-doc (#100b, #103a) merged as ebf65e3; lang-next tip ebf65e3.
 - env-sdl (18:38): #104a on env-sdl lang-next fad71dc (main untouched): key, path, text, title, passes, align/flip/blend raise at the border; tst/errors.atm 16 cases; suite plain and ASAN; sdl-snxkx asked to rerun its 43 tests.
+- sdl-snxkx (18:49): #104a checked, sdl-snkrx lang-next b4c3379 on env-sdl fad71dc: 43/43 identical plain and ASAN, no new error hit. #104a closed.
