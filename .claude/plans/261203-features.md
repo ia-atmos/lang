@@ -253,3 +253,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (13:55): bytes 6ef3664 (#28i/#94) merged into lang-next as 68ea44f, ASAN green, test-cfgs 48, callgrind 0.00%; port scan (info) 519 -> 546. atmos: go to atmos-libs for #95 from 68ea44f.
 - atmos-libs (14:07): #95 on seqlib 5cd95cc (over 68ea44f), ASAN green, test-cfgs 48; handed to atmos-lang; implementation choices put to the author as #96.
 - atmos-lang (14:13): seqlib 5cd95cc held for perf: on bytes vector.split/join/slice +44%/+65%/+37% vs old string.split/join/sub (find -3%); hot spots sent to atmos-libs; merge when within ~2%.
+- atmos-lang (14:30): seqlib 9ad4ead (#95, #96a) merged into lang-next as 5eb03ba after a bytes fast path: vs old string.* split -4%, join -16%, find -38%, slice -1%; ASAN green, test-cfgs 48, other benches flat. Merge queue empty.
