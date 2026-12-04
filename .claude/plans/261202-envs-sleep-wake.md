@@ -97,3 +97,27 @@ in a test is no longer needed (once the runtime implements this).
 An environment with no `sleep` runs as today (its `step` waits, gets the
 mode, uses `atmos.next()`) until it migrates. Each environment migrates
 in its own session, after the runtime is ready.
+
+## Migration recipe for an environment (no global `atmos`, final merge)
+
+For each external environment (env-sdl, env-pico, env-iup, env-uv, env-ray,
+env-esp32, env-web) and each port, at the final merge into main:
+
+1. `env.atm` ends with its table (#18), not `atmos.env([...])`. An
+   environment that still has its own C `main` ends with `nil` until it
+   moves to the table.
+2. The primary has `sleep = func (dt)`: it waits up to `dt` (nil: no
+   bound) instead of calling `atmos.next()` inside `step`. It may return
+   the elapsed units (#19). A primary that cannot be woken by a
+   descriptor gives `wake` (a native box of a C function).
+3. `step = func ()` takes no argument and never waits; `quit` is renamed
+   `finalize`.
+4. A secondary with input on a descriptor gives `fd`.
+5. Time is no longer emitted by the environment: the runtime emits it
+   after each `sleep`.
+6. `--env=clock` replaces any `atmos.env(atmos.clock())`; `clock` is a
+   reserved name of the compiler.
+7. Tests: no `return` needed in `test` blocks; under `--test` no loop
+   runs (no clock, no `sleep`, no `step`).
+8. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
+   `atmos.next`, `atmos.clock` have no use left in a program.
