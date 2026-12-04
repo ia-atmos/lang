@@ -4,7 +4,7 @@ print <-- "a" ++ "b"
 (1 + 2) --> print
 30 -> print(40)
 print(50) <- 60
-print <-- to.string <-- 70
+print <-- into.string <-- 70
 print <-- (1, 2)
 print <-- type <-- []
 [1,2] -> X.print

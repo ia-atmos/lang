@@ -3,7 +3,7 @@
 print(2147483647 + 1, 65536 * 65536, 100000 * 100000, -(-2147483647 - 1))
 print(2147483648, 3000000000, 0xFFFFFFFF, 0x1FFFFFFFF)
 print(1 << 31, 1 << 32, -1 >> 1, 1 << 30, ~0, 5 // 2, -7 % 3)
-print(to.number("2147483647"), to.number("2147483648"), to.number("0xFFFFFFFF"), to.number("-5"))
+print(into.number("2147483647"), into.number("2147483648"), into.number("0xFFFFFFFF"), into.number("-5"))
 print(math.abs(-5), math.floor(3e9), math.floor(2.7), 2147483647 < 2147483648.0, 1 == 1.0)
 print(7 / 2, 10 // 3, 2147483647 + 0.5)
 val t = []

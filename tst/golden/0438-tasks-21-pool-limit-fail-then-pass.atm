@@ -1,6 +1,6 @@
         pin T = task (n) {
             set pub = n
-            await((to.string(n)))
+            await((into.string(n)))
         }
         pin ts = tasks(2)
         spawn @ts T(1)
