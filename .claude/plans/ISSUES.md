@@ -533,3 +533,8 @@ breaks every SDL port; pico-1oom ui.atm:132; about 26 `to` declarations
 in 6 ports (sdl-pingus 10, sdl-snxkx 9, pico-1oom 4, env-sdl, env-ray,
 doom). (2) tostring/tonumber/vector.of removed: 343 uses in 14 ports
 (ray-lessmilk 151, sdl-snxkx 63). Scan in scratchpad scan-ln-828b933.tsv.
+into (atmos-iter 6d6ea6d, atmos#77: the module `to` renamed `into`)
+merged into lang-next e194847. ATMOS_ASAN=1 make test passes (613, 443).
+Port scan: first errors 187 (5999a74) -> 432 (828b933) -> 291 (e194847);
+the 104 new files vs 5999a74 all stop at tostring (27) or tonumber (77);
+no `into` collision. Scan in scratchpad scan-ln-e194847.tsv.
