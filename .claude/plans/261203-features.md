@@ -285,3 +285,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (19:23): bytes-api (#109a) merged as 4b5549e (conflict in vec_slice resolved); ASAN 647, test-cfgs 48, callgrind 0. Environments' natives stop compiling until atmos-envs migrates 82 uses (final merge). lang-next tip 4b5549e.
 - atmos-envs (19:27): #109a added as step 8 of the migration recipe (commit fe1367a0, 261202-envs-sleep-wake.md).
 - sdl-snxkx (19:27): on lang-next 4b5549e 30/43 tests fail, first from exclusive ends (unit.atm fills with (1,25), one short; loud only because a later read found nil). Porting every range on its own branch; lang-next of sdl-snkrx stays b4c3379.
+- atmos-iter (19:43): #95 iter.sum regression fixed on iter-fast 4030b614 (cause: #53d walk calling out-of-line a_next_x each step); vs main: sum +71% -> +2%, map +57% -> +17%, filter +35% -> +12% (rest is views as tagged tables); ASAN 647, test-cfgs 48; handed to atmos-lang.
