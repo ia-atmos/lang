@@ -4999,7 +4999,9 @@ Functions:
   a result `nil` raises an error, since it would end the walk (to leave
   members out, `iter.filter` comes first)
 - `iter.any(xs, f)`, `iter.all(xs, f)`: whether `f(v, k)` is truthy for some
-  member, or for every member (`true` if there is none)
+  member, or for every member (`true` if there is none); to test that a value
+  is in a set, [`xis.in`](#xis) is shorter: `xis.in(it.key, [:F, :Space])`
+  rather than `iter.any([:F, :Space], \(x) { x == it.key })`
 - `iter.fold(xs, acc, f)`: `acc`, set to `f(acc, v, k)` at each member
 - `iter.sum(xs)`: the sum of the members, which are numbers; `0` if there is
   none
@@ -5487,6 +5489,7 @@ The order is partial: `[x=1]` and `[y=1]` are unrelated, so that
 `xis.in(v, t)`: `v` is a member of `t`: in a table, `xis.sup(v, x)` for a value
 `x` or for a key `x` that is not a number; in a pool, one of its tasks; in a
 number `n`, an integer from `0` to `n-1`.
+It is the test of membership in a set, as `xis.in(it.key, [:F, :Space])`.
 
 Examples:
 
