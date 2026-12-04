@@ -721,3 +721,8 @@ adjusts vector.slice/find and math.random, each port's tests as the net
 no branch yet. The port script is for atmos-lang once the language branch
 is merged; ports stay paused (#89) and are not touched before the author
 says so.
+keys-doc (atmos-strings 2b76392, atmos#100b manual: keys by value for
+numbers/booleans/tags, by identity for references; #103a: `++` with a
+number says "use `set s@+ = c`") merged into lang-next ebf65e3.
+ATMOS_ASAN=1 make test passes (cases 646); test-cfgs 48; scan unchanged.
+callgrind vs 805e81f: cat (++) +0.5% (one test more), the rest 0.
