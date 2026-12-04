@@ -213,6 +213,15 @@ recommended option first.
 
 ## C. Notes
 
+- 2026-12-04, `atmos-pin` (implementing its `#38`, the end of interning of
+  strings, on a branch after 8a+) asked, at the author's request, which
+  string decisions are in force. Answered: none of `#12b`, `#8a`, `#3`,
+  `#11a`, `#15a` is implemented; they belong to step b (`#14d`, on hold).
+  Until then strings keep content semantics: `==` compares bytes and a
+  string key is hashed and compared by bytes (as `#82e` says), `??` by
+  contents (`#13`). Pointed out: `a_eq` and the fast path `a_tab_place`
+  assume interning; tags stay interned and never collected.
+
 - 2026-12-04, step 8a+ done (given by `atmos`; the author's `atmos#82` in
   the session `atmos`: a `xto.string(:x, true)` is "x"; b `??` on strings
   by contents; c `xto.tag(":x")`, `xto.tag("x", true)`, errors otherwise;
