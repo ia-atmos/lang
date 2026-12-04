@@ -551,3 +551,10 @@ Branch `const`, merged with lang-next d155c16 first (dbe27030).
 - Manual: section "Frozen Values" (was "Constant Tables").
 - #19: `==` stays identity for tables; strings unchanged here.
 - #16 stays with atmos-threads.
+
+## #22 (2026-12-04): one test in the write fast path — A
+
+atmos-lang measured +1.42% on writes after step 3 (two tests:
+`pinned!=A_FIN && !frozen`). The author chose A: `ATab.slow` (offset 61,
+ATab stays 80 B), set with `frozen` and when clr_deep finalizes a table
+(A_FIN); the fast path of a_setindex tests only `!slow`.
