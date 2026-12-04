@@ -823,3 +823,10 @@ of a bytes slice makes one copy, not two; new case slice-09) merged
 into lang-next cf8807a. ATMOS_ASAN=1 make test passes (cases 664);
 test-cfgs 48. callgrind vs b56b252: 0 on all 11 benchmarks. Scan
 unchanged. reviewslices.py does not match the hint text.
+lit-index (atmos-strings 09a3a0f over 461298a, atmos#122c: no language
+change; `"abc"@1`, `"..."@(i, j)` and `*"abc"@1` give a parse error that
+suggests `("...")@i`; manual Indexing and Slices) merged into lang-next
+e414ef8 over cf8807a. Conflict in the manual's Slices list with #121b,
+resolved by keeping both items. ATMOS_ASAN=1 make test passes (cases
+667); test-cfgs 48. callgrind vs cf8807a: 0 on all 11 benchmarks. Scan
+unchanged.
