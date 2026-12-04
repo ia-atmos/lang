@@ -709,3 +709,15 @@ the revision; verified in atmos-slices): dead data has type
 and `:dead.xtask` out of scope (was `xtask.dead.gone`); `await`/`watching`
 of any `:dead.*` returns at once. Not implemented; no branch yet. Ports:
 7 `?? :xtask.dead` (env-ray 4, ray-lessmilk 2, sdl-tux 1) change.
+atmos-slices#14b decided by the author (2026-12-04, verified in
+atmos-slices: "acho que vamos ter que mudar tudo para exclusivo: loop,
+slice, libs, etc", then "#14b"): exclusive ends everywhere. `loop i in
+(a, b)` is a..b-1 (steps and floats too, also in iter.*); vector.slice
+(v, i, j) has #result = j - i, default j = #v; vector.find gives (i,
+i + #sub); math.random(a, b) is a..b-1; `t@#` unchanged. Transition at
+once, with a script over the ports that rewrites (a, b) to (a, b+1) and
+adjusts vector.slice/find and math.random, each port's tests as the net
+(accepted risk: a missed site is off by one silently). Not implemented;
+no branch yet. The port script is for atmos-lang once the language branch
+is merged; ports stay paused (#89) and are not touched before the author
+says so.
