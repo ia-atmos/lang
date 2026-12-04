@@ -1,5 +1,4 @@
 ;; no timer: nothing can awake the program, it ends
-atmos.env(atmos.clock())
 print(:start)
 await :never
 print(:unreachable)

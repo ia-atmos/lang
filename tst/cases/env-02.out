@@ -1,7 +1,5 @@
-false	invalid environment : expected secondary mode
-false	invalid environment : expected table
 ==> ERROR:
- |  env-02.atm:17 (await)
- v  env-02.atm:15 (throw)
+ |  env-02.atm:7 (await)
+ v  env-02.atm:5 (throw)
 ==> :boom
 quit

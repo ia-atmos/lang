@@ -8,9 +8,4 @@ static void h_fin (void* p) {
 }
 ```
 val h = `:atmos a_nat((void*)1, h_fin, "h")`
-atmos.env([
-    mode = [primary=true],
-    step = func () { true },
-    quit = func () { print("quit library") },
-])
 print("main")

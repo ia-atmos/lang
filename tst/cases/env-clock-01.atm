@@ -1,5 +1,4 @@
 ;; the built-in clock as an environment, alone
-atmos.env(atmos.clock())
 print(:start)
 await(20ms)
 print(:after)

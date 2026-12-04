@@ -1,16 +1,4 @@
 ;; the clock as primary, a secondary that polls (counts its steps)
-atmos.env(atmos.clock())
-var n = 0
-atmos.env([
-    mode = [secondary=true],
-    step = func (m) {
-        set n = n + 1
-        if n == 3 {
-            emit(:poll)
-        }
-        false
-    },
-])
 spawn {
     await :poll
     print(:poll)

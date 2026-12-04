@@ -1,0 +1,5 @@
+==> ERROR:
+ |  env/02p/env.atm:2 (call)
+ v  env/02p/env.atm:2 (throw)
+==> invalid environment : expected secondary mode
+quit
