@@ -163,5 +163,14 @@ env-esp32, env-web) and each port, at the final merge into main:
     constant folded); j = -1, j = #s-1 or no j becomes `+`; j = -2
     becomes `#`; vector.slice keeps j. Port copies on main: 99 sites
     (40 spot, 37 kept, 22 check; pico-1oom 33, sdl-tux 14, sdl-flare 11).
-12. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
+12. String equality (#105c, atmos#124c): `==` and `!=` compare strings
+    by identity; content is `a ?? b` (`!(a ?? b)` for `!=`). A string
+    literal in `==` is already a compile error with a `??` hint (#123a).
+    Review the rest with `.claude/plans/261204-exclusive/revieweq.py`
+    (lang main d22cfc0, next to review14.py; it changes nothing):
+    `python3 revieweq.py [--likely] <dir or file>...` lists each
+    `==`/`!=` unless an operand is obviously not a string, as `likely`
+    (text-like names, string.*, vector.slice, xto.string, io.*, slices,
+    `++`) or `maybe` (the rest).
+13. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
    `atmos.next`, `atmos.clock` have no use left in a program.
