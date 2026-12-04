@@ -22,7 +22,7 @@ recommended option first.
 | `#11` | A constructor as an index (`t@"x"`, `t@[]`): a compile error, as in `==` (`#8a`), since no later lookup can match a new value | Decided 2026-12-01: `#11a` (his answer: "#11a") |
 | `#12` | `==` on strings in general: an error for any string operand, identity by a function (`rawequal`/`raw.equal`), and `??`/`match` by content | Decided 2026-12-03: `#12b` (his answer: "#12b. consult atmos-libs, raw.* already proposed"); the part on `??` moved to `#13` |
 | `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Settled 2026-12-03 by `atmos-libs#11b` (his remark: "#13 ja esta respondido em atmos-libs, acredito eu"): `??` on two strings is equality by content (whole bytes, the `#13a` reading), not the prefix rule of vectors; `??` is owned by `atmos-libs` |
-| `#14` | Review asked by the author (2026-12-04): should a string become a vector at all, with or without a char, bytes or UTF-8 | Put to the author 2026-12-04: `#14a` recommended (no: an immutable value; a packed vector of bytes apart) |
+| `#14` | Review asked by the author (2026-12-04): should a string become a vector at all, with or without a char, bytes or UTF-8 | Put to the author 2026-12-04: `#14a` recommended first; after his remark on tags and `&` literals the recommendation changed to `#14d` (a vector, with constant literals) |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
@@ -70,6 +70,38 @@ recommended option first.
     `#11a` (the compile error stays for tables: `t == []`, `t@[]`).
   - `#14b` Keep `#2b` (a mutable vector of bytes) and its rules.
   - `#14c` `#14a` with a char type or code points in the core.
+  - His reply (2026-12-04): "Considerando que temos tags, em que
+    contexto queremos strings imutáveis? Lembrando que literais [podem]
+    ser consideradas &. Isso muda alguma coisa na avaliação?". It does.
+    With a literal as a constant (`atmos-const`: `&[...]` is deep, has
+    no block `#5a`, is built once per site `#6a`):
+    - the memory argument falls: the literals (the strings most stored)
+      have no block; a computed string (`++`, `string.format`, a read)
+      is a fresh value stored as a fresh `[...]` is today;
+    - "frozen literal" is no longer a state only strings have: it is
+      the `&` that tables get; `#7a` (a new string per evaluation) and
+      its optimization are replaced by the constant;
+    - the design becomes Ruby's after 3.4 (symbols for names, constant
+      literals, mutable computed strings), which works in practice.
+    Where an immutable string is still wanted, once tags take names,
+    fields and enumerations: (1) a key by content (the ~500 text
+    dictionaries), (2) comparing text read from outside with words,
+    (3) passing to a thread, (4) a `char*` kept by C. (2) is `??` by
+    content (`atmos-libs#11b`), (3) and (4) are met by `&`; only (1)
+    is left, through `into.tag(s)`.
+    What stays as a cost of the vector: `==` on strings is an error
+    (`#12b`: compare with `??`), unlike every other language; text keys
+    go through `into.tag(s)`, so a tag made from arbitrary text needs a
+    definition (its dots must not make a hierarchy, and `data` needs a
+    way to write it); `??` on strings is whole content, not the rule of
+    vectors.
+  - `#14d` (recommended now) A string is a packed vector of bytes, the
+    first case of `#9`. A literal `"..."` is a constant (`&`): no block,
+    built once per site, a write is an error; a computed string is
+    mutable; `*s` copies. `s@i` and a loop give an integer byte (the
+    loop of main 88901ab changes); no char type; UTF-8 by convention and
+    a library `utf8`. Keeps `#8a`, `#11a`, `#12b`, `#13`; replaces
+    `#7a`. Opens the definition of a tag made from text.
 
 ## Recorded options of `#6` (not to put again unless he asks)
 
