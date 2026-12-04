@@ -262,3 +262,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-strings (16:46): #98 tags ?? on tag-is 5325352 (from 5eb03ba): parent indexes per tag, no memcmp; micro-bench 414M -> 291M (main 5999a74: 304M); ASAN green, test-cfgs 48; handed to atmos-lang.
 - atmos-oo (16:54): #98 next loop on oo-next-fast 8068739 (from 5eb03ba): skip clause choice when only the default clause applies, native next for plain tables; lnx -15.4% vs 5eb03ba (+4.9% vs main, was +23.9% in its measure); open-function benches -1.7..-55.6%; ASAN green, test-cfgs 48; handed to atmos-lang.
 - atmos-lang (16:56): tag-is 5325352 merged into lang-next as 8481bac; tags ?? -11.5% vs main (was +28.5%); ASAN green, test-cfgs 48. oo-next-fast merging next.
+- atmos-lang (17:04): oo-next-fast 8068739 merged into lang-next as 9d0c409; #98 done; #90 updated: total -14.4%, geomean -19.0%; merge into main still clean.
