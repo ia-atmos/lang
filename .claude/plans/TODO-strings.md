@@ -30,7 +30,8 @@ recommended option first.
 | `#19` | The name of the type and the conversions (`type(s)`, `s ?? :table`, a vector of integers to text, `into.string` of a vector) | Queued; with `atmos-libs` |
 | `#20` | `&e` freezing other types: a uniquely referenced table (a tree), and why a pinned value cannot | Decided 2026-12-04: `#20a` (his answer: "#20a. mas antes me mostre um exemplo que de problema com pin x = &[...]"); not sent yet: the example changed the proposal, see `#21` |
 | `#21` | `&` of a pinned value in the proposal to `atmos-const`: release the pin, or an error | Suspended 2026-12-04 by his objection ("perai. essa é a confusao sobre constante vs congelado"): moved to `atmos-const` through `atmos`, with `#20a`, as `#22` |
-| `#22` | Constant against frozen, and the pin: a frozen value is dynamic and follows the pin; tags immune; strings and `&[...]` not | His position (2026-12-04); sent to `atmos` for `atmos-const` |
+| `#22` | Constant against frozen, and the pin: a frozen value is dynamic and follows the pin; tags immune; strings and `&[...]` not | Decided by him in `atmos-const` (2026-12-04): static values are nil, booleans, numbers and tags only; every other value is dynamic and follows the pin, strings too; a frozen value stays dynamic. `#21` settled by it: `&t` freezes in place and the value keeps following the pin |
+| `#23` | A literal string under `#22`: it is dynamic and follows the pin, so it cannot be one object per site that a pin finalizes (against `#14d`, "built once per site, no block") | Open; for when step (b) is taken up |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
@@ -359,6 +360,23 @@ recommended option first.
   place when it is the only reference, and is an error otherwise
   (`invalid constant : shared string`; write `&*s`). `*s` gives a
   mutable copy.
+
+- `#22` (2026-12-04, in `atmos-const`, relayed by it): "* estático:
+  somente valores não dinâmicos (nil,true,number,etc). a única exceção
+  são as tags (lang-next). * dinâmicos: todos os outros. devem respeitar
+  o pin, mesmo strings! isso ja deveria ser assim. mais um motivo pra
+  separar tags/strings. * dinâmicos congelados: representam uma ideia,
+  mas continuam sendo dinamicos." The reasons for frozen values, which he
+  confirmed there: threads; an emitted event shared by its receivers;
+  data that a module or library exposes; passing internal data with no
+  defensive copy; deep and acyclic, reclaimed by counts. The fix of
+  strings escaping the pin today went to `atmos-pin`. `#20a` and `#21`
+  fit: `&t` freezes in place and the value keeps following the pin. The
+  discussion stays in `atmos-const`.
+  Consequence for this session: the split proposed under `#22` (a
+  literal string and `&[1, 2]` as static) is not his: only tags are
+  static. `#14d` said a literal string is "a constant: no block, built
+  once per site"; that is now open as `#23`.
 
 ## C. Notes
 
