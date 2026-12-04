@@ -13,7 +13,7 @@ recommended option first.
 | `#1` | Whether a tag becomes its own type (`T-b`), with `==` between a tag and a string an error | Decided 2026-12-01: `#1b` (his answer: "#1b"), replacing `#1a` (decided earlier the same day) |
 | `#2` | What a string is: `S-b` (immutable, not interned, `++=` in place) now, or `S-c` (mutable bytes with the vector API) | Decided 2026-12-01: `#2b` (his answer: "B") |
 | `#3` | What may be a key, now that strings are mutable: `K-c` (strings are not keys), a frozen copy (Ruby), or by identity | Settled by `#8a` (2026-12-01): strings are keys by identity, as any reference; names are tags; text dictionaries use `into.tag(s)` (was written `tag(s)`; `atmos#77`) |
-| `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Skipped by the author 2026-12-01 ("Pular essa"); open, not to put again unless he asks |
+| `#4` | A char type: none (`C-a`), a literal for the integer (`C-b`), a byte type (`C-c`), a code point (`C-d`) | Skipped by the author 2026-12-01 ("Pular essa"); reopened by him 2026-12-04 (what `s@i` gives, and the size of a char); put again with `#4e` recommended |
 | `#5` | The tag of a table with a tag type: a tag or nil, `[tag="T"]` an error, converted by `X.load` | Decided 2026-12-01: `#5a` (his answer: "A") |
 | `#6` | The migration: one step or two (tags, then strings), on a branch, measured on the ports | Decided 2026-12-01: a long-term plan, nothing now (his answer: "É só um plano de longo prazo. Nada agora"); `#6a` and `#6b` stay recorded below |
 | `#8` | `==` on strings: by identity as vectors (content by a function), or by content | Decided 2026-12-01: `#8a` (his answer: "#8a") |
@@ -24,7 +24,7 @@ recommended option first.
 | `#13` | `??` (and `match`) on strings: the rule of vectors (a pattern is a prefix), whole content, or identity | Settled 2026-12-03 by `atmos-libs#11b` (his remark: "#13 ja esta respondido em atmos-libs, acredito eu"): `??` on two strings is equality by content (whole bytes, the `#13a` reading), not the prefix rule of vectors; `??` is owned by `atmos-libs` |
 | `#14` | Review asked by the author (2026-12-04): should a string become a vector at all, with or without a char, bytes or UTF-8 | Put to the author 2026-12-04: `#14a` recommended first; after his remark on tags and `&` literals the recommendation changed to `#14d` (a vector, with constant literals). Decided 2026-12-04: `#14d` (his answer: "#14d. Mas ainda com decisões a tomar"); the decisions are `#15` to `#19` |
 | `#15` | Constant strings: interned or not, and `==` between two constants | Decided 2026-12-04: `#15a` (his answer: "#15a") |
-| `#16` | `++` with strings: a number operand (`"n=" ++ 10` is text today, an element in a vector), a vector operand, `[] ++ "..."` | Queued |
+| `#16` | `++` with strings: a number operand (`"n=" ++ 10` is text today, an element in a vector), a vector operand, `[] ++ "..."` | Partly decided 2026-12-04: `[] ++ ""` is an error (his "3. []++\"\" Erro"); `"n=" ++ 10` still queued |
 | `#17` | A tag made from arbitrary text by `into.tag(s)`: dots and hierarchy, how `data` writes it | Queued |
 | `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Decided 2026-12-04: `#18b` (his answer: "#18b. mas vamos discutir"): in place when it is the only reference, an error otherwise; the table half is `#20` |
 | `#19` | The name of the type and the conversions (`type(s)`, `s ?? :table`, a vector of integers to text, `into.string` of a vector) | Queued; with `atmos-libs` |
@@ -35,6 +35,46 @@ recommended option first.
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
+
+- `#4` reopened. His considerations (2026-12-04): "1. Indexar: erro,
+  string congelada, char (tipo novo) 2. * \"...\" . Vira mutável ok
+  3. []++\"\" Erro 4. se for existir char. qual seria o tamanho? faria
+  sentido char ter tamanho fixo de n? estou pensando como em java".
+  Recorded as decided: `*"..."` gives a mutable copy (with `#18b`);
+  `[] ++ ""` is an error (`#16`: `++` does not mix a table and a string).
+  - What `s@i` gives, after `#22` (strings are dynamic and follow the
+    pin): a frozen string of one character is a dynamic value made at
+    each index (an allocation, or a table of the 256 one-byte strings),
+    and makes a string a vector of strings; an error keeps strings
+    opaque and gives up the vector API of `#14d`; an integer and a char
+    are both static (immediate, immune to the pin, no allocation). A
+    char, against an integer: it prints as text, `set s@+ = c` is
+    checked, a vector of chars is told from a vector of numbers; it
+    costs a type, a literal and conversions (`xto.number(c)`, a char
+    from a number), and `c + 1` is an error. It is what Dynamic Céu had.
+    Changed from `#4a`: with the static/dynamic split a char is the
+    clean element of a string.
+  - The size, if a char exists. 16 bits as Java: the choice Java's own
+    designers regret (not enough for Unicode: surrogate pairs; twice the
+    memory of ASCII; every C call converts). 32 bits (a code point, as
+    Rust's and Julia's `char`): O(1) by character only if strings are
+    stored 4 bytes per character, and every call to C (SDL, files, the
+    ESP32) converts; still not what a reader calls a character
+    (combining accents, emoji sequences). 8 bits (C, Céu, Dynamic Céu):
+    a string is its bytes, the `char*` goes to C as it is, memory is
+    compact; the cost is that `"é"` is two chars and `#s` counts bytes,
+    with a library `utf8` for code points. Python's flexible width (1, 2
+    or 4 bytes per string) gives O(1) and compact Latin text, but a
+    mutable string must be widened in O(n) when a wide char enters:
+    too much machinery for this runtime.
+  - `#4e` (recommended) A type `char` of 8 bits, static; `s@i` gives
+    one, `set s@i = c` takes one; a string is the packed vector of
+    chars; UTF-8 by convention, a library `utf8` later.
+  - `#4a` No char: `s@i` gives an integer 0 to 255.
+  - `#4f` `s@i` gives a frozen string of one byte (as the loop of main).
+  - `#4g` `s@i` is an error.
+  - `#4h` A char of 32 bits (a code point), strings stored 4 bytes per
+    character.
 
 - `#22` His objection (2026-12-04): "perai. essa é a confusao sobre
   constante vs congelado. um valor congelado continua sendo dinamico e
