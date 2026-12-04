@@ -28,11 +28,30 @@ recommended option first.
 | `#17` | A tag made from arbitrary text by `into.tag(s)`: dots and hierarchy, how `data` writes it | Queued |
 | `#18` | From a constant to a mutable string and back: `*s`, `&e` on a mutable string (copy, in place, or an error) | Decided 2026-12-04: `#18b` (his answer: "#18b. mas vamos discutir"): in place when it is the only reference, an error otherwise; the table half is `#20` |
 | `#19` | The name of the type and the conversions (`type(s)`, `s ?? :table`, a vector of integers to text, `into.string` of a vector) | Queued; with `atmos-libs` |
-| `#20` | `&e` freezing other types: a uniquely referenced table (a tree), and why a pinned value cannot | Put to the author 2026-12-04 (`#20a` recommended: send it to `atmos-const`) |
+| `#20` | `&e` freezing other types: a uniquely referenced table (a tree), and why a pinned value cannot | Decided 2026-12-04: `#20a` (his answer: "#20a. mas antes me mostre um exemplo que de problema com pin x = &[...]"); not sent yet: the example changed the proposal, see `#21` |
+| `#21` | `&` of a pinned value in the proposal to `atmos-const`: release the pin, or an error | Put to the author 2026-12-04 (`#21a` recommended: release the pin) |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
 
+- `#21` The example he asked for, run on `lang-next` 53e1986:
+  - `pin x = &[1, 2, 3]` gives no problem: the pin does not take hold of
+    a constant. `func f () { pin x = &[1,2,3] ; print(#x) }` called twice
+    prints 3 and 3 (the constant of the site is not finalized), and
+    `do { pin x = &[1,2,3] ; set G.k = x } ; print(G.k)` prints
+    `[1, 2, 3]` (no escape error, alive after the block).
+  - The problem is the other order, a value pinned while mutable:
+    `do { pin t = [1,2,3] ; set G.k = t }` is `invalid escape : table
+    pinned at ...:3`, and the block finalizes `t` at its end. If `&t`
+    froze it in place and kept the pin, `set G.k = &t` would either be
+    refused as an escape or leave in `G` a constant that the block kills.
+  - Correction of the answer under `#20`: the pin need not be an error.
+    Since a pin on a constant is already nothing, `&t` can release the
+    pin when it freezes: a tree held by one reference has no cycle, so
+    its counts reclaim it, which is all the pin was for.
+  - `#21a` (recommended) `&t` of a pinned tree held once freezes it and
+    releases its pin; `t` then names a constant that may leave the block.
+  - `#21b` `&t` of a pinned value is an error.
 - `#20` His questions on `#18b` (2026-12-04): "da pra fazer pra todos os
   tipos? pq exige q o valor nao esteja preso a um bloco?". Answered:
   - By type: a string, O(1) (no references inside). A table, if it is a
