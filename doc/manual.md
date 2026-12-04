@@ -1353,6 +1353,8 @@ text is keyed by tags, as `xto.tag(name, true)`.
 A constructor, as `"..."` or `[...]`, is a new value that no other value is
 or holds as a key: an operand of `==` or `!=` that is a constructor, and an
 index that is a constructor (`t@("x")`, `[@("x")=1]`), are compile errors.
+The error for `==` and `!=` points to `??`: a piece of a string is compared
+with a literal as `s@(i, j) ?? "el"`.
 
 Examples:
 
@@ -1363,8 +1365,9 @@ set s@+ = '!'
 set s ++= " bye"
 print(s, #s, s@1)               ;; --> Hello! bye   10   101
 print(s ?? "Hello! bye")        ;; --> true
+print(s@(1, 3) ?? "el")         ;; --> true
 set "abc"@0 = 'x'               ;; ERROR: invalid set : frozen bytes
-s == "x"                        ;; ERROR: unexpected constructor
+s == "x"                        ;; ERROR: unexpected constructor : use `??`
 ```
 
 ## Table
