@@ -51,6 +51,19 @@ recommended option first.
     cannot be dumped (the branch `tag` today).
   - `#17c` A tag from text has no hierarchy (its dots are plain
     characters): two kinds of tag with the same name.
+  - His answer (2026-12-04): "Uma mistura entre a e b. Me explique".
+    Explained: `#17a` and `#17b` agree on the dots (always a hierarchy);
+    they differ only on a tag whose name is not an identifier. Two
+    independent choices: where such a tag may be written (nowhere, in
+    data only, in data and in code), and whether `xto.tag` may make it at
+    all. Two mixes offered:
+  - `#17d` Dots always make the hierarchy; `:"a b"` is read and written
+    by `xval.load`/`xval.dump` only, the language has no such literal
+    (a program gets one from `xto.tag`).
+  - `#17e` Dots always make the hierarchy; `xto.tag` refuses a text that
+    is not an identifier (with dots), so every tag can be dumped as
+    `:a.b` and no quoted form exists. Cost: a text dictionary by path
+    (`xto.tag("img/a.png")`, `#3`) is refused.
 
 ## Recorded options of `#6` (not to put again unless he asks)
 
