@@ -66,8 +66,6 @@ AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s);
 AStatus arg_int (int argc, AVal* argv, int i, const char* f, int opt,
     int64_t def, int64_t* n);
 
-// atmos.clock(), in envs.c.
-AStatus atmos_clock (AFunc* self, int argc, AVal* argv);
 
 // Libraries: each creates and releases its global table.
 void atm_lib_string_init (void);

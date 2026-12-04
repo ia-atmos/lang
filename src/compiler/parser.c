@@ -2356,11 +2356,10 @@ static Expr* parser (void) {
 
 // The value of the last statement of an environment file is the
 // environment, which the runtime registers when it is not nil
-// (atmos-envs#18): `atmos.env(<value>)`, which is internal. A statement
+// (atmos-envs#18): `$env(<value>)`, which is internal. A statement
 // that is not a value (a declaration, a set, a test block, a named
 // prototype, native code) registers nothing: an environment with a C
-// `main` of its own ends with `nil`. An env.atm that still calls
-// `atmos.env` itself ends with its nil result.
+// `main` of its own ends with `nil`.
 static void env_value (List* l, int from) {
     if (l->n <= from) {
         return;
@@ -2378,7 +2377,7 @@ static void env_value (List* l, int from) {
             break;
     }
     Expr* call = mk(E_CALL, last->tk);
-    call->u.call.f = clause_name(last->tk, "atmos.env");
+    call->u.call.f = clause_name(last->tk, "$env");
     list_add(&call->u.call.es, last);
     l->v[l->n-1] = call;
 }

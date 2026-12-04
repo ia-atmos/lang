@@ -1,6 +1,6 @@
 // The built-in clock: lets the time pass by the monotonic clock of the
 // host. It drives a program with no environment (src/runtime/main.c),
-// and, as an environment of its own (`atmos.clock()`, `--env=clock`,
+// and, as an environment of its own (`--env=clock`,
 // atmos-envs#17d), its `sleep` is in envs.c.
 
 #define _POSIX_C_SOURCE 199309L

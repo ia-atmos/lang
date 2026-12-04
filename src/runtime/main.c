@@ -1,6 +1,6 @@
 // Generic driver, used when the program defines no `main` of its own:
-// runs the main chunk, then drives the environments registered with
-// `atmos.env` (see atmos.h), or, with none, lets time pass by the clock
+// runs the main chunk, then drives the environments registered by
+// the compiler (see atmos.h), or, with none, lets time pass by the clock
 // until the program terminates or nothing can awake it.
 
 #include <stdio.h>
