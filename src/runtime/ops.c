@@ -60,19 +60,18 @@ int a_is_tag (AVal v, AVal t) {
     return (tag.type != A_NIL) && a_tag_under(tag, t);
 }
 
-// CYCLES (atmos-libs#27): xis.deep and xis.sub keep the pairs of tables
-// they are comparing on the current path, in a stack on the C stack (as
-// `print` does). A pair met again on its own path is a cycle: it holds,
-// and any difference shows elsewhere on the walk.
+// CYCLES (atmos-libs#27): xis.deep and xis.sub pass down the pairs of
+// tables they are comparing on the current path. A pair met again on its
+// own path is a cycle: it holds, and any difference shows elsewhere on
+// the walk.
 typedef struct Pair {
     ATab* a;
     ATab* b;
     struct Pair* up;
 } Pair;
-static Pair* PATH = NULL;
 
-static int on_path (ATab* a, ATab* b) {
-    for (Pair* p=PATH; p!=NULL; p=p->up) {
+static int on_path (Pair* path, ATab* a, ATab* b) {
+    for (Pair* p=path; p!=NULL; p=p->up) {
         if (p->a==a && p->b==b) {
             return 1;
         }
@@ -80,14 +79,27 @@ static int on_path (ATab* a, ATab* b) {
     return 0;
 }
 
-static int deep_tab (ATab* ta, ATab* tb) {
+static int deep (AVal a, AVal b, Pair* up) {
+    if (a_eq(a, b)) {
+        return 1;
+    } else if (a.type==A_STR && b.type==A_STR) {
+        return a_str_eq(a, b);
+    } else if (a.type!=A_TAB || b.type!=A_TAB) {
+        return 0;
+    }
+    ATab* ta = A_TAB_OF(a);
+    ATab* tb = A_TAB_OF(b);
+    if (on_path(up, ta, tb)) {
+        return 1;
+    }
     if (!a_eq(a_tag_str(ta->hdr.tag), a_tag_str(tb->hdr.tag))) {
         return 0;
     }
+    Pair path = { ta, tb, up };
     uint32_t pos = 0;
     AVal k, v;
     while (a_tab_next(ta, &pos, &k, &v)) {
-        if (!a_deep(v, a_tab_get(tb, k))) {
+        if (!deep(v, a_tab_get(tb, k), &path)) {
             return 0;
         }
     }
@@ -103,30 +115,10 @@ static int deep_tab (ATab* ta, ATab* tb) {
 // xis.deep(a, b): the same value, or the same type and: strings with the
 // same bytes; tables with the same tag and the same fields, each deep.
 int a_deep (AVal a, AVal b) {
-    if (a_eq(a, b)) {
-        return 1;
-    } else if (a.type==A_STR && b.type==A_STR) {
-        return a_str_eq(a, b);
-    } else if (a.type!=A_TAB || b.type!=A_TAB) {
-        return 0;
-    }
-    ATab* ta = A_TAB_OF(a);
-    ATab* tb = A_TAB_OF(b);
-    if (on_path(ta, tb)) {
-        return 1;
-    }
-    Pair pair = { ta, tb, PATH };
-    PATH = &pair;
-    int ret = deep_tab(ta, tb);
-    PATH = pair.up;
-    return ret;
+    return deep(a, b, NULL);
 }
 
-// xis.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
-// tags, `xis.dot(a, b)`; tables, `b` has no tag or `xis.tag(a, tag(b))`,
-// and every field `k=v` of `b` has `xis.sub(a@k, v)`; any other value,
-// `xis.deep(a, b)`.
-int a_is_sub (AVal a, AVal b) {
+static int sub (AVal a, AVal b, Pair* up) {
     if (a_eq(a, b)) {
         return 1;
     } else if (a.type != b.type) {
@@ -136,28 +128,35 @@ int a_is_sub (AVal a, AVal b) {
     } else if (a.type == A_STR) {
         return a_str_eq(a, b);
     } else if (a.type == A_TAB) {
-        AVal bt = a_tag_str(A_TAB_OF(b)->hdr.tag);
+        ATab* ta = A_TAB_OF(a);
+        ATab* tb = A_TAB_OF(b);
+        if (on_path(up, ta, tb)) {
+            return 1;
+        }
+        AVal bt = a_tag_str(tb->hdr.tag);
         if (bt.type!=A_NIL && !a_is_tag(a, bt)) {
             return 0;
         }
-        ATab* ta = A_TAB_OF(a);
-        ATab* tb = A_TAB_OF(b);
-        if (on_path(ta, tb)) {
-            return 1;
-        }
-        Pair pair = { ta, tb, PATH };
-        PATH = &pair;
-        int ret = 1;
+        Pair path = { ta, tb, up };
         uint32_t pos = 0;
         AVal k, v;
-        while (ret && a_tab_next(tb, &pos, &k, &v)) {
-            ret = a_is_sub(a_tab_get(ta, k), v);
+        while (a_tab_next(tb, &pos, &k, &v)) {
+            if (!sub(a_tab_get(ta, k), v, &path)) {
+                return 0;
+            }
         }
-        PATH = pair.up;
-        return ret;
+        return 1;
     } else {
         return 0;
     }
+}
+
+// xis.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
+// tags, `xis.dot(a, b)`; tables, `b` has no tag or `xis.tag(a, tag(b))`,
+// and every field `k=v` of `b` has `xis.sub(a@k, v)`; any other value,
+// `xis.deep(a, b)`.
+int a_is_sub (AVal a, AVal b) {
+    return sub(a, b, NULL);
 }
 
 AStatus a_err_eq (int neg) {
