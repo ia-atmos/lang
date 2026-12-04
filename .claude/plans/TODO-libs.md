@@ -469,7 +469,7 @@ join 36, split 32, find 25, char 21, lower/upper 8, rep 3.
 |---|---|---|
 | #20 | One rule per library: `iter` walks anything, lazy, no positions; `vector` sequences by position (tables 0..n-1 and `:bytes`); `string` reads `:bytes` as text (`format`, `upper`, `lower`, `split(s)` by blanks); `xto` converts; `string.len` goes (`#s`) | decided: #20a (2026-12-04, his "a") |
 | #21 | New `vector.*`: `find(v, sub [, i])`, `sub(v, i, j)`, `rep(v, n [, sep])`, `split(v, sep)`, `join(vs, sep)`; the result has the type of the first argument; a `:bytes` holds only bytes 0..255; no mixing of tables and bytes | decided: #21a (2026-12-04), names in #25 |
-| #22 | No `bytes.*` now (only for binary formats, when a port asks) | after #20 |
+| #22 | No `bytes.*` now (only for binary formats, when a port asks) | put to the author (#22a recommended) |
 | #23 | `string.byte` goes (`s@i`, `xto.vector(s)`); `string.char` becomes `xto.bytes(v)`, the inverse of `xto.vector(s)` | after #20; touches `atmos-strings#19` |
 | #24 | `string.join` goes (`vector.join` over `xto.string` of each) | after #21 |
-| #25 | Clearer names: `vector.rep` -> `vector.repeat`; `vector.sub` -> `vector.slice` (`sub` is `xis.sub`, a subtype); `string.split(s)` by blanks -> `string.words(s)` (`vector.split` takes a separator); `vector.find` kept (a subsequence; `iter.find` takes a predicate) | put to the author (#25a recommended) |
+| #25 | Clearer names: `vector.rep` -> `vector.repeat`; `vector.sub` -> `vector.slice` (`sub` is `xis.sub`, a subtype); `string.split(s)` by blanks -> `string.words(s)` (`vector.split` takes a separator); `vector.find` kept (a subsequence; `iter.find` takes a predicate) | decided: #25a (2026-12-04, his "a") |
