@@ -292,6 +292,11 @@ print(pos.x, pos@:y)    ;; -> 10, 20
 
 The name of a field is a tag: `t.x` is `t@:x`, and `[x=1]` is `[@:x=1]`.
 A string is another key: `t@("x")` is not `t.x`.
+A string key is matched by identity, as any reference: `t@s` finds the
+entry only with the same string object `s`, not with another string of the
+same content, so `t@("x")` written in two places reaches two different
+keys.
+A dictionary by text is keyed by tags, with `xto.tag(s)`.
 
 Tags can also be used to "tag" values, introducing the notion of lightweight
 user types in Atmos.
@@ -1297,12 +1302,12 @@ Examples:
 ```
 val k = "idx"
 pin t = [      ;; all 3 formats:
-    @k = 10,   ;; same as [ @(k)=10, @("v")="x", @(0)=20, @(1)=30 ]
+    @k = 10,   ;; same as [ @(k)=10, @(:v)="x", @(0)=20, @(1)=30 ]
     v = "x",
     20, 30
 ]
 print(type(t))              ;; --> :table
-print(t.idx, t@("v"), t@1)  ;; --> 10, x, 30
+print(t@k, t.v, t@1)        ;; --> 10, x, 30
 ```
 
 <!-- exs/val-02-vector.atm -->
@@ -2188,8 +2193,9 @@ do {
 }
 ```
 
-Two strings compare by content, with `==` and as keys of a table, even
-when they are different objects.
+Two strings compare by content with `==`, even when they are different
+objects, but a string key of a table is matched by identity
+([Hierarchical Tags](#hierarchical-tags)).
 
 A dynamic value is in one of two states:
 

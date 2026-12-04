@@ -1463,8 +1463,7 @@ static inline AStatus a_chk_tab (ATab* t, AVal v) {
 // The place of a key that exists in a table, found with no search: an
 // integer inside the array part, or a string or tag that is the first of its
 // chain in the hash part, as the same object (a tag is interned; a string
-// equal by content but another object goes to the general case, which
-// compares the bytes, atmos-pin#38). NULL otherwise: the general case
+// key is matched by identity, atmos#88). NULL otherwise: the general case
 // decides.
 static inline AVal* a_tab_place (ATab* t, AVal k) {
     if (k.type == A_INT) {

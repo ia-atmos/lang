@@ -37,10 +37,10 @@ val ok3, er3 = catch true {
 }
 print(ok3, er3)
 
-;; equal by content, as keys too
+;; equal by content with ==; a key is matched by identity (atmos#88)
 val a = "ab" ++ "c"
 val b = "a" ++ "bc"
 print(a == b, a == "abc")
 val u = []
 set u@a = 2
-print(u@b)
+print(u@a, u@b)
