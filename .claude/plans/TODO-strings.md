@@ -221,6 +221,11 @@ recommended option first.
   string key is hashed and compared by bytes (as `#82e` says), `??` by
   contents (`#13`). Pointed out: `a_eq` and the fast path `a_tab_place`
   assume interning; tags stay interned and never collected.
+  Superseded for keys by the author's `atmos#88` "2" (2026-12-04): in
+  `lang-next` (`atmos-pin`, pin-str) a string table key compares by
+  identity now, ahead of step b (`#3`, `#8a` for keys); this replaces
+  `#82e` ("keep `@("k")=`"). `==` on strings stays by content until
+  step b.
 
 - 2026-12-04, step 8a+ done (given by `atmos`; the author's `atmos#82` in
   the session `atmos`: a `xto.string(:x, true)` is "x"; b `??` on strings
