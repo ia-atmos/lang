@@ -336,6 +336,64 @@ typedef int (*Each) (AVal v, AVal k, AVal r, void* ud, AStatus* st);
 
 // Walks the collection of the arguments with `f(v, k)`, which is
 // argument `*next` (optional if `opt`).
+// The steps of a walk; `many` is a constant in each of its two uses, so
+// that a source that gives two values at most (a number, a range, a
+// string, a pool, a table with no tag) keeps the step of a_next, with no
+// test for more values (atmos-lang#95).
+static inline __attribute__((always_inline)) AStatus walk_steps (Cur* c,
+    AVal f, Each each, void* ud, int many)
+{
+    AStatus st = A_OK;
+    AVal pos=a_nil(), k=a_nil(), v=a_nil();
+    while (1) {
+        int nx = 0;
+        if (many) {
+            st = a_next_x_slow(c->xs, c->lim, c->step, &pos, &k, &v, &nx);
+        } else {
+            st = a_next(c->xs, c->lim, c->step, &pos, &k, &v);
+        }
+        if (st!=A_OK || k.type==A_NIL) {
+            if (many && nx>0) {
+                a_settop(a_top - nx);
+            }
+            break;
+        }
+        AVal vv = c->swap ? k : v;
+        AVal kk = c->swap ? v : k;
+        AVal r = a_nil();
+        if (f.type == A_FUNC) {
+            // f(v, k, ...): the values after the second follow
+            // (atmos-iter#53d)
+            int ex = a_top - nx;
+            int base = a_top;
+            a_pushc(vv);
+            a_pushc(kk);
+            for (int i=0; many && i<nx; i++) {
+                a_pushc(a_stk[ex+i]);
+            }
+            st = a_call(f, base);
+            if (st != A_OK) {
+                a_settop(ex);
+                break;
+            }
+            r = (a_top > base) ? a_stk[base] : a_nil();
+            a_inc(r);
+            a_settop(ex);
+        } else if (many && nx>0) {
+            a_settop(a_top - nx);
+        }
+        int stop = each(vv, kk, r, ud, &st);
+        a_dec(r);
+        if (stop || st!=A_OK) {
+            break;
+        }
+    }
+    a_clr(&k);
+    a_clr(&v);
+    a_clr(&pos);
+    return st;
+}
+
 static AStatus walk (const char* name, int argc, AVal* argv, int nrest,
     int opt, Each each, void* ud)
 {
@@ -348,47 +406,12 @@ static AStatus walk (const char* name, int argc, AVal* argv, int nrest,
     if (!(opt && f.type==A_NIL) && arg_fn(name, f)!=A_OK) {
         return A_ERROR;
     }
-    AStatus st = A_OK;
-    AVal pos=a_nil(), k=a_nil(), v=a_nil();
-    while (1) {
-        int nx = 0;
-        st = a_next_x(c.xs, c.lim, c.step, &pos, &k, &v, &nx);
-        if (st!=A_OK || k.type==A_NIL) {
-            a_settop(a_top - nx);
-            break;
-        }
-        int ex = a_top - nx;
-        AVal vv = c.swap ? k : v;
-        AVal kk = c.swap ? v : k;
-        AVal r = a_nil();
-        if (f.type == A_FUNC) {
-            // f(v, k, ...): the values after the second follow
-            // (atmos-iter#53d)
-            int base = a_top;
-            a_pushc(vv);
-            a_pushc(kk);
-            for (int i=0; i<nx; i++) {
-                a_pushc(a_stk[ex+i]);
-            }
-            st = a_call(f, base);
-            if (st != A_OK) {
-                a_settop(ex);
-                break;
-            }
-            r = (a_top > base) ? a_stk[base] : a_nil();
-            a_inc(r);
-        }
-        a_settop(ex);
-        int stop = each(vv, kk, r, ud, &st);
-        a_dec(r);
-        if (stop || st!=A_OK) {
-            break;
-        }
+    // only a function or a tagged table may give more than two values
+    if (a_next_many(c.xs)) {
+        return walk_steps(&c, f, each, ud, 1);
+    } else {
+        return walk_steps(&c, f, each, ud, 0);
     }
-    a_clr(&k);
-    a_clr(&v);
-    a_clr(&pos);
-    return st;
 }
 
 // iter.find(xs, f): the first member `v` of `xs` for which `f(v, k)`

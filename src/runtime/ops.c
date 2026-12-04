@@ -406,7 +406,7 @@ static void next_rets (int base, AVal* k, AVal* v, int* nx) {
     a_top = base + *nx;
 }
 
-AStatus a_next_x (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx) {
+AStatus a_next_x_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx) {
     *nx = 0;
     if (it.type == A_FUNC) {
         int base = a_top;

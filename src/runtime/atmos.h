@@ -1797,7 +1797,7 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx);
 // them. `a_next_bind` moves them into the `n` slots `xs` (nil for those
 // missing) and drops the rest. A loop with one or two names keeps
 // `a_next`, which drops them.
-AStatus a_next_x (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx);
+AStatus a_next_x_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx);
 void    a_next_bind (int nx, int n, AVal** xs);
 
 // The counted loops over integers, `loop i in n` and `loop i in (a,b)`,
@@ -1821,6 +1821,22 @@ static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, 
         return A_OK;
     }
     return a_next_slow(it, lim, step, pos, k, v);
+}
+
+// Whether a step over `it` may give more than two values: a function, or
+// a tagged table (a clause of `next`, a view of `iter`).
+static inline int a_next_many (AVal it) {
+    return it.type==A_FUNC || (it.type==A_TAB && it.u.o->tag!=0);
+}
+
+// A step that may give more than two values (see a_next_x_slow); the
+// others keep the path of a_next (atmos-lang#95).
+static inline AStatus a_next_x (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx) {
+    if (a_next_many(it)) {
+        return a_next_x_slow(it, lim, step, pos, k, v, nx);
+    }
+    *nx = 0;
+    return a_next(it, lim, step, pos, k, v);
 }
 
 // String representation, as `print` shows it (owned).
