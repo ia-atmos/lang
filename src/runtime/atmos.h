@@ -1720,7 +1720,7 @@ extern AVal atm_g_type;
 extern AVal atm_g_tag;
 extern AVal atm_g_tostring;
 extern AVal atm_g_tonumber;
-extern AVal atm_g_to;
+extern AVal atm_g_into;
 extern AVal atm_g_assert;
 extern AVal atm_g_X;
 extern AVal atm_g_is;

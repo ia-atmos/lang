@@ -57,7 +57,7 @@ static const char* BUILTINS[][2] = {
     { "print",    "atm_g_print"    },
     { "type",     "atm_g_type"     },
     { "tag",      "atm_g_tag"      },
-    { "to",       "atm_g_to"       },
+    { "into",     "atm_g_into"     },
     { "assert",   "atm_g_assert"   },
     { "X",        "atm_g_X"        },
     { "is",       "atm_g_is"       },

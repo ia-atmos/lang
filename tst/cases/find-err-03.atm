@@ -1,2 +1,2 @@
 ;; an error of the predicate goes through
-print(to.vector(iter.filter([1,2], \(v) { throw :X })))
+print(into.vector(iter.filter([1,2], \(v) { throw :X })))
