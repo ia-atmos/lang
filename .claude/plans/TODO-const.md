@@ -21,6 +21,7 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
 | `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
 | `#14` | Line between a static constant and a frozen value | answered 2026-12-04 with neither option: static = immediates and tags only; all else dynamic and follows the pin, strings and `&[...]` included (see below) |
+| `#18` | #6a under the new split: a literal `&[...]` follows the pin | asked 2026-12-04 |
 | `#15` | `&t` of a pinned tree: keeps the pin, or an error | to ask here |
 | `#16` | A pinned frozen value passed into a thread | to ask here (with atmos-threads) |
 | `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | to ask here |
