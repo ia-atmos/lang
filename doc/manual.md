@@ -1020,7 +1020,7 @@ TAG  : :[A-Za-z0-9_\.]* | :".*"  ;; colon + leter/digit/under/dot, or a string
 NUM  : [0-9][0-9A-Za-z\.]*  ;; digit/letter/dot
      | '.'                  ;; one byte, an integer
 CLK  : ([0-9\.]+(day|h|min|s|ms|us))+ ;; clock duration expression
-STR  : ".*"                 ;; string expression
+STR  : [*]".*"              ;; string expression
 NAT  : `.*`                 ;; native code
 ```
 
@@ -1060,6 +1060,10 @@ of matching double quotes (`"`).
 Atmos supports multi-line strings when using multiple quote delimiters.
 A string literal is [frozen](#frozen-values): one string per place in the
 code (see [String](#string)).
+The prefix `*` makes a literal mutable: `*"abc"` is a new mutable string at
+each evaluation.
+The `*` is part of the literal, not an operator: before anything else, as in
+`*s`, it is a compile error (a copy of a value is `xval.copy(e)`).
 
 A string with a single delimiter is restricted to one line and supports the
 escape sequences of Lua, such as `\n`, `\t`, `\\`, `\"`, `\'`, `\xHH`, and
@@ -1291,9 +1295,13 @@ A [loop](#loop) over a string gives each position and its byte.
 
 A string literal, `"..."`, is [frozen](#frozen-values): it is one string per
 place in the code, which refuses every write
-(`invalid set : frozen string`).
-A mutable string comes from an operation: `a ++ b`, `xval.copy(s)`, and the
-functions of [`string`](#string-1) give new mutable strings.
+(`invalid set : frozen string`), `set s ++= x` included, as a frozen table.
+A literal with the prefix `*`, as `*"abc"`, is a new mutable string at each
+evaluation.
+A mutable string also comes from an operation: `a ++ b`, `xval.copy(s)`, and
+the functions of [`string`](#string-1) give new mutable strings.
+A string is built with a mutable literal: `var s = *""`, then
+`set s ++= x`.
 The prefix `&` freezes a mutable string in place, if it has a single
 reference (otherwise, `invalid freeze : shared string`).
 
@@ -1310,7 +1318,7 @@ index that is a constructor (`t@("x")`, `[@("x")=1]`), are compile errors.
 Examples:
 
 ```
-val s = xval.copy("hello")      ;; a mutable copy of the literal
+val s = *"hello"                ;; a mutable string
 set s@0 = 'H'
 set s@+ = '!'
 set s ++= " bye"
@@ -5393,7 +5401,7 @@ Pred  : (`until´|`while´) Expr          ;; until/while predicate
 ID    : [A-Za-z_][A-Za-z0-9_]*      ;; variable identifier
 TAG   : :[A-Za-z0-9_\.]+            ;; tag
 NUM   : [0-9][0-9A-Za-z\.]* | '.'   ;; number, or one byte
-STR   : ".*"                        ;; string
+STR   : [*]".*"                     ;; string, or a mutable one
 CLK   : ([0-9\.]+(us|ms|s|min|h|day))+  ;; duration
 NAT   : `.*`                        ;; native code
 ```

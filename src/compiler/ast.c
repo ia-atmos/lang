@@ -73,7 +73,7 @@ void ast_dump (Expr* e) {
         case E_NIL:  printf("nil");                     break;
         case E_BOOL: printf("%s", e->tk.str);           break;
         case E_NUM:  printf("%s", e->tk.str);           break;
-        case E_STR:  printf("\"%s\"", e->tk.str);       break;
+        case E_STR:  printf("%s\"%s\"", e->mut ? "*" : "", e->tk.str); break;
         case E_TAG:  printf("%s", e->tk.str);           break;
         case E_NAT:  printf("`%s`", e->tk.str);         break;
         case E_CLK:  printf("%s", e->tk.str);           break;

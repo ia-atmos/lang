@@ -1351,7 +1351,9 @@ static int expr_konst (Expr* e) {
         return 0;
     }
     switch (e->tag) {
-        case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
+        case E_STR:
+            return !e->mut;
+        case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
         case E_CLK:
             return 1;
         case E_PARENS:
