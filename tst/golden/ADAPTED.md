@@ -7,6 +7,11 @@ language, according to `tst/adapt.py`.
   the reference expects.
 - Accepted: the output differs from the reference by design.
 
+Since the tag type (atmos-strings#1b, atmos#80), a tag is not a string and
+shows with its colon: `print(:x)` gives `:x`, where the reference gives `x`.
+The outputs of the cases that print a tag differ from the reference by that
+colon only, and are not listed here one by one.
+
 | Case | Rewritten | Accepted |
 |---|---|---|
 | `0008-print-2-3` | operators that became functions |  |

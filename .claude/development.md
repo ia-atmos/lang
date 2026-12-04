@@ -45,6 +45,10 @@ exs/    examples
 From the [original implementation][atmos-lua], which compiles to Lua:
 
 - Indexes start at `0`: vectors, numeric loops, and strings.
+- A tag is a type of its own, never a string: `:x == 'x'` is false,
+  `print(:x)` shows `:x`, the name of a field (`t.x`, `[x=1]`) is the
+  tag `:x`, and `xto.tag(s)` makes a tag from a string. In C, `a_tagz`
+  makes a tag and `a_strz` a string (atmos-strings#1b, atmos#80).
 - An unknown identifier is a compile error: globals are static.
 - `await` is only valid lexically inside a task body.
 - `catch` only catches `throw`.

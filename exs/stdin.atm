@@ -17,7 +17,7 @@ int main (int argc, char** argv) {
 
         // :Line [text]
         AVal evt  = a_tab();
-        AVal tag  = a_strz("Line");
+        AVal tag  = a_tagz("Line");
         AVal text = a_strz(line);
         a_tag(evt, tag);
         a_setindex(evt, a_int(0), text);

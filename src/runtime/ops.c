@@ -14,16 +14,17 @@ static int prefix (AStr* a, AStr* b) {
            !memcmp(a->s, b->s, a->len);
 }
 
-// xis.dot(s, p): the string `s` is `p`, or begins with `p` and a dot.
+// xis.dot(s, p): the tag `s` is `p`, or begins with `p` and a dot; the
+// same for two strings.
 int a_dot (AVal s, AVal p) {
-    return (s.type == A_STR) && (p.type == A_STR) &&
+    return a_istext(s) && (p.type == s.type) &&
            prefix(A_STR_OF(p), A_STR_OF(s));
 }
 
 // xis.type(v, t): `t` is the type of `v`, or a dot prefix of it
 // (`:xtask` of `xtask.dead`, `:number` of `number.integer`).
 int a_is_type (AVal v, AVal t) {
-    if (t.type != A_STR) {
+    if (t.type != A_TAG) {
         return 0;
     }
     AStr* st = A_STR_OF(t);
@@ -69,7 +70,7 @@ int a_deep (AVal a, AVal b) {
 }
 
 // xis.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
-// strings, `xis.dot(a, b)`; tables, `b` has no tag or `xis.tag(a, tag(b))`,
+// tags, `xis.dot(a, b)`; tables, `b` has no tag or `xis.tag(a, tag(b))`,
 // and every field `k=v` of `b` has `xis.sub(a@k, v)`; any other value,
 // `xis.deep(a, b)`.
 int a_is_sub (AVal a, AVal b) {
@@ -77,7 +78,7 @@ int a_is_sub (AVal a, AVal b) {
         return 1;
     } else if (a.type != b.type) {
         return 0;
-    } else if (a.type == A_STR) {
+    } else if (a.type == A_TAG) {
         return a_dot(a, b);
     } else if (a.type == A_TAB) {
         AVal bt = a_tag_str(A_TAB_OF(b)->hdr.tag);

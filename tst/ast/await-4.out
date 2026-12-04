@@ -1,5 +1,5 @@
 (await (count 3 :tic))
-(await (count n (until :key (func (it) { (@ it "c") }))))
+(await (count n (until :key (func (it) { (@ it :c) }))))
 (await (|| (count 2 :a) :b))
 (par :any { (await (count 3 :tic)) } { })
 (par :any { (await (count n 10ms)) } { })

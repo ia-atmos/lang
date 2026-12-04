@@ -1,0 +1,37 @@
+;; a tag is its own type, never a string (atmos-strings#1b, atmos#80)
+print(type(:x), type(:x) == :tag, :x ?? :tag, :x ?? :string, "x" ?? :string)
+print(:x == "x", :x != "x", :x == :x, :x == :y)
+print(:x, xto.string(:x), xto.string(:x) == ":x", "[" ++ xto.string(:T.A) ++ "]")
+;; a field is a tag key, a string is another key
+val t = [x=1, @("x")=2, @(:y)=3]
+print(t.x, t@:x, t@("x"), t.y, t@("y"))
+print(t)
+;; from a string
+print(xto.tag("x") == :x, xto.tag(:y), xto.tag(10), raw.xto.tag("a.b") ?? :a)
+print(xto.tag("a b"), tag(tag([], xto.tag("k"))))
+;; the hierarchy is of tags, not of strings
+print(:T.A ?? :T, "T.A" ?? "T", "T" ?? :T, :T ?? "T")
+print(xis.dot(:a.b, :a), xis.dot("a.b", "a"), catch true { xis.dot(:a.b, "a") })
+;; order by name
+print(:a < :b, :b <= :a, :a.b > :a, catch true { :a < "b" })
+;; no length, concatenation or index
+print(catch true { #:x })
+print(catch true { :x ++ "a" })
+print(catch true { (:x)@0 })
+print(catch true { string.len(:x) })
+;; the tag of a value is a tag or nil
+print(catch true { tag([], "T") })
+print(tag(:T []), type(tag(:T [])), tag(:x))
+;; data keeps the two apart
+val d = xval.load(xval.dump([:a, "a", k=:v, @("k")="v"]))
+print(d, d@0 == :a, d@1 == "a", d.k, d@("k"))
+;; a match on a tag and on a string
+func m (v) { match v { :on => 1 ; "on" => 2 ; else => 3 } }
+print(m(:on), m("on"), m(:off))
+;; events are tags
+spawn {
+    val e = await :go
+    print(e, e == :go, e == "go")
+}
+emit "go"
+emit :go

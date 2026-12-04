@@ -1,4 +1,4 @@
-emit
-w_awake
-e_defer
-end
+:emit
+:w_awake
+:e_defer
+:end

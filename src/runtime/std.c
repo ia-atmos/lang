@@ -84,7 +84,7 @@ static AStatus std_print (AFunc* self, int argc, AVal* argv) {
 // type(v): the name of the type as a tag.
 static AStatus std_type (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_strz(a_typename_sub(arg(argc,argv,0))));
+    a_push(a_tagz(a_typename_sub(arg(argc,argv,0))));
     return A_OK;
 }
 
@@ -765,6 +765,21 @@ static AStatus std_to_table (AFunc* self, int argc, AVal* argv) {
     return to_walk("xto.table", 0, argc, argv);
 }
 
+// xto.tag(v): the tag whose name is the string `v`; a tag is itself; nil
+// for any other value.
+static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v = arg(argc, argv, 0);
+    if (v.type == A_TAG) {
+        a_pushc(v);
+    } else if (v.type == A_STR) {
+        a_push(a_tagn(A_STR_OF(v)->s, A_STR_OF(v)->len));
+    } else {
+        a_push(a_nil());
+    }
+    return A_OK;
+}
+
 // iter.fold(xs, acc, f): `acc` folded with `acc = f(acc, v, k)` over
 // each member.
 static AStatus std_fold (AFunc* self, int argc, AVal* argv) {
@@ -1207,8 +1222,8 @@ static AStatus deep_table (Buf* b, AVal v) {
     AVal k, x;
     AStatus st = A_OK;
     while (a_tab_next(t, &pos, &k, &x)) {
-        if (!a_isnum(k) && k.type!=A_STR) {
-            st = a_error("invalid key : expected number or string : got %s",
+        if (!a_isnum(k) && !a_istext(k)) {
+            st = a_error("invalid key : expected number, tag or string : got %s",
                 a_typename(k));
             break;
         }
@@ -1220,8 +1235,8 @@ static AStatus deep_table (Buf* b, AVal v) {
     if (st == A_OK) {
         qsort(es, n, sizeof(AEnt), kcmp);
         if (tag.type != A_NIL) {
+            // the tag with its colon
             AVal s = a_tostring(tag);
-            buf_add(b, ":", 1);
             buf_str(b, s);
             buf_add(b, " ", 1);
             a_dec(s);
@@ -1237,6 +1252,17 @@ static AStatus deep_table (Buf* b, AVal v) {
             double kn;
             if (knum(es[j].k,&kn) && kn==i) {
                 i++;
+            } else if (es[j].k.type == A_STR) {
+                // a string key between quotes: `@("x")=`
+                char* q = a_dump_text(es[j].k);
+                buf_add(b, "@(", 2);
+                buf_add(b, q, strlen(q));
+                buf_add(b, ")=", 2);
+                free(q);
+            } else if (es[j].k.type == A_TAG) {
+                // a field: `x=`
+                buf_str(b, es[j].k);
+                buf_add(b, "=", 1);
             } else {
                 AVal s = a_tostring(es[j].k);
                 buf_str(b, s);
@@ -1334,8 +1360,8 @@ static AStatus is_dot (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal s = arg(argc, argv, 0);
     AVal p = arg(argc, argv, 1);
-    if (s.type!=A_STR || p.type!=A_STR) {
-        return a_error("invalid xis.dot : expected strings : got %s and %s",
+    if (!a_istext(s) || p.type!=s.type) {
+        return a_error("invalid xis.dot : expected tags or strings : got %s and %s",
             a_typename(s), a_typename(p));
     }
     a_push(a_bool(a_dot(s, p)));
@@ -1421,19 +1447,19 @@ static AStatus atmos_env (AFunc* self, int argc, AVal* argv) {
     if (atm_nenvs == ATM_ENVS_MAX) {
         return a_error("invalid environment : too many environments");
     }
-    AVal k = a_strz("mode");
+    AVal k = a_tagz("mode");
     AVal mode = a_tab_get(A_TAB_OF(e), k);
     a_dec(k);
     int primary = (atm_nenvs == 0);
     const char* want = primary ? "primary" : "secondary";
-    AVal kw = a_strz(want);
+    AVal kw = a_tagz(want);
     int ok = (mode.type == A_TAB) && a_truthy(a_tab_get(A_TAB_OF(mode), kw));
     a_dec(kw);
     if (!ok) {
         return a_error("invalid environment : expected %s mode", want);
     }
-    AVal kc = a_strz("current");
-    AVal vc = a_strz(want);
+    AVal kc = a_tagz("current");
+    AVal vc = a_tagz(want);
     a_tab_set(A_TAB_OF(mode), kc, vc);
     a_dec(kc);
     a_dec(vc);
@@ -1451,11 +1477,11 @@ static AStatus atmos_env (AFunc* self, int argc, AVal* argv) {
 void atm_env_quit (void) {
     for (int i=atm_nenvs-1; i>=0; i--) {
         // `finalize`, or `quit`, its former name
-        AVal k = a_strz("finalize");
+        AVal k = a_tagz("finalize");
         AVal f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
         a_dec(k);
         if (f.type == A_NIL) {
-            k = a_strz("quit");
+            k = a_tagz("quit");
             f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
             a_dec(k);
         }
@@ -1556,14 +1582,14 @@ static AVal clause_tag (AVal t) {
     return (t.type == A_BOOL) ? a_nil() : t;
 }
 
-// The string by which an argument is matched against a tag: itself, if
-// a string, or its tag, if an object (atmos-lang#180). NULL otherwise.
+// The tag by which an argument is matched against a tag: itself, if
+// a tag, or its tag, if an object (atmos-lang#180). NULL otherwise.
 static AStr* clause_argtag (AVal arg) {
-    if (arg.type == A_STR) {
-        return A_STR_OF(arg);
+    if (arg.type == A_TAG) {
+        return A_TAG_OF(arg);
     }
     AVal tag = a_tagof(arg);
-    return (tag.type == A_STR) ? A_STR_OF(tag) : NULL;
+    return (tag.type == A_TAG) ? A_TAG_OF(tag) : NULL;
 }
 
 // How specific a tag is for an argument, as `arg ?? tag`: 0 if it does
@@ -1572,7 +1598,7 @@ static int clause_score (AVal tag, AVal arg, AStr* argtag) {
     if (tag.type == A_NIL) {
         return 1;
     }
-    if (tag.type != A_STR) {
+    if (tag.type != A_TAG) {
         return a_is(arg, tag) ? 3 : 0;
     }
     AStr* s = A_STR_OF(tag);
@@ -1710,7 +1736,7 @@ static int clause_above (AVal p, AVal t) {
     if (a_eq(p, t)) {
         return 1;
     }
-    if (p.type!=A_STR || t.type!=A_STR) {
+    if (p.type!=A_TAG || t.type!=A_TAG) {
         return 0;
     }
     AStr* a = A_STR_OF(p);
@@ -1933,12 +1959,13 @@ void atm_std_init (void) {
         field(rawto, "number", std_tonumber);
         field(rawto, "vector", std_vector_of);
         field(rawto, "table",  std_to_table);
-        AVal k = a_strz("xto");
+        field(rawto, "tag",    std_to_tag);
+        AVal k = a_tagz("xto");
         a_tab_set(A_TAB_OF(atm_g_raw), k, rawto);
         a_dec(k);
-        const char* names[4] = { "string", "number", "vector", "table" };
-        for (int i=0; i<4; i++) {
-            AVal key  = a_strz(names[i]);
+        const char* names[5] = { "string", "number", "vector", "table", "tag" };
+        for (int i=0; i<5; i++) {
+            AVal key  = a_tagz(names[i]);
             char full[16];
             snprintf(full, sizeof(full), "xto.%s", names[i]);
             AVal name = a_strz(full);
@@ -1961,8 +1988,10 @@ void atm_std_init (void) {
     // `next` is born open too (atmos-iter#30a): a type extends it with
     // `var func next (q :Queue, k)`, and a loop over a value of that
     // type walks by the clause
+    AVal nxkey  = a_tagz("next");
     AVal nxname = a_strz("next");
-    RAW_NEXT   = a_tab_get(A_TAB_OF(atm_g_raw), nxname);
+    RAW_NEXT   = a_tab_get(A_TAB_OF(atm_g_raw), nxkey);
+    a_dec(nxkey);
     atm_g_next = open_new(nxname);
     open_add(atm_g_next, RAW_NEXT, 0, NULL);
     a_dec(nxname);
@@ -1970,12 +1999,12 @@ void atm_std_init (void) {
         const char* tags[VIEW_N] = { "iter.map", "iter.filter", "iter.keys",
                                      "iter.fields", "iter.zip" };
         for (int i=0; i<VIEW_N; i++) {
-            VIEW_TAGS[i] = a_strz(tags[i]);
+            VIEW_TAGS[i] = a_tagz(tags[i]);
             VIEW_IDS[i]  = a_tag_id(VIEW_TAGS[i]);
         }
-        VIEW_KLIM  = a_strz("lim");
-        VIEW_KSTEP = a_strz("step");
-        AVal tag = a_strz("iter");
+        VIEW_KLIM  = a_tagz("lim");
+        VIEW_KSTEP = a_tagz("step");
+        AVal tag = a_tagz("iter");
         AVal f   = a_func(view_next_clause, 0);
         open_add(atm_g_next, f, 1, &tag);
         a_dec(f);
@@ -2077,7 +2106,7 @@ void atm_std_init (void) {
     // the tables of the libraries are constants (atmos-const#3a); `_G` is
     // the table of the program, and `atmos` is to go (atmos-envs)
     {
-        AVal k = a_strz("xto");
+        AVal k = a_tagz("xto");
         a_konst_lib(a_tab_get(A_TAB_OF(atm_g_raw), k));
         a_dec(k);
     }

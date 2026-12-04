@@ -2,14 +2,14 @@
 50	5	15
 [10, 20, 30, 40]
 nil	0
-["x"]
+[:x]
 [-4, 1, 1, 2.5, 3, 10]
 [10, 3, 2.5, 1, 1, -4]
 ["apple", "fig", "kiwi", "pear"]
 bdac
 1, a, 2.5	xy	[]
 false	invalid comparison : string with number
-false	err
+false	:err
 false	invalid argument to 'insert' : position out of bounds
 false	invalid argument to 'remove' : position out of bounds
 false	invalid argument to 'join' : expected string or number : got table
@@ -18,4 +18,4 @@ false	invalid escape : table pinned at vector-01.atm:41
 false	invalid escape : table pinned at vector-01.atm:41
 0	2
 1	2	2	true
-0	T
+0	:T

@@ -39,6 +39,17 @@ int main (void) {
     AVal d = a_strz("hello");
     assert(d.u.o->rc == 1);
 
+    // a tag is interned apart from the string with the same bytes
+    AVal t1 = a_tagz("hello");
+    AVal t2 = a_tagn("hello!", 5);
+    assert(t1.type == A_TAG);
+    assert(t1.u.o == t2.u.o);
+    assert(t1.u.o != d.u.o);
+    assert(!a_eq(t1, d));
+    assert(!strcmp(A_TAG_OF(t1)->s, "hello"));
+    a_dec(t1);
+    a_dec(t2);
+
     // many strings: the table grows and shrinks
     enum { N = 5000 };
     static AVal vs[N];

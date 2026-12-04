@@ -69,6 +69,7 @@ static uint32_t hash (AVal k) {
             }
             break;
         case A_STR:
+        case A_TAG:
             return A_STR_OF(k)->hash;
         default:
             x = (uint64_t)(uintptr_t) k.u.o;
@@ -315,7 +316,7 @@ int a_tab_after (ATab* t, AVal k, uint32_t* pos) {
 
 // A task has the fields `pub` and `ret`: only `pub` may be assigned.
 static int is_pub (AVal t, AVal k) {
-    return t.type==A_XTASK && k.type==A_STR && !strcmp(A_STR_OF(k)->s,"pub");
+    return t.type==A_XTASK && k.type==A_TAG && !strcmp(A_TAG_OF(k)->s,"pub");
 }
 
 AStatus a_index_x (AVal* dst, AVal t, AVal k) {
@@ -330,7 +331,7 @@ AStatus a_index_x (AVal* dst, AVal t, AVal k) {
     // the value a task terminated with; it has no other fields, but
     // it is often inspected as an event, like a table
     if (t.type == A_XTASK) {
-        if (k.type==A_STR && !strcmp(A_STR_OF(k)->s,"ret")) {
+        if (k.type==A_TAG && !strcmp(A_TAG_OF(k)->s,"ret")) {
             if (a_is_dead(t)) {
                 return a_err_fin(t);
             }
@@ -524,6 +525,7 @@ AStatus a_err_konst (void) {
 static const char* konst_bad (AVal v) {
     switch (v.type) {
         case A_NIL: case A_BOOL: case A_INT: case A_NUM: case A_STR:
+        case A_TAG:
             return NULL;
         case A_TAB:
             return (v.u.o->pinned == A_KONST) ? NULL : "mutable table";
@@ -547,7 +549,7 @@ static AStatus konst_err (const char* what, AVal k) {
     if (k.type == A_INT) {
         return a_error("invalid constant : %s at @%lld", what,
             (long long) k.u.i);
-    } else if (k.type == A_STR) {
+    } else if (k.type == A_TAG) {
         return a_error("invalid constant : %s at @%s", what,
             A_STR_OF(k)->s);
     } else {
@@ -616,7 +618,7 @@ AStatus a_tab_fill (AVal t, int i, int n) {
 }
 
 void a_args_pack (AVal t, int n) {
-    AVal k = a_strz("n");
+    AVal k = a_tagz("n");
     for (int j=0; j<n; j++) {
         a_tab_set(A_TAB_OF(t), a_int(j), a_stk[a_top-n+j]);
     }
@@ -626,7 +628,7 @@ void a_args_pack (AVal t, int n) {
 }
 
 int a_args_unpack (AVal t) {
-    AVal k = a_strz("n");
+    AVal k = a_tagz("n");
     int n = (int) a_tab_get(A_TAB_OF(t), k).u.i;
     a_dec(k);
     for (int i=0; i<n; i++) {

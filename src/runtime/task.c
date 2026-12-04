@@ -393,7 +393,10 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     r->kind = PK_IS;
                     break;
                 case A_STR:
-                    if (!strcmp(A_STR_OF(r->v)->s,"clock")) {
+                    r->kind = PK_IS;
+                    break;
+                case A_TAG:
+                    if (!strcmp(A_TAG_OF(r->v)->s,"clock")) {
                         r->kind = PK_TICK;
                         return leaf_start1(r, done);
                     }
@@ -2273,11 +2276,11 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
         return A_OK;
     } else if (a_isnum(to)) {
         lvl = a_dbl(to);
-    } else if (to.type==A_STR && !strcmp(A_STR_OF(to)->s,"task")) {
+    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"task")) {
         // default
-    } else if (to.type==A_STR && !strcmp(A_STR_OF(to)->s,"parent")) {
+    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"parent")) {
         lvl = 1;
-    } else if (to.type==A_STR && !strcmp(A_STR_OF(to)->s,"global")) {
+    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"global")) {
         *ret = &ROOT.node;
         return A_OK;
     } else {

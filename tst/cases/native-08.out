@@ -1,10 +1,10 @@
 2
 false	invalid value : -7
-defer
+:defer
 4.0
-defer
+:defer
 false	negative
-task
+:task
 ==> ERROR:
  v  native-08.atm:20 (throw)
 ==> in a task

@@ -1,5 +1,5 @@
 [2147483647, -2147483647, 0.1, 5400000, 16, 1.5, 250]
-number.integer	number.float	true	true	true	true
+:number.integer	:number.float	true	true	true	true
 true
 true
 true	[2147483647, -2147483647, 0.100000001, 5400000, 16, 1.5, 250]

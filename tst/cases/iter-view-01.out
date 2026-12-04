@@ -1,17 +1,17 @@
-table	true	true
-got	0	30
-got	2	50
+:table	true	true
+:got	0	30
+:got	2	50
 [30, 50]
-k	0
-k	1
-k	x
-v	10
-v	20
-v	1
-f	x	1
-[0, 1, "x"]	[0, 1, "x"]
+:k	0
+:k	1
+:k	:x
+:v	10
+:v	20
+:v	1
+:f	:x	1
+[0, 1, :x]	[0, 1, :x]
 20	1
 [2, 4, 6]
-pv	0	7
-pv	1	8
+:pv	0	7
+:pv	1	8
 false	invalid argument to 'next' : a view of 'iter' is walked by a loop or by 'iter'

@@ -374,6 +374,7 @@ void a_free (AObj* o) {
     }
     switch (o->type) {
         case A_STR:
+        case A_TAG:
             a_str_free((AStr*) o);
             break;
         case A_TAB:
@@ -478,14 +479,14 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
 // TAGS
 ///////////////////////////////////////////////////////////////////////////////
 
-// The registry: TAGS[i] is the string of index i (i>0), with a
-// reference; the string's own header holds i.
+// The registry: TAGS[i] is the tag of index i (i>0), with a
+// reference; the tag's own header holds i.
 static AVal*    TAGS  = NULL;
 static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
 
 uint32_t a_tag_id (AVal s) {
-    if (s.type != A_STR) {
+    if (s.type != A_TAG) {
         return 0;
     }
     AObj* o = s.u.o;
@@ -515,7 +516,7 @@ AVal a_tagof (AVal v) {
             // its C kind, registered at the first read
             ANat* n = A_NAT_OF(v);
             if (n->hdr.tag==0 && n->kind!=NULL) {
-                AVal k = a_strz(n->kind);
+                AVal k = a_tagz(n->kind);
                 n->hdr.tag = a_tag_id(k);
                 a_dec(k);
             }
@@ -527,8 +528,8 @@ AVal a_tagof (AVal v) {
 }
 
 AStatus a_settag (AVal v, AVal tag) {
-    if (tag.type!=A_STR && tag.type!=A_NIL) {
-        return a_error("invalid tag : expected string or nil : got %s",
+    if (tag.type!=A_TAG && tag.type!=A_NIL) {
+        return a_error("invalid tag : expected tag or nil : got %s",
             a_typename(tag));
     }
     switch (v.type) {
@@ -653,6 +654,7 @@ const char* a_typename (AVal v) {
         case A_INT:   return "number";
         case A_NUM:   return "number";
         case A_STR:   return "string";
+        case A_TAG:   return "tag";
         case A_TAB:   return "table";
         case A_FUNC:  return "function";
         case A_TASK:  return "task";
@@ -916,8 +918,9 @@ AStatus a_less (int eq, AVal* dst, AVal a, AVal b) {
         a_set(dst, a_bool(c!=2 && (eq ? c<=0 : c<0)));
         return A_OK;
     }
-    if (a.type==A_STR && b.type==A_STR) {
-        // byte order, shorter first on a common prefix
+    if ((a.type==A_STR && b.type==A_STR) || (a.type==A_TAG && b.type==A_TAG)) {
+        // byte order, shorter first on a common prefix; two tags, by
+        // their names
         AStr* x = A_STR_OF(a);
         AStr* y = A_STR_OF(b);
         size_t n = (x->len < y->len) ? x->len : y->len;
@@ -946,6 +949,16 @@ AVal a_tostring (AVal v) {
         case A_STR:
             a_inc(v);
             return v;
+        case A_TAG: {
+            // a tag shows with its colon (atmos#80)
+            AStr* t = A_TAG_OF(v);
+            char* s = malloc(t->len + 2);
+            s[0] = ':';
+            memcpy(s+1, t->s, t->len);
+            AVal r = a_str(s, t->len + 1);
+            free(s);
+            return r;
+        }
         default:
             snprintf(buf, sizeof(buf), "%s: %p",
                 a_typename(v), (void*)v.u.o);

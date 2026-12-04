@@ -255,14 +255,20 @@ terminating the main body.
 
 ## Hierarchical Tags
 
-Tags represent unique human-readable values, and are similar to Lua strings or
+Tags represent unique human-readable values, and are similar to
 [*symbols* or *atoms*][syms] in other programming languages.
 Any identifier prefixed with a colon (`:`) is a valid tag, which is guaranteed
 to be unique in comparison to others (i.e., `:x == :x` and `:x != :y`).
 
-Tags are syntactic values that only exist at compile time.
-During runtime, they are converted to strings and become indistinguishable from
-them (i.e., `:x == 'x'`).
+A tag is a value of its own type, `tag`, and is never a string:
+`:x == 'x'` is false, and `type(:x)` is `:tag`.
+A tag is immutable and compared by identity.
+It always shows with its colon: `print(:x)` shows `:x`, and
+[`xto.string(:x)`](#xto) is `":x"`.
+The function [`xto.tag(s)`](#xto) gives the tag with the name in the string
+`s`.
+Two tags compare with `<` by their names; the length `#`, the concatenation
+`++`, and an index `@` of a tag are errors.
 
 Tags are typically used as keys in table (e.g., `:x`, `:y`), or as enumerations
 representing states (e.g., `:pending`, `:done`).
@@ -278,6 +284,9 @@ set pos.y = 20          ;; equivalent to pos@:y=20
 print(pos.x, pos@:y)    ;; -> 10, 20
 ```
 
+The name of a field is a tag: `t.x` is `t@:x`, and `[x=1]` is `[@:x=1]`.
+A string is another key: `t@("x")` is not `t.x`.
+
 Tags can also be used to "tag" values, introducing the notion of lightweight
 user types in Atmos.
 The constructor `:Pos [x=10,y=20]` creates a table with the tag `:Pos`.
@@ -287,19 +296,20 @@ The tag is in the header of a value, never one of its keys:
 A loop over a table, its length `#`, and `next` do not see it, while
 `??`, `match`, `xval.copy`, `xval.dump` and `++` carry it (the tag of `a ++ b`
 is the tag of `b`, or else the tag of `a`).
-A tag is a string or `nil` (no tag); assigning any other value is an error.
-The key `"tag"` of a table is an ordinary key: `t.tag` and the field `tag=` of
+The tag of a value is a tag or `nil` (no tag); assigning any other value is an
+error.
+The key `:tag` of a table is an ordinary key: `t.tag` and the field `tag=` of
 a constructor read and write it, never the tag (`:T [tag=1]` has the tag `:T`
-and the key `"tag"`).
+and the key `:tag`).
 
 ```
 pin t = :T [10, 20]
 loop k, v in t {
     print(k, v)     ;; --> 0 10, then 1 20 (no tag)
 }
-print(#t, tag(t))   ;; --> 2, T
+print(#t, tag(t))   ;; --> 2, :T
 tag(t, :Q)
-print(tag(t))       ;; --> Q
+print(tag(t))       ;; --> :Q
 ```
 
 Each kind of value has its own rule:
@@ -309,7 +319,7 @@ Each kind of value has its own rule:
 | table, task instance, pool   | given at creation, changed by `tag(v,:T)` |
 | function, task prototype     | given at creation, fixed                  |
 | native                       | its C kind, fixed                         |
-| nil, boolean, number, string | none: `tag(v)` is `nil`                   |
+| nil, boolean, number, string, tag | none: `tag(v)` is `nil`              |
 
 A function or task prototype takes its tag after its name, or after `func`,
 `task` or `\` when anonymous (`func f :T (x) {...}`, `func :T (x) {...}`,
@@ -983,9 +993,9 @@ y10
 ## Literals
 
 Atmos provides literals for all [value types](#types--values):
-    `nil`, `boolean`, `number`, and `string`.
+    `nil`, `boolean`, `number`, `string`, and [`tag`](#hierarchical-tags).
 
-It also provides literals for [tags](#hierarchical-tags), clock durations, and
+It also provides literals for clock durations and
 [native](#native-literals) code, which only exist at compile time.
 
 ```
@@ -1084,7 +1094,10 @@ Only a variable can follow the `$`: what comes after its name is C, such that
 which must be read into a variable first.
 The interface of the runtime (`src/runtime/atmos.h`) has the operations to inspect and
 create values, such as `a_dbl(v)` to read a number, `A_STR_OF(v)->s` to read
-a string, and `a_int(i)`, `a_num(d)`, and `a_strz(s)` to create values.
+a string, `A_TAG_OF(v)->s` to read the name of a tag, and `a_int(i)`,
+`a_num(d)`, `a_strz(s)`, and `a_tagz(name)` to create values.
+A tag is not a string in C either: the name of a field, the tag of an event,
+and an enumeration are made with `a_tagz`, and a text with `a_strz`.
 
 A native literal may fail, by assigning an error to the variable `st`:
 `` `if (n < 0) { st = a_error("invalid value : %d", n); }` ``.
@@ -1156,7 +1169,8 @@ Examples:
 Atmos supports and mimics the semantics of the standard [Lua types][lua-types]:
     `nil`, `boolean`, `number`, `string`, `function`, and `table`.
 
-Atmos also provides three new types related to tasks:
+Atmos also provides the type [`tag`](#hierarchical-tags), and three new types
+related to tasks:
     `task`, `xtask`, and `tasks`.
 
 Finally, the type `native` represents resources of [C](#native), such as
@@ -1165,7 +1179,7 @@ files.
 Atmos differentiates between *value* and *reference* types:
 
 - Value types are built from the [basic literals](#literals):
-    `nil`, `boolean`, `number`, and `string`.
+    `nil`, `boolean`, `number`, `string`, and `tag`.
 - Reference types are built from constructors:
     `function`, `table`, `task`, `xtask`, `tasks`, and `native`.
 
@@ -1240,7 +1254,7 @@ A table constructor `[ * ]` receives a list `*` of key-value assignments:
 ```
 Table : `[´ Key_Val* `]´
 Key_Val : At `=´ Expr           ;; computed key
-        | ID `=´ Expr           ;; string key
+        | ID `=´ Expr           ;; field (a tag key)
         | Expr                  ;; positional index
 ```
 
@@ -1250,7 +1264,7 @@ Like [table constructors in Lua][lua-table], it accepts assignments in three
 formats:
 
 - `@(e1)=e2` maps key/index `e1` to value `e2`
-- `id=e` maps string `id` to `e` (same as `@("id")=e`).
+- `id=e` maps the tag `:id` to `e` (same as `@:id=e`).
   The name may be a keyword, as in `[loop=true]` or `[skip=true]`.
 - `e` maps numeric index `i` to `e` (same as `@(i)=e`), where `i` starts at `0`
   and increments after each assignment
@@ -1274,7 +1288,7 @@ pin t = [      ;; all 3 formats:
     v = "x",
     20, 30
 ]
-print(type(t))              ;; --> 'table'
+print(type(t))              ;; --> :table
 print(t.idx, t@("v"), t@1)  ;; --> 10, x, 30
 ```
 
@@ -1436,10 +1450,10 @@ Examples:
 pin f = func (x, y) {     ;; function to add arguments
     x + y
 }
-print(type(f))      ;; --> 'function'
+print(type(f))      ;; --> :function
 print(f(1,2))       ;; --> 3
 pin h = func :Add (x, y) { x + y }
-print(tag(h), h ?? :Add)    ;; --> Add, true
+print(tag(h), h ?? :Add)    ;; --> :Add, true
 ```
 
 Atmos also provides conventional [prototype declarations](#prototypes) for
@@ -1733,7 +1747,7 @@ Examples:
 ```
 do {
     pin f = io.open("/tmp/x.txt", "w")
-    print(type(f))          ;; --> 'native'
+    print(type(f))          ;; --> :native
     io.write(f, "hello\n")
 }                           ;; the file is closed here
 ```
@@ -2963,8 +2977,8 @@ function of the library [`xis`](#xis):
 - `xis.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
   `f ?? :X` for a function `func f :X.Y (...)`)
 - `xis.sub(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
-  `10 ?? 10`); or strings, `b` is "dot prefix" of `a` (e.g.,
-  `'x.y.z' ?? 'x.y'`); or tables, every field `k=v` of `b` has
+  `10 ?? 10`); or tags, `b` is "dot prefix" of `a` (e.g.,
+  `:x.y.z ?? :x.y`); or tables, every field `k=v` of `b` has
   `xis.sub(a@(k), v)`, and the tag of `b`, if any, is a tag of `a` (e.g.,
   `[x=1,y=2] ?? [x=1]`)
 
@@ -2975,11 +2989,12 @@ A field of a pattern is a value, not a type: `[x=1] ?? [x=:number]` is false;
 a test of the type of a field is written as a predicate
 (`await :Pt until (it.x ?? :number)`).
 
-Since a tag is a string, a pattern that is a tag also matches a string with
-the same characters: `'List' ?? :List` and `'table' ?? :table` are true.
-Where the value may be an arbitrary string, a pattern that is a tagged table
-asks for a table: `v ?? :List []` is true for `:List [...]` and its subtypes,
-and false for the string `'List'` and for a table with no tag.
+A tag is not a string: `'List' ?? :List` and `'table' ?? :table` are false, and
+two strings match only if they are equal (`'x.y' ?? 'x'` is false).
+A pattern that is a tag matches the tag itself, its subtypes, and any value
+tagged with them; a pattern that is a tagged table asks for a table:
+`v ?? :List []` is true for `:List [...]` and its subtypes, and false for the
+tag `:List` and for a table with no tag.
 
 The operator `!?` is the negation of `??`.
 
@@ -2998,8 +3013,8 @@ nil ?? nil          ;; --> true
 [] ?? []            ;; --> true
 :P [x=1,y=2] ?? :P [x=1]    ;; --> true
 [x=1] ?? [x=1,y=2]  ;; --> false
-'List' ?? :List     ;; --> true (a tag is a string)
-'List' ?? :List []  ;; --> false (asks for a table tagged :List)
+'List' ?? :List     ;; --> false (a tag is not a string)
+:List ?? :List []   ;; --> false (asks for a table tagged :List)
 ```
 
 ### Length
@@ -3077,8 +3092,8 @@ identifiers, and tags.
 The form with no parenthesis is the idiom for them: `t@i`, `t@0`, and `t@:x`,
 rather than `t@(i)`, which is kept for an index that is an expression, as in
 `t@(i+1)`.
-The dot notation is a syntactic sugar to index string keys: `t.x` expands to
-`t@("x")`.
+The dot notation is a syntactic sugar to index tag keys: `t.x` expands to
+`t@:x`.
 Finally, the tip markers `#` and `+` refer to the last (`#t-1`) and append
 (`#t`) indexes, respectively, since the first index of a vector is `0`.
 In an empty vector, there is no last element: reading `t@#` evaluates to
@@ -3191,7 +3206,7 @@ Examples:
 ```
 print(1,2,3)    ;; --> 1 2 3
 print "Hello"   ;; --> Hello
-print :ok       ;; --> ok
+print :ok       ;; --> :ok
 type []         ;; :table
 print x         ;; same as print(x)
 print t.x       ;; same as print(t.x)
@@ -4021,7 +4036,7 @@ await <(2, :X) || :Y>           ;; awakes on the second :X, or on :Y
 ```
 spawn {
     val e = await(true)
-    print(e)                ;; --> OK
+    print(e)                ;; --> :OK
 }
 emit :OK
 ```
@@ -4280,11 +4295,11 @@ spawn {
         }
     }
 }
-emit :key [:a]      ;; --> behind a
+emit :key [:a]      ;; --> behind :a
 emit :open
-emit :key [:b]      ;; --> modal b
-emit :key [:esc]    ;; --> modal esc
-emit :key [:c]      ;; --> behind c
+emit :key [:b]      ;; --> modal :b
+emit :key [:esc]    ;; --> modal :esc
+emit :key [:c]      ;; --> behind :c
 ```
 
 ### Context
@@ -4374,13 +4389,13 @@ spawn {
         :enter { set_layer(:panel) }
         :leave { set_layer(it) }
         loop on :draw {
-            print(layer)    ;; --> panel
+            print(layer)    ;; --> :panel
         }
     }
 }
 spawn {
     loop on :draw {
-        print(layer)        ;; --> world
+        print(layer)        ;; --> :world
     }
 }
 emit :draw
@@ -4398,7 +4413,7 @@ pin items = in panel, tasks()           ;; every task of the pool
 spawn {
     in panel, do {                      ;; a block
         loop on :draw {
-            print(layer)                ;; --> panel
+            print(layer)                ;; --> :panel
         }
     }
 }
@@ -4569,8 +4584,8 @@ there is no `require`.
   [module](#import) with no declaration
 - `print(...)`: prints its arguments, separated by tabs, each with
   [`xto.string`](#xto) (a table with its contents)
-- `type(v)`: the type of `v` as a string: `nil`, `boolean`, `number`,
-  `string`, `table`, `function`, `task`, `xtask`, `tasks`, or `native`.
+- `type(v)`: the type of `v` as a tag: `:nil`, `:boolean`, `:number`,
+  `:string`, `:tag`, `:table`, `function`, `task`, `xtask`, `tasks`, or `native`.
   A number has its kind as a subtype: `number.integer` or `number.float`.
   The type of a spawned task has its state as a subtype: `xtask.running`,
   `xtask.suspended`, `xtask.dead` when it terminated, and
@@ -4579,13 +4594,14 @@ there is no `require`.
   as `table.dead` and `tasks.dead`.
   A type is tested with `??` or [`xis.type`](#xis), which accept the subtypes:
   `v ?? :xtask`, `1 ?? :number`
-- `tag(v)`: the [tag](#hierarchical-tags) of `v` as a string, or `nil`
+- `tag(v)`: the [tag](#hierarchical-tags) of `v`, or `nil`
   for no tag; a native has its C kind as its tag
 - `tag(v, t)`: changes the tag of the table, task instance or pool `v` to
-  `t`, a string or `nil`, and evaluates to `v`; any other value raises an
+  `t`, a tag or `nil`, and evaluates to `v`; any other value raises an
   error (`invalid tag : a function keeps the tag of its creation`)
 - `raw`: the native form of each open function of the runtime: `raw.next`,
-  and `raw.xto.string`, `raw.xto.number`, `raw.xto.vector`, `raw.xto.table`;
+  and `raw.xto.string`, `raw.xto.number`, `raw.xto.vector`, `raw.xto.table`,
+  `raw.xto.tag`;
   and `raw.equal(a, b)`, the identity of `a` and `b`, the native `==`
 - `assert(v [, msg])`: raises an error with `msg` if `v` is falsy, and
   evaluates to its arguments otherwise
@@ -4609,14 +4625,17 @@ native form is in `raw.xto`.
 - `xto.string(v)`: converts `v` to a string; `print` and the `%s` of
   `string.format` use it.
   A table is written with its tag and its fields, sorted by key, each with
-  `xto.string` (so a clause applies inside too), a string between quotes:
-  `:T [1, 2, k="x"]`.
+  `xto.string` (so a clause applies inside too), a string between quotes and
+  a tag with its colon: `:T [1, 2, k="x", s=:on]`; a key that is a string is
+  written `@("k")=`.
   A table shared by two fields is written at each place; a table that is
   already on the path from the root (a cycle) is written `<cycle>`.
   A function, a task or a native is written as its type and address
 - `xto.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
   neither a number nor a string with a number, written as a
   [literal](#literals) (`xto.number("0740")` is `740`)
+- `xto.tag(v)`: the [tag](#hierarchical-tags) with the name in the string
+  `v` (`xto.tag("x")` is `:x`); a tag is itself; `nil` for any other value
 - `xto.vector(xs)`: a new [vector](#vector) with the members of the
   [iterable](#iter) `xs`, in the order of the walk, at the keys `0`, `1`,
   `2`...: the snapshot of a lazy iterable
@@ -4697,7 +4716,7 @@ string.sub("hello", 1, 3)           ;; ell
 string.find("hello", "l")           ;; 2, 2
 string.split("a,b,,c", ",")         ;; ["a", "b", "", "c"]
 string.join([0, 1, 2], "-")         ;; 0-1-2
-string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
+string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|:ok"
 ```
 
 ## Iter
@@ -4897,13 +4916,15 @@ An invalid text raises an error with the line of the problem.
 
 A dump is the reverse: `xval.load(xval.dump(v))` is [structurally equal](#deep-equality)
 to `v`.
-Only data can be written: `nil`, booleans, numbers, strings, and tables of
-them, with no cycles.
+Only data can be written: `nil`, booleans, numbers, strings, tags, and tables
+of them, with no cycles.
 Any other value, such as a function or a task, raises an error.
-A string is written as a string, even if it was created as a tag, except for
-the tag of a table, which is written as `:X [...]`: a tag that cannot be
-written so, such as `"a b"`, raises an error.
-The key `"tag"` is an ordinary field (`tag=`).
+A string is written as a string (`"x"`) and a tag as a tag (`:x`), and each
+is read back as it was written; the name of a field (`x=`) is a tag, and a
+key that is a string is written `@("x")=`.
+The tag of a table is written as `:X [...]`.
+A tag that cannot be written so, such as `xto.tag("a b")`, raises an error.
+The key `:tag` is an ordinary field (`tag=`).
 
 To read and write files, combine them with the functions of
 [`io`](#input-and-output).
@@ -5052,8 +5073,9 @@ Two are primitive:
 - `xis.deep(a, b)`: deep equality: `a` and `b` are the same value
   (`raw.equal`), or have the same type and are strings with the same bytes,
   or tables with the same tag and the same fields, each `xis.deep`
-- `xis.dot(s, p)`: the string `s` is `p`, or begins with `p` and a dot: `x.y`
-  is `x`, `xy` is not; an error if `s` or `p` is not a string
+- `xis.dot(s, p)`: the tag `s` is `p`, or begins with `p` and a dot: `:x.y`
+  is `:x`, `:xy` is not; the same for two strings; an error if `s` and `p`
+  are not two tags or two strings
 
 ```
 xis.deep([1,[2]], [1,[2]])       ;; --> true

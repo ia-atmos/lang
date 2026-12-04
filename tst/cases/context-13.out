@@ -1,4 +1,4 @@
-a	panel
-b	menu
-c	world
-end	world
+a	:panel
+b	:menu
+c	:world
+end	:world

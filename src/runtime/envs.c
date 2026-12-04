@@ -185,7 +185,7 @@ static void bridge_round (void) {
 ///////////////////////////////////////////////////////////////////////////////
 
 static AVal env_get (int i, const char* name) {
-    AVal k = a_strz(name);
+    AVal k = a_tagz(name);
     AVal v = a_tab_get(A_TAB_OF(atm_envs[i]), k);
     a_dec(k);
     return v;
@@ -356,7 +356,7 @@ AStatus atmos_clock (AFunc* self, int argc, AVal* argv) {
     field(e, "sleep", clock_sleep);
     AVal m = a_tab();
     konst(m, "primary", a_bool(1));
-    AVal k = a_strz("mode");
+    AVal k = a_tagz("mode");
     a_tab_set(A_TAB_OF(e), k, m);
     a_dec(k);
     a_dec(m);

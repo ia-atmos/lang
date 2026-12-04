@@ -13,4 +13,4 @@ false	invalid load : line 201 : too many nested tables
 false	invalid load : line 201 : too many nested tables
 [0, 999, 1999]
 true	true	true
-:Slides [:Slide [:text ["Cultura", style=[color=[fg="blue"], anchor="C"]], :image ["logo.png", style=[color=[fg="blue"], anchor="C"]]], :Slide [:image ["logo.png", style=[color=[fg="blue"], anchor="C"]]]]
+:Slides [:Slide [:text ["Cultura", style=[color=[fg=:blue], anchor=:C]], :image ["logo.png", style=[color=[fg=:blue], anchor=:C]]], :Slide [:image ["logo.png", style=[color=[fg=:blue], anchor=:C]]]]

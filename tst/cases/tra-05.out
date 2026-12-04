@@ -1,4 +1,4 @@
-false	X	10
-end
-false	X	20
-end
+false	:X	10
+:end
+false	:X	20
+:end

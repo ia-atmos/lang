@@ -1,16 +1,16 @@
-:Slide [c="blue", n=[color="blue", size=0.03], t=[color="blue", size=0.08]]
-:Slide [c="blue", n=[color="blue", size=0.03], t=[color="blue", size=0.08]]
-:Slide [c="blue", n=[color="blue", size=0.03], t=[color="blue", size=0.08]]
-[[color="blue", size=0.08]]
+:Slide [c=:blue, n=[color=:blue, size=0.03], t=[color=:blue, size=0.08]]
+:Slide [c=:blue, n=[color=:blue, size=0.03], t=[color=:blue, size=0.08]]
+:Slide [c=:blue, n=[color=:blue, size=0.03], t=[color=:blue, size=0.08]]
+[[color=:blue, size=0.08]]
 [0.08]
-[1, "blue"]
+[1, :blue]
 1
 [1]
-:Slide [c="red", n=[color="red", size=0.03], t=[color="red", size=0.08]]
-:Slide [c="blue", n=[color="blue", size=0.03], t=1]
-:Slide [c="blue", n=[color="blue", size=0.03], t=[color="blue", size=0.08]]
-["red", 0.08]
-["blue", 0.08]
+:Slide [c=:red, n=[color=:red, size=0.03], t=[color=:red, size=0.08]]
+:Slide [c=:blue, n=[color=:blue, size=0.03], t=1]
+:Slide [c=:blue, n=[color=:blue, size=0.03], t=[color=:blue, size=0.08]]
+[:red, 0.08]
+[:blue, 0.08]
 false	invalid load : line 1 : import not found : inc/loadx/none.atm
 false	invalid load : line 2 : import not found : theme.atm
 false	invalid load : inc/loadx/value.atm : line 2 : expected definition

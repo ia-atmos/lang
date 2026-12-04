@@ -6,4 +6,4 @@ var func next (q :Q, k) {
 }
 loop i, v in :Q [1, 2] { print(:mut, i, v) }
 loop i, v in :Q &[1, 2] { print(:konst, i, v) }
-loop k, v in math { if k == "pi" { print(k, v > 3) } }
+loop k, v in math { if k == :pi { print(k, v > 3) } }
