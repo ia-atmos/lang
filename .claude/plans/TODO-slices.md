@@ -4,7 +4,7 @@ Slices of vectors with no copy (a view), on the branch `slices` of this
 repository, cut from `origin/main` at `afe7c43`. Material:
 `261122-slices.md`. Items are `#N`, in order, never reused.
 
-Last update: 2026-12-03.
+Last update: 2026-12-04.
 
 Coordination, status and questions for the author go to `atmos`
 (session_011eECohhJbc4GMpAj3yyeEo, since 2026-11-24, `atmos-lang#119`);
@@ -67,3 +67,20 @@ next week's credits (2026-11-23): this session waits for his answer to
   The runtime type of #1c is only needed for `v@k`, `#v` and writes.
   Recommended: the small one first, #1c when a port needs indexing.
   #8 is superseded (`to.vector(s)` is the copy).
+
+## After lang-next (bytes, `vector.slice` that copies), 2026-12-04
+
+- #10 asked: the name, now that `vector.slice` copies on lang-next. The
+  author: "A. what about :slice.table, :slice.bytes? como é um tipo
+  proprio, melhor retornar ele como sup. B. o vector.slice continua
+  fazendo sentido. sai a operacao de copia e entra a view, certo?"
+- So the direction (still on hold, nothing implemented): the type is
+  `slice` with the kind of the base as subtype, `:slice.table` and
+  `:slice.bytes` (supersedes the name of #1c, `table.slice`); `v ?? :slice`
+  is true, `v ?? :table` and `v ?? :bytes` are false, so `vector.*`,
+  `string.*`, `iter.*`, `print` and `??` must take a slice explicitly.
+  `vector.slice` gives the view (#10b); the copy goes: a shallow copy is
+  `[] ++ v` (or `*"" ++ s`), a deep one `xval.copy(v)`.
+- Costs noted: a `:slice.bytes` passed to a native as `:bytes e` needs a
+  copy (no NUL in the middle of the base); `tst/cases/vector-seq-01`
+  relies on the copy only through `++`.
