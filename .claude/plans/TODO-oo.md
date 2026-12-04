@@ -103,3 +103,7 @@ clause choice cache (last choice per open function, by argument tags and
 types; 0.62s -> 0.26s on 3M calls with 4 clauses), `Super(...)` outside
 await/spawn a compile error, `Super(a,b)` args evaluated once.
 ASAN make test and make test-cfgs pass.
+Cache made 4 entries with a miss budget (8d949c2). Merged into lang-next
+as 11c245d by atmos-lang: alternating 3-tag site -61%, same-tag -57..-67%,
+worst case (5 tags cycling) +1.35%; port scan unchanged. #13 follow-ups
+closed.
