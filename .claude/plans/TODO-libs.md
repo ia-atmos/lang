@@ -429,3 +429,15 @@ Renamed (atmos#77, the author, 2026-12-04): the module `to` is now
 this file reads `into.*` from now: `into.number`, `into.string` (deep,
 #3a), `into.table`, `into.vector`. `atmos-iter` renames it on
 `lang-next` before `libs`.
+
+## Implementation (plan atmos#73, step 4)
+
+Branch `libs` from `lang-next` 828b933, `lang-next` e194847 (`into`)
+merged in; handed to `atmos-lang` on 2026-12-04 at 16710f6 with
+`ATMOS_ASAN=1 make test` green (cases 613, golden 443, env, cli, guide).
+Commits: a92b513 (#18a), e50c86b (`is`, `data`, `raw.equal`, new `??`),
+edd841d (deep `into.string`, `X` removed), 16710f6 (manual, #16a).
+Notes: `is.in` keeps the rule of `X.in` (`is.sup(v, x)` for a value or
+a non-numeric key); a tag inside a table prints quoted (`["x"]` for
+`[:x]`) until tags are a type; the path of `<cycle>` is a static of
+the runtime (one writer at a time).
