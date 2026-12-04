@@ -429,3 +429,7 @@ the tasks that receive it; data a module or library exposes (no
 importer rewrites `math.pi` or an export table); returning or passing
 internal data without a defensive copy; deep and acyclic, so the counts
 reclaim it with no cycle search.
+The author (2026-12-04): "ack. os motivos sao esses". Asked to tell
+atmos, atmos-pin and atmos-strings of the split static / dynamic (+
+frozen), and to pass to atmos-pin the fix of strings that today escape
+the pin. Sent the same day.
