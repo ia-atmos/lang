@@ -20,7 +20,7 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#11` | A sign (`&`) or a keyword (`const`) | decided 2026-12-03 in atmos (atmos#75 "4"): `#11b`, `&`; copy stays `*` (threads#4h) |
 | `#12` | Rename the session to `atmos-const` | done 2026-12-02 (the author: "renomeie a sessao"); branch `const`, file `TODO-const.md` |
 | `#13` | `tag(k, :T)` on a constant (#180) | decided 2026-12-03: `#13a`, error; the tag only at construction |
-| `#14` | Line between a static constant and a frozen value | asked 2026-12-04 here (atmos#84 "1" reverted by the author: "reverto #84. vou responder na sessao atmos-const") |
+| `#14` | Line between a static constant and a frozen value | answered 2026-12-04 with neither option: static = immediates and tags only; all else dynamic and follows the pin, strings and `&[...]` included (see below) |
 | `#15` | `&t` of a pinned tree: keeps the pin, or an error | to ask here |
 | `#16` | A pinned frozen value passed into a thread | to ask here (with atmos-threads) |
 | `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | to ask here |
@@ -408,3 +408,24 @@ What changes in `const` as merged (lang-next 53e1986):
 - Vocabulary (atmos#81): "constante" static, "congelado" frozen.
 
 Questions sent to `atmos` (#14 to #17), one at a time.
+
+## #14, the author's answer (2026-12-04)
+
+"* estático: somente valores não dinâmicos (nil,true,number,etc). a
+única exceção são as tags (lang-next). * dinâmicos: todos os outros.
+devem respeitar o pin, mesmo strings! isso ja deveria ser assim. mais um
+motivo pra separar tags/strings. * dinâmicos congelados: representam uma
+ideia, mas continuam sendo dinamicos. gostaria de revisar pq os
+congelados devem existir. certamente por causa de threads, mas tem outro
+motivo importante que esta me escapando agora".
+
+Consequences to raise after his review: a literal `&[1, 2]` is dynamic,
+so #6a (one object per site) cannot stand with a pin that finalizes it
+(either built at each evaluation, or the site's object is owned by the
+program and a pin of it is refused); strings follow the pin
+(atmos-strings); library tables are owned by the runtime and stay so.
+Reasons given for frozen values: threads; an emitted event shared by
+the tasks that receive it; data a module or library exposes (no
+importer rewrites `math.pi` or an export table); returning or passing
+internal data without a defensive copy; deep and acyclic, so the counts
+reclaim it with no cycle search.
