@@ -66,8 +66,8 @@ static AStatus str_lower (AFunc* self, int argc, AVal* argv) {
 
 // string.format(fmt, ...): as `printf`, with the conversions
 // `%d %i %x %X %o %c` (integers), `%f %e %g` (numbers), `%s` (any
-// value, as `tostring`), and `%%`. Flags, width, and precision are
-// accepted.
+// value, as `xto.string`, but a tag by its name), `%t` (a tag, with its
+// colon), and `%%`. Flags, width, and precision are accepted.
 static AStatus str_format (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AStr* f;
@@ -98,7 +98,7 @@ static AStatus str_format (AFunc* self, int argc, AVal* argv) {
             spec[k++] = *p++;
         }
         char conv = (p < end) ? *p++ : '\0';
-        if (conv=='\0' || strchr("diuxXocfeEgGs",conv)==NULL) {
+        if (conv=='\0' || strchr("diuxXocfeEgGst",conv)==NULL) {
             st = a_error("invalid format : unexpected conversion '%%%c'",
                 conv ? conv : ' ');
             break;
@@ -130,7 +130,21 @@ static AStatus str_format (AFunc* self, int argc, AVal* argv) {
                 spec[k] = '\0';
                 len = snprintf(small, sizeof(small), spec, (long long)i);
             }
-        } else if (conv == 's') {
+        } else if (conv=='s' && v.type==A_TAG) {
+            // %s of a tag: its name, with no colon (atmos-libs#28a)
+            spec[k++] = 's';
+            spec[k] = '\0';
+            const char* name = A_TAG_OF(v)->s;
+            len = snprintf(NULL, 0, spec, name);
+            out = malloc(len + 1);
+            snprintf(out, len+1, spec, name);
+        } else if (conv=='s' || conv=='t') {
+            // %s as xto.string; %t a tag as xto.string, with its colon
+            if (conv=='t' && v.type!=A_TAG) {
+                st = a_error("invalid format : expected tag : got %s",
+                    a_typename(v));
+                break;
+            }
             spec[k++] = 's';
             spec[k] = '\0';
             AVal s;
