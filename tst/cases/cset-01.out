@@ -1,5 +1,5 @@
 16
 1.0
 ab1
-false	invalid operation '++' : unexpected number
+false	invalid operation '++' : unexpected number : use `set s@+ = c` to append a byte
 1

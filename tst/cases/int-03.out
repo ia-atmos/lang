@@ -1,6 +1,6 @@
 10	10.0	100.0	16
 -5	7	1.5	nil	nil
-3	3.0	false	invalid operation '++' : unexpected number
+3	3.0	false	invalid operation '++' : unexpected number : use `set s@+ = c` to append a byte
 2	3	3	3	3.5
 2.5	1	2	2.0
 true	true	true	false	false
