@@ -492,3 +492,6 @@ Branch `cycle` 8cade2f over `lang-next` 9d0c409 (implements #27a; the path of pa
 | #28 | How `string.format` writes a tag (atmos #102, the author's proposal via sdl-snxkx): #28a `%s` on a top-level tag gives its name (`xto.string(t, true)`), new `%t` the literal form, an error on a non-tag (recommended); #28b keep `%s`, add `%n` for the name; #28c `%s` and `print` both write a tag as its name | decided: #28a, `%t` an error on a non-tag, by the author (2026-12-04); not implemented, timing with `atmos` |
 
 Handed to `atmos-lang` (2026-12-04): branch `cycle` 3452b3b over `lang-next` 9d0c409, with the manual section Xis/Cycles; ASAN (644), test-cfgs (48), guide (14) green.
+`cycle` re-handed as 514d824 (a merge of `lang-next` b9a0580, whose doc-tags had the same `xis.sub` doc fix).
+
+#28a handed to `atmos-lang` (2026-12-04): branch `fmttag` c2cdd45 over `lang-next` b9a0580; ASAN (643), test-cfgs (48) green.
