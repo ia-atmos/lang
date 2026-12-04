@@ -126,5 +126,16 @@ env-esp32, env-web) and each port, at the final merge into main:
    `a_bytesz`, `a_bytes` or `a_bytesn`. Known uses: 82 (env-pico 13,
    env-web 11, env-esp32 10, env-uv 10, others; env-sdl already done on
    its lang-next).
-9. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
+9. Exclusive ends (#14b, atmos#110a): ranges, slices, `find` and
+   `math.random` changed their end. Review each environment and port
+   with the one-time script `.claude/plans/261204-exclusive/review14.py`
+   (lang main 52cb451; it changes nothing):
+   `python3 review14.py <dir or file>...` prints `file:line: kind: code
+   ;; note` per site, counts on stderr. Kinds: range, range-step (b+1
+   for s>0, b-1 for s<0; floats by hand), range-var, iter-spread, slice
+   (notes for `slice(s,i,i)`, `#s-1`, negative j), find (second result
+   kept), random. It does not see a range built at run time. Checked on
+   sdl-snxkx (the 20 sites of bad906e). Port copies on main: range 201,
+   slice 83, random 54, find 0.
+10. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
    `atmos.next`, `atmos.clock` have no use left in a program.
