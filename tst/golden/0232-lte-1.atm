@@ -1,7 +1,7 @@
-        print(X.lte(10, 10))
-        print(X.lte(10, 20))
-        print(X.lte(:x, :x.y))
-        print(X.lte(:x.y, :x))
-        print(X.lte([], [1,2,3]))
-        print(X.lte([1,2,3], []))
+        print(is.sub(10, 10))
+        print(is.sub(10, 20))
+        print(is.sub(:x, :x.y))
+        print(is.sub(:x.y, :x))
+        print(is.sub([], [1,2,3]))
+        print(is.sub([1,2,3], []))
     

@@ -1,4 +1,4 @@
-// Structural operations: ++ ?? =>= ?>.
+// Structural operations: ++ ?? and the module `is`.
 
 #include <stdlib.h>
 #include <string.h>
@@ -14,23 +14,80 @@ static int prefix (AStr* a, AStr* b) {
            !memcmp(a->s, b->s, a->len);
 }
 
-int a_gte (AVal a, AVal b) {
+// is.dot(s, p): the string `s` is `p`, or begins with `p` and a dot.
+int a_dot (AVal s, AVal p) {
+    return (s.type == A_STR) && (p.type == A_STR) &&
+           prefix(A_STR_OF(p), A_STR_OF(s));
+}
+
+// is.type(v, t): `t` is the type of `v`, or a dot prefix of it
+// (`:xtask` of `xtask.dead`, `:number` of `number.integer`).
+int a_is_type (AVal v, AVal t) {
+    if (t.type != A_STR) {
+        return 0;
+    }
+    AStr* st = A_STR_OF(t);
+    const char* type = a_typename_sub(v);
+    size_t n = strlen(type);
+    return (n >= st->len) && !memcmp(type, st->s, st->len) &&
+           (type[st->len]=='\0' || type[st->len]=='.');
+}
+
+// is.tag(v, t): `v` has a tag, and `t` is it or a dot prefix of it.
+int a_is_tag (AVal v, AVal t) {
+    AVal tag = a_tagof(v);
+    return (tag.type != A_NIL) && a_dot(tag, t);
+}
+
+// is.deep(a, b): the same value, or the same type and: strings with the
+// same bytes; tables with the same tag and the same fields, each deep.
+int a_deep (AVal a, AVal b) {
+    if (a_eq(a, b)) {
+        return 1;
+    } else if (a.type!=A_TAB || b.type!=A_TAB) {
+        return 0;
+    }
+    ATab* ta = A_TAB_OF(a);
+    ATab* tb = A_TAB_OF(b);
+    if (!a_eq(a_tag_str(ta->hdr.tag), a_tag_str(tb->hdr.tag))) {
+        return 0;
+    }
+    uint32_t pos = 0;
+    AVal k, v;
+    while (a_tab_next(ta, &pos, &k, &v)) {
+        if (!a_deep(v, a_tab_get(tb, k))) {
+            return 0;
+        }
+    }
+    pos = 0;
+    while (a_tab_next(tb, &pos, &k, &v)) {
+        if (a_tab_get(ta, k).type == A_NIL) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// is.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
+// strings, `is.dot(a, b)`; tables, `b` has no tag or `is.tag(a, tag(b))`,
+// and every field `k=v` of `b` has `is.sub(a@k, v)`; any other value,
+// `is.deep(a, b)`.
+int a_is_sub (AVal a, AVal b) {
     if (a_eq(a, b)) {
         return 1;
     } else if (a.type != b.type) {
         return 0;
     } else if (a.type == A_STR) {
-        return prefix(A_STR_OF(a), A_STR_OF(b));
+        return a_dot(a, b);
     } else if (a.type == A_TAB) {
-        // every pair in `a` is more general than the same key in `b`
-        uint32_t pos = 0;
-        AVal k, v;
-        AVal at = a_tag_str(a.u.o->tag);
-        if (at.type!=A_NIL && !a_gte(at, a_tag_str(b.u.o->tag))) {
+        AVal bt = a_tag_str(A_TAB_OF(b)->hdr.tag);
+        if (bt.type!=A_NIL && !a_is_tag(a, bt)) {
             return 0;
         }
-        while (a_tab_next(A_TAB_OF(a), &pos, &k, &v)) {
-            if (!a_gte(v, a_tab_get(A_TAB_OF(b), k))) {
+        uint32_t pos = 0;
+        AVal k, v;
+        while (a_tab_next(A_TAB_OF(b), &pos, &k, &v)) {
+            if (!a_is_sub(a_tab_get(A_TAB_OF(a), k), v)) {
                 return 0;
             }
         }
@@ -40,42 +97,9 @@ int a_gte (AVal a, AVal b) {
     }
 }
 
+// a ?? b: is.type(a, b) || is.tag(a, b) || is.sub(a, b)
 int a_is (AVal v, AVal x) {
-    if (a_eq(v, x)) {
-        return 1;
-    }
-    if (x.type==A_TAB && v.type==A_TAB) {
-        // every field of the pattern matches the same field of the value
-        uint32_t pos = 0;
-        AVal k, xv;
-        AVal xt = a_tag_str(x.u.o->tag);
-        if (xt.type!=A_NIL && !a_is(a_tag_str(v.u.o->tag), xt)) {
-            return 0;
-        }
-        while (a_tab_next(A_TAB_OF(x), &pos, &k, &xv)) {
-            if (!a_is(a_tab_get(A_TAB_OF(v), k), xv)) {
-                return 0;
-            }
-        }
-        return 1;
-    }
-    if (x.type != A_STR) {
-        return 0;
-    }
-    AStr* sx = A_STR_OF(x);
-    // the type, or a prefix of it up to a dot (`:xtask` of `xtask.dead`)
-    const char* type = a_typename_sub(v);
-    if (type[0]==sx->s[0] && !strncmp(type,sx->s,sx->len) &&
-        (type[sx->len]=='\0' || type[sx->len]=='.'))
-    {
-        return 1;
-    }
-    if (v.type == A_STR) {
-        return prefix(sx, A_STR_OF(v));
-    }
-    // the tag of an object (atmos-lang#180)
-    AVal tag = a_tagof(v);
-    return (tag.type == A_STR) && prefix(sx, A_STR_OF(tag));
+    return a_is_type(v, x) || a_is_tag(v, x) || a_is_sub(v, x);
 }
 
 AStatus a_in (AVal* dst, AVal v, AVal t) {
@@ -92,7 +116,7 @@ AStatus a_in (AVal* dst, AVal v, AVal t) {
         uint32_t pos = 0;
         AVal k, x;
         while (!ret && a_tab_next(A_TAB_OF(t), &pos, &k, &x)) {
-            ret = a_gte(v, x) || (!a_isnum(k) && a_gte(v, k));
+            ret = a_is_sub(x, v) || (!a_isnum(k) && a_is_sub(k, v));
         }
     } else if (a_isnum(t)) {
         // an integer in the range 0..t-1

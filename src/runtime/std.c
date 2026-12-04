@@ -23,6 +23,8 @@ AVal atm_g_to;
 AVal atm_g_super;
 AVal atm_g_super_task;
 AVal atm_g_X;
+AVal atm_g_is;
+AVal atm_g_data;
 AVal atm_g_atmos;
 AVal atm_g_math;
 // `_G`: the table of the program, seen by every module
@@ -1318,8 +1320,8 @@ static AStatus x_print (AFunc* self, int argc, AVal* argv) {
     return st;
 }
 
-// X.copy(v)
-static AStatus x_copy (AFunc* self, int argc, AVal* argv) {
+// data.copy(v)
+static AStatus data_copy (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal ret = a_nil();
     AStatus st = a_xcopy(&ret, arg(argc,argv,0));
@@ -1329,55 +1331,61 @@ static AStatus x_copy (AFunc* self, int argc, AVal* argv) {
     return st;
 }
 
-// X.eq(a, b): structural equality
-static AStatus x_eq (AFunc* self, int argc, AVal* argv) {
+///////////////////////////////////////////////////////////////////////////////
+// IS (atmos-libs#14a): the value first, as in `a ?? b`
+///////////////////////////////////////////////////////////////////////////////
+
+// is.dot(s, p): an error when `s` or `p` is not a string
+static AStatus is_dot (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(a_deq(arg(argc,argv,0), arg(argc,argv,1))));
+    AVal s = arg(argc, argv, 0);
+    AVal p = arg(argc, argv, 1);
+    if (s.type!=A_STR || p.type!=A_STR) {
+        return a_error("invalid is.dot : expected strings : got %s and %s",
+            a_typename(s), a_typename(p));
+    }
+    a_push(a_bool(a_dot(s, p)));
     return A_OK;
 }
 
-// X.neq(a, b): structural inequality
-static AStatus x_neq (AFunc* self, int argc, AVal* argv) {
+// is.deep(a, b)
+static AStatus is_deep (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(!a_deq(arg(argc,argv,0), arg(argc,argv,1))));
+    a_push(a_bool(a_deep(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// X.gte(a, b): `a` is structurally more general than `b`
-static AStatus x_gte (AFunc* self, int argc, AVal* argv) {
+// is.type(v, t)
+static AStatus is_type (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(a_gte(arg(argc,argv,0), arg(argc,argv,1))));
+    a_push(a_bool(a_is_type(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// X.lte(a, b): `a` is structurally more specific than `b`
-static AStatus x_lte (AFunc* self, int argc, AVal* argv) {
+// is.tag(v, t)
+static AStatus is_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(a_gte(arg(argc,argv,1), arg(argc,argv,0))));
+    a_push(a_bool(a_is_tag(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// X.gt(a, b): more general, and not equal. The order is partial, so
-// this is not the negation of X.lte.
-static AStatus x_gt (AFunc* self, int argc, AVal* argv) {
+// is.sub(a, b): `a` is a structural subtype of `b`
+static AStatus is_sub (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal a = arg(argc, argv, 0);
-    AVal b = arg(argc, argv, 1);
-    a_push(a_bool(a_gte(a,b) && !a_gte(b,a)));
+    a_push(a_bool(a_is_sub(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// X.lt(a, b): more specific, and not equal
-static AStatus x_lt (AFunc* self, int argc, AVal* argv) {
+// is.sup(a, b) = is.sub(b, a); the order is partial, so it is not
+// the negation of is.sub
+static AStatus is_sup (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal a = arg(argc, argv, 0);
-    AVal b = arg(argc, argv, 1);
-    a_push(a_bool(a_gte(b,a) && !a_gte(a,b)));
+    a_push(a_bool(a_is_sub(arg(argc,argv,1), arg(argc,argv,0))));
     return A_OK;
 }
 
-// X.in(v, t): membership (also `X.xin`, its former name)
-static AStatus x_xin (AFunc* self, int argc, AVal* argv) {
+// is.in(v, t): membership
+static AStatus is_in (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal ret = a_nil();
     AStatus st = a_in(&ret, arg(argc,argv,0), arg(argc,argv,1));
@@ -1387,15 +1395,11 @@ static AStatus x_xin (AFunc* self, int argc, AVal* argv) {
     return st;
 }
 
-// X.nin(v, t): the negation of X.in
-static AStatus x_nin (AFunc* self, int argc, AVal* argv) {
+// raw.equal(a, b): identity, the native `==`
+static AStatus raw_equal (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal ret = a_nil();
-    AStatus st = a_in(&ret, arg(argc,argv,0), arg(argc,argv,1));
-    if (st == A_OK) {
-        a_push(a_bool(!a_truthy(ret)));
-    }
-    return st;
+    a_push(a_bool(a_eq(arg(argc,argv,0), arg(argc,argv,1))));
+    return A_OK;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1922,6 +1926,7 @@ void atm_std_init (void) {
     // `tostring` that atmos-oo#13 opened
     atm_g_raw = a_tab();
     field(atm_g_raw, "next", std_next);
+    field(atm_g_raw, "equal", raw_equal);
     atm_g_to = a_tab();
     {
         AVal rawto = a_tab();
@@ -1995,16 +2000,18 @@ void atm_std_init (void) {
     atm_g_X = a_tab();
     field(atm_g_X, "tostring", x_tostring);
     field(atm_g_X, "print",    x_print);
-    field(atm_g_X, "copy",     x_copy);
-    field(atm_g_X, "eq",       x_eq);
-    field(atm_g_X, "neq",      x_neq);
-    field(atm_g_X, "gte",      x_gte);
-    field(atm_g_X, "lte",      x_lte);
-    field(atm_g_X, "gt",       x_gt);
-    field(atm_g_X, "lt",       x_lt);
-    field(atm_g_X, "in",       x_xin);
-    field(atm_g_X, "xin",      x_xin);   // former name, to be removed
-    field(atm_g_X, "nin",      x_nin);
+
+    atm_g_is = a_tab();
+    field(atm_g_is, "deep", is_deep);
+    field(atm_g_is, "dot",  is_dot);
+    field(atm_g_is, "in",   is_in);
+    field(atm_g_is, "sub",  is_sub);
+    field(atm_g_is, "sup",  is_sup);
+    field(atm_g_is, "tag",  is_tag);
+    field(atm_g_is, "type", is_type);
+
+    atm_g_data = a_tab();
+    field(atm_g_data, "copy", data_copy);
 
     atm_g_math = a_tab();
     field(atm_g_math, "floor",      math_floor);
@@ -2056,6 +2063,8 @@ void atm_std_init (void) {
     a_own(atm_g_super);
     a_own(atm_g_super_task);
     a_own(atm_g_X);
+    a_own(atm_g_is);
+    a_own(atm_g_data);
     a_own(atm_g_math);
     a_own(atm_g_atmos);
     a_own(atm_g_string);
@@ -2080,6 +2089,8 @@ void atm_std_quit (void) {
     a_clr(&atm_g_super);
     a_clr(&atm_g_super_task);
     a_clr(&atm_g_X);
+    a_clr(&atm_g_is);
+    a_clr(&atm_g_data);
     for (int i=0; i<atm_nenvs; i++) {
         a_clr(&atm_envs[i]);
     }
