@@ -1,1 +1,1 @@
-print(X.neq(\{}, \{}))
+print(!is.deep(\{}, \{}))

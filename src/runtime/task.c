@@ -1901,7 +1901,7 @@ static int mute_evt (AVal mtag, AVal evt, int* on) {
     }
     AVal tag = a_tag_str(A_TAB_OF(evt)->hdr.tag);
     AVal b = a_tab_get(A_TAB_OF(evt), a_int(0));
-    if (b.type!=A_BOOL || !a_gte(mtag, tag)) {
+    if (b.type!=A_BOOL || !a_is_sub(tag, mtag)) {
         return 0;
     }
     *on = !b.u.b;

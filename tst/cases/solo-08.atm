@@ -6,7 +6,7 @@ spawn {
             print("clock outside")
         } with {
             await :open
-            solo <until ((it != :draw) && (type(it) != :number))> {
+            solo <until ((it != :draw) && (!(it ?? :number)))> {
                 await :close
             }
             print("closed")

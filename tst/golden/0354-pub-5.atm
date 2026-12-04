@@ -4,5 +4,5 @@
         do {
             set t.pub = []
         }
-        X.print(t.pub)
+        print(t.pub)
     

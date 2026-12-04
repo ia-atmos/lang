@@ -23,7 +23,8 @@ AVal atm_g_raw;
 AVal atm_g_into;
 AVal atm_g_super;
 AVal atm_g_super_task;
-AVal atm_g_X;
+AVal atm_g_is;
+AVal atm_g_data;
 AVal atm_g_atmos;
 AVal atm_g_math;
 // `_G`: the table of the program, seen by every module
@@ -38,8 +39,7 @@ AVal atm_g_G;
 AStatus a_tostring_open (AVal v, AVal* out) {
     AFunc* g = A_FUNC_OF(atm_g_tostring);
     if (A_TAB_OF(g->caps[1])->an <= 2) {
-        *out = a_tostring(v);
-        return A_OK;
+        return a_deepstring(v, out);
     }
     int base = a_top;
     a_pushc(v);
@@ -110,8 +110,12 @@ static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
 // tostring(v)
 static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_tostring(arg(argc,argv,0)));
-    return A_OK;
+    AVal s;
+    AStatus st = a_deepstring(arg(argc,argv,0), &s);
+    if (st == A_OK) {
+        a_push(s);
+    }
+    return st;
 }
 
 // tonumber(v): a number, or a string holding a whole number literal:
@@ -1140,7 +1144,7 @@ static AStatus math_randomseed (AFunc* self, int argc, AVal* argv) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// X
+// DEEP STRINGS (atmos-libs#3a)
 ///////////////////////////////////////////////////////////////////////////////
 
 // Number of a key, if it is a number or a numeric string.
@@ -1171,27 +1175,27 @@ static int kcmp (const void* p1, const void* p2) {
     return ret;
 }
 
-// The tables on the path from the root of an X.tostring, to write a
-// table that refers to one of them as `<cycle>`.
+// The tables being written by `into.string`, from the root down to the
+// current one (atmos-libs#3a): a table already on the path is written
+// `<cycle>`. The path lives across the open calls of the fields, so
+// that a clause of a type inside a table keeps it.
 typedef struct XPath {
     ATab*         t;
     struct XPath* up;
 } XPath;
+static XPath* DEEP = NULL;
 
-static AStatus xtostring (Buf* b, AVal v, XPath* up) {
-    if (v.type != A_TAB) {
-        AVal s = a_tostring(v);
-        buf_str(b, s);
-        a_dec(s);
-        return A_OK;
-    }
-    for (XPath* p=up; p!=NULL; p=p->up) {
+// A table: its tag, and each field with `into.string`, a string
+// between quotes.
+static AStatus deep_table (Buf* b, AVal v) {
+    for (XPath* p=DEEP; p!=NULL; p=p->up) {
         if (p->t == A_TAB_OF(v)) {
             buf_add(b, "<cycle>", 7);
             return A_OK;
         }
     }
-    XPath path = { A_TAB_OF(v), up };
+    XPath path = { A_TAB_OF(v), DEEP };
+    DEEP = &path;
 
     // collects the entries
     ATab* t = A_TAB_OF(v);
@@ -1238,24 +1242,44 @@ static AStatus xtostring (Buf* b, AVal v, XPath* up) {
                 buf_add(b, "=", 1);
                 a_dec(s);
             }
-            st = xtostring(b, es[j].v, &path);
+            if (es[j].v.type == A_STR) {
+                char* q = a_dump_text(es[j].v);
+                buf_add(b, q, strlen(q));
+                free(q);
+            } else {
+                AVal s;
+                st = a_tostring_open(es[j].v, &s);
+                if (st == A_OK) {
+                    buf_str(b, s);
+                    a_dec(s);
+                }
+            }
         }
         buf_add(b, "]", 1);
     }
     free(es);
+    DEEP = path.up;
     return st;
 }
 
-AStatus a_xtostring (AVal* dst, AVal v) {
-    Buf b = { NULL, 0, 0 };
-    AStatus st = xtostring(&b, v, NULL);
-    if (st == A_OK) {
-        a_set(dst, a_str(b.s ? b.s : "", b.n));
+// The native `into.string` (`raw.into.string`), deep: a table with its
+// fields, any other value as itself (owned).
+AStatus a_deepstring (AVal v, AVal* out) {
+    if (v.type != A_TAB) {
+        *out = a_tostring(v);
+        return A_OK;
     }
-    free(b.s);
+    Buf b = { NULL, 0, 0 };
+    AStatus st = deep_table(&b, v);
+    if (st == A_OK) {
+        *out = buf_val(&b);
+    } else {
+        free(b.s);
+    }
     return st;
 }
 
+// Deep copy of tables, for data.copy.
 AStatus a_xcopy (AVal* dst, AVal v) {
     if (v.type != A_TAB) {
         // the copy is free to go anywhere
@@ -1289,38 +1313,8 @@ AStatus a_xcopy (AVal* dst, AVal v) {
     return st;
 }
 
-// X.tostring(v)
-static AStatus x_tostring (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal s = a_nil();
-    AStatus st = a_xtostring(&s, arg(argc,argv,0));
-    if (st == A_OK) {
-        a_push(s);
-    }
-    return st;
-}
-
-// X.print(...)
-static AStatus x_print (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    Buf b = { NULL, 0, 0 };
-    AStatus st = A_OK;
-    for (int i=0; i<argc && st==A_OK; i++) {
-        if (i > 0) {
-            buf_add(&b, "\t", 1);
-        }
-        st = xtostring(&b, argv[i], NULL);
-    }
-    if (st == A_OK) {
-        fwrite(b.s, 1, b.n, stdout);
-        fputc('\n', stdout);
-    }
-    free(b.s);
-    return st;
-}
-
-// X.copy(v)
-static AStatus x_copy (AFunc* self, int argc, AVal* argv) {
+// data.copy(v)
+static AStatus data_copy (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal ret = a_nil();
     AStatus st = a_xcopy(&ret, arg(argc,argv,0));
@@ -1330,55 +1324,61 @@ static AStatus x_copy (AFunc* self, int argc, AVal* argv) {
     return st;
 }
 
-// X.eq(a, b): structural equality
-static AStatus x_eq (AFunc* self, int argc, AVal* argv) {
+///////////////////////////////////////////////////////////////////////////////
+// IS (atmos-libs#14a): the value first, as in `a ?? b`
+///////////////////////////////////////////////////////////////////////////////
+
+// is.dot(s, p): an error when `s` or `p` is not a string
+static AStatus is_dot (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(a_deq(arg(argc,argv,0), arg(argc,argv,1))));
+    AVal s = arg(argc, argv, 0);
+    AVal p = arg(argc, argv, 1);
+    if (s.type!=A_STR || p.type!=A_STR) {
+        return a_error("invalid is.dot : expected strings : got %s and %s",
+            a_typename(s), a_typename(p));
+    }
+    a_push(a_bool(a_dot(s, p)));
     return A_OK;
 }
 
-// X.neq(a, b): structural inequality
-static AStatus x_neq (AFunc* self, int argc, AVal* argv) {
+// is.deep(a, b)
+static AStatus is_deep (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(!a_deq(arg(argc,argv,0), arg(argc,argv,1))));
+    a_push(a_bool(a_deep(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// X.gte(a, b): `a` is structurally more general than `b`
-static AStatus x_gte (AFunc* self, int argc, AVal* argv) {
+// is.type(v, t)
+static AStatus is_type (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(a_gte(arg(argc,argv,0), arg(argc,argv,1))));
+    a_push(a_bool(a_is_type(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// X.lte(a, b): `a` is structurally more specific than `b`
-static AStatus x_lte (AFunc* self, int argc, AVal* argv) {
+// is.tag(v, t)
+static AStatus is_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(a_gte(arg(argc,argv,1), arg(argc,argv,0))));
+    a_push(a_bool(a_is_tag(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// X.gt(a, b): more general, and not equal. The order is partial, so
-// this is not the negation of X.lte.
-static AStatus x_gt (AFunc* self, int argc, AVal* argv) {
+// is.sub(a, b): `a` is a structural subtype of `b`
+static AStatus is_sub (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal a = arg(argc, argv, 0);
-    AVal b = arg(argc, argv, 1);
-    a_push(a_bool(a_gte(a,b) && !a_gte(b,a)));
+    a_push(a_bool(a_is_sub(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// X.lt(a, b): more specific, and not equal
-static AStatus x_lt (AFunc* self, int argc, AVal* argv) {
+// is.sup(a, b) = is.sub(b, a); the order is partial, so it is not
+// the negation of is.sub
+static AStatus is_sup (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal a = arg(argc, argv, 0);
-    AVal b = arg(argc, argv, 1);
-    a_push(a_bool(a_gte(b,a) && !a_gte(a,b)));
+    a_push(a_bool(a_is_sub(arg(argc,argv,1), arg(argc,argv,0))));
     return A_OK;
 }
 
-// X.in(v, t): membership (also `X.xin`, its former name)
-static AStatus x_xin (AFunc* self, int argc, AVal* argv) {
+// is.in(v, t): membership
+static AStatus is_in (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal ret = a_nil();
     AStatus st = a_in(&ret, arg(argc,argv,0), arg(argc,argv,1));
@@ -1388,15 +1388,11 @@ static AStatus x_xin (AFunc* self, int argc, AVal* argv) {
     return st;
 }
 
-// X.nin(v, t): the negation of X.in
-static AStatus x_nin (AFunc* self, int argc, AVal* argv) {
+// raw.equal(a, b): identity, the native `==`
+static AStatus raw_equal (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal ret = a_nil();
-    AStatus st = a_in(&ret, arg(argc,argv,0), arg(argc,argv,1));
-    if (st == A_OK) {
-        a_push(a_bool(!a_truthy(ret)));
-    }
-    return st;
+    a_push(a_bool(a_eq(arg(argc,argv,0), arg(argc,argv,1))));
+    return A_OK;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1923,6 +1919,7 @@ void atm_std_init (void) {
     // `tostring` that atmos-oo#13 opened
     atm_g_raw = a_tab();
     field(atm_g_raw, "next", std_next);
+    field(atm_g_raw, "equal", raw_equal);
     atm_g_into = a_tab();
     {
         AVal rawto = a_tab();
@@ -1993,19 +1990,17 @@ void atm_std_init (void) {
     field(atm_g_iter, "keys",   std_keys);
     field(atm_g_iter, "fields", std_fields);
 
-    atm_g_X = a_tab();
-    field(atm_g_X, "tostring", x_tostring);
-    field(atm_g_X, "print",    x_print);
-    field(atm_g_X, "copy",     x_copy);
-    field(atm_g_X, "eq",       x_eq);
-    field(atm_g_X, "neq",      x_neq);
-    field(atm_g_X, "gte",      x_gte);
-    field(atm_g_X, "lte",      x_lte);
-    field(atm_g_X, "gt",       x_gt);
-    field(atm_g_X, "lt",       x_lt);
-    field(atm_g_X, "in",       x_xin);
-    field(atm_g_X, "xin",      x_xin);   // former name, to be removed
-    field(atm_g_X, "nin",      x_nin);
+    atm_g_is = a_tab();
+    field(atm_g_is, "deep", is_deep);
+    field(atm_g_is, "dot",  is_dot);
+    field(atm_g_is, "in",   is_in);
+    field(atm_g_is, "sub",  is_sub);
+    field(atm_g_is, "sup",  is_sup);
+    field(atm_g_is, "tag",  is_tag);
+    field(atm_g_is, "type", is_type);
+
+    atm_g_data = a_tab();
+    field(atm_g_data, "copy", data_copy);
 
     atm_g_math = a_tab();
     field(atm_g_math, "floor",      math_floor);
@@ -2056,7 +2051,8 @@ void atm_std_init (void) {
     a_own(atm_g_into);
     a_own(atm_g_super);
     a_own(atm_g_super_task);
-    a_own(atm_g_X);
+    a_own(atm_g_is);
+    a_own(atm_g_data);
     a_own(atm_g_math);
     a_own(atm_g_atmos);
     a_own(atm_g_string);
@@ -2080,7 +2076,8 @@ void atm_std_quit (void) {
     a_clr(&atm_g_into);
     a_clr(&atm_g_super);
     a_clr(&atm_g_super_task);
-    a_clr(&atm_g_X);
+    a_clr(&atm_g_is);
+    a_clr(&atm_g_data);
     for (int i=0; i<atm_nenvs; i++) {
         a_clr(&atm_envs[i]);
     }

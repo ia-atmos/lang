@@ -7,4 +7,4 @@ print(50) <- 60
 print <-- into.string <-- 70
 print <-- (1, 2)
 print <-- type <-- []
-[1,2] -> X.print
+[1,2] -> print

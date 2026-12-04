@@ -5,7 +5,7 @@ loop i in 3 {
         set t@+ = (i*10) + j
     }
 }
-X.print(t)
+print(t)
 val r = loop i {
     val s = "v" ++ i
     do {

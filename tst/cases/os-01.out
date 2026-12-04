@@ -7,7 +7,7 @@ x	nil
 false	invalid argument to 'next' : unknown key
 false	invalid argument to 'next' : expected table, string, number, tasks or function : got boolean
 0	1	2
-number	true
-number	true
+number.integer	true
+number.float	true
 nil	string
 bye

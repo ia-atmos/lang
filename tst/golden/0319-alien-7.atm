@@ -1,6 +1,6 @@
         pin f = func (v) {
             val x = v@0    ;; v also holds x, both are fleeting -> unsafe
-            X.print(x)      ;; x will be freed and v would contain dangling pointer
+            print(x)      ;; x will be freed and v would contain dangling pointer
         }
         pin T = task () {
             val xevt = await(true) ;;thus { it => it}   ;; NOT FLEETING (vs prv test)

@@ -1020,7 +1020,7 @@ char* a_dump_text (AVal v) {
 }
 
 void atm_lib_load_init (void) {
-    field(atm_g_X, "load", x_load);
-    field(atm_g_X, "loadx", x_loadx);
-    field(atm_g_X, "dump", x_dump);
+    field(atm_g_data, "load", x_load);
+    field(atm_g_data, "loadx", x_loadx);
+    field(atm_g_data, "dump", x_dump);
 }

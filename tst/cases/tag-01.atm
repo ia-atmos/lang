@@ -18,13 +18,13 @@ print(tag(u), u.tag, u ?? :V, u ?? [tag=10], u ?? :V [tag=10])
 val m = []
 func m.tag () { :method }
 print(m.tag(), tag(m))
-pin c = X.copy(:C [1])
+pin c = data.copy(:C [1])
 print(tag(c), #c)
 pin p = :A [1] ++ :B [x=2]
 print(tag(p), p@0, p.x)
 pin q = :A [1] ++ [x=2]
 print(tag(q))
-print(X.dump(:P [x=1, 2]), X.dump(:Q [tag="a b", 1]))
-pin l = X.load(":L [1, tag2=2]")
-print(tag(l), l.tag2, X.load("[tag='z']").tag, tag(X.load("[tag='z']")))
-print(X.tostring(:S [1]))
+print(data.dump(:P [x=1, 2]), data.dump(:Q [tag="a b", 1]))
+pin l = data.load(":L [1, tag2=2]")
+print(tag(l), l.tag2, data.load("[tag='z']").tag, tag(data.load("[tag='z']")))
+print(into.string(:S [1]))

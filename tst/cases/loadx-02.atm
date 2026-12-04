@@ -1,47 +1,47 @@
-;; X.loadx with imports: a file of definitions
+;; data.loadx with imports: a file of definitions
 
 ;; relative to the directory given
 val doc = "import 'theme.atm'\n:Slide [ t=TITLE, n=NOTE, c=BLUE ]"
-X.print(X.loadx("inc/loadx", doc))
-X.print(X.loadx("inc/loadx/", doc))
-X.print(X.loadx("inc/../inc/loadx", doc))
+print(data.loadx("inc/loadx", doc))
+print(data.loadx("inc/loadx/", doc))
+print(data.loadx("inc/../inc/loadx", doc))
 
 ;; relative to the current directory
-X.print(X.loadx("import \"inc/loadx/theme.atm\"\n[TITLE]"))
-X.print(X.loadx("", "import 'inc/loadx/base.atm' [SIZE]"))
+print(data.loadx("import \"inc/loadx/theme.atm\"\n[TITLE]"))
+print(data.loadx("", "import 'inc/loadx/base.atm' [SIZE]"))
 
 ;; among the definitions, and only once
-X.print(X.loadx("inc/loadx", "X = 1\nimport 'base.atm'\nY = [X, BLUE]\nimport 'base.atm'\nimport './base.atm'\nY"))
-X.print(X.loadx("inc/loadx", "import 'self.atm'\nSELF"))
+print(data.loadx("inc/loadx", "X = 1\nimport 'base.atm'\nY = [X, BLUE]\nimport 'base.atm'\nimport './base.atm'\nY"))
+print(data.loadx("inc/loadx", "import 'self.atm'\nSELF"))
 
 ;; the file sees the names defined before the import
-X.print(X.loadx("inc/loadx", "BEFORE = 1\nimport 'uses.atm'\nUSES"))
+print(data.loadx("inc/loadx", "BEFORE = 1\nimport 'uses.atm'\nUSES"))
 
 ;; the first definition wins: a text replaces a name of a file by
 ;; defining it before the import
 val doc2 = ":Slide [ t=TITLE, n=NOTE, c=BLUE ]"
-X.print(X.loadx("inc/loadx", "BLUE = :red\nimport 'theme.atm'\n" ++ doc2))
-X.print(X.loadx("inc/loadx", "TITLE = 1\nimport 'theme.atm'\n" ++ doc2))
+print(data.loadx("inc/loadx", "BLUE = :red\nimport 'theme.atm'\n" ++ doc2))
+print(data.loadx("inc/loadx", "TITLE = 1\nimport 'theme.atm'\n" ++ doc2))
 ;; after the import it has no effect
-X.print(X.loadx("inc/loadx", "import 'theme.atm'\nBLUE = :red\n" ++ doc2))
+print(data.loadx("inc/loadx", "import 'theme.atm'\nBLUE = :red\n" ++ doc2))
 ;; between two files, the first imported
-X.print(X.loadx("inc/loadx", "import 'twice.atm'\nimport 'base.atm'\n[BLUE, SIZE]"))
-X.print(X.loadx("inc/loadx", "import 'base.atm'\nimport 'twice.atm'\n[BLUE, SIZE]"))
+print(data.loadx("inc/loadx", "import 'twice.atm'\nimport 'base.atm'\n[BLUE, SIZE]"))
+print(data.loadx("inc/loadx", "import 'base.atm'\nimport 'twice.atm'\n[BLUE, SIZE]"))
 
 ;; errors
-print(catch true { X.loadx("inc/loadx", "import 'none.atm'\n1") })
-print(catch true { X.loadx("\nimport 'theme.atm'\n1") })
-print(catch true { X.loadx("inc/loadx", "import 'value.atm'\n1") })
-print(catch true { X.loadx("inc/loadx", "\nimport 'err.atm'\n1") })
-print(catch true { X.loadx("inc/loadx", "import 'uses.atm'\n1") })
-print(catch true { X.loadx("inc/loadx", "import 'base.atm'") })
-print(catch true { X.loadx("inc/loadx", "[import 'base.atm']") })
-print(catch true { X.loadx("inc/loadx", "1\nimport 'base.atm'") })
-print(catch true { X.loadx("import = 1\n1") })
-print(catch true { X.loadx("import\n1") })
-print(catch true { X.loadx("import 'inc\n1") })
-print(catch true { X.loadx(10, "1") })
-print(catch true { X.loadx("inc", 10) })
+print(catch true { data.loadx("inc/loadx", "import 'none.atm'\n1") })
+print(catch true { data.loadx("\nimport 'theme.atm'\n1") })
+print(catch true { data.loadx("inc/loadx", "import 'value.atm'\n1") })
+print(catch true { data.loadx("inc/loadx", "\nimport 'err.atm'\n1") })
+print(catch true { data.loadx("inc/loadx", "import 'uses.atm'\n1") })
+print(catch true { data.loadx("inc/loadx", "import 'base.atm'") })
+print(catch true { data.loadx("inc/loadx", "[import 'base.atm']") })
+print(catch true { data.loadx("inc/loadx", "1\nimport 'base.atm'") })
+print(catch true { data.loadx("import = 1\n1") })
+print(catch true { data.loadx("import\n1") })
+print(catch true { data.loadx("import 'inc\n1") })
+print(catch true { data.loadx(10, "1") })
+print(catch true { data.loadx("inc", 10) })
 
-;; X.load has no import
-print(catch true { X.load("import 'inc/loadx/base.atm'\n1") })
+;; data.load has no import
+print(catch true { data.load("import 'inc/loadx/base.atm'\n1") })

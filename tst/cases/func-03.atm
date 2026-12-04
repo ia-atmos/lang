@@ -5,7 +5,7 @@ func f (v) {
         0
     }
 }
-X.print(f(2))
+print(f(2))
 func g (v) {
     if v > 0 {
         val x = g(v - 1)
@@ -14,7 +14,7 @@ func g (v) {
         0
     }
 }
-X.print(g(3))
+print(g(3))
 func h (v) {
     if v != 0 {
         print(v)

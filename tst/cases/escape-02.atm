@@ -1,7 +1,7 @@
 pin x = do :X {
     escape <- :X [10]
 }
-X.print(x)
+print(x)
 do :X.Z {
     do :X.Y {
         escape(:X.Z)

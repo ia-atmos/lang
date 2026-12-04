@@ -680,8 +680,15 @@ int a_is_dead (AVal v) {
 // The name of the type with its subtype: the state of a task
 // (`xtask.running`, `xtask.suspended`, `xtask.dead` when it terminated,
 // `xtask.dead.gone` when it also left its scope), and `.dead` for any
-// other value whose block ended.
+// other value whose block ended; a number is `number.integer` or
+// `number.float` (atmos-libs#18a).
 const char* a_typename_sub (AVal v) {
+    if (v.type == A_INT) {
+        return "number.integer";
+    }
+    if (v.type == A_NUM) {
+        return "number.float";
+    }
     if (v.type == A_XTASK) {
         switch (A_TASK_OF(v)->status) {
             case T_RUNNING:   return "xtask.running";

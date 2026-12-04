@@ -1,6 +1,6 @@
 task T () {
     val e = await(:Key [:escape])
-    X.print(e)
+    print(e)
     val x = await(:E.a)
     print(x)
     val y = await(true)

@@ -1,5 +1,5 @@
         pin x = do :X {
             escape <- :X [10]
         }
-        X.print(x)
+        print(x)
     
