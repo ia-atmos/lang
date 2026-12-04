@@ -5264,14 +5264,14 @@ func xis.tag (v, t) {
 }
 ```
 
-`xis.sub(a, b)`: `a` is a structural subtype of `b`: a string under a dot
+`xis.sub(a, b)`: `a` is a structural subtype of `b`: a tag under a dot
 prefix, a table with at least the fields of `b` and a tag under its tag:
 
 ```
 func xis.sub (a, b) {
     ifs {
         !xis.deep(type(a), type(b)) => false   ;; (integer and float are numbers)
-        xis.type(a, :bytes) => xis.dot(a, b)
+        xis.type(a, :tag)   => xis.dot(a, b)
         xis.type(a, :table)  => ((tag(b) == nil) || xis.tag(a, tag(b))) &&
                                iter.all(b, \(v,k) { xis.sub(a@k, v) })
         else => xis.deep(a, b)
