@@ -373,3 +373,34 @@ manual, konst-03).
 green, test-cfgs 48). callgrind vs lang-next d77b489: call +0.28%, prt
 +0.05%, lpt +0.01%, str/lnx 0; a write bench (field and index writes,
 300k steps) 0.00%. Port scan: no file changes state.
+
+## Constant against frozen (from atmos-strings #22, via atmos, 2026-12-04)
+
+The author (atmos-strings, 2026-12-04): "essa é a confusao sobre
+constante vs congelado. um valor congelado continua sendo dinamico e
+portanto deve seguir as regras do pin ... 2. entendo que tags devem ser
+imunes ao pin 3. mas strings e &[...] nao deveriam ser". Also decided
+there: atmos-strings#18b (`&e` freezes a string in place when it is the
+only reference, else an error) and #20a (the same for a table that is a
+tree held by one reference).
+
+What changes in `const` as merged (lang-next 53e1986):
+- #5a narrows: only a static constant has no block (a tag, a literal
+  string, a constructor of literals only, the library tables); it is the
+  one object of its site (#6a) and a pin must not finalize it. A frozen
+  value (`&[f()]`, `&(a ++ b)`, `&t`) is born unpinned, with the floor
+  of its entries, and follows the pin as a table: `pin k = &[f()]` is
+  finalized with its block, `set G.k = k` is an escape.
+- The flag moves out of `AObj.pinned` for frozen values: a pinned
+  frozen table has `pinned` 1 or 2. A byte `konst` in the padding of
+  ATab (offset 60; ATab stays 80 bytes) marks "no write"; static ones
+  keep A_KONST (depth 0). The write fast path tests two things again.
+- The compiler already separates both (`konst_lit`); `a_konst` would
+  seal a frozen table without moving it to depth 0, and owning its
+  functions only if it is static.
+- `&t` (#20a) freezes in place: a tree held once, every entry freezable.
+- Threads: a pinned frozen value passed by `&` could be finalized by its
+  block while the thread reads it (atmos-threads).
+- Vocabulary (atmos#81): "constante" static, "congelado" frozen.
+
+Questions sent to `atmos` (#14 to #17), one at a time.
