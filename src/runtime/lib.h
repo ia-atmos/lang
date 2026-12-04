@@ -67,6 +67,23 @@ AStatus arg_int (int argc, AVal* argv, int i, const char* f, int opt,
     int64_t def, int64_t* n);
 
 
+// Argument `i` of `f` as text, in place: bytes, or a slice of bytes read
+// in its base (atmos-slices#118b), `n` bytes from `*s`, with no NUL at the
+// end of a slice.
+AStatus arg_text_x (int argc, AVal* argv, int i, const char* f, const char** s, int64_t* n);
+
+static inline AStatus arg_text (int argc, AVal* argv, int i, const char* f, const char** s, int64_t* n) {
+    if (i < argc) {
+        AVal v = argv[i];
+        if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
+            *s = A_STR_OF(v)->s;
+            *n = A_STR_OF(v)->len;
+            return A_OK;
+        }
+    }
+    return arg_text_x(argc, argv, i, f, s, n);
+}
+
 // Libraries: each creates and releases its global table.
 void atm_lib_string_init (void);
 void atm_lib_string_quit (void);

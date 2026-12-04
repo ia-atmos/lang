@@ -1,0 +1,11 @@
+;; the length of a slice follows what its base still has (atmos-slices#3)
+pin t = [1, 2, 3, 4]
+val v = t@(2, +)
+print(#v)
+vector.remove(t)
+print(#v, v@0, v@1)
+set t@+ = 9
+set t@+ = 8
+print(#v, v)
+vector.clear(t)
+print(#v, v)

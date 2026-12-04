@@ -398,6 +398,51 @@ static AStatus str_setindex (AVal s, AVal k, AVal v) {
     return A_OK;
 }
 
+// The position in the base of the key `k` of the slice `v`, or -1 if `k`
+// is not one of its positions now (atmos-slices#3).
+static AStatus slice_pos (AVal v, AVal k, int64_t* p) {
+    if (a_slice_chk(v) != A_OK) {
+        return A_ERROR;
+    }
+    int64_t i;
+    if (!a_isnum(k) || !a_toint(k,&i)) {
+        return a_error("invalid index : expected integer : got %s",
+            a_typename(k));
+    }
+    *p = (i>=0 && i<a_slice_len(v)) ? A_SLICE_OFF(v)+i : -1;
+    return A_OK;
+}
+
+// v@k: the element of the base at the position of `k`, or nil out of the
+// slice.
+static AStatus slice_index (AVal* dst, AVal v, AVal k) {
+    int64_t p;
+    if (slice_pos(v, k, &p) != A_OK) {
+        return A_ERROR;
+    }
+    if (p < 0) {
+        a_clr(dst);
+        return A_OK;
+    }
+    return a_index_x(dst, A_SLICE_BASE(v), a_int(p));
+}
+
+// set v@k = x: writes the base (atmos-slices#2); a slice does not grow
+// nor shrink: `nil` and a position out of it are errors.
+static AStatus slice_setindex (AVal v, AVal k, AVal x) {
+    int64_t p;
+    if (slice_pos(v, k, &p) != A_OK) {
+        return A_ERROR;
+    }
+    if (x.type == A_NIL) {
+        return a_error("invalid set : nil in a slice");
+    }
+    if (p < 0) {
+        return a_error("invalid index : out of the slice");
+    }
+    return a_setindex_x(A_SLICE_BASE(v), a_int(p), x);
+}
+
 // A task has the fields `pub` and `ret`: only `pub` may be assigned.
 static int is_pub (AVal t, AVal k) {
     return t.type==A_XTASK && k.type==A_TAG && !strcmp(A_TAG_OF(k)->s,"pub");
@@ -428,6 +473,9 @@ AStatus a_index_x (AVal* dst, AVal t, AVal k) {
     if (t.type == A_STR) {
         return str_index(dst, t, k);
     }
+    if (t.type == A_SLICE) {
+        return slice_index(dst, t, k);
+    }
     if (t.type != A_TAB) {
         return a_error("invalid index : expected table : got %s",
             a_typename(t));
@@ -448,6 +496,9 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
     }
     if (t.type == A_STR) {
         return str_setindex(t, k, v);
+    }
+    if (t.type == A_SLICE) {
+        return slice_setindex(t, k, v);
     }
     if (t.type != A_TAB) {
         return a_error("invalid index : expected table : got %s",
@@ -483,6 +534,9 @@ static AStatus check (AVal t);
 AStatus a_out_tab (AVal t, AVal k, AVal v) {
     if (is_pub(t, k)) {
         return a_error("invalid set :out : unexpected pub");
+    }
+    if (t.type == A_SLICE) {
+        return a_error("invalid set :out : unexpected slice");
     }
     AStatus st = check(t);
     if (st != A_OK) {
@@ -539,6 +593,12 @@ AStatus a_len (AVal* dst, AVal v) {
         case A_TASKS:
             a_set(dst, a_int(a_tasks_len(A_TASKS_OF(v))));
             return A_OK;
+        case A_SLICE:
+            if (a_slice_chk(v) != A_OK) {
+                return A_ERROR;
+            }
+            a_set(dst, a_int(a_slice_len(v)));
+            return A_OK;
         default:
             return a_error("invalid operation '#' : unexpected %s",
                 a_typename(v));
@@ -547,12 +607,18 @@ AStatus a_len (AVal* dst, AVal v) {
 
 // The length of a vector or of a string, which `check` accepted.
 static int64_t vlen (AVal t) {
+    if (t.type == A_SLICE) {
+        return a_slice_len(t);
+    }
     return (t.type == A_STR) ? A_STR_OF(t)->len : A_TAB_OF(t)->an;
 }
 
 static AStatus check (AVal t) {
     if (t.type == A_STR) {
         return a_is_fin(t) ? a_err_fin(t) : A_OK;
+    }
+    if (t.type == A_SLICE) {
+        return a_slice_chk(t);
     }
     if (t.type != A_TAB) {
         return a_error("invalid index : expected table : got %s",
@@ -588,6 +654,9 @@ AStatus a_setindex_last (AVal t, AVal v) {
 
 // set :out t@+ = v: the place is the next index of `t`, now.
 AStatus a_out_next (AVal* k, AVal t) {
+    if (t.type == A_SLICE) {
+        return a_error("invalid set : a slice does not grow");
+    }
     if (check(t) != A_OK) {
         return A_ERROR;
     }
@@ -596,6 +665,9 @@ AStatus a_out_next (AVal* k, AVal t) {
 }
 
 AStatus a_setindex_next (AVal t, AVal v) {
+    if (t.type == A_SLICE) {
+        return a_error("invalid set : a slice does not grow");
+    }
     if (check(t) != A_OK) {
         return A_ERROR;
     }

@@ -1,0 +1,3 @@
+true
+false	invalid text : expected bytes : got slice.bytes (a copy is `*"" ++ s`)
+false	invalid argument to 'open' : expected bytes : got slice.bytes

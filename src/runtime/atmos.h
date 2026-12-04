@@ -41,7 +41,7 @@
 // and doubles.
 typedef enum {
     A_NIL, A_BOOL, A_INT, A_NUM,
-    A_TAG, A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT,
+    A_TAG, A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT, A_SLICE,
     A_BOX
 } AType;
 
@@ -784,6 +784,42 @@ AVal a_func (AFn fn, int ncap);
 // captures. Called once they are set.
 void a_func_scope (AVal f);
 
+// A slice (atmos-slices): positions `off` to `off+cap-1` of a base
+// vector, a table or bytes, with no copy. It has the layout of a
+// function with three captures (`caps[0]` the base, `caps[1]` and
+// `caps[2]` integers), so that the rules of memory treat it as a closure
+// over its base: it holds the base by a count, and does not leave the
+// block of a pinned base (#4).
+#define A_SLICE_BASE(v) (A_FUNC_OF(v)->caps[0])
+#define A_SLICE_OFF(v)  (A_FUNC_OF(v)->caps[1].u.i)
+#define A_SLICE_CAP(v)  (A_FUNC_OF(v)->caps[2].u.i)
+// The kind of its base, kept when the slice itself is finalized and its
+// captures cleared: 1 for bytes (in the field `closed`, unused by a slice).
+#define A_SLICE_BYTES(v) (A_FUNC_OF(v)->closed)
+
+// New slice of `base` (a table or bytes, borrowed), from position `off`,
+// with `cap` positions (owned).
+AVal a_slice (AVal base, int64_t off, int64_t cap);
+
+// The length of a slice now: its positions that the base still has (#3).
+int64_t a_slice_len (AVal v);
+
+// A new table or bytes with the elements of a slice now (owned), for the
+// functions that read a vector.
+AVal a_slice_copy (AVal v);
+
+// An error if the base of a slice is dead (its block ended).
+AStatus a_slice_chk (AVal v);
+
+// a_bytes_c(v, &s): the text of the bytes `v` for C, ended by a NUL, in `*s` (borrowed:
+// valid while `v` is): an error for a slice of bytes, which has no NUL of
+// its own (atmos-slices#115a), for dead bytes, and for any other value.
+// A native that reads text from a value that it has not checked uses it
+// instead of `A_STR_OF(v)->s`.
+// a_bytes_c_x gives its error.
+AStatus a_bytes_c_x (AVal v);
+
+
 // A captured mutable variable lives in a box, shared by the function
 // that declares it and by the closures that capture it.
 typedef struct ABox {
@@ -1484,6 +1520,15 @@ static inline int a_is_fin (AVal v) {
     return A_DYN(v) && v.u.o->pinned==A_FIN;
 }
 
+// See a_bytes_c_x (atmos-slices#115a).
+static inline AStatus a_bytes_c (AVal v, const char** s) {
+    if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
+        *s = A_STR_OF(v)->s;
+        return A_OK;
+    }
+    return a_bytes_c_x(v);
+}
+
 // set :out place = v: a place of an outer block refers to a task or a
 // pool of an inner one, with no check of an escape and no adoption. The
 // place is never reset: when the block of the task ends, the task is
@@ -1880,6 +1925,10 @@ static inline int a_is_dead_i (AVal v) {
             return A_TASK_OF(v)->gone;
         case A_TASKS:
             return ((ANode*)v.u.o)->dead || v.u.o->pinned==3;
+        case A_SLICE:
+            // finalized itself, or its base (atmos-slices#11g)
+            return v.u.o->pinned==A_FIN ||
+                   (A_DYN(A_SLICE_BASE(v)) && A_SLICE_BASE(v).u.o->pinned==A_FIN);
         default:
             return v.u.o->pinned == A_FIN;
     }

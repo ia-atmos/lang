@@ -146,6 +146,17 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
 static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
+    if (v.type==A_SLICE && A_SLICE_BYTES(v)) {
+        // the parse of C needs a NUL at the end: its bytes with one
+        // (atmos-slices#118b)
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        AVal c = a_bytes(A_STR_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v), a_slice_len(v));
+        AStatus st = std_tonumber(self, 1, &c);
+        a_dec(c);
+        return st;
+    }
     if (a_isnum(v)) {
         a_push(v);
         return A_OK;
@@ -312,7 +323,7 @@ static AStatus cur_init (const char* name, int argc, AVal* argv, int nrest,
             *next   = 3;
         }
     }
-    if (c->xs.type!=A_TAB && c->xs.type!=A_TASKS && c->xs.type!=A_STR && c->xs.type!=A_FUNC && !a_isnum(c->xs)) {
+    if (c->xs.type!=A_TAB && c->xs.type!=A_SLICE && c->xs.type!=A_TASKS && c->xs.type!=A_STR && c->xs.type!=A_FUNC && !a_isnum(c->xs)) {
         return a_error("invalid argument to '%s' : expected table, tasks, string, number or function : got %s",
             name, a_typename(c->xs));
     }
@@ -916,23 +927,28 @@ static int tag_unquote (const char* s, size_t n, char* out, size_t* m) {
 static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
-    if (v.type != A_STR) {
+    if (v.type!=A_STR && !(v.type==A_SLICE && A_SLICE_BYTES(v))) {
         return a_error("invalid argument to 'xto.tag' : expected bytes : got %s",
-            a_typename(v));
+            (v.type == A_SLICE) ? a_typename_sub(v) : a_typename(v));
     }
-    AStr* s = A_STR_OF(v);
+    // bytes, or a slice of bytes in place (atmos-slices#118b)
+    const char* s;
+    int64_t len;
+    if (arg_text(argc, argv, 0, "xto.tag", &s, &len) != A_OK) {
+        return A_ERROR;
+    }
     if (a_truthy(arg(argc, argv, 1))) {
-        if (s->len>0 && s->s[0]==':') {
+        if (len>0 && s[0]==':') {
             return a_error("invalid argument to 'xto.tag' : unexpected ':' in a name");
         }
-        a_push(a_tagn(s->s, s->len));
+        a_push(a_tagn(s, len));
         return A_OK;
     }
-    if (s->len==0 || s->s[0]!=':') {
+    if (len==0 || s[0]!=':') {
         return a_error("invalid argument to 'xto.tag' : expected ':'");
     }
-    const char* name = s->s + 1;
-    size_t n = s->len - 1;
+    const char* name = s + 1;
+    size_t n = len - 1;
     if (n>=2 && name[0]=='"' && name[n-1]=='"') {
         char* buf = malloc(n);
         size_t m;
@@ -1100,7 +1116,7 @@ static AStatus std_zip (AFunc* self, int argc, AVal* argv) {
     a_tag(t, VIEW_TAGS[VIEW_ZIP]);
     for (int i=0; i<argc; i++) {
         AVal xs = argv[i];
-        if (xs.type!=A_TAB && xs.type!=A_TASKS && xs.type!=A_STR && xs.type!=A_FUNC && !a_isnum(xs)) {
+        if (xs.type!=A_TAB && xs.type!=A_SLICE && xs.type!=A_TASKS && xs.type!=A_STR && xs.type!=A_FUNC && !a_isnum(xs)) {
             a_dec(t);
             return a_error("invalid argument to 'zip' : expected table, tasks, string, number or function : got %s",
                 a_typename(xs));
@@ -1120,7 +1136,7 @@ static AStatus std_zip (AFunc* self, int argc, AVal* argv) {
 // pool or a string, in the order of the walk (atmos-iter#37a).
 static AStatus src_new (const char* name, int kind, int argc, AVal* argv) {
     AVal xs = arg(argc, argv, 0);
-    if (xs.type!=A_TAB && xs.type!=A_TASKS && xs.type!=A_STR) {
+    if (xs.type!=A_TAB && xs.type!=A_SLICE && xs.type!=A_TASKS && xs.type!=A_STR) {
         return a_error("invalid argument to '%s' : expected table, tasks or string : got %s",
             name, a_typename(xs));
     }
@@ -1447,7 +1463,14 @@ static AStatus deep_table (Buf* b, AVal v) {
                 buf_add(b, "=", 1);
                 a_dec(s);
             }
-            if (es[j].v.type == A_STR) {
+            if (es[j].v.type==A_SLICE && A_SLICE_BASE(es[j].v).type==A_STR &&
+                a_slice_chk(es[j].v)==A_OK) {
+                AVal c = a_slice_copy(es[j].v);
+                char* q = a_dump_text(c);
+                buf_add(b, q, strlen(q));
+                free(q);
+                a_dec(c);
+            } else if (es[j].v.type == A_STR) {
                 char* q = a_dump_text(es[j].v);
                 buf_add(b, q, strlen(q));
                 free(q);
@@ -1470,6 +1493,17 @@ static AStatus deep_table (Buf* b, AVal v) {
 // The native `xto.string` (`raw.xto.string`), deep: a table with its
 // fields, any other value as itself (owned).
 AStatus a_deepstring (AVal v, AVal* out) {
+    // a slice shows as its elements, as the vector of its base
+    // (atmos-slices)
+    if (v.type == A_SLICE) {
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        AVal c = a_slice_copy(v);
+        AStatus st = a_deepstring(c, out);
+        a_dec(c);
+        return st;
+    }
     if (v.type != A_TAB) {
         *out = a_tostring(v);
         return A_OK;
@@ -1492,6 +1526,17 @@ typedef struct CPath {
 } CPath;
 
 static AStatus copy (AVal* dst, AVal v, CPath* up) {
+    // a slice: a copy of its elements, of the kind of its base
+    // (atmos-slices#10)
+    if (v.type == A_SLICE) {
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        AVal c = a_slice_copy(v);
+        AStatus st = copy(dst, c, up);
+        a_dec(c);
+        return st;
+    }
     // a string: a new mutable one (atmos-strings #18b)
     if (v.type == A_STR) {
         if (a_is_fin(v)) {
@@ -1711,13 +1756,34 @@ void atm_env_quit (void) {
 AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s) {
     AVal v = arg(argc, argv, i);
     if (v.type != A_STR) {
+        // a slice of bytes is not text for C (atmos-slices#115a)
         return a_error("invalid argument to '%s' : expected bytes : got %s",
-            f, a_typename(v));
+            f, (v.type == A_SLICE) ? a_typename_sub(v) : a_typename(v));
     }
-    if (a_is_fin(v)) {
-        return a_err_fin(v);
+    const char* p;
+    if (a_bytes_c(v, &p) != A_OK) {
+        return A_ERROR;
     }
     *s = A_STR_OF(v);
+    return A_OK;
+}
+
+AStatus arg_text_x (int argc, AVal* argv, int i, const char* f, const char** s, int64_t* n) {
+    AVal v = arg(argc, argv, i);
+    if (v.type==A_SLICE && A_SLICE_BYTES(v)) {
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        *s = A_STR_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v);
+        *n = a_slice_len(v);
+        return A_OK;
+    }
+    AStr* x;
+    if (arg_str(argc, argv, i, f, &x) != A_OK) {
+        return A_ERROR;
+    }
+    *s = x->s;
+    *n = x->len;
     return A_OK;
 }
 

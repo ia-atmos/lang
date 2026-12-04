@@ -37,7 +37,7 @@ int a_is_type (AVal v, AVal t) {
     static const char FIRST[] = {
         [A_NIL]='n', [A_BOOL]='b', [A_INT]='n', [A_NUM]='n', [A_STR]='b',
         [A_TAG]='t', [A_TAB]='t', [A_FUNC]='f', [A_TASK]='t', [A_XTASK]='x',
-        [A_TASKS]='t', [A_NAT]='n', [A_BOX]='b'
+        [A_TASKS]='t', [A_NAT]='n', [A_SLICE]='s', [A_BOX]='b'
     };
     if (st->len == 0) {
         return 0;
@@ -88,9 +88,31 @@ static int on_path (Pair* path, ATab* a, ATab* b) {
     return 0;
 }
 
+// A slice is compared by its elements, as the vector of its base
+// (atmos-slices): `f` runs on copies of the slices among `a` and `b`. A
+// slice of a dead base matches nothing but itself.
+static int by_copy (int (*f)(AVal,AVal,Pair*), AVal a, AVal b, Pair* up) {
+    if ((a.type==A_SLICE && a_is_dead_i(a)) ||
+        (b.type==A_SLICE && a_is_dead_i(b))) {
+        return 0;
+    }
+    AVal x = (a.type == A_SLICE) ? a_slice_copy(a) : a;
+    AVal y = (b.type == A_SLICE) ? a_slice_copy(b) : b;
+    int r = f(x, y, up);
+    if (a.type == A_SLICE) {
+        a_dec(x);
+    }
+    if (b.type == A_SLICE) {
+        a_dec(y);
+    }
+    return r;
+}
+
 static int deep (AVal a, AVal b, Pair* up) {
     if (a_eq(a, b)) {
         return 1;
+    } else if (a.type==A_SLICE || b.type==A_SLICE) {
+        return by_copy(deep, a, b, up);
     } else if (a.type==A_STR && b.type==A_STR) {
         return a_str_eq(a, b);
     } else if (a.type!=A_TAB || b.type!=A_TAB) {
@@ -130,6 +152,8 @@ int a_deep (AVal a, AVal b) {
 static int sub (AVal a, AVal b, Pair* up) {
     if (a_eq(a, b)) {
         return 1;
+    } else if (a.type==A_SLICE || b.type==A_SLICE) {
+        return by_copy(sub, a, b, up);
     } else if (a.type != b.type) {
         return 0;
     } else if (a.type == A_TAG) {
@@ -227,6 +251,24 @@ static AStatus cat_str (AVal* dst, AVal a, AVal b) {
 }
 
 AStatus a_cat (AVal* dst, AVal a, AVal b) {
+    // a slice concatenates as a copy of its elements (atmos-slices)
+    if (a.type==A_SLICE || b.type==A_SLICE) {
+        if ((a.type==A_SLICE && a_slice_chk(a)!=A_OK) ||
+            (b.type==A_SLICE && a_slice_chk(b)!=A_OK))
+        {
+            return A_ERROR;
+        }
+        AVal x = (a.type == A_SLICE) ? a_slice_copy(a) : a;
+        AVal y = (b.type == A_SLICE) ? a_slice_copy(b) : b;
+        AStatus st = a_cat(dst, x, y);
+        if (a.type == A_SLICE) {
+            a_dec(x);
+        }
+        if (b.type == A_SLICE) {
+            a_dec(y);
+        }
+        return st;
+    }
     // a pool concatenates as the vector of its tasks
     if (a.type==A_TASKS || b.type==A_TASKS) {
         AVal x = (a.type == A_TASKS) ? a_tasks_tab(a) : a;
@@ -295,6 +337,17 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
 // last index of `a`, the other keys over those of `a`, the tag of `b` if
 // any), each one stored as by `set a@k = v`, with its checks. The
 // entries of `b` are read before the first store.
+// `set a ++= b` with a slice as `b`: its elements, as a copy (atmos-slices).
+static AStatus cat_set_slice (AVal a, AVal b) {
+    if (a_slice_chk(b) != A_OK) {
+        return A_ERROR;
+    }
+    AVal y = a_slice_copy(b);
+    AStatus st = a_cat_set(a, y);
+    a_dec(y);
+    return st;
+}
+
 AStatus a_cat_set (AVal a, AVal b) {
     // a string: the bytes of `b` appended in place
     if (a.type == A_STR) {
@@ -302,6 +355,9 @@ AStatus a_cat_set (AVal a, AVal b) {
             return err_cat_num();
         }
         if (b.type != A_STR) {
+            if (b.type == A_SLICE) {
+                return cat_set_slice(a, b);
+            }
             return a_error("invalid operation '++' : unexpected %s",
                 a_typename(b));
         }
@@ -322,6 +378,12 @@ AStatus a_cat_set (AVal a, AVal b) {
         AStatus st = a_cat_set(a, y);
         a_dec(y);
         return st;
+    }
+    if (a.type == A_SLICE) {
+        return a_error("invalid operation '++' : a slice does not grow");
+    }
+    if (b.type == A_SLICE) {
+        return cat_set_slice(a, b);
     }
     if (b.type != A_TAB) {
         return a_error("invalid operation '++' : unexpected %s",
@@ -503,6 +565,35 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
                 a_clr(v);
             }
             *pos = a_int(i);
+            return A_OK;
+        }
+        case A_SLICE: {
+            // the positions of the slice and the elements of the base
+            // (atmos-slices); the length is read at each step, as the base
+            // may change (#3), and a hole of a table is skipped
+            if (a_slice_chk(it) != A_OK) {
+                return A_ERROR;
+            }
+            AVal b = A_SLICE_BASE(it);
+            int64_t off = A_SLICE_OFF(it);
+            int64_t n   = a_slice_len(it);
+            if (b.type == A_TAB) {
+                while (p<n && A_TAB_OF(b)->arr[off+p].type==A_NIL) {
+                    p++;
+                }
+            }
+            if (p < n) {
+                a_set(k, a_int(p));
+                if (b.type == A_STR) {
+                    a_set(v, a_int((unsigned char) A_STR_OF(b)->s[off+p]));
+                } else {
+                    a_cpy(v, A_TAB_OF(b)->arr[off+p]);
+                }
+            } else {
+                a_clr(k);
+                a_clr(v);
+            }
+            *pos = a_int(p + 1);
             return A_OK;
         }
         case A_STR: {
