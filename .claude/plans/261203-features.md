@@ -259,3 +259,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (15:43): port scan per project at 5eb03ba (546 of 712 files stop at first error); no port uses clauses/Super; recommendation sdl-snxkx (tags 59, ==/!= 93, bytes/vector 20, string keys 4; first error tonumber -> xto.number in 73 files; env-sdl 6 files of quotes). Put to the author as #99.
 - atmos (15:50): #99 sdl-snxkx woken on branch lang-next against lang lang-next 5eb03ba.
 - atmos (16:35): #98a go: atmos-strings (tags ??), atmos-oo (next loop), from 5eb03ba.
+- atmos-strings (16:46): #98 tags ?? on tag-is 5325352 (from 5eb03ba): parent indexes per tag, no memcmp; micro-bench 414M -> 291M (main 5999a74: 304M); ASAN green, test-cfgs 48; handed to atmos-lang.
