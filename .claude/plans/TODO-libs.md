@@ -12,21 +12,21 @@ author's request in `atmos-iter` (`#39a`). Material:
 | #1 | The rule of where a function lives | decided: #1a (2026-12-03) |
 | #2 | `X`: one module, two, or split by family | decided: #2d (2026-12-03) |
 | #3 | A deep `print`/`to.string`: cycles, shared values, natives, strings inside | decided: #3a (2026-12-03) |
-| #4 | The form of deep comparison (`X.eq` and the order) | closed 2026-12-03: `is` (#14a), no operator for `is.deep` (the author: "acredito que não") |
-| #5 | Remove `X.xin` (alias of `X.in`) | closed 2026-12-03: `X` goes (#2d); membership is `is.in` |
+| #4 | The form of deep comparison (`X.eq` and the order) | closed 2026-12-03: `is` (#14a), no operator for `xis.deep` (the author: "acredito que não") |
+| #5 | Remove `X.xin` (alias of `X.in`) | closed 2026-12-03: `X` goes (#2d); membership is `xis.in` |
 | #6 | `io` in a reactive language (blocking reads) | skipped by the author (2026-12-03: "pulamos essa"); #6a stays the recommendation |
 | #7 | `os.clock`, `os.time` | skipped by the author (2026-12-03: "pulamos tb"); #7a stays the recommendation |
 | #18 | Integers and floats in the library: subtypes of `number` | decided: #18a (2026-12-03) |
 | #19 | How the manual presents the libraries | skipped by the author (2026-12-03: "pular"); #19a stays the recommendation |
-| #17 | Which functions are born open | decided: #17a (2026-12-03); to revisit later: opening others (`is.deep` first, #17b) |
-| #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `is.sub` | decided: #9a with `is.sup` (2026-12-03), the rule inside moved to #10 |
-| #10 | `is.sub`/`is.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
+| #17 | Which functions are born open | decided: #17a (2026-12-03); to revisit later: opening others (`xis.deep` first, #17b) |
+| #9 | One structural subtyping: `X.gte`/`X.lte` and the pattern rule of `??` as `xis.sub` | decided: #9a with `xis.sup` (2026-12-03), the rule inside moved to #10 |
+| #10 | `xis.sub`/`xis.sup`: `??` inside, or the exact rule of `X.gte` | decided: #10a (2026-12-03) |
 | #11 | The final definition of `??` | decided: #11b (2026-12-03) |
-| #12 | Drop `is.prefix`: `is.sup` already covers the dot prefix of strings | decided: #12b, kept, an error on a value that is not a string (2026-12-03) |
+| #12 | Drop `is.prefix`: `xis.sup` already covers the dot prefix of strings | decided: #12b, kept, an error on a value that is not a string (2026-12-03) |
 | #13 | The order of the arguments in `is` | decided: #13a (2026-12-03) |
-| #15 | The name of the deep equality: `is.eq` or `is.deep` | decided: #15b, `is.deep` (2026-12-03) |
+| #15 | The name of the deep equality: `is.eq` or `xis.deep` | decided: #15b, `xis.deep` (2026-12-03) |
 | #16 | The manual presents each derived `is` by a sentence and its code | decided: #16a (2026-12-03) |
-| #14 | Two primitives under `is` (`is.deep`, `is.dot`), the rest defined from them | decided: #14a (2026-12-03) |
+| #14 | Two primitives under `is` (`xis.deep`, `xis.dot`), the rest defined from them | decided: #14a (2026-12-03) |
 | #8 | `??` as the union of named parts (the author's remark "A", 2026-12-03) | decided: #8a (2026-12-03) |
 
 ## #1. The rule of where a function lives
@@ -78,7 +78,7 @@ prefix of `tag(a)`; `b` a table pattern of `a`. Too much, for example:
 `'List' ?? :List` and `'table' ?? :table` are true.
 
 - `#8a` (recommended) a module `is` (`??` reads "is") with one function
-  per rule: `is.type(v, t)`, `is.tag(v, t)`, `is.sub(s, t)` (dot
+  per rule: `xis.type(v, t)`, `xis.tag(v, t)`, `xis.sub(s, t)` (dot
   prefix of strings), `is.pattern(v, p)`; `??` stays their union and the
   manual defines it so. `raw` keeps one meaning, the native form of an
   open function.
@@ -102,15 +102,15 @@ Every comparison of `X` is a predicate, as the parts of `??` (#8a):
 - `is`: `eq`, `in`, `sub`, `sup` (the manual calls `lte`/`gte` "sub"
   and "sup"), with the parts of `??` (`pattern`, `tag`, `type`); the
   negations (`neq`, `nin`) and the strict orders (`gt`, `lt`) go, as
-  `!is.eq(a, b)`; the dot prefix of strings joins `is.tag` once tags are
-  a type (until then `is.prefix`, not `is.sub`);
+  `!is.eq(a, b)`; the dot prefix of strings joins `xis.tag` once tags are
+  a type (until then `is.prefix`, not `xis.sub`);
 - `data`: `copy`, `dump`, `load`, `loadx` (a deep copy is the value
   taken as data);
 - `print` and `to.string` become deep (`X.print`, `X.tostring` go; #3).
 
 ## #9. One structural subtyping
 
-The author, 2026-12-03: "is.sub/sup sao o que? algum nome alternativo
+The author, 2026-12-03: "xis.sub/sup sao o que? algum nome alternativo
 para is.pattern? ja nao existe um nome que represente essa ideia? parece
 algo de subtipagem estrutural".
 
@@ -123,19 +123,19 @@ field of `p` matches in `a`. Both are width subtyping of records
 Elsewhere: lodash `isMatch(obj, src)`, Jest `toMatchObject`, Python
 `d1.items() <= d2.items()`.
 
-- `#9a` (recommended) one function `is.sub(v, p)`, "v is a structural
+- `#9a` (recommended) one function `xis.sub(v, p)`, "v is a structural
   subtype of p", with the rule of `??` on each field (so a field of `p`
   may be a type or a tag); `X.gte`, `X.lte`, `X.gt`, `X.lt` and the
-  name `is.pattern` go; `is.sup` is `is.sub` with the arguments swapped,
+  name `is.pattern` go; `xis.sup` is `xis.sub` with the arguments swapped,
   not a function.
 - `#9b` the same, named `is.match` (lodash); `match` is a keyword,
   accepted as a field name, but it suggests the whole `??`.
-- `#9c` keep two: `is.sub`/`is.sup` with the rule of `X.gte` (field by
-  field `is.sub`, exact), and `is.pattern` with `??`.
+- `#9c` keep two: `xis.sub`/`xis.sup` with the rule of `X.gte` (field by
+  field `xis.sub`, exact), and `is.pattern` with `??`.
 
-Later the same day the author: "is.sup continua? acho que por simetria,
+Later the same day the author: "xis.sup continua? acho que por simetria,
 sim. até pq nao é equivalente ao !sub, certo?". So `#9a` is amended:
-`is.sup(a, b)` stays, as `is.sub(b, a)`; it is not `!is.sub(a, b)`,
+`xis.sup(a, b)` stays, as `xis.sub(b, a)`; it is not `!xis.sub(a, b)`,
 since the order is partial (`[x=1]` and `[y=1]` are unrelated: both
 false). The list of `is`: `eq`, `in`, `prefix`, `sub`, `sup`, `tag`,
 `type`. `#2d`, `#8a`, `#9a` still wait for his approval.
@@ -145,9 +145,9 @@ false). The list of `is`: `eq`, `in`, `prefix`, `sub`, `sup`, `tag`,
 The author, 2026-12-03, on the three recommendations repeated: "sim.
 mas estou em duvida sobre sub/sup se devem usar ?? dentro. qual seria o
 motivo? e pq seria indesejado usar?". `#2d`, `#8a`, `#9a` (with
-`is.sup`) are decided; the rule inside `is.sub` goes to `#10`.
+`xis.sup`) are decided; the rule inside `xis.sub` goes to `#10`.
 
-## #10. `is.sub`/`is.sup`: `??` inside, or exact
+## #10. `xis.sub`/`xis.sup`: `??` inside, or exact
 
 For `??` inside: it is the table rule of `??` as it is, so a field of
 the pattern may ask for a type or a tag (`[x=1]` under `[x=:number]`).
@@ -157,12 +157,12 @@ and the relation stops being an order. Measured on `main`:
 `[x=[]] ?? [x=:string]` is false: not transitive. `X.gte` gives false
 to both of the first two: a partial order on data.
 
-- `#10a` (recommended) `is.sub`/`is.sup` exact, with the rule of
+- `#10a` (recommended) `xis.sub`/`xis.sup` exact, with the rule of
   `X.gte` (a partial order on data: configurations, saves, a test that
   a result contains a value). The pattern with types and tags is `??`
   itself, whose table rule stays in its definition with no named part:
-  `v ?? p` is the function. `??` = `a == b`, `is.type`, `is.prefix`,
-  `is.tag`, or the field-wise `??` on tables.
+  `v ?? p` is the function. `??` = `a == b`, `xis.type`, `is.prefix`,
+  `xis.tag`, or the field-wise `??` on tables.
 - `#10b` `??` inside, as approved in `#9a`; one mechanism, not an order.
 
 `#10a` decided (the author, 2026-12-03: "#10a mas ainda quero confirmar
@@ -174,13 +174,13 @@ a definicao final de ??").
 
 - `a` and `b` are equal: `a == b`, and strings by content
   (`atmos-strings#12b`);
-- `is.type(a, b)`: `b` is a dot prefix of `type(a)` (`[] ?? :table`,
+- `xis.type(a, b)`: `b` is a dot prefix of `type(a)` (`[] ?? :table`,
   `t ?? :xtask`);
-- `is.tag(a, b)`: `b` is a dot prefix of `tag(a)` (`:Pos.Abs [] ?? :Pos`);
+- `xis.tag(a, b)`: `b` is a dot prefix of `tag(a)` (`:Pos.Abs [] ?? :Pos`);
 - `is.prefix(a, b)`: `a` and `b` are strings and `b` is a dot prefix of
-  `a` (`'x.y' ?? 'x'`); joins `is.tag` once tags are a type;
+  `a` (`'x.y' ?? 'x'`); joins `xis.tag` once tags are a type;
 - `b` is a table (a pattern): `a` is a table, every field `k=v` of `b`
-  has `a@k ?? v`, and if `b` has a tag, `is.tag(a, tag(b))`
+  has `a@k ?? v`, and if `b` has a tag, `xis.tag(a, tag(b))`
   (`[x=1,y=2] ?? [x=1]`, `[x=1] ?? [x=:number]`, `v ?? :List []`).
 
 Unchanged against `main` except the names. What it still does too much
@@ -188,7 +188,7 @@ Unchanged against `main` except the names. What it still does too much
 equal to a tag nor a dot prefix of one.
 
 Options put the same day: `#11a` the pattern as its own rule (`??` on
-each field); `#11b` the pattern is `is.sup(b, a)`, exact, and `??` is
+each field); `#11b` the pattern is `xis.sup(b, a)`, exact, and `??` is
 only `==` or a part of `is`. The author: "o padrao nao seria sup?",
 then "tendo por #11b. qual seria o uso real que faz sentido para #11a?".
 Found in lang: a type asked by a field is only in `tst/cases/is-02.atm`
@@ -200,51 +200,51 @@ subtags, so `[p=:Enemy []]` matches `[p=:Enemy.Boss [x=1]]` under
 (`[p=:Pos]`, written `[p=:Pos []]`). Recommendation changed to `#11b`.
 
 `#11b` decided (the author, 2026-12-03: "confirmo"). Final form: since
-`is.sup(b, a)` (the rule of `X.gte`) already holds for `a == b` and for
+`xis.sup(b, a)` (the rule of `X.gte`) already holds for `a == b` and for
 `b` a dot prefix of the string `a` (measured: `X.gte('x', 'x.y')`,
 `X.gte(10, 10)` true), `??` reduces to three parts:
 
-    a ?? b  =  is.type(a, b)  ||  is.tag(a, b)  ||  is.sup(b, a)
+    a ?? b  =  xis.type(a, b)  ||  xis.tag(a, b)  ||  xis.sup(b, a)
 
 ## #12. Drop `is.prefix`
 
-It is `is.sup` on two strings. `#12a` (recommended) drop it; `#12b`
+It is `xis.sup` on two strings. `#12a` (recommended) drop it; `#12b`
 keep it as a name for that case.
 
 `#12b` (the author, 2026-12-03: "acho is.prefix mais claro e daria erro
 em casos que nao sao strings/tags, certo?"): `is.prefix(s, p)` stays,
 and raises an error when `s` or `p` is not a string (a tag is a string
-today); `is.sup` gives `false` there. It is not a part of `??`, which
-reaches the same case through `is.sup`.
+today); `xis.sup` gives `false` there. It is not a part of `??`, which
+reaches the same case through `xis.sup`.
 
 ## #13. The order of the arguments in `is`
 
-The author: "is.type/tag nao deveria inverter os args?", about
-`a ?? b = is.type(a, b) || is.tag(a, b) || is.sup(b, a)`.
+The author: "xis.type/tag nao deveria inverter os args?", about
+`a ?? b = xis.type(a, b) || xis.tag(a, b) || xis.sup(b, a)`.
 
 - `#13a` (recommended) every `is.X(a, b)` reads "a is X of b", the
-  value first, as `a ?? b`: `is.type(v, t)`, `is.tag(v, t)`,
-  `is.prefix(s, p)`, `is.in(v, t)`, `is.sub(a, b)`, `is.sup(a, b)`. The
-  formula is written with `is.sub(a, b)`, the same as `is.sup(b, a)`:
-  `a ?? b = is.type(a, b) || is.tag(a, b) || is.sub(a, b)`.
-- `#13b` the general one first in all (`is.type(t, v)`), as `X.gte`.
+  value first, as `a ?? b`: `xis.type(v, t)`, `xis.tag(v, t)`,
+  `is.prefix(s, p)`, `xis.in(v, t)`, `xis.sub(a, b)`, `xis.sup(a, b)`. The
+  formula is written with `xis.sub(a, b)`, the same as `xis.sup(b, a)`:
+  `a ?? b = xis.type(a, b) || xis.tag(a, b) || xis.sub(a, b)`.
+- `#13b` the general one first in all (`xis.type(t, v)`), as `X.gte`.
 
-`is.sup(a, b)`, the rule of `X.gte` (measured on `main`): `a` is more
+`xis.sup(a, b)`, the rule of `X.gte` (measured on `main`): `a` is more
 general than `b`:
 
 - different types: `false`;
 - `a == b` (strings by content): `true`;
 - two strings: `a` is a dot prefix of `b`;
 - two tables: the tag of `a`, if any, is the tag of `b` or a supertag
-  of it, and every field `k=v` of `a` has `is.sup(v, b@k)`
-  (`is.sup([x=1], :T [x=1])` true, `is.sup(:T [x=1], [x=1])` false,
-  `is.sup([1,2], [1,3])` false);
+  of it, and every field `k=v` of `a` has `xis.sup(v, b@k)`
+  (`xis.sup([x=1], :T [x=1])` true, `xis.sup(:T [x=1], [x=1])` false,
+  `xis.sup([1,2], [1,3])` false);
 - otherwise `false`.
 
 ## #14. Two primitives under `is`
 
 The author, 2026-12-03: "is.prefix so conta pra dot, ne? x é x.y, mas x
-não é xy? seria o caso de is.dot?"; "mostre o is.sup em funcao de
+não é xy? seria o caso de xis.dot?"; "mostre o xis.sup em funcao de
 is.eq"; "sera que faz sentido uma outra primitva?"; "ainda estou achando
 um pouco confuso pois alguns is contem outros e ai vc esconde, por
 exemplo no ??". Measured: `'x.y' ?? 'x'` true, `'xy' ?? 'x'` false.
@@ -254,16 +254,16 @@ exemplo no ??". Measured: `'x.y' ?? 'x'` true, `'xy' ?? 'x'` false.
   - `is.eq(a, b)`: equal, deep; strings by content (`==` on strings is an
     error, `atmos-strings#12b`); tables: same tag and the same fields,
     each `is.eq`; any other value, `a == b`;
-  - `is.dot(a, b)`: `a` and `b` strings, `a` is `b` or begins with
+  - `xis.dot(a, b)`: `a` and `b` strings, `a` is `b` or begins with
     `b` and a dot; an error on another value (replaces `is.prefix`,
     `#12b`);
-  - `is.type(v, t)` = `is.dot(type(v), t)`;
-  - `is.tag(v, t)` = `tag(v) != nil && is.dot(tag(v), t)`;
-  - `is.sub(a, b)`: same type, and: two strings, `is.dot(a, b)`; two
-    tables, `b` has no tag or `is.tag(a, tag(b))`, and every field `k=v`
-    of `b` has `is.sub(a@k, v)`; otherwise `is.eq(a, b)`;
-  - `is.sup(a, b)` = `is.sub(b, a)`;
-  - `a ?? b` = `is.type(a, b) || is.tag(a, b) || is.sub(a, b)`; the
+  - `xis.type(v, t)` = `xis.dot(type(v), t)`;
+  - `xis.tag(v, t)` = `tag(v) != nil && xis.dot(tag(v), t)`;
+  - `xis.sub(a, b)`: same type, and: two strings, `xis.dot(a, b)`; two
+    tables, `b` has no tag or `xis.tag(a, tag(b))`, and every field `k=v`
+    of `b` has `xis.sub(a@k, v)`; otherwise `is.eq(a, b)`;
+  - `xis.sup(a, b)` = `xis.sub(b, a)`;
+  - `a ?? b` = `xis.type(a, b) || xis.tag(a, b) || xis.sub(a, b)`; the
     order of the three does not change the result, all pure.
 - `#14b` keep the parts flat, with no layering in the manual.
 
@@ -275,15 +275,15 @@ the same fields, each `is.eq`; otherwise `false`.
 
 ## #15. The name of the deep equality
 
-The author: "is.eq -> is.deep?".
+The author: "is.eq -> xis.deep?".
 
-- `#15a` (recommended) `is.eq`: reads "a is equal to b", as `is.sub`,
-  `is.tag`; short; the name of `X.eq` today.
-- `#15b` `is.deep`: says how, not what ("a is deep b").
+- `#15a` (recommended) `is.eq`: reads "a is equal to b", as `xis.sub`,
+  `xis.tag`; short; the name of `X.eq` today.
+- `#15b` `xis.deep`: says how, not what ("a is deep b").
 - `#15c` `is.same`.
 
 `#15b` decided (the author, 2026-12-03: "#15b. fica meio parecido com o
-is.dot não? parece ok. o \"is\" ja meio que diz o que é para todos").
+xis.dot não? parece ok. o \"is\" ja meio que diz o que é para todos").
 
 ## #16. A sentence and the code, in the manual
 
@@ -291,12 +291,12 @@ The author: "para a documentacao, seria interessante usar a
 implementacao praticamente, certo? uma explicacao seguida da
 implementacao? (qd nao for primitivo)".
 
-- `#16a` (recommended) a primitive (`is.deep`, `is.dot`) by its rules
+- `#16a` (recommended) a primitive (`xis.deep`, `xis.dot`) by its rules
   and examples; a derived one by one sentence and its code in Atmos,
   short enough to be read as the definition. A sketch ran on `main`
-  (with `==` on strings and `X.eq`, as today): `is.sub([x=1,y=2],[x=1])`,
-  `is.sub(:Enemy.Boss [x=1], :Enemy [])`, `is.sub('x.y','x')` true;
-  `is.sub('xy','x')`, `is.sub([1,3],[1,2])`, `is.sub(:T [x=1], :U [])`
+  (with `==` on strings and `X.eq`, as today): `xis.sub([x=1,y=2],[x=1])`,
+  `xis.sub(:Enemy.Boss [x=1], :Enemy [])`, `xis.sub('x.y','x')` true;
+  `xis.sub('xy','x')`, `xis.sub([1,3],[1,2])`, `xis.sub(:T [x=1], :U [])`
   false. Whether the library itself is that code (a prelude in Atmos)
   is for `atmos-lang` to measure, not part of this item.
 - `#16b` prose only, as the manual does now.
@@ -305,9 +305,9 @@ implementacao? (qd nao for primitivo)".
 
 `#13a` and `#14a` decided (the author, 2026-12-03: "sim", after the two
 were repeated). `is` is: `deep`, `dot`, `in`, `sub`, `sup`, `tag`,
-`type`; primitives `is.deep` (`#15b`) and `is.dot` (replaces
-`is.prefix`, `#12b`); `a ?? b = is.type(a, b) || is.tag(a, b) ||
-is.sub(a, b)`. Not implemented.
+`type`; primitives `xis.deep` (`#15b`) and `xis.dot` (replaces
+`is.prefix`, `#12b`); `a ?? b = xis.type(a, b) || xis.tag(a, b) ||
+xis.sub(a, b)`. Not implemented.
 
 ## #3. A deep `print` and `to.string`
 
@@ -352,13 +352,13 @@ an explicit `next(t, k)` +7.4% (the dispatch of an open function).
   loop and `iter.*`) and `to.*` (and so `print`, which writes with
   `to.string`); everything else is closed and reaches a type through
   them.
-- `#17b` also `is.deep`, so that a type defines its own equality (a set
-  by its members); `is.sub`, `is.in` follow it at the leaves.
+- `#17b` also `xis.deep`, so that a type defines its own equality (a set
+  by its members); `xis.sub`, `xis.in` follow it at the leaves.
 - `#17c` every library function open.
 
 `#17a` decided (the author, 2026-12-03: "#17a. podemos pensar mais pra
 frente em abrir outras. mantenha anotado isso"). Kept for later: open
-more functions when a use asks for it; the first candidate is `is.deep`
+more functions when a use asks for it; the first candidate is `xis.deep`
 (`#17b`, a type with its own equality), then any other `is`, each with
 its cost measured as `next` was.
 
@@ -373,7 +373,7 @@ does not show which it is: measured on `main`, `type(1)` and
 
 - `#18a` (recommended) `type` gives the subtype, as for tasks
   (`xtask.dead`): `number.integer`, `number.float`; `v ?? :number` and
-  `is.type(v, :number)` stay true for both, `v ?? :number.integer` asks
+  `xis.type(v, :number)` stay true for both, `v ?? :number.integer` asks
   for an integer; no `math.type`.
 - `#18b` `math.type(v)` as in Lua (`:integer`, `:float`, `nil`), `type`
   unchanged.
@@ -413,7 +413,7 @@ an order of its own.
 | `to` | conversion, open (#17a) | `number`, `string` (deep, #3a), `table` (strict), `vector` (renumbers; back by `atmos-iter#50a`, which revised `#46a`) |
 | `vector` | vectors | `clear`, `insert`, `remove`, `sort` |
 
-`X` is gone; `a ?? b = is.type(a, b) || is.tag(a, b) || is.sub(a, b)`.
+`X` is gone; `a ?? b = xis.type(a, b) || xis.tag(a, b) || xis.sub(a, b)`.
 Still open from the material: `string` against `vector` once strings
 are vectors (waits for `atmos-strings`); naming conventions.
 
@@ -425,9 +425,9 @@ case `tst/cases/xtostring-cycle-01` instead of deleting it.
 
 Renamed (atmos#77, the author, 2026-12-04): the module `to` is now
 `into` (`to` collided with about 55 locals and parameters in the ports,
-`into` with about 6); `raw.to.*` becomes `raw.into.*`. Every `to.*` in
-this file reads `into.*` from now: `into.number`, `into.string` (deep,
-#3a), `into.table`, `into.vector`. `atmos-iter` renames it on
+`into` with about 6); `raw.to.*` becomes `raw.xto.*`. Every `to.*` in
+this file reads `into.*` from now: `xto.number`, `xto.string` (deep,
+#3a), `xto.table`, `xto.vector`. `atmos-iter` renames it on
 `lang-next` before `libs`.
 
 ## Implementation (plan atmos#73, step 4)
@@ -436,8 +436,8 @@ Branch `libs` from `lang-next` 828b933, `lang-next` e194847 (`into`)
 merged in; handed to `atmos-lang` on 2026-12-04 at 16710f6 with
 `ATMOS_ASAN=1 make test` green (cases 613, golden 443, env, cli, guide).
 Commits: a92b513 (#18a), e50c86b (`is`, `data`, `raw.equal`, new `??`),
-edd841d (deep `into.string`, `X` removed), 16710f6 (manual, #16a).
-Notes: `is.in` keeps the rule of `X.in` (`is.sup(v, x)` for a value or
+edd841d (deep `xto.string`, `X` removed), 16710f6 (manual, #16a).
+Notes: `xis.in` keeps the rule of `X.in` (`xis.sup(v, x)` for a value or
 a non-numeric key); a tag inside a table prints quoted (`["x"]` for
 `[:x]`) until tags are a type; the path of `<cycle>` is a static of
 the runtime (one writer at a time).
@@ -446,3 +446,10 @@ Merged into `lang-next` as bcc5b24 by `atmos-lang` (2026-12-04):
 `atmos-lang` with `atmos`: the globals `data` and `is` hide names of
 the ports by atmos-lang#178 (about 68 declarations in 6 ports), as `to`
 did; a rename may come from there.
+
+Renamed (atmos#79, the author, 2026-12-04, "#79 1"): the modules
+collided with names in the ports under atmos-lang#178, so `data` is
+`xval`, `is` is `xis`, `into` is `xto` (`raw.xto`); `??` is defined
+over `xis.*`. Read the names above in this file with this mapping where
+the text is older (the decisions keep their numbers). Implemented on the
+branch `rename` from `lang-next` bcc5b24.
