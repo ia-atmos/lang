@@ -658,3 +658,16 @@ split/join/slice were +44/+65/+37% per call vs string.split/join/sub;
 (cases 640); test-cfgs 48. callgrind vs 68ea44f: other benches within
 +0.22%, same outputs. Port scan unchanged (546): removed string.*
 functions fail only at run time, which the scan does not reach.
+#90 lang-next 5eb03ba vs main 5999a74 (callgrind, instructions):
+call -1.0%; lpt (table loop) +3.6%; lnx (next loop) +15.5%; wr (table
+writes) +3.0%; str (string.format) +1.3%; sj (split/join/find/sub ->
+vector.*) -12.9%; cat (s = s ++ "ab") -68.6%; pn (tostring/xto.string of
+numbers and a tag) +2.7%; opn (open function, 3 alternating tags) -60.9%;
+op5 (5 tags over 6 clauses) +1.6%; tg (`v ?? :A`, `?? :A.B` on tagged
+tables) +28.5%; startup (print(1)) +6.9% (+32k instructions).
+Total -13.3%, geometric mean -14.6%. prt/prtx not comparable (old
+tostring of a table printed its address). sk3 has no old form.
+Causes of the slower: tg: `??` goes a_is_sub -> a_dot -> memcmp on the
+tag text (+17M of 103M); lnx: clause_call of the open `next` 16.5M ->
+59.5M. Merge lang-next into main: git merge-tree is clean; main has 183
+commits after 5999a74, all under .claude.
