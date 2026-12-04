@@ -205,6 +205,13 @@ AStatus a_in (AVal* dst, AVal v, AVal t) {
     return A_OK;
 }
 
+// A string with a number: no conversion (atmos-strings #16b); a byte is
+// appended in place (atmos#103a).
+static AStatus err_cat_num (void) {
+    return a_error("invalid operation '++' : unexpected number : "
+                   "use `set s@+ = c` to append a byte");
+}
+
 // Two strings: a new mutable string (atmos-strings #2b).
 static AStatus cat_str (AVal* dst, AVal a, AVal b) {
     AStr* x = A_STR_OF(a);
@@ -242,8 +249,12 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
     }
     if (a.type!=A_TAB || b.type!=A_TAB) {
         int ok_a = (a.type==A_TAB || (a.type==A_STR && b.type!=A_TAB));
+        AVal x = ok_a ? b : a;
+        if ((a.type==A_STR || b.type==A_STR) && a_isnum(x)) {
+            return err_cat_num();
+        }
         return a_error("invalid operation '++' : unexpected %s",
-            a_typename(ok_a ? b : a));
+            a_typename(x));
     }
 
     // the result is an unpinned table, born with what the operands hold
@@ -283,6 +294,9 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
 AStatus a_cat_set (AVal a, AVal b) {
     // a string: the bytes of `b` appended in place
     if (a.type == A_STR) {
+        if (a_isnum(b)) {
+            return err_cat_num();
+        }
         if (b.type != A_STR) {
             return a_error("invalid operation '++' : unexpected %s",
                 a_typename(b));
