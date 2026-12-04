@@ -355,3 +355,11 @@ Branch `const` rebased on lang-next bcc5b24. What is where:
   site. Loops: `atm_next_clause` returns nil for a constant.
 - Tests: cases konst-01..07, ast konst-1. Manual: "Constant Tables",
   operators, operations, precedence, memory management.
+
+## Pending: rename of atmos#79 (2026-12-04)
+
+`data` -> `xval`, `into` -> `xto` (`raw.into` -> `raw.xto`), `is` ->
+`xis`, done by atmos-libs on lang-next, merged before `const`. When it
+lands: merge lang-next into `const`; rename in `std.c` (list of
+`a_konst_lib`, `raw.into` key), `resolver.c` (`builtin_konst`: `into`
+-> `xto`), the manual section and the tests konst-03.
