@@ -1,4 +1,4 @@
-print(string.join(string.split("a,b,,c", ","), ","))
-print(string.join([1, 2.5, "x"]))
-print(catch true { string.join("abc") })
-print(vector.join)
+;; string.join goes (atmos-libs#24a): vector.join over xto.string of each
+print(vector.join(vector.split("a,b,,c", ","), ","))
+print(vector.join([1, 2.5, "x"] -> iter.map(xto.string) -> xto.vector, ""))
+print(catch true { vector.join("abc") })

@@ -28,7 +28,7 @@ loop {
     set k = k + 1
     set t = t@1
 }
-print(k, string.len(xval.dump(v)))
+print(k, #xval.dump(v))
 
 ;; nesting through names: up to the limit of xval.load, and not beyond
 func chain (n) {
