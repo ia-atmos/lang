@@ -609,3 +609,7 @@ into lang-next adaa16a. ATMOS_ASAN=1 make test passes (cases 627, golden
 443); test-cfgs 48. callgrind vs d155c16: wr +1.42% (the fast path tests
 pinned!=A_FIN && !frozen), the rest within 0.07%, same outputs. Port
 scan 405 = 405.
+atmos-const#22a (ATab.slow: one test in the write fast path; set with
+frozen and where clr_deep sets A_FIN, the only place) merged into
+lang-next 41bf43a. ATMOS_ASAN=1 make test passes; test-cfgs 48.
+callgrind: wr -1.40% vs adaa16a, 0.00% vs d155c16; rest within 0.4%.
