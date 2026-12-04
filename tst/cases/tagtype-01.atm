@@ -19,7 +19,7 @@ print(:a < :b, :b <= :a, :a.b > :a, catch true { :a < "b" })
 print(catch true { #:x })
 print(catch true { :x ++ "a" })
 print(catch true { (:x)@0 })
-print(catch true { string.len(:x) })
+print(catch true { string.upper(:x) })
 ;; the tag of a value is a tag or nil
 print(catch true { tag([], "T") })
 print(tag(:T []), type(tag(:T [])), tag(:x))

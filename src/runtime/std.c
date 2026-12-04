@@ -787,6 +787,45 @@ static AStatus std_to_table (AFunc* self, int argc, AVal* argv) {
     return to_walk("xto.table", 0, argc, argv);
 }
 
+// xto.bytes(xs) (atmos-libs#23a): new bytes with the members of `xs`, in
+// the order of the walk, each an integer 0..255; the inverse of
+// `xto.vector` of bytes.
+static AStatus std_to_bytes (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    Cur c;
+    int next;
+    if (cur_init("xto.bytes", argc, argv, 0, &c, &next) != A_OK) {
+        return A_ERROR;
+    }
+    AVal ret = a_str("", 0);
+    AStatus st;
+    AVal pos=a_nil(), k=a_nil(), v=a_nil();
+    while (1) {
+        st = a_next(c.xs, c.lim, c.step, &pos, &k, &v);
+        if (st!=A_OK || k.type==A_NIL) {
+            break;
+        }
+        AVal x = c.swap ? k : v;
+        int64_t b;
+        if (!a_isnum(x) || !a_toint(x,&b) || b<0 || b>255) {
+            st = a_error("invalid argument to 'xto.bytes' : expected byte : got %s",
+                a_typename(x));
+            break;
+        }
+        char ch = (char) b;
+        a_str_add(A_STR_OF(ret), &ch, 1);
+    }
+    a_clr(&k);
+    a_clr(&v);
+    a_clr(&pos);
+    if (st != A_OK) {
+        a_dec(ret);
+        return st;
+    }
+    a_push(ret);
+    return A_OK;
+}
+
 // xto.tag(v): the tag whose name is the string `v`; a tag is itself; nil
 // for any other value.
 // The escapes of a quoted name (`\n`, `\t`, `\r`, `\\`, `\"`, `\'`,
@@ -2212,11 +2251,12 @@ void atm_std_init (void) {
         field(rawto, "vector", std_vector_of);
         field(rawto, "table",  std_to_table);
         field(rawto, "tag",    std_to_tag);
+        field(rawto, "bytes",  std_to_bytes);
         AVal k = a_tagz("xto");
         a_tab_set(A_TAB_OF(atm_g_raw), k, rawto);
         a_dec(k);
-        const char* names[5] = { "string", "number", "vector", "table", "tag" };
-        for (int i=0; i<5; i++) {
+        const char* names[6] = { "string", "number", "vector", "table", "tag", "bytes" };
+        for (int i=0; i<6; i++) {
             AVal key  = a_tagz(names[i]);
             char full[16];
             snprintf(full, sizeof(full), "xto.%s", names[i]);

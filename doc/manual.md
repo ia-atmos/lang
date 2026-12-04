@@ -4727,7 +4727,7 @@ there is no `require`.
   error (`invalid tag : a function keeps the tag of its creation`)
 - `raw`: the native form of each open function of the runtime: `raw.next`,
   and `raw.xto.string`, `raw.xto.number`, `raw.xto.vector`, `raw.xto.table`,
-  `raw.xto.tag`;
+  `raw.xto.tag`, `raw.xto.bytes`;
   and `raw.equal(a, b)`, the identity of `a` and `b`, the native `==`
 - `assert(v [, msg])`: raises an error with `msg` if `v` is falsy, and
   evaluates to its arguments otherwise
@@ -4775,6 +4775,10 @@ native form is in `raw.xto`.
 - `xto.vector(xs)`: a new [vector](#vector) with the members of the
   [iterable](#iter) `xs`, in the order of the walk, at the keys `0`, `1`,
   `2`...: the snapshot of a lazy iterable
+- `xto.bytes(xs)`: new [bytes](#bytes) with the members of the
+  [iterable](#iter) `xs`, in the order of the walk, each an integer `0` to
+  `255`: the inverse of `xto.vector` of bytes (`xto.bytes([72, 105])` is
+  `Hi`, while `xto.string([72, 105])` is `[72, 105]`)
 - `xto.table(xs)`: a new table with exactly the keys and values of the
   iterable `xs`, as `loop k, v in xs` gives them
 
@@ -4824,36 +4828,24 @@ es -> iter.filter(\{ it.hp > 0 }) -> xto.vector(es)   ;; es is [[hp=3], [hp=5]]
 
 ## String
 
-A position in a string starts at `0`.
-A negative position counts from the end: `-1` is the last byte.
-Each function that gives a string gives a new mutable one.
+The library `string` reads [bytes](#bytes) as text.
+The operations on sequences, for bytes and tables alike, are in
+[`vector`](#vector).
 
-- `string.len(s)`: the number of bytes in `s` (same as `#s`)
-- `string.sub(s [, i [, j]])`: the substring from positions `i` to `j`, both
-  included, which default to the first and last
-- `string.find(s, x [, i])`: the first and last positions of the first
-  occurrence of the plain string `x` in `s`, from position `i` on; or `nil`
-- `string.split(s [, sep])`: a vector with the pieces of `s` between the
-  occurrences of `sep`, or between blanks if `sep` is absent
-- `string.join(t [, sep])`: a string with the strings and numbers of the
-  vector `t`, separated by `sep` (the inverse of `string.split`)
-- `string.byte(s [, i [, j]])`: the codes of the bytes from `i` to `j`, which
-  default to the first one only
-- `string.char(...)`: the string with the given byte codes
-- `string.upper(s)`, `string.lower(s)`: converts the letters in `s`
-- `string.rep(s, n [, sep])`: `n` copies of `s`, separated by `sep`
 - `string.format(fmt, ...)`: formats its arguments as `printf` in C, with the
   conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
   (numbers), `%s` (any value, as `xto.string`), and `%%`
+- `string.upper(s)`, `string.lower(s)`: converts the letters in `s`, as new
+  bytes
+- `string.words(s)`: a vector with the pieces of `s` between blanks, each new
+  bytes
 
 Examples:
 
 ```
-string.sub("hello", 1, 3)           ;; ell
-string.find("hello", "l")           ;; 2, 2
-string.split("a,b,,c", ",")         ;; ["a", "b", "", "c"]
-string.join([0, 1, 2], "-")         ;; 0-1-2
 string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|:ok"
+string.upper("ok")                          ;; OK
+string.words(" one  two ")                  ;; ["one", "two"]
 ```
 
 ## Iter
@@ -4954,8 +4946,12 @@ val n = iter.fold(ls, 0, \(n, l) { if l.solved => n+1 => n })
 
 ## Vector
 
-A vector is a [table](#table) with the keys `0` to `#t-1`, or a
-[string](#bytes), a vector of bytes.
+A vector is a [table](#table) with the keys `0` to `#t-1`, or
+[bytes](#bytes), a vector of bytes.
+A position starts at `0`, and a negative position counts from the end: `-1` is
+the last element.
+
+These functions change the vector in place:
 
 - `vector.insert(t, v)`: appends `v` to `t`, and evaluates to `v`
 - `vector.insert(t, i, v)`: inserts `v` at position `i`, shifting up the
@@ -4965,6 +4961,23 @@ A vector is a [table](#table) with the keys `0` to `#t-1`, or a
   `i`, which defaults to the last, shifting down the elements after it
 - `vector.sort(t [, f])`: sorts `t` in place; `f(a,b)` tells if `a` comes
   before `b`, and defaults to `a < b`; the sort is stable
+
+These functions read their vectors, frozen or not, and give a new one of the
+kind of their first argument, a table or bytes.
+Tables and bytes do not mix, and an element of bytes is an integer `0` to
+`255`:
+
+- `vector.find(v, sub [, i])`: the first and last positions of the first
+  occurrence of the subsequence `sub` in `v`, from position `i` on (members of
+  tables compared by [`xis.deep`](#xis)); or `nil`
+- `vector.slice(v [, i [, j]])`: the elements from positions `i` to `j`, both
+  included, which default to the first and the last
+- `vector.repeat(v, n [, sep])`: `n` copies of `v`, separated by `sep`
+- `vector.split(v, sep)`: a vector with the pieces of `v` between the
+  occurrences of the subsequence `sep`
+- `vector.join(vs [, sep])`: the vectors of `vs` one after the other,
+  separated by `sep`; the result has the kind of `sep`, or of the first
+  vector without `sep`
 
 Examples:
 
@@ -4977,6 +4990,13 @@ vector.remove(t)                    ;; 3
 pin cs = []
 val c = vector.insert(cs, [x=1])    ;; `cs` owns the table, `c` refers to it
 vector.clear(cs)                    ;; []
+
+vector.find([1,2,3], [2,3])         ;; 1, 2
+vector.slice("hello", 1, 3)         ;; ell
+vector.split("a,b,,c", ",")         ;; ["a", "b", "", "c"]
+vector.join([[1],[2]], [0])         ;; [1, 0, 2]
+vector.repeat("ab", 2, "-")         ;; ab-ab
+[0, 1, 2] -> iter.map(xto.string) -> xto.vector -> vector.join("-")   ;; 0-1-2
 ```
 
 ## Input and Output
