@@ -107,3 +107,9 @@ Cache made 4 entries with a miss budget (8d949c2). Merged into lang-next
 as 11c245d by atmos-lang: alternating 3-tag site -61%, same-tag -57..-67%,
 worst case (5 tags cycling) +1.35%; port scan unchanged. #13 follow-ups
 closed.
+
+2026-12-04, atmos#98 (approved by the author, per atmos): lnx +15.5% on
+lang-next. Branch `oo-next-fast` (8068739, from lang-next 5eb03ba): a call
+whose arguments only the default clause can take skips the choice; cache
+keyed by tag id. lnx -15.4% vs 5eb03ba (+4.9% vs main 5999a74). Handed
+to atmos-lang.
