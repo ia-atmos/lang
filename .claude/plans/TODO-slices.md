@@ -110,3 +110,13 @@ of scope; `await`/`watching` of any `:dead.*` returns at once. Sent to
 `atmos-lang`, which owns `type`, `??` and the ports' 7 uses of
 `?? :xtask.dead`. Function form of slices confirmed ("ok, funcao
 mesmo"), `vector.sort` on a slice accepted ("sort aceito").
+
+## 2026-12-04, confirmations and syntax
+
+- #2, #3, #4, #7 confirmed by the author ("Ok, confirma").
+- Syntax: the author likes `v@(i,j)` ("gostei de v@(i,j)"), asked about
+  ambiguity and what `i,j` is. Checked on lang-next (`parser_at`,
+  src/compiler/parser.c): `@(` takes one expression and then requires
+  `)`, so `t@(i, j)` is a syntax error today: no program has it, no
+  ambiguity. `t@((i, j))` stays an index by `i` (parenthesis revert a
+  multi-value). Proposed as #12 (sugar for `vector.slice(v, i, j)`).
