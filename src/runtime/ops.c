@@ -17,7 +17,10 @@ static int prefix (AStr* a, AStr* b) {
 // xis.dot(s, p): the tag `s` is `p`, or begins with `p` and a dot; the
 // same for two strings.
 int a_dot (AVal s, AVal p) {
-    return a_istext(s) && (p.type == s.type) &&
+    if (s.type==A_TAG && p.type==A_TAG) {
+        return a_tag_under(s, p);
+    }
+    return s.type==A_STR && p.type==A_STR &&
            prefix(A_STR_OF(p), A_STR_OF(s));
 }
 
@@ -28,6 +31,16 @@ int a_is_type (AVal v, AVal t) {
         return 0;
     }
     AStr* st = A_STR_OF(t);
+    // the first letter of the type is that of its subtypes: most tags
+    // (`:Key`, `:X.Y`) are not a type, and stop here
+    static const char FIRST[] = {
+        [A_NIL]='n', [A_BOOL]='b', [A_INT]='n', [A_NUM]='n', [A_STR]='b',
+        [A_TAG]='t', [A_TAB]='t', [A_FUNC]='f', [A_TASK]='t', [A_XTASK]='x',
+        [A_TASKS]='t', [A_NAT]='n', [A_BOX]='b'
+    };
+    if (st->len==0 || FIRST[v.type]!=st->s[0]) {
+        return 0;
+    }
     const char* type = a_typename_sub(v);
     size_t n = strlen(type);
     return (n >= st->len) && !memcmp(type, st->s, st->len) &&
@@ -36,8 +49,15 @@ int a_is_type (AVal v, AVal t) {
 
 // xis.tag(v, t): `v` has a tag, and `t` is it or a dot prefix of it.
 int a_is_tag (AVal v, AVal t) {
+    if (t.type != A_TAG) {
+        return 0;
+    }
+    if (v.type == A_TAB) {
+        // the common case, with no call: the index of its tag
+        return v.u.o->tag!=0 && a_tag_under(a_tag_str(v.u.o->tag), t);
+    }
     AVal tag = a_tagof(v);
-    return (tag.type != A_NIL) && a_dot(tag, t);
+    return (tag.type != A_NIL) && a_tag_under(tag, t);
 }
 
 // xis.deep(a, b): the same value, or the same type and: strings with the
@@ -109,6 +129,14 @@ AStatus a_err_eq (int neg) {
 
 // a ?? b: xis.type(a, b) || xis.tag(a, b) || xis.sub(a, b)
 int a_is (AVal v, AVal x) {
+    if (x.type == A_TAG) {
+        // the same, with no tests that cannot hold: a tag has no tag, and
+        // only a tag is a subtype of a tag (atmos#98)
+        if (v.type == A_TAG) {
+            return a_tag_under(v, x) || a_is_type(v, x);
+        }
+        return a_is_tag(v, x) || a_is_type(v, x);
+    }
     return a_is_type(v, x) || a_is_tag(v, x) || a_is_sub(v, x);
 }
 
