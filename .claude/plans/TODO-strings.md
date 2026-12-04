@@ -36,6 +36,7 @@ recommended option first.
 | `#25` | The copy `*e` of `#18b`: not in the language (`xval.copy` only) | Sent to `atmos` 2026-12-04: `#25a` (`*e` as `xval.copy(e)`, any value) recommended, `#25b` strings only, `#25c` none in step b |
 | `#26` | What `xto.string(v)` gives now that strings are mutable (part of `#19`) | Sent to `atmos` 2026-12-04: `#26a` (always a new mutable string) recommended, `#26b` as today (the branch), `#26c` always frozen |
 | `#27` | `var s = ""` then `set s ++= x`: the literal is frozen | Sent to `atmos` 2026-12-04: `#27a` (in place if mutable, else rebinds to `s ++ x`) recommended, `#27b` an error (the branch today), `#27c` `""` mutable |
+| `#28` | The name of the type: `string` or `buffer` (part of `#19`) | Put to the author 2026-12-04: `#28a` `string` recommended |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
@@ -226,6 +227,15 @@ recommended option first.
   the language; `xval.copy` meanwhile), `#26` (what `xto.string` gives
   for a string or a tag), `#27` (`var s = ""` then `set s ++= x`, an
   error since the literal is frozen).
+  Rebased by a merge of lang-next 41bf43a (2b74c37) and merged into
+  `lang-next` as d4f523d by `atmos-lang`: suite and 48 configurations
+  green; callgrind: a concatenation loop -68.5%, print -3.6%,
+  `string.format` -1.6%, the rest within 1.1%. Port scan (information
+  only, ports paused): 405 to 519, mostly `==` with a constructor and
+  single quotes of more than one byte.
+- 2026-12-04, the author: "devemos chamar de string ou de buffer?". Put as
+  `#28` (part of `#19`): `#28a` `string` (recommended), `#28b` `buffer`,
+  `#28c` both (`String`/`StringBuilder`).
 
 - 2026-12-04, `atmos-pin` (implementing its `#38`, the end of interning of
   strings, on a branch after 8a+) asked, at the author's request, which
