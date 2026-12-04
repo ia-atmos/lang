@@ -99,3 +99,14 @@ next week's credits (2026-11-23): this session waits for his answer to
   `vector.sort` on a slice stays accepted (recommended, not an error
   case), to be confirmed.
 - Still on hold: nothing implemented.
+
+## #11, the type of dead values (decided 2026-12-04, sent to atmos-lang)
+
+The author ("Ok"): dead data is `:dead.<kind>` (`:dead.table`,
+`:dead.bytes`, `:dead.function`, `:dead.tasks`, `:dead.native`; a slice
+of a dead base `:dead.slice.table` / `:dead.slice.bytes`); tasks are
+`xtask.running`, `xtask.suspended`, `xtask.done`, and `:dead.xtask` out
+of scope; `await`/`watching` of any `:dead.*` returns at once. Sent to
+`atmos-lang`, which owns `type`, `??` and the ports' 7 uses of
+`?? :xtask.dead`. Function form of slices confirmed ("ok, funcao
+mesmo"), `vector.sort` on a slice accepted ("sort aceito").
