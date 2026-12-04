@@ -25,8 +25,8 @@ Constants (first, constant tables, which do not exist today). Opened 2026-12-02 
 | `#19` | `==` of `"..."` and `&[...]` | the author 2026-12-04: identity only ("apenas se for o mesmo objeto mesmo"); for strings, atmos-strings#12b stands: `==` with a string operand is an error, identity by `raw.equal`, content by `??` |
 | `#20` | Literals `"..."` and `&[...]` one object per site | the author 2026-12-04: "parece a melhor solucao por local" (revisits #18a; with atmos-strings and atmos-pin) |
 | `#21` | The pin of a literal frozen per site (`&[...]`, `"..."`) | decided 2026-12-04: 3.3, a pin only refers to it; the literal belongs to the program, as a tag (replaces #18a) |
-| `#15` | `&t` of a pinned tree: keeps the pin, or an error | to ask here |
-| `#16` | A pinned frozen value passed into a thread | to ask here (with atmos-threads) |
+| `#15` | `&t` of a pinned tree: keeps the pin, or an error | decided 2026-12-04: `#15a`, freezes in place and keeps the pin (writes error, escape error, finalized with its block) |
+| `#16` | A pinned frozen value passed into a thread | asked 2026-12-04 (with atmos-threads) |
 | `#17` | Vocabulary: "constante" vs "congelado" (atmos#81) | to ask here |
 | `#8` | One meaning for `&`: refuse open functions in `&[...]` | decided 2026-12-02: `#8a`, refuse; no "closed" bit |
 
