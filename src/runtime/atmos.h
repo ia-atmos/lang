@@ -543,34 +543,56 @@ AStatus a_catch (AVal cnd, int* ok);
 // STRINGS
 ///////////////////////////////////////////////////////////////////////////////
 
-// Strings are immutable and interned: equal contents share one
-// object, so equality is a pointer comparison.
+// A string is a mutable buffer of bytes, by reference, with the API of a
+// vector (atmos-strings #2b, #14d): `s@i` is a byte, an integer 0 to 255
+// (#4). It is not interned: two strings are the same only if they are the
+// same object (`raw.equal`); `==` on a string is an error (#12b), and `??`
+// compares contents (#13). A literal is one frozen object per site
+// (atmos-const#20), and `&s` freezes a string held by one reference
+// (#18b): a frozen string refuses every write.
 // A tag (`:x`) is a type of its own, A_TAG, with the same layout: the
-// name with no colon, interned apart from the strings, so `:x` and
-// "x" are different values.
-// Contents are NUL-terminated for C interop.
+// name with no colon, interned and immutable, so `:x` and "x" are
+// different values.
+// Contents are NUL-terminated for C interop; `s` is valid until the next
+// write into the string.
 
 typedef struct AStr {
     AObj     hdr;
+    // a tag: of the name; a string: of its identity, fixed at its birth
+    // (a string key is matched by identity, atmos#88)
     uint32_t hash;
     uint32_t len;
-    char     s[];
+    // bytes that `s` holds, the NUL excluded
+    uint32_t cap;
+    uint8_t  frozen;
+    // `buf`, or a buffer of its own once the string grows
+    char*    s;
+    char     buf[];
 } AStr;
 
 #define A_STR_OF(v) ((AStr*)(v).u.o)
 
-// Interned string with the given contents (owned).
+// A new mutable string with the given contents (owned).
 AVal a_str  (const char* s, size_t len);
 AVal a_strz (const char* s);
-// A literal: one object per site, constant (A_KONST), immune to the pin.
+// A literal: one frozen object per site, A_KONST, immune to the pin.
 AVal a_str_lit (const char* s, size_t len);
-// Two strings with the same content (they are not interned): the
-// pointer inline, the hash, the length and the bytes out of line (str.c),
-// so that a table access that inlines it stays small.
+// Two strings with the same contents: the pointer inline, the length and
+// the bytes out of line (str.c).
 int a_str_eq_x (AStr* x, AStr* y);
 static inline int a_str_eq (AVal a, AVal b) {
     return A_STR_OF(a)==A_STR_OF(b) || a_str_eq_x(A_STR_OF(a), A_STR_OF(b));
 }
+
+static inline int a_str_frozen (AVal v) {
+    return A_STR_OF(v)->frozen;
+}
+
+// Makes room for `n` more bytes in the mutable string `x`.
+void a_str_grow (AStr* x, size_t n);
+
+// Appends bytes to the mutable string `x`.
+void a_str_add (AStr* x, const char* s, size_t n);
 
 // Interned tag with the given name, with no colon (owned).
 AVal a_tagn (const char* s, size_t len);
@@ -637,7 +659,8 @@ typedef struct ATab {
 #define A_TAB_OF(v) ((ATab*)(v).u.o)
 
 static inline int a_is_frozen (AVal v) {
-    return v.type==A_TAB && A_TAB_OF(v)->frozen;
+    return (v.type==A_TAB && A_TAB_OF(v)->frozen) ||
+           (v.type==A_STR && A_STR_OF(v)->frozen);
 }
 
 // New empty table (owned).
@@ -1410,6 +1433,8 @@ AStatus a_err_pinned (AVal v);
 
 // "invalid set : frozen table"
 AStatus a_err_frozen (void);
+// "invalid set : frozen string"
+AStatus a_err_frozen_str (void);
 
 // Seals the table `t`, which a constructor `&[...]` just filled, after a
 // check of its entries: `lit` for a literal (A_KONST, no block), else a
@@ -1443,8 +1468,7 @@ AStatus a_out_tab (AVal t, AVal k, AVal v);
 AStatus a_out_pub (AVal v);
 
 static inline int a_same (AVal a, AVal b) {
-    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o ||
-                              (a.type==A_STR && a_str_eq(a,b)));
+    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o);
 }
 
 // A pinned value may only be stored where it cannot outlive its pin
@@ -1648,8 +1672,8 @@ static inline AStatus a_mod (AVal* dst, AVal a, AVal b) {
 // Compares two numbers exactly: -1, 0, 1, or 2 if unordered (NaN).
 int a_num_cmp (AVal a, AVal b);
 
-// a == b: by value for nil, booleans, and numbers; by reference for
-// objects (strings are interned). `1 == 1.0` holds.
+// raw.equal(a, b): by value for nil, booleans, and numbers; by identity
+// for objects, strings included (atmos-strings #12b). `1 == 1.0` holds.
 static inline int a_eq (AVal a, AVal b) {
     if (a.type != b.type) {
         return a_isnum(a) && a_isnum(b) && a_num_cmp(a,b)==0;
@@ -1659,9 +1683,21 @@ static inline int a_eq (AVal a, AVal b) {
         case A_BOOL: return a.u.b == b.u.b;
         case A_INT:  return a.u.i == b.u.i;
         case A_NUM:  return a.u.n == b.u.n;
-        case A_STR:  return a_str_eq(a, b);
         default:     return a.u.o == b.u.o;
     }
+}
+
+// The operand of `==` or `!=` that is a string (atmos-strings #12b):
+// "invalid operation '==' : unexpected string".
+AStatus a_err_eq (int neg);
+
+// a == b, a != b (`neg`): `a_eq`, an error with a string operand.
+static inline AStatus a_eqop (AVal* dst, AVal a, AVal b, int neg) {
+    if (a.type==A_STR || b.type==A_STR) {
+        return a_err_eq(neg);
+    }
+    a_set(dst, a_bool(a_eq(a,b) != neg));
+    return A_OK;
 }
 
 // Slow path of comparisons: strings, or raises.
@@ -1695,10 +1731,12 @@ static inline AStatus a_le (AVal* dst, AVal a, AVal b) {
     return a_less(1, dst, a, b);
 }
 
-// a ++ b: strings and numbers concatenate; tables merge, with the
+// a ++ b: two strings concatenate into a new mutable one (a string with
+// any other value is an error, atmos-strings #16b); tables merge, with the
 // vector part of `b` appended and its other keys favored.
 AStatus a_cat (AVal* dst, AVal a, AVal b);
-// set a ++= b, with `a` a table: in place (see `a_cat_set` in ops.c).
+// set a ++= b, with `a` a table or a mutable string: in place (see
+// `a_cat_set` in ops.c).
 AStatus a_cat_set (AVal a, AVal b);
 
 // The module `xis` (atmos-libs#14a): two primitives, `xis.deep` and

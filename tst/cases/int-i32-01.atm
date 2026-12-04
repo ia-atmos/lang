@@ -7,7 +7,7 @@ print(xto.number("2147483647"), xto.number("2147483648"), xto.number("0xFFFFFFFF
 print(math.abs(-5), math.floor(3e9), math.floor(2.7), 2147483647 < 2147483648.0, 1 == 1.0)
 print(7 / 2, 10 // 3, 2147483647 + 0.5)
 val t = []
-set t@(2.0) = 'b'
-set t@(3e9) = 'c'
+set t@(2.0) = "b"
+set t@(3e9) = "c"
 print(t@2, t@(3e9), string.format("%d %x", -1, 255))
 print(1s, 30min, 1us)

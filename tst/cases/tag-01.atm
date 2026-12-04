@@ -4,14 +4,14 @@ pin t = :T.A [10, 20, x=1]
 loop k, v in t {
     print(k, v)
 }
-print(#t, tag(t), t@("tag"), t ?? :T)
+print(#t, tag(t), t@(:tag), t ?? :T)
 tag(t, :Q)
 print(tag(t), t ?? :T, t ?? :Q)
 tag(t, nil)
 print(tag(t), t ?? :Q)
-;; the key "tag" is an ordinary key
-set t@("tag") = :U
-print(tag(t), t@("tag"), t.tag, t ?? :U)
+;; the key :tag is an ordinary key
+set t@(:tag) = :U
+print(tag(t), t@(:tag), t.tag, t ?? :U)
 pin u = :V [tag=:K, y=2]
 set u.tag = 10
 print(tag(u), u.tag, u ?? :V, u ?? [tag=10], u ?? :V [tag=10])

@@ -3,6 +3,6 @@
             self
         }
         pin o = [f=f]
-        val r = o.f(o, 'v')
+        val r = o.f(o, "v")
         print(r.f(r, \{}))
     

@@ -6,7 +6,7 @@
 true	rocks	5	1.5	false	nil
 640	480	2
 Left Shift	Down	true
-ten	-3	nil
+ten	-3	255
 17	8	15
 tab	here\ AA
 [-1, -2.5, 1000.0, 0.02]

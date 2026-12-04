@@ -18,9 +18,9 @@
                 set i = i + 8
             }
         }
-        print '==='
+        print "==="
         emit :Y
-        print '---'
+        print "---"
         emit :X
         print :ok
     

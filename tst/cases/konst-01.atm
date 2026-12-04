@@ -12,7 +12,8 @@ print(q, tag(q))
 ;; a literal is built once per site (#6a); `==` is identity (#7a)
 func lit () { &[1, [2]] }
 print(lit() == lit(), lit()@1 == lit()@1)
-print(&[1] == &[1])
+val k1 = &[1]
+print(k1 == k1, k1@0)
 ;; a frozen table with values computed at run time is built each time
 func mk (v) { &[v] }
 print(mk(1) == mk(1), mk(1))

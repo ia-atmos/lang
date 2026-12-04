@@ -1,5 +1,6 @@
-// Runtime unit test: strings (not interned, equal by content, atmos-pin#38)
-// and tags (interned).
+// Runtime unit test: strings (not interned, atmos-pin#38; mutable, the same
+// by identity and equal by content, atmos-strings #2b, #12b) and tags
+// (interned).
 
 #include <assert.h>
 #include <stdio.h>
@@ -15,23 +16,36 @@ void atm_free (void) {
 int main (void) {
     atm_init(0, NULL);
 
-    // equal contents are two objects, equal by content
+    // equal contents are two objects, equal by content, not the same
     AVal a = a_strz("hello");
     AVal b = a_str("hello world", 5);
     assert(a.type == A_STR);
     assert(a.u.o != b.u.o);
-    assert(a_eq(a, b));
+    assert(!a_eq(a, b) && a_eq(a, a));
+    assert(a_str_eq(a, b));
     assert(a.u.o->rc == 1);
     assert(A_STR_OF(a)->len == 5);
     assert(!strcmp(A_STR_OF(a)->s, "hello"));
 
     AVal c = a_strz("world");
-    assert(!a_eq(c, a));
+    assert(!a_str_eq(c, a));
+
+    // a mutable string grows in place, and stays NUL-terminated
+    AVal g = a_strz("ab");
+    assert(!a_str_frozen(g));
+    for (int i=0; i<100; i++) {
+        a_str_add(A_STR_OF(g), "cd", 2);
+    }
+    assert(A_STR_OF(g)->len == 202);
+    assert(A_STR_OF(g)->s[202] == '\0');
+    a_str_add(A_STR_OF(g), A_STR_OF(g)->s, A_STR_OF(g)->len);
+    assert(A_STR_OF(g)->len == 404 && !memcmp(A_STR_OF(g)->s+202, "abcd", 4));
+    a_dec(g);
 
     // embedded NUL and the empty string
     AVal z1 = a_str("a\0b", 3);
     AVal z2 = a_str("a\0c", 3);
-    assert(!a_eq(z1, z2));
+    assert(!a_str_eq(z1, z2));
     AVal e = a_strz("");
     assert(A_STR_OF(e)->len == 0);
 
@@ -52,10 +66,11 @@ int main (void) {
     a_dec(t1);
     a_dec(t2);
 
-    // a literal is a constant, equal by content to a string
+    // a literal is frozen and constant, equal by content to a string
     AVal l = a_str_lit("hello", 5);
     assert(l.u.o->pinned == A_KONST);
-    assert(a_eq(l, d));
+    assert(a_str_frozen(l));
+    assert(a_str_eq(l, d));
     a_dec(l);
 
     // many strings: equal by content
@@ -69,7 +84,7 @@ int main (void) {
     for (int i=0; i<N; i++) {
         snprintf(buf, sizeof(buf), "s%d", i);
         AVal x = a_strz(buf);
-        assert(a_eq(x, vs[i]));
+        assert(a_str_eq(x, vs[i]));
         a_dec(x);
     }
     for (int i=0; i<N; i+=2) {
@@ -78,7 +93,7 @@ int main (void) {
     for (int i=1; i<N; i+=2) {
         snprintf(buf, sizeof(buf), "s%d", i);
         AVal x = a_strz(buf);
-        assert(a_eq(x, vs[i]));
+        assert(a_str_eq(x, vs[i]));
         a_dec(x);
         a_dec(vs[i]);
     }

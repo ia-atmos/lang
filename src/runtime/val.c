@@ -568,7 +568,7 @@ AVal a_tag_text (AVal t) {
             char* s = (x->len+1 <= sizeof(small)) ? small : malloc(x->len + 1);
             s[0] = ':';
             memcpy(s+1, x->s, x->len);
-            TEXTS[id] = a_str(s, x->len + 1);
+            TEXTS[id] = a_str_lit(s, x->len + 1);
             if (s != small) {
                 free(s);
             }
@@ -578,7 +578,7 @@ AVal a_tag_text (AVal t) {
             char* s = malloc(n + 1);
             s[0] = ':';
             memcpy(s+1, q, n);
-            TEXTS[id] = a_str(s, n + 1);
+            TEXTS[id] = a_str_lit(s, n + 1);
             free(q);
             free(s);
         }

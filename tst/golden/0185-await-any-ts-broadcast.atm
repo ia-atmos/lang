@@ -6,11 +6,11 @@
         spawn @ts T()
         spawn {
             val v = await :any ts
-            print("A" ++ v)
+            print("A" ++ xto.string(v))
         }
         spawn {
             val v = await :any ts
-            print("B" ++ v)
+            print("B" ++ xto.string(v))
         }
         emit :X
     

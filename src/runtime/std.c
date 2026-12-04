@@ -230,7 +230,7 @@ static AStatus std_next (AFunc* self, int argc, AVal* argv) {
             if (x.type == A_STR) {
                 if (i>=0 && i<(int64_t)A_STR_OF(x)->len) {
                     a_push(a_int(i));
-                    a_push(a_str(A_STR_OF(x)->s + i, 1));
+                    a_push(a_int((unsigned char) A_STR_OF(x)->s[i]));
                 } else {
                     a_push(a_nil());
                 }
@@ -1410,8 +1410,16 @@ AStatus a_deepstring (AVal v, AVal* out) {
     return st;
 }
 
-// Deep copy of tables, for xval.copy.
+// Deep copy of tables and strings, for xval.copy.
 AStatus a_xcopy (AVal* dst, AVal v) {
+    // a string: a new mutable one (atmos-strings #18b)
+    if (v.type == A_STR) {
+        if (a_is_fin(v)) {
+            return a_err_fin(v);
+        }
+        a_set(dst, a_str(A_STR_OF(v)->s, A_STR_OF(v)->len));
+        return A_OK;
+    }
     if (v.type != A_TAB) {
         // the copy is free to go anywhere
         if (a_chk_store(v, 0) != A_OK) {

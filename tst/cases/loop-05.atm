@@ -7,7 +7,7 @@ loop i in 3 {
 }
 print(t)
 val r = loop i {
-    val s = "v" ++ i
+    val s = "v" ++ xto.string(i)
     do {
         if i == 3 {
             break(s)

@@ -1,3 +1,7 @@
 print(1 == 1, 1 == 2, 1 != 2, nil == nil, nil == false)
-print(:x == "x", "ab" == ("a" ++ "b"), "a" != "b")
-print(1 == "1", true == true, print == print)
+val x = "x"
+print(:x == :x, x ?? ("" ++ "x"), x !? "y", raw.equal(x, x), raw.equal(x, "x"))
+print(1 == :x, true == true, print == print)
+;; `==` and `!=` on a string are errors (atmos-strings #12b)
+print(catch true { x == x })
+print(catch true { 1 != x })

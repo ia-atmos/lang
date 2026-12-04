@@ -1,0 +1,35 @@
+3	97	99	nil	nil	99
+false	invalid set : frozen string
+false	invalid set : frozen string
+false	invalid set : frozen string
+false	invalid set : frozen string
+AbcD!	5	abc
+AbcD	68
+AbcDAbcD
+false	invalid set : expected byte (0 to 255) : got 256
+false	invalid set : expected byte (0 to 255) : got -1
+false	invalid set : expected byte (0 to 255) : got 1.5
+false	invalid set : expected byte (0 to 255) : got string
+false	invalid set : expected byte (0 to 255) : got tag
+false	invalid set : nil inside a string
+false	invalid index : out of bounds
+false	invalid index : expected integer : got tag
+false	invalid index : expected integer : got tag
+1	98
+bca	100	101	bca
+abc
+cba
+0	true
+0	104
+1	105
+Abcd
+xy	false	invalid set : frozen string
+false	invalid freeze : shared string
+false	invalid freeze : shared string at @0
+["k", "lit", x="yz"]
+false	invalid set : frozen string
+false	invalid set : frozen string
+true	false	true	false
+false	invalid operation '==' : unexpected string
+false	invalid operation '!=' : unexpected string
+false	invalid operation '==' : unexpected string

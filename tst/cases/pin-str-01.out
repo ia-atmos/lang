@@ -4,5 +4,5 @@ lit
 false	invalid escape : string pinned at pin-str-01.atm:20
 xy
 false	invalid escape : string pinned at pin-str-01.atm:34
-true	true
+true	true	false
 2	nil

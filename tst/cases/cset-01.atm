@@ -7,10 +7,11 @@ set x /= 4
 set x //= 1
 set x %= 3
 print(x)
-var s = "a"
+var s = xval.copy("a")
 set s ++= "b"
-set s ++= 1
+set s ++= xto.string(1)
 print(s)
+print(catch true { set s ++= 1 })
 var b = 1
 set b <<= 4
 set b |= 1

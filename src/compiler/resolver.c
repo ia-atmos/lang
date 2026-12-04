@@ -669,6 +669,22 @@ static void chk_spawns (void) {
 
 ///////////////////////////////////////////////////////////////////////////////
 
+// A constructor (`"..."`, `[...]`, `:X [...]`) as an operand of `==`/`!=`
+// or as an index: a new object, which no other value is or holds as a key
+// (atmos-strings #8a, #11a, #15a).
+static void no_ctor (Expr* e, const char* op) {
+    while (e->tag == E_PARENS) {
+        e = e->u.parens.e;
+    }
+    if (e->tag==E_STR || e->tag==E_TABLE || e->tag==E_TAGGED) {
+        if (!strcmp(op, "index")) {
+            err(e->tk, "invalid index : unexpected constructor");
+        } else {
+            err(e->tk, "invalid operation '%s' : unexpected constructor", op);
+        }
+    }
+}
+
 static void res (Expr* e) {
     int stmt = STMT;
     int isvoid = VOID;
@@ -774,12 +790,18 @@ static void res (Expr* e) {
         case E_INDEX:
             res(e->u.index.t);
             res(e->u.index.idx);
+            if (e->u.index.idx != NULL) {
+                no_ctor(e->u.index.idx, "index");
+            }
             break;
 
         case E_TABLE:
             for (int i=0; i<e->u.table.vs.n; i++) {
                 res(e->u.table.ks.v[i]);
                 res(e->u.table.vs.v[i]);
+                if (e->u.table.ks.v[i] != NULL) {
+                    no_ctor(e->u.table.ks.v[i], "index");
+                }
             }
             break;
 
@@ -794,6 +816,10 @@ static void res (Expr* e) {
         case E_BIN:
             res(e->u.bin.e1);
             res(e->u.bin.e2);
+            if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=")) {
+                no_ctor(e->u.bin.e1, e->tk.str);
+                no_ctor(e->u.bin.e2, e->tk.str);
+            }
             break;
 
         case E_CALL:
