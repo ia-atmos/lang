@@ -140,3 +140,8 @@ mesmo"), `vector.sort` on a slice accepted ("sort aceito").
 - The author, on #13: "acho que vamos ter que mudar tudo para exclusivo:
   loop, slice, libs, etc". Consequences listed back and the transition
   asked as #14 (not yet confirmed; nothing sent to other sessions).
+- #14b decided by the author: exclusive ends everywhere, changed at once
+  by `atmos-lang` with a script over the ports (the risk of a missed use
+  being off by one in silence was accepted). Sent to `atmos-lang`, told to
+  `atmos-iter`. For slices: `v@(i, j)` and `vector.slice` exclusive, to
+  the end `v@(2, +)`.
