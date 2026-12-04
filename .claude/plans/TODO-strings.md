@@ -36,7 +36,7 @@ recommended option first.
 | `#25` | The copy `*e` of `#18b`: not in the language (`xval.copy` only) | Decided 2026-12-04 through `atmos` (`atmos#91d`): `*"..."` a mutable literal, not an operator |
 | `#26` | What `xto.string(v)` gives now that strings are mutable (part of `#19`) | Decided 2026-12-04 through `atmos` (`atmos#92c`): always a frozen string |
 | `#27` | `var s = ""` then `set s ++= x`: the literal is frozen | Settled by `#91d` as `#27b`: an error; the idiom is `var s = *""` |
-| `#28` | The name of the type: `string`, `buffer`, `bytes`, `chars` (part of `#19`) | Put to the author 2026-12-04: `#28a` `string` recommended; also `#28e` (`:string.buffer` by the frozen flag), `#28f` (`:string`/`:buffer` by visible content, O(1) with a counter), `#28g` (`:string` and a predicate `string.printable`) |
+| `#28` | The name of the type: `string`, `buffer`, `bytes`, `chars` (part of `#19`) | Decided 2026-12-04: `#28i` (his answer "#28i"): the type is `:bytes`; `string.*` keeps only what assumes text, the sequence operations go to `vector.*` (with `atmos-libs`) |
 | `#7` | Literals of strings: fresh at each evaluation, as `[...]` (`L-b`), or frozen (`L-a`) | Decided 2026-12-01: `#7a` (his answer: "#7a") |
 
 ## A. Waiting for the author (one at a time)
@@ -241,6 +241,15 @@ recommended option first.
   string. Branch `strings-mut` (128b520, 2691363) merged into `lang-next`
   as 59bc64d by `atmos-lang`: suite and 48 configurations green, benches
   within 0.07%.
+- 2026-12-04, `#28i` decided after a discussion of names (`string`,
+  `buffer`, `bytes`, `chars`; a type by the frozen flag or by visible
+  content; what in `xto`/`string.*` assumes text). His point: `xto.string`
+  and `string.format` give text, but `string.join` joins any `:bytes`. The
+  library part was sent to `atmos-libs` at his request (`vector.find/sub/
+  rep/split/join` for tables and bytes; `string.*` reduced to format,
+  upper, lower, split by blanks; `string.len`, `string.byte`,
+  `string.join` dropped; `string.char` as `xto.bytes(v)`; no `bytes.*`
+  now). `atmos` told; nothing implemented yet.
 - 2026-12-04, the author: "devemos chamar de string ou de buffer?". Put as
   `#28` (part of `#19`): `#28a` `string` (recommended), `#28b` `buffer`,
   `#28c` both (`String`/`StringBuilder`).
