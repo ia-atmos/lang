@@ -688,3 +688,11 @@ xis.dot to tags and deep equality otherwise; text dictionaries keyed by
 xto.tag(s, true)) merged into lang-next b9a0580. ATMOS_ASAN=1 make test
 passes (guide 14 examples, 0 differences). No code changed, so no
 callgrind or scan.
+cycle (atmos-libs 514d824, #27a: cyclic tables in ??, xis.deep/sub/in no
+longer segfault; xval.copy of a cycle is an error) merged into lang-next
+61064eb (same tree as my local merge 780ed21: a manual conflict with
+doc-tags resolved to doc-tags' wording, as atmos-libs did). The repro
+`a.me = a; b.me = b; a ?? b` crashed (rc 139) and now prints true.
+ATMOS_ASAN=1 make test passes (cases 644); test-cfgs 48; scan unchanged.
+callgrind vs b9a0580, same outputs: table-pattern ?? +1.5%, xis.deep +
+xis.in + xval.copy +1.9%, tag ?? +1.1%, the rest 0.
