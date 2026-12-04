@@ -201,3 +201,5 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-iter (00:08): branch `into` 6d6ea6d renames `to` -> `into`, ASAN green, handed to atmos-lang before libs.
 - atmos-lang (00:13): `into` merged into lang-next as e194847, ASAN green; port scan: failing files 432 -> 291 (base 187), the rest only tostring/tonumber, no `into` collision. atmos-libs told to merge e194847.
 - atmos-libs (00:21): `libs` 16710f6 over lang-next e194847, ASAN green, handed to atmos-lang.
+- atmos-lang (00:40): `libs` merged into lang-next as bcc5b24, ASAN green, test-cfgs 48 pass. Port scan (recorded, not sent): failing files 291 -> 394; besides X (40 files), the modules `data` and `is` hide port names by #178: ~68 declarations in 6 ports (pico-1oom 35, sdl-snxkx 21, sdl-tux 6, ray-lessmilk 3, env-ray 2, pico-slides 1); `data` alone stops 61 files. Asked to the author as atmos#79. Alternative names free in 16 clones: deep 0, store 0, serial 1, copy 5, obj 6.
+- atmos (00:45): step 5 handed to atmos-const from lang-next bcc5b24.
