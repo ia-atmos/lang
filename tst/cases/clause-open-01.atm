@@ -6,7 +6,7 @@ print(shapes.area(:Sq [w=3]), shapes.total([:Sq [w=3], :Sq [w=2], 10]))
 
 ;; `xto.string` is born open; `raw.xto.string` is its native form, which
 ;; `super` reaches
-var func xto.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func xto.string (v :Vec) { "(" ++ xto.string(v.x) ++ "," ++ xto.string(v.y) ++ ")" }
 var func xto.string (v :Vec.Z) { super() ++ "z" }
 print(xto.string(:Vec [x=1,y=2]), xto.string(:Vec.Z [x=3,y=4]), xto.string(10))
 print(raw.xto.string(10), type(raw.next))

@@ -783,7 +783,6 @@ static Opnd gen_binop_to (Unit* u, Tk tk, const char* op, Opnd x, Opnd y,
     };
     // operator, predicate, negated
     static const char* PREDS[][3] = {
-        { "==",  "a_eq",  ""  }, { "!=",  "a_eq",  "!" },
         { "??",  "a_is",  ""  }, { "!?",  "a_is",  "!" },
         { NULL, NULL, NULL }
     };
@@ -802,6 +801,10 @@ static Opnd gen_binop_to (Unit* u, Tk tk, const char* op, Opnd x, Opnd y,
                 d.c, PREDS[i][2], PREDS[i][1], x.c, y.c);
             done = 1;
         }
+    }
+    if (!strcmp(op,"==") || !strcmp(op,"!=")) {
+        out_try(u, "a_eqop(&%s, %s, %s, %d)", d.c, x.c, y.c, op[0]=='!');
+        done = 1;
     }
     for (int i=0; OPS[i][0]!=NULL; i++) {
         if (!strcmp(OPS[i][0], op)) {
@@ -1759,8 +1762,9 @@ static void gen_set_op (Unit* u, Expr* e) {
 
     Opnd v = gen_expr(u, e->u.set.src);
     if (!strcmp(op,"++")) {
-        // a table is extended in place; any other value is rebound
-        out(u, "if (%s.type == A_TAB) {", cur.c);
+        // a table or a string is extended in place; any other value is
+        // rebound
+        out(u, "if (%s.type==A_TAB || %s.type==A_STR) {", cur.c, cur.c);
         u->ind++;
         out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
         out_try(u, "a_cat_set(%s, %s)", cur.c, v.c);

@@ -1,0 +1,7 @@
+1 1 num 97
+1 1 num 10
+1 1 num 65
+1 1 num 39
+1 1 num 34
+1 1 num 32
+bytes-1.atm : line 1 : near 'ab' : invalid byte : expected one byte between single quotes (a string is between double quotes)

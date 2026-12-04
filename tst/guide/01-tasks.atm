@@ -1,7 +1,7 @@
 task T (i) {
     set pub = i         ;; public `pub` variable
     await :X
-    print("task awakes: " ++ pub)
+    print("task awakes: " ++ xto.string(pub))
 }
 
 val t1 = spawn T 1     ;; starts `t1`

@@ -1,9 +1,9 @@
 ;; xval.dump writes what xval.load reads
 print(xval.dump(nil), xval.dump(true), xval.dump(10), xval.dump(-3), xval.dump(1.5), xval.dump(2.0), xval.dump(1e100))
-print(xval.dump('a\tb\n"q" \\ é'), xval.dump(:tag.x), xval.dump(""))
+print(xval.dump("a\tb\n\"q\" \\ é"), xval.dump(:tag.x), xval.dump(""))
 print(xval.dump([1, 2, 3]))
 print(xval.dump([x=10, y=[1,[2]], "a", :T [v=true]]))
-print(xval.dump([@(10)="ten", @("s p")=1, @(1.5)=2, @(true)=3]))
+print(xval.dump([@(10)="ten", @(:"s p")=1, @(1.5)=2, @(true)=3]))
 print(xval.dump(:Pos [x=1, y=2]), xval.dump([tag="not a tag!", 1]))
 print(xval.dump([1, nil, 3]), xval.dump([@(1)=:b, @(0)=:a]))
 print(xval.dump(math.huge), xval.dump(-math.huge), xval.dump(1h30min))
@@ -12,11 +12,11 @@ print(xval.dump(math.huge), xval.dump(-math.huge), xval.dump(1h30min))
 func rt (v) {
     val s = xval.dump(v)
     pin w = xval.load(s)
-    print(xis.deep(v, w), xval.dump(w) == s)
+    print(xis.deep(v, w), xval.dump(w) ?? s)
 }
 rt([1, 2.0, "three", :four, nil, false])
-rt(:Config [ title="Rocks", size=[640,480], keys=[l='A', r='D'], ratio=0.1 ])
-rt([@(10)="ten", @("s p")=1, @(-1)=[], x=[y=[z=[]]]])
+rt(:Config [ title="Rocks", size=[640,480], keys=[l="A", r="D"], ratio=0.1 ])
+rt([@(10)="ten", @(:"s p")=1, @(-1)=[], x=[y=[z=[]]]])
 rt("multi\nline \x01 \\")
 rt(0.1 + 0.2)
 pin big = [9223372036854775807, -9223372036854775807, 0xFF]
@@ -34,7 +34,7 @@ do {
     pin f = io.open(path)
     print(io.read(f))
     print(io.read(f, :all))
-    print(io.read(f, :all) == "", io.read(f))
+    print(io.read(f, :all) ?? "", io.read(f))
 }
 os.remove(path)
 

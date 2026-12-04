@@ -1,5 +1,5 @@
 // Library `vector`: tables used as sequences, with the keys
-// `0..#t-1`.
+// `0..#t-1`, and strings, vectors of bytes (atmos-strings #2b).
 
 #include "lib.h"
 
@@ -8,13 +8,13 @@ AVal atm_g_vector;
 // Argument 0 of function `f` as a table, with its length.
 static AStatus arg_vec (int argc, AVal* argv, const char* f, int64_t* n) {
     AVal t = arg(argc, argv, 0);
-    if (t.type != A_TAB) {
+    if (t.type!=A_TAB && t.type!=A_STR) {
         return a_error("invalid argument to '%s' : expected table : got %s",
             f, a_typename(t));
     }
     // every function of `vector` writes into its table
     if (a_is_frozen(t)) {
-        return a_err_frozen();
+        return (t.type == A_STR) ? a_err_frozen_str() : a_err_frozen();
     }
     AVal len = a_nil();
     if (a_len(&len, t) != A_OK) {
@@ -49,6 +49,18 @@ static AStatus vec_insert (AFunc* self, int argc, AVal* argv) {
     if (i<0 || i>n) {
         return a_error("invalid argument to 'insert' : position out of bounds");
     }
+    if (t.type == A_STR) {
+        // appended, then moved to its position
+        if (a_setindex(t, a_int(n), argv[2]) != A_OK) {
+            return A_ERROR;
+        }
+        AStr* x = A_STR_OF(t);
+        char c = x->s[n];
+        memmove(x->s+i+1, x->s+i, n-i);
+        x->s[i] = c;
+        a_pushc(argv[2]);
+        return A_OK;
+    }
     // the table must be able to hold the value
     if (a_chk_tab(A_TAB_OF(t), argv[2]) != A_OK) {
         return A_ERROR;
@@ -68,6 +80,11 @@ static AStatus vec_clear (AFunc* self, int argc, AVal* argv) {
     if (arg_vec(argc, argv, "clear", &n) != A_OK) {
         return A_ERROR;
     }
+    if (argv[0].type == A_STR) {
+        A_STR_OF(argv[0])->len = 0;
+        A_STR_OF(argv[0])->s[0] = '\0';
+        return A_OK;
+    }
     ATab* t = A_TAB_OF(argv[0]);
     for (int64_t j=n-1; j>=0; j--) {
         a_tab_put(t, a_int(j), a_nil());
@@ -86,7 +103,6 @@ static AStatus vec_remove (AFunc* self, int argc, AVal* argv) {
     {
         return A_ERROR;
     }
-    ATab* t = A_TAB_OF(argv[0]);
     if (n == 0) {
         a_push(a_nil());
         return A_OK;
@@ -94,6 +110,14 @@ static AStatus vec_remove (AFunc* self, int argc, AVal* argv) {
     if (i<0 || i>=n) {
         return a_error("invalid argument to 'remove' : position out of bounds");
     }
+    if (argv[0].type == A_STR) {
+        AStr* x = A_STR_OF(argv[0]);
+        a_push(a_int((unsigned char) x->s[i]));
+        memmove(x->s+i, x->s+i+1, n-i);     // the NUL too
+        x->len--;
+        return A_OK;
+    }
+    ATab* t = A_TAB_OF(argv[0]);
     a_pushc(a_tab_get(t, a_int(i)));
     for (int64_t j=i; j<n-1; j++) {
         a_tab_set(t, a_int(j), a_tab_get(t,a_int(j+1)));
@@ -172,9 +196,24 @@ static AStatus vec_sort (AFunc* self, int argc, AVal* argv) {
             a_typename(cmp));
     }
     // the comparator may change the table: sorts a copy
-    ATab* t = A_TAB_OF(argv[0]);
     AVal* v   = malloc((n+1) * sizeof(AVal));
     AVal* tmp = malloc((n+1) * sizeof(AVal));
+    if (argv[0].type == A_STR) {
+        AStr* x = A_STR_OF(argv[0]);
+        for (int64_t i=0; i<n; i++) {
+            v[i] = a_int((unsigned char) x->s[i]);
+        }
+        AStatus st = msort(cmp, v, tmp, n);
+        // the bytes that the string still has, if the comparator changed
+        // it
+        for (int64_t i=0; st==A_OK && i<n && i<(int64_t)x->len; i++) {
+            x->s[i] = (char) v[i].u.i;
+        }
+        free(v);
+        free(tmp);
+        return st;
+    }
+    ATab* t = A_TAB_OF(argv[0]);
     for (int64_t i=0; i<n; i++) {
         v[i] = a_tab_get(t, a_int(i));
         a_inc(v[i]);

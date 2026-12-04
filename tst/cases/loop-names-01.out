@@ -3,8 +3,8 @@
 2	20	200	nil
 0	0	:a	10
 1	1	:b	20
-:a	0	p
-:b	1	q
+:a	0	112
+:b	1	113
 true	false	invalid argument to 'next' : a view of 'iter' is walked by a loop or by 'iter'
 :f	:b	20
 :m	0	:a10	nil

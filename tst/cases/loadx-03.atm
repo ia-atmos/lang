@@ -18,7 +18,7 @@ print(catch true { xval.loadx("inc", "import 'loadx/cycle/b.atm'\n1") })
 ;; a value that expands to many tables: 2^15 leaves
 var s = "A0 = [1, 1]\n"
 loop i in 14 {
-    set s = s ++ "A" ++ (i+1) ++ " = [A" ++ i ++ ", A" ++ i ++ "]\n"
+    set s = s ++ "A" ++ xto.string(i+1) ++ " = [A" ++ xto.string(i) ++ ", A" ++ xto.string(i) ++ "]\n"
 }
 val v = xval.loadx(s ++ "A14")
 var k = 0
@@ -34,9 +34,9 @@ print(k, string.len(xval.dump(v)))
 func chain (n) {
     var r = "N0 = [1]\n"
     loop i in n {
-        set r = r ++ "N" ++ (i+1) ++ " = [N" ++ i ++ "]\n"
+        set r = r ++ "N" ++ xto.string(i+1) ++ " = [N" ++ xto.string(i) ++ "]\n"
     }
-    r ++ "N" ++ n
+    r ++ "N" ++ xto.string(n)
 }
 print(xval.loadx(chain(199)) ?? :table)
 print(catch true { xval.loadx(chain(200)) })
@@ -45,12 +45,12 @@ print(catch true { xval.loadx(chain(1000)) })
 ;; many names
 var m = ""
 loop i in 2000 {
-    set m = m ++ "K" ++ i ++ " = " ++ i ++ "\n"
+    set m = m ++ "K" ++ xto.string(i) ++ " = " ++ xto.string(i) ++ "\n"
 }
 print(xval.loadx(m ++ "[K0, K999, K1999]"))
 
 ;; a dump of what was read with names is read back by xval.load, equal
 val a = xval.loadx(io.read(io.open("inc/slides.atm"), :all))
 val d = xval.dump(a)
-print(xis.deep(xval.load(d), a), xis.deep(xval.loadx(d), a), xval.dump(xval.load(d)) == d)
+print(xis.deep(xval.load(d), a), xis.deep(xval.loadx(d), a), xval.dump(xval.load(d)) ?? d)
 print(d)

@@ -1,6 +1,6 @@
 pin f = [v=10]
 if f.v => \{
-    print("f.v is " ++ it)
+    print("f.v is " ++ xto.string(it))
 } else {
     print("no")
 }

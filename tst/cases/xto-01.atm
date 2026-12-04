@@ -1,5 +1,5 @@
 ;; the module into (atmos-iter#33d, #39a; named into by atmos#77): open conversions, natives in raw.xto
-var func xto.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
+var func xto.string (v :Vec) { "(" ++ xto.string(v.x) ++ "," ++ xto.string(v.y) ++ ")" }
 print(:Vec [x=1, y=2])                          ;; (1,2)
 print(xto.string(10), raw.xto.string(:Vec [x=1, y=2]) ?? :string)
 print(xto.number("0740"), xto.number("x"))        ;; 740 nil

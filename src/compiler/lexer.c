@@ -414,9 +414,25 @@ int lexer_token (Tk* tk) {
             return 1;
 
         // natives:  `...`
-        // strings:  '...'  "..."
-        } else if (c=='`' || c=='"' || c=='\'') {
+        // strings:  "..."
+        } else if (c=='`' || c=='"') {
             *tk = quoted(c);
+            return 1;
+
+        // bytes:  'c'  '\n'  '\x41'
+        // the integer of one byte, with no type of its own; a string is
+        // written between double quotes (atmos-strings #4)
+        } else if (c == '\'') {
+            Tk q = quoted(c);
+            int n = q.len;
+            char* b = (q.multi || q.len==0) ? (char*) q.str : str_decode(q, &n);
+            if (q.multi || n!=1) {
+                err(q, "invalid byte : expected one byte between single "
+                       "quotes (a string is between double quotes)");
+            }
+            char* num = xalloc(8);
+            snprintf(num, 8, "%d", (unsigned char) b[0]);
+            *tk = mk(TK_NUM, num, strlen(num), q.lin, q.sep);
             return 1;
 
         // eof

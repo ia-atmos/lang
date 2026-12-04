@@ -1,4 +1,4 @@
-print("a\"b", 'it\'s', "back\\", "x\\\"y", #"\"")
-print("tab\tend", '"', "'")
+print("a\"b", "it's", "back\\", "x\\\"y", #"\"")
+print("tab\tend", "\"", "'")
 pin t = xval.load("[s=\"q\\\"q\"]")
 print(t.s, xval.dump(t))

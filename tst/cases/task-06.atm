@@ -1,6 +1,6 @@
 task T (i) {
     defer {
-        print("aborted " ++ i)
+        print("aborted " ++ xto.string(i))
     }
     await(false)
 }

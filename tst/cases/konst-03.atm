@@ -1,7 +1,7 @@
 ;; a frozen table holds only frozen values (#2a, #8a)
 val t = [1]
 print(catch true { &[10, t] })
-print(catch true { &[x=[1]] == nil })
+print(catch true { val k = &[x=[1]] ; k })
 print(catch true { &[@(t)=1] })
 ;; a function enters only if it is closed: no captures, no native code,
 ;; and the globals it names are frozen

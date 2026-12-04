@@ -92,7 +92,7 @@ A `spawn` starts a task from a prototype:
 task T (i) {
     set pub = i         ;; public `pub` variable
     await :X
-    print("task awakes: " ++ pub)
+    print("task awakes: " ++ xto.string(pub))
 }
 
 val t1 = spawn T 1     ;; starts `t1`
@@ -635,7 +635,7 @@ val t = watching 20s {
 if t ?? :number {    ;; timeout
     print "Computation timeout..."
 } else {
-    print(t.worker ++ " yields " ++ t.value)
+    print(t.worker ++ " yields " ++ xto.string(t.value))
 }
 ```
 

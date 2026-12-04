@@ -1,5 +1,5 @@
-        print([] ==  [])
+        print(raw.equal([], []))
         print(xis.deep([], []))
-        print([] !=  [])
+        print(!raw.equal([], []))
         print(!xis.deep([], []))
     

@@ -957,7 +957,7 @@ The following symbols are designated in Atmos:
     =>              ;; if/ifs/match clauses
     <-- <- -> -->   ;; pipe calls
     ;               ;; sequence separator
-    '   "   `       ;; string/native delimiters
+    '   "   `       ;; byte/string/native delimiters
     ,               ;; argument/constructor separator
     :               ;; tag prefix
     .               ;; field discriminator
@@ -1018,8 +1018,9 @@ NIL  : nil
 BOOL : true | false
 TAG  : :[A-Za-z0-9_\.]* | :".*"  ;; colon + leter/digit/under/dot, or a string
 NUM  : [0-9][0-9A-Za-z\.]*  ;; digit/letter/dot
+     | '.'                  ;; one byte, an integer
 CLK  : ([0-9\.]+(day|h|min|s|ms|us))+ ;; clock duration expression
-STR  : '.*' | ".*"          ;; string expression
+STR  : ".*"                 ;; string expression
 NAT  : `.*`                 ;; native code
 ```
 
@@ -1043,14 +1044,22 @@ with its escapes, for any other name (`:"a b"`).
 
 A `number` literal starts with a digit and is followed by digits, letters, and
 dots (`.`).
+A byte between single quotes is also a `number` literal: `'a'` is the integer
+`97`, `'\n'` is `10`, and `'\x41'` is `65`, with the escapes of a string.
+It has no type of its own: it is the code of the byte, fixed when the program
+is compiled, as a character literal in C.
+A literal between single quotes holds exactly one byte: `'ab'` and `'é'` (two
+bytes in UTF-8) are compile errors.
 
 A `clock` duration literal is a straight sequence of numbers and time units
 (e.g. `1min30s`), which is converted into a number in microseconds (or in
 milliseconds, see [Types](#types--values)).
 
 A `string` literal is a sequence of characters enclosed by an odd number
-of matching double (`"`) or single (`'`) quotes.
+of matching double quotes (`"`).
 Atmos supports multi-line strings when using multiple quote delimiters.
+A string literal is [frozen](#frozen-values): one string per place in the
+code (see [String](#string)).
 
 A string with a single delimiter is restricted to one line and supports the
 escape sequences of Lua, such as `\n`, `\t`, `\\`, `\"`, `\'`, `\xHH`, and
@@ -1074,6 +1083,7 @@ false               ;; boolean literal
 :X.Y                ;; tag literal
 """Hello!"""        ;; string literal
 1.25                ;; number literal
+'A'                 ;; number literal (65)
 `:number strlen("c")`       ;; native literal
 ```
 
@@ -1196,9 +1206,9 @@ files.
 Atmos differentiates between *value* and *reference* types:
 
 - Value types are built from the [basic literals](#literals):
-    `nil`, `boolean`, `number`, `string`, and `tag`.
+    `nil`, `boolean`, `number`, and `tag`.
 - Reference types are built from constructors:
-    `function`, `table`, `task`, `xtask`, `tasks`, and `native`.
+    `string`, `function`, `table`, `task`, `xtask`, `tasks`, and `native`.
 
 A `number` is either an `integer` with 64 bits or a `float` with double
 precision, as in Lua.
@@ -1260,6 +1270,55 @@ Otherwise, the compiler shows the command that builds it
 (`make -C <dir> build/libatmos-i32.a`), to be run by who has the permission.
 
 [lua-types]: https://www.lua.org/manual/5.4/manual.html#2.1
+
+## String
+
+The `string` reference type is a mutable vector of bytes, with the operations
+of a [vector](#table): `s@i` is the byte at position `i`, an integer from `0`
+to `255`, and `#s` is the number of bytes.
+A string is read as text by `print`, [`string`](#string-1), `??`, `<`, and
+`++`; its bytes are often UTF-8, but nothing requires it.
+
+A write takes what a read gives: `set s@i = b` takes an integer from `0` to
+`255`, which replaces the byte at `i`, or appends it at `i == #s`.
+As in a vector, `set s@+ = b` appends, `s@#` is the last byte, and
+`set s@# = nil` removes it; `nil` at any other position, a position beyond
+`#s`, and an index that is not an integer (`s.x`) are errors.
+A read out of the string evaluates to `nil`.
+The compound assignment `set s ++= x` appends the string `x` in place, and
+the functions of [`vector`](#vector) also apply to strings.
+A [loop](#loop) over a string gives each position and its byte.
+
+A string literal, `"..."`, is [frozen](#frozen-values): it is one string per
+place in the code, which refuses every write
+(`invalid set : frozen string`).
+A mutable string comes from an operation: `a ++ b`, `xval.copy(s)`, and the
+functions of [`string`](#string-1) give new mutable strings.
+The prefix `&` freezes a mutable string in place, if it has a single
+reference (otherwise, `invalid freeze : shared string`).
+
+A string is compared by identity, as a table, so that `==` and `!=` on a string
+are errors: `invalid operation '==' : unexpected string`.
+The identity is given by [`raw.equal(a, b)`](#basic-functions), and the
+contents by `a ?? b` (see [Equivalence](#equivalence)).
+A string is a key of a table by identity, as any reference: a dictionary by
+text is keyed by tags, as `xto.tag(name)`.
+A constructor, as `"..."` or `[...]`, is a new value that no other value is
+or holds as a key: an operand of `==` or `!=` that is a constructor, and an
+index that is a constructor (`t@("x")`, `[@("x")=1]`), are compile errors.
+
+Examples:
+
+```
+val s = xval.copy("hello")      ;; a mutable copy of the literal
+set s@0 = 'H'
+set s@+ = '!'
+set s ++= " bye"
+print(s, #s, s@1)               ;; --> Hello! bye   10   101
+print(s ?? "Hello! bye")        ;; --> true
+set "abc"@0 = 'x'               ;; ERROR: invalid set : frozen string
+s == "x"                        ;; ERROR: unexpected constructor
+```
 
 ## Table
 
@@ -1381,7 +1440,9 @@ Frozen : `&´ Table
 ```
 
 A frozen table is deep: each key and each value is `nil`, a boolean, a
-number, a tag, a string, a frozen table, or a frozen function.
+number, a tag, a frozen string, a frozen table, or a frozen function.
+A mutable string held only by the constructor, as in `&[a ++ b]`, is frozen
+with it.
 A constructor written directly as an entry of `&[...]` is frozen too,
 as in `&[[0,1], [1,0]]`.
 A *frozen function* has no captures and no [native code](#native-literals),
@@ -1421,15 +1482,16 @@ The tables of the libraries are frozen (`math`, `string`, `vector`,
 The prefix `&` also applies to any other expression, `&e`, whose value is
 then frozen, and is the value of `&e`:
 
-- a static value, a string, a frozen table, and a frozen function are
-  already frozen;
-- a mutable table is frozen in place, along with the tables inside it, if
-  each of them has a single reference (the table that holds it, or, for
-  `e`, the name or the call that gives it), and the other values inside are
-  frozen; the table keeps its tag, its block, and its `pin`;
+- a static value, a frozen string, a frozen table, and a frozen function
+  are already frozen;
+- a mutable string with a single reference is frozen in place;
+- a mutable table is frozen in place, along with the tables and the strings
+  inside it, if each of them has a single reference (the table that holds
+  it, or, for `e`, the name or the call that gives it), and the other values
+  inside are frozen; the table keeps its tag, its block, and its `pin`;
 - any other value raises an error: `invalid freeze : shared table`,
-  `invalid freeze : open function`, or `invalid freeze : mutable table at
-  @0`, as for a constructor.
+  `invalid freeze : shared string`, `invalid freeze : open function`, or
+  `invalid freeze : mutable table at @0`, as for a constructor.
 
 A global name declared with `&` holds a frozen value for the frozen
 functions that use it, as in `val geo = &import "geo.atm"`.
@@ -1684,7 +1746,7 @@ Examples:
 ```
 task T (i) {
     defer {
-        print("aborted " ++ i)
+        print("aborted " ++ xto.string(i))
     }
     await(false)
 }
@@ -2007,7 +2069,7 @@ Examples:
 ```
 pin v = do :X {
     escape :X [x=10]
-    print('never executes')
+    print("never executes")
 }
 print(v.x)  ;; --> 10
 ```
@@ -2016,7 +2078,7 @@ print(v.x)  ;; --> 10
 val a,b =
     do :X {
         do :Y {
-            escape :X, 'a', 'b'
+            escape :X, "a", "b"
         }
     }
 print(a, b) ;; --> a, b
@@ -2975,7 +3037,7 @@ x                   ;; ERR: `x`,`+` not at same line
 -->
 
 Atmos mimics the semantics of standard [Lua operators][lua-operators] for
-    (`==` `!=`),
+    (`==` `!=`, with an error on a [string](#string)),
     (`>` `<` `>=` `<=`),
     (`+` `-` `*`),
     (`!` `||` `&&`), and
@@ -3028,7 +3090,7 @@ function of the library [`xis`](#xis):
 - `xis.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
   `f ?? :X` for a function `func f :X.Y (...)`)
 - `xis.sub(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
-  `10 ?? 10`); or tags, `b` is "dot prefix" of `a` (e.g.,
+  `10 ?? 10`); or strings with the same bytes (e.g., `s ?? "abc"`); or tags, `b` is "dot prefix" of `a` (e.g.,
   `:x.y.z ?? :x.y`); or tables, every field `k=v` of `b` has
   `xis.sub(a@(k), v)`, and the tag of `b`, if any, is a tag of `a` (e.g.,
   `[x=1,y=2] ?? [x=1]`)
@@ -3040,8 +3102,8 @@ A field of a pattern is a value, not a type: `[x=1] ?? [x=:number]` is false;
 a test of the type of a field is written as a predicate
 (`await :Pt until (it.x ?? :number)`).
 
-A tag is not a string: `'List' ?? :List` and `'table' ?? :table` are false, and
-two strings match only if they are equal (`'x.y' ?? 'x'` is false).
+A tag is not a string: `"List" ?? :List` and `"table" ?? :table` are false, and
+two strings match only if they have the same bytes (`"x.y" ?? "x"` is false).
 A pattern that is a tag matches the tag itself, its subtypes, and any value
 tagged with them; a pattern that is a tagged table asks for a table:
 `v ?? :List []` is true for `:List [...]` and its subtypes, and false for the
@@ -3064,7 +3126,8 @@ nil ?? nil          ;; --> true
 [] ?? []            ;; --> true
 :P [x=1,y=2] ?? :P [x=1]    ;; --> true
 [x=1] ?? [x=1,y=2]  ;; --> false
-'List' ?? :List     ;; --> false (a tag is not a string)
+"List" ?? :List     ;; --> false (a tag is not a string)
+"ab" ?? "ab"        ;; --> true (the same bytes)
 :List ?? :List []   ;; --> false (asks for a table tagged :List)
 ```
 
@@ -3075,6 +3138,7 @@ collection.
 
 Atmos preserves the semantics of the [Lua length operator][lua-length], and
 adds support for the [tasks type](#tasks).
+The length of a [string](#string) is its number of bytes.
 
 [lua-length]: https://www.lua.org/manual/5.4/manual.html#3.4.7
 
@@ -3095,8 +3159,10 @@ print(#ts)      ;; --> 2
 
 The operator `++` ("concat") concatenates its operands into a new value.
 
-For strings and numbers, `a ++ b` behaves the same as
-[`a .. b`][lua-concat] in Lua.
+For two [strings](#string), `a ++ b` is a new mutable string with the bytes of
+`a` followed by those of `b`.
+A string concatenates only with a string: `"n=" ++ 10` is an error, written
+`"n=" ++ xto.string(10)`, and a byte is appended with `set s@+ = b`.
 
 Otherwise, `a ++ b` creates a table with key-values resulting from
 [iterations](#loop) over `a` and `b`, favoring `b` in case of duplicate keys.
@@ -3104,14 +3170,12 @@ If the iterations return numeric indexes starting from `0` with no holes, they
 are treated as [vector](#table) values and are put in sequence in the resulting
 table.
 
-[lua-concat]: https://www.lua.org/manual/5.4/manual.html#3.4.6
-
 Examples:
 
 <!-- exs/exp-11-concatenation.atm -->
 
 ```
-'abc' ++ 'def'            ;; abcdef
+"abc" ++ "def"            ;; abcdef
 [1,2] ++ [3,4]            ;; [1,2,3,4]
 [x=10] ++ [x=1,y=2]       ;; [x=1, y=2]
 ```
@@ -3120,8 +3184,8 @@ The result is an unpinned table.
 If the operands hold [pinned values](#pin), such as the tasks of a pool, the
 result is born with its floor in their block.
 
-The compound assignment `set x ++= e` extends the table of `x` in place, with
-no new table (see [Set](#set)).
+The compound assignment `set x ++= e` extends the table or the string of `x`
+in place, with no new value (see [Set](#set)).
 
 ## Indexing
 
@@ -3155,6 +3219,8 @@ The same `At` rules apply to [table constructors](#table),
 [spawn pools](#tasks), and [emit targets](#emit).
 
 Atmos mimics the semantics of [Lua indexing][lua-indexing] for tables.
+A [string](#string) is indexed as a vector of bytes.
+An index that is a constructor (`t@("x")`, `t@([])`) is a compile error.
 Indexing a task evaluates to `nil`, except for the fields
 [`pub` and `ret`](#pub).
 
@@ -3164,7 +3230,7 @@ Examples:
 
 ```
 pin t = [ x=1 ]
-print(t@('x'))      ;; --> 1
+print(t@(:x))       ;; --> 1
 print(t@:x)         ;; --> 1
 print(t.x)          ;; --> 1
 print(t.y)          ;; --> nil
@@ -3324,7 +3390,7 @@ Examples:
 <!-- exs/exp-16-parenthesis.atm -->
 
 ```
-f ('1' ++ '2')      ;; instead of (f '1') ++ '2'
+f ("1" ++ "2")      ;; instead of (f "1") ++ "2"
 (1,2,3)             ;; multi-valued (1,2,3)
 ((1,2,3))           ;; single value 1
 ```
@@ -3424,7 +3490,7 @@ Examples:
 val max = if x>y => x => y      ;; max value between `x` and `y`
 
 if f() => \{                    ;; f() is assigned to it
-    print("f() evaluates to " ++ it)
+    print("f() evaluates to " ++ xto.string(it))
 } else {
     print("f() evaluates to 'false'")
 }
@@ -4748,6 +4814,7 @@ es -> iter.filter(\{ it.hp > 0 }) -> xto.vector(es)   ;; es is [[hp=3], [hp=5]]
 
 A position in a string starts at `0`.
 A negative position counts from the end: `-1` is the last byte.
+Each function that gives a string gives a new mutable one.
 
 - `string.len(s)`: the number of bytes in `s` (same as `#s`)
 - `string.sub(s [, i [, j]])`: the substring from positions `i` to `j`, both
@@ -4793,7 +4860,7 @@ The members of an iterable `xs` are:
 - in a table, each value `v` and its key `k`
 - in a [pool](#tasks), each task `v` and its position `k` among the live
   tasks
-- in a string, each character `v` (a string of one byte) and its index `k`
+- in a string, each byte `v` (an integer) and its index `k`
 - in a number `n`, each `v` from `0` to `n-1`, with `k` as `nil`
 - in a range `(a, b)`, each `v` from `a` up to `b` inclusive, with `k` as
   `nil`: the two numbers come before the function, as in
@@ -4875,7 +4942,8 @@ val n = iter.fold(ls, 0, \(n, l) { if l.solved => n+1 => n })
 
 ## Vector
 
-A vector is a [table](#table) with the keys `0` to `#t-1`.
+A vector is a [table](#table) with the keys `0` to `#t-1`, or a
+[string](#string), a vector of bytes.
 
 - `vector.insert(t, v)`: appends `v` to `t`, and evaluates to `v`
 - `vector.insert(t, i, v)`: inserts `v` at position `i`, shifting up the
@@ -4995,7 +5063,7 @@ Examples:
 :Config [
     title = "Rocks",        ;; a field
     size  = [640, 480],     ;; a vector
-    keys  = [ l='A', r='D' ],
+    keys  = [ l="A", r="D" ],
     state = :game.paused,
 ]
 ```
@@ -5140,8 +5208,8 @@ Two are primitive:
 xis.deep([1,[2]], [1,[2]])       ;; --> true
 xis.deep(:T [x=1], [x=1])        ;; --> false (different tags)
 xis.deep([@([])=1], [@([])=1])   ;; --> false (keys are not the same)
-xis.dot('x.y', 'x')              ;; --> true
-xis.dot('xy', 'x')               ;; --> false
+xis.dot("x.y", "x")              ;; --> true
+xis.dot("xy", "x")               ;; --> false
 ```
 
 The others are defined with them, as follows.
@@ -5324,8 +5392,8 @@ Pred  : (`until´|`while´) Expr          ;; until/while predicate
 
 ID    : [A-Za-z_][A-Za-z0-9_]*      ;; variable identifier
 TAG   : :[A-Za-z0-9_\.]+            ;; tag
-NUM   : [0-9][0-9A-Za-z\.]*         ;; number
-STR   : '.*' | ".*"                 ;; string
+NUM   : [0-9][0-9A-Za-z\.]* | '.'   ;; number, or one byte
+STR   : ".*"                        ;; string
 CLK   : ([0-9\.]+(us|ms|s|min|h|day))+  ;; duration
 NAT   : `.*`                        ;; native code
 ```

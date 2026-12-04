@@ -45,6 +45,8 @@ int a_is_tag (AVal v, AVal t) {
 int a_deep (AVal a, AVal b) {
     if (a_eq(a, b)) {
         return 1;
+    } else if (a.type==A_STR && b.type==A_STR) {
+        return a_str_eq(a, b);
     } else if (a.type!=A_TAB || b.type!=A_TAB) {
         return 0;
     }
@@ -80,6 +82,8 @@ int a_is_sub (AVal a, AVal b) {
         return 0;
     } else if (a.type == A_TAG) {
         return a_dot(a, b);
+    } else if (a.type == A_STR) {
+        return a_str_eq(a, b);
     } else if (a.type == A_TAB) {
         AVal bt = a_tag_str(A_TAB_OF(b)->hdr.tag);
         if (bt.type!=A_NIL && !a_is_tag(a, bt)) {
@@ -96,6 +100,11 @@ int a_is_sub (AVal a, AVal b) {
     } else {
         return 0;
     }
+}
+
+AStatus a_err_eq (int neg) {
+    return a_error("invalid operation '%s' : unexpected string",
+        neg ? "!=" : "==");
 }
 
 // a ?? b: xis.type(a, b) || xis.tag(a, b) || xis.sub(a, b)
@@ -131,18 +140,12 @@ AStatus a_in (AVal* dst, AVal v, AVal t) {
     return A_OK;
 }
 
+// Two strings: a new mutable string (atmos-strings #2b).
 static AStatus cat_str (AVal* dst, AVal a, AVal b) {
-    AVal x = a_tostring(a);
-    AVal y = a_tostring(b);
-    size_t nx = A_STR_OF(x)->len;
-    size_t ny = A_STR_OF(y)->len;
-    char* buf = malloc(nx + ny + 1);
-    memcpy(buf, A_STR_OF(x)->s, nx);
-    memcpy(buf+nx, A_STR_OF(y)->s, ny);
-    a_dec(x);
-    a_dec(y);
-    AVal ret = a_str(buf, nx+ny);
-    free(buf);
+    AStr* x = A_STR_OF(a);
+    AStr* y = A_STR_OF(b);
+    AVal ret = a_str(x->s, x->len);
+    a_str_add(A_STR_OF(ret), y->s, y->len);
     a_set(dst, ret);
     return A_OK;
 }
@@ -161,9 +164,9 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
         }
         return st;
     }
-    int str_a = (a.type==A_STR || a_isnum(a));
-    int str_b = (b.type==A_STR || a_isnum(b));
-    if (str_a && str_b) {
+    // a string only with a string: a number is not turned into text, and
+    // a byte is appended by `set s@+ = b` (atmos-strings #16b)
+    if (a.type==A_STR && b.type==A_STR) {
         if (a_is_fin(a)) {
             return a_err_fin(a);
         }
@@ -173,8 +176,9 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
         return cat_str(dst, a, b);
     }
     if (a.type!=A_TAB || b.type!=A_TAB) {
+        int ok_a = (a.type==A_TAB || (a.type==A_STR && b.type!=A_TAB));
         return a_error("invalid operation '++' : unexpected %s",
-            a_typename((a.type==A_TAB || str_a) ? b : a));
+            a_typename(ok_a ? b : a));
     }
 
     // the result is an unpinned table, born with what the operands hold
@@ -212,6 +216,24 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
 // any), each one stored as by `set a@k = v`, with its checks. The
 // entries of `b` are read before the first store.
 AStatus a_cat_set (AVal a, AVal b) {
+    // a string: the bytes of `b` appended in place
+    if (a.type == A_STR) {
+        if (b.type != A_STR) {
+            return a_error("invalid operation '++' : unexpected %s",
+                a_typename(b));
+        }
+        if (a_is_fin(a)) {
+            return a_err_fin(a);
+        }
+        if (a_is_fin(b)) {
+            return a_err_fin(b);
+        }
+        if (a_str_frozen(a)) {
+            return a_err_frozen_str();
+        }
+        a_str_add(A_STR_OF(a), A_STR_OF(b)->s, A_STR_OF(b)->len);
+        return A_OK;
+    }
     if (b.type == A_TASKS) {
         AVal y = a_tasks_tab(b);
         AStatus st = a_cat_set(a, y);
@@ -401,11 +423,11 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             return A_OK;
         }
         case A_STR: {
-            // the index and each character, a string of one byte
-            // (atmos-iter#29b)
+            // the index and each byte, an integer (atmos-strings #4);
+            // the length is read at each step, as the string may change
             if (p < A_STR_OF(it)->len) {
                 a_set(k, a_int(p));
-                a_set(v, a_str(A_STR_OF(it)->s + p, 1));
+                a_set(v, a_int((unsigned char) A_STR_OF(it)->s[p]));
             } else {
                 a_clr(k);
                 a_clr(v);
