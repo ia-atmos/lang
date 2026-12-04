@@ -84,3 +84,18 @@ next week's credits (2026-11-23): this session waits for his answer to
 - Costs noted: a `:slice.bytes` passed to a native as `:bytes e` needs a
   copy (no NUL in the middle of the base); `tst/cases/vector-seq-01`
   relies on the copy only through `++`.
+
+## 2026-12-04, the author on the pending points
+
+- "1. :x.y.dead parece ruim": no `:slice.table.dead`. Recommended back:
+  the type stays `:slice.table`; a use of a slice whose base ended raises
+  the error of the base (`invalid access : ...`), as any reference to it.
+- "2. sobre a sintaxe, usar funcao mesmo ou algo especial": asked back,
+  recommended the function `vector.slice(t, i, j)` (no grammar; pipes;
+  `t@(i, j)` collides with indexing by an expression).
+- "3. dar erro nos casos mencionados": errors for `vector.insert`,
+  `remove`, `clear` on a slice; `set v@k = nil`; `&` on a slice; a
+  `:slice.bytes` passed to C as `:bytes e`; `set s ++= x` on a slice.
+  `vector.sort` on a slice stays accepted (recommended, not an error
+  case), to be confirmed.
+- Still on hold: nothing implemented.
