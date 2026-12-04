@@ -553,3 +553,11 @@ passes (613, 443); test-cfgs 48. Port scan: first errors 394 -> 342
 (base 5999a74: 187); the 155 new files vs the base stop only at removed
 names: tonumber 74, X 62, tostring 19; no module collision left.
 Scan in scratchpad scan-ln-d77b489.tsv.
+const (atmos-const 100f16b, plan step 5: &[...], A_KONST, closed
+functions, sealed library tables) merged into lang-next 53e1986.
+ATMOS_ASAN=1 make test passes (cases 620, golden 443); test-cfgs 48.
+callgrind vs d77b489: call +0.28%, prtx +0.05%, lpt +0.01%, str/lnx 0,
+wr (field and index writes, new bench) 0. Port scan: first errors
+342 = 342, no new or fixed file; C differs in 124 files that compile on
+both. Its history has old plan commits twice (merge -s ours on its side;
+code is lang-next + the const commits).
