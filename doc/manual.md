@@ -264,9 +264,15 @@ A tag is a value of its own type, `tag`, and is never a string:
 `:x == 'x'` is false, and `type(:x)` is `:tag`.
 A tag is immutable and compared by identity.
 It always shows with its colon: `print(:x)` shows `:x`, and
-[`xto.string(:x)`](#xto) is `":x"`.
-The function [`xto.tag(s)`](#xto) gives the tag with the name in the string
-`s`.
+[`xto.string(:x)`](#xto) is `":x"`; `xto.string(:x, true)` is its name with
+no colon, `"x"`.
+A name that is not made of letters, digits, `_` and `.` is written in quotes,
+with the escapes of a string: `:"a b"`, `:"img/a.png"`.
+The quotes are only a way to write the name: `:"x"` is `:x`.
+The function [`xto.tag(s)`](#xto) reads a tag written as `xto.string` writes
+it (`xto.tag(":x")`, `xto.tag(':"a b"')`), and `xto.tag(s, true)` gives the
+tag whose name is `s` (`xto.tag("a b", true)`).
+A tag is never collected, even one made at run time.
 Two tags compare with `<` by their names; the length `#`, the concatenation
 `++`, and an index `@` of a tag are errors.
 
@@ -338,6 +344,9 @@ print(:T.A.x ?? :T.A.x)     ;; --> true
 print(:T     ?? :T.A.x)     ;; --> false (:T is not a subtype of :T.A.x)
 print(:T.A   ?? :T.B)       ;; --> false
 ```
+
+The dots of a name are always its hierarchy, however the tag was written or
+made: `:"a.b"`, `xto.tag(":a.b")` and `:a.b` are one tag, a subtype of `:a`.
 
 The operator `??` also works with tagged tables.
 Therefore, tags, tables, and `??` can be combined as follows:
@@ -1000,7 +1009,7 @@ It also provides literals for clock durations and
 ```
 NIL  : nil
 BOOL : true | false
-TAG  : :[A-Za-z0-9_\.]+     ;; colon + leter/digit/under/dot
+TAG  : :[A-Za-z0-9_\.]* | :".*"  ;; colon + leter/digit/under/dot, or a string
 NUM  : [0-9][0-9A-Za-z\.]*  ;; digit/letter/dot
 CLK  : ([0-9\.]+(day|h|min|s|ms|us))+ ;; clock duration expression
 STR  : '.*' | ".*"          ;; string expression
@@ -1022,7 +1031,8 @@ The literal `nil` is the single value of the `nil` type.
 The literals `true` and `false` are the only values of the `boolean` type.
 
 A `tag` literal starts with a colon (`:`) and is followed by letters,
-digits, and dots (`.`).
+digits, and dots (`.`), or by a single-line string between double quotes,
+with its escapes, for any other name (`:"a b"`).
 
 A `number` literal starts with a digit and is followed by digits, letters, and
 dots (`.`).
@@ -1075,6 +1085,7 @@ A tag in the beginning of the literal gives its kind:
 `:number e`         ;; C expression converted to a number
 `:boolean e`        ;; C expression converted to a boolean
 `:string e`         ;; C string, which is copied (NULL becomes nil)
+`:tag e`            ;; C string, the name of a tag (NULL becomes nil)
 `:atmos e`          ;; C expression that is already an Atmos value
 ```
 
@@ -4633,8 +4644,15 @@ native form is in `raw.xto`.
 - `xto.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
   neither a number nor a string with a number, written as a
   [literal](#literals) (`xto.number("0740")` is `740`)
-- `xto.tag(v)`: the [tag](#hierarchical-tags) with the name in the string
-  `v` (`xto.tag("x")` is `:x`); a tag is itself; `nil` for any other value
+- `xto.string(t, true)`: the name of the tag `t`, with no colon
+  (`xto.string(:x, true)` is `"x"`)
+- `xto.tag(s)`: the [tag](#hierarchical-tags) written in the string `s`, with
+  its colon, as `xto.string` writes it: `xto.tag(":x")` is `:x`, and
+  `xto.tag(':"a b"')` is `:"a b"`
+- `xto.tag(s, true)`: the tag whose name is the string `s`: `xto.tag("x",
+  true)` is `:x`, and `xto.tag("img/a.png", true)` is `:"img/a.png"`.
+  A string with no colon, a colon with `true`, or any value that is not a
+  string is an error
 - `xto.vector(xs)`: a new [vector](#vector) with the members of the
   [iterable](#iter) `xs`, in the order of the walk, at the keys `0`, `1`,
   `2`...: the snapshot of a lazy iterable
@@ -4922,7 +4940,8 @@ A string is written as a string (`"x"`) and a tag as a tag (`:x`), and each
 is read back as it was written; the name of a field (`x=`) is a tag, and a
 key that is a string is written `@("x")=`.
 The tag of a table is written as `:X [...]`.
-A tag that cannot be written so, such as `xto.tag("a b")`, raises an error.
+A tag whose name is not made of letters, digits, `_` and `.` is written in
+quotes, `:"a b"`, and read back.
 The key `:tag` is an ordinary field (`tag=`).
 
 To read and write files, combine them with the functions of

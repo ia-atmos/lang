@@ -1,0 +1,25 @@
+;; a tag of any name, written in quotes (atmos-strings#17a); xto.string and
+;; xto.tag (atmos#82a, #82c); a native kind for tags (atmos#82f)
+print(:"a b", :"x" == :x, :"a.b" == :a.b, :"a.b" ?? :a, :"", :"q\"q")
+print(xto.string(:x), xto.string(:x, true), xto.string(:"a b"), xto.string(:"a b", true))
+print(xto.tag(":x") == :x, xto.tag("x", true) == :x, xto.tag(":\"a b\"") == :"a b")
+print(xto.tag("img/a.png", true), xto.tag(xto.string(:"q\"q")) == :"q\"q")
+print(xto.tag("a.b", true) ?? :a, xto.tag(":a.b") == :a.b)
+print(catch true { xto.tag("x") })
+print(catch true { xto.tag(":x", true) })
+print(catch true { xto.tag(:x) })
+print(catch true { xto.tag(10) })
+print(catch true { xto.tag(":a b") })
+print(catch true { xto.tag(":\"a\\q\"") })
+;; data keeps the quoted names
+val d = xval.dump([:"a b", :x, k=:"n\n", :"T 1" [1]])
+print(d)
+print(xis.deep(xval.load(d), [:"a b", :x, k=:"n\n", :"T 1" [1]]))
+print(xval.load(":\"a b\"") == :"a b", xval.load(":\"T 1\" [2]") ?? :"T 1")
+print(:"T 1" [x=1], tag(:"T 1" []), string.format("%s|%s", :tag, :"a b"))
+;; a cache by path
+pin imgs = []
+set imgs@(xto.tag("img/a.png", true)) = 1
+print(imgs@(xto.tag("img/" ++ "a.png", true)), imgs)
+;; a C string to a tag
+print(`:tag "key.dn"` == :key.dn, `:tag NULL`)

@@ -340,12 +340,29 @@ int lexer_token (Tk* tk) {
             *tk = mk(TK_OP, SRC+i0, m, LIN, SEP);
             return 1;
 
-        // tags:  :X  :a.b.c
+        // tags:  :X  :a.b.c  :"a b"
         } else if (c == ':') {
             if (SRC[I] == ':') {
                 // `o::f()` was a method call: not in the language
                 read();
                 err(mk(TK_SYM,"::",2,LIN,SEP), "invalid symbol");
+            } else if (SRC[I] == '"') {
+                // a tag of any name, in quotes, with the escapes of a
+                // string (atmos-strings#17a)
+                int lin = LIN;
+                int sep = SEP;
+                read();
+                Tk q = quoted('"');
+                int n = q.len;
+                char* name = (q.multi || q.len==0) ? (char*) q.str : str_decode(q, &n);
+                if (memchr(name, '\0', n) != NULL) {
+                    err(q, "invalid tag : unexpected NUL");
+                }
+                char* s = xalloc(n + 2);
+                s[0] = ':';
+                memcpy(s+1, name, n);
+                s[n+1] = '\0';
+                *tk = mk(TK_TAG, s, n+1, lin, sep);
             } else {
                 int n = 1 + read_while(is_tag, 0, 0);
                 *tk = mk(TK_TAG, SRC+i0, n, LIN, SEP);

@@ -295,7 +295,7 @@ static int konst_tag (const char* s, int len) {
 }
 
 // Decodes the escapes of a single-line string literal, as in Lua.
-static char* decode (Tk tk, int* len) {
+char* str_decode (Tk tk, int* len) {
     char* ret = xalloc(tk.len*4 + 1);
     int n = 0;
     for (int i=0; i<tk.len; i++) {
@@ -2558,7 +2558,7 @@ static void gen_nat (Unit* u, Expr* e, Dst d) {
     static const char* CONV[] = {
         NULL, NULL,
         "a_int((AInt)(", "a_num((double)(", "a_bool(0 != (",
-        "a_strn((", "((", "a_number(("
+        "a_strn((", "((", "a_number((", "a_tagzn(("
     };
     Opnd t = opnd_tmp(u);
     buf_add(&u->body, line);
@@ -3217,7 +3217,7 @@ static Opnd gen_expr (Unit* u, Expr* e) {
             int len = e->tk.len;
             const char* str = e->tk.str;
             if (e->tk.tag==TK_STR && !e->tk.multi) {
-                str = decode(e->tk, &len);
+                str = str_decode(e->tk, &len);
             }
             return opnd_c(xfmt("atm_K[%d]", konst(str,len)));
         }

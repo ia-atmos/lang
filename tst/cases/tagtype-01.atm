@@ -7,8 +7,8 @@ val t = [x=1, @("x")=2, @(:y)=3]
 print(t.x, t@:x, t@("x"), t.y, t@("y"))
 print(t)
 ;; from a string
-print(xto.tag("x") == :x, xto.tag(:y), xto.tag(10), raw.xto.tag("a.b") ?? :a)
-print(xto.tag("a b"), tag(tag([], xto.tag("k"))))
+print(xto.tag(":x") == :x, xto.tag("y", true), raw.xto.tag(":a.b") ?? :a)
+print(xto.tag("a b", true), tag(tag([], xto.tag(":k"))))
 ;; the hierarchy is of tags, not of strings
 print(:T.A ?? :T, "T.A" ?? "T", "T" ?? :T, :T ?? "T")
 print(xis.dot(:a.b, :a), xis.dot("a.b", "a"), catch true { xis.dot(:a.b, "a") })

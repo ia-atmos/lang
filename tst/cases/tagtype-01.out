@@ -3,8 +3,8 @@ false	true	true	false
 :x	:x	true	[:T.A]
 1	1	2	3	nil
 [x=1, y=3, @("x")=2]
-true	:y	nil	true
-:a b	:k
+true	:y	true
+:"a b"	:k
 true	false	false	false
 true	true	false	invalid xis.dot : expected tags or strings : got tag and string
 true	false	true	false	invalid comparison : tag with string

@@ -71,7 +71,7 @@ NatKind nat_kind (const char* s, const char** code) {
     // in the order of `NatKind`
     static const char* TAGS[] = {
         "", "prelude", "number.integer", "number.float", "boolean",
-        "string", "value", "number", NULL
+        "string", "value", "number", "tag", NULL
     };
     while (*s==' ' || *s=='\t' || *s=='\n') {
         s++;

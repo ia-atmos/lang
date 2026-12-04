@@ -131,7 +131,7 @@ ADAPT = {
     '0423': END,
     '0425': { 'accept': TYPE },
     '0438': { 'sub': [('atmos.gc()', ''),
-                      ('await((xto.string(n)))', 'await(xto.tag(xto.string(n)))')],
+                      ('await((xto.string(n)))', 'await(xto.tag(xto.string(n), true))')],
               'accept': 'a terminated task leaves its pool at once' },
     '0444': IDX,
     '0458': END,
