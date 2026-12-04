@@ -1,5 +1,5 @@
-val e = is.deep
+val e = xis.deep
 print(e([1,2,3], [1,2,3]), e([1,2], [1,2,3]), !e([v=[]], [v=[]]))
 print(e([@([])=1], [@([])=1]), e(print, print), e(1, 1), !e("a", "b"))
 print(!e([], print), e([x=[y=[1]]], [x=[y=[1]]]), e(:x, :x.y))
-print(!is.deep([1], [1]), !is.deep([1], [2]), !is.deep(1, 1.0), !is.deep(:a, :b))
+print(!xis.deep([1], [1]), !xis.deep([1], [2]), !xis.deep(1, 1.0), !xis.deep(:a, :b))

@@ -1,60 +1,60 @@
-;; data.loadx reads what data.load reads, with names defined before the value
-print(data.loadx("[1, x=2, :T [3]]"))
-print(data.loadx("10"), data.loadx("'s'"), data.loadx(":a.b"), data.loadx("nil"), data.loadx("1s"))
+;; xval.loadx reads what xval.load reads, with names defined before the value
+print(xval.loadx("[1, x=2, :T [3]]"))
+print(xval.loadx("10"), xval.loadx("'s'"), xval.loadx(":a.b"), xval.loadx("nil"), xval.loadx("1s"))
 
 ;; a name is used as a value
-print(data.loadx("T = [1]\n[T, t=T]"))
-print(data.loadx("A = [1]\nB = [A, x=2]\n[B, A]"))
-print(data.loadx("T = :X [1]\nT"))
+print(xval.loadx("T = [1]\n[T, t=T]"))
+print(xval.loadx("A = [1]\nB = [A, x=2]\n[B, A]"))
+print(xval.loadx("T = :X [1]\nT"))
 
 ;; a name holds any value
-print(data.loadx("N = 10 S = 'a' Z = nil B = true\n[size=N, S, z=Z, b=B, @(S)=N]"))
-print(data.loadx("N = -1\nN"), data.loadx("C = 1min\nC"))
+print(xval.loadx("N = 10 S = 'a' Z = nil B = true\n[size=N, S, z=Z, b=B, @(S)=N]"))
+print(xval.loadx("N = -1\nN"), xval.loadx("C = 1min\nC"))
 
 ;; a field may have the name of a name
-print(data.loadx("T = [1]\n[T=T, x=T]"))
+print(xval.loadx("T = [1]\n[T=T, x=T]"))
 
 ;; the first definition wins: a later one is read and ignored
-print(data.loadx("A = 1\nA = 2\nB = [A]\nA = 3\n[A, B]"))
-print(catch true { data.loadx("A = 1\nA = [\n1") })
-print(catch true { data.loadx("A = 1\nA = [B]\n1") })
+print(xval.loadx("A = 1\nA = 2\nB = [A]\nA = 3\n[A, B]"))
+print(catch true { xval.loadx("A = 1\nA = [\n1") })
+print(catch true { xval.loadx("A = 1\nA = [B]\n1") })
 
 ;; each use is a copy
-val v = data.loadx("T = [[1]]\n[T, T]")
+val v = xval.loadx("T = [[1]]\n[T, T]")
 set v@0@0@0 = 9
 set v@0@+ = 2
 print(v)
 
-;; the same value as data.load of the expanded text
+;; the same value as xval.load of the expanded text
 val s = io.read(io.open("inc/slides.atm"), :all)
-val a = data.loadx(s)
-val b = data.load(":Slides [ :Slide [ :text ['Cultura', style=[color=[fg=:blue], anchor=:C]], :image ['logo.png', style=[color=[fg=:blue], anchor=:C]] ], :Slide [ :image ['logo.png', style=[color=[fg=:blue], anchor=:C]] ] ]")
-print(is.deep(a, b), a ?? :Slides, a@1@0 ?? :image, (a@0@0).style.color.fg)
+val a = xval.loadx(s)
+val b = xval.load(":Slides [ :Slide [ :text ['Cultura', style=[color=[fg=:blue], anchor=:C]], :image ['logo.png', style=[color=[fg=:blue], anchor=:C]] ], :Slide [ :image ['logo.png', style=[color=[fg=:blue], anchor=:C]] ] ]")
+print(xis.deep(a, b), a ?? :Slides, a@1@0 ?? :image, (a@0@0).style.color.fg)
 
 ;; a dump writes it expanded
-print(data.dump(data.loadx("T = [a=1]\n:S [t=T, T]")))
+print(xval.dump(xval.loadx("T = [a=1]\n:S [t=T, T]")))
 
 ;; a name nested many times
-print(#data.loadx("A=[1,1] B=[A,A] C=[B,B] D=[C,C]\n[D,D]")@1@1@1@1)
+print(#xval.loadx("A=[1,1] B=[A,A] C=[B,B] D=[C,C]\n[D,D]")@1@1@1@1)
 
 ;; errors
-print(catch true { data.loadx("[A]") })
-print(catch true { data.loadx("A = [A]\nA") })
-print(catch true { data.loadx("A = [1]\n[\n B]") })
-print(catch true { data.loadx("A = 1\n") })
-print(catch true { data.loadx("A = 1\n[A]\nB = 2") })
-print(catch true { data.loadx("A = [1]\n[A...]") })
-print(catch true { data.loadx("A = [1]\nA A") })
-print(catch true { data.loadx("nil = 1\n1") })
-print(catch true { data.loadx("A =\n") })
-print(catch true { data.loadx("A = [1\nA") })
-print(catch true { data.loadx("A = 1 + 2\nA") })
-print(catch true { data.loadx("") })
-print(catch true { data.loadx(10) })
+print(catch true { xval.loadx("[A]") })
+print(catch true { xval.loadx("A = [A]\nA") })
+print(catch true { xval.loadx("A = [1]\n[\n B]") })
+print(catch true { xval.loadx("A = 1\n") })
+print(catch true { xval.loadx("A = 1\n[A]\nB = 2") })
+print(catch true { xval.loadx("A = [1]\n[A...]") })
+print(catch true { xval.loadx("A = [1]\nA A") })
+print(catch true { xval.loadx("nil = 1\n1") })
+print(catch true { xval.loadx("A =\n") })
+print(catch true { xval.loadx("A = [1\nA") })
+print(catch true { xval.loadx("A = 1 + 2\nA") })
+print(catch true { xval.loadx("") })
+print(catch true { xval.loadx(10) })
 
-;; data.load does not change
-print(catch true { data.load("A = 1\nA") })
-print(catch true { data.load("[A]") })
+;; xval.load does not change
+print(catch true { xval.load("A = 1\nA") })
+print(catch true { xval.load("[A]") })
 
 ;; too deep: 150 tables inside 150 tables
 func nest (n, s2) {
@@ -64,5 +64,5 @@ func nest (n, s2) {
     }
     r
 }
-print(catch true { data.loadx("A = " ++ nest(150,"1") ++ "\n" ++ nest(150,"A")) })
-print(data.loadx("A = " ++ nest(100,"1") ++ "\n" ++ nest(100,"A")) ?? :table)
+print(catch true { xval.loadx("A = " ++ nest(150,"1") ++ "\n" ++ nest(150,"A")) })
+print(xval.loadx("A = " ++ nest(100,"1") ++ "\n" ++ nest(100,"A")) ?? :table)

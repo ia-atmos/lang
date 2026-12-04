@@ -1,2 +1,2 @@
-        print(is.deep([1,2], [1,2]))
+        print(xis.deep([1,2], [1,2]))
     

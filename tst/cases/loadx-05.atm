@@ -1,11 +1,11 @@
-;; data.loadx under the options of the numbers: the names hold what data.load
+;; xval.loadx under the options of the numbers: the names hold what xval.load
 ;; reads, in definitions, in imported files, and after a dump
 val s = "N = 2147483647 M = -2147483647 R = 0.1 C = 1h30min H = 0x10\n[N, M, R, C, H, 1.5, 250ms]"
-val v = data.loadx(s)
+val v = xval.loadx(s)
 print(v)
 print(type(v@0), type(v@2), v@0 == 2147483647, v@2 == 0.1, v@3 == 1h30min, v@6 == 250ms)
-print(is.deep(v, data.load("[2147483647, -2147483647, 0.1, 1h30min, 0x10, 1.5, 250ms]")))
-print(is.deep(data.loadx("inc/loadx", "import 'nums.atm'\nV"), v))
-print(is.deep(data.load(data.dump(v)), v), data.dump(v))
-print(catch true { data.loadx("N = 3000000000\nN") })
-print(catch true { data.load("3000000000") })
+print(xis.deep(v, xval.load("[2147483647, -2147483647, 0.1, 1h30min, 0x10, 1.5, 250ms]")))
+print(xis.deep(xval.loadx("inc/loadx", "import 'nums.atm'\nV"), v))
+print(xis.deep(xval.load(xval.dump(v)), v), xval.dump(v))
+print(catch true { xval.loadx("N = 3000000000\nN") })
+print(catch true { xval.load("3000000000") })

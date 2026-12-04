@@ -1,6 +1,6 @@
 ;; structural order: partial, so `lt` is not the negation of `gte`
 func row (a, b) {
-    print(is.deep(a,b), !is.deep(a,b), is.sup(a,b), is.sub(a,b), (is.sup(a,b) && !is.sup(b,a)), (is.sub(a,b) && !is.sub(b,a)))
+    print(xis.deep(a,b), !xis.deep(a,b), xis.sup(a,b), xis.sub(a,b), (xis.sup(a,b) && !xis.sup(b,a)), (xis.sub(a,b) && !xis.sub(b,a)))
 }
 row(10, 10)
 row(10, 20)
@@ -12,5 +12,5 @@ row([1,2,3], [1,2,3])
 row([x=1], [y=2])
 row([a=[1]], [a=[1,2], b=3])
 row(10, nil)
-print(is.in(2, [1,2,3]), !is.in(2, [1,2,3]), is.in(4, [1,2,3]), !is.in(4, [1,2,3]))
-print(is.in(:x, [x=10]), !is.in(:x, [x=10]), !is.in(:z, [x=10]))
+print(xis.in(2, [1,2,3]), !xis.in(2, [1,2,3]), xis.in(4, [1,2,3]), !xis.in(4, [1,2,3]))
+print(xis.in(:x, [x=10]), !xis.in(:x, [x=10]), !xis.in(:z, [x=10]))

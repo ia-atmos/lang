@@ -1,1 +1,1 @@
-print(!is.deep([x=1], [x=1]))
+print(!xis.deep([x=1], [x=1]))

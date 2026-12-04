@@ -16,6 +16,6 @@ loop _, t in ts {
 }
 print(sum)
 val a = spawn @ts T(40)
-print(is.in(a, ts), is.in(99, ts), #ts)
+print(xis.in(a, ts), xis.in(99, ts), #ts)
 abort(ts)
 print(#ts)

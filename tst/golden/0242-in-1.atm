@@ -1,6 +1,6 @@
         pin t = [1,2,3]
-        print(is.in(2, t))
-        print(is.in(4, t))
-        print(!is.in(2, t))
-        print(!is.in(4, t))
+        print(xis.in(2, t))
+        print(xis.in(4, t))
+        print(!xis.in(2, t))
+        print(!xis.in(4, t))
     
