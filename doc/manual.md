@@ -295,7 +295,7 @@ A string is another key: `t@(s)` is not `t.x`, even if `s` holds `"x"`.
 A string key is matched by identity, as any reference: `t@s` finds the
 entry only with the same string object `s`, not with another string of the
 same content (a constructor as an index, as `t@("x")`, is a compile error).
-A dictionary by text is keyed by tags, with `xto.tag(s)`.
+A dictionary by text is keyed by tags, with `xto.tag(s, true)`.
 
 Tags can also be used to "tag" values, introducing the notion of lightweight
 user types in Atmos.
@@ -1309,7 +1309,7 @@ are errors: `invalid operation '==' : unexpected bytes`.
 The identity is given by [`raw.equal(a, b)`](#basic-functions), and the
 contents by `a ?? b` (see [Equivalence](#equivalence)).
 A string is a key of a table by identity, as any reference: a dictionary by
-text is keyed by tags, as `xto.tag(name)`.
+text is keyed by tags, as `xto.tag(name, true)`.
 A constructor, as `"..."` or `[...]`, is a new value that no other value is
 or holds as a key: an operand of `==` or `!=` that is a constructor, and an
 index that is a constructor (`t@("x")`, `[@("x")=1]`), are compile errors.
@@ -5264,14 +5264,15 @@ func xis.tag (v, t) {
 }
 ```
 
-`xis.sub(a, b)`: `a` is a structural subtype of `b`: a string under a dot
-prefix, a table with at least the fields of `b` and a tag under its tag:
+`xis.sub(a, b)`: `a` is a structural subtype of `b`: a tag under a dot
+prefix, a table with at least the fields of `b` and a tag under its tag, and
+any other value deeply equal (two strings with the same bytes, as `??`):
 
 ```
 func xis.sub (a, b) {
     ifs {
         !xis.deep(type(a), type(b)) => false   ;; (integer and float are numbers)
-        xis.type(a, :bytes) => xis.dot(a, b)
+        xis.type(a, :tag)   => xis.dot(a, b)
         xis.type(a, :table)  => ((tag(b) == nil) || xis.tag(a, tag(b))) &&
                                iter.all(b, \(v,k) { xis.sub(a@k, v) })
         else => xis.deep(a, b)
