@@ -442,6 +442,21 @@ recommended option first.
   vector, and anywhere else is an error. A literal or a frozen string
   refuses every write. The cost in reading (`72` for `H`) is what the
   literal of `#4b` or the char of `#4e` would pay for.
+  His next question: "poderiamos ter literais char sem o tipo char. mais
+  ou menos como C? uma string de um caractere poderia ser uma coisa ou
+  outra dependendo do contexto? fica confuso?". Answered: a literal with
+  no type, yes (C, Go and Erlang do it: the literal is the integer, fixed
+  when the program is compiled); a one-character string that is a string
+  or a number by context, no: Atmos has no static context, so it would be
+  a coercion at each operation (`set s@0 = "H"` accepted, and then
+  `s@0 == "H"` false or an error), the kind of rule JavaScript and PHP
+  are known for. The syntax is the cost: `'a'` is a string today. In the
+  ports, 1703 literals use single quotes (5% of 31777), 1357 of them
+  with one character already (1216 in env-pico, mostly anchors and key
+  names, which become tags with the tag type), 346 longer. Options: `'a'`
+  for the integer and `"..."` alone for strings (C, Go, Rust, Dynamic
+  Céu), with those 1703 to review; or a prefix as Erlang's `$a`, with
+  nothing to migrate.
 
 - 2026-12-04, from `atmos-const`, decisions of the author there that
   settle `#23` and confirm `#15a` and `#12b`:
