@@ -676,3 +676,10 @@ index, `??` and xis.dot walk indexes, no memcmp) merged into lang-next
 8481bac. ATMOS_ASAN=1 make test passes (cases 641); test-cfgs 48.
 callgrind vs 5eb03ba, same outputs: tg (`??` on tags) -31.1% (vs main
 5999a74 now -11.5%, was +28.5%); startup +0.9%; the rest within 0.1%.
+oo-next-fast (atmos-oo 8068739, atmos#98: an open function call whose
+arguments can only match the default clause skips the choice; the cache
+keys by type + tag id) merged into lang-next 9d0c409. ATMOS_ASAN=1 make
+test passes (cases 642); test-cfgs 48; port scan unchanged (546).
+callgrind vs 8481bac, same outputs: lnx -12.7% (vs main now +0.9%, was
++15.5%), op0 -17.6%, opn -8.7%, op1 -1.8%, op5 (5 tags over 6 clauses,
+cache off) +2.1%, the rest within 1.2%.
