@@ -1822,19 +1822,72 @@ AVal atm_next_clause (AVal x) {
     return f;
 }
 
+// The last choice of an open function, by the tags and types of its
+// arguments (atmos-oo, follow-up of #13): caps[2] is the clause chosen
+// (nil for none), caps[3] the number of parameters that choose (-1 if a
+// clause matches by value, not by tag: no cache), caps[4..] the tag of
+// each argument (owned, so it is not reused while cached) and then its
+// type.
+#define CLAUSE_C   2
+#define CLAUSE_N   3
+#define CLAUSE_K   4
+#define CLAUSE_CAPS (CLAUSE_K + 2*CLAUSE_PARS)
+
+static int clause_hit (AFunc* self, int n, int argc, AVal* argv) {
+    for (int j=0; j<n; j++) {
+        AVal a  = arg(argc, argv, j);
+        AStr* t = clause_argtag(a);
+        AVal k  = self->caps[CLAUSE_K+j];
+        if ((t==NULL ? k.type!=A_NIL : (k.type!=A_TAG || A_TAG_OF(k)!=t)) ||
+            self->caps[CLAUSE_K+CLAUSE_PARS+j].u.i != a.type)
+        {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static void clause_keep (AFunc* self, int n, int argc, AVal* argv, AVal f) {
+    for (int j=0; j<n; j++) {
+        AVal a = arg(argc, argv, j);
+        if (a.type == A_NAT) {
+            return;                 // its type name is its kind
+        }
+    }
+    for (int j=0; j<n; j++) {
+        AVal a  = arg(argc, argv, j);
+        AStr* t = clause_argtag(a);
+        AVal k  = a_nil();
+        if (t != NULL) {
+            k = a_obj(&t->hdr);
+            k.type = A_TAG;
+        }
+        a_cpy(&self->caps[CLAUSE_K+j], k);
+        self->caps[CLAUSE_K+CLAUSE_PARS+j] = a_int(a.type);
+    }
+    a_cpy(&self->caps[CLAUSE_C], f);
+}
+
 static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
     AVal f = a_nil();
     // only a default clause (an open function nobody extended, as
     // `tostring`): no choice to make
     ATab* t = A_TAB_OF(self->caps[1]);
+    int n = (int) self->caps[CLAUSE_N].u.i;
     if (t->an==2 && t->arr[1].u.i==0) {
         f = t->arr[0];
+    } else if (n>=0 && self->caps[CLAUSE_C].type!=A_NIL &&
+               clause_hit(self, n, argc, argv)) {
+        f = self->caps[CLAUSE_C];
     } else {
         AVal g = a_obj(&self->hdr);
         g.type = A_FUNC;
         AStatus st = a_clause_pick(g, argc, argv, &f);
         if (st != A_OK) {
             return st;
+        }
+        if (n >= 0) {
+            clause_keep(self, n, argc, argv, f);
         }
     }
     if (f.type != A_FUNC) {
@@ -1926,7 +1979,7 @@ static AStatus super_pick (int argc, AVal* argv, AVal* ret, int* na_, AVal** arg
 
 static AStatus std_super (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AVal h; int na; AVal* args;
+    AVal h = a_nil(); int na = 0; AVal* args = NULL;
     AStatus st = super_pick(argc, argv, &h, &na, &args);
     if (st != A_OK) {
         return st;
@@ -1938,25 +1991,13 @@ static AStatus std_super (AFunc* self, int argc, AVal* argv) {
     return A_FUNC_OF(h)->fn(A_FUNC_OF(h), na, args);
 }
 
-// $super_task(f, n, tags..., args...): the parent clause of a task
-// clause, as a value, for `await Super()` or `spawn Super()`.
-static AStatus std_super_task (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal h; int na; AVal* args;
-    AStatus st = super_pick(argc, argv, &h, &na, &args);
-    if (st != A_OK) {
-        return st;
-    }
-    a_pushc(h);
-    return A_OK;
-}
-
 // A new open function named `name`, with no clauses (owned).
 static AVal open_new (AVal name) {
-    AVal v = a_func(clause_call, 2);
+    AVal v = a_func(clause_call, CLAUSE_CAPS);
     AFunc* g = A_FUNC_OF(v);
     g->caps[0] = name;
     g->caps[1] = a_tab();           // owned by the function
+    g->caps[CLAUSE_N] = a_int(0);
     a_inc(g->caps[0]);
     return v;
 }
@@ -2001,6 +2042,66 @@ static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
         AVal tag = (tags[j].type == A_NIL) ? a_bool(0) : tags[j];
         a_tab_set(t, a_int(t->an), tag);
     }
+    // a new clause: the last choice may no longer hold
+    a_clr(&fn->caps[CLAUSE_C]);
+    AInt cn = fn->caps[CLAUSE_N].u.i;
+    for (int j=0; cn>=0 && j<n; j++) {
+        if (tags[j].type!=A_NIL && tags[j].type!=A_TAG) {
+            cn = -1;                // matched by value
+        }
+    }
+    if (cn>=0 && n>cn) {
+        cn = n;
+    }
+    fn->caps[CLAUSE_N] = a_int(cn);
+    return A_OK;
+}
+
+// $super_task(f, n, tag1, ..., tagN): the parents of the task clause
+// of tags `tag1..tagN`, as a new open function, which `await Super(...)`
+// or `spawn Super(...)` calls with the arguments, evaluated once. It
+// picks among them as `$super` does (atmos-oo, follow-up of #13).
+static AStatus std_super_task (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal f = arg(argc, argv, 0);
+    int  n = (int) arg(argc, argv, 1).u.i;
+    AVal* own = &argv[2];
+    if (!clause_is(f)) {
+        return a_error("invalid super : expected a function with clauses");
+    }
+    AFunc* g = A_FUNC_OF(f);
+    AVal v = open_new(g->caps[0]);
+    AFunc* h = A_FUNC_OF(v);
+    h->hdr.depth = g->hdr.depth;
+    h->hdr.lin   = g->hdr.lin;
+    h->caps[CLAUSE_N] = a_int(-1);  // called once: no cache
+    ATab* t = A_TAB_OF(h->caps[1]);
+    int nl;
+    AVal* l = clause_list(g, &nl);
+    for (int i=0; i<nl; ) {
+        int m = (int) l[i+1].u.i;
+        // a parent of the running clause?
+        int above = 1;
+        int diff  = 0;
+        for (int j=0; above && (j<m || j<n); j++) {
+            AVal p = (j < m) ? clause_tag(l[i+2+j]) : a_nil();
+            AVal q = (j < n) ? own[j]               : a_nil();
+            above = clause_above(p, q);
+            diff  = diff || !a_eq(p, q);
+        }
+        if (above && diff) {
+            for (int j=0; j<2+m; j++) {
+                a_tab_set(t, a_int(t->an), l[i+j]);
+            }
+        }
+        i += 2 + m;
+    }
+    if (t->an == 0) {
+        a_dec(v);
+        return a_error("invalid super : no parent clause of '%s'",
+            A_STR_OF(g->caps[0])->s);
+    }
+    a_push(v);
     return A_OK;
 }
 
