@@ -2005,6 +2005,9 @@ As a statement, it declares the name, as a `val`: `import iter` is
 `val iter = import iter`, and `import math, vector` declares both.
 As an expression, it evaluates to the module, which may take another name:
 `val it = import iter`.
+Unlike the `import` of a file, it is valid in any block, as any declaration,
+and its name is seen only in that block (`do { import math ... }`, or inside
+a function).
 The imports of a file usually come first, each on its own line, after the
 comment that heads the file:
 
@@ -3135,12 +3138,13 @@ with a binary [operation](#operations): `set x OP= e` is equivalent to
 `set x = x OP (e)`, but evaluates the location only once.
 The valid operators are `+` `-` `*` `/` `//` `%` `++` `&` `|` `^` `<<` `>>`
 `&&` `||`.
-The exception is `++=` on a table: `set x ++= e` puts the entries of `e` into
-the table of `x` itself, as `x ++ e` would put them in a new one, each entry
-stored as by `set x@k = v`.
-The table stays the same, so every name that refers to it sees the change,
+The exception is `++=` on a table or a string, which changes the value of `x`
+in place: on a table, `set x ++= e` puts the entries of `e` into the table of
+`x` itself, as `x ++ e` would put them in a new one, each entry stored as by
+`set x@k = v`; on a [mutable string](#bytes), it appends the bytes of `e`
+(on a frozen string it is an error, `invalid set : frozen bytes`).
+The value stays the same, so every name that refers to it sees the change,
 and `x` may be a name that cannot be reassigned, such as a `pin`.
-On a string or a number, `++=` builds a new value, as the other operators.
 
 The third format, `set :out`, makes a location of an outer block refer to a
 task or a pool of an inner block, with no check of an escape (see
@@ -3348,8 +3352,8 @@ The result is an unpinned table.
 If the operands hold [pinned values](#pin), such as the tasks of a pool, the
 result is born with its floor in their block.
 
-The compound assignment `set x ++= e` extends the table or the string of `x`
-in place, with no new value (see [Set](#set)).
+The compound assignment `set x ++= e` extends the table or the mutable string
+of `x` in place, with no new value (see [Set](#set)).
 
 #### Concatenation in place
 
@@ -3602,7 +3606,7 @@ t -> f(10)      ;; equivalent to `f(t,10)`
 ```
 
 See [Ambiguities](#ambiguities):
-    `x<-y` reads as the pipe `y(x)` (not `x < (-y)`).
+    `x<-y` reads as the pipe `x(y)` (not `x < (-y)`).
 
 ### Parenthesis
 
@@ -5134,7 +5138,7 @@ string, a number, a range, a function, a value with a clause of `next`, or the
 result of a function of `iter`.
 Its functions are *sources* (`keys`, `values`, `fields`, `zip`, `split`,
 `repeat`), which give an iterable from a value, *combinators* (`map`,
-`filter`, `join`), which give an iterable from another, and *sinks* (`find`, `any`, `all`, `fold`, `sum`, `min`,
+`filter`, `join`), which give an iterable from another, and *sinks* (`first`, `any`, `all`, `fold`, `sum`, `min`,
 `max`), which walk an iterable to give one value.
 The iterable comes first, so that a [pipe](#pipes) chains them.
 The members of an iterable `xs` are:
@@ -5242,7 +5246,7 @@ to.bytes(iter.join(iter.split("a b c", " "), "+"))   ;; "a+b+c", no vector betwe
 ```
 
 When an iterable gives more than a key and a value (`iter.zip`, a function
-that returns more, a clause of `next`), the function of `find`, `filter`,
+that returns more, a clause of `next`), the function of `first`, `filter`,
 `map` and the others gets them after `k`: `f(v, k, ...)`, as
 `\(a, _, b) { ... }` over a zip; `filter` passes them all on, and `map` gives
 the key and its one result.
@@ -5636,7 +5640,7 @@ Two are primitive:
 ```
 is.deep([1,[2]], [1,[2]])       ;; --> true
 is.deep(:T [x=1], [x=1])        ;; --> false (different tags)
-is.deep([@([])=1], [@([])=1])   ;; --> false (keys are not the same)
+is.deep([@(k1)=1], [@(k2)=1])   ;; --> false (two tables k1, k2 as keys: not the same key)
 is.dot("x.y", "x")              ;; --> true
 is.dot("xy", "x")               ;; --> false
 ```
@@ -5752,6 +5756,9 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | (`func´|`task´) ID {`.´ ID} [TAG]           ;; a field
                `(´ Pars `)´ Block
       | `return´ Expr*                              ;; return from function
+      | `import´ STR                                ;; import a file
+      | `import´ ID {`,´ ID}                        ;; import standard modules
+      | `unpin´ Expr                                ;; take out of its place
 
       | `set´ Expr* `=´ Expr+                       ;; assignment
       | `set´ Expr OP`=´ Expr                       ;; compound assignment
@@ -5762,6 +5769,8 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | ID | `pub´                                  ;;  identifiers
 
       | [TAG] `[´ Key_Val* `]´                      ;; table
+      | [TAG] `&´ `[´ Key_Val* `]´                  ;; frozen table
+      | `&´ Expr                                    ;; frozen value
             Key_Val : At `=´ Expr
                     | ID `=´ Expr
                     | Expr
@@ -5780,6 +5789,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | Expr `.´ ID                                 ;; table field
       | Expr At                                     ;; index t@(e) t@0 t@i
       | Expr `@´ (`#´ | `+´)                        ;; tip index t@# t@+
+      | Expr `@´ `(´ Pos `,´ (Pos | `+´) `)´        ;; slice t@(i, j) t@(i, +)
 
       | Expr `(´ Expr* `)´                          ;; call
       | Expr Atom                                   ;; single-atom call
@@ -5824,11 +5834,14 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `par´ [ `:all´ | `:any´ ]                   ;; parallel
             Block { `with´ Block }
       | `watching´ Patt Block                       ;; watching pattern block
+      | `context´ [`<´ Patt `>´] Block              ;; context block
 
 
 At    : `@´ (`(´ Expr `)´ | NUM | ID)   ;; @-qualifier (index/key/pool/target)
+Pos   : Expr | `#´                      ;; a position of a slice
 
 Patt  : Bare | `<´ Full `>´             ;; bare or full pattern
+      | `(´ Expr `,´ Full `)´           ;; counted pattern: the nth occurrence
 Bare  : [`:any´|`:all´] Expr [Pred]     ;; bare: one primary + predicate
       | Pred                            ;; base-less predicate
 Full  : Full Pred                       ;; <> combinators, by precedence
@@ -5870,7 +5883,7 @@ may surprise a naive reading:
 | [calls](#calls)   | `f x, y`              | `f(x), y`               | `f(x, y)`                |
 | [calls](#calls)   | `f g x`               | error: use parenthesis  | `f(g(x))`, `f(g)(x)`     |
 | [operations](#operations) | `x` ⏎ `-1`    | `x - 1`                 | `x ; -1`                 |
-| [pipes](#pipes)   | `x<-y`                | `y(x)`                  | `x < (-y)`               |
+| [pipes](#pipes)   | `x<-y`                | `x(y)`                  | `x < (-y)`               |
 | [concatenation](#concatenation-in-place) | `a++>b` | `a ++> b`  | `(a ++) > b`             |
 | [tasks](#tasks)   | `task` ⏎ `(x)`        | `task ; (x)`            | `task(x)`                |
 | [lambda](#lambda) | `\-`                  | `\(a,b){ a - b }`       | `\(a){ -a }`             |
