@@ -3722,7 +3722,8 @@ supported:
     ranges over the indexes and the bytes of a string, each an integer
 - `:tasks`:
     ranges over the live tasks of a task pool, in the order they were
-    spawned, each task as the key and with no value (`loop t in ts {...}`);
+    spawned, each task as the key and as the value (`loop t in ts {...}` and
+    `loop _, t in ts {...}` are the same);
     the body may abort tasks of the pool, which are then not visited, and may
     spawn tasks into it, which are visited
 - `:function`:
@@ -3739,6 +3740,9 @@ supported:
 - `:number`:
     equivalent to `(0,x)` where `x` is the given number, which is the
     number of iterations
+
+A pool, a number and a range give each member as the key and also as the
+value: `loop i in 3` and `loop _, i in 3` are the same.
 - `:nil`:
     raises an error, `invalid loop : unexpected nil` (a numeric infinite loop
     is written `loop i {...}`)
@@ -4845,9 +4849,10 @@ there is no `require`.
   open function, which [clauses](#clauses) may extend for a tag, and by which
   a [loop](#loop) walks a value of that tag; its native form, `raw.next`,
   walks a table by its keys, a string by its indexes and characters, a number
-  `n` from `0` to `n-1`, a pool by its live tasks, each its own key (`next(ts,
-  t)` goes on after `t`, by the order of spawn, even if `t` ended), and a
-  function by calling it; as in a loop, the key `k` may have just been cleared
+  `n` from `0` to `n-1`, a pool by its live tasks (`next(ts, t)` goes on after
+  `t`, by the order of spawn, even if `t` ended), and a
+  function by calling it; a number and a pool give each member as the key and
+  also as the value (`next(3, 1)` is `2, 2`); as in a loop, the key `k` may have just been cleared
   (`set t@(k) = nil`), and the walk goes on after it
   (inside a thread, and over a frozen table, a loop walks with
   `raw.next`, ignoring the clauses of `next`)
@@ -4982,14 +4987,14 @@ The iterable comes first, so that a [pipe](#pipes) chains them.
 The members of an iterable `xs` are:
 
 - in a table, each value `v` and its key `k`
-- in a [pool](#tasks), each live task `v`, with `k` as `nil`
+- in a [pool](#tasks), each live task, as `v` and as `k`
 - in a string, each byte `v` (an integer) and its index `k`
-- in a number `n`, each `v` from `0` to `n-1`, with `k` as `nil`
-- in a range `(a, b)`, each `v` from `a` up to `b` excluded, with `k` as
-  `nil`: the two numbers come before the function, as in
+- in a number `n`, each `v` from `0` to `n-1`, also as `k`
+- in a range `(a, b)`, each `v` from `a` up to `b` excluded, also as `k`:
+  the two numbers come before the function, as in
   `iter.find((a, b), f)` or `(a, b) -> iter.find(f)`
 - in a range with a step `(a, b, s)`, each `v` from `a` towards `b` excluded by
-  `s`, as in a [loop](#loop): `iter.find((a, b, s), f)`
+  `s`, also as `k`, as in a [loop](#loop): `iter.find((a, b, s), f)`
 - in a function, the first and second values `v` and `k` of each call, until
   it evaluates to `nil`
 

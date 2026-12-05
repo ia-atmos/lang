@@ -1,9 +1,9 @@
 :t	:a
 :t	:b
 :t	:c
-:x	:a	nil
-:x	:b	nil
-:x	:c	nil
+:x	:a	true
+:x	:b	true
+:x	:c	true
 :a	:b
 :c
 nil

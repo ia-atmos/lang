@@ -258,6 +258,8 @@ static AStatus std_next (AFunc* self, int argc, AVal* argv) {
             }
             ATask* t = a_tasks_iter(A_TASKS_OF(x), &i);
             if (t != NULL) {
+                // the task as the key and as the value (atmos#130b)
+                a_pushc(a_obj(&t->node.hdr));
                 a_pushc(a_obj(&t->node.hdr));
             } else {
                 a_push(a_nil());
@@ -281,7 +283,13 @@ static AStatus std_next (AFunc* self, int argc, AVal* argv) {
                 }
                 return A_OK;
             }
-            a_push((a_num_cmp(a_int(i), x) == -1) ? a_int(i) : a_nil());
+            // the number as the key and as the value (atmos#130b)
+            if (a_num_cmp(a_int(i), x) == -1) {
+                a_push(a_int(i));
+                a_push(a_int(i));
+            } else {
+                a_push(a_nil());
+            }
             return A_OK;
         }
         case A_FUNC: {
@@ -794,9 +802,16 @@ static AStatus src_next (AVal src, AVal lim, AVal step, AVal k) {
         AVal k2 = a_nil(), v2 = a_nil();
         AStatus st = a_next(src, lim, step, &pos, &k2, &v2);
         if (st == A_OK) {
+            // the member as the key and as the value (atmos#130b)
             a_push(k2);
+            if (k2.type != A_NIL) {
+                a_push(v2);
+            } else {
+                a_clr(&v2);
+            }
+        } else {
+            a_clr(&v2);
         }
-        a_clr(&v2);
         return st;
     }
     int base = a_top;

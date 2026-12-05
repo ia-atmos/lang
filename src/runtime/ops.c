@@ -559,8 +559,9 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             int64_t i = p;
             ATask* x = a_tasks_iter(A_TASKS_OF(it), &i);
             if (x != NULL) {
+                // the task is the key, and also the value (atmos#130b)
                 a_cpy(k, a_obj(&x->node.hdr));
-                a_clr(v);
+                a_cpy(v, a_obj(&x->node.hdr));
             } else {
                 a_clr(k);
                 a_clr(v);
@@ -612,6 +613,7 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
         }
         case A_NIL:
             a_set(k, a_int(p));
+            a_set(v, a_int(p));
             *pos = a_int(p + 1);
             return A_OK;
         case A_INT:
@@ -651,7 +653,11 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
                 return a_error("invalid loop : expected number : got %s",
                     a_typename(lim));
             }
-            a_set(k, end ? a_nil() : x);
+            // the member is its key, and also its value (atmos#130b); the
+            // key only ever held a number or nil in this walk, nothing to
+            // release; the value may hold what a map put there
+            a_put(k, end ? a_nil() : x);
+            a_set(v, end ? a_nil() : x);
             *pos = a_int(p + 1);
             return A_OK;
         }

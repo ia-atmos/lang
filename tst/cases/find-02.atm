@@ -8,7 +8,7 @@ spawn @ts P(10)
 spawn @ts P(20)
 spawn @ts P(30)
 val t, i = iter.find(ts, \(x) { x.pub.x > 15 })
-print(t.pub.x, i)                               ;; 20 nil (a pool gives only the task, atmos-iter#58a)
+print(t.pub.x, i == t)                          ;; 20 true (a pool gives (t, t), atmos#130b)
 print(iter.find(ts, \(x) { x.pub.x > 99 }))          ;; nil
 print(iter.find(tasks(), \(x) { true }))             ;; nil
 print(iter.find([10,20,30], \(v) { v > 15 }))        ;; 20 1
