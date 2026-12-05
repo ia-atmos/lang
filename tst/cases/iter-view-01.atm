@@ -1,5 +1,5 @@
 ;; the results of the combinators and sources of iter are tagged tables
-;; (atmos-iter#37a), walked again at each walk, not by an explicit next
+;; (atmos-iter#37a), walked again at each walk; an explicit next walks them too (#55a)
 pin es = [3, 0, 5]
 val vs = es -> iter.filter(\{ it > 0 }) -> iter.map(\{ it * 10 })
 print(type(vs), vs ?? :iter, vs ?? :iter.map)
@@ -17,5 +17,5 @@ task P (x) { set pub = x ; await(false) }
 pin ts = tasks()
 spawn @ts P(7)
 spawn @ts P(8)
-loop i, p in ts { print(:pv, i, p.pub) }
+loop p in ts { print(:pv, p.pub) }
 print(catch true { next(vs, nil) })

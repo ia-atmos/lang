@@ -7,11 +7,11 @@ pin ts = tasks()
 spawn @ts T(10)
 spawn @ts T(20)
 spawn @ts T(30)
-loop i, t in ts {
-    print(i, t.pub)
+loop t in ts {
+    print(t.pub)
 }
 var sum = 0
-loop _, t in ts {
+loop t in ts {
     set sum = sum + t.pub
 }
 print(sum)

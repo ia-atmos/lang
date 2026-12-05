@@ -1,0 +1,21 @@
+;; the key of a pool is the task (atmos-iter#58a, #59): a loop gives each live
+;; task, in the order of spawn, and next(ts, t) goes on after t by its spawn
+;; number, even if t ended since
+task P (x) { set pub = x ; await(false) }
+pin ts = tasks()
+spawn @ts P(:a)
+spawn @ts P(:b)
+spawn @ts P(:c)
+loop t in ts { print(:t, t.pub) }
+loop t, x in ts { print(:x, t.pub, x) }                 ;; nothing after the task
+val a = next(ts, nil)
+val b = next(ts, a)
+print(a.pub, b.pub)                                     ;; a b
+abort b
+val c = next(ts, b)
+print(c.pub)                                            ;; c (b ended)
+print(next(ts, c))                                      ;; nil
+pin us = tasks()
+spawn @us P(:z)
+print(catch true { next(ts, next(us, nil)) })           ;; unknown key
+print(catch true { next(ts, 1) })                       ;; unknown key

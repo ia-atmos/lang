@@ -240,10 +240,33 @@ static AStatus std_next (AFunc* self, int argc, AVal* argv) {
             }
             return A_OK;
         }
+        case A_TASKS: {
+            // the live task after the task `k`, by its spawn number, even
+            // if `k` ended since (atmos-iter#58a)
+            if (a_is_dead(x)) {
+                return a_err_fin(x);
+            }
+            int64_t i = 0;
+            if (k.type != A_NIL) {
+                // a task of the pool, or one that ended and left it (as
+                // a key just cleared, atmos-iter#45a)
+                ANode* up = (k.type == A_XTASK) ? A_TASK_OF(k)->node.up : NULL;
+                if (k.type!=A_XTASK || (up!=&A_TASKS_OF(x)->node && up!=NULL)) {
+                    return a_error("invalid argument to 'next' : unknown key");
+                }
+                i = (int64_t) A_TASK_OF(k)->node.seq + 1;
+            }
+            ATask* t = a_tasks_iter(A_TASKS_OF(x), &i);
+            if (t != NULL) {
+                a_pushc(a_obj(&t->node.hdr));
+            } else {
+                a_push(a_nil());
+            }
+            return A_OK;
+        }
         case A_STR:
         case A_INT:
-        case A_NUM:
-        case A_TASKS: {
+        case A_NUM: {
             if (k.type!=A_NIL && k.type!=A_INT) {
                 return a_error("invalid argument to 'next' : expected integer key : got %s",
                     a_typename(k));
@@ -257,27 +280,6 @@ static AStatus std_next (AFunc* self, int argc, AVal* argv) {
                     a_push(a_nil());
                 }
                 return A_OK;
-            }
-            if (x.type == A_TASKS) {
-                // the i-th live task, walked from the start
-                AVal pos=a_nil(), k2=a_nil(), v2=a_nil();
-                AStatus st = A_OK;
-                while (1) {
-                    st = a_next(x, a_nil(), a_nil(), &pos, &k2, &v2);
-                    if (st!=A_OK || k2.type==A_NIL || k2.u.i==i) {
-                        break;
-                    }
-                }
-                if (st==A_OK && k2.type!=A_NIL) {
-                    a_pushc(k2);
-                    a_pushc(v2);
-                } else if (st == A_OK) {
-                    a_push(a_nil());
-                }
-                a_clr(&k2);
-                a_clr(&v2);
-                a_clr(&pos);
-                return st;
             }
             a_push((a_num_cmp(a_int(i), x) == -1) ? a_int(i) : a_nil());
             return A_OK;
@@ -545,6 +547,8 @@ static AVal view_src (AVal x) {
 int atm_elem_first (AVal x) {
     switch (view_kind(x)) {
         case VIEW_MAP:
+            // the result is the value (atmos-iter#56a)
+            return 0;
         case VIEW_FILTER:
             return atm_elem_first(view_src(x));
         case VIEW_KEYS:
@@ -553,7 +557,9 @@ int atm_elem_first (AVal x) {
         case VIEW_ZIP:
             return 0;
         default:
-            return x.type==A_FUNC || a_isnum(x);
+            // the element is the key: a number, a function, a pool
+            // (atmos-iter#58a)
+            return x.type==A_FUNC || x.type==A_TASKS || a_isnum(x);
     }
 }
 
@@ -689,8 +695,10 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
                 // a nil would end the walk early (atmos-iter#22b)
                 return a_error("invalid result to 'map' : unexpected nil");
             }
-            a_cpy(e, r);
-            // a map gives the key and the one result
+            // a map keeps the key of its collection and gives its one
+            // result after it, also over a collection whose element is
+            // the key, a number or a function (atmos-iter#56a, #53d)
+            a_cpy(v, r);
             a_settop(ex);
             return A_OK;
         }
@@ -760,13 +768,186 @@ static AStatus std_map (AFunc* self, int argc, AVal* argv) {
     return view_new("map", VIEW_MAP, argc, argv);
 }
 
-// The clause of `next` for the views: they are walked by a loop or by
-// `iter`, not by an explicit `next`.
-static AStatus view_next_clause (AFunc* self, int argc, AVal* argv) {
+// The clauses of `next` for the views (atmos-iter#55a): `next(vs, k)`
+// with the rules of the protocol (atmos-iter#48d, #57): the key of the
+// collection goes through the view, and only the values after it
+// change. A loop and `iter` walk the views natively, with the same
+// result.
+
+// The step of the collection `src` (a range with `lim` and `step`) after
+// the key `k`, by `next`: its values are pushed, from `a_top`; none, or
+// a first nil, at the end.
+static AStatus src_next (AVal src, AVal lim, AVal step, AVal k) {
+    if (a_isnum(src) && lim.type!=A_NIL) {
+        // a range: the key is the element; its position from the start
+        // gives the next one, as a loop computes it
+        int64_t p = 0;
+        if (k.type != A_NIL) {
+            if (!a_isnum(k)) {
+                return a_error("invalid argument to 'next' : unknown key");
+            }
+            AFloat d = a_float(k) - a_float(src);
+            AFloat s = (step.type == A_NIL) ? 1.0 : a_float(step);
+            p = (int64_t) llround(d / s) + 1;
+        }
+        AVal pos = a_int(p);
+        AVal k2 = a_nil(), v2 = a_nil();
+        AStatus st = a_next(src, lim, step, &pos, &k2, &v2);
+        if (st == A_OK) {
+            a_push(k2);
+        }
+        a_clr(&v2);
+        return st;
+    }
+    int base = a_top;
+    a_pushc(src);
+    a_pushc(k);
+    return a_call(atm_g_next, base);
+}
+
+// the parts of a view
+#define VIEW_SRC(t)  (((t)->an > 0) ? (t)->arr[0] : a_nil())
+#define VIEW_F(t)    (((t)->an > 1) ? (t)->arr[1] : a_nil())
+#define VIEW_LIM(t)  (((t)->an > 2) ? (t)->arr[2] : a_nil())
+#define VIEW_STEP(t) (((t)->an > 3) ? (t)->arr[3] : a_nil())
+
+// next(vs, k) over a map, a filter, keys or fields
+static AStatus view_clause (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    (void) argc;
-    (void) argv;
-    return a_error("invalid argument to 'next' : a view of 'iter' is walked by a loop or by 'iter'");
+    AVal vs = arg(argc, argv, 0);
+    AVal k  = arg(argc, argv, 1);
+    int kind = view_kind(vs);
+    if (kind < 0) {
+        return a_error("invalid argument to 'next' : expected a view of 'iter'");
+    }
+    ATab* t  = A_TAB_OF(vs);
+    AVal src = VIEW_SRC(t);
+    AVal f   = VIEW_F(t);
+    AVal lim  = (kind==VIEW_MAP || kind==VIEW_FILTER) ? VIEW_LIM(t)  : a_nil();
+    AVal step = (kind==VIEW_MAP || kind==VIEW_FILTER) ? VIEW_STEP(t) : a_nil();
+    int first = atm_elem_first(src);
+    AVal key = a_nil();
+    a_cpy(&key, k);
+    while (1) {
+        int base = a_top;
+        AStatus st = src_next(src, lim, step, key);
+        if (st != A_OK) {
+            a_clr(&key);
+            return st;
+        }
+        int n = a_top - base;
+        if (n==0 || a_stk[base].type==A_NIL) {
+            a_settop(base);
+            a_clr(&key);
+            a_push(a_nil());
+            return A_OK;
+        }
+        // the values of the collection stay at `base`; the results go
+        // after them, and are moved down at the end
+        if (kind==VIEW_KEYS || kind==VIEW_FIELDS) {
+            AVal k2 = a_stk[base];
+            if (kind==VIEW_FIELDS && (k2.type==A_INT || k2.type==A_NUM)) {
+                a_cpy(&key, k2);
+                a_settop(base);
+                continue;
+            }
+            // the key and its value, as the native walk gives them
+            a_settop(base + ((n > 2) ? 2 : n));
+            a_clr(&key);
+            return A_OK;
+        }
+        AVal e = first ? a_stk[base] : ((n > 1) ? a_stk[base+1] : a_nil());
+        AVal o = first ? ((n > 1) ? a_stk[base+1] : a_nil()) : a_stk[base];
+        int fb = a_top;
+        a_pushc(e);
+        a_pushc(o);
+        for (int i=2; i<n; i++) {
+            a_pushc(a_stk[base+i]);
+        }
+        st = a_call(f, fb);
+        if (st != A_OK) {
+            a_settop(base);
+            a_clr(&key);
+            return st;
+        }
+        AVal r = (a_top > fb) ? a_stk[fb] : a_nil();
+        if (kind == VIEW_MAP) {
+            if (r.type == A_NIL) {
+                a_settop(base);
+                a_clr(&key);
+                return a_error("invalid result to 'map' : unexpected nil");
+            }
+            // the key, then the result (atmos-iter#56a)
+            AVal kk = a_stk[base];
+            a_inc(kk);
+            a_inc(r);
+            a_settop(base);
+            a_push(kk);
+            a_push(r);
+            a_clr(&key);
+            return A_OK;
+        }
+        int yes = a_truthy(r);
+        a_settop(fb);
+        if (yes) {
+            // a filter passes all the values on
+            a_clr(&key);
+            return A_OK;
+        }
+        a_cpy(&key, a_stk[base]);
+        a_settop(base);
+    }
+}
+
+// next(vs, k) over a zip: `k` is the table of the keys of its
+// collections, or nil at the start (atmos-iter#51a)
+static AStatus zip_clause (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal vs = arg(argc, argv, 0);
+    AVal k  = arg(argc, argv, 1);
+    ATab* t = A_TAB_OF(vs);
+    int n = (int) t->an;
+    if (k.type!=A_NIL && k.type!=A_TAB) {
+        return a_error("invalid argument to 'next' : unknown key");
+    }
+    AVal ks = a_tab();
+    int base = a_top;
+    for (int i=0; i<n; i++) {
+        AVal src = t->arr[i];
+        AVal ki = (k.type == A_TAB) ? a_tab_get(A_TAB_OF(k), a_int(i)) : a_nil();
+        int b = a_top;
+        AStatus st = src_next(src, a_nil(), a_nil(), ki);
+        if (st != A_OK) {
+            a_settop(base);
+            a_dec(ks);
+            return st;
+        }
+        int m = a_top - b;
+        if (m==0 || a_stk[b].type==A_NIL) {
+            a_settop(base);
+            a_dec(ks);
+            a_push(a_nil());
+            return A_OK;
+        }
+        st = a_setindex(ks, a_int(i), a_stk[b]);
+        if (st != A_OK) {
+            a_settop(base);
+            a_dec(ks);
+            return st;
+        }
+        // keep the element of this collection only
+        AVal e = atm_elem_first(src) ? a_stk[b] : ((m > 1) ? a_stk[b+1] : a_nil());
+        a_inc(e);
+        a_settop(b);
+        a_push(e);
+    }
+    // the elements are at `base`: the key goes before them
+    a_push(a_nil());
+    for (int i=a_top-1; i>base; i--) {
+        a_stk[i] = a_stk[i-1];
+    }
+    a_stk[base] = ks;
+    return A_OK;
 }
 
 // xto.vector(xs [, dst]), xto.table(xs [, dst]) (atmos-iter#39a, #50a,
@@ -2531,11 +2712,12 @@ void atm_std_init (void) {
         for (int i=0; i<VIEW_N; i++) {
             VIEW_DENSE = VIEW_DENSE && (VIEW_IDS[i] == VIEW_BASE + i);
         }
-        AVal tag = a_tagz("iter");
-        AVal f   = a_func(view_next_clause, 0);
-        open_add(atm_g_next, f, 1, &tag);
-        a_dec(f);
-        a_dec(tag);
+        // a clause of `next` for each view (atmos-iter#55a)
+        for (int i=0; i<VIEW_N; i++) {
+            AVal f = a_func((i == VIEW_ZIP) ? zip_clause : view_clause, 0);
+            open_add(atm_g_next, f, 1, &VIEW_TAGS[i]);
+            a_dec(f);
+        }
     }
     // the library `iter`, over what `loop ... in` walks
     atm_g_iter = a_tab();

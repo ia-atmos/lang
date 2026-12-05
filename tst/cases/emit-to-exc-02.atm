@@ -10,7 +10,7 @@ task T (v) {
 }
 task Emitter (ts2) {
     await :go
-    loop _, t in ts2 {
+    loop t in ts2 {
         emit @t :X
         print(:emitted)
     }

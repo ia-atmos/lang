@@ -550,16 +550,17 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             return A_OK;
         }
         case A_TASKS: {
-            // index among the live tasks, and the task
+            // each live task, as the key, in the order of spawn
+            // (atmos-iter#58a, #59); the position is the spawn number
+            // after it, as `next(ts, t)` finds it
             if (a_is_dead(it)) {
                 return a_err_fin(it);
             }
             int64_t i = p;
             ATask* x = a_tasks_iter(A_TASKS_OF(it), &i);
-            int64_t n = (k->type == A_INT) ? k->u.i + 1 : 0;
             if (x != NULL) {
-                a_set(k, a_int(n));
-                a_cpy(v, a_obj(&x->node.hdr));
+                a_cpy(k, a_obj(&x->node.hdr));
+                a_clr(v);
             } else {
                 a_clr(k);
                 a_clr(v);

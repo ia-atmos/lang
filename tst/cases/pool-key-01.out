@@ -1,0 +1,11 @@
+:t	:a
+:t	:b
+:t	:c
+:x	:a	nil
+:x	:b	nil
+:x	:c	nil
+:a	:b
+:c
+nil
+false	invalid argument to 'next' : unknown key
+false	invalid argument to 'next' : unknown key

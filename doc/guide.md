@@ -133,7 +133,7 @@ spawn @ts T 200ms
 spawn @ts T 300ms
 
 await 150ms
-loop _,t in ts {
+loop t in ts {
     print t.pub     ;; 200000, 300000 (us)
 }
 ```

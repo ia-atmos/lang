@@ -3721,9 +3721,10 @@ supported:
 - `:bytes`:
     ranges over the indexes and the bytes of a string, each an integer
 - `:tasks`:
-    ranges over the indexes and tasks of a task pool, in the order they were
-    spawned; the body may abort tasks of the pool, which are then not
-    visited, and may spawn tasks into it, which are visited
+    ranges over the live tasks of a task pool, in the order they were
+    spawned, each task as the key and with no value (`loop t in ts {...}`);
+    the body may abort tasks of the pool, which are then not visited, and may
+    spawn tasks into it, which are visited
 - `:function`:
     ranges over calls to the given function, until it returns `nil`
 - `(:number,:number)`:
@@ -4844,7 +4845,8 @@ there is no `require`.
   open function, which [clauses](#clauses) may extend for a tag, and by which
   a [loop](#loop) walks a value of that tag; its native form, `raw.next`,
   walks a table by its keys, a string by its indexes and characters, a number
-  `n` from `0` to `n-1`, a pool by the positions of its live tasks, and a
+  `n` from `0` to `n-1`, a pool by its live tasks, each its own key (`next(ts,
+  t)` goes on after `t`, by the order of spawn, even if `t` ended), and a
   function by calling it; as in a loop, the key `k` may have just been cleared
   (`set t@(k) = nil`), and the walk goes on after it
   (inside a thread, and over a frozen table, a loop walks with
@@ -4980,8 +4982,7 @@ The iterable comes first, so that a [pipe](#pipes) chains them.
 The members of an iterable `xs` are:
 
 - in a table, each value `v` and its key `k`
-- in a [pool](#tasks), each task `v` and its position `k` among the live
-  tasks
+- in a [pool](#tasks), each live task `v`, with `k` as `nil`
 - in a string, each byte `v` (an integer) and its index `k`
 - in a number `n`, each `v` from `0` to `n-1`, with `k` as `nil`
 - in a range `(a, b)`, each `v` from `a` up to `b` excluded, with `k` as
@@ -4998,9 +4999,11 @@ Functions:
   truthy, and its `k`; evaluates to `nil` if there is none
 - `iter.filter(xs, f)`: the members of `xs` for which `f(v, k)` is truthy,
   with their keys, in the order of the walk (`:iter.filter`)
-- `iter.map(xs, f)`: `xs` with `f(v, k)` in place of each member (`:iter.map`);
-  a result `nil` raises an error, since it would end the walk (to leave
-  members out, `iter.filter` comes first)
+- `iter.map(xs, f)`: `xs` with `f(v, k)` in place of each member (`:iter.map`):
+  the key of the member stays, and the result is its value, also over a number,
+  whose member is its key: `iter.map(3, f)` gives `0, f(0)`, `1, f(1)`, `2,
+  f(2)`, so `loop _, x in iter.map(3, f)` walks the results; a result `nil`
+  raises an error (to leave members out, `iter.filter` comes first)
 - `iter.any(xs, f)`, `iter.all(xs, f)`: whether `f(v, k)` is truthy for some
   member, or for every member (`true` if there is none); to test that a value
   is in a set, [`xis.in`](#xis) is shorter: `xis.in(it.key, [:F, :Space])`
@@ -5057,7 +5060,10 @@ The results of `map`, `filter`, `keys`, `fields`, `zip`, `split`, `join`
 and `repeat` are tagged tables (`:iter.map [xs, f]`, and so on), and lazy: nothing is computed until a
 loop or a sink walks them, one member at a time, and each walk starts again
 from the beginning, so they may be walked more than once.
-They are walked by a loop or by `iter`, not by an explicit `next`.
+Each is also a clause of [`next`](#basic-functions) for its tag, so an explicit
+`next(vs, k)` walks it as a loop does: the key of the collection goes through
+the view (a `zip` builds its key from the keys of its collections), and only
+the values after the key change.
 Since each walk computes them again, a function with effects (one that
 changes a variable or a table) runs again at each walk: take a snapshot to run
 it once.
