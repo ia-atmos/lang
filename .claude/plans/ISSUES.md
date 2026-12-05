@@ -975,3 +975,9 @@ files, 1106 uses).
 reimport (atmos-libs d617efb, manual only: the same standard module may
 be imported again, atmos-libs#32a decided by the author, as implemented
 in modules) merged into lang-next 030a77d; test-guide 14.
+importname (atmos-libs f777cf7 + c947f2b, manual only: a module under
+another name on a conflict, `val conv = import to`, and imports first on
+their own lines after the heading comment, with `val data = import
+"data.atm"` beside `val ser = import data`; atmos-libs#33b and #34a
+decided by the author, verified in TODO-libs) merged into lang-next 57b41c9;
+test-guide 14; both examples compiled and ran on it.
