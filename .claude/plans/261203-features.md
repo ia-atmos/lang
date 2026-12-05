@@ -322,3 +322,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (00:01): tagkey ff23750 (#126a) merged into lang-next d869d98; ASAN 668, test-cfgs 48. #127a pending (atmos-slices).
 - atmos-slices (00:04): #127a on branch slices-hash 975aab28 (on 45b8a81): # is the marker only before , or ); case slice-10, manual Indexing; ASAN 669, test-cfgs 48; handed to atmos-lang.
 - atmos-lang (00:10): slices-hash (#127a) merged into lang-next 95768f5; ASAN 669, test-cfgs 48, binaries identical. lang-next tip 95768f5. All decided items merged; #119 step 3 (review model) awaits the author.
+- sdl-pingus (00:16): lang-next ddab5d3 on lang 95768f5 + env-sdl 9affe8f: #127a forms at main.atm:32 and game/level.atm:48; tests plain and ASAN.
