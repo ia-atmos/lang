@@ -16,3 +16,5 @@ print(catch true { s <++ [256] })
 print(catch true { s <++ [:x] })
 print(catch true { s <++ [1.5] })
 print(#s)                                       ;; 0: nothing was added
+print(catch true { [1] <++ 3 })                 ;; a number is not iterated (atmos#131b)
+print(catch true { 3 ++> [1] })

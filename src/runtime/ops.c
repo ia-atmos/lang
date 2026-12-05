@@ -441,6 +441,17 @@ AStatus a_cat_set (AVal a, AVal b) {
 // CONCATENATION IN PLACE: a <++ b, a ++> b (atmos#131a)
 ///////////////////////////////////////////////////////////////////////////////
 
+// The other side may not be a number, though a number is iterable (0 to
+// n-1): `t <++ 3` would read as appending 3, and `s <++ 65` as the byte A
+// (atmos#131b).
+static AStatus cat_num (const char* op, AVal dst) {
+    if (dst.type == A_STR) {
+        return err_cat_num_op(op);
+    }
+    return a_error("invalid operation '%s' : unexpected number : use "
+        "`set t@+ = v` to append a value, or `xto.vector(n)` for 0 to n-1", op);
+}
+
 // The side that changes: a mutable table, or mutable bytes.
 static AStatus cat_dst (const char* op, AVal x) {
     if (x.type == A_SLICE) {
@@ -527,10 +538,8 @@ AStatus a_cat_in (AVal* dst, AVal a, AVal b) {
         a_cpy(dst, a);
         return A_OK;
     }
-    // a number is iterable (0 to n-1), but not as bytes: `s <++ 65` would
-    // read as the byte 'A'
-    if (a.type==A_STR && a_isnum(b)) {
-        return err_cat_num_op("<++");
+    if (a_isnum(b)) {
+        return cat_num("<++", a);
     }
     AVal* ms;
     size_t n;
@@ -564,8 +573,8 @@ AStatus a_cat_pre (AVal* dst, AVal a, AVal b) {
     if (cat_dst("++>", b) != A_OK) {
         return A_ERROR;
     }
-    if (b.type==A_STR && a_isnum(a)) {
-        return err_cat_num_op("++>");
+    if (a_isnum(a)) {
+        return cat_num("++>", b);
     }
     AVal* ms;
     size_t n;
