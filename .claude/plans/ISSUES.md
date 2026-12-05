@@ -921,3 +921,10 @@ redefined", and for the open next ": a clause is 'var func next (x :T,
 k)'", where it gave "expected mutable variable"; cases builtin-err-01/02)
 merged into lang-next 136a18a. ATMOS_ASAN=1 make test passes (cases
 681); test-cfgs 48. Compiler only. Scan unchanged.
+loop-true (atmos-iter 020c6b1 over 136a18a, atmos#133c: a one-name loop
+over a function whose step answers `true` as its key raises "invalid
+loop : a function iterator gives (true, v) : use `loop _, v in`"; a pure
+function that gives its own key stays valid; case loop-true-01) merged
+into lang-next 6454ac6. ATMOS_ASAN=1 make test passes (cases 682);
+test-cfgs 48. callgrind vs 136a18a (22): rng +1.2%, op0 -1.6%, opn
+-1.2%, op1 -1.2%, the rest within 0.4%; same outputs.
