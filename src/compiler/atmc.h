@@ -124,6 +124,8 @@ void lexer_restore (Lex l);
 
 // Reports "FILE : line N : near 'STR' : MSG" and exits.
 void err (Tk tk, const char* fmt, ...);
+void err_go (Tk tk, const char* fmt, ...);
+void err_end (void);
 // Like `err`, but goes on.
 void warn (Tk tk, const char* fmt, ...);
 
@@ -407,6 +409,8 @@ struct Var {
     Expr*   init;
     // `val m = import m`: the standard module (atmos-libs#30a)
     const char* std;
+    // its declaration was reported as a hiding (sdl-snxkx finding 40)
+    int     bad;
     int     redef;
     // mutable and captured by a closure: lives in a shared box
     int     boxed;

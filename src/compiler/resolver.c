@@ -144,32 +144,41 @@ static int chk_skip (Tk tk) {
            !strcmp(tk.str,"it") || tk.str[0]=='$';
 }
 
-static void chk_hide (Tk tk) {
+// Reports the first hiding of the declaration `tk` (1), going on to the
+// others of the program (sdl-snxkx finding 40): one message for each
+// declaration, and an inner one that was reported is not reported again.
+static int chk_hide (Tk tk) {
     if (chk_skip(tk)) {
-        return;
+        return 0;
     }
     Var* o = lookup(tk.str);
     if (o!=NULL && !same_std(o)) {
         if (o->csym != NULL) {
-            err(tk, "invalid declaration : '%s' hides a name of the runtime",
+            err_go(tk, "invalid declaration : '%s' hides a name of the runtime",
                 tk.str);
+            return 1;
         } else if (o->env && !(tk.file>0 && tk.file==o->tk.file)) {
-            err(tk, "invalid declaration : '%s' hides a name of an environment",
+            err_go(tk, "invalid declaration : '%s' hides a name of an environment",
                 tk.str);
+            return 1;
         } else if (o->tk.file == tk.file) {
-            err(tk, "invalid declaration : '%s' hides the declaration at line %d",
+            err_go(tk, "invalid declaration : '%s' hides the declaration at line %d",
                 tk.str, o->tk.lin);
+            return 1;
         }
     }
     for (int i=0; i<SCOPE->ninner; i++) {
         Var* w = SCOPE->inner[i];
         if (w->tk.lin>0 && !w->tk.same && w->tk.file==tk.file &&
-            !strcmp(w->tk.str,tk.str) && !same_std(w))
+            !strcmp(w->tk.str,tk.str) && !same_std(w) && !w->bad)
         {
-            err(w->tk, "invalid declaration : '%s' hides the declaration at line %d",
+            err_go(w->tk, "invalid declaration : '%s' hides the declaration at line %d",
                 tk.str, tk.lin);
+            w->bad = 1;
+            return 1;
         }
     }
+    return 0;
 }
 
 static int scope_has (const char* id) {
@@ -188,11 +197,15 @@ static Var* declare (Tk tk, VarKind kind) {
         err(tk, "invalid declaration : unexpected '%s'", tk.str);
     }
     // a name is declared once in a block (atmos-lang#166, #178)
+    int bad = 0;
     if (scope_has(tk.str) && !chk_skip(tk)) {
-        err(tk, "invalid declaration : '%s' is already declared", tk.str);
+        err_go(tk, "invalid declaration : '%s' is already declared", tk.str);
+        bad = 1;
+    } else {
+        bad = chk_hide(tk);
     }
-    chk_hide(tk);
     Var* v = xalloc(sizeof(Var));
+    v->bad  = bad;
     v->tk   = tk;
     v->kind = kind;
     v->id    = ++N;
@@ -1371,6 +1384,8 @@ Var** resolver_main (Expr* prog, int* n) {
     res_stmts(&prog->u.block.es, 1);
     scope_pop();
     scope_pop();
+    // every hiding of a name, then stop (sdl-snxkx finding 40)
+    err_end();
     chk_spawns();
     closed_all();
 

@@ -55,6 +55,29 @@ void err (Tk tk, const char* fmt, ...) {
     exit(1);
 }
 
+// An error after which the compiler goes on, to report the others of its
+// class (every hiding of a name, sdl-snxkx finding 40); `err_end` stops
+// once the class is done.
+int NERRS = 0;
+
+void err_go (Tk tk, const char* fmt, ...) {
+    va_list ap;
+    fflush(stdout);
+    const char* file = (tk.file < NFILES) ? FILES[tk.file] : FILENAME;
+    fprintf(stderr, "%s : line %d : near '%s' : ", file, tk.lin, tk.str);
+    va_start(ap, fmt);
+    vfprintf(stderr, fmt, ap);
+    va_end(ap);
+    fprintf(stderr, "\n");
+    NERRS++;
+}
+
+void err_end (void) {
+    if (NERRS > 0) {
+        exit(1);
+    }
+}
+
 void warn (Tk tk, const char* fmt, ...) {
     va_list ap;
     fflush(stdout);
