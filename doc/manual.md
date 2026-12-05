@@ -4995,7 +4995,8 @@ es -> iter.filter(\{ it.hp > 0 }) -> xto.vector(es)   ;; es is [[hp=3], [hp=5]]
 - `math.random()`: a random float in `[0,1)`
 - `math.random(n)`: a random integer from `0` to `n-1`
 - `math.random(a, b)`: a random integer from `a` to `b-1`
-- `math.randomseed(n)`: sets the seed of the random numbers
+- `math.randomseed(n)`: sets the seed of the random numbers; `math.random` and
+  [`iter.random`](#iter) use the same generator
 - `math.huge`: the infinity
 - `math.pi`: the value of π
 
@@ -5097,6 +5098,11 @@ Functions:
   for each, with the key `[k, k2]` (`:iter.flatten`)
 - `iter.cycle(xs)`: the members of `xs` again and again, with the key `[lap, k]`;
   an empty `xs` gives none (`:iter.cycle`)
+- `iter.random(seed [, a, b])`: the numbers of a pseudo-random generator from
+  `seed`, with no end, as [`math.random`](#math) gives them with the same bounds
+  (`[0,1)`, `[0,a)` or `[a,b)`); the key of a step is the state of the
+  generator, so the same seed gives the same numbers, at each walk
+  (`:iter.random`): `iter.random(42, 1, 7) -> iter.take(10)`
 - `iter.keys(xs)`: the keys of the table, pool or string `xs`, in the order of
   the walk: `loop k in iter.keys(t) {...}` (`:iter.keys`)
   (for the values alone, `loop _, v in t {...}`, or the snapshot

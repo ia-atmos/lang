@@ -2059,31 +2059,60 @@ static AStatus math_max (AFunc* self, int argc, AVal* argv) {
     return math_minmax(1, argc, argv);
 }
 
-// math.random(): [0,1)
-// math.random(n): 0..n-1
-// math.random(a, b): a..b-1 (atmos-slices#14b)
-static AStatus math_random (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    double r = rand() / (RAND_MAX + 1.0);
+// The generator of `math.random` and `iter.random` (atmos-iter#62a):
+// xorshift32, whose state fits an integer of any build; it is never 0.
+static uint32_t rng_step (uint32_t x) {
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return x;
+}
+
+static uint32_t rng_seed (double n) {
+    uint32_t x = (uint32_t) (int64_t) n;
+    return (x == 0) ? 0x9E3779B9u : x;
+}
+
+static uint32_t RNG = 0x9E3779B9u;
+
+// The number of the state `x`: in [0,1) with no bounds, in [0,b) with
+// one, in [a,b) with two (atmos-slices#14b).
+static AStatus rng_num (uint32_t x, const char* f, int argc, AVal* argv, AVal* out) {
+    double r = x / 4294967296.0;
     if (argc == 0) {
-        a_push(a_num(r));
+        *out = a_num(r);
         return A_OK;
     }
     double a = 0;
     double b = 0;
-    if (argn(argc, argv, 0, "random", &b) != A_OK) {
+    if (argn(argc, argv, 0, f, &b) != A_OK) {
         return A_ERROR;
     }
     if (argc > 1) {
         a = b;
-        if (argn(argc, argv, 1, "random", &b) != A_OK) {
+        if (argn(argc, argv, 1, f, &b) != A_OK) {
             return A_ERROR;
         }
     }
     if (b <= a) {
-        return a_error("invalid argument to 'random' : empty interval");
+        return a_error("invalid argument to '%s' : empty interval", f);
     }
-    a_push(a_numi(a + floor(r * (b - a))));
+    *out = a_numi(a + floor(r * (b - a)));
+    return A_OK;
+}
+
+// math.random(): [0,1)
+// math.random(n): 0..n-1
+// math.random(a, b): a..b-1 (atmos-slices#14b)
+// a step of the generator, whose state is kept for you
+static AStatus math_random (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    RNG = rng_step(RNG);
+    AVal x;
+    if (rng_num(RNG, "random", argc, argv, &x) != A_OK) {
+        return A_ERROR;
+    }
+    a_push(x);
     return A_OK;
 }
 
@@ -2094,7 +2123,57 @@ static AStatus math_randomseed (AFunc* self, int argc, AVal* argv) {
     if (argn(argc, argv, 0, "randomseed", &n) != A_OK) {
         return A_ERROR;
     }
-    srand((unsigned) n);
+    RNG = rng_seed(n);
+    return A_OK;
+}
+
+// iter.random(seed [, a, b]): the numbers of the generator from `seed`,
+// a pure source with no end (atmos-iter#62a): the key of a step is the
+// state of the generator, its value the number, as `math.random` gives
+// it with the same bounds; the same seed gives the same numbers.
+static AStatus random_clause (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal vs = arg(argc, argv, 0);
+    AVal k  = arg(argc, argv, 1);
+    ATab* t = A_TAB_OF(vs);
+    uint32_t x;
+    if (k.type == A_NIL) {
+        double sd = 0;
+        if (t->an < 1 || !a_isnum(t->arr[0])) {
+            return a_error("invalid argument to 'random' : expected number");
+        }
+        sd = a_dbl(t->arr[0]);
+        x = rng_seed(sd);
+    } else if (k.type == A_INT) {
+        x = (uint32_t) k.u.i;
+    } else {
+        return a_error("invalid argument to 'next' : unknown key");
+    }
+    x = rng_step(x);
+    AVal n;
+    int nb = (int) t->an - 1;
+    if (rng_num(x, "random", (nb > 0) ? nb : 0, t->arr + 1, &n) != A_OK) {
+        return A_ERROR;
+    }
+    a_push(a_int((AInt) x));
+    a_push(n);
+    return A_OK;
+}
+
+static AVal RAND_TAG;
+
+static AStatus std_irandom (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    if (argc<1 || !a_isnum(argv[0])) {
+        return a_error("invalid argument to 'random' : expected number : got %s",
+            a_typename(arg(argc, argv, 0)));
+    }
+    AVal t = a_tab();
+    a_tag(t, RAND_TAG);
+    for (int i=0; i<argc && i<3; i++) {
+        a_tab_set(A_TAB_OF(t), a_int(i), argv[i]);
+    }
+    a_push(t);
     return A_OK;
 }
 
@@ -3234,6 +3313,11 @@ void atm_std_init (void) {
             }
             KEY_TAG = a_tagz("iter.key");
             KEY_ID  = a_tag_id(KEY_TAG);
+            // iter.random (atmos-iter#62a)
+            RAND_TAG = a_tagz("iter.random");
+            AVal f = a_func(random_clause, 0);
+            open_add(atm_g_next, f, 1, &RAND_TAG);
+            a_dec(f);
         }
         // a clause of `next` for each view (atmos-iter#55a)
         for (int i=0; i<VIEW_N; i++) {
@@ -3262,6 +3346,7 @@ void atm_std_init (void) {
     field(atm_g_iter, "index",   std_index);
     field(atm_g_iter, "flatten", std_flatten);
     field(atm_g_iter, "cycle",   std_cycle);
+    field(atm_g_iter, "random",  std_irandom);
     field(atm_g_iter, "keys",   std_keys);
     field(atm_g_iter, "fields", std_fields);
     field(atm_g_iter, "join",   std_ijoin);
