@@ -846,3 +846,9 @@ tagkey #126a (atmos-libs ff23750 over 45b8a81, manual only: xis.in as
 the test of membership in a set, at xis.in and iter.any; the example
 checked by hand) merged into lang-next d869d98. ATMOS_ASAN=1 make test
 passes (cases 668, guide 14); test-cfgs 48.
+slices-hash (atmos-slices 975aab2 over 45b8a81, #127a: in `t@(i, j)` a
+`#` is the last position only when `,` or `)` follows, else the length
+operator, so `s@(#s - #suffix, +)` parses; parser only; slice-10)
+merged into lang-next 95768f5 over d869d98 (manual auto-merged).
+ATMOS_ASAN=1 make test passes (cases 669); test-cfgs 48. The benchmark
+executables are byte-identical. Scan unchanged, file by file.
