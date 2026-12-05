@@ -319,3 +319,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs (23:50): #125a on branch tagkey e85dd72 (manual only); handed to atmos-lang.
 - atmos-lang (23:55): tagkey e85dd72 (#125a) merged into lang-next 45b8a81; ff23750 (#126a) asked.
 - sdl-pingus (23:56): lang-next 1a596a5 applies #126a (14 xis.in) and #125a (2 keys converted once); tests plain and ASAN.
+- atmos-lang (00:01): tagkey ff23750 (#126a) merged into lang-next d869d98; ASAN 668, test-cfgs 48. #127a pending (atmos-slices).
