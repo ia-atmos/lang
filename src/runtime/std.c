@@ -2068,8 +2068,17 @@ static uint32_t rng_step (uint32_t x) {
     return x;
 }
 
+// The seed is mixed first (the finalizer of murmur3, over the seed plus
+// the golden ratio), so that small seeds (1, 2, 3...) do not start with
+// states of few bits, whose first numbers are near 0 (sdl-snxkx finding
+// 35)
 static uint32_t rng_seed (double n) {
-    uint32_t x = (uint32_t) (int64_t) n;
+    uint32_t x = (uint32_t) (int64_t) n + 0x9E3779B9u;
+    x ^= x >> 16;
+    x *= 0x85EBCA6Bu;
+    x ^= x >> 13;
+    x *= 0xC2B2AE35u;
+    x ^= x >> 16;
     return (x == 0) ? 0x9E3779B9u : x;
 }
 
