@@ -175,4 +175,4 @@ first five were first written as `#120` to `#124` of `ISSUES.md`.
 | 169 | D-L5, D-L6, D-L11: unbounded C recursion over user data, `await` depth and source nesting: how far to go | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 170 | The wider rework of the two ports (pools instead of mirror vectors, `watching`, `iter.*`); waits for their estimates | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 171 | One editing pass over the manual and guide (D-M1 to D-M8 and the stale parts) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
-| 172 | Unverified claim: `vector.insert` refuses what `set t@+` accepts; asked of sdl-pingus | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 172 | Unverified claim: `vector.insert` refuses what `set t@+` accepts | closed 2026-12-05: not reproduced by the manager nor by sdl-pingus (both raise with `pin obj`, both work with `val obj`) |
