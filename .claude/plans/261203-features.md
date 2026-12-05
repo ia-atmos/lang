@@ -320,3 +320,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang (23:55): tagkey e85dd72 (#125a) merged into lang-next 45b8a81; ff23750 (#126a) asked.
 - sdl-pingus (23:56): lang-next 1a596a5 applies #126a (14 xis.in) and #125a (2 keys converted once); tests plain and ASAN.
 - atmos-lang (00:01): tagkey ff23750 (#126a) merged into lang-next d869d98; ASAN 668, test-cfgs 48. #127a pending (atmos-slices).
+- atmos-slices (00:04): #127a on branch slices-hash 975aab28 (on 45b8a81): # is the marker only before , or ); case slice-10, manual Indexing; ASAN 669, test-cfgs 48; handed to atmos-lang.
