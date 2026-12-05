@@ -3721,9 +3721,10 @@ supported:
 - `:bytes`:
     ranges over the indexes and the bytes of a string, each an integer
 - `:tasks`:
-    ranges over the indexes and tasks of a task pool, in the order they were
-    spawned; the body may abort tasks of the pool, which are then not
-    visited, and may spawn tasks into it, which are visited
+    ranges over the live tasks of a task pool, in the order they were
+    spawned, each task as the key and with no value (`loop t in ts {...}`);
+    the body may abort tasks of the pool, which are then not visited, and may
+    spawn tasks into it, which are visited
 - `:function`:
     ranges over calls to the given function, until it returns `nil`
 - `(:number,:number)`:
@@ -4844,7 +4845,8 @@ there is no `require`.
   open function, which [clauses](#clauses) may extend for a tag, and by which
   a [loop](#loop) walks a value of that tag; its native form, `raw.next`,
   walks a table by its keys, a string by its indexes and characters, a number
-  `n` from `0` to `n-1`, a pool by the positions of its live tasks, and a
+  `n` from `0` to `n-1`, a pool by its live tasks, each its own key (`next(ts,
+  t)` goes on after `t`, by the order of spawn, even if `t` ended), and a
   function by calling it; as in a loop, the key `k` may have just been cleared
   (`set t@(k) = nil`), and the walk goes on after it
   (inside a thread, and over a frozen table, a loop walks with
@@ -4980,8 +4982,7 @@ The iterable comes first, so that a [pipe](#pipes) chains them.
 The members of an iterable `xs` are:
 
 - in a table, each value `v` and its key `k`
-- in a [pool](#tasks), each task `v` and its position `k` among the live
-  tasks
+- in a [pool](#tasks), each live task `v`, with `k` as `nil`
 - in a string, each byte `v` (an integer) and its index `k`
 - in a number `n`, each `v` from `0` to `n-1`, with `k` as `nil`
 - in a range `(a, b)`, each `v` from `a` up to `b` excluded, with `k` as

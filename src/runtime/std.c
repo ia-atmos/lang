@@ -240,10 +240,33 @@ static AStatus std_next (AFunc* self, int argc, AVal* argv) {
             }
             return A_OK;
         }
+        case A_TASKS: {
+            // the live task after the task `k`, by its spawn number, even
+            // if `k` ended since (atmos-iter#58a)
+            if (a_is_dead(x)) {
+                return a_err_fin(x);
+            }
+            int64_t i = 0;
+            if (k.type != A_NIL) {
+                // a task of the pool, or one that ended and left it (as
+                // a key just cleared, atmos-iter#45a)
+                ANode* up = (k.type == A_XTASK) ? A_TASK_OF(k)->node.up : NULL;
+                if (k.type!=A_XTASK || (up!=&A_TASKS_OF(x)->node && up!=NULL)) {
+                    return a_error("invalid argument to 'next' : unknown key");
+                }
+                i = (int64_t) A_TASK_OF(k)->node.seq + 1;
+            }
+            ATask* t = a_tasks_iter(A_TASKS_OF(x), &i);
+            if (t != NULL) {
+                a_pushc(a_obj(&t->node.hdr));
+            } else {
+                a_push(a_nil());
+            }
+            return A_OK;
+        }
         case A_STR:
         case A_INT:
-        case A_NUM:
-        case A_TASKS: {
+        case A_NUM: {
             if (k.type!=A_NIL && k.type!=A_INT) {
                 return a_error("invalid argument to 'next' : expected integer key : got %s",
                     a_typename(k));
@@ -257,27 +280,6 @@ static AStatus std_next (AFunc* self, int argc, AVal* argv) {
                     a_push(a_nil());
                 }
                 return A_OK;
-            }
-            if (x.type == A_TASKS) {
-                // the i-th live task, walked from the start
-                AVal pos=a_nil(), k2=a_nil(), v2=a_nil();
-                AStatus st = A_OK;
-                while (1) {
-                    st = a_next(x, a_nil(), a_nil(), &pos, &k2, &v2);
-                    if (st!=A_OK || k2.type==A_NIL || k2.u.i==i) {
-                        break;
-                    }
-                }
-                if (st==A_OK && k2.type!=A_NIL) {
-                    a_pushc(k2);
-                    a_pushc(v2);
-                } else if (st == A_OK) {
-                    a_push(a_nil());
-                }
-                a_clr(&k2);
-                a_clr(&v2);
-                a_clr(&pos);
-                return st;
             }
             a_push((a_num_cmp(a_int(i), x) == -1) ? a_int(i) : a_nil());
             return A_OK;
@@ -553,7 +555,9 @@ int atm_elem_first (AVal x) {
         case VIEW_ZIP:
             return 0;
         default:
-            return x.type==A_FUNC || a_isnum(x);
+            // the element is the key: a number, a function, a pool
+            // (atmos-iter#58a)
+            return x.type==A_FUNC || x.type==A_TASKS || a_isnum(x);
     }
 }
 

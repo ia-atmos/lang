@@ -9,8 +9,8 @@ task P (x) { set pub = x ; await(false) }
 pin ts = tasks()
 spawn @ts P(:a)
 spawn @ts P(:b)
-loop i in iter.keys(ts) { print(:i, i) }        ;; 0 1
-loop _, p in ts { print(:p, p.pub) }            ;; a b
+loop q in iter.keys(ts) { print(:q, q.pub) }    ;; a b (the key of a pool is the task)
+loop p in ts { print(:p, p.pub) }               ;; a b
 ;; with the other functions of iter
 print(iter.find(iter.keys(t), \{ it == :y }))   ;; y nil
 print(xto.vector(t -> iter.filter(\{ it > 5 })))     ;; [10, 20]

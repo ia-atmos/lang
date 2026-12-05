@@ -16,7 +16,7 @@ task P (x) { set pub = x ; await(false) }
 pin ts = tasks()
 spawn @ts P(1)
 spawn @ts P(2)
-loop i, t in iter.filter(ts, \{ it.pub == 2 }) { print(:pool, i, t.pub) }
+loop t in iter.filter(ts, \{ it.pub == 2 }) { print(:pool, t.pub) }
 print(xto.vector(iter.map(ts, \{ it.pub })))
 loop _, a, b in iter.zip(iter.map(3, \{ it * 2 }), [:x, :y, :z]) { print(a, b) }
 print(catch true { xto.vector(iter.map([1, 2], \{ if it == 2 => nil => it })) })

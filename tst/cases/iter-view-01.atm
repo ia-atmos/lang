@@ -17,5 +17,5 @@ task P (x) { set pub = x ; await(false) }
 pin ts = tasks()
 spawn @ts P(7)
 spawn @ts P(8)
-loop i, p in ts { print(:pv, i, p.pub) }
+loop p in ts { print(:pv, p.pub) }
 print(catch true { next(vs, nil) })
