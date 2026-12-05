@@ -1904,6 +1904,34 @@ static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, 
     return a_next_slow(it, lim, step, pos, k, v);
 }
 
+// A step of a loop with one name (the coder knows it): over integers,
+// the value is not written, since nobody reads it.
+static inline AStatus a_next1 (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
+    if (it.type==A_INT && step.type==A_NIL && (lim.type==A_NIL || lim.type==A_INT)) {
+        AInt p = (pos->type == A_INT) ? pos->u.i : 0;
+        AInt x;
+        int end;
+        if (lim.type == A_NIL) {
+            x   = p;
+            end = (p >= it.u.i);
+        } else {
+            x   = (AInt) ((AUInt)it.u.i + (AUInt)p);
+            end = (x >= lim.u.i);
+        }
+        a_put(k, end ? a_nil() : a_int(x));
+        *pos = a_int((AInt) ((AUInt)p + 1));
+        return A_OK;
+    }
+    return a_next_slow(it, lim, step, pos, k, v);
+}
+
+// The element of a step `k, v`: its value if it has one, else its key
+// (atmos-iter#61b): a table, a string, a pool, a number give `v`, an
+// iterator answers `true, v`, a pure function may give only its key.
+static inline AVal a_elem (AVal k, AVal v) {
+    return (v.type != A_NIL) ? v : k;
+}
+
 // Whether a step over `it` may give more than two values: a function, or
 // a tagged table (a clause of `next`, a view of `iter`).
 static inline int a_next_many (AVal it) {

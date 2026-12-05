@@ -5,5 +5,5 @@
 :x
 :y
 :z
-:w
+10
 false	invalid argument to 'fields' : expected table, tasks or string : got number

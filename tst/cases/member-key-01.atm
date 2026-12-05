@@ -10,5 +10,5 @@ loop _, i in 3 { print(:n, i) }
 loop i, j in (2, 4) { print(:r, i, j) }
 loop _, x in (10, 0, -4) { print(:s, x) }
 print(next(3, 1))                               ;; 2 2
-print(iter.find(5, \(v, k) { v == k && v > 2 })) ;; 3 3
-print(iter.find(ts, \(v, k) { v == k }).pub)    ;; a
+print(iter.first(5, \(v, k) { v == k && v > 2 })) ;; 3 3
+print(iter.first(ts, \(v, k) { v == k }).pub)    ;; a

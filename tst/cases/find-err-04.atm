@@ -1,1 +1,1 @@
-iter.find((1, 3), 10)
+iter.first([1], 10)

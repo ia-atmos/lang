@@ -3779,7 +3779,11 @@ supported:
     the body may abort tasks of the pool, which are then not visited, and may
     spawn tasks into it, which are visited
 - `:function`:
-    ranges over calls to the given function, until it returns `nil`
+    ranges over calls to the given function, `f(k)` with the key of the last
+    step (`nil` at first), until it returns `nil`: a function is its own
+    [`next`](#basic-functions); an iterator with a state ignores `k` and
+    answers `true` as the key, then its values (`loop _, l in io.lines(f)
+    {...}`), while a pure function computes the next key from `k`
 - `(:number,:number)`:
     ranges from the first number up to the second number, which is excluded:
     `(a,b)` has `b-a` iterations, and `(0,#v)` ranges over the indexes of `v`
@@ -4286,7 +4290,7 @@ However, the `until`/`while` predicate is lazy, re-evaluating its condition on
 each event.
 
 Since an `until` evaluates to the result of its condition, an await over the
-members of a [pool](#tasks) is written with [iter.find](#iter): the
+members of a [pool](#tasks) is written with [iter.first](#iter): the
 await awakes at the first event in which a member satisfies the predicate,
 and evaluates to that member.
 The condition is checked again at each event that the pattern accepts, such
@@ -4295,7 +4299,7 @@ as the tick of an environment:
 ```
 task Trap (pingus, zone) {
     loop {
-        val t = await :tick until iter.find(pingus, \(t) { inside(zone, t.pub) })
+        val t = await :tick until iter.first(pingus, \(t) { inside(zone, t.pub) })
         emit @t :kill               ;; `t` is the pingu that entered the zone
     }
 }
@@ -4903,7 +4907,7 @@ there is no `require`.
   walks a table by its keys, a string by its indexes and characters, a number
   `n` from `0` to `n-1`, a pool by its live tasks (`next(ts, t)` goes on after
   `t`, by the order of spawn, even if `t` ended), and a
-  function by calling it; a number and a pool give each member as the key and
+  function `f` by calling `f(k)`; a number and a pool give each member as the key and
   also as the value (`next(3, 1)` is `2, 2`); as in a loop, the key `k` may have just been cleared
   (`set t@(k) = nil`), and the walk goes on after it
   (inside a thread, and over a frozen table, a loop walks with
@@ -4950,7 +4954,8 @@ native form is in `raw.xto`.
   `255`: the inverse of `xto.vector` of bytes (`xto.bytes([72, 105])` is
   `Hi`, while `xto.string([72, 105])` is `[72, 105]`)
 - `xto.table(xs)`: a new table with exactly the keys and values of the
-  iterable `xs`, as `loop k, v in xs` gives them
+  iterable `xs`, as `loop k, v in xs` gives them; a composite key (of `iter.zip`,
+  `iter.take`, ...) raises an error, since it lives one step
 
 The combinators of [`iter`](#iter) keep the keys of their iterable (a
 filter leaves holes in a vector); only a sink gives new keys, and among them
@@ -4992,7 +4997,8 @@ es -> iter.filter(\{ it.hp > 0 }) -> xto.vector(es)   ;; es is [[hp=3], [hp=5]]
 - `math.random()`: a random float in `[0,1)`
 - `math.random(n)`: a random integer from `0` to `n-1`
 - `math.random(a, b)`: a random integer from `a` to `b-1`
-- `math.randomseed(n)`: sets the seed of the random numbers
+- `math.randomseed(n)`: sets the seed of the random numbers; `math.random` and
+  [`iter.random`](#iter) use the same generator
 - `math.huge`: the infinity
 - `math.pi`: the value of π
 
@@ -5044,16 +5050,22 @@ The members of an iterable `xs` are:
 - in a number `n`, each `v` from `0` to `n-1`, also as `k`
 - in a range `(a, b)`, each `v` from `a` up to `b` excluded, also as `k`:
   the two numbers come before the function, as in
-  `iter.find((a, b), f)` or `(a, b) -> iter.find(f)`
+  `iter.first((a, b), f)` or `(a, b) -> iter.first(f)`
 - in a range with a step `(a, b, s)`, each `v` from `a` towards `b` excluded by
-  `s`, also as `k`, as in a [loop](#loop): `iter.find((a, b, s), f)`
-- in a function, the first and second values `v` and `k` of each call, until
-  it evaluates to `nil`
+  `s`, also as `k`, as in a [loop](#loop): `iter.first((a, b, s), f)`
+- in a function, the values of each call `f(k)`, until it evaluates to `nil`:
+  the first is the key `k` (`true` for an iterator with a state), the second
+  the value `v`
+
+The element `v` of a step is its value, or its key when the step has no
+value (a pure function that gives only its key).
 
 Functions:
 
-- `iter.find(xs, f)`: the first member `v` of `xs` for which `f(v, k)` is
-  truthy, and its `k`; evaluates to `nil` if there is none
+- `iter.first(xs [, f])`: the first member `v` of `xs`, or the first for which
+  `f(v, k)` is truthy, and its `k`; evaluates to `nil` if there is none
+- `iter.count(xs [, f])`: how many members `xs` has, or how many for which
+  `f(v, k)` is truthy
 - `iter.filter(xs, f)`: the members of `xs` for which `f(v, k)` is truthy,
   with their keys, in the order of the walk (`:iter.filter`)
 - `iter.map(xs, f)`: `xs` with `f(v, k)` in place of each member (`:iter.map`):
@@ -5071,6 +5083,28 @@ Functions:
 - `iter.min(xs [, f])`, `iter.max(xs [, f])`: the least or the greatest
   member `v`, compared with `<` by itself or by `f(v, k)`, and its `k`; the
   first of those that tie; `nil` if there is none
+- `iter.take(xs, n)`, `iter.take(xs, f)`: the first `n` members of `xs`, with
+  the key `[i, k]`, or its members while `f(v, k)` is truthy, with their keys
+  (`:iter.take`)
+- `iter.drop(xs, n)`, `iter.drop(xs, f)`: the members of `xs` after the first
+  `n`, or from the first for which `f(v, k)` is falsy, with their keys
+  (`:iter.drop`)
+- `iter.chain(xs, ys, ...)`: the members of each iterable, one after the other,
+  with the key `[j, k]`, `j` the position of the iterable (`:iter.chain`)
+- `iter.reverse(v)`: the elements of the vector `v` from the last, with their
+  indexes (`:iter.reverse`)
+- `iter.index(xs)`: the members of `xs` with their position in the walk, `0`,
+  `1`, `2`..., right after the key `[i, k]`:
+  `loop _, i, v in xs -> iter.filter(f) -> iter.index {...}` (`:iter.index`)
+- `iter.flatten(xs [, f])`: the members of each member of `xs`, or of `f(v, k)`
+  for each, with the key `[k, k2]` (`:iter.flatten`)
+- `iter.cycle(xs)`: the members of `xs` again and again, with the key `[lap, k]`;
+  an empty `xs` gives none (`:iter.cycle`)
+- `iter.random(seed [, a, b])`: the numbers of a pseudo-random generator from
+  `seed`, with no end, as [`math.random`](#math) gives them with the same bounds
+  (`[0,1)`, `[0,a)` or `[a,b)`); the key of a step is the state of the
+  generator, so the same seed gives the same numbers, at each walk
+  (`:iter.random`): `iter.random(42, 1, 7) -> iter.take(10)`
 - `iter.keys(xs)`: the keys of the table, pool or string `xs`, in the order of
   the walk: `loop k in iter.keys(t) {...}` (`:iter.keys`)
   (for the values alone, `loop _, v in t {...}`, or the snapshot
@@ -5080,9 +5114,14 @@ Functions:
   `loop k, v in iter.fields(t) {...}` skips the positional items (for those
   alone, `loop i in #t {...}`)
 - `iter.zip(xs, ys, ...)`: the members of its iterables side by side, until
-  the shorter ends (`:iter.zip`): the key of each step is a new table with the
+  the shorter ends (`:iter.zip`): the key of each step is a table with the
   keys of the iterables, and the elements follow, one per iterable:
   `loop _, a, b in iter.zip(xs, ys) {...}`
+
+A *composite key*, as `[i, k]` of `take` or the keys of `zip`, is a table
+tagged `:iter.key` that a walk makes once and updates at each step: it is
+valid until the next step, so it is read in its step and not kept (a kept key
+shows the last step; [`xto.table`](#xto) refuses it).
 - `iter.split(v, sep)`: the pieces of the [vector](#vector) `v` between the
   occurrences of the subsequence `sep`, at keys `0`, `1`, `2`..., each a
   [slice](#vector) of `v`, with no copy (`:iter.split`)
@@ -5140,9 +5179,9 @@ do not escape the block of a pinned collection.
 Examples:
 
 ```
-val e = iter.find(enemies, \(e) { e.hp <= 0 })      ;; the first dead enemy, or nil
+val e = iter.first(enemies, \(e) { e.hp <= 0 })      ;; the first dead enemy, or nil
 val es = enemies -> iter.filter(\{ it.hp > 0 }) -> xto.vector   ;; the live enemies
-val i = iter.find(10, \{ it*it > 20 })               ;; 5
+val i = iter.first(10, \{ it*it > 20 })               ;; 5
 val ls = io.lines("f.txt") -> iter.filter(\{ #it > 0 }) -> xto.vector
 loop k in iter.keys([x=1, y=2]) { print(k) }        ;; x, y
 loop _, v in [10, 20] { print(v) }                  ;; 10, 20
@@ -5274,12 +5313,13 @@ referenced, or when its [pin](#pin) block terminates.
   with no line break; or `nil` at the end
 - `io.read([f,] :all)`: all that remains to read, as a single string
 - `io.lines(f)`: an iterator over the lines of a file, given as a file or as a
-  path, for [loops](#loop)
+  path, for [loops](#loop); each step is `true, l`, the key of an iterator with
+  a state and the line
 
 Examples:
 
 ```
-loop l in io.lines("data.txt") {
+loop _, l in io.lines("data.txt") {
     print(l)
 }
 ```

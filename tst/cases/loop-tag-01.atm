@@ -4,7 +4,7 @@ loop k, v in tg { print(k, v) }                 ;; 0 10, 1 20, name n
 print(tag(tg), tg ?? :T)                        ;; T true
 print(tg ++ [])                               ;; the tag is kept
 print(xto.vector(iter.keys(tg) -> iter.filter(\{ true })))        ;; [0, 1, name]
-print(iter.find(tg, \(v, k) { k == :tag }))     ;; nil
+print(iter.first(tg, \(v, k) { k == :tag }))     ;; nil
 ;; the Tween of snxkx (eng/anim.atm) over a tagged source
 pin source = :Pos [x=5, y=6]
 pin target = [x=1, y=2]

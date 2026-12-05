@@ -11,7 +11,7 @@ do {
     pin f = io.open(path)
     print(io.read(f), io.read(f), "[" ++ io.read(f) ++ "]", io.read(f), io.read(f))
 }
-loop l in io.lines(path) {
+loop _, l in io.lines(path) {    ;; an iterator answers true, l (atmos-iter#61b)
     io.write("<", l, ">")
 }
 io.write("\n")

@@ -6,7 +6,7 @@ var func next (fq :Fila, k) {
 }
 pin q = :Fila [10, 20, ini=0, nome=:f]
 loop k, v in q { print(k, v) }
-print(:find, iter.find(q, \{ it == :f }))
+print(:find, iter.first(q, \{ it == :f }))
 loop k, v in [1, 2] { print(:plain, k, v) }
 pin p = :Pos [x=1]
 loop k, v in p { print(:pos, k, v) }

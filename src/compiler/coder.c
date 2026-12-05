@@ -2044,7 +2044,10 @@ static void gen_loop (Unit* u, Expr* e, Dst d) {
     out(u, "while (1) {");
     u->ind++;
     if (iter) {
-        if (e->u.loop.n <= 2) {
+        if (e->u.loop.n <= 1) {
+            // one name: the value is not read (atmos-lang, after #130b)
+            out_try(u, "a_next1(%s, %s, %s, &%s, &%s, &%s)", it.c, lim.c, stp.c, pos.c, k, v);
+        } else if (e->u.loop.n == 2) {
             out_try(u, "a_next(%s, %s, %s, &%s, &%s, &%s)", it.c, lim.c, stp.c, pos.c, k, v);
         } else {
             // three names or more (atmos-iter#53d): the values after the

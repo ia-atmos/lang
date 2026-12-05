@@ -15,7 +15,7 @@ print(zs ?? :iter.zip, catch true { next(zs, nil) })
 loop _, x, y in iter.zip(xs, ys) -> iter.filter(\(x, _, y) { y > 10 }) { print(:f, x, y) }
 loop k, s, w in iter.zip(xs, ys) -> iter.map(\(x, _, y) { xto.string(x) ++ xto.string(y) }) { print(:m, k@0, s, w) }
 ;; the functions of iter get f(v, k, ...)
-val e = iter.find(iter.zip(xs, ys), \(x, _, y) { y == 20 })
+val e = iter.first(iter.zip(xs, ys), \(x, _, y) { y == 20 })
 print(e)
 print(iter.fold(iter.zip(ys, ys), 0, \(acc, a, _, b) { acc + a*b }))
 print(iter.zip(xs, ys) -> xto.vector)                  ;; the first elements

@@ -808,8 +808,8 @@ AStatus atm_iter_join_chk (AVal vs, AVal sep) {
 // one. The position holds the walk of `vs` (its position, key and
 // value), the position in the current sequence, the position in `sep`
 // (-1 out of it), the next key, the kind, the state (0 before the first
-// sequence, 1 in one, 2 after one), and where the walk of `vs` puts its
-// element (atm_elem_first).
+// sequence, 1 in one, 2 after one); the element of a step of `vs` is its
+// value, else its key (atmos-iter#61b).
 enum { J_POS, J_K, J_V, J_I, J_SEP, J_OUT, J_KIND, J_STATE, J_FIRST, J_N };
 
 AStatus atm_iter_join_next (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e) {
@@ -826,10 +826,8 @@ AStatus atm_iter_join_next (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e) {
         c[J_OUT]   = a_int(0);
         c[J_KIND]  = a_int(has ? b.bytes : -1);
         c[J_STATE] = a_int(0);
-        c[J_FIRST] = a_int(atm_elem_first(vs));
     }
     AVal* c = A_FUNC_OF(*pos)->caps;
-    int first = (int) c[J_FIRST].u.i;
     AVal el;
     while (1) {
         if (c[J_SEP].u.i >= 0) {
@@ -847,7 +845,7 @@ AStatus atm_iter_join_next (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e) {
         }
         if (c[J_STATE].u.i == 1) {
             Seq x = {0};
-            if (seq_arg(first ? c[J_K] : c[J_V], "join", &x) != A_OK) {
+            if (seq_arg(a_elem(c[J_K], c[J_V]), "join", &x) != A_OK) {
                 return A_ERROR;
             }
             if (c[J_I].u.i < x.n) {
@@ -868,7 +866,7 @@ AStatus atm_iter_join_next (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e) {
             return A_OK;
         }
         Seq x = {0};
-        if (seq_arg(first ? c[J_K] : c[J_V], "join", &x) != A_OK) {
+        if (seq_arg(a_elem(c[J_K], c[J_V]), "join", &x) != A_OK) {
             return A_ERROR;
         }
         int64_t kind = c[J_KIND].u.i;

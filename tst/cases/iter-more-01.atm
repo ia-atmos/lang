@@ -1,0 +1,29 @@
+;; first, count; take, drop, chain, reverse, index, flatten, cycle
+;; (atmos-iter#63a, #65, #67d, #68a)
+pin xs = [10, 20, 30, 40]
+print(iter.first(xs), iter.first(xs, \{ it > 15 }), iter.first([]))
+print(iter.count(xs), iter.count(xs, \{ it > 15 }), iter.count(5))
+print(xto.vector(iter.take(xs, 2)), xto.vector(iter.take(xs, \{ it < 30 })))
+print(xto.vector(iter.drop(xs, 2)), xto.vector(iter.drop(xs, \{ it < 30 })))
+loop k, x in iter.take(xs, 3) { print(:take, k@0, k@1, x) }
+loop k, x in iter.drop(xs, 3) { print(:drop, k, x) }
+print(xto.vector(iter.chain([1, 2], "ab", 2)))
+loop k, x in iter.chain([1], [2]) { print(:chain, k@0, k@1, x) }
+print(xto.vector(iter.reverse(xs)))
+loop _, i, x in iter.index(xs -> iter.filter(\{ it != 20 })) { print(:index, i, x) }
+pin rooms = [[es=[:a, :b]], [es=[]], [es=[:c]]]
+print(xto.vector(iter.flatten(rooms, \{ it.es })))
+print(xto.vector(iter.flatten([[1, 2], [3]])))
+print(xto.vector(iter.take(iter.cycle([1, 2]), 5)))
+print(iter.first(iter.cycle([])))
+;; the composite key is one table per walk, updated in place
+var ks = []
+loop k in iter.take(xs, 3) { set ks = ks ++ [k] }
+print(ks@0 == ks@2, ks@0@0)
+print(catch true { xto.table(iter.take(xs, 2)) })
+;; an explicit next, from a key
+pin tk = iter.take(xs, 3)
+val k1, v1 = next(tk, nil)
+val k2, v2 = next(tk, k1)
+print(v1, v2, k1 == k2)
+print(next(iter.reverse(xs), 2))
