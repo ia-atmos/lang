@@ -1,0 +1,9 @@
+;; every hiding of a name in one compile (sdl-snxkx finding 40)
+import is
+val x = 1
+func f (is) {               ;; hides the import
+    val x = 2               ;; hides line 3
+    is
+}
+val print = 3               ;; hides a name of the runtime
+val x = 4                   ;; already declared
