@@ -714,6 +714,11 @@ static int is_quiet (Expr* e) {
         case E_UNO:
             return is_quiet(e->u.uno.e);
         case E_BIN:
+            // `<++` and `++>` walk an iterable, which may run code of
+            // the program (a function, a view), and change a side
+            if (!strcmp(e->tk.str,"<++") || !strcmp(e->tk.str,"++>")) {
+                return 0;
+            }
             return is_quiet(e->u.bin.e1) && is_quiet(e->u.bin.e2);
         case E_INDEX:
             return is_quiet(e->u.index.t) &&
@@ -777,6 +782,7 @@ static Opnd gen_binop_to (Unit* u, Tk tk, const char* op, Opnd x, Opnd y,
         { "*",  "a_mul",  "" }, { "/",  "a_div", ""  },
         { "//", "a_idiv", "" }, { "%",  "a_mod", ""  },
         { "++", "a_cat",  "" },
+        { "<++", "a_cat_in", "" }, { "++>", "a_cat_pre", "" },
         { "<",  "a_lt",   "" }, { "<=", "a_le",  ""  },
         { ">",  "a_lt",  "x" }, { ">=", "a_le",  "x" },
         { NULL, NULL, NULL }

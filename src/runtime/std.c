@@ -435,6 +435,76 @@ static AStatus walk (const char* name, int argc, AVal* argv, int nrest,
     }
 }
 
+// The members of `xs` in the order of its walk, keys ignored, for `a <++ b`
+// and `a ++> b` (atmos#131a): each one owned, in a new array. They are all
+// read before the first store, so that `xs` may be the side that changes.
+typedef struct {
+    AVal*  vs;
+    size_t n;
+    size_t cap;
+} Members;
+
+static int members_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {
+    (void) k;
+    (void) r;
+    (void) st;
+    Members* m = (Members*) ud;
+    if (m->n == m->cap) {
+        m->cap = (m->cap == 0) ? 8 : 2*m->cap;
+        m->vs  = realloc(m->vs, m->cap * sizeof(AVal));
+    }
+    a_inc(v);
+    m->vs[m->n++] = v;
+    return 0;
+}
+
+void atm_members_free (AVal* vs, size_t n) {
+    for (size_t i=0; i<n; i++) {
+        a_dec(vs[i]);
+    }
+    free(vs);
+}
+
+AStatus atm_members (const char* op, AVal xs, AVal** vs, size_t* n) {
+    *vs = NULL;
+    *n  = 0;
+    if (xs.type!=A_TAB && xs.type!=A_SLICE && xs.type!=A_TASKS &&
+        xs.type!=A_STR && xs.type!=A_FUNC && !a_isnum(xs))
+    {
+        return a_error("invalid operation '%s' : expected iterable : got %s",
+            op, a_typename(xs));
+    }
+    // a table with no tag: its values in the order of a_next, with no walk
+    if (xs.type==A_TAB && xs.u.o->tag==0) {
+        ATab* t = A_TAB_OF(xs);
+        size_t cap = (size_t) t->an + 8;
+        AVal* out = malloc(cap * sizeof(AVal));
+        size_t i = 0;
+        uint32_t pos = 0;
+        AVal k, v;
+        while (a_tab_next(t, &pos, &k, &v)) {
+            if (i == cap) {
+                cap = 2*cap;
+                out = realloc(out, cap * sizeof(AVal));
+            }
+            a_inc(v);
+            out[i++] = v;
+        }
+        *vs = out;
+        *n  = i;
+        return A_OK;
+    }
+    Members m = { NULL, 0, 0 };
+    AStatus st = walk(op, 1, &xs, 0, 1, members_each, &m);
+    if (st != A_OK) {
+        atm_members_free(m.vs, m.n);
+        return st;
+    }
+    *vs = m.vs;
+    *n  = m.n;
+    return A_OK;
+}
+
 // iter.find(xs, f): the first member `v` of `xs` for which `f(v, k)`
 // is truthy, and its `k`. Gives nil if there is none.
 static int find_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {

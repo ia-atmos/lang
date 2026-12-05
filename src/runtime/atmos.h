@@ -1820,6 +1820,16 @@ AStatus a_cat (AVal* dst, AVal a, AVal b);
 // set a ++= b, with `a` a table or a mutable string: in place (see
 // `a_cat_set` in ops.c).
 AStatus a_cat_set (AVal a, AVal b);
+// a <++ b: the members of the iterable `b` appended to `a`, a mutable
+// table or mutable bytes, in place; gives `a`. a ++> b: the members of
+// the iterable `a` put at the start of `b`, in place; gives `b`
+// (atmos#131a).
+AStatus a_cat_in (AVal* dst, AVal a, AVal b);
+AStatus a_cat_pre (AVal* dst, AVal a, AVal b);
+// The members of `xs` in walk order, keys ignored, each one owned, in a
+// new array (std.c); freed by atm_members_free.
+AStatus atm_members (const char* op, AVal xs, AVal** vs, size_t* n);
+void    atm_members_free (AVal* vs, size_t n);
 
 // The module `xis` (atmos-libs#14a): two primitives, `xis.deep` and
 // `xis.dot`, and the rest defined with them.

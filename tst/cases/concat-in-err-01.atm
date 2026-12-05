@@ -1,0 +1,18 @@
+;; concatenation in place (atmos#131a): the side that changes must be a
+;; mutable table or mutable bytes; the other side, an iterable
+print(catch true { &[1] <++ [2] })              ;; frozen table
+print(catch true { [1] ++> &[2] })              ;; frozen table
+print(catch true { "ab" <++ "c" })              ;; frozen bytes
+print(catch true { nil <++ [1] })
+print(catch true { [1] ++> 10 })
+print(catch true { [1] <++ nil })
+print(catch true { [1] <++ :x })
+val v = [1, 2, 3]
+print(catch true { v@(0, 2) <++ [9] })          ;; a slice does not grow
+val s = *""
+print(catch true { s <++ 65 })                  ;; a number is not a byte
+print(catch true { 65 ++> s })
+print(catch true { s <++ [256] })
+print(catch true { s <++ [:x] })
+print(catch true { s <++ [1.5] })
+print(#s)                                       ;; 0: nothing was added

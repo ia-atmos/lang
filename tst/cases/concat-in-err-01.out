@@ -1,0 +1,14 @@
+false	invalid set : frozen table
+false	invalid set : frozen table
+false	invalid set : frozen bytes
+false	invalid operation '<++' : expected table or bytes : got nil
+false	invalid operation '++>' : expected table or bytes : got number
+false	invalid operation '<++' : expected iterable : got nil
+false	invalid operation '<++' : expected iterable : got tag
+false	invalid operation '<++' : a slice does not grow
+false	invalid operation '<++' : unexpected number : use `set s@+ = c` to append a byte
+false	invalid operation '++>' : unexpected number : use `set s@+ = c` to append a byte
+false	invalid operation '<++' : expected byte (0 to 255) : got 256
+false	invalid operation '<++' : expected bytes or byte : got tag
+false	invalid operation '<++' : expected bytes or byte : got number
+0
