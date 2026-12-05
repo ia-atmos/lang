@@ -13,7 +13,7 @@ loop k, v in iter.join(["ab","c"], "/") { print(k, v) }
 ;; they chain, with no vector in between
 print(xto.bytes(iter.join(iter.split("a b c", " "), "+")))
 print(iter.split("x=1;y=2", ";") -> iter.map(\(p) { vector.split(p, "=") }) -> xto.vector())
-print(iter.sum(iter.repeat([1,2], 3)), iter.find(iter.split("aa,b,ccc", ","), \(p) { #p == 3 }))
+print(iter.sum(iter.repeat([1,2], 3)), iter.first(iter.split("aa,b,ccc", ","), \(p) { #p == 3 }))
 ;; tables and slices
 pin t = [1,0,2,0,3]
 print(xto.vector(iter.split(t, [0])), xto.vector(iter.split(t@(1,5), [0])))

@@ -507,27 +507,66 @@ AStatus atm_members (const char* op, AVal xs, AVal** vs, size_t* n) {
     return A_OK;
 }
 
-// iter.find(xs, f): the first member `v` of `xs` for which `f(v, k)`
-// is truthy, and its `k`. Gives nil if there is none.
-static int find_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {
+// iter.first(xs [, f]): the first member `v` of `xs`, or the first for
+// which `f(v, k)` is truthy, and its `k`; nil if there is none (named
+// `find` before atmos-iter#68a). iter.count(xs [, f]): how many members,
+// or how many for which `f(v, k)` is truthy (atmos-iter#63a).
+typedef struct {
+    int hasf;
+    int found;
+    int64_t n;
+} First;
+
+static int first_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {
     (void) st;
-    if (!a_truthy(r)) {
+    First* x = ud;
+    if (x->hasf && !a_truthy(r)) {
         return 0;
     }
-    *((int*) ud) = 1;
+    x->found = 1;
     a_pushc(v);
     a_pushc(k);
     return 1;
 }
 
-static AStatus std_find (AFunc* self, int argc, AVal* argv) {
+static int count_each (AVal v, AVal k, AVal r, void* ud, AStatus* st) {
+    (void) v;
+    (void) k;
+    (void) st;
+    First* x = ud;
+    if (!x->hasf || a_truthy(r)) {
+        x->n++;
+    }
+    return 0;
+}
+
+// whether the call has a function after its collection (or its range)
+static int has_fn (int argc, AVal* argv) {
+    int i = (argc>=2 && a_isnum(arg(argc,argv,0)) && a_isnum(arg(argc,argv,1))) ? 2 : 1;
+    if (i==2 && argc>=3 && a_isnum(arg(argc,argv,2))) {
+        i = 3;
+    }
+    return arg(argc, argv, i).type != A_NIL;
+}
+
+static AStatus std_first (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    int found = 0;
-    AStatus st = walk("find", argc, argv, 1, 0, find_each, &found);
-    if (st==A_OK && !found) {
+    First x = { has_fn(argc, argv), 0, 0 };
+    AStatus st = walk("first", argc, argv, 0, 1, first_each, &x);
+    if (st==A_OK && !x.found) {
         a_push(a_nil());
     }
     return st;
+}
+
+static AStatus std_count (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    First x = { has_fn(argc, argv), 0, 0 };
+    if (walk("count", argc, argv, 0, 1, count_each, &x) != A_OK) {
+        return A_ERROR;
+    }
+    a_push(a_int(x.n));
+    return A_OK;
 }
 
 // iter.any(xs, f), iter.all(xs, f): whether `f(v, k)` is truthy for
@@ -643,6 +682,11 @@ int atm_elem_first (AVal x) {
     }
 }
 
+// composite keys (see below, atmos-iter#67d)
+int atm_is_ckey (AVal k);
+static AVal ckey (AVal k);
+static AStatus ckey_set (AVal t, int i, AVal v);
+
 // One step of a zip: its position is a function that only holds, for
 // each collection, its position and its last two values.
 static AStatus zip_hold (AFunc* self, int argc, AVal* argv) {
@@ -656,7 +700,8 @@ static AStatus zip_step (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
     ATab* t = A_TAB_OF(it);
     int n = (int) t->an;
     if (pos->type != A_FUNC) {
-        a_set(pos, a_func(zip_hold, 3*n));
+        // one more slot: the key, one table for the walk (#67d)
+        a_set(pos, a_func(zip_hold, 3*n+1));
     }
     AVal* c = A_FUNC_OF(*pos)->caps;
     for (int i=0; i<n; i++) {
@@ -670,22 +715,18 @@ static AStatus zip_step (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
             return A_OK;
         }
     }
-    // the keys, in a new table: the key of this step
-    AVal ks = a_tab();
+    // the keys, in the table of the walk: the key of this step
+    if (c[3*n].type == A_NIL) {
+        c[3*n] = ckey(a_nil());
+    }
+    AVal ks = c[3*n];
     for (int i=0; i<n; i++) {
-        AVal ki = c[3*i+1];
-        if (ki.type < A_TAB) {
-            // a key that is not an object: nothing to check
-            a_tab_set(A_TAB_OF(ks), a_int(i), ki);
-            continue;
-        }
-        AStatus st = a_setindex(ks, a_int(i), ki);
+        AStatus st = ckey_set(ks, i, c[3*i+1]);
         if (st != A_OK) {
-            a_dec(ks);
             return st;
         }
     }
-    a_set(k, ks);
+    a_cpy(k, ks);
     for (int i=0; i<n; i++) {
         AVal e = a_elem(c[3*i+1], c[3*i+2]);
         if (i == 0) {
@@ -1006,7 +1047,7 @@ static AStatus zip_clause (AFunc* self, int argc, AVal* argv) {
     if (k.type!=A_NIL && k.type!=A_TAB) {
         return a_error("invalid argument to 'next' : unknown key");
     }
-    AVal ks = a_tab();
+    AVal ks = ckey(k);
     int base = a_top;
     for (int i=0; i<n; i++) {
         AVal src = t->arr[i];
@@ -1025,7 +1066,7 @@ static AStatus zip_clause (AFunc* self, int argc, AVal* argv) {
             a_push(a_nil());
             return A_OK;
         }
-        st = a_setindex(ks, a_int(i), a_stk[b]);
+        st = ckey_set(ks, i, a_stk[b]);
         if (st != A_OK) {
             a_settop(base);
             a_dec(ks);
@@ -1044,6 +1085,372 @@ static AStatus zip_clause (AFunc* self, int argc, AVal* argv) {
     }
     a_stk[base] = ks;
     return A_OK;
+}
+
+// The combinators of atmos-iter#63a, #65, #68a: `take`, `drop`, `chain`,
+// `reverse`, `index`, `flatten`, `cycle`. Each is a tagged table, a view
+// walked by a pure clause of `next`, by a loop as by an explicit `next`.
+// A composite key (`[i, k]`, `[j, k]`...) is a table tagged `:iter.key`,
+// made once per walk and updated in place at each step (atmos-iter#67d):
+// the key of a step is valid until the next step.
+enum { CV_TAKE, CV_DROP, CV_CHAIN, CV_REVERSE, CV_INDEX, CV_FLATTEN, CV_CYCLE, CV_N };
+static AVal     CV_TAGS[CV_N];
+static uint32_t CV_IDS[CV_N];
+static AVal     KEY_TAG;
+static uint32_t KEY_ID;
+
+int atm_is_ckey (AVal k) {
+    return k.type==A_TAB && A_TAB_OF(k)->hdr.tag==KEY_ID;
+}
+
+// the composite key of the step: `k` itself when it is one, else new
+static AVal ckey (AVal k) {
+    if (atm_is_ckey(k)) {
+        a_inc(k);
+        return k;
+    }
+    AVal t = a_tab();
+    a_tag(t, KEY_TAG);
+    return t;
+}
+
+static AVal ckey_get (AVal k, int i) {
+    return atm_is_ckey(k) ? a_tab_get(A_TAB_OF(k), a_int(i)) : a_nil();
+}
+
+static AStatus ckey_set (AVal t, int i, AVal v) {
+    if (v.type < A_TAB) {
+        a_tab_set(A_TAB_OF(t), a_int(i), v);
+        return A_OK;
+    }
+    return a_setindex(t, a_int(i), v);
+}
+
+// the step of `src` after `k` is at `base`, `*n` values; 0 at the end
+static AStatus cv_src (AVal src, AVal k, int base, int* n) {
+    AStatus st = src_next(src, a_nil(), a_nil(), k);
+    if (st != A_OK) {
+        return st;
+    }
+    *n = a_top - base;
+    if (*n==0 || a_stk[base].type==A_NIL) {
+        a_settop(base);
+        *n = 0;
+    }
+    return A_OK;
+}
+
+// f(e, k, ...) over the step at `base` (`n` values): its result is truthy
+static AStatus cv_test (AVal f, int base, int n, int* yes) {
+    int fb = a_top;
+    a_pushc(a_elem(a_stk[base], (n > 1) ? a_stk[base+1] : a_nil()));
+    a_pushc(a_stk[base]);
+    for (int i=2; i<n; i++) {
+        a_pushc(a_stk[base+i]);
+    }
+    AStatus st = a_call(f, fb);
+    if (st == A_OK) {
+        *yes = a_truthy((a_top > fb) ? a_stk[fb] : a_nil());
+    }
+    a_settop(fb);
+    return st;
+}
+
+// replaces the key of the step at `base` by the composite key `ck`
+static void cv_rekey (int base, AVal ck) {
+    a_dec(a_stk[base]);
+    a_stk[base] = ck;
+}
+
+static AStatus cv_end (void) {
+    a_push(a_nil());
+    return A_OK;
+}
+
+static AStatus cv_clause (AFunc* self, int argc, AVal* argv) {
+    int kind = (int) self->caps[0].u.i;
+    AVal vs  = arg(argc, argv, 0);
+    AVal k   = arg(argc, argv, 1);
+    ATab* t  = A_TAB_OF(vs);
+    AVal a0  = (t->an > 0) ? t->arr[0] : a_nil();
+    AVal a1  = (t->an > 1) ? t->arr[1] : a_nil();
+    int base = a_top;
+    int n    = 0;
+    AStatus st;
+    switch (kind) {
+        case CV_TAKE: {
+            if (a1.type == A_FUNC) {
+                // while f: the key of the collection goes through
+                if ((st = cv_src(a0, k, base, &n)) != A_OK || n == 0) {
+                    return (st != A_OK) ? st : cv_end();
+                }
+                int yes = 0;
+                if ((st = cv_test(a1, base, n, &yes)) != A_OK) {
+                    a_settop(base);
+                    return st;
+                }
+                if (!yes) {
+                    a_settop(base);
+                    return cv_end();
+                }
+                return A_OK;
+            }
+            // the first n: the key [i, k]
+            int64_t i = atm_is_ckey(k) ? ckey_get(k, 0).u.i + 1 : 0;
+            int64_t m;
+            if (!a_isnum(a1) || !a_toint(a1, &m)) {
+                return a_error("invalid argument to 'take' : expected number or function");
+            }
+            if (i >= m) {
+                return cv_end();
+            }
+            if ((st = cv_src(a0, ckey_get(k, 1), base, &n)) != A_OK || n == 0) {
+                return (st != A_OK) ? st : cv_end();
+            }
+            AVal ck = ckey(k);
+            ckey_set(ck, 0, a_int(i));
+            ckey_set(ck, 1, a_stk[base]);
+            cv_rekey(base, ck);
+            return A_OK;
+        }
+        case CV_DROP: {
+            // the key of the collection goes through; the first call
+            // skips the first n, or those for which f holds
+            if (k.type != A_NIL) {
+                if ((st = cv_src(a0, k, base, &n)) != A_OK || n == 0) {
+                    return (st != A_OK) ? st : cv_end();
+                }
+                return A_OK;
+            }
+            int64_t m = 0;
+            if (a1.type!=A_FUNC && (!a_isnum(a1) || !a_toint(a1, &m))) {
+                return a_error("invalid argument to 'drop' : expected number or function");
+            }
+            AVal key = a_nil();
+            for (int64_t i=0; ; i++) {
+                if ((st = cv_src(a0, key, base, &n)) != A_OK || n == 0) {
+                    a_clr(&key);
+                    return (st != A_OK) ? st : cv_end();
+                }
+                int skip;
+                if (a1.type == A_FUNC) {
+                    if ((st = cv_test(a1, base, n, &skip)) != A_OK) {
+                        a_settop(base);
+                        a_clr(&key);
+                        return st;
+                    }
+                } else {
+                    skip = (i < m);
+                }
+                if (!skip) {
+                    a_clr(&key);
+                    return A_OK;
+                }
+                a_cpy(&key, a_stk[base]);
+                a_settop(base);
+            }
+        }
+        case CV_CHAIN: {
+            // one collection after the other: the key [j, k]
+            int64_t j = atm_is_ckey(k) ? ckey_get(k, 0).u.i : 0;
+            AVal key = ckey_get(k, 1);
+            a_inc(key);
+            while (j < (int64_t) t->an) {
+                if ((st = cv_src(t->arr[j], key, base, &n)) != A_OK) {
+                    a_dec(key);
+                    return st;
+                }
+                if (n > 0) {
+                    a_dec(key);
+                    AVal ck = ckey(k);
+                    ckey_set(ck, 0, a_int(j));
+                    ckey_set(ck, 1, a_stk[base]);
+                    cv_rekey(base, ck);
+                    return A_OK;
+                }
+                j++;
+                a_dec(key);
+                key = a_nil();
+            }
+            a_dec(key);
+            return cv_end();
+        }
+        case CV_REVERSE: {
+            // a vector from its end: the index, decreasing
+            if (a0.type != A_TAB) {
+                return a_error("invalid argument to 'reverse' : expected table : got %s",
+                    a_typename(a0));
+            }
+            ATab* v = A_TAB_OF(a0);
+            int64_t i;
+            if (k.type == A_NIL) {
+                i = (int64_t) v->an - 1;
+            } else if (k.type == A_INT) {
+                i = k.u.i - 1;
+            } else {
+                return a_error("invalid argument to 'next' : unknown key");
+            }
+            while (i>=0 && (i>=(int64_t)v->an || v->arr[i].type==A_NIL)) {
+                i--;
+            }
+            if (i < 0) {
+                return cv_end();
+            }
+            a_push(a_int(i));
+            a_pushc(v->arr[i]);
+            return A_OK;
+        }
+        case CV_INDEX: {
+            // the position in the walk: the key [i, k], then i and the
+            // values of the collection
+            int64_t i = atm_is_ckey(k) ? ckey_get(k, 0).u.i + 1 : 0;
+            if ((st = cv_src(a0, ckey_get(k, 1), base, &n)) != A_OK || n == 0) {
+                return (st != A_OK) ? st : cv_end();
+            }
+            AVal ck = ckey(k);
+            ckey_set(ck, 0, a_int(i));
+            ckey_set(ck, 1, a_stk[base]);
+            cv_rekey(base, ck);
+            // i goes right after the key
+            a_push(a_nil());
+            for (int x=a_top-1; x>base+1; x--) {
+                a_stk[x] = a_stk[x-1];
+            }
+            a_stk[base+1] = a_int(i);
+            return A_OK;
+        }
+        case CV_FLATTEN: {
+            // the members of each member (or of f(v, k)): the key [ko, ki],
+            // with the inner collection kept at 2
+            AVal ko = ckey_get(k, 0);
+            AVal ki = ckey_get(k, 1);
+            AVal in = ckey_get(k, 2);
+            a_inc(ko);
+            a_inc(ki);
+            a_inc(in);
+            int fresh = (k.type == A_NIL);
+            while (1) {
+                if (fresh) {
+                    // the next outer member, and its collection
+                    if ((st = cv_src(a0, ko, base, &n)) != A_OK || n == 0) {
+                        a_dec(ko); a_dec(ki); a_dec(in);
+                        return (st != A_OK) ? st : cv_end();
+                    }
+                    a_dec(ko);
+                    ko = a_stk[base];
+                    a_inc(ko);
+                    AVal e = a_elem(a_stk[base], (n > 1) ? a_stk[base+1] : a_nil());
+                    a_dec(in);
+                    if (a1.type == A_FUNC) {
+                        int fb = a_top;
+                        a_pushc(e);
+                        a_pushc(a_stk[base]);
+                        if ((st = a_call(a1, fb)) != A_OK) {
+                            a_settop(base);
+                            a_dec(ko); a_dec(ki);
+                            return st;
+                        }
+                        in = (a_top > fb) ? a_stk[fb] : a_nil();
+                        a_inc(in);
+                    } else {
+                        in = e;
+                        a_inc(in);
+                    }
+                    a_settop(base);
+                    a_dec(ki);
+                    ki = a_nil();
+                    fresh = 0;
+                }
+                if ((st = cv_src(in, ki, base, &n)) != A_OK) {
+                    a_dec(ko); a_dec(ki); a_dec(in);
+                    return st;
+                }
+                if (n > 0) {
+                    AVal ck = ckey(k);
+                    ckey_set(ck, 0, ko);
+                    ckey_set(ck, 1, a_stk[base]);
+                    ckey_set(ck, 2, in);
+                    a_dec(ko); a_dec(ki); a_dec(in);
+                    cv_rekey(base, ck);
+                    return A_OK;
+                }
+                fresh = 1;
+            }
+        }
+        case CV_CYCLE: {
+            // the collection again and again: the key [lap, k]
+            int64_t lap = atm_is_ckey(k) ? ckey_get(k, 0).u.i : 0;
+            if ((st = cv_src(a0, ckey_get(k, 1), base, &n)) != A_OK) {
+                return st;
+            }
+            if (n == 0) {
+                if (k.type == A_NIL) {
+                    return cv_end();        // empty: never
+                }
+                lap++;
+                if ((st = cv_src(a0, a_nil(), base, &n)) != A_OK || n == 0) {
+                    return (st != A_OK) ? st : cv_end();
+                }
+            }
+            AVal ck = ckey(k);
+            ckey_set(ck, 0, a_int(lap));
+            ckey_set(ck, 1, a_stk[base]);
+            cv_rekey(base, ck);
+            return A_OK;
+        }
+    }
+    return cv_end();
+}
+
+// A new combinator view: its tag and its arguments, in order
+static AStatus cv_new (const char* name, int kind, int argc, AVal* argv, int min, int max) {
+    if (argc < min) {
+        return a_error("invalid argument to '%s' : expected iterable : got nil", name);
+    }
+    AVal t = a_tab();
+    a_tag(t, CV_TAGS[kind]);
+    int m = (argc < max) ? argc : max;
+    for (int i=0; i<m; i++) {
+        if (argv[i].type >= A_TAB) {
+            a_born(t, argv[i]);
+        }
+        AStatus st = a_setindex(t, a_int(i), argv[i]);
+        if (st != A_OK) {
+            a_dec(t);
+            return st;
+        }
+    }
+    a_push(t);
+    return A_OK;
+}
+
+static AStatus std_take (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return cv_new("take", CV_TAKE, argc, argv, 2, 2);
+}
+static AStatus std_drop (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return cv_new("drop", CV_DROP, argc, argv, 2, 2);
+}
+static AStatus std_chain (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return cv_new("chain", CV_CHAIN, argc, argv, 1, 255);
+}
+static AStatus std_reverse (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return cv_new("reverse", CV_REVERSE, argc, argv, 1, 1);
+}
+static AStatus std_index (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return cv_new("index", CV_INDEX, argc, argv, 1, 1);
+}
+static AStatus std_flatten (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return cv_new("flatten", CV_FLATTEN, argc, argv, 1, 2);
+}
+static AStatus std_cycle (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return cv_new("cycle", CV_CYCLE, argc, argv, 1, 1);
 }
 
 // xto.vector(xs [, dst]), xto.table(xs [, dst]) (atmos-iter#39a, #50a,
@@ -1079,6 +1486,11 @@ static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
         if (vec) {
             st = a_setindex(t, a_int(n++), a_elem(k, v));
         } else {
+            if (atm_is_ckey(k)) {
+                // a composite key lives one step (atmos-iter#67d)
+                st = a_error("invalid argument to 'xto.table' : unexpected composite key");
+                break;
+            }
             st = a_setindex(t, k, v);
             if (st==A_OK && seen.type!=A_NIL) {
                 st = a_setindex(seen, k, a_bool(1));
@@ -2808,6 +3220,21 @@ void atm_std_init (void) {
         for (int i=0; i<VIEW_N; i++) {
             VIEW_DENSE = VIEW_DENSE && (VIEW_IDS[i] == VIEW_BASE + i);
         }
+        // the combinators walked by their clauses (atmos-iter#63a, #65)
+        {
+            const char* cv[CV_N] = { "iter.take", "iter.drop", "iter.chain",
+                "iter.reverse", "iter.index", "iter.flatten", "iter.cycle" };
+            for (int i=0; i<CV_N; i++) {
+                CV_TAGS[i] = a_tagz(cv[i]);
+                CV_IDS[i]  = a_tag_id(CV_TAGS[i]);
+                AVal f = a_func(cv_clause, 1);
+                A_FUNC_OF(f)->caps[0] = a_int(i);
+                open_add(atm_g_next, f, 1, &CV_TAGS[i]);
+                a_dec(f);
+            }
+            KEY_TAG = a_tagz("iter.key");
+            KEY_ID  = a_tag_id(KEY_TAG);
+        }
         // a clause of `next` for each view (atmos-iter#55a)
         for (int i=0; i<VIEW_N; i++) {
             AVal f = a_func((i == VIEW_ZIP) ? zip_clause : view_clause, 0);
@@ -2817,7 +3244,8 @@ void atm_std_init (void) {
     }
     // the library `iter`, over what `loop ... in` walks
     atm_g_iter = a_tab();
-    field(atm_g_iter, "find",   std_find);
+    field(atm_g_iter, "first",  std_first);
+    field(atm_g_iter, "count",  std_count);
     field(atm_g_iter, "filter", std_filter);
     field(atm_g_iter, "map",    std_map);
     field(atm_g_iter, "any",    std_any);
@@ -2827,6 +3255,13 @@ void atm_std_init (void) {
     field(atm_g_iter, "min",    std_min);
     field(atm_g_iter, "max",    std_max);
     field(atm_g_iter, "zip",    std_zip);
+    field(atm_g_iter, "take",    std_take);
+    field(atm_g_iter, "drop",    std_drop);
+    field(atm_g_iter, "chain",   std_chain);
+    field(atm_g_iter, "reverse", std_reverse);
+    field(atm_g_iter, "index",   std_index);
+    field(atm_g_iter, "flatten", std_flatten);
+    field(atm_g_iter, "cycle",   std_cycle);
     field(atm_g_iter, "keys",   std_keys);
     field(atm_g_iter, "fields", std_fields);
     field(atm_g_iter, "join",   std_ijoin);

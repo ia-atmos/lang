@@ -12,7 +12,7 @@ spawn @ts P(:b)
 loop q in iter.keys(ts) { print(:q, q.pub) }    ;; a b (the key of a pool is the task)
 loop p in ts { print(:p, p.pub) }               ;; a b
 ;; with the other functions of iter
-print(iter.find(iter.keys(t), \{ it == :y }))   ;; y y (keys give the key twice, atmos#130b)
+print(iter.first(iter.keys(t), \{ it == :y }))   ;; y y (keys give the key twice, atmos#130b)
 print(xto.vector(t -> iter.filter(\{ it > 5 })))     ;; [10, 20]
 ;; the Tween of snxkx (eng/anim.atm): the keys of the source
 pin source = [x=5, y=6]
