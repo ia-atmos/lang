@@ -1,4 +1,4 @@
-;; loop e on P until c {...}: the predicate may name the event under
+import iter ; ;; loop e on P until c {...}: the predicate may name the event under
 ;; test as `e`, the variable of the loop, besides `it`
 
 spawn {

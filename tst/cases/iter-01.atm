@@ -1,8 +1,8 @@
-;; iter over a number and over a function, as `loop ... in` walks them
+import string, iter, to ; ;; iter over a number and over a function, as `loop ... in` walks them
 print(iter.first(5, \{ it*it > 5 }))                 ;; 3 nil
 print(iter.first(3, \{ it > 5 }))                    ;; nil
-print(xto.vector(iter.filter(6, \{ it % 2 == 0 })))           ;; [0, 2, 4]
-print(xto.vector(iter.filter(0, \{ true })))                  ;; []
+print(to.vector(iter.filter(6, \{ it % 2 == 0 })))           ;; [0, 2, 4]
+print(to.vector(iter.filter(0, \{ true })))                  ;; []
 pin upto = func (s, e) {
     var nxt = s
     \{
@@ -13,19 +13,19 @@ pin upto = func (s, e) {
 }
 ;; an iterator with a state answers `true` and its values (atmos-iter#61b)
 print(iter.first(upto(5, 9), \(v) { v*10 > 60 }))     ;; 7 true
-print(upto(1, 6) -> iter.filter(\{ it % 2 == 1 }) -> xto.vector) ;; [1, 3, 5]
+print(upto(1, 6) -> iter.filter(\{ it % 2 == 1 }) -> to.vector) ;; [1, 3, 5]
 ;; a pure function is its own next: next(f, k) calls f(k)
 val evens = \(k) { val i = if k == nil => 0 => k + 2 ; if i < 10 => i => nil }
-print(xto.vector(evens))                        ;; [0, 2, 4, 6, 8]
+print(to.vector(evens))                        ;; [0, 2, 4, 6, 8]
 print(next(evens, 4))                           ;; 6
-print(xto.vector(string.words("a b c") -> iter.filter(\{ it !? "b" })))
+print(to.vector(string.words("a b c") -> iter.filter(\{ it !? "b" })))
 ;; the search of basher.atm (sdl-pingus), over a number
 pin wall = [false, false, true, false]
 print(iter.first(#wall, \(i) { wall@i }))            ;; 2 nil
 ;; a range, as in `loop i in (a, b)`: two numbers before the function
 print(iter.first((3, 10), \{ it*it > 20 }))           ;; 5 nil
-print(xto.vector(iter.filter((-2, 3), \{ it != 0 })))         ;; [-2, -1, 1, 2]
-print((1, 5) -> iter.filter(\{ it > 2 }) -> xto.vector)          ;; [3, 4]
+print(to.vector(iter.filter((-2, 3), \{ it != 0 })))         ;; [-2, -1, 1, 2]
+print((1, 5) -> iter.filter(\{ it > 2 }) -> to.vector)          ;; [3, 4]
 print(iter.first((5, 2), \{ true }))                 ;; nil
 ;; the search of basher_walk (sdl-pingus), over a range
 pin hole = [false, false, true]

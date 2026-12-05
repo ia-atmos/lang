@@ -1,1 +1,1 @@
-iter.filter([1], 10)
+import iter ; iter.filter([1], 10)

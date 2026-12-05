@@ -1,4 +1,4 @@
-;; small seeds are mixed before the first step (sdl-snxkx finding 35): the
+import math, iter ; ;; small seeds are mixed before the first step (sdl-snxkx finding 35): the
 ;; first draws after math.randomseed(1), (2), ... are spread over [0,1)
 var low = 0
 var sum = 0

@@ -1,4 +1,4 @@
-;; find over a pool, as the condition of an await: the await evaluates
+import iter ; ;; find over a pool, as the condition of an await: the await evaluates
 ;; to the task that satisfies the predicate.
 task P (x) {
     set pub = [x=x]

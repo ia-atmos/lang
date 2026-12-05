@@ -6,7 +6,7 @@ false	false	true	false	true	false
 true	:y	true
 :"a b"	:k
 true	false	false	false
-true	true	false	invalid xis.dot : expected tags or bytes : got tag and bytes
+true	true	false	invalid is.dot : expected tags or bytes : got tag and bytes
 true	false	true	false	invalid comparison : tag with bytes
 false	invalid operation '#' : unexpected tag
 false	invalid operation '++' : unexpected tag

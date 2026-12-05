@@ -1,4 +1,4 @@
-;; a task that an await spawns gives its final value away, as a call
+import io ; ;; a task that an await spawns gives its final value away, as a call
 ;; does: the value may be pinned
 task T () {
     await :go

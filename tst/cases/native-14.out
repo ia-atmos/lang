@@ -1,5 +1,5 @@
 5	5
-false	invalid text : expected bytes : got slice.bytes (a copy is xval.copy(s))
+false	invalid text : expected bytes : got slice.bytes (a copy is data.copy(s))
 false	invalid text : expected bytes : got number
 false	invalid text : expected bytes : got tag
 5

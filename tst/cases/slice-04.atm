@@ -1,4 +1,4 @@
-;; vector.sort sorts the positions of a slice in its base
+import vector ; ;; vector.sort sorts the positions of a slice in its base
 pin t = [5, 4, 3, 2, 1]
 vector.sort(t@(1, 4))
 print(t)

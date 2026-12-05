@@ -1,4 +1,4 @@
-;; a string is a mutable vector of bytes (atmos-strings #2b, #4, #14d)
+import vector, data ; ;; a string is a mutable vector of bytes (atmos-strings #2b, #4, #14d)
 val s = "abc"
 print(#s, s@0, s@2, s@3, s@(-1), s@#)
 ;; a literal is frozen
@@ -7,7 +7,7 @@ print(catch true { set s@+ = 'x' })
 print(catch true { set s ++= "x" })
 print(catch true { vector.insert(s, 'x') })
 ;; a mutable copy
-pin m = xval.copy(s)
+pin m = data.copy(s)
 set m@0 = 'A'
 set m@+ = 'd'
 set m@3 = 'D'
@@ -30,7 +30,7 @@ print(catch true { set m.x = 1 })
 set m@0 = 1.0
 print(m@0, m@1.0)
 ;; vector functions
-pin v = xval.copy("bca")
+pin v = data.copy("bca")
 vector.insert(v, 'd')
 vector.insert(v, 0, 'e')
 print(v, vector.remove(v), vector.remove(v, 0), v)
@@ -49,15 +49,15 @@ print(c)
 ;; &: freezes in place a string held by one reference
 val f = &("x" ++ "y")
 print(f, catch true { set f@0 = 'a' })
-pin g = xval.copy("g")
+pin g = data.copy("g")
 pin h = [g]
 print(catch true { &g })
 print(catch true { &[g] })
-pin k = &[xval.copy("k"), "lit", x="y" ++ "z"]
+pin k = &[data.copy("k"), "lit", x="y" ++ "z"]
 print(k)
 print(catch true { set k@0@0 = 'a' })
 print(catch true { set k.x@0 = 'a' })
 ;; ?? by contents, raw.equal by identity
-print(c ?? "Abcd", c ?? "abcd", raw.equal(c, c), raw.equal(c, xval.copy(c)))
+print(c ?? "Abcd", c ?? "abcd", raw.equal(c, c), raw.equal(c, data.copy(c)))
 ;; == on a string is identity (atmos#105c)
-print(c == c, c != nil, nil == c, c == xval.copy(c))
+print(c == c, c != nil, nil == c, c == data.copy(c))

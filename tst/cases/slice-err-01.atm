@@ -1,4 +1,4 @@
-pin t = [1, 2, 3]
+import vector ; pin t = [1, 2, 3]
 val v = t@(1, +)
 print(catch true { vector.insert(v, 1) })
 print(catch true { vector.remove(v) })

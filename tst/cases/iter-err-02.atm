@@ -1,4 +1,4 @@
-;; an iterator over a pinned table does not escape its block, as a closure
+import iter ; ;; an iterator over a pinned table does not escape its block, as a closure
 val f = func () {
     pin t = [1,2]
     iter.keys(t)

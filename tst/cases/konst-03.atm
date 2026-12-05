@@ -1,4 +1,4 @@
-;; a frozen table holds only frozen values (#2a, #8a)
+import math ; ;; a frozen table holds only frozen values (#2a, #8a)
 val t = [1]
 print(catch true { &[10, t] })
 print(catch true { val k = &[x=[1]] ; k })

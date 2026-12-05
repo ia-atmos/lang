@@ -1,1 +1,1 @@
-op-err-02.atm : line 1 : near '*' : invalid '*' : expected a string literal (a copy is xval.copy(e))
+op-err-02.atm : line 1 : near '*' : invalid '*' : expected a string literal (a copy is data.copy(e))

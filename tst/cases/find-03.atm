@@ -1,4 +1,4 @@
-;; find stops at the first match, and skips a task that the predicate
+import iter ; ;; find stops at the first match, and skips a task that the predicate
 ;; aborts.
 task P (x) {
     set pub = [x=x]

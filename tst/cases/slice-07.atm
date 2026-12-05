@@ -1,4 +1,4 @@
-;; a native reads text with a_bytes_c, an error for a slice (atmos-slices#115a)
+import io ; ;; a native reads text with a_bytes_c, an error for a slice (atmos-slices#115a)
 ```:prelude.c
 #include <stdlib.h>
 ```

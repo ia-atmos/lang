@@ -1,4 +1,4 @@
-val path = "/tmp/atmos-tst-io-01.txt"
+import io, os ; val path = "/tmp/atmos-tst-io-01.txt"
 do {
     pin f = io.open(path, "w")
     print(type(f))

@@ -1,4 +1,4 @@
-;; tags of functions, tasks, pools and natives (atmos-lang#180)
+import io ; ;; tags of functions, tasks, pools and natives (atmos-lang#180)
 
 ;; functions: fixed at creation
 func f :F.A (x) { x }

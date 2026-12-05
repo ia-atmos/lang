@@ -1,4 +1,4 @@
-;; an open function: a clause from another file enters the same function,
+import string, to ; ;; an open function: a clause from another file enters the same function,
 ;; which the module itself also calls
 val shapes = import "imp/shapes.atm"
 var func shapes.area (s :Sq) { s.w * s.w }
@@ -6,10 +6,10 @@ print(shapes.area(:Sq [w=3]), shapes.total([:Sq [w=3], :Sq [w=2], 10]))
 
 ;; `xto.string` is born open; `raw.xto.string` is its native form, which
 ;; `super` reaches
-var func xto.string (v :Vec) { "(" ++ xto.string(v.x) ++ "," ++ xto.string(v.y) ++ ")" }
-var func xto.string (v :Vec.Z) { super() ++ "z" }
-print(xto.string(:Vec [x=1,y=2]), xto.string(:Vec.Z [x=3,y=4]), xto.string(10))
-print(raw.xto.string(10), type(raw.next))
+var func to.string (v :Vec) { "(" ++ to.string(v.x) ++ "," ++ to.string(v.y) ++ ")" }
+var func to.string (v :Vec.Z) { super() ++ "z" }
+print(to.string(:Vec [x=1,y=2]), to.string(:Vec.Z [x=3,y=4]), to.string(10))
+print(raw.to.string(10), type(raw.next))
 
 ;; a `var func` is open with no tags too, and a later clause extends it
 var func name (x) { "any" }

@@ -1,4 +1,4 @@
-;; next is open (atmos-iter#30a): a loop over a tagged table with a clause
+import iter ; ;; next is open (atmos-iter#30a): a loop over a tagged table with a clause
 ;; of next walks by it; raw.next is the native walk (atmos-iter#32a)
 var func next (fq :Fila, k) {
     val k2, v = raw.next(fq, k)

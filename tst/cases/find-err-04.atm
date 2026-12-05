@@ -1,1 +1,1 @@
-iter.first([1], 10)
+import iter ; iter.first([1], 10)

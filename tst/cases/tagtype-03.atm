@@ -1,9 +1,9 @@
-;; the hierarchy of tags by their indexes (atmos#98), with the meaning of
+import to, is ; ;; the hierarchy of tags by their indexes (atmos#98), with the meaning of
 ;; a dot prefix: a child made before its parent, empty names, double dots
-val c = xto.tag("p.q.r", true)
+val c = to.tag("p.q.r", true)
 print(c ?? :p, c ?? :p.q, c ?? :p.q.r, c ?? :p.q.r.s, c ?? :q, :p ?? c)
 print(:"a..b" ?? :a, :"a..b" ?? :"a.", :"a..b" ?? :"a.b", :".x" ?? :"", :x ?? :"")
 print(:A.B ?? :A, :AB ?? :A, :A ?? :A.B, :A.B.C ?? :A.B, :A.BC ?? :A.B)
 print(:T.A [] ?? :T, :T.A [] ?? :T.A.B, [] ?? :T, :tag ?? :tag, :x ?? :tag)
-print(xis.dot(:a.b, :a), xis.dot(:a, :a.b), xis.tag(:T.A [], :T), xis.sub(:a.b, :a))
+print(is.dot(:a.b, :a), is.dot(:a, :a.b), is.tag(:T.A [], :T), is.sub(:a.b, :a))
 print(1 ?? :number, 1 ?? :number.integer, "x" ?? :bytes, :x ?? :bytes, [] ?? :table)

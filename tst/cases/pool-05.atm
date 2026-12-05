@@ -1,9 +1,9 @@
-task T () { await(false) }
+import is ; task T () { await(false) }
 pin xs = tasks()
 pin ys = tasks()
 val x = spawn @xs T()
 val y = spawn @ys T()
-print(xis.in(x, xs), xis.in(y, xs), xis.in(y, ys))
+print(is.in(x, xs), is.in(y, xs), is.in(y, ys))
 ;; tasks of a pool are pinned with it
 pin ts = [x]
 set ts@+ = y

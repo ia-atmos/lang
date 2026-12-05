@@ -1,1 +1,1 @@
-iter.zip([1], true)
+import iter ; iter.zip([1], true)

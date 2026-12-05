@@ -1,4 +1,4 @@
-;; nothing writes into a frozen table
+import math, string, vector ; ;; nothing writes into a frozen table
 val k = &[1, 2, x=3]
 print(catch true { set k.x = 10 })
 print(catch true { set k@0 = 10 })

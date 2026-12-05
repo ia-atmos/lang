@@ -1,4 +1,4 @@
-;; find over a pool and over a table: the member and its key, or nil.
+import iter ; ;; find over a pool and over a table: the member and its key, or nil.
 task P (x) {
     set pub = [x=x]
     await(false)

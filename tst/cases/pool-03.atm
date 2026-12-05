@@ -1,4 +1,4 @@
-task T (v) {
+import is ; task T (v) {
     set pub = v
     await(:X)
     v
@@ -16,6 +16,6 @@ loop t in ts {
 }
 print(sum)
 val a = spawn @ts T(40)
-print(xis.in(a, ts), xis.in(99, ts), #ts)
+print(is.in(a, ts), is.in(99, ts), #ts)
 abort(ts)
 print(#ts)

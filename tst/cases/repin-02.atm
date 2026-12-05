@@ -1,4 +1,4 @@
-;; An old value in a cycle is reclaimed at the end of its block at the
+import vector ; ;; An old value in a cycle is reclaimed at the end of its block at the
 ;; latest; one with no cycle, at once. Nothing accumulates.
 ```:prelude.c
 #include <stdio.h>

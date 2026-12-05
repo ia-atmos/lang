@@ -1,22 +1,22 @@
-;; iter.split, iter.join, iter.repeat: the lazy forms of vector.split,
+import vector, iter, to ; ;; iter.split, iter.join, iter.repeat: the lazy forms of vector.split,
 ;; vector.join, vector.repeat (atmos-libs#29b)
 val s = "a,bb,,c"
 ;; the pieces of split are slices of `s`, at keys 0, 1, 2...
 loop k, p in iter.split(s, ",") { print(k, p, type(p)) }
-print(xto.vector(iter.split(s, ",")), vector.split(s, ","))
+print(to.vector(iter.split(s, ",")), vector.split(s, ","))
 ;; join and repeat give the elements, collected by xto.bytes or xto.vector
-print(xto.bytes(iter.join(["a","bb","c"], ", ")), vector.join(["a","bb","c"], ", "))
-print(xto.bytes(iter.join(["a","bb"])), xto.vector(iter.join([[1,2],[],[3]], [0])))
-print(xto.bytes(iter.repeat("ab", 3, "-")), vector.repeat("ab", 3, "-"))
-print(xto.vector(iter.repeat([1], 3)), #xto.bytes(iter.repeat("ab", 0)))
+print(to.bytes(iter.join(["a","bb","c"], ", ")), vector.join(["a","bb","c"], ", "))
+print(to.bytes(iter.join(["a","bb"])), to.vector(iter.join([[1,2],[],[3]], [0])))
+print(to.bytes(iter.repeat("ab", 3, "-")), vector.repeat("ab", 3, "-"))
+print(to.vector(iter.repeat([1], 3)), #to.bytes(iter.repeat("ab", 0)))
 loop k, v in iter.join(["ab","c"], "/") { print(k, v) }
 ;; they chain, with no vector in between
-print(xto.bytes(iter.join(iter.split("a b c", " "), "+")))
-print(iter.split("x=1;y=2", ";") -> iter.map(\(p) { vector.split(p, "=") }) -> xto.vector())
+print(to.bytes(iter.join(iter.split("a b c", " "), "+")))
+print(iter.split("x=1;y=2", ";") -> iter.map(\(p) { vector.split(p, "=") }) -> to.vector())
 print(iter.sum(iter.repeat([1,2], 3)), iter.first(iter.split("aa,b,ccc", ","), \(p) { #p == 3 }))
 ;; tables and slices
 pin t = [1,0,2,0,3]
-print(xto.vector(iter.split(t, [0])), xto.vector(iter.split(t@(1,5), [0])))
+print(to.vector(iter.split(t, [0])), to.vector(iter.split(t@(1,5), [0])))
 ;; the arguments are checked when the view is made
 print(catch true { iter.split("a", "") })
 print(catch true { iter.split("a", [1]) })
@@ -24,5 +24,5 @@ print(catch true { iter.join("abc") })
 print(catch true { iter.repeat("a", "x") })
 print(catch true { iter.repeat("a", 2, [1]) })
 ;; the kinds of the sequences of join, as they are walked
-print(catch true { xto.vector(iter.join(["a", [1]])) })
-print(catch true { xto.vector(iter.join([[1]], "-")) })
+print(catch true { to.vector(iter.join(["a", [1]])) })
+print(catch true { to.vector(iter.join([[1]], "-")) })

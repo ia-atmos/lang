@@ -1,7 +1,7 @@
-;; xval.copy of a cycle is an error, as xval.dump (it was a crash)
+import data ; ;; xval.copy of a cycle is an error, as xval.dump (it was a crash)
 pin s = [1]
-print(xval.copy([x=s, y=s]))
+print(data.copy([x=s, y=s]))
 pin a = [n=1]
 set a.me = a
-print(catch true { xval.copy(a) })
+print(catch true { data.copy(a) })
 set a.me = nil

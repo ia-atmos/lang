@@ -1,2 +1,2 @@
-;; an error of the predicate goes through
-print(xto.vector(iter.filter([1,2], \(v) { throw :X })))
+import iter, to ; ;; an error of the predicate goes through
+print(to.vector(iter.filter([1,2], \(v) { throw :X })))
