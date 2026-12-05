@@ -3820,7 +3820,10 @@ supported:
     step (`nil` at first), until it returns `nil`: a function is its own
     [`next`](#basic-functions); an iterator with a state ignores `k` and
     answers `true` as the key, then its values (`loop _, l in io.lines(f)
-    {...}`), while a pure function computes the next key from `k`
+    {...}`), while a pure function computes the next key from `k`; a loop
+    with one name over an iterator that answers `true` raises an error
+    (`invalid loop : a function iterator gives (true, v) : use loop _, v in`),
+    since its one name would only see `true`
 - `(:number,:number)`:
     ranges from the first number up to the second number, which is excluded:
     `(a,b)` has `b-a` iterations, and `(0,#v)` ranges over the indexes of `v`
@@ -5351,7 +5354,8 @@ referenced, or when its [pin](#pin) block terminates.
 - `io.read([f,] :all)`: all that remains to read, as a single string
 - `io.lines(f)`: an iterator over the lines of a file, given as a file or as a
   path, for [loops](#loop); each step is `true, l`, the key of an iterator with
-  a state and the line
+  a state and the line, so its loop names the line second: `loop _, l in
+  io.lines(f)`
 
 Examples:
 
