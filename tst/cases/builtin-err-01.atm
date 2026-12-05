@@ -1,0 +1,3 @@
+;; a builtin of the runtime cannot be redefined; the open next takes a
+;; clause (sdl-snxkx finding 39)
+func next (x) { x }

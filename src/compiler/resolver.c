@@ -1021,6 +1021,18 @@ static void res (Expr* e) {
                         err(dst->tk, "invalid declaration : '%s' is already "
                             "declared", dst->tk.str);
                     }
+                } else if (dst->tag==E_ACC && dst->var->csym!=NULL) {
+                    // a name of the runtime (atmos#108b): the open `next`
+                    // takes a clause instead (sdl-snxkx finding 39)
+                    const char* id = dst->tk.str;
+                    const char* kw = e->u.set.proto ? "func" : "set";
+                    if (!strcmp(id, "next")) {
+                        err(dst->tk, "invalid %s : '%s' is a builtin and cannot "
+                            "be redefined : a clause is 'var func next (x :T, k)'",
+                            kw, id);
+                    }
+                    err(dst->tk, "invalid %s : '%s' is a builtin and cannot be "
+                        "redefined", kw, id);
                 } else if (dst->tag==E_ACC && dst->var->kind!=V_VAR) {
                     err(dst->tk, "invalid set : expected mutable variable");
                 }
