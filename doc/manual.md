@@ -5060,7 +5060,10 @@ The results of `map`, `filter`, `keys`, `fields`, `zip`, `split`, `join`
 and `repeat` are tagged tables (`:iter.map [xs, f]`, and so on), and lazy: nothing is computed until a
 loop or a sink walks them, one member at a time, and each walk starts again
 from the beginning, so they may be walked more than once.
-They are walked by a loop or by `iter`, not by an explicit `next`.
+Each is also a clause of [`next`](#basic-functions) for its tag, so an explicit
+`next(vs, k)` walks it as a loop does: the key of the collection goes through
+the view (a `zip` builds its key from the keys of its collections), and only
+the values after the key change.
 Since each walk computes them again, a function with effects (one that
 changes a variable or a table) runs again at each walk: take a snapshot to run
 it once.

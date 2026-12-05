@@ -14,4 +14,4 @@
 [2, 4, 6]
 :pv	7
 :pv	8
-false	invalid argument to 'next' : a view of 'iter' is walked by a loop or by 'iter'
+true	0	30
