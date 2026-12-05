@@ -1930,7 +1930,13 @@ static inline AStatus a_next1 (AVal it, AVal lim, AVal step, AVal* pos, AVal* k,
         *pos = a_int((AInt) ((AUInt)p + 1));
         return A_OK;
     }
-    return a_next_slow(it, lim, step, pos, k, v);
+    AStatus st = a_next_slow(it, lim, step, pos, k, v);
+    if (st==A_OK && it.type==A_FUNC && k->type==A_BOOL && k->u.b) {
+        // an iterator with a state answers `true, v`: one name would
+        // only see `true` (atmos#133c)
+        return a_error("invalid loop : a function iterator gives (true, v) : use `loop _, v in`");
+    }
+    return st;
 }
 
 // The element of a step `k, v`: its value if it has one, else its key

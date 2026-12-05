@@ -1,0 +1,10 @@
+;; a one-name loop over an iterator with a state, which answers (true, v),
+;; is an error (atmos#133c): name the value, loop _, v in
+var n = 0
+val it = \{ set n = n + 1 ; if n <= 2 => (true, n) => nil }
+print(catch true { loop x in it { print(:never, x) } })
+set n = 0
+loop _, x in it { print(:ok, x) }
+;; a pure function gives its key: one name is right
+val evens = \(k) { val i = if k == nil => 0 => k + 2 ; if i < 6 => i => nil }
+loop i in evens { print(:pure, i) }

@@ -1,0 +1,6 @@
+false	invalid loop : a function iterator gives (true, v) : use `loop _, v in`
+:ok	1
+:ok	2
+:pure	0
+:pure	2
+:pure	4
