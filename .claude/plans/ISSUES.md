@@ -972,3 +972,6 @@ paths with spaces, and `--after-comment` puts the imports at the start
 of the first line of code after the leading comments (still no new
 line; line 1 stays the default). Same output as before on the tests (134
 files, 1106 uses).
+reimport (atmos-libs d617efb, manual only: the same standard module may
+be imported again, atmos-libs#32a decided by the author, as implemented
+in modules) merged into lang-next 030a77d; test-guide 14.
