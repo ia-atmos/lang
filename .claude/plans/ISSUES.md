@@ -981,3 +981,23 @@ their own lines after the heading comment, with `val data = import
 "data.atm"` beside `val ser = import data`; atmos-libs#33b and #34a
 decided by the author, verified in TODO-libs) merged into lang-next 57b41c9;
 test-guide 14; both examples compiled and ran on it.
+review-fixes (atmos-lang a0086cd + 52d8f8f + 82809b9 over 57b41c9,
+atmos#135 approved by the author, defects of 261205-review.md sections 8
+and 10 relayed by atmos): D-L1 unpin past the first of a hash chain;
+D-L2 pool abort goes on after a throwing defer; D-L3 wide string.format;
+D-L4 to.string writes other keys as `@(k)=v`; D-L5 a_free by queue past
+1000 levels, to.string/data.copy/`&` fail past 5000 ("too deep"), is.deep
+and `??` stop as on a stack overflow; D-L6 nested spawns past 5000 fail
+with "stack overflow"; D-L7 a loop with no name; D-L8 vector.repeat
+length; D-L9 large float literal is inf, hex wraps; D-L10 assert message
+of any length; D-L11 runs of constants from a static array (20000
+elements 118 s to 0.2 s), no line buffer, nesting past 1000 is an error,
+operators read in linear time, NUL byte is an error; D-L12 no false
+undeclared after a hides error. Plus a parked A_JOIN keeps its par :any
+(sdl-pingus, relayed by atmos: an emit from a watching that the same
+event aborts gave an empty error). 19 cases; x-err-01 now prints.
+Merged into lang-next 5bcb36a. ATMOS_ASAN=1 make test passes (cases 707);
+test-cfgs 48; callgrind set B against 57b41c9 at most +1.23% (cp1),
+prtx +1.20%; scan 166 of 712 as before, 35 with other C (constant runs).
+Residual: is.deep and `??` past 5000 levels exit; a table that is its own
+key leaks (as before).
