@@ -26,6 +26,7 @@ used before that date (A1, B2, ...) stay valid for what was written then.
 | #6 | Related work still from memory | Mostly done 2026-11-20; CRDTs, Time Warp, Elm time travel not read |
 | #7 | The example of Section 3, not compiled | Done 2026-11-20: `papers/snapshots/` |
 | #8 | Fill the sections with text | Drafts of Sections 3 and 9, by the session, to be confirmed |
+| #9 | Evidence of determinism from the review of 2026-12-05 | A note, for when the paper is resumed |
 
 ## Open items
 
@@ -152,3 +153,34 @@ nothing below was decided for the author; each screen is ready for him.
   Wuestefeld 2014, PDF from the author), Bettner and Terrano (2001, in
   full: nothing on saved games), StarCraft (interview of Wyatt and
   community sources only), Croquet and Akka (their documentation).
+
+## Notes for when the paper is resumed
+
+- **#9 Evidence of determinism from the review of 2026-12-05.** Sent by
+  `atmos` (its `#138`, approved by the author there) on 2026-12-05, as a
+  note only: the pause holds. Source: `.claude/plans/261205-review.md`.
+  The review did not run the games: recheck every number before citing.
+    - Time is an event and the scheduler is deterministic: a test plays
+      the environment by emitting time, keys, and frames, with no mock
+      and no clock interface (sdl-pingus `tst/bomber-test.atm:19-30`,
+      `tools/logic.atm:12-23`).
+    - Frame-exact replay with scripted input and pixel-equal
+      screenshots in env-sdl (`tst/keys.atm`, `tst/run.sh`, 31
+      programs).
+    - A candidate case study for `#3`: sdl-pingus replays the demos of
+      the original C++ game and compares the traces of actions tick by
+      tick (`game/game.atm:28-53`, `tools/compare.sh`,
+      `doc/fidelity.md`). 154 demos; the README says 154 of 154,
+      `fidelity.md` says 146 of 154 after deliberate relaxations: to
+      settle. It found real differences in the order of reaction.
+    - "Any speed": slow motion and pause are a factor on the clock
+      event (`sdl.clock(f)`), so every `await 500ms` follows with no
+      `dt` (env-sdl `tst/clock.out`).
+    - A limit that supports "state that persists is data": state held
+      as a position in the code is what replays and traces did not
+      cover. `mute` drops events that come in pairs and leaves a task
+      in the wrong position (a pause during fast forward); a button
+      reads shared data in the middle of an `emit`. Three defects of
+      the interface passed every trace.
+    - The author's view, under discussion: this material fits this
+      paper as evaluation, rather than a separate paper on testing.
