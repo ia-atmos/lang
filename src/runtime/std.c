@@ -547,6 +547,8 @@ static AVal view_src (AVal x) {
 int atm_elem_first (AVal x) {
     switch (view_kind(x)) {
         case VIEW_MAP:
+            // the result is the value (atmos-iter#56a)
+            return 0;
         case VIEW_FILTER:
             return atm_elem_first(view_src(x));
         case VIEW_KEYS:
@@ -693,8 +695,10 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
                 // a nil would end the walk early (atmos-iter#22b)
                 return a_error("invalid result to 'map' : unexpected nil");
             }
-            a_cpy(e, r);
-            // a map gives the key and the one result
+            // a map keeps the key of its collection and gives its one
+            // result after it, also over a collection whose element is
+            // the key, a number or a function (atmos-iter#56a, #53d)
+            a_cpy(v, r);
             a_settop(ex);
             return A_OK;
         }

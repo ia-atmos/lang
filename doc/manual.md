@@ -4999,9 +4999,11 @@ Functions:
   truthy, and its `k`; evaluates to `nil` if there is none
 - `iter.filter(xs, f)`: the members of `xs` for which `f(v, k)` is truthy,
   with their keys, in the order of the walk (`:iter.filter`)
-- `iter.map(xs, f)`: `xs` with `f(v, k)` in place of each member (`:iter.map`);
-  a result `nil` raises an error, since it would end the walk (to leave
-  members out, `iter.filter` comes first)
+- `iter.map(xs, f)`: `xs` with `f(v, k)` in place of each member (`:iter.map`):
+  the key of the member stays, and the result is its value, also over a number,
+  whose member is its key: `iter.map(3, f)` gives `0, f(0)`, `1, f(1)`, `2,
+  f(2)`, so `loop _, x in iter.map(3, f)` walks the results; a result `nil`
+  raises an error (to leave members out, `iter.filter` comes first)
 - `iter.any(xs, f)`, `iter.all(xs, f)`: whether `f(v, k)` is truthy for some
   member, or for every member (`true` if there is none); to test that a value
   is in a set, [`xis.in`](#xis) is shorter: `xis.in(it.key, [:F, :Space])`
