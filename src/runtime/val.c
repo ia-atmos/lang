@@ -305,6 +305,7 @@ void a_pay_save (APay* s) {
     s->v   = a_pay;
     s->n   = a_pay_n;
     s->cap = PAY_CAP;
+    s->key = a_join_key;
     a_pay   = NULL;
     a_pay_n = 0;
     PAY_CAP = 0;
@@ -316,6 +317,7 @@ void a_pay_restore (APay* s) {
     a_pay   = s->v;
     a_pay_n = s->n;
     PAY_CAP = s->cap;
+    a_join_key = s->key;
 }
 
 void a_pay_drop (APay* s) {

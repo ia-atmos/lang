@@ -535,11 +535,14 @@ void a_pay_pull (int n);
 // Moves the payload onto the stack. Returns the number of values.
 int a_pay_push (void);
 
-// A payload set aside while other code runs (defers, catch tests).
+// A payload set aside while other code runs (defers, catch tests), with
+// the `par :any` of a pending A_JOIN (`a_join_key`), which the other
+// code may change (sdl-pingus, atmos#135).
 typedef struct APay {
     AVal* v;
     int   n;
     int   cap;
+    void* key;
 } APay;
 
 // Moves the payload into `s`, leaving it empty.
