@@ -3297,9 +3297,11 @@ The arrow points to the side that changes:
 The side that changes is a mutable [table](#table) or mutable
 [bytes](#bytes); a [frozen](#frozen-values) one, a string literal included,
 and a [slice](#slices) are errors.
-The other side is any [iterable](#iter), walked once, in order: a vector, an
-`iter` view, a string (its bytes), a pool (its tasks), a function, a number
-`n` (`0` to `n-1`), or a table, with its keys ignored.
+The other side is any [iterable](#iter) but a number, walked once, in order:
+a vector, an `iter` view, a string (its bytes), a pool (its tasks), a
+function, or a table, with its keys ignored.
+A number is an error, since `t <++ 3` would read as appending `3`: one value
+is `set t@+ = 3`, and `0` to `n-1` is `t <++ xto.vector(n)`.
 Its members are read before the first change, so that both sides may be the
 same value (`v <++ v` doubles `v`).
 
@@ -3307,8 +3309,8 @@ In a table, each member goes in as by `set a@+ = v`, with its checks, and the
 vector of `b` in `a ++> b` moves after the new members (its other keys stay).
 In bytes, a member that is a string gives its bytes and an integer from `0` to
 `255` is one byte: `s <++ ["!", 63]` appends `!?`.
-A number as the whole other side is an error, since `s <++ 65` would read as
-the byte `A`: one byte is `set s@+ = 65`.
+As the whole other side, a number is an error here too (`s <++ 65` is not
+the byte `A`): one byte is `set s@+ = 65`.
 
 Unlike `set a ++= b`, which puts the entries of a table `b` into `a` with
 their keys (see [Set](#set)), `a <++ b` takes the members of any iterable,

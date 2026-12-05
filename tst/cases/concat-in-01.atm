@@ -9,7 +9,7 @@ val w = [10, 20, k=1]
 print([1, 2] ++> w)                             ;; [1, 2, 10, 20, k=1]
 print([] <++ [x=1, y=2])                        ;; [1, 2] (keys ignored)
 
-;; iterables: a view, a string, a pool, a function, a number
+;; iterables: a view, a string, a pool, a function
 print([] <++ iter.map([1, 2, 3], \(x) { x * 10 }))       ;; [10, 20, 30]
 print([] <++ iter.filter([1, 2, 3, 4], \(x) { x % 2 == 0 }))
 print([] <++ "AB")                              ;; [65, 66]
@@ -25,7 +25,7 @@ val f = func () {
     if n <= 3 => n
 }
 print([] <++ f)                                 ;; [1, 2, 3]
-print([] <++ 3)                                 ;; [0, 1, 2]
+print([] <++ xto.vector(3))                     ;; [0, 1, 2]
 
 ;; bytes: a string gives its bytes, an integer one byte
 val s = *"ab"

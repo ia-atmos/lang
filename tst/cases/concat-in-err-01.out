@@ -12,3 +12,5 @@ false	invalid operation '<++' : expected byte (0 to 255) : got 256
 false	invalid operation '<++' : expected bytes or byte : got tag
 false	invalid operation '<++' : expected bytes or byte : got number
 0
+false	invalid operation '<++' : unexpected number : use `set t@+ = v` to append a value, or `xto.vector(n)` for 0 to n-1
+false	invalid operation '++>' : unexpected number : use `set t@+ = v` to append a value, or `xto.vector(n)` for 0 to n-1
