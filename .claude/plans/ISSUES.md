@@ -842,3 +842,7 @@ that names a key is converted to a tag once, where it enters the
 program, at Hierarchical Tags, Tables and xto.tag) merged into lang-next
 45b8a81. ATMOS_ASAN=1 make test passes (cases 668, guide 14); test-cfgs
 48. No code change: no callgrind or scan.
+tagkey #126a (atmos-libs ff23750 over 45b8a81, manual only: xis.in as
+the test of membership in a set, at xis.in and iter.any; the example
+checked by hand) merged into lang-next d869d98. ATMOS_ASAN=1 make test
+passes (cases 668, guide 14); test-cfgs 48.
