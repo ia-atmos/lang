@@ -1654,6 +1654,11 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
     return st;
 }
 
+// Nested resumes in progress (a task that spawns a task that spawns...):
+// bounded to protect the C stack, as the calls of functions (review D-L6).
+#define A_NEST_MAX 5000
+static int NEST = 0;
+
 static AStatus trail_resume (ATask* t, ATrail* tr, AKind k) {
     ATask*  ptask  = a_cur;
     ATrail* ptrail = a_trl;
@@ -1683,7 +1688,9 @@ static AStatus trail_resume (ATask* t, ATrail* tr, AKind k) {
     }
     RFrame rf = { ptrail, a_depth, RSTK };
     RSTK = &rf;
+    NEST++;
     AStatus st = t->desc->trails[tr->idx].resume(t, tr, k);
+    NEST--;
     RSTK = rf.up;
     a_lin   = lin;
     a_depth = rf.depth;
@@ -1792,9 +1799,14 @@ static AStatus node_abort (ANode* n) {
         }
     } else {
         node_trav(n, 1);
+        // every task is aborted, even after a defer that throws (review
+        // D-L2), as the spawns of a block: the last thrown is caught
         int cnt = n->ndns;
-        for (int i=0; i<cnt && st==A_OK; i++) {
-            st = node_abort(n->dns[i]);
+        for (int i=0; i<cnt; i++) {
+            AStatus st2 = node_abort(n->dns[i]);
+            if (st == A_OK) {
+                st = st2;
+            }
         }
         node_trav(n, -1);
     }
@@ -2621,6 +2633,10 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
     if (ctx_chk("spawn") != A_OK) {
         a_settop(base);
         return A_ERROR;
+    }
+    if (NEST >= A_NEST_MAX) {
+        a_settop(base);
+        return a_error("stack overflow");
     }
     // a task with clauses: the one chosen by the arguments
     if (proto.type == A_FUNC) {
@@ -3604,12 +3620,13 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
     if (a_is_frozen(t)) {
         return a_error("invalid unpin : frozen table");
     }
-    AVal* p = a_tab_place(A_TAB_OF(t), k);
-    if (p==NULL || p->type==A_NIL) {
+    // the general read: a_tab_place gives NULL also for a key that is
+    // not the first of its chain (review D-L1)
+    AVal v = a_tab_get(A_TAB_OF(t), k);
+    if (v.type == A_NIL) {
         a_set(dst, a_nil());
         return A_OK;
     }
-    AVal v = *p;
     if (unpin_chk(v) != A_OK) {
         return A_ERROR;
     }

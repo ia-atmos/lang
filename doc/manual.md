@@ -5018,8 +5018,13 @@ native form is in `raw.to`.
   `to.string` (so a clause applies inside too), a string between quotes and
   a tag with its colon: `:T [1, 2, k="x", s=:on]`; a key that is a string is
   written `@("k")=`.
+  A key of another type (a boolean, a table, a task) follows the sorted
+  ones, written `@(k)=` with `to.string` of the key.
   A table shared by two fields is written at each place; a table that is
   already on the path from the root (a cycle) is written `<cycle>`.
+  Data nested more than 5000 levels deep gives the error
+  `invalid string : too deep`, as `data.copy` (`invalid copy : too deep`)
+  and `&` (`invalid freeze : too deep`).
   A function, a task or a native is written as its type and address
 - `to.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
   neither a number nor a string with a number, written as a

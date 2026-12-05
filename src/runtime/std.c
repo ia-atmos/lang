@@ -204,10 +204,10 @@ static AStatus std_assert (AFunc* self, int argc, AVal* argv) {
         if (msg.type == A_NIL) {
             return a_error("assertion failed");
         }
-        AVal s = a_tostring(msg);
-        AStatus st = a_error("%s", A_STR_OF(s)->s);
-        a_dec(s);
-        return st;
+        // the whole message, with no buffer of a_error (review D-L10)
+        a_pay_clear();
+        a_pay_add(a_tostring(msg));
+        return a_throw();
     }
     for (int i=0; i<argc; i++) {
         a_pushc(argv[i]);
@@ -2227,6 +2227,7 @@ static int kcmp (const void* p1, const void* p2) {
 typedef struct XPath {
     ATab*         t;
     struct XPath* up;
+    int           d;    // depth, bounded by A_DEEP_MAX (review D-L5)
 } XPath;
 static XPath* DEEP = NULL;
 
@@ -2239,7 +2240,10 @@ static AStatus deep_table (Buf* b, AVal v) {
             return A_OK;
         }
     }
-    XPath path = { A_TAB_OF(v), DEEP };
+    XPath path = { A_TAB_OF(v), DEEP, (DEEP == NULL) ? 0 : DEEP->d+1 };
+    if (path.d > A_DEEP_MAX) {
+        return a_error("invalid string : too deep");
+    }
     DEEP = &path;
 
     // collects the entries
@@ -2250,11 +2254,17 @@ static AStatus deep_table (Buf* b, AVal v) {
     uint32_t pos = 0;
     AVal k, x;
     AStatus st = A_OK;
+    // numbers and texts, in order; any other key (a boolean, a table, a
+    // task, a function) after them, as `@(k)=v` (review D-L4): these are
+    // collected from the end of `es`, backwards
+    int cap = t->an + t->en + 1;
+    int no = 0;
     while (a_tab_next(t, &pos, &k, &x)) {
         if (!a_isnum(k) && !a_istext(k)) {
-            st = a_error("invalid key : expected number, tag or string : got %s",
-                a_typename(k));
-            break;
+            no++;
+            es[cap-no].k = k;
+            es[cap-no].v = x;
+            continue;
         }
         es[n].k = k;
         es[n].v = x;
@@ -2263,6 +2273,15 @@ static AStatus deep_table (Buf* b, AVal v) {
 
     if (st == A_OK) {
         qsort(es, n, sizeof(AEnt), kcmp);
+        // the other keys, after the sorted ones, in the order of the table
+        for (int j=0; j<no/2; j++) {
+            AEnt e = es[cap-no+j];
+            es[cap-no+j] = es[cap-1-j];
+            es[cap-1-j] = e;
+        }
+        memmove(es + n, es + cap - no, no * sizeof(AEnt));
+        int nt = n;
+        n += no;
         if (tag.type != A_NIL) {
             // the tag with its colon
             AVal s = a_tostring(tag);
@@ -2279,7 +2298,7 @@ static AStatus deep_table (Buf* b, AVal v) {
                 buf_add(b, ", ", 2);
             }
             double kn;
-            if (knum(es[j].k,&kn) && kn==i) {
+            if (j<nt && knum(es[j].k,&kn) && kn==i) {
                 i++;
             } else if (es[j].k.type == A_STR) {
                 // a string key between quotes: `@("x")=`
@@ -2298,6 +2317,17 @@ static AStatus deep_table (Buf* b, AVal v) {
                 buf_add(b, "@(", 2);
                 buf_str(b, a_tag_text(es[j].k));
                 buf_add(b, ")=", 2);
+            } else if (j >= nt) {
+                // any other key: `@(true)=`, `@([1])=`
+                AVal s;
+                st = a_tostring_open(es[j].k, &s);
+                if (st != A_OK) {
+                    break;
+                }
+                buf_add(b, "@(", 2);
+                buf_str(b, s);
+                buf_add(b, ")=", 2);
+                a_dec(s);
             } else {
                 AVal s = a_tostring(es[j].k);
                 buf_str(b, s);
@@ -2364,6 +2394,7 @@ AStatus a_deepstring (AVal v, AVal* out) {
 typedef struct CPath {
     ATab* t;
     struct CPath* up;
+    int   d;        // depth, bounded by A_DEEP_MAX (review D-L5)
 } CPath;
 
 static AStatus copy (AVal* dst, AVal v, CPath* up) {
@@ -2404,7 +2435,10 @@ static AStatus copy (AVal* dst, AVal v, CPath* up) {
             return a_error("invalid copy : unexpected cycle");
         }
     }
-    CPath path = { A_TAB_OF(v), up };
+    CPath path = { A_TAB_OF(v), up, (up == NULL) ? 0 : up->d+1 };
+    if (path.d > A_DEEP_MAX) {
+        return a_error("invalid copy : too deep");
+    }
     AVal ret = a_tab();
     uint32_t pos = 0;
     AVal k, x;

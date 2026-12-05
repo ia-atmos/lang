@@ -1,4 +1,1 @@
-==> ERROR:
- |  x-err-01.atm:2 (call)
- v  x-err-01.atm:2 (throw)
-==> invalid key : expected number, tag or string : got table
+[@([])=1]

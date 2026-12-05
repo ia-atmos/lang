@@ -1,0 +1,6 @@
+;; unpin of a field that is not the first of its hash chain (review D-L1)
+pin b = [k=[1]]
+set b.s = [9]
+set b.q = [8]
+print(unpin b.q, unpin b.s, unpin b.k)
+print(b)

@@ -174,8 +174,10 @@ static int chk_hide (Tk tk) {
         {
             err_go(w->tk, "invalid declaration : '%s' hides the declaration at line %d",
                 tk.str, tk.lin);
+            // the inner one is refused, and this one holds (review
+            // D-L12: its uses were not found)
             w->bad = 1;
-            return 1;
+            return 0;
         }
     }
     return 0;

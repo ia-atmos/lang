@@ -779,9 +779,12 @@ AStatus a_freeze_new (AVal t, int lit) {
 
 // &t: `t` may be frozen in place if it is a tree of tables, each held by
 // one reference, with leaves that may be frozen (#18b, #20a).
-static AStatus freeze_chk (AVal t) {
+static AStatus freeze_chk (AVal t, int d) {
     if (t.u.o->rc != 1) {
         return a_error("invalid freeze : shared table");
+    }
+    if (d > A_DEEP_MAX) {
+        return a_error("invalid freeze : too deep");
     }
     ATab* tab = A_TAB_OF(t);
     uint32_t pos = 0;
@@ -791,7 +794,7 @@ static AStatus freeze_chk (AVal t) {
         for (int i=0; i<2; i++) {
             AVal v = vs[i];
             if (v.type==A_TAB && !A_TAB_OF(v)->frozen) {
-                if (freeze_chk(v) != A_OK) {
+                if (freeze_chk(v, d+1) != A_OK) {
                     return A_ERROR;
                 }
                 continue;
@@ -840,7 +843,7 @@ AStatus a_freeze (AVal v) {
         if (a_is_fin(v)) {
             return a_err_fin(v);
         }
-        if (freeze_chk(v) != A_OK) {
+        if (freeze_chk(v, 0) != A_OK) {
             return A_ERROR;
         }
         freeze_set(v);

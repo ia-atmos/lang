@@ -1,0 +1,23 @@
+;; the pending end of a watching keeps its par when another par ends meanwhile (sdl-pingus, atmos#135)
+task A () {
+    watching :sel {
+        await :click
+        emit @:parent :sel [i=1]
+    }
+    print(:a_out)
+    await(false)
+}
+task B () {
+    watching :sel {
+        await(false)
+    }
+    print(:b_out)
+    await(false)
+}
+spawn {
+    spawn A()
+    spawn B()
+    await(false)
+}
+emit :click
+print("ok")

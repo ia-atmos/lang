@@ -305,6 +305,7 @@ void a_pay_save (APay* s) {
     s->v   = a_pay;
     s->n   = a_pay_n;
     s->cap = PAY_CAP;
+    s->key = a_join_key;
     a_pay   = NULL;
     a_pay_n = 0;
     PAY_CAP = 0;
@@ -316,6 +317,7 @@ void a_pay_restore (APay* s) {
     a_pay   = s->v;
     a_pay_n = s->n;
     PAY_CAP = s->cap;
+    a_join_key = s->key;
 }
 
 void a_pay_drop (APay* s) {
@@ -367,7 +369,25 @@ void a_str_free (AStr* s);
 void a_tab_free (ATab* t);
 void a_node_free (ANode* n);
 
+// Releases nest as deep as the data: past FDEPTH_MAX levels of tables,
+// a table waits in a queue, released by the outermost table in a loop,
+// so that a deep chain of tables (a list of 300k nodes) does not
+// overflow the C stack (review D-L5).
+#define FDEPTH_MAX 1000
+static int    FDEPTH = 0;
+static AObj** FQ    = NULL;
+static int    FQN   = 0;
+static int    FQCAP = 0;
+
 void a_free (AObj* o) {
+    if (FDEPTH>=FDEPTH_MAX && o->type==A_TAB) {
+        if (FQN == FQCAP) {
+            FQCAP = (FQCAP == 0) ? 64 : FQCAP*2;
+            FQ = realloc(FQ, FQCAP * sizeof(AObj*));
+        }
+        FQ[FQN++] = o;
+        return;
+    }
     // no place written with `set :out` keeps a freed value
     // what left this holder and is still alive is no longer its
     if (a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)) {
@@ -379,8 +399,16 @@ void a_free (AObj* o) {
             a_str_free((AStr*) o);
             break;
         case A_TAB:
+            FDEPTH++;
             a_tab_free((ATab*) o);
-            break;
+            FDEPTH--;
+            free(o);
+            if (FDEPTH==0 && FQN>0) {
+                while (FQN > 0) {
+                    a_free(FQ[--FQN]);
+                }
+            }
+            return;
         case A_XTASK:
         case A_TASKS:
             a_node_free((ANode*) o);

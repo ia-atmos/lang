@@ -302,6 +302,10 @@ extern const char* atm_files[];
 //  - a task body is one deeper than the block it is attached to
 extern int a_depth;
 
+// Nesting of data that the deep operations walk (to.string, data.copy,
+// is.deep, is.sub, ??, &): bounded to protect the C stack (review D-L5).
+#define A_DEEP_MAX 5000
+
 // Shows the pending error and its trace: the calls it crossed, from
 // the outermost one, then the line that raised it.
 void a_error_dump (void);
@@ -531,11 +535,14 @@ void a_pay_pull (int n);
 // Moves the payload onto the stack. Returns the number of values.
 int a_pay_push (void);
 
-// A payload set aside while other code runs (defers, catch tests).
+// A payload set aside while other code runs (defers, catch tests), with
+// the `par :any` of a pending A_JOIN (`a_join_key`), which the other
+// code may change (sdl-pingus, atmos#135).
 typedef struct APay {
     AVal* v;
     int   n;
     int   cap;
+    void* key;
 } APay;
 
 // Moves the payload into `s`, leaving it empty.

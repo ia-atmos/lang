@@ -17,6 +17,7 @@
 // of the enclosing block, which releases its slots and propagates the
 // status. The values of an exit travel in the payload.
 
+#include <ctype.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -129,39 +130,50 @@ typedef struct Defer {
     int   ot;
 } Defer;
 
+// The text of `fmt` and `ap`, of any length (review D-L11).
+static char* vfmt (const char* fmt, va_list ap) {
+    va_list cp;
+    va_copy(cp, ap);
+    int n = vsnprintf(NULL, 0, fmt, cp);
+    va_end(cp);
+    char* p = xalloc(n + 1);
+    vsnprintf(p, n + 1, fmt, ap);
+    return p;
+}
+
 // Appends one line at column zero (labels).
 static void out0 (Unit* u, const char* fmt, ...) {
-    char line[1024];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(line, sizeof(line), fmt, ap);
+    char* line = vfmt(fmt, ap);
     va_end(ap);
     buf_add(&u->body, line);
     buf_add(&u->body, "\n");
+    free(line);
 }
 
 // Appends one line to the body of the unit.
 static void out (Unit* u, const char* fmt, ...) {
-    char line[1024];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(line, sizeof(line), fmt, ap);
+    char* line = vfmt(fmt, ap);
     va_end(ap);
     for (int i=0; i<=u->ind; i++) {
         buf_add(&u->body, "    ");
     }
     buf_add(&u->body, line);
     buf_add(&u->body, "\n");
+    free(line);
 }
 
 // Emits a runtime call that may fail.
 static void out_try (Unit* u, const char* fmt, ...) {
-    char call[1024];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(call, sizeof(call), fmt, ap);
+    char* call = vfmt(fmt, ap);
     va_end(ap);
     out(u, "if ((st = %s) != A_OK) goto CL_%d;", call, u->cleanup);
+    free(call);
 }
 
 static char* quote (const char* s, int len);
@@ -664,14 +676,30 @@ static void gen_args (Unit* u, List* es, const char* n) {
 static const char* gen_num (const char* str) {
     int hex = (str[0]=='0' && (str[1]=='x' || str[1]=='X'));
     if (strpbrk(str, hex ? ".pP" : ".eE") == NULL) {
-        unsigned long long v = strtoull(str, NULL, hex ? 16 : 10);
+        unsigned long long v;
+        if (hex) {
+            // wraps, digit by digit (strtoull saturates: review D-L9)
+            v = 0;
+            for (const char* c=str+2; *c!='\0'; c++) {
+                int d = isdigit((unsigned char)*c) ? *c-'0' :
+                        tolower((unsigned char)*c)-'a'+10;
+                v = v*16 + (unsigned long long)d;
+            }
+        } else {
+            v = strtoull(str, NULL, 10);
+        }
         unsigned long long max = OPT_INT32 ?
             2147483647ULL : 9223372036854775807ULL;
         if (hex || (strlen(str)<=19 && v<=max)) {
             return xfmt("a_int((AInt)%lluULL)", v);
         }
     }
-    return xfmt("a_num(%.17g)", strtod(str, NULL));
+    // a float too large is infinite, as `math.huge` (review D-L9)
+    double d = strtod(str, NULL);
+    if (isinf(d)) {
+        return "a_num(1e308*1e308)";    // infinity, with no math.h
+    }
+    return xfmt("a_num(%.17g)", d);
 }
 
 // An immutable variable is borrowed in place. A mutable one is
@@ -936,6 +964,59 @@ static int konst_lit (Expr* e) {
 
 static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag);
 
+// Runs of at least this many positional constants are built in a loop.
+#define SCALAR_RUN 16
+
+// The number of positional entries from `i` on, in table `e`, whose
+// values are constants with no temporaries (numbers, strings, tags).
+static int scalar_run (Expr* e, int i) {
+    int last = e->u.table.vs.n - 1;
+    int n = 0;
+    for (; i<=last; i++, n++) {
+        Expr* v = e->u.table.vs.v[i];
+        if (e->u.table.ks.v[i] != NULL) {
+            break;
+        }
+        int ok = v->tag==E_NIL || v->tag==E_BOOL || v->tag==E_NUM ||
+                 v->tag==E_TAG || (v->tag==E_STR && !v->mut);
+        if (!ok) {
+            break;
+        }
+    }
+    return n;
+}
+
+// The static initializer of a constant of a run (`scalar_run`), or
+// its index in the constants of the program, in `k`.
+static const char* scalar_init (Expr* v, int* k) {
+    switch (v->tag) {
+        case E_NIL:
+            return "{ .type=A_NIL }";
+        case E_BOOL:
+            return !strcmp(v->tk.str,"true") ?
+                "{ .type=A_BOOL, .u.b=1 }" : "{ .type=A_BOOL, .u.b=0 }";
+        case E_NUM: {
+            // "a_int(...)" or "a_num(...)", with a constant inside
+            const char* c = gen_num(v->tk.str);
+            int i = !strncmp(c, "a_int(", 6);
+            return xfmt("{ .type=%s, .u.%s=%.*s }", (i ? "A_INT" : "A_NUM"),
+                (i ? "i" : "n"), (int)strlen(c)-7, c+6);
+        }
+        case E_TAG:
+            *k = konst_tag(v->tk.str+1, v->tk.len-1);
+            return "{ .type=A_NIL }";
+        default: {  // E_STR
+            int len = v->tk.len;
+            const char* str = v->tk.str;
+            if (v->tk.tag==TK_STR && !v->tk.multi) {
+                str = str_decode(v->tk, &len);
+            }
+            *k = konst(str, len);
+            return "{ .type=A_NIL }";
+        }
+    }
+}
+
 // [ e, id=e, @(k)=e ]: positional entries are numbered from 0, and
 // the last entry, if positional, gives all of its values.
 static Opnd gen_table (Unit* u, Expr* e) {
@@ -975,7 +1056,45 @@ static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
     for (int i=0; i<=last; i++) {
         Expr* key = e->u.table.ks.v[i];
         Expr* val = e->u.table.vs.v[i];
-        if (key==NULL && i==last && is_multi(val)) {
+        int run = scalar_run(e, i);
+        if (run >= SCALAR_RUN) {
+            // a long run of positional constants: their values in an
+            // array, then one loop, so that the C function stays small
+            // for the C compiler (review D-L11)
+            // the strings and the tags are constants of the program
+            // (`ks`), known only at run time
+            out(u, "{");
+            u->ind++;
+            Buf vs = {0}, ks = {0};
+            int nk = 0;
+            for (int j=0; j<run; j++) {
+                int k = -1;
+                const char* c = scalar_init(e->u.table.vs.v[i+j], &k);
+                nk += (k >= 0);
+                char num[16];
+                snprintf(num, sizeof(num), "%d", k);
+                buf_add(&vs, (j==0 ? "" : ", "));
+                buf_add(&vs, c);
+                buf_add(&ks, (j==0 ? "" : ", "));
+                buf_add(&ks, num);
+            }
+            out(u, "static const AVal vs[%d] = { %s };", run, vs.s);
+            if (nk > 0) {
+                out(u, "static const int ks[%d] = { %s };", run, ks.s);
+            }
+            free(vs.s);
+            free(ks.s);
+            out(u, "for (int j=0; j<%d; j++) {", run);
+            out(u, "    AVal v = %s;", (nk>0 ? "(ks[j] < 0) ? vs[j] : atm_K[ks[j]]" : "vs[j]"));
+            out(u, "    a_born(%s, v);", d.c);
+            out(u, "    if ((st = a_setindex(%s, a_int(%d+j), v)) != A_OK) goto CL_%d;",
+                d.c, n, u->cleanup);
+            out(u, "}");
+            u->ind--;
+            out(u, "}");
+            n += run;
+            i += run - 1;
+        } else if (key==NULL && i==last && is_multi(val)) {
             Dst m = dst_multi(u);
             gen(u, val, m);
             out_try(u, "a_tab_fill(%s, %d, %s)", d.c, n, m.n);
@@ -2064,10 +2183,12 @@ static void gen_loop (Unit* u, Expr* e, Dst d) {
     out(u, "while (1) {");
     u->ind++;
     if (iter) {
-        if (e->u.loop.n <= 1) {
+        if (e->u.loop.n == 1) {
             // one name: the value is not read (atmos-lang, after #130b)
             out_try(u, "a_next1(%s, %s, %s, &%s, &%s, &%s)", it.c, lim.c, stp.c, pos.c, k, v);
-        } else if (e->u.loop.n == 2) {
+        } else if (e->u.loop.n==0 || e->u.loop.n==2) {
+            // no name: a step of each member, with no check of the key
+            // that one name would bind (review D-L7)
             out_try(u, "a_next(%s, %s, %s, &%s, &%s, &%s)", it.c, lim.c, stp.c, pos.c, k, v);
         } else {
             // three names or more (atmos-iter#53d): the values after the
