@@ -948,3 +948,8 @@ stop compiling (166 to 122: env-pico 27, pico-1oom 11, sdl-snxkx 2, one
 each env-sdl, pico-frescogo, sdl-flare, sdl-pingus); after
 261205-modules/stdmods.py (imports on line 1 and renames; 309 files, 3190
 uses) the same 166 compile, file by file.
+stdmods-doc 8736e26 (atmos-libs, manual only: the two error texts of
+import, `t@(i, j)` needs no import) merged into lang-next 9ba6ab1;
+test-guide 14 pass. The "same module again" choice is put to the author
+by atmos-libs as atmos-libs#32 (a allowed, as implemented; b error; c
+environment imports not visible).
