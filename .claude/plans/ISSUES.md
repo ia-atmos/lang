@@ -953,3 +953,9 @@ import, `t@(i, j)` needs no import) merged into lang-next 9ba6ab1;
 test-guide 14 pass. The "same module again" choice is put to the author
 by atmos-libs as atmos-libs#32 (a allowed, as implemented; b error; c
 environment imports not visible).
+hide-all (atmos-lang eb015c5 over 9ba6ab1, sdl-snxkx finding 40 relayed by
+atmos, diagnostics only: every declaration that hides a name or is
+already declared is reported, one message each, and the compile stops
+with exit 1 after the resolver, where it stopped at the first; case
+hide-all-01) merged into lang-next 32d35da. ATMOS_ASAN=1 make test passes (cases
+689); test-cfgs 48. Compiler error path only: callgrind and scan not run.
