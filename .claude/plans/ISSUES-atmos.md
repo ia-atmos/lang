@@ -139,5 +139,40 @@ first five were first written as `#120` to `#124` of `ISSUES.md`.
 | 133 | sdl-pingus finding 8 (after iter-more, #61b): a one-name loop over a function iterator (`loop l in io.lines(f)`) binds the key `true` to every step, silently; the error comes at the first use | decided #133c (the author, 2026-12-05): a one-name loop over a function iterator is an error, with the hint `loop _, v in`; dispatched to atmos-iter |
 | 134 | When and by whom to implement atmos-libs #30a (libraries as modules) and #31a (xto/xis/xval -> to/is/data), decided together | decided #134a (the author, 2026-12-05): now, in one break; atmos-lang does parser, resolver and runtime on a branch over lang-next 6454ac6; atmos-libs the manual; then sdl-snxkx and sdl-pingus adjust |
 | 135 | Dispatch of the verified defects of the review (`261205-review.md`) to their owners, with the grades of the two ports against the general instruction (#16) | approved (the author, 2026-12-05, "#135: sim"); sent to atmos-lang, sdl-snxkx, sdl-pingus and env-sdl; ports and env-sdl on `lang-next` only; design questions held back |
-| 136 | Text as a key: `to.tag(s, true)` makes an immortal hierarchical tag (review Q1, L1). #136a frozen strings by content, #136b a `dict` in the library, #136c as is with tags written by the converters | OPEN, with the author |
+| 136 | Text as a key (review Q1, L1). Options #136a frozen strings by content, #136b a `dict`, #136c as is, #136d (the author, 2026-12-05): keep tags, `to.tag(s, :name)` with a tag option instead of `true`, dots not hierarchical by default; open sub-points: identity of the flat tag, option names, a `:find` lookup that does not create | OPEN, with the author |
 | 137 | What of the review goes to the paper sessions | decided #137a (the author, 2026-12-05): notes sent to paper-games and paper-pin, pause kept; whether deterministic testing is a new paper or part of paper-snapshots is under discussion |
+| 138 | Send the determinism/replay material of the review to paper-snapshots | approved (the author, 2026-12-05, "#138: sim"); note sent, pause kept; no `paper-tests` session |
+| 139 | Q2: a tag compared with a string literal is silently false (`match`, `??`, `is.in`) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 140 | Q3: `return` in a `par` branch of a task ends the whole task, with no diagnostic | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 141 | Q4, L7: `mute` drops paired events; no wait on a condition over state | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 142 | Q5, M4: `pin` by habit; a rule for IDIOMS and a pass on the ports; frozen constants | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 143 | Q6: the manual says no reference outlives the value, while dead values are first-class | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 144 | Q7: an unpinned cycle leaks silently; a `--debug=cycles` | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 145 | Q8: `until`/`while` filter in a header and break in a body | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 146 | Q9: `await P until c` gives the value of `c`, not the event | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 147 | Q10: `if c => a => b` and `until cond, value` read badly | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 148 | Q11: type names, state names and user tags share one namespace (`:dead.Enemy [] ?? :dead`) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 149 | Q12, L4: `emit @:parent` from a pooled task reaches only the pool; owners threaded by hand; a target for the owner of my pool | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 150 | Q13: pure iterators against mutable composite keys | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 151 | Q14: lazy views are plain tagged tables (`#view` is 2) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 152 | Q15: `@` in four roles; reuse of `&`, `*`, `#` | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 153 | Q16: `#` on a table with holes | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 154 | Q17: abort finalizes children in start order, normal end in reverse order | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 155 | Q18: draw order and reaction order are the same axis (`:tick`/`:tock`) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 156 | Q19: the total no-shadowing rule (`it_`, clashes with `to`/`is`/`data`) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 157 | Q20: a task per particle is slow | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 158 | L2: no export form; module fields unchecked at compile time; no import root | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 159 | L3: a conditional spawn dies with its `if` (`await false` 52 times in the ports) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 160 | L5: native literals: only `$x:text` is typed; one value per literal | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 161 | L6: building an event in C needs a private framework | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 162 | L8, env-sdl F1/F3/F14: the `[sleep, step]` order against a frame-based primary; env-sdl's own `main`; `sdl.test.frame` | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 163 | L9: one global clock; a clock per pool or block | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 164 | L10: library holes: `math.trunc`, reverse find, text by character | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 165 | env-sdl F5: a scaled once-per-frame `:step` | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 166 | env-sdl F20: silent defaults for numbers, handles and option keys | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 167 | env-sdl F10, F28, F29: music as a value; `sdl.render`; slices accepted as text | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 168 | env-sdl F35, F37, F26, F38: key names as hierarchical tags; `:x1`/`:x2`; freeze `sdl`; wheel and text input | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 169 | D-L5, D-L6, D-L11: unbounded C recursion over user data, `await` depth and source nesting: how far to go | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 170 | The wider rework of the two ports (pools instead of mirror vectors, `watching`, `iter.*`); waits for their estimates | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 171 | One editing pass over the manual and guide (D-M1 to D-M8 and the stale parts) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 172 | Unverified claim: `vector.insert` refuses what `set t@+` accepts; asked of sdl-pingus | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
