@@ -1882,9 +1882,12 @@ static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, 
             x   = (AInt) ((AUInt)it.u.i + (AUInt)p);
             end = (x >= lim.u.i);
         }
-        // the member is its key, and also its value (atmos#130b)
-        a_set(k, end ? a_nil() : a_int(x));
-        a_set(v, end ? a_nil() : a_int(x));
+        // the member is its key, and also its value (atmos#130b); the
+        // key only ever held an integer or nil in this walk, nothing to
+        // release; the value may hold what a map put there
+        AVal m = end ? a_nil() : a_int(x);
+        a_put(k, m);
+        a_set(v, m);
         *pos = a_int((AInt) ((AUInt)p + 1));
         return A_OK;
     }

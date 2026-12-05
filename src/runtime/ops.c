@@ -653,8 +653,10 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
                 return a_error("invalid loop : expected number : got %s",
                     a_typename(lim));
             }
-            // the member is its key, and also its value (atmos#130b)
-            a_set(k, end ? a_nil() : x);
+            // the member is its key, and also its value (atmos#130b); the
+            // key only ever held a number or nil in this walk, nothing to
+            // release; the value may hold what a map put there
+            a_put(k, end ? a_nil() : x);
             a_set(v, end ? a_nil() : x);
             *pos = a_int(p + 1);
             return A_OK;
