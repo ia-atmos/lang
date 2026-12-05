@@ -255,3 +255,5 @@ otherwise slice_pos parses an expression, so `s@(#s - #suffix, +)` and
 `name@(#"prefabs/", +)` work (they were parse errors). Marker forms
 unchanged. Test slice-10; manual Indexing. Gate: ASAN/plain cases 669,
 cfgs 48.
+
+Merged: #127a in lang-next 95768f5 (atmos-lang, 2026-12-05; ASAN cases 669, cfgs 48, benchmark executables identical).
