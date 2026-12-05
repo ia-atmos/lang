@@ -4945,6 +4945,9 @@ in any file, built at its first `import`: a program pays only for the
 modules it imports.
 Its name is not a variable until a file imports it, so that a program that
 does not import `to` may name a variable `to`.
+A file that imports a module and also uses its name for something else
+imports it under another name: `val conv = import to`, then `conv.string(v)`,
+next to a parameter `to`.
 The examples of this manual assume that the modules they use are imported.
 
 [lua-libraries]: https://www.lua.org/manual/5.4/manual.html#6
