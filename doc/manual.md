@@ -2010,7 +2010,8 @@ a file is a string, as in import "foo.atm"`), and so is the use of a
 standard module that is not imported (`undeclared variable : a standard
 module needs 'import math'`).
 The name follows the rule of every declaration: it may not be declared twice
-in a scope.
+in a scope, except as the same module again (an environment and the program
+that both `import math`, or two blocks), which is the same value.
 The sugar `t@(i, j)` of a [slice](#vector) needs no `import vector`.
 
 A module is closed:
