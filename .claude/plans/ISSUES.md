@@ -880,3 +880,7 @@ merged into lang-next 0fabf6c. ATMOS_ASAN=1 make test passes (cases
 set. 20000 appends of [i, i]: `v <++` 37.9M, `set v ++= ` 37.4M,
 `set v = v ++ ` 2486M; bytes `b <++ "ab"` 5.42M, `set b ++= ` 5.24M.
 Scan unchanged.
+concat-in #131b (atmos-lang 750eea5: a number as the walked side of <++
+and ++> is an error in tables too, with hints `set t@+ = v` and
+`xto.vector(n)`) merged into lang-next 0eb0e03. ATMOS_ASAN=1 make test
+passes (cases 675); test-cfgs 48.
