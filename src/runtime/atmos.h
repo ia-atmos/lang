@@ -1925,6 +1925,13 @@ static inline AStatus a_next1 (AVal it, AVal lim, AVal step, AVal* pos, AVal* k,
     return a_next_slow(it, lim, step, pos, k, v);
 }
 
+// The element of a step `k, v`: its value if it has one, else its key
+// (atmos-iter#61b): a table, a string, a pool, a number give `v`, an
+// iterator answers `true, v`, a pure function may give only its key.
+static inline AVal a_elem (AVal k, AVal v) {
+    return (v.type != A_NIL) ? v : k;
+}
+
 // Whether a step over `it` may give more than two values: a function, or
 // a tagged table (a clause of `next`, a view of `iter`).
 static inline int a_next_many (AVal it) {

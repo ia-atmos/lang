@@ -27,9 +27,9 @@ loop k in iter.fields(:T [z=1]) {
     print(k)                    ;; --> z
 }
 
-;; with the other functions of iter (the first value of each call is
-;; the member, the second its key)
-print(xto.vector(iter.filter(iter.fields(n), \{ it == :w }))@0)    ;; --> w
+;; with the other functions of iter (the element is the value, the key
+;; comes second, atmos-iter#61b)
+print(xto.vector(iter.filter(iter.fields(n), \(v, k) { k == :w }))@0)    ;; --> 10
 
 ;; not a table
 val ok, e = catch true { iter.fields(10) }

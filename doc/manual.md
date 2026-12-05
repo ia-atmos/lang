@@ -3777,7 +3777,11 @@ supported:
     the body may abort tasks of the pool, which are then not visited, and may
     spawn tasks into it, which are visited
 - `:function`:
-    ranges over calls to the given function, until it returns `nil`
+    ranges over calls to the given function, `f(k)` with the key of the last
+    step (`nil` at first), until it returns `nil`: a function is its own
+    [`next`](#basic-functions); an iterator with a state ignores `k` and
+    answers `true` as the key, then its values (`loop _, l in io.lines(f)
+    {...}`), while a pure function computes the next key from `k`
 - `(:number,:number)`:
     ranges from the first number up to the second number, which is excluded:
     `(a,b)` has `b-a` iterations, and `(0,#v)` ranges over the indexes of `v`
@@ -4901,7 +4905,7 @@ there is no `require`.
   walks a table by its keys, a string by its indexes and characters, a number
   `n` from `0` to `n-1`, a pool by its live tasks (`next(ts, t)` goes on after
   `t`, by the order of spawn, even if `t` ended), and a
-  function by calling it; a number and a pool give each member as the key and
+  function `f` by calling `f(k)`; a number and a pool give each member as the key and
   also as the value (`next(3, 1)` is `2, 2`); as in a loop, the key `k` may have just been cleared
   (`set t@(k) = nil`), and the walk goes on after it
   (inside a thread, and over a frozen table, a loop walks with
@@ -5045,8 +5049,12 @@ The members of an iterable `xs` are:
   `iter.find((a, b), f)` or `(a, b) -> iter.find(f)`
 - in a range with a step `(a, b, s)`, each `v` from `a` towards `b` excluded by
   `s`, also as `k`, as in a [loop](#loop): `iter.find((a, b, s), f)`
-- in a function, the first and second values `v` and `k` of each call, until
-  it evaluates to `nil`
+- in a function, the values of each call `f(k)`, until it evaluates to `nil`:
+  the first is the key `k` (`true` for an iterator with a state), the second
+  the value `v`
+
+The element `v` of a step is its value, or its key when the step has no
+value (a pure function that gives only its key).
 
 Functions:
 
@@ -5272,12 +5280,13 @@ referenced, or when its [pin](#pin) block terminates.
   with no line break; or `nil` at the end
 - `io.read([f,] :all)`: all that remains to read, as a single string
 - `io.lines(f)`: an iterator over the lines of a file, given as a file or as a
-  path, for [loops](#loop)
+  path, for [loops](#loop); each step is `true, l`, the key of an iterator with
+  a state and the line
 
 Examples:
 
 ```
-loop l in io.lines("data.txt") {
+loop _, l in io.lines("data.txt") {
     print(l)
 }
 ```

@@ -293,7 +293,9 @@ static AStatus std_next (AFunc* self, int argc, AVal* argv) {
             return A_OK;
         }
         case A_FUNC: {
+            // a function is its own `next`: f(k) (atmos-iter#61b)
             int base = a_top;
+            a_pushc(k);
             return a_call(x, base);
         }
         default:
@@ -337,8 +339,8 @@ static AStatus cur_init (const char* name, int argc, AVal* argv, int nrest,
         return a_error("invalid argument to '%s' : expected table, tasks, string, number or function : got %s",
             name, a_typename(c->xs));
     }
-    // over a number or a function, the first value is the member
-    c->swap = atm_elem_first(c->xs);
+    // the element of a step is its value, else its key (atmos-iter#61b)
+    c->swap = 0;
     return A_OK;
 }
 
@@ -379,8 +381,8 @@ static inline __attribute__((always_inline)) AStatus walk_steps (Cur* c,
             }
             break;
         }
-        AVal vv = c->swap ? k : v;
-        AVal kk = c->swap ? v : k;
+        AVal vv = a_elem(k, v);
+        AVal kk = k;
         AVal r = a_nil();
         if (f.type == A_FUNC) {
             // f(v, k, ...): the values after the second follow
@@ -685,7 +687,7 @@ static AStatus zip_step (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
     }
     a_set(k, ks);
     for (int i=0; i<n; i++) {
-        AVal e = atm_elem_first(t->arr[i]) ? c[3*i+1] : c[3*i+2];
+        AVal e = a_elem(c[3*i+1], c[3*i+2]);
         if (i == 0) {
             a_cpy(v, e);
         } else {
@@ -737,6 +739,11 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
                 break;
             }
         }
+        if (kind == VIEW_KEYS) {
+            // the key is the member: as the key and as the value
+            // (atmos#130b)
+            a_cpy(v, *k);
+        }
         return A_OK;
     }
     AVal f    = (t->an > 1) ? t->arr[1] : a_nil();
@@ -744,7 +751,6 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
     // part, read with no search (atmos-lang#95)
     AVal lim  = (t->an > 2) ? t->arr[2] : a_nil();
     AVal step = (t->an > 3) ? t->arr[3] : a_nil();
-    int first = atm_elem_first(src);
     while (1) {
         int sx = 0;
         AStatus st = a_next_x(src, lim, step, pos, k, v, &sx);
@@ -752,8 +758,9 @@ AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx) {
             a_settop(a_top - sx);
             return st;
         }
-        AVal* e = first ? k : v;
-        AVal* o = first ? v : k;
+        AVal ev = a_elem(*k, *v);
+        AVal* e = &ev;
+        AVal* o = k;
         int ex = a_top - sx;
         int base = a_top;
         a_pushc(*e);
@@ -910,7 +917,6 @@ static AStatus view_clause (AFunc* self, int argc, AVal* argv) {
     AVal f   = VIEW_F(t);
     AVal lim  = (kind==VIEW_MAP || kind==VIEW_FILTER) ? VIEW_LIM(t)  : a_nil();
     AVal step = (kind==VIEW_MAP || kind==VIEW_FILTER) ? VIEW_STEP(t) : a_nil();
-    int first = atm_elem_first(src);
     AVal key = a_nil();
     a_cpy(&key, k);
     while (1) {
@@ -936,13 +942,18 @@ static AStatus view_clause (AFunc* self, int argc, AVal* argv) {
                 a_settop(base);
                 continue;
             }
-            // the key and its value, as the native walk gives them
+            // the key and its value, as the native walk gives them; keys
+            // give the key twice (atmos#130b)
             a_settop(base + ((n > 2) ? 2 : n));
+            if (kind == VIEW_KEYS) {
+                a_settop(base + 1);
+                a_pushc(a_stk[base]);
+            }
             a_clr(&key);
             return A_OK;
         }
-        AVal e = first ? a_stk[base] : ((n > 1) ? a_stk[base+1] : a_nil());
-        AVal o = first ? ((n > 1) ? a_stk[base+1] : a_nil()) : a_stk[base];
+        AVal e = a_elem(a_stk[base], (n > 1) ? a_stk[base+1] : a_nil());
+        AVal o = a_stk[base];
         int fb = a_top;
         a_pushc(e);
         a_pushc(o);
@@ -1021,7 +1032,7 @@ static AStatus zip_clause (AFunc* self, int argc, AVal* argv) {
             return st;
         }
         // keep the element of this collection only
-        AVal e = atm_elem_first(src) ? a_stk[b] : ((m > 1) ? a_stk[b+1] : a_nil());
+        AVal e = a_elem(a_stk[b], (m > 1) ? a_stk[b+1] : a_nil());
         a_inc(e);
         a_settop(b);
         a_push(e);
@@ -1066,7 +1077,7 @@ static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
             break;
         }
         if (vec) {
-            st = a_setindex(t, a_int(n++), c.swap ? k : v);
+            st = a_setindex(t, a_int(n++), a_elem(k, v));
         } else {
             st = a_setindex(t, k, v);
             if (st==A_OK && seen.type!=A_NIL) {
@@ -1137,7 +1148,7 @@ static AStatus std_to_bytes (AFunc* self, int argc, AVal* argv) {
         if (st!=A_OK || k.type==A_NIL) {
             break;
         }
-        AVal x = c.swap ? k : v;
+        AVal x = a_elem(k, v);
         int64_t b;
         if (!a_isnum(x) || !a_toint(x,&b) || b<0 || b>255) {
             st = a_error("invalid argument to 'xto.bytes' : expected byte : got %s",
@@ -1293,8 +1304,8 @@ static AStatus std_fold (AFunc* self, int argc, AVal* argv) {
         int ex = a_top - nx;
         int base = a_top;
         a_pushc(acc);
-        a_pushc(c.swap ? k : v);
-        a_pushc(c.swap ? v : k);
+        a_pushc(a_elem(k, v));
+        a_pushc(k);
         for (int i=0; i<nx; i++) {
             a_pushc(a_stk[ex+i]);
         }

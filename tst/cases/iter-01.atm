@@ -8,11 +8,16 @@ pin upto = func (s, e) {
     \{
         val cur = nxt
         set nxt = nxt + 1
-        if cur>=e => nil => (cur, cur*10)
+        if cur>=e => nil => (true, cur)
     }
 }
-print(iter.find(upto(5, 9), \(v, k) { k > 60 }))     ;; 7 70
+;; an iterator with a state answers `true` and its values (atmos-iter#61b)
+print(iter.find(upto(5, 9), \(v) { v*10 > 60 }))     ;; 7 true
 print(upto(1, 6) -> iter.filter(\{ it % 2 == 1 }) -> xto.vector) ;; [1, 3, 5]
+;; a pure function is its own next: next(f, k) calls f(k)
+val evens = \(k) { val i = if k == nil => 0 => k + 2 ; if i < 10 => i => nil }
+print(xto.vector(evens))                        ;; [0, 2, 4, 6, 8]
+print(next(evens, 4))                           ;; 6
 print(xto.vector(string.words("a b c") -> iter.filter(\{ it !? "b" })))
 ;; the search of basher.atm (sdl-pingus), over a number
 pin wall = [false, false, true, false]

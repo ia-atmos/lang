@@ -655,7 +655,9 @@ static void next_rets (int base, AVal* k, AVal* v, int* nx) {
 AStatus a_next_x_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx) {
     *nx = 0;
     if (it.type == A_FUNC) {
+        // f(k): a function is its own `next` (atmos-iter#61b)
         int base = a_top;
+        a_pushc(*k);
         AStatus st = a_call(it, base);
         if (st == A_OK) {
             next_rets(base, k, v, nx);
@@ -837,7 +839,10 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             return A_OK;
         }
         case A_FUNC: {
+            // f(k): a function is its own `next`; an iterator with a state
+            // answers `true` as its key (atmos-iter#61b)
             int base = a_top;
+            a_pushc(*k);
             AStatus st = a_call(it, base);
             if (st != A_OK) {
                 return st;
