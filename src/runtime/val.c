@@ -474,7 +474,7 @@ AStatus a_slice_chk (AVal v) {
 AStatus a_bytes_c_x (AVal v) {
     if (v.type != A_STR) {
         if (v.type == A_SLICE) {
-            return a_error("invalid text : expected bytes : got %s (a copy is xval.copy(s))",
+            return a_error("invalid text : expected bytes : got %s (a copy is data.copy(s))",
                 a_typename_sub(v));
         }
         return a_error("invalid text : expected bytes : got %s",
@@ -627,7 +627,7 @@ int a_tag_isname (const char* s, size_t n) {
 }
 
 // `"..."`: the bytes of `s` between quotes, with the escapes that a
-// string literal and `xval.load` read, into `b` (owned, NUL-terminated).
+// string literal and `data.load` read, into `b` (owned, NUL-terminated).
 static char* tag_quote (const char* s, size_t n, size_t* len) {
     char* b = malloc(4*n + 3);
     size_t k = 0;

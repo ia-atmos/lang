@@ -221,7 +221,7 @@ AVal a_tag_str (uint32_t id);
 // with no bytes.
 extern uint32_t* a_tag_parents;
 
-// `t` is `p`, or `p` and a dot and more (xis.dot of two tags).
+// `t` is `p`, or `p` and a dot and more (is.dot of two tags).
 static inline int a_tag_under (AVal t, AVal p) {
     uint32_t i = t.u.o->tag;
     uint32_t j = p.u.o->tag;
@@ -1839,18 +1839,18 @@ AStatus a_cat_pre (AVal* dst, AVal a, AVal b);
 AStatus atm_members (const char* op, AVal xs, AVal** vs, size_t* n);
 void    atm_members_free (AVal* vs, size_t n);
 
-// The module `xis` (atmos-libs#14a): two primitives, `xis.deep` and
-// `xis.dot`, and the rest defined with them.
-int a_deep    (AVal a, AVal b);   // xis.deep: deep equality
-int a_dot     (AVal s, AVal p);   // xis.dot: `s` is `p` or `p` and a dot
-int a_is_type (AVal v, AVal t);   // xis.type: dot prefix of the type
-int a_is_tag  (AVal v, AVal t);   // xis.tag: dot prefix of the tag
-int a_is_sub  (AVal a, AVal b);   // xis.sub: structural subtype
+// The module `is` (atmos-libs#14a): two primitives, `is.deep` and
+// `is.dot`, and the rest defined with them.
+int a_deep    (AVal a, AVal b);   // is.deep: deep equality
+int a_dot     (AVal s, AVal p);   // is.dot: `s` is `p` or `p` and a dot
+int a_is_type (AVal v, AVal t);   // is.type: dot prefix of the type
+int a_is_tag  (AVal v, AVal t);   // is.tag: dot prefix of the tag
+int a_is_sub  (AVal a, AVal b);   // is.sub: structural subtype
 
-// v ?? x: xis.type(v, x) || xis.tag(v, x) || xis.sub(v, x)
+// v ?? x: is.type(v, x) || is.tag(v, x) || is.sub(v, x)
 int a_is (AVal v, AVal x);
 
-// xis.in(v, t): `v` is a value or a non-numeric key of a table, a task
+// is.in(v, t): `v` is a value or a non-numeric key of a table, a task
 // of a pool, or a number in a range.
 AStatus a_in (AVal* dst, AVal v, AVal t);
 
@@ -2022,10 +2022,12 @@ extern AVal atm_g_type;
 extern AVal atm_g_tag;
 extern AVal atm_g_tostring;
 extern AVal atm_g_tonumber;
-extern AVal atm_g_xto;
+extern AVal atm_g_to;
+extern AVal atm_g_import;   // $import, internal (atmos-libs#30a)
+extern AVal atm_g_slice;    // $slice, internal: t@(i, j)
 extern AVal atm_g_assert;
-extern AVal atm_g_xis;
-extern AVal atm_g_xval;
+extern AVal atm_g_is;
+extern AVal atm_g_data;
 extern AVal atm_g_math;
 extern AVal atm_g_env;      // $env, internal (atmos-envs#18)
 extern AVal atm_g_string;
@@ -2035,6 +2037,10 @@ extern AVal atm_g_io;
 extern AVal atm_g_next;
 extern AVal atm_g_iter;
 extern AVal atm_g_open;
+
+// The standard module `i`, in the order of `$import`, built at its first
+// call (atmos-libs#30a).
+AVal atm_std_mod (int i);
 
 // `v` as a string through the open function `tostring` (owned).
 AStatus a_tostring_open (AVal v, AVal* out);

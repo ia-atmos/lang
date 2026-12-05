@@ -99,6 +99,10 @@ extern int NMODS;
 // one (0). Their names are seen by every module.
 extern int ENV_FILES;
 
+// The standard modules, `import iter` (atmos-libs#30a), in the order of
+// the runtime (std.c, MODS): `$import(i)`.
+extern const char* STDS[];
+
 // File being read by the lexer.
 extern int FILE_CUR;
 
@@ -401,6 +405,8 @@ struct Var {
     Expr*   def;
     // the initialization of a declaration of one name (atmos-const#8a)
     Expr*   init;
+    // `val m = import m`: the standard module (atmos-libs#30a)
+    const char* std;
     int     redef;
     // mutable and captured by a closure: lives in a shared box
     int     boxed;

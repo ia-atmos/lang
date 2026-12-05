@@ -83,7 +83,7 @@ static uint32_t hash (AVal k) {
 
 // The same key: a string key is matched by identity, as any reference
 // (atmos#88, anticipating atmos-strings #3, #8a); a dictionary by text is
-// keyed by `xto.tag(s)`.
+// keyed by `to.tag(s)`.
 static inline int key_eq (AVal a, AVal b) {
     return a.type==b.type && (a.type<A_TAG ? a_eq(a,b) : a.u.o==b.u.o);
 }

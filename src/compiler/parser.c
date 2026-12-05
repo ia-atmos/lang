@@ -198,6 +198,17 @@ static Tk tk_id (Tk tk, const char* str);
 // are only valid there.
 static int PTOP = 0;
 
+// The standard modules (atmos-libs#30a), in the order of the runtime
+// (std.c, MODS).
+const char* STDS[] = {
+    "math", "string", "vector", "iter", "io", "os", "to", "is", "data", NULL
+};
+
+// The first token of the statement being parsed, and its list: `import
+// iter` there declares `iter`.
+static const char* STMT_HEAD = NULL;
+static List*       STMT_LIST = NULL;
+
 // `a/b/../c` is `a/c`: a file has the same path from wherever it is
 // reached, in the messages and in the C of its module.
 static char* path_norm (const char* path) {
@@ -405,6 +416,55 @@ static Expr* import_file (Tk tk, const char* path) {
     return e;
 }
 
+static int parser_ids (Tk** ids);
+
+// `$import(i)`: the standard module of the name `tk` (atmos-libs#30a).
+static Expr* std_import (Tk tk) {
+    int i = 0;
+    while (STDS[i]!=NULL && strcmp(STDS[i], tk.str)) {
+        i++;
+    }
+    if (STDS[i] == NULL) {
+        err(tk, "invalid import : unknown module '%s' : a file is a string, "
+            "as in import \"%s.atm\"", tk.str, tk.str);
+    }
+    Expr* call = mk(E_CALL, tk);
+    call->u.call.f = mk(E_ACC, tk_id(tk, "$import"));
+    Tk n = tk;
+    n.tag = TK_NUM;
+    n.str = xfmt("%d", i);
+    n.len = strlen(n.str);
+    list_add(&call->u.call.es, mk(E_NUM, n));
+    return call;
+}
+
+// `import iter` as a statement declares `iter`, as `val iter = import
+// iter`; `import math, vector` declares both. As an expression, it is
+// the module: `val it = import iter`.
+static Expr* parser_import_std (Tk itk) {
+    int head = (itk.str == STMT_HEAD);
+    List* l = STMT_LIST;
+    STMT_HEAD = NULL;
+    if (!head) {
+        accept_tag_err(TK_ID);
+        return std_import(TK0);
+    }
+    Tk* ids;
+    int n = parser_ids(&ids);
+    for (int i=0; i<n; i++) {
+        Expr* dcl = mk(E_DCL, tk_id(ids[i], "val"));
+        dcl->u.dcl.n   = 1;
+        dcl->u.dcl.ids = xalloc(sizeof(Tk));
+        dcl->u.dcl.ids[0] = ids[i];
+        dcl->u.dcl.set = std_import(ids[i]);
+        if (i == n-1) {
+            return dcl;
+        }
+        list_add(l, dcl);
+    }
+    return NULL;    // unreachable
+}
+
 static List parser_stmts (const char* clo) {
     List l = { 0, NULL };
     int angle = ANGLE;
@@ -416,6 +476,8 @@ static List parser_stmts (const char* clo) {
             err(TK1, "sequence error : expected ';' or new line");
         }
         PTOP = top;
+        STMT_HEAD = TK1.str;
+        STMT_LIST = &l;
         list_add(&l, parser());
     }
     PTOP  = ptop;
@@ -1785,8 +1847,12 @@ static Expr* parser_1_prim (void) {
             return call;
         }
 
+    // import iter  |  import math, vector  |  val it = import iter
+    } else if (accept_str("import") && check_tag(TK_ID)) {
+        return parser_import_std(TK0);
+
     // import "file"
-    } else if (accept_str("import")) {
+    } else if (!strcmp(TK0.str, "import")) {
         Tk tk = TK0;
         if (!PTOP) {
             err(tk, "invalid import : expected top-level statement");
@@ -2122,12 +2188,9 @@ static Expr* parser_slice (Expr* t, Tk tk) {
     }
     ANGLE = angle;
     accept_str_err(")");
-    Expr* f = mk(E_INDEX, tk);
-    f->u.index.t    = mk(E_ACC, tk_id(tk, "vector"));
-    f->u.index.kind = IDX_EXPR;
-    f->u.index.idx  = mk_field(tk_id(tk, "slice"));
+    // `$slice`: `vector.slice`, with no import of `vector`
     Expr* call = mk(E_CALL, tk);
-    call->u.call.f = f;
+    call->u.call.f = mk(E_ACC, tk_id(tk, "$slice"));
     list_add(&call->u.call.es, t);
     list_add(&call->u.call.es, i);
     if (j != NULL) {
@@ -2344,7 +2407,7 @@ static Expr* parser_4_pre (Expr* pre) {
         Tk tk = TK0;
         if (!accept_tag(TK_STR)) {
             err(tk, "invalid '*' : expected a string literal "
-                    "(a copy is xval.copy(e))");
+                    "(a copy is data.copy(e))");
         }
         Expr* e = mk(E_STR, TK0);
         e->mut = 1;

@@ -94,6 +94,8 @@ void atm_lib_os_quit (void);
 void atm_lib_io_init (void);
 void atm_lib_io_quit (void);
 void atm_lib_load_init (void);
+void atm_lib_slice_init (void);
+void atm_lib_slice_quit (void);
 
 // The views `iter.split`, `iter.join` and `iter.repeat` (lvector.c,
 // atmos-libs#29b): the check of their arguments, and one step of a walk.
