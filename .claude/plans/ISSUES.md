@@ -908,3 +908,9 @@ the warning hints `unpin x`) merged into lang-next ba71a71 over 55e3bff
 55e3bff identical file by file. (Scan note: iter-more changed the C of
 30 port files that compile, from a_next1; the scan after concat-in did
 not show it because iter-more was not scanned.)
+rng-mix (atmos-iter 4c7ad9c over ba71a71, sdl-snxkx finding 35, a fix
+of #62a: the seed is mixed with the murmur3 finalizer before the first
+xorshift32 step, so small seeds do not start near 0; case rng-seed-01)
+merged into lang-next ff855d8. ATMOS_ASAN=1 make test passes (cases
+679); test-cfgs 48. callgrind vs ba71a71: prtx +0.2%, pn +0.1%, the
+rest 0; same outputs.
