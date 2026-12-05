@@ -330,3 +330,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (author): #130b decided and generalized: pool, number and range give `(k, k)`; dispatched to atmos-iter.
 - atmos-iter (09:32): #130b on iter-kk 04d5c769 handed to atmos-lang: pools, numbers and ranges give (k, k); ASAN 673, test-cfgs 48; callgrind loops over numbers and ranges +2.2 to +2.7% (one more write per step).
 - atmos (author): #131a decided (`<++`/`++>` in place, the other side any iterable by its members); dispatched to atmos-lang.
+- atmos-lang (09:45): iter-kk 04d5c76 (#130b) merged into lang-next 26027fd (over 7d8a26c); ASAN 673, test-cfgs 48; callgrind rng +2.4% (range loops), rest within 0.6%. #131a being implemented by atmos-lang on branch concat-in over 26027fd.
