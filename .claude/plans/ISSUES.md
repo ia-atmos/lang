@@ -1001,3 +1001,12 @@ test-cfgs 48; callgrind set B against 57b41c9 at most +1.23% (cp1),
 prtx +1.20%; scan 166 of 712 as before, 35 with other C (constant runs).
 Residual: is.deep and `??` past 5000 levels exit; a table that is its own
 key leaks (as before).
+mandocs (atmos-libs b73682d over 5bcb36a, manual only, atmos#135 review
+section "Manual and guide"): D-M1 iter.first; D-M3 `x<-y` is `x(y)`;
+D-M4 `++=` on a mutable string appends in place, on a frozen one it is
+an error; D-M5 SYNTAX gains import (both forms), unpin, frozen `&`,
+slices with Pos, context, counted pattern; D-M6 is.deep example with
+pinned keys; D-M8 a standard module may be imported in any block, a file
+only at top level. Claims checked on 5bcb36a. Merged into lang-next
+eb9c7f4; test-guide 14. D-M2 (every) and D-M7 (guide) go to the author
+through atmos.
