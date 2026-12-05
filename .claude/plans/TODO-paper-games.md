@@ -414,3 +414,46 @@ and to `atmos-lang` for the other ports.
   for the logic alone, which is about twice. The absolute cost is
   small (microseconds in a frame of 16 ms): the argument of Sweeney
   applies to the frame.
+
+## H. Material for when the paper resumes (`atmos#137a`, 2026-12-05)
+
+Approved by the author as a note, through `atmos`; it does not lift the
+pause. Source: `.claude/plans/261205-review.md` (a review of `lang-next`
+`57b41c9`, `env-sdl` `9affe8f`, `sdl-snkrx` `c48d78a`, `sdl-pingus`
+`e9385d7`, the ports on their `lang-next` branches). The review read
+code and made small replicas; it did not run the games. Everything is
+to be read again at the source before it is cited.
+
+- Patterns with evidence in Pingus and SNKRX, for the section on
+  patterns: an entity is a task whose state is its position in a loop,
+  and the next state is the value of a `par :any`; an action is a short
+  task that returns the next tag, a trap is a sequence; layers are
+  pools in lexical order, and visibility is the life of a task; a
+  screen is a task that returns the choice of the player, and the
+  program is a loop over a `match`; modal and pause are `mute`; the
+  frames of an animation are events; a view is rebuilt by restarting
+  the block that owns its pool; widgets are nested `watching`; teardown
+  is the end of a block (2 `defer` in 3765 lines of Pingus). File and
+  line of each in the review.
+- Numbers of Pingus (`doc/loc.md`, `doc/state.md`, `doc/fidelity.md`):
+  46 control variables to 0; the game logic at 0.21 times the lines and
+  0.26 times the tokens of the C++; the core of a pingu, 1773 lines of
+  C++ against 221; 154 demos compared tick by tick, "154 of 154" in the
+  README against "146 of 154" after deliberate relaxations in
+  `doc/fidelity.md`: to settle before citing.
+- Limits, for an honest section (a reviewer will ask):
+    - `mute` drops events: a task whose state is its position between
+      paired events is left wrong (pause during fast forward,
+      reproduced on a replica);
+    - a test of state that reads shared data in the middle of an `emit`
+      (the first action button, `game/hud.atm`);
+    - the order of drawing and the order of reaction are one axis,
+      hence `:tick` and `:tock`;
+    - a task per particle is the natural form and the slow one (rain:
+      18 ms per tick);
+    - three defects of the interface passed every trace: the traces
+      cover the logic, not the panel;
+    - the data side lags the control side: `pin` by habit, text keys
+      through `to.tag`, export tables kept by hand.
+- Note: the ports cited are on `lang-next`; the paper must say which
+  version of the language it describes (`toggle` became `mute`).
