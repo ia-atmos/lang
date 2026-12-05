@@ -868,3 +868,15 @@ ATMOS_ASAN=1 make test passes (cases 673); test-cfgs 48. callgrind vs
 7d8a26c (full set): rng +2.4% (range loops, the second write per step),
 lpt -1.1%, the rest within 0.6%; same outputs. a_put on the key is safe:
 loop names cannot be set. Scan not run (runtime only).
+concat-in (atmos-lang 6fdbaf7 over 26027fd, atmos#131a: `a <++ b` appends
+the members of the iterable `b` to `a`, `a ++> b` puts the members of `a`
+at the start of `b`, in place, giving the side that changes, a mutable
+table or bytes; keys ignored; members read before the first change; in
+bytes a string gives its bytes, an integer 0..255 one byte, and a number
+as the whole other side is an error (`s <++ 65`); level of ++, left
+associative; manual Concatenation in place, precedence, ambiguities)
+merged into lang-next 0fabf6c. ATMOS_ASAN=1 make test passes (cases
+675); plain make test; test-cfgs 48. callgrind vs 26027fd: 0 on the full
+set. 20000 appends of [i, i]: `v <++` 37.9M, `set v ++= ` 37.4M,
+`set v = v ++ ` 2486M; bytes `b <++ "ab"` 5.42M, `set b ++= ` 5.24M.
+Scan unchanged.
