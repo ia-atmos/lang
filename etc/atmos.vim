@@ -18,7 +18,7 @@ syn iskeyword @,48-57,_
 " keywords (KEYS in src/compiler/lexer.c)
 syn keyword atmosStatement  abort await break catch context defer do else
 syn keyword atmosStatement  emit escape func if ifs in loop match
-syn keyword atmosStatement  mute on par pin return set skip solo spawn stage
+syn keyword atmosStatement  mute on par pin unpin return set skip solo spawn stage
 syn keyword atmosStatement  task tasks test thread throw until val var
 syn keyword atmosStatement  watching where with while
 syn keyword atmosConstant   false nil true

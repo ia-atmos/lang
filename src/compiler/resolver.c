@@ -455,7 +455,8 @@ static void giveaway (Expr* e, Scope* to) {
             if (e->var!=NULL && e->var->kind==V_PIN && in_scopes(e->var,to)) {
                 // the line to change is the one of the declaration
                 warn(e->tk, "pinned value given away by its block "
-                    "(expected 'val' at line %d)", e->var->tk.lin);
+                    "(expected 'val' at line %d, or 'unpin %s')",
+                    e->var->tk.lin, e->tk.str);
             }
             break;
         default:
@@ -812,6 +813,17 @@ static void res (Expr* e) {
 
         case E_UNO:
             res(e->u.uno.e);
+            // unpin x: only a `pin` gives its value (atmos-pin#39)
+            if (!strcmp(e->tk.str,"unpin") && e->u.uno.e->tag==E_ACC) {
+                Var* x = e->u.uno.e->var;
+                if (x==NULL || x->kind!=V_PIN) {
+                    err(e->u.uno.e->tk, "invalid unpin : expected pin variable");
+                }
+                if (x->pmut) {
+                    x->pset = 1;
+                    x->boxed = x->boxed || x->pcap;
+                }
+            }
             break;
 
         case E_BIN:

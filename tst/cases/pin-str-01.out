@@ -1,4 +1,4 @@
-pin-str-01.atm : line 21 : near 's' : warning : pinned value given away by its block (expected 'val' at line 20)
+pin-str-01.atm : line 21 : near 's' : warning : pinned value given away by its block (expected 'val' at line 20, or 'unpin s')
 false	invalid escape : bytes pinned at pin-str-01.atm:7
 lit
 false	invalid escape : bytes pinned at pin-str-01.atm:20

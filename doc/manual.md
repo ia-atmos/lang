@@ -939,8 +939,9 @@ The following keywords are reserved in Atmos:
     test                ;; test block
     throw               ;; throw error
     true                ;; true value
-    until               ;; until loop condition
-    val                 ;; constant declaration             (40)
+    unpin               ;; unpin place
+    until               ;; until loop condition             (40)
+    val                 ;; constant declaration
     var                 ;; variable declaration
     watching            ;; watching block
     where               ;; where block
@@ -2690,6 +2691,42 @@ spawn {
     }
 }
 ```
+
+#### Unpin
+
+`unpin` takes a value out of its place, a field of a table or a `pin`
+variable, which is left with `nil`, and gives it with no owner, along with
+what it holds.
+A pinned value, or a part of one, may then leave its block with no copy:
+
+```
+val name = do {
+    pin lvl = level_load(path)
+    <...>
+    unpin lvl.head.name         ;; the level ends here, its name leaves
+}
+val t = do {
+    pin t = [...]
+    <...>
+    unpin t                     ;; required, even as the last value
+}
+```
+
+A pinned value never leaves its block on its own, not even as the value
+of the block: the `unpin` is required (`invalid escape` otherwise).
+The place must be the only reference to the value
+(`invalid unpin : value with more than one reference`): another name, a
+closure that captures it, or another field.
+What the value holds goes with it on the same terms: what is also
+referenced elsewhere stays pinned, and keeps the value in the block
+(`invalid escape`).
+A task or a pool cannot be taken out (`invalid unpin : expected data`),
+nor can a field of a frozen table.
+A static value or a literal is taken out as it is.
+The place is a field (`t.k`, `t@k`, `pub.k`) or a `pin` variable; a `val`
+or a `var` is a compile error (`invalid unpin : expected pin variable`).
+
+Without `unpin`, a value that leaves is copied: `xval.copy(lvl.head.name)`.
 
 #### Dead Values
 

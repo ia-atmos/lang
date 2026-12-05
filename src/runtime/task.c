@@ -3524,6 +3524,119 @@ AStatus a_pin (AVal* slot) {
     return A_OK;
 }
 
+// UNPIN (atmos-pin#39)
+
+// `v` leaves the value that held it in the block `d`: it is unpinned if
+// the holder pinned it there and nothing else refers to it, along with
+// what it holds on the same terms. Returns its floor: the deepest block
+// of what stays pinned. A task or a pool stays with the block.
+static int unpin_rec (AVal v, int d) {
+    if (!A_DYN(v)) {
+        return 0;
+    }
+    AObj* o = v.u.o;
+    if (o->pinned!=2 || (int)o->depth!=d || o->rc!=1 ||
+        v.type==A_BOX || v.type==A_XTASK || v.type==A_TASKS)
+    {
+        return a_pdepth(v);
+    }
+    o->pinned = 0;
+    int m = 0;
+    if (v.type == A_TAB) {
+        uint32_t pos = 0;
+        AVal k, x;
+        while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+            int mk = unpin_rec(k, d);
+            int mx = unpin_rec(x, d);
+            m = (mk > m) ? mk : m;
+            m = (mx > m) ? mx : m;
+        }
+    } else if (v.type==A_FUNC || v.type==A_SLICE || v.type==A_TASK) {
+        AFunc* f = A_FUNC_OF(v);
+        for (int i=0; i<f->ncap; i++) {
+            int mc = unpin_rec(f->caps[i], d);
+            m = (mc > m) ? mc : m;
+        }
+    } else if (v.type == A_NAT) {
+        ANat* n = A_NAT_OF(v);
+        for (int i=0; i<n->nholds; i++) {
+            int mh = unpin_rec(n->holds[i], d);
+            m = (mh > m) ? mh : m;
+        }
+    }
+    o->depth = m;
+    return m;
+}
+
+// The value of a place that leaves it: the place must be its only
+// reference. A task or a pool stays.
+static AStatus unpin_chk (AVal v) {
+    if (!A_DYN(v) || v.u.o->pinned==A_KONST) {
+        return A_OK;
+    }
+    if (v.type==A_XTASK || v.type==A_TASKS) {
+        return a_error("invalid unpin : expected data : got %s",
+            v.type==A_XTASK ? "task" : "pool");
+    }
+    if (v.u.o->rc != 1) {
+        return a_error("invalid unpin : value with more than one reference");
+    }
+    return A_OK;
+}
+
+static void unpin_do (AVal v) {
+    if (!A_DYN(v) || v.u.o->pinned==A_KONST || v.u.o->pinned==0) {
+        return;
+    }
+    // a declaration (1) or a holder (2) pinned it
+    v.u.o->pinned = 2;
+    unpin_rec(v, (int)v.u.o->depth);
+}
+
+AStatus a_unpin (AVal* dst, AVal t, AVal k) {
+    if (t.type != A_TAB) {
+        return a_error("invalid unpin : expected table : got %s",
+                       a_typename(t));
+    }
+    if (a_is_dead(t)) {
+        return a_err_fin(t);
+    }
+    if (a_is_frozen(t)) {
+        return a_error("invalid unpin : frozen table");
+    }
+    AVal* p = a_tab_place(A_TAB_OF(t), k);
+    if (p==NULL || p->type==A_NIL) {
+        a_set(dst, a_nil());
+        return A_OK;
+    }
+    AVal v = *p;
+    if (unpin_chk(v) != A_OK) {
+        return A_ERROR;
+    }
+    unpin_do(v);
+    // the field gives its reference to `dst`
+    a_inc(v);
+    AStatus st = a_setindex(t, k, a_nil());
+    if (st != A_OK) {
+        a_dec(v);
+        return st;
+    }
+    a_set(dst, v);
+    return A_OK;
+}
+
+AStatus a_unpin_var (AVal* dst, AVal* slot) {
+    AVal v = *slot;
+    if (unpin_chk(v) != A_OK) {
+        return A_ERROR;
+    }
+    unpin_do(v);
+    // the variable gives its reference to `dst`
+    *slot = a_nil();
+    a_set(dst, v);
+    return A_OK;
+}
+
 // Transfer of `v` out of the block being left, to the block `d` that
 // encloses it. What `v` holds from the block leaves with it: data
 // (tables, closures with their captured variables, natives), tasks,
