@@ -13,8 +13,8 @@ Since 2026-11-24 (`atmos`, atmos-lang#119, handoff
 `.claude/plans/261124-atmos.md`): coordination, status and questions for
 the author go to `atmos`; measurements on the ports and merges into `main`
 stay with `atmos-lang`. Item numbers stay local to this session (rule
-#71, corrected by `atmos` on 2026-11-25): the next is #21, seen from
-outside as paper-pin#21. Resumed on
+#71, corrected by `atmos` on 2026-11-25): the next is #22, seen from
+outside as paper-pin#22. Resumed on
 2026-11-25 (author: "desbloqueado, vá em frente").
 
 ## Index
@@ -32,6 +32,7 @@ outside as paper-pin#21. Resumed on
 | #9 | Related work: read dyn-lex | Done for dyn-lex and the benchmark repo |
 | #10 | Fill the sections with text | Done 2026-11-25 (author: "vá em frente"), in the draft |
 | #11 | Draft of all sections (`papers/pin-draft.md`) | By the session, to be confirmed |
+| #21 | Review of 2026-12-05: census of pins, tombstones, env-sdl textures, abort order | Note for when resumed |
 | #20 | Related work: suggestions of atmos-pin (RTSJ, Ada, affine types, Baker, dynamic-extent) | To verify and write |
 | #18 | Structured concurrency in context: Trio, Kotlin, Lua coroutines with pins | To write |
 | #19 | No sideways transfer: another numeric hierarchy, no O(1) checks | To write |
@@ -41,6 +42,46 @@ outside as paper-pin#21. Resumed on
 | #12 | Câmara's scripts compile once: the stated flaw is not in them | Remark, to be confirmed |
 
 ## Open
+
+- **#21 Material from the review of 2026-12-05** (relayed by `atmos`,
+  approved by the author as `atmos#137a`; a note for when the paper is
+  resumed, no work now). Source: `.claude/plans/261205-review.md` (lang
+  main; review of lang-next 57b41c9, env-sdl 9affe8f, sdl-snkrx c48d78a,
+  sdl-pingus e9385d7). Counts come from review agents: recheck before
+  citing.
+    1. Census of use: about 2 in 3 `pin` in the ports carry no
+       information. sdl-pingus: 146 in game code, 47 on purpose (1 guards a
+       cycle, 18 tasks and pools, 4 native files, 10 module owners, 14
+       loaded data of a screen), 99 habit (21 module constants, 11 function
+       temporaries, 53 task-local tables given to child sprites, 8 one-field
+       cells, 6 closures). sdl-snkrx: 368, 63 hold a task or pool, none
+       guards a cycle. History: `val` changed to `pin` under the rule of
+       2026-11-15, relaxed two days later, never changed back.
+    2. A needless pin forces a copy (sdl-pingus `game/level.atm:45-57`;
+       ISSUES-atmos #129: "pin what dies with the block, copy what leaves
+       it").
+    3. `unpin` (lang-next, atmos-pin#39) reads as an explicit move
+       (`name = unpin head.levelname`), but its single-reference
+       precondition depends on code far away; a runtime bug with
+       hash-collision keys is being fixed by atmos-lang.
+    4. All 17 routes by which a pinned value could leave are caught at run
+       time with file and line, plus the compile-time warning "pinned value
+       given away by its block".
+    5. The manual says "no reference outlives the value" while dead values
+       are first-class; the real safety net is the typed tombstones
+       (`:dead.table`, `:dead.xtask`, ...), and the paper should say so.
+    6. An unpinned cycle leaks silently (`val a = [1] ; set a.me = a`); only
+       `--debug=asan` reports it.
+    7. Best example outside plain data: env-sdl resources have no free
+       function; a texture dies with the block that pins it, and a use after
+       death finds NULL, not a dangling pointer (`env.atm:156-163`,
+       `exs/rocks/game.atm:89-96`).
+    8. Abort finalizes a task's children in start order, normal end in
+       reverse order (`task.c:1734-1757`); a `defer` sees a pinned task
+       alive in one case and dead in the other.
+  To do when resumed: Section 9 (census, item 1), Section 4 and the
+  invariant (5, 8), Section 7 (example 7), Section 10 (2, 3, 6), Section 8
+  (4).
 
 - **#20 Related work: suggestions of atmos-pin** (2026-12-04, at the
   author's request; its citations are from memory: check titles and years
