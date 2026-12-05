@@ -1,0 +1,58 @@
+;; concatenation in place (atmos#131a): `a <++ b` appends the members of `b`
+;; to `a` and gives `a`; `a ++> b` puts the members of `a` at the start of
+;; `b` and gives `b`; the other side is any iterable, keys ignored
+val v = [1]
+val r = v <++ [2, 3]
+print(v, r == v)                                ;; [1, 2, 3] true
+print([0] ++> v)                                ;; [0, 1, 2, 3]
+val w = [10, 20, k=1]
+print([1, 2] ++> w)                             ;; [1, 2, 10, 20, k=1]
+print([] <++ [x=1, y=2])                        ;; [1, 2] (keys ignored)
+
+;; iterables: a view, a string, a pool, a function, a number
+print([] <++ iter.map([1, 2, 3], \(x) { x * 10 }))       ;; [10, 20, 30]
+print([] <++ iter.filter([1, 2, 3, 4], \(x) { x % 2 == 0 }))
+print([] <++ "AB")                              ;; [65, 66]
+task P (x) { set pub = x ; await(false) }
+pin ts = tasks()
+spawn @ts P(:a)
+spawn @ts P(:b)
+val ps = [] <++ ts
+print(#ps, ps@0.pub, ps@1.pub)                  ;; 2 :a :b
+var n = 0
+val f = func () {
+    set n = n + 1
+    if n <= 3 => n
+}
+print([] <++ f)                                 ;; [1, 2, 3]
+print([] <++ 3)                                 ;; [0, 1, 2]
+
+;; bytes: a string gives its bytes, an integer one byte
+val s = *"ab"
+print(s <++ "cd", s)                            ;; abcd abcd
+print("xy" ++> s)                               ;; xyabcd
+print(s <++ ["!", 63, *"."])                    ;; xyabcd!?.
+print(s <++ s@(0, 2))                           ;; xyabcd!?.xy
+
+;; the same value on both sides: read before the first store
+val u = [1, 2]
+print(u <++ u)                                  ;; [1, 2, 1, 2]
+print(u ++> u)                                  ;; [1, 2, 1, 2, 1, 2, 1, 2]
+val z = *"ab"
+print(z <++ z)                                  ;; abab
+print(z ++> z)                                  ;; abababab
+
+;; left associative, at the level of ++
+print([0] <++ [1] <++ [2])                      ;; [0, 1, 2]
+print([5] ++> [6] ++> [7])                      ;; [5, 6, 7]
+print([0] <++ [1] ++ [2])                       ;; [0, 1, 2]
+print(#([0] <++ [1, 2]))                        ;; 3
+val add = \<++
+print(add([1], [2]))                            ;; [1, 2]
+
+;; the case of atmos#131a: a vector with no copy of the walk
+val index = [[lang="pt", texts=150], [lang="de", texts=20], [lang="fr", texts=100]]
+val langs = ["en"] <++ index
+    -> iter.filter(\{ it.texts >= 100 })
+    -> iter.map(\{ it.lang })
+print(langs)                                    ;; ["en", "pt", "fr"]

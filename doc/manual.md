@@ -17,7 +17,7 @@
         - `+` `-` `*` `/` `//` `%`
         - `!` `||` `&&`
         - `&` `|` `^` `~` `<<` `>>`
-        - `#` `++`
+        - `#` `++` `<++` `++>`
     * Identifiers
         - `[A-Za-z_][A-Za-z0-9_]*`
     * Literals
@@ -43,7 +43,7 @@
         - `set` `+=`
     * Operations
         - `??` `!?`
-        - `#` `++`
+        - `#` `++` `<++` `++>`
     * Indexing
         - `t.x` `t@0` `t@i` `t@#` `t@+`
     * Calls
@@ -3109,7 +3109,7 @@ Atmos provides the [operators](#operators) as follows:
 - logical: `!` `||` `&&`
 - bitwise: `&` `|` `^` `~` `<<` `>>`
 - length: `#`
-- concatenation: `++`
+- concatenation: `++` `<++` `++>`
 
 Unary operators (`-`, `!`, `~`, `#`, and `&` of a
 [frozen value](#frozen-values)) use prefix notation, while binary operators
@@ -3149,7 +3149,7 @@ A division of integers by zero raises an error.
 The exponentiation is the function [`math.pow`](#math).
 
 Next, we decribe the operations that Atmos modifies or introduces:
-    (`??` `!?`), (`#`), and (`++`).
+    (`??` `!?`), (`#`), and (`++` `<++` `++>`).
 The operations for membership and structural comparison are functions of the
 [library `xis`](#xis).
 
@@ -3283,6 +3283,56 @@ result is born with its floor in their block.
 
 The compound assignment `set x ++= e` extends the table or the string of `x`
 in place, with no new value (see [Set](#set)).
+
+#### Concatenation in place
+
+The operators `<++` and `++>` concatenate in place: one side changes, and is
+the result.
+The arrow points to the side that changes:
+
+- `a <++ b` appends the members of `b` to the end of `a`, and evaluates to
+  `a`.
+- `a ++> b` puts the members of `a` at the start of `b`, and evaluates to `b`.
+
+The side that changes is a mutable [table](#table) or mutable
+[bytes](#bytes); a [frozen](#frozen-values) one, a string literal included,
+and a [slice](#slices) are errors.
+The other side is any [iterable](#iter), walked once, in order: a vector, an
+`iter` view, a string (its bytes), a pool (its tasks), a function, a number
+`n` (`0` to `n-1`), or a table, with its keys ignored.
+Its members are read before the first change, so that both sides may be the
+same value (`v <++ v` doubles `v`).
+
+In a table, each member goes in as by `set a@+ = v`, with its checks, and the
+vector of `b` in `a ++> b` moves after the new members (its other keys stay).
+In bytes, a member that is a string gives its bytes and an integer from `0` to
+`255` is one byte: `s <++ ["!", 63]` appends `!?`.
+A number as the whole other side is an error, since `s <++ 65` would read as
+the byte `A`: one byte is `set s@+ = 65`.
+
+Unlike `set a ++= b`, which puts the entries of a table `b` into `a` with
+their keys (see [Set](#set)), `a <++ b` takes the members of any iterable,
+with no keys, and is an expression.
+Unlike `a ++ b`, no new value is created:
+
+```
+val v = [1]
+v <++ [2, 3]              ;; v is [1, 2, 3]
+[0] ++> v                 ;; v is [0, 1, 2, 3]
+val langs = ["en"] <++ index
+    -> iter.filter(\{ it.texts >= 100 })
+    -> iter.map(\{ it.lang })            ;; ["en", ...], with no copy
+val s = *"ab"
+s <++ "cd"                ;; s is abcd
+"xy" ++> s                ;; s is xyabcd
+```
+
+`<++` and `++>` have the [precedence](#precedence-and-associativity) of `++`
+and associate to the left: `[0] <++ [1] <++ [2]` is `[0, 1, 2]`, and
+`a ++> b ++> c` puts `a` in `b`, then `b` in `c`.
+As an operand of any binary operator, a call takes parentheses
+(`iter.filter(\{ ... })`, not `iter.filter \{ ... }`; see
+[Ambiguities](#ambiguities)).
 
 ## Indexing
 
@@ -3543,7 +3593,7 @@ The binary operators follow the precedences of C, from higher to lower:
 
 1. `*` `/` `//` `%`
 2. `+` `-`
-3. `++`
+3. `++` `<++` `++>`
 4. `<<` `>>`
 5. `&`
 6. `^`
@@ -5683,6 +5733,7 @@ may surprise a naive reading:
 | [calls](#calls)   | `f g x`               | error: use parenthesis  | `f(g(x))`, `f(g)(x)`     |
 | [operations](#operations) | `x` ⏎ `-1`    | `x - 1`                 | `x ; -1`                 |
 | [pipes](#pipes)   | `x<-y`                | `y(x)`                  | `x < (-y)`               |
+| [concatenation](#concatenation-in-place) | `a++>b` | `a ++> b`  | `(a ++) > b`             |
 | [tasks](#tasks)   | `task` ⏎ `(x)`        | `task ; (x)`            | `task(x)`                |
 | [lambda](#lambda) | `\-`                  | `\(a,b){ a - b }`       | `\(a){ -a }`             |
 | [return](#statement-arguments) | `return` ⏎ `f()` | `return ; f()`         | `return f()`             |

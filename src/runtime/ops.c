@@ -235,9 +235,12 @@ AStatus a_in (AVal* dst, AVal v, AVal t) {
 
 // A string with a number: no conversion (atmos-strings #16b); a byte is
 // appended in place (atmos#103a).
+static AStatus err_cat_num_op (const char* op) {
+    return a_error("invalid operation '%s' : unexpected number : "
+                   "use `set s@+ = c` to append a byte", op);
+}
 static AStatus err_cat_num (void) {
-    return a_error("invalid operation '++' : unexpected number : "
-                   "use `set s@+ = c` to append a byte");
+    return err_cat_num_op("++");
 }
 
 // Two strings: a new mutable string (atmos-strings #2b).
@@ -431,6 +434,178 @@ AStatus a_cat_set (AVal a, AVal b) {
         a_dec(es[2*i+1]);
     }
     free(es);
+    return st;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// CONCATENATION IN PLACE: a <++ b, a ++> b (atmos#131a)
+///////////////////////////////////////////////////////////////////////////////
+
+// The side that changes: a mutable table, or mutable bytes.
+static AStatus cat_dst (const char* op, AVal x) {
+    if (x.type == A_SLICE) {
+        return a_error("invalid operation '%s' : a slice does not grow", op);
+    }
+    if (x.type!=A_TAB && x.type!=A_STR) {
+        return a_error("invalid operation '%s' : expected table or bytes : got %s",
+            op, a_typename(x));
+    }
+    if (a_is_fin(x)) {
+        return a_err_fin(x);
+    }
+    if (x.type == A_STR) {
+        return a_str_frozen(x) ? a_err_frozen_str() : A_OK;
+    }
+    return A_TAB_OF(x)->frozen ? a_err_frozen() : A_OK;
+}
+
+// The bytes of the members, for bytes that change: a string gives its
+// bytes, an integer from 0 to 255 is one byte. In a new string (owned).
+static AStatus cat_bytes (const char* op, AVal* ms, size_t n, AVal* ret) {
+    AVal buf = a_bytes("", 0);
+    AStr* b = A_STR_OF(buf);
+    for (size_t i=0; i<n; i++) {
+        AVal m = ms[i];
+        AVal c = m;
+        if (m.type == A_SLICE) {
+            if (a_slice_chk(m) != A_OK) {
+                a_dec(buf);
+                return A_ERROR;
+            }
+            c = a_slice_copy(m);
+        }
+        if (c.type == A_STR) {
+            // only a member itself may be gone: a copy of a slice is new
+            if (a_is_fin(c)) {
+                a_dec(buf);
+                return a_err_fin(c);
+            }
+            a_str_add(b, A_STR_OF(c)->s, A_STR_OF(c)->len);
+        } else if (c.type==A_INT && c.u.i>=0 && c.u.i<=255) {
+            char x = (char) c.u.i;
+            a_str_add(b, &x, 1);
+        } else {
+            AStatus st = (c.type == A_INT) ?
+                a_error("invalid operation '%s' : expected byte (0 to 255) : got %lld",
+                    op, (long long) c.u.i) :
+                a_error("invalid operation '%s' : expected bytes or byte : got %s",
+                    op, a_typename(c));
+            if (m.type == A_SLICE) {
+                a_dec(c);
+            }
+            a_dec(buf);
+            return st;
+        }
+        if (m.type == A_SLICE) {
+            a_dec(c);
+        }
+    }
+    *ret = buf;
+    return A_OK;
+}
+
+// a <++ b: each member of `b`, in order, at the end of `a`, as by
+// `set a@+ = v`, with its checks.
+AStatus a_cat_in (AVal* dst, AVal a, AVal b) {
+    if (cat_dst("<++", a) != A_OK) {
+        return A_ERROR;
+    }
+    // bytes with a string: no walk
+    if (a.type==A_STR && b.type==A_STR) {
+        if (a_is_fin(b)) {
+            return a_err_fin(b);
+        }
+        AStr* y = A_STR_OF(b);
+        if (a.u.o == b.u.o) {
+            // grows what it reads: a copy first
+            AVal c = a_bytes(y->s, y->len);
+            a_str_add(A_STR_OF(a), A_STR_OF(c)->s, A_STR_OF(c)->len);
+            a_dec(c);
+        } else {
+            a_str_add(A_STR_OF(a), y->s, y->len);
+        }
+        a_cpy(dst, a);
+        return A_OK;
+    }
+    // a number is iterable (0 to n-1), but not as bytes: `s <++ 65` would
+    // read as the byte 'A'
+    if (a.type==A_STR && a_isnum(b)) {
+        return err_cat_num_op("<++");
+    }
+    AVal* ms;
+    size_t n;
+    if (atm_members("<++", b, &ms, &n) != A_OK) {
+        return A_ERROR;
+    }
+    AStatus st = A_OK;
+    if (a.type == A_STR) {
+        AVal buf;
+        st = cat_bytes("<++", ms, n, &buf);
+        if (st == A_OK) {
+            a_str_add(A_STR_OF(a), A_STR_OF(buf)->s, A_STR_OF(buf)->len);
+            a_dec(buf);
+        }
+    } else {
+        for (size_t i=0; i<n && st==A_OK; i++) {
+            st = a_setindex_next(a, ms[i]);
+        }
+    }
+    atm_members_free(ms, n);
+    if (st == A_OK) {
+        a_cpy(dst, a);
+    }
+    return st;
+}
+
+// a ++> b: the members of `a`, in order, at the start of `b`; the
+// vector of `b` moves after them, each position stored as by
+// `set b@i = v`, with its checks.
+AStatus a_cat_pre (AVal* dst, AVal a, AVal b) {
+    if (cat_dst("++>", b) != A_OK) {
+        return A_ERROR;
+    }
+    if (b.type==A_STR && a_isnum(a)) {
+        return err_cat_num_op("++>");
+    }
+    AVal* ms;
+    size_t n;
+    if (atm_members("++>", a, &ms, &n) != A_OK) {
+        return A_ERROR;
+    }
+    AStatus st = A_OK;
+    if (b.type == A_STR) {
+        AVal buf;
+        st = cat_bytes("++>", ms, n, &buf);
+        if (st == A_OK) {
+            AStr* x = A_STR_OF(b);
+            AStr* y = A_STR_OF(buf);
+            uint32_t len = x->len;
+            a_str_add(x, y->s, y->len);
+            memmove(x->s + y->len, x->s, len);
+            memcpy(x->s, y->s, y->len);
+            a_dec(buf);
+        }
+    } else {
+        // the vector of `b`, read before the first store
+        ATab* t = A_TAB_OF(b);
+        size_t len = t->an;
+        AVal* olds = malloc((len + 1) * sizeof(AVal));
+        for (size_t i=0; i<len; i++) {
+            olds[i] = t->arr[i];
+            a_inc(olds[i]);
+        }
+        for (size_t i=0; i<n+len && st==A_OK; i++) {
+            st = a_setindex(b, a_int((AInt) i), (i < n) ? ms[i] : olds[i-n]);
+        }
+        for (size_t i=0; i<len; i++) {
+            a_dec(olds[i]);
+        }
+        free(olds);
+    }
+    atm_members_free(ms, n);
+    if (st == A_OK) {
+        a_cpy(dst, b);
+    }
     return st;
 }
 
