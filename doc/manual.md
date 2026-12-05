@@ -2005,8 +2005,13 @@ As a statement, it declares the name, as a `val`: `import iter` is
 `val iter = import iter`, and `import math, vector` declares both.
 As an expression, it evaluates to the module, which may take another name:
 `val it = import iter`.
-An unknown name is a compile error, and the name follows the rule of every
-declaration: it may not be declared twice in a scope.
+An unknown name is a compile error (`invalid import : unknown module 'foo' :
+a file is a string, as in import "foo.atm"`), and so is the use of a
+standard module that is not imported (`undeclared variable : a standard
+module needs 'import math'`).
+The name follows the rule of every declaration: it may not be declared twice
+in a scope.
+The sugar `t@(i, j)` of a [slice](#vector) needs no `import vector`.
 
 A module is closed:
 
