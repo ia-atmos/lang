@@ -861,3 +861,10 @@ vs 95768f5 (full set): nop +3.1% (startup, +16k instructions once), prtx
 +1.1%, lnx -0.7%, the rest within 0.1%; same outputs. Scan unchanged:
 the breaks (`loop i, t in pool`, a one-name loop over iter.map) are at
 run time, so the C scan cannot see them.
+iter-kk (atmos-iter 04d5c76 over 7d8a26c, atmos#130b: a pool, a number
+and a range give each member as the key and as the value, `(k, k)`, in
+loops, next/raw.next and the views) merged into lang-next 26027fd.
+ATMOS_ASAN=1 make test passes (cases 673); test-cfgs 48. callgrind vs
+7d8a26c (full set): rng +2.4% (range loops, the second write per step),
+lpt -1.1%, the rest within 0.6%; same outputs. a_put on the key is safe:
+loop names cannot be set. Scan not run (runtime only).
