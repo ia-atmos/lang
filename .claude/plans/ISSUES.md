@@ -914,3 +914,10 @@ xorshift32 step, so small seeds do not start near 0; case rng-seed-01)
 merged into lang-next ff855d8. ATMOS_ASAN=1 make test passes (cases
 679); test-cfgs 48. callgrind vs ba71a71: prtx +0.2%, pn +0.1%, the
 rest 0; same outputs.
+builtin-msg (atmos-lang d264cc2 over ff855d8, sdl-snxkx finding 39, an
+error message, no design change: a set or func over a name of the
+runtime gives "invalid func : 'next' is a builtin and cannot be
+redefined", and for the open next ": a clause is 'var func next (x :T,
+k)'", where it gave "expected mutable variable"; cases builtin-err-01/02)
+merged into lang-next 136a18a. ATMOS_ASAN=1 make test passes (cases
+681); test-cfgs 48. Compiler only. Scan unchanged.
