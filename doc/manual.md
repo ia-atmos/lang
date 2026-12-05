@@ -2005,6 +2005,15 @@ As a statement, it declares the name, as a `val`: `import iter` is
 `val iter = import iter`, and `import math, vector` declares both.
 As an expression, it evaluates to the module, which may take another name:
 `val it = import iter`.
+The imports of a file usually come first, each on its own line, after the
+comment that heads the file:
+
+```
+;; game.atm: the main loop
+import math, to
+val data = import "data.atm"    ;; the game's data, a file
+val ser  = import data          ;; the standard `data`, under another name
+```
 An unknown name is a compile error (`invalid import : unknown module 'foo' :
 a file is a string, as in import "foo.atm"`), and so is the use of a
 standard module that is not imported (`undeclared variable : a standard
