@@ -89,10 +89,12 @@ A `spawn` starts a task from a prototype:
 <!-- tst/guide/01-tasks.atm -->
 
 ```
+import to
+
 task T (i) {
     set pub = i         ;; public `pub` variable
     await :X
-    print("task awakes: " ++ xto.string(pub))
+    print("task awakes: " ++ to.string(pub))
 }
 
 val t1 = spawn T 1     ;; starts `t1`
@@ -608,6 +610,8 @@ allowing CPU-bound work without blocking the Atmos cooperative scheduler.
 The next example spawns two threads to calculate heavy `cpu` sums:
 
 ```
+import math, to
+
 math.randomseed()
 
 val func cpu (max) {
@@ -635,7 +639,7 @@ val t = watching 20s {
 if t ?? :number {    ;; timeout
     print "Computation timeout..."
 } else {
-    print(t.worker ++ " yields " ++ xto.string(t.value))
+    print(t.worker ++ " yields " ++ to.string(t.value))
 }
 ```
 

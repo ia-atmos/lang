@@ -1,7 +1,9 @@
+import to
+
 task T (i) {
     set pub = i         ;; public `pub` variable
     await :X
-    print("task awakes: " ++ xto.string(pub))
+    print("task awakes: " ++ to.string(pub))
 }
 
 val t1 = spawn T 1     ;; starts `t1`
