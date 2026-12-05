@@ -1,0 +1,14 @@
+;; a source whose member is its key gives it as the key and as the value
+;; (atmos#130b): a pool, a number, a range
+task P (x) { set pub = x ; await(false) }
+pin ts = tasks()
+spawn @ts P(:a)
+spawn @ts P(:b)
+loop t in ts { print(:t1, t.pub) }
+loop _, t in ts { print(:t2, t.pub) }
+loop _, i in 3 { print(:n, i) }
+loop i, j in (2, 4) { print(:r, i, j) }
+loop _, x in (10, 0, -4) { print(:s, x) }
+print(next(3, 1))                               ;; 2 2
+print(iter.find(5, \(v, k) { v == k && v > 2 })) ;; 3 3
+print(iter.find(ts, \(v, k) { v == k }).pub)    ;; a

@@ -7,7 +7,7 @@ spawn @ts P(:a)
 spawn @ts P(:b)
 spawn @ts P(:c)
 loop t in ts { print(:t, t.pub) }
-loop t, x in ts { print(:x, t.pub, x) }                 ;; nothing after the task
+loop t, x in ts { print(:x, t.pub, x == t) }            ;; the task as key and value (atmos#130b)
 val a = next(ts, nil)
 val b = next(ts, a)
 print(a.pub, b.pub)                                     ;; a b
