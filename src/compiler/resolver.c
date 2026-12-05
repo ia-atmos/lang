@@ -183,7 +183,8 @@ static int chk_hide (Tk tk) {
 
 static int scope_has (const char* id) {
     for (int i=0; i<SCOPE->n; i++) {
-        if (!strcmp(SCOPE->vars[i]->tk.str, id) && !same_std(SCOPE->vars[i])) {
+        Var* v = SCOPE->vars[i];
+        if (!strcmp(v->tk.str, id) && !same_std(v) && !v->bad) {
             return 1;
         }
     }
@@ -238,7 +239,10 @@ static Var* lookup (const char* id) {
         int main = (s == SCOPE_MAIN);
         for (int i=s->n-1; i>=0; i--) {
             Var* v = s->vars[i];
-            if (!strcmp(v->tk.str, id) && (!env || !main || v->env)) {
+            // a declaration that was refused is not a name (sdl-snxkx
+            // finding 44): the program does not compile, and later
+            // messages point to the one that holds
+            if (!strcmp(v->tk.str, id) && (!env || !main || v->env) && !v->bad) {
                 return v;
             }
         }
