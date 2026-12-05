@@ -1792,9 +1792,14 @@ static AStatus node_abort (ANode* n) {
         }
     } else {
         node_trav(n, 1);
+        // every task is aborted, even after a defer that throws (review
+        // D-L2), as the spawns of a block: the last thrown is caught
         int cnt = n->ndns;
-        for (int i=0; i<cnt && st==A_OK; i++) {
-            st = node_abort(n->dns[i]);
+        for (int i=0; i<cnt; i++) {
+            AStatus st2 = node_abort(n->dns[i]);
+            if (st == A_OK) {
+                st = st2;
+            }
         }
         node_trav(n, -1);
     }
@@ -3604,12 +3609,13 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
     if (a_is_frozen(t)) {
         return a_error("invalid unpin : frozen table");
     }
-    AVal* p = a_tab_place(A_TAB_OF(t), k);
-    if (p==NULL || p->type==A_NIL) {
+    // the general read: a_tab_place gives NULL also for a key that is
+    // not the first of its chain (review D-L1)
+    AVal v = a_tab_get(A_TAB_OF(t), k);
+    if (v.type == A_NIL) {
         a_set(dst, a_nil());
         return A_OK;
     }
-    AVal v = *p;
     if (unpin_chk(v) != A_OK) {
         return A_ERROR;
     }

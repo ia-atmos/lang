@@ -128,12 +128,22 @@ static AStatus str_format (AFunc* self, int argc, AVal* argv) {
                 spec[k++] = 'c';
                 spec[k] = '\0';
                 len = snprintf(small, sizeof(small), spec, (int)i);
+                // a width past the buffer (review D-L3): written whole
+                if (len >= (int) sizeof(small)) {
+                    out = malloc(len + 1);
+                    snprintf(out, len+1, spec, (int)i);
+                }
             } else {
                 spec[k++] = 'l';
                 spec[k++] = 'l';
                 spec[k++] = conv;
                 spec[k] = '\0';
                 len = snprintf(small, sizeof(small), spec, (long long)i);
+                // a width past the buffer (review D-L3): written whole
+                if (len >= (int) sizeof(small)) {
+                    out = malloc(len + 1);
+                    snprintf(out, len+1, spec, (long long)i);
+                }
             }
         } else if (conv=='s' && v.type==A_TAG) {
             // %s of a tag: its name, with no colon (atmos-libs#28a)
