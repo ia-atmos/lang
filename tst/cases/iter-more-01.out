@@ -18,6 +18,6 @@
 [1, 2, 1, 2, 1]
 nil
 true	2
-false	invalid argument to 'xto.table' : unexpected composite key
+false	invalid argument to 'to.table' : unexpected composite key
 10	20	true
 1	20

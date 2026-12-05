@@ -1,4 +1,4 @@
-;; the readers of vector and string take a slice in place
+import string, vector, to ; ;; the readers of vector and string take a slice in place
 ;; (atmos-slices#118b): bytes and tables, a slice at the end of its base,
 ;; and an empty one
 val s = *"say: a,b,,c ok"
@@ -18,7 +18,7 @@ print(vector.repeat(a@(0, 3), 2, s@(3, 5)), vector.repeat(z@(0, 2), 3), vector.r
 print(string.upper(a), string.lower(s@(0, 3) ++ "X"), string.words(s@(5, +)), string.words(e))
 print(string.format(s@(0, 4) ++ " %s/%d", a, 7), string.format(a@(0, 1)), string.format(e))
 val x = *"x42y:ok!"
-print(xto.number(x@(1, 3)), xto.number(e), xto.tag(x@(4, 7)), xto.tag(s@(0, 3), true))
+print(to.number(x@(1, 3)), to.number(e), to.tag(x@(4, 7)), to.tag(s@(0, 3), true))
 print(catch true { vector.find(a, z) })
 print(catch true { vector.join([a, z]) })
 print(catch true { string.upper(z) })

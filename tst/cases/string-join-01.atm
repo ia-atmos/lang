@@ -1,4 +1,4 @@
-;; string.join goes (atmos-libs#24a): vector.join over xto.string of each
+import vector, iter, to ; ;; string.join goes (atmos-libs#24a): vector.join over xto.string of each
 print(vector.join(vector.split("a,b,,c", ","), ","))
-print(vector.join([1, 2.5, "x"] -> iter.map(xto.string) -> xto.vector, ""))
+print(vector.join([1, 2.5, "x"] -> iter.map(to.string) -> to.vector, ""))
 print(catch true { vector.join("abc") })

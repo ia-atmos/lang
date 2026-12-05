@@ -1,4 +1,4 @@
-;; a source whose member is its key gives it as the key and as the value
+import iter ; ;; a source whose member is its key gives it as the key and as the value
 ;; (atmos#130b): a pool, a number, a range
 task P (x) { set pub = x ; await(false) }
 pin ts = tasks()

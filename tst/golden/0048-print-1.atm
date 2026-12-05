@@ -1,1 +1,1 @@
-print(([1])@(xval.copy([])))
+import data ; print(([1])@(data.copy([])))

@@ -19,14 +19,16 @@ AVal atm_g_next;
 AVal atm_g_iter;
 AVal atm_g_open;
 AVal atm_g_raw;
-// `xto`: the conversions, all open (atmos-iter#33d, #39a; named
-// `into` by atmos#77, since `to` is a common local name, then `xto` by
-// atmos#79, since `into` too)
-AVal atm_g_xto;
+// `to`: the conversions, all open (atmos-iter#33d, #39a; named `into`
+// by atmos#77, `xto` by atmos#79, and `to` again by atmos-libs#31a,
+// once a module is a name only where it is imported)
+AVal atm_g_to;
+// `$import`: a standard module (atmos-libs#30a)
+AVal atm_g_import;
 AVal atm_g_super;
 AVal atm_g_super_task;
-AVal atm_g_xis;
-AVal atm_g_xval;
+AVal atm_g_is;
+AVal atm_g_data;
 AVal atm_g_env;
 AVal atm_g_math;
 // `_G`: the table of the program, seen by every module
@@ -114,7 +116,7 @@ static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
 }
 
 // tostring(v)
-// xto.string(v) always gives a frozen string (atmos#92c): a string itself
+// to.string(v) always gives a frozen string (atmos#92c): a string itself
 // if it is frozen, else a frozen copy; a tag its frozen text; any other
 // value a new frozen string.
 static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
@@ -122,7 +124,7 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
     AVal v = arg(argc,argv,0);
     AVal s;
     if (v.type==A_TAG && a_truthy(arg(argc,argv,1))) {
-        // xto.string(t, true): the name of the tag `t`, with no colon
+        // to.string(t, true): the name of the tag `t`, with no colon
         // (atmos#82a)
         s = a_bytes(A_TAG_OF(v)->s, A_TAG_OF(v)->len);
     } else if (v.type==A_STR && !a_str_frozen(v)) {
@@ -616,7 +618,7 @@ static AStatus std_all (AFunc* self, int argc, AVal* argv) {
 //    for which it is truthy
 //  - `:iter.keys [xs]`, `:iter.fields [xs]`: the keys, the fields
 //    whose keys are not numbers (no `iter.values`, atmos-iter#52a: the
-//    values alone are `loop _, v in t`, or `xto.vector`)
+//    values alone are `loop _, v in t`, or `to.vector`)
 //  - `:iter.zip [xs, ys, ...]`: the members of its collections side by
 //    side, until the shorter ends, as `[kx, ky, ...], ex, ey, ...`: the
 //    keys of the collections in a new table, then each element
@@ -1453,14 +1455,14 @@ static AStatus std_cycle (AFunc* self, int argc, AVal* argv) {
     return cv_new("cycle", CV_CYCLE, argc, argv, 1, 1);
 }
 
-// xto.vector(xs [, dst]), xto.table(xs [, dst]) (atmos-iter#39a, #50a,
+// to.vector(xs [, dst]), to.table(xs [, dst]) (atmos-iter#39a, #50a,
 // #40c): the members of `xs`, in the order of the walk, at `0`, `1`,
-// `2`... (`xto.vector`), or at exactly their keys (`xto.table`). With no
+// `2`... (`to.vector`), or at exactly their keys (`to.table`). With no
 // `dst`, into a new table. With `dst`, into `dst`, written as the walk
 // goes, with no snapshot, as a loop that assigns: a chain over `dst`
 // itself that writes ahead of what it reads is undefined (atmos-iter#44a).
-// At the end `dst` keeps only what was written: `xto.vector` clears the
-// indexes after the count, and keeps the other keys; `xto.table` clears
+// At the end `dst` keeps only what was written: `to.vector` clears the
+// indexes after the count, and keeps the other keys; `to.table` clears
 // the keys it did not write.
 static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
     Cur c;
@@ -1488,7 +1490,7 @@ static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
         } else {
             if (atm_is_ckey(k)) {
                 // a composite key lives one step (atmos-iter#67d)
-                st = a_error("invalid argument to 'xto.table' : unexpected composite key");
+                st = a_error("invalid argument to 'to.table' : unexpected composite key");
                 break;
             }
             st = a_setindex(t, k, v);
@@ -1534,22 +1536,22 @@ static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
 
 static AStatus std_vector_of (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    return to_walk("xto.vector", 1, argc, argv);
+    return to_walk("to.vector", 1, argc, argv);
 }
 
 static AStatus std_to_table (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    return to_walk("xto.table", 0, argc, argv);
+    return to_walk("to.table", 0, argc, argv);
 }
 
-// xto.bytes(xs) (atmos-libs#23a): new bytes with the members of `xs`, in
+// to.bytes(xs) (atmos-libs#23a): new bytes with the members of `xs`, in
 // the order of the walk, each an integer 0..255; the inverse of
-// `xto.vector` of bytes.
+// `to.vector` of bytes.
 static AStatus std_to_bytes (AFunc* self, int argc, AVal* argv) {
     (void) self;
     Cur c;
     int next;
-    if (cur_init("xto.bytes", argc, argv, 0, &c, &next) != A_OK) {
+    if (cur_init("to.bytes", argc, argv, 0, &c, &next) != A_OK) {
         return A_ERROR;
     }
     AVal ret = a_bytes("", 0);
@@ -1563,7 +1565,7 @@ static AStatus std_to_bytes (AFunc* self, int argc, AVal* argv) {
         AVal x = a_elem(k, v);
         int64_t b;
         if (!a_isnum(x) || !a_toint(x,&b) || b<0 || b>255) {
-            st = a_error("invalid argument to 'xto.bytes' : expected byte : got %s",
+            st = a_error("invalid argument to 'to.bytes' : expected byte : got %s",
                 a_typename(x));
             break;
         }
@@ -1581,7 +1583,7 @@ static AStatus std_to_bytes (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// xto.tag(v): the tag whose name is the string `v`; a tag is itself; nil
+// to.tag(v): the tag whose name is the string `v`; a tag is itself; nil
 // for any other value.
 // The escapes of a quoted name (`\n`, `\t`, `\r`, `\\`, `\"`, `\'`,
 // `\xHH`, `\ddd`), decoded into `out`; 0 if one is invalid.
@@ -1639,32 +1641,32 @@ static int tag_unquote (const char* s, size_t n, char* out, size_t* m) {
     return 1;
 }
 
-// xto.tag(s): the tag written in the string `s`, with its colon, as
-// `xto.string` writes it: `":x"`, `":a.b"`, `":\"a b\""`.
-// xto.tag(s, true): the tag whose name is `s`, with no colon.
+// to.tag(s): the tag written in the string `s`, with its colon, as
+// `to.string` writes it: `":x"`, `":a.b"`, `":\"a b\""`.
+// to.tag(s, true): the tag whose name is `s`, with no colon.
 // Any other argument is an error (atmos#82c).
 static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
     if (v.type!=A_STR && !(v.type==A_SLICE && A_SLICE_BYTES(v))) {
-        return a_error("invalid argument to 'xto.tag' : expected bytes : got %s",
+        return a_error("invalid argument to 'to.tag' : expected bytes : got %s",
             (v.type == A_SLICE) ? a_typename_sub(v) : a_typename(v));
     }
     // bytes, or a slice of bytes in place (atmos-slices#118b)
     const char* s;
     int64_t len;
-    if (arg_text(argc, argv, 0, "xto.tag", &s, &len) != A_OK) {
+    if (arg_text(argc, argv, 0, "to.tag", &s, &len) != A_OK) {
         return A_ERROR;
     }
     if (a_truthy(arg(argc, argv, 1))) {
         if (len>0 && s[0]==':') {
-            return a_error("invalid argument to 'xto.tag' : unexpected ':' in a name");
+            return a_error("invalid argument to 'to.tag' : unexpected ':' in a name");
         }
         a_push(a_tagn(s, len));
         return A_OK;
     }
     if (len==0 || s[0]!=':') {
-        return a_error("invalid argument to 'xto.tag' : expected ':'");
+        return a_error("invalid argument to 'to.tag' : expected ':'");
     }
     const char* name = s + 1;
     size_t n = len - 1;
@@ -1677,12 +1679,12 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
         }
         free(buf);
         if (!ok) {
-            return a_error("invalid argument to 'xto.tag' : invalid quoted name");
+            return a_error("invalid argument to 'to.tag' : invalid quoted name");
         }
         return A_OK;
     }
     if (!a_tag_isname(name, n)) {
-        return a_error("invalid argument to 'xto.tag' : expected a name or a quoted name after ':'");
+        return a_error("invalid argument to 'to.tag' : expected a name or a quoted name after ':'");
     }
     a_push(a_tagn(name, n));
     return A_OK;
@@ -2218,7 +2220,7 @@ static int kcmp (const void* p1, const void* p2) {
     return ret;
 }
 
-// The tables being written by `xto.string`, from the root down to the
+// The tables being written by `to.string`, from the root down to the
 // current one (atmos-libs#3a): a table already on the path is written
 // `<cycle>`. The path lives across the open calls of the fields, so
 // that a clause of a type inside a table keeps it.
@@ -2228,7 +2230,7 @@ typedef struct XPath {
 } XPath;
 static XPath* DEEP = NULL;
 
-// A table: its tag, and each field with `xto.string`, a string
+// A table: its tag, and each field with `to.string`, a string
 // between quotes.
 static AStatus deep_table (Buf* b, AVal v) {
     for (XPath* p=DEEP; p!=NULL; p=p->up) {
@@ -2329,7 +2331,7 @@ static AStatus deep_table (Buf* b, AVal v) {
     return st;
 }
 
-// The native `xto.string` (`raw.xto.string`), deep: a table with its
+// The native `to.string` (`raw.to.string`), deep: a table with its
 // fields, any other value as itself (owned).
 AStatus a_deepstring (AVal v, AVal* out) {
     // a slice shows as its elements, as the vector of its base
@@ -2358,7 +2360,7 @@ AStatus a_deepstring (AVal v, AVal* out) {
 }
 
 // The tables being copied, on the current path: a table met again on its
-// own path is a cycle, an error as in xval.dump (atmos-libs#27).
+// own path is a cycle, an error as in data.dump (atmos-libs#27).
 typedef struct CPath {
     ATab* t;
     struct CPath* up;
@@ -2427,8 +2429,8 @@ static AStatus copy (AVal* dst, AVal v, CPath* up) {
     return st;
 }
 
-// xval.copy(v)
-// Deep copy of tables and strings, for xval.copy.
+// data.copy(v)
+// Deep copy of tables and strings, for data.copy.
 AStatus a_xcopy (AVal* dst, AVal v) {
     return copy(dst, v, NULL);
 }
@@ -2447,56 +2449,56 @@ static AStatus data_copy (AFunc* self, int argc, AVal* argv) {
 // XIS (atmos-libs#14a): the value first, as in `a ?? b`
 ///////////////////////////////////////////////////////////////////////////////
 
-// xis.dot(s, p): an error when `s` or `p` is not a string
+// is.dot(s, p): an error when `s` or `p` is not a string
 static AStatus is_dot (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal s = arg(argc, argv, 0);
     AVal p = arg(argc, argv, 1);
     if (!a_istext(s) || p.type!=s.type) {
-        return a_error("invalid xis.dot : expected tags or bytes : got %s and %s",
+        return a_error("invalid is.dot : expected tags or bytes : got %s and %s",
             a_typename(s), a_typename(p));
     }
     a_push(a_bool(a_dot(s, p)));
     return A_OK;
 }
 
-// xis.deep(a, b)
+// is.deep(a, b)
 static AStatus is_deep (AFunc* self, int argc, AVal* argv) {
     (void) self;
     a_push(a_bool(a_deep(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// xis.type(v, t)
+// is.type(v, t)
 static AStatus is_type (AFunc* self, int argc, AVal* argv) {
     (void) self;
     a_push(a_bool(a_is_type(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// xis.tag(v, t)
+// is.tag(v, t)
 static AStatus is_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     a_push(a_bool(a_is_tag(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// xis.sub(a, b): `a` is a structural subtype of `b`
+// is.sub(a, b): `a` is a structural subtype of `b`
 static AStatus is_sub (AFunc* self, int argc, AVal* argv) {
     (void) self;
     a_push(a_bool(a_is_sub(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// xis.sup(a, b) = xis.sub(b, a); the order is partial, so it is not
-// the negation of xis.sub
+// is.sup(a, b) = is.sub(b, a); the order is partial, so it is not
+// the negation of is.sub
 static AStatus is_sup (AFunc* self, int argc, AVal* argv) {
     (void) self;
     a_push(a_bool(a_is_sub(arg(argc,argv,1), arg(argc,argv,0))));
     return A_OK;
 }
 
-// xis.in(v, t): membership
+// is.in(v, t): membership
 static AStatus is_in (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal ret = a_nil();
@@ -3236,106 +3238,78 @@ static AStatus std_open (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-void atm_std_init (void) {
-    atm_g_open     = a_func(std_open, 0);
-    atm_g_super    = a_func(std_super, 0);
-    atm_g_super_task = a_func(std_super_task, 0);
-    atm_g_print    = a_func(std_print, 0);
-    atm_g_type     = a_func(std_type, 0);
-    atm_g_tag      = a_func(std_tag, 0);
-    // `tostring` is born open (atmos-oo#13): its native form is the
-    // default clause, and `raw.tostring` (atmos-iter#32a)
-    // `xto` (atmos-iter#33d, #39a, atmos#77, #79): the conversions, each born open, with
-    // its native form in `raw.xto` (atmos-iter#32a); `xto.string` is the
-    // `tostring` that atmos-oo#13 opened
-    atm_g_raw = a_tab();
-    field(atm_g_raw, "next", std_next);
-    field(atm_g_raw, "equal", raw_equal);
-    atm_g_xto = a_tab();
-    {
-        AVal rawto = a_tab();
-        field(rawto, "string", std_tostring);
-        field(rawto, "number", std_tonumber);
-        field(rawto, "vector", std_vector_of);
-        field(rawto, "table",  std_to_table);
-        field(rawto, "tag",    std_to_tag);
-        field(rawto, "bytes",  std_to_bytes);
-        AVal k = a_tagz("xto");
-        a_tab_set(A_TAB_OF(atm_g_raw), k, rawto);
-        a_dec(k);
-        const char* names[6] = { "string", "number", "vector", "table", "tag", "bytes" };
-        for (int i=0; i<6; i++) {
-            AVal key  = a_tagz(names[i]);
-            char full[16];
-            snprintf(full, sizeof(full), "xto.%s", names[i]);
-            AVal name = a_bytesz(full);
-            AVal g    = open_new(name);
-            open_add(g, a_tab_get(A_TAB_OF(rawto), key), 0, NULL);
-            a_tab_set(A_TAB_OF(atm_g_xto), key, g);
-            if (i == 0) {
-                atm_g_tostring = g;
-            } else if (i == 1) {
-                atm_g_tonumber = g;
-            } else {
-                a_dec(g);
-            }
-            a_dec(name);
-            a_dec(key);
-        }
-        a_dec(rawto);
+// The open functions of `to` (atmos-iter#33d, #39a, atmos-libs#31a),
+// each with its native form in `raw.to`.
+static const char* TO_NAMES[6] = {
+    "string", "number", "vector", "table", "tag", "bytes"
+};
+
+// A new open function `to.<name>`, with the native form of `raw.to` as
+// its default clause (owned).
+static AVal to_open (AVal rawto, const char* id) {
+    AVal key  = a_tagz(id);
+    char full[16];
+    snprintf(full, sizeof(full), "to.%s", id);
+    AVal name = a_bytesz(full);
+    AVal g    = open_new(name);
+    open_add(g, a_tab_get(A_TAB_OF(rawto), key), 0, NULL);
+    a_dec(name);
+    a_dec(key);
+    return g;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// STANDARD MODULES (atmos-libs#30a)
+///////////////////////////////////////////////////////////////////////////////
+
+// A standard module is an ordinary table, the same at each `import`,
+// built at its first `import`: a program pays only for the modules
+// that it imports. Its value is owned by the runtime and frozen.
+
+static void mod_math (void) {
+    atm_g_math = a_tab();
+    field(atm_g_math, "floor",      math_floor);
+    field(atm_g_math, "ceil",       math_ceil);
+    field(atm_g_math, "abs",        math_abs);
+    field(atm_g_math, "sqrt",       math_sqrt);
+    field(atm_g_math, "sin",        math_sin);
+    field(atm_g_math, "cos",        math_cos);
+    field(atm_g_math, "tan",        math_tan);
+    field(atm_g_math, "asin",       math_asin);
+    field(atm_g_math, "acos",       math_acos);
+    field(atm_g_math, "atan",       math_atan);
+    field(atm_g_math, "atan2",      math_atan2);
+    field(atm_g_math, "exp",        math_exp);
+    field(atm_g_math, "log",        math_log);
+    field(atm_g_math, "pow",        math_pow);
+    field(atm_g_math, "min",        math_min);
+    field(atm_g_math, "max",        math_max);
+    field(atm_g_math, "random",     math_random);
+    field(atm_g_math, "randomseed", math_randomseed);
+    konst(atm_g_math, "huge", a_num(INFINITY));
+    konst(atm_g_math, "pi",   a_num(3.14159265358979323846));
+}
+
+// `iter`, over what `loop ... in` walks, and the clauses of `next` for
+// its views and combinators (atmos-iter#55a, #63a, #65, #62a): only its
+// functions make values of those tags.
+static void mod_iter (void) {
+    for (int i=0; i<CV_N; i++) {
+        AVal f = a_func(cv_clause, 1);
+        A_FUNC_OF(f)->caps[0] = a_int(i);
+        open_add(atm_g_next, f, 1, &CV_TAGS[i]);
+        a_dec(f);
     }
-    atm_g_assert   = a_func(std_assert, 0);
-    // `next` is born open too (atmos-iter#30a): a type extends it with
-    // `var func next (q :Queue, k)`, and a loop over a value of that
-    // type walks by the clause
-    AVal nxkey  = a_tagz("next");
-    AVal nxname = a_bytesz("next");
-    RAW_NEXT   = a_tab_get(A_TAB_OF(atm_g_raw), nxkey);
-    a_dec(nxkey);
-    atm_g_next = open_new(nxname);
-    open_add(atm_g_next, RAW_NEXT, 0, NULL);
-    a_dec(nxname);
     {
-        const char* tags[VIEW_N] = { "iter.map", "iter.filter", "iter.keys",
-                                     "iter.fields", "iter.zip", "iter.split",
-                                     "iter.join", "iter.repeat" };
-        for (int i=0; i<VIEW_N; i++) {
-            VIEW_TAGS[i] = a_tagz(tags[i]);
-            VIEW_IDS[i]  = a_tag_id(VIEW_TAGS[i]);
-        }
-        VIEW_BASE  = VIEW_IDS[0];
-        VIEW_DENSE = 1;
-        for (int i=0; i<VIEW_N; i++) {
-            VIEW_DENSE = VIEW_DENSE && (VIEW_IDS[i] == VIEW_BASE + i);
-        }
-        // the combinators walked by their clauses (atmos-iter#63a, #65)
-        {
-            const char* cv[CV_N] = { "iter.take", "iter.drop", "iter.chain",
-                "iter.reverse", "iter.index", "iter.flatten", "iter.cycle" };
-            for (int i=0; i<CV_N; i++) {
-                CV_TAGS[i] = a_tagz(cv[i]);
-                CV_IDS[i]  = a_tag_id(CV_TAGS[i]);
-                AVal f = a_func(cv_clause, 1);
-                A_FUNC_OF(f)->caps[0] = a_int(i);
-                open_add(atm_g_next, f, 1, &CV_TAGS[i]);
-                a_dec(f);
-            }
-            KEY_TAG = a_tagz("iter.key");
-            KEY_ID  = a_tag_id(KEY_TAG);
-            // iter.random (atmos-iter#62a)
-            RAND_TAG = a_tagz("iter.random");
-            AVal f = a_func(random_clause, 0);
-            open_add(atm_g_next, f, 1, &RAND_TAG);
-            a_dec(f);
-        }
-        // a clause of `next` for each view (atmos-iter#55a)
-        for (int i=0; i<VIEW_N; i++) {
-            AVal f = a_func((i == VIEW_ZIP) ? zip_clause : view_clause, 0);
-            open_add(atm_g_next, f, 1, &VIEW_TAGS[i]);
-            a_dec(f);
-        }
+        AVal f = a_func(random_clause, 0);
+        open_add(atm_g_next, f, 1, &RAND_TAG);
+        a_dec(f);
     }
-    // the library `iter`, over what `loop ... in` walks
+    for (int i=0; i<VIEW_N; i++) {
+        AVal f = a_func((i == VIEW_ZIP) ? zip_clause : view_clause, 0);
+        open_add(atm_g_next, f, 1, &VIEW_TAGS[i]);
+        a_dec(f);
+    }
     atm_g_iter = a_tab();
     field(atm_g_iter, "first",  std_first);
     field(atm_g_iter, "count",  std_count);
@@ -3361,123 +3335,214 @@ void atm_std_init (void) {
     field(atm_g_iter, "join",   std_ijoin);
     field(atm_g_iter, "repeat", std_irepeat);
     field(atm_g_iter, "split",  std_isplit);
+}
 
-    atm_g_xis = a_tab();
-    field(atm_g_xis, "deep", is_deep);
-    field(atm_g_xis, "dot",  is_dot);
-    field(atm_g_xis, "in",   is_in);
-    field(atm_g_xis, "sub",  is_sub);
-    field(atm_g_xis, "sup",  is_sup);
-    field(atm_g_xis, "tag",  is_tag);
-    field(atm_g_xis, "type", is_type);
+// `to`: `to.string` and `to.number` exist from the start, since `print`
+// and the runtime convert by them; the others are born here.
+static void mod_to (void) {
+    AVal k = a_tagz("to");
+    AVal rawto = a_tab_get(A_TAB_OF(atm_g_raw), k);
+    a_dec(k);
+    atm_g_to = a_tab();
+    for (int i=0; i<6; i++) {
+        AVal key = a_tagz(TO_NAMES[i]);
+        AVal g;
+        if (i == 0) {
+            g = atm_g_tostring;
+            a_inc(g);
+        } else if (i == 1) {
+            g = atm_g_tonumber;
+            a_inc(g);
+        } else {
+            g = to_open(rawto, TO_NAMES[i]);
+        }
+        a_tab_set(A_TAB_OF(atm_g_to), key, g);
+        a_dec(g);
+        a_dec(key);
+    }
+}
 
-    atm_g_xval = a_tab();
-    field(atm_g_xval, "copy", data_copy);
+static void mod_is (void) {
+    atm_g_is = a_tab();
+    field(atm_g_is, "deep", is_deep);
+    field(atm_g_is, "dot",  is_dot);
+    field(atm_g_is, "in",   is_in);
+    field(atm_g_is, "sub",  is_sub);
+    field(atm_g_is, "sup",  is_sup);
+    field(atm_g_is, "tag",  is_tag);
+    field(atm_g_is, "type", is_type);
+}
 
-    atm_g_math = a_tab();
-    field(atm_g_math, "floor",      math_floor);
-    field(atm_g_math, "ceil",       math_ceil);
-    field(atm_g_math, "abs",        math_abs);
-    field(atm_g_math, "sqrt",       math_sqrt);
-    field(atm_g_math, "sin",        math_sin);
-    field(atm_g_math, "cos",        math_cos);
-    field(atm_g_math, "tan",        math_tan);
-    field(atm_g_math, "asin",       math_asin);
-    field(atm_g_math, "acos",       math_acos);
-    field(atm_g_math, "atan",       math_atan);
-    field(atm_g_math, "atan2",      math_atan2);
-    field(atm_g_math, "exp",        math_exp);
-    field(atm_g_math, "log",        math_log);
-    field(atm_g_math, "pow",        math_pow);
-    field(atm_g_math, "min",        math_min);
-    field(atm_g_math, "max",        math_max);
-    field(atm_g_math, "random",     math_random);
-    field(atm_g_math, "randomseed", math_randomseed);
-    konst(atm_g_math, "huge", a_num(INFINITY));
-    konst(atm_g_math, "pi",   a_num(3.14159265358979323846));
+static void mod_data (void) {
+    atm_g_data = a_tab();
+    field(atm_g_data, "copy", data_copy);
+    atm_lib_load_init();
+}
+
+// The standard modules, in the order of the compiler (parser.c, STDS).
+static const struct {
+    const char* name;
+    AVal*       val;
+    void      (*init) (void);
+} MODS[] = {
+    { "math",   &atm_g_math,   mod_math              },
+    { "string", &atm_g_string, atm_lib_string_init   },
+    { "vector", &atm_g_vector, atm_lib_vector_init   },
+    { "iter",   &atm_g_iter,   mod_iter              },
+    { "io",     &atm_g_io,     atm_lib_io_init       },
+    { "os",     &atm_g_os,     atm_lib_os_init       },
+    { "to",     &atm_g_to,     mod_to                },
+    { "is",     &atm_g_is,     mod_is                },
+    { "data",   &atm_g_data,   mod_data              },
+};
+#define MODS_N ((int) (sizeof(MODS) / sizeof(MODS[0])))
+
+AVal atm_std_mod (int i) {
+    if (MODS[i].val->type == A_NIL) {
+        MODS[i].init();
+        a_own(*MODS[i].val);
+        a_freeze_lib(*MODS[i].val);
+    }
+    return *MODS[i].val;
+}
+
+// `import iter`: `$import(3)`, the standard module by its number in
+// MODS, which the compiler checks.
+static AStatus std_import (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal n = arg(argc, argv, 0);
+    if (n.type!=A_INT || n.u.i<0 || n.u.i>=MODS_N) {
+        return a_error("invalid import : expected standard module");
+    }
+    AVal v = atm_std_mod((int) n.u.i);
+    a_inc(v);
+    a_push(v);
+    return A_OK;
+}
+
+void atm_std_init (void) {
+    atm_g_open     = a_func(std_open, 0);
+    atm_g_super    = a_func(std_super, 0);
+    atm_g_super_task = a_func(std_super_task, 0);
+    atm_g_print    = a_func(std_print, 0);
+    atm_g_type     = a_func(std_type, 0);
+    atm_g_tag      = a_func(std_tag, 0);
+    atm_g_import   = a_func(std_import, 0);
+    // `raw`: the native form of each function born open (atmos-iter#32a);
+    // `raw.to` has the conversions of `to`, which are born open (#33d,
+    // #39a, atmos-oo#13)
+    atm_g_raw = a_tab();
+    field(atm_g_raw, "next", std_next);
+    field(atm_g_raw, "equal", raw_equal);
+    {
+        AVal rawto = a_tab();
+        field(rawto, "string", std_tostring);
+        field(rawto, "number", std_tonumber);
+        field(rawto, "vector", std_vector_of);
+        field(rawto, "table",  std_to_table);
+        field(rawto, "tag",    std_to_tag);
+        field(rawto, "bytes",  std_to_bytes);
+        AVal k = a_tagz("to");
+        a_tab_set(A_TAB_OF(atm_g_raw), k, rawto);
+        a_dec(k);
+        atm_g_tostring = to_open(rawto, "string");
+        atm_g_tonumber = to_open(rawto, "number");
+        a_freeze_lib(rawto);
+        a_dec(rawto);
+    }
+    atm_g_assert   = a_func(std_assert, 0);
+    // `next` is born open too (atmos-iter#30a): a type extends it with
+    // `var func next (q :Queue, k)`, and a loop over a value of that
+    // type walks by the clause
+    AVal nxkey  = a_tagz("next");
+    AVal nxname = a_bytesz("next");
+    RAW_NEXT   = a_tab_get(A_TAB_OF(atm_g_raw), nxkey);
+    a_dec(nxkey);
+    atm_g_next = open_new(nxname);
+    open_add(atm_g_next, RAW_NEXT, 0, NULL);
+    a_dec(nxname);
+    // the tags of the values of `iter`: a loop knows them, before `iter`
+    // is imported (its clauses of `next` are added with it)
+    {
+        const char* tags[VIEW_N] = { "iter.map", "iter.filter", "iter.keys",
+                                     "iter.fields", "iter.zip", "iter.split",
+                                     "iter.join", "iter.repeat" };
+        for (int i=0; i<VIEW_N; i++) {
+            VIEW_TAGS[i] = a_tagz(tags[i]);
+            VIEW_IDS[i]  = a_tag_id(VIEW_TAGS[i]);
+        }
+        VIEW_BASE  = VIEW_IDS[0];
+        VIEW_DENSE = 1;
+        for (int i=0; i<VIEW_N; i++) {
+            VIEW_DENSE = VIEW_DENSE && (VIEW_IDS[i] == VIEW_BASE + i);
+        }
+        const char* cv[CV_N] = { "iter.take", "iter.drop", "iter.chain",
+            "iter.reverse", "iter.index", "iter.flatten", "iter.cycle" };
+        for (int i=0; i<CV_N; i++) {
+            CV_TAGS[i] = a_tagz(cv[i]);
+            CV_IDS[i]  = a_tag_id(CV_TAGS[i]);
+        }
+        KEY_TAG  = a_tagz("iter.key");
+        KEY_ID   = a_tag_id(KEY_TAG);
+        RAND_TAG = a_tagz("iter.random");
+    }
 
     atm_g_env = a_func(std_env, 0);
 
     atm_g_G = a_tab();
 
-    atm_lib_load_init();
-    atm_lib_string_init();
-    atm_lib_vector_init();
-    atm_lib_os_init();
-    atm_lib_io_init();
+    atm_lib_slice_init();
 
-    // the values of the libraries are owned by the runtime
+    // the values of the runtime are owned by it
     a_own(atm_g_print);
     a_own(atm_g_type);
     a_own(atm_g_tag);
+    a_own(atm_g_import);
     a_own(atm_g_tostring);
     a_own(atm_g_tonumber);
     a_own(atm_g_assert);
     a_own(atm_g_next);
-    a_own(atm_g_iter);
     a_own(atm_g_open);
     a_own(atm_g_raw);
-    a_own(atm_g_xto);
     a_own(atm_g_super);
     a_own(atm_g_super_task);
-    a_own(atm_g_xis);
-    a_own(atm_g_xval);
-    a_own(atm_g_math);
     a_own(atm_g_env);
-    a_own(atm_g_string);
-    a_own(atm_g_vector);
-    a_own(atm_g_os);
-    a_own(atm_g_io);
     a_own(atm_g_G);
 
     // the functions of the runtime that reach no mutable global are
-    // closed (atmos-const#8a); `next`, `xto.*`, and the clauses are open
+    // closed (atmos-const#8a); `next`, `to.*`, and the clauses are open
     A_FUNC_OF(atm_g_print)->closed  = 1;
     A_FUNC_OF(atm_g_type)->closed   = 1;
     A_FUNC_OF(atm_g_tag)->closed    = 1;
     A_FUNC_OF(atm_g_assert)->closed = 1;
+    A_FUNC_OF(atm_g_import)->closed = 1;
 
-    // the tables of the libraries are frozen (atmos-const#3a); `_G` is
-    // the table of the program, and `atmos` is to go (atmos-envs)
-    {
-        AVal k = a_tagz("xto");
-        a_freeze_lib(a_tab_get(A_TAB_OF(atm_g_raw), k));
-        a_dec(k);
-    }
-    AVal* libs[] = {
-        &atm_g_math, &atm_g_string, &atm_g_vector, &atm_g_os, &atm_g_io,
-        &atm_g_iter, &atm_g_raw, &atm_g_xto, &atm_g_xis, &atm_g_xval,
-    };
-    for (size_t i=0; i<sizeof(libs)/sizeof(libs[0]); i++) {
-        a_freeze_lib(*libs[i]);
-    }
+    // `raw` is frozen (atmos-const#3a), as the standard modules; `_G` is
+    // the table of the program
+    a_freeze_lib(atm_g_raw);
 }
 
 void atm_std_quit (void) {
     a_clr(&atm_g_print);
     a_clr(&atm_g_type);
     a_clr(&atm_g_tag);
+    a_clr(&atm_g_import);
     a_clr(&atm_g_tostring);
     a_clr(&atm_g_tonumber);
     a_clr(&atm_g_assert);
     a_clr(&atm_g_next);
-    a_clr(&atm_g_iter);
     a_clr(&atm_g_open);
     a_clr(&atm_g_raw);
-    a_clr(&atm_g_xto);
     a_clr(&atm_g_super);
     a_clr(&atm_g_super_task);
-    a_clr(&atm_g_xis);
-    a_clr(&atm_g_xval);
     for (int i=0; i<atm_nenvs; i++) {
         a_clr(&atm_envs[i]);
     }
     atm_nenvs = 0;
     a_clr(&atm_g_env);
-    a_clr(&atm_g_math);
     a_clr(&atm_g_G);
-    atm_lib_string_quit();
-    atm_lib_vector_quit();
-    atm_lib_os_quit();
-    atm_lib_io_quit();
+    for (int i=0; i<MODS_N; i++) {
+        a_clr(MODS[i].val);
+    }
+    atm_lib_slice_quit();
 }

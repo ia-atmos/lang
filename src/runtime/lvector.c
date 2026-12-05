@@ -4,6 +4,8 @@
 #include "lib.h"
 
 AVal atm_g_vector;
+// `$slice`: `vector.slice`, of `t@(i, j)`, which needs no import
+AVal atm_g_slice;
 
 // Argument 0 of function `f` as a table, with its length.
 static AStatus arg_vec (int argc, AVal* argv, const char* f, int64_t* n) {
@@ -403,7 +405,7 @@ static AStatus seq_add (AVal dst, const Seq* src, int64_t i, int64_t j) {
 }
 
 // The element `i` of `v` is equal to the element `k` of `x`: bytes by
-// value, members of tables by `xis.deep`.
+// value, members of tables by `is.deep`.
 static int seq_eq (const Seq* v, int64_t i, const Seq* x, int64_t k) {
     if (v->bytes) {
         return v->s[i] == x->s[k];
@@ -950,4 +952,14 @@ void atm_lib_vector_init (void) {
 
 void atm_lib_vector_quit (void) {
     a_clr(&atm_g_vector);
+}
+
+void atm_lib_slice_init (void) {
+    atm_g_slice = a_func(vec_slice, 0);
+    A_FUNC_OF(atm_g_slice)->closed = 1;
+    a_own(atm_g_slice);
+}
+
+void atm_lib_slice_quit (void) {
+    a_clr(&atm_g_slice);
 }

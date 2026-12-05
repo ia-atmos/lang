@@ -1,1 +1,1 @@
-iter.keys(10)
+import iter ; iter.keys(10)

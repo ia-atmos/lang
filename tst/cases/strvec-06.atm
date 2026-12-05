@@ -1,7 +1,7 @@
-;; *"..." is a new mutable string at each evaluation (atmos#91d); `++=`
+import to ; ;; *"..." is a new mutable string at each evaluation (atmos#91d); `++=`
 ;; on a frozen string is an error, as on a frozen table (atmos#93, #27b)
 var s = *""
-loop i in 3 { set s ++= xto.string(i) }
+loop i in 3 { set s ++= to.string(i) }
 set s@+ = '!'
 print(s)
 func f () { *"ab" }

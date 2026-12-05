@@ -1,14 +1,14 @@
-;; iter.random(seed [, a, b]): a pure source with no end, the state as the
+import math, iter, to, is ; ;; iter.random(seed [, a, b]): a pure source with no end, the state as the
 ;; key (atmos-iter#62a); the same seed gives the same numbers
 pin rs = iter.random(42, 0, 6)
-val a = xto.vector(iter.take(rs, 8))
-val b = xto.vector(iter.take(rs, 8))
-print(xis.deep(a, b), iter.all(a, \{ it >= 0 && it < 6 }), #a)
+val a = to.vector(iter.take(rs, 8))
+val b = to.vector(iter.take(rs, 8))
+print(is.deep(a, b), iter.all(a, \{ it >= 0 && it < 6 }), #a)
 val k1, x1 = next(rs, nil)
 val k2, x2 = next(rs, k1)
 val k3, x3 = next(rs, k1)
 print(x2 == x3, k2 == k3)                       ;; true true: pure
-print(xis.deep(a, xto.vector(iter.take(iter.random(43, 0, 6), 8))))   ;; false (another seed)
+print(is.deep(a, to.vector(iter.take(iter.random(43, 0, 6), 8))))   ;; false (another seed)
 loop _, f in iter.take(iter.random(1), 3) { print(f >= 0 && f < 1) }
 print(iter.first(iter.random(7, 100), \{ it > 90 }) > 90)
 print(catch true { iter.random(:x) })

@@ -1,4 +1,4 @@
-;; a loop takes N names, as multiple returns (atmos-iter#53d): the first
+import iter, to ; ;; a loop takes N names, as multiple returns (atmos-iter#53d): the first
 ;; goes back to next, the others take the values that follow, nil if missing
 loop k, v, z in [5] { print(k, v, z) }                  ;; 0 5 nil
 var i = 0
@@ -13,12 +13,12 @@ pin zs = iter.zip(xs, ys)
 print(zs ?? :iter.zip, catch true { next(zs, nil) })
 ;; a filter passes all the values on; map gives the key and one result
 loop _, x, y in iter.zip(xs, ys) -> iter.filter(\(x, _, y) { y > 10 }) { print(:f, x, y) }
-loop k, s, w in iter.zip(xs, ys) -> iter.map(\(x, _, y) { xto.string(x) ++ xto.string(y) }) { print(:m, k@0, s, w) }
+loop k, s, w in iter.zip(xs, ys) -> iter.map(\(x, _, y) { to.string(x) ++ to.string(y) }) { print(:m, k@0, s, w) }
 ;; the functions of iter get f(v, k, ...)
 val e = iter.first(iter.zip(xs, ys), \(x, _, y) { y == 20 })
 print(e)
 print(iter.fold(iter.zip(ys, ys), 0, \(acc, a, _, b) { acc + a*b }))
-print(iter.zip(xs, ys) -> xto.vector)                  ;; the first elements
+print(iter.zip(xs, ys) -> to.vector)                  ;; the first elements
 ;; a clause of next may give more values
 var func next (q :Q, k) {
     val j = if k == nil => 0 => k + 1

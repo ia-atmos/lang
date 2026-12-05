@@ -50,22 +50,15 @@ static int MODLID[FILES_MAX];
 static Var** GLOBALS  = NULL;
 static int   NGLOBALS = 0;
 
-// Global variables provided by the runtime.
+// Global variables provided by the runtime: the basic functions; the
+// libraries are standard modules, names only where imported
+// (atmos-libs#30a).
 static const char* BUILTINS[][2] = {
-    { "math",     "atm_g_math"     },
     { "print",    "atm_g_print"    },
     { "type",     "atm_g_type"     },
     { "tag",      "atm_g_tag"      },
-    { "xto",      "atm_g_xto"      },
     { "assert",   "atm_g_assert"   },
-    { "xis",      "atm_g_xis"      },
-    { "xval",     "atm_g_xval"     },
-    { "string",   "atm_g_string"   },
-    { "vector",   "atm_g_vector"   },
-    { "os",       "atm_g_os"       },
-    { "io",       "atm_g_io"       },
     { "next",     "atm_g_next"     },
-    { "iter",     "atm_g_iter"     },
     // the native form of each function born open (atmos-iter#32a)
     { "raw",      "atm_g_raw"      },
     // the table of the program, seen by every module (atmos-lang#166)
@@ -77,6 +70,10 @@ static const char* BUILTINS[][2] = {
     { "$super_task", "atm_g_super_task" },
     // the registration of an environment file's value (atmos-envs#18)
     { "$env",     "atm_g_env"      },
+    // a standard module, `import iter` (atmos-libs#30a), and `t@(i, j)`,
+    // `vector.slice`, which needs no import
+    { "$import",  "atm_g_import"   },
+    { "$slice",   "atm_g_slice"    },
     { NULL, NULL }
 };
 
@@ -113,6 +110,27 @@ static void scope_pop (void) {
 
 static Var* lookup (const char* id);
 
+// `$import(i)`, of `import iter` (atmos-libs#30a): the name of the
+// standard module, or NULL for any other expression.
+static const char* std_of (Expr* e) {
+    if (e==NULL || e->tag!=E_CALL || e->u.call.f->tag!=E_ACC ||
+        strcmp(e->u.call.f->tk.str, "$import") || e->u.call.es.n!=1 ||
+        e->u.call.es.v[0]->tag!=E_NUM)
+    {
+        return NULL;
+    }
+    return STDS[atoi(e->u.call.es.v[0]->tk.str)];
+}
+
+// The standard module of the declaration being made, if any: a name
+// that already is that module may be imported again (an environment
+// and the program, or two blocks, import the same module).
+static const char* DCL_STD = NULL;
+
+static int same_std (Var* o) {
+    return DCL_STD!=NULL && o!=NULL && o->std!=NULL && !strcmp(o->std, DCL_STD);
+}
+
 // A name is declared once in a block and in all the blocks inside it,
 // before or after (atmos-lang#178): a declaration may not hide a name
 // that is visible (of the runtime, of an environment, of the file), nor
@@ -131,7 +149,7 @@ static void chk_hide (Tk tk) {
         return;
     }
     Var* o = lookup(tk.str);
-    if (o != NULL) {
+    if (o!=NULL && !same_std(o)) {
         if (o->csym != NULL) {
             err(tk, "invalid declaration : '%s' hides a name of the runtime",
                 tk.str);
@@ -146,7 +164,7 @@ static void chk_hide (Tk tk) {
     for (int i=0; i<SCOPE->ninner; i++) {
         Var* w = SCOPE->inner[i];
         if (w->tk.lin>0 && !w->tk.same && w->tk.file==tk.file &&
-            !strcmp(w->tk.str,tk.str))
+            !strcmp(w->tk.str,tk.str) && !same_std(w))
         {
             err(w->tk, "invalid declaration : '%s' hides the declaration at line %d",
                 tk.str, tk.lin);
@@ -156,7 +174,7 @@ static void chk_hide (Tk tk) {
 
 static int scope_has (const char* id) {
     for (int i=0; i<SCOPE->n; i++) {
-        if (!strcmp(SCOPE->vars[i]->tk.str, id)) {
+        if (!strcmp(SCOPE->vars[i]->tk.str, id) && !same_std(SCOPE->vars[i])) {
             return 1;
         }
     }
@@ -784,6 +802,12 @@ static void res (Expr* e) {
             }
             e->var = lookup(e->tk.str);
             if (e->var == NULL) {
+                for (int i=0; STDS[i]!=NULL; i++) {
+                    if (!strcmp(STDS[i], e->tk.str)) {
+                        err(e->tk, "undeclared variable : a standard "
+                            "module needs 'import %s'", e->tk.str);
+                    }
+                }
                 err(e->tk, "undeclared variable");
             }
             capture(e->var);
@@ -959,10 +983,13 @@ static void res (Expr* e) {
             VarKind kind = !strcmp(e->tk.str,"var") ? V_VAR :
                            !strcmp(e->tk.str,"pin") ? V_PIN : V_VAL;
             e->vars = xalloc(e->u.dcl.n * sizeof(Var*));
+            DCL_STD = (e->u.dcl.n==1 && kind==V_VAL) ? std_of(e->u.dcl.set) : NULL;
             for (int i=0; i<e->u.dcl.n; i++) {
                 e->vars[i] = declare(e->u.dcl.ids[i], kind);
                 e->vars[i]->pmut = e->u.dcl.mut;
+                e->vars[i]->std  = DCL_STD;
             }
+            DCL_STD = NULL;
             if (e->u.dcl.n == 1) {
                 e->vars[0]->init = e->u.dcl.set;
             }
@@ -1355,11 +1382,11 @@ Var** resolver_main (Expr* prog, int* n) {
 // CLOSED FUNCTIONS (atmos-const#8a, atmos-threads#4c.1)
 ///////////////////////////////////////////////////////////////////////////////
 
-// The names of the runtime that are not constants: `next` and `xto` are
-// open (atmos-iter#30a), `_G` and `atmos` are mutable tables.
+// The names of the runtime that are not constants: `next` is open
+// (atmos-iter#30a), `_G` and `atmos` are mutable tables.
 static int builtin_konst (const char* id) {
     static const char* NO[] = {
-        "next", "xto", "_G", "atmos", "$open", "$super", "$super_task",
+        "next", "_G", "atmos", "$open", "$super", "$super_task",
         NULL
     };
     for (int i=0; NO[i]!=NULL; i++) {
@@ -1391,6 +1418,12 @@ static int expr_konst (Expr* e) {
             return !strcmp(e->tk.str, "&");
         case E_PROTO:
             return e->proto!=NULL && e->proto->closed;
+        case E_CALL: {
+            // a standard module: a frozen table, except `to`, whose
+            // functions are open (atmos-iter#30a)
+            const char* std = std_of(e);
+            return std!=NULL && strcmp(std, "to");
+        }
         default:
             return 0;
     }

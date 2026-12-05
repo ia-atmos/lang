@@ -1,4 +1,4 @@
-// Structural operations: ++ ?? and the module `xis`.
+// Structural operations: ++ ?? and the module `is`.
 
 #include <stdlib.h>
 #include <string.h>
@@ -14,7 +14,7 @@ static int prefix (AStr* a, AStr* b) {
            !memcmp(a->s, b->s, a->len);
 }
 
-// xis.dot(s, p): the tag `s` is `p`, or begins with `p` and a dot; the
+// is.dot(s, p): the tag `s` is `p`, or begins with `p` and a dot; the
 // same for two strings.
 int a_dot (AVal s, AVal p) {
     if (s.type==A_TAG && p.type==A_TAG) {
@@ -24,7 +24,7 @@ int a_dot (AVal s, AVal p) {
            prefix(A_STR_OF(p), A_STR_OF(s));
 }
 
-// xis.type(v, t): `t` is the type of `v`, or a dot prefix of it
+// is.type(v, t): `t` is the type of `v`, or a dot prefix of it
 // (`:xtask` of `xtask.done`, `:number` of `number.integer`, `:dead` of
 // `dead.table`).
 int a_is_type (AVal v, AVal t) {
@@ -56,7 +56,7 @@ int a_is_type (AVal v, AVal t) {
            (type[st->len]=='\0' || type[st->len]=='.');
 }
 
-// xis.tag(v, t): `v` has a tag, and `t` is it or a dot prefix of it.
+// is.tag(v, t): `v` has a tag, and `t` is it or a dot prefix of it.
 int a_is_tag (AVal v, AVal t) {
     if (t.type != A_TAG) {
         return 0;
@@ -69,7 +69,7 @@ int a_is_tag (AVal v, AVal t) {
     return (tag.type != A_NIL) && a_tag_under(tag, t);
 }
 
-// CYCLES (atmos-libs#27): xis.deep and xis.sub pass down the pairs of
+// CYCLES (atmos-libs#27): is.deep and is.sub pass down the pairs of
 // tables they are comparing on the current path. A pair met again on its
 // own path is a cycle: it holds, and any difference shows elsewhere on
 // the walk.
@@ -143,7 +143,7 @@ static int deep (AVal a, AVal b, Pair* up) {
     return 1;
 }
 
-// xis.deep(a, b): the same value, or the same type and: strings with the
+// is.deep(a, b): the same value, or the same type and: strings with the
 // same bytes; tables with the same tag and the same fields, each deep.
 int a_deep (AVal a, AVal b) {
     return deep(a, b, NULL);
@@ -184,15 +184,15 @@ static int sub (AVal a, AVal b, Pair* up) {
     }
 }
 
-// xis.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
-// tags, `xis.dot(a, b)`; tables, `b` has no tag or `xis.tag(a, tag(b))`,
-// and every field `k=v` of `b` has `xis.sub(a@k, v)`; any other value,
-// `xis.deep(a, b)`.
+// is.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
+// tags, `is.dot(a, b)`; tables, `b` has no tag or `is.tag(a, tag(b))`,
+// and every field `k=v` of `b` has `is.sub(a@k, v)`; any other value,
+// `is.deep(a, b)`.
 int a_is_sub (AVal a, AVal b) {
     return sub(a, b, NULL);
 }
 
-// a ?? b: xis.type(a, b) || xis.tag(a, b) || xis.sub(a, b)
+// a ?? b: is.type(a, b) || is.tag(a, b) || is.sub(a, b)
 int a_is (AVal v, AVal x) {
     if (x.type == A_TAG) {
         // the same, with no tests that cannot hold: a tag has no tag, and
@@ -449,7 +449,7 @@ static AStatus cat_num (const char* op, AVal dst) {
         return err_cat_num_op(op);
     }
     return a_error("invalid operation '%s' : unexpected number : use "
-        "`set t@+ = v` to append a value, or `xto.vector(n)` for 0 to n-1", op);
+        "`set t@+ = v` to append a value, or `to.vector(n)` for 0 to n-1", op);
 }
 
 // The side that changes: a mutable table, or mutable bytes.

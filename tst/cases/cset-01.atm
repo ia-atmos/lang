@@ -1,4 +1,4 @@
-var x = 10
+import to, data ; var x = 10
 set x += 1
 set x -= 3
 set x *= 2
@@ -7,9 +7,9 @@ set x /= 4
 set x //= 1
 set x %= 3
 print(x)
-var s = xval.copy("a")
+var s = data.copy("a")
 set s ++= "b"
-set s ++= xto.string(1)
+set s ++= to.string(1)
 print(s)
 print(catch true { set s ++= 1 })
 var b = 1

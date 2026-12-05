@@ -1,1 +1,1 @@
-print(xis.deep(0xA, 10))
+import is ; print(is.deep(0xA, 10))

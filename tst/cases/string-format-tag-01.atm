@@ -1,4 +1,4 @@
-;; %s writes a tag by its name, %t with its colon (atmos-libs#28a)
+import string ; ;; %s writes a tag by its name, %t with its colon (atmos-libs#28a)
 print(string.format("[%s|%t]", :thief, :thief))
 print(string.format("[%s|%t]", :class.ranger, :class.ranger))
 print(string.format("[%8s|%-8t|%s|%t]", :x, :x, :"a b", :"a b"))

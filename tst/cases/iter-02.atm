@@ -1,4 +1,4 @@
-;; iter.keys: the keys only; the values only are `loop _, v in t`
+import iter, to ; ;; iter.keys: the keys only; the values only are `loop _, v in t`
 ;; (iter.values removed, atmos-iter#52a)
 pin t = [10, 20, x=1, y=2]
 loop k in iter.keys(t) { print(:k, k) }         ;; 0 1 x y
@@ -13,7 +13,7 @@ loop q in iter.keys(ts) { print(:q, q.pub) }    ;; a b (the key of a pool is the
 loop p in ts { print(:p, p.pub) }               ;; a b
 ;; with the other functions of iter
 print(iter.first(iter.keys(t), \{ it == :y }))   ;; y y (keys give the key twice, atmos#130b)
-print(xto.vector(t -> iter.filter(\{ it > 5 })))     ;; [10, 20]
+print(to.vector(t -> iter.filter(\{ it > 5 })))     ;; [10, 20]
 ;; the Tween of snxkx (eng/anim.atm): the keys of the source
 pin source = [x=5, y=6]
 pin target = [x=1, y=2]
@@ -22,6 +22,6 @@ loop k in iter.keys(source) { set from@(k) = target@(k) }
 print(from)
 ;; a source is a view (atmos-iter#37a): walked again at each walk
 pin vs = iter.keys([7, 8])
-print(xto.vector(vs), xto.vector(vs))           ;; [0, 1] [0, 1]
+print(to.vector(vs), to.vector(vs))           ;; [0, 1] [0, 1]
 print(type(vs), vs ?? :iter.keys)               ;; table true
 print(iter.values)                              ;; nil

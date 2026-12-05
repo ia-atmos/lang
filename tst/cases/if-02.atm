@@ -1,6 +1,6 @@
-pin f = [v=10]
+import to ; pin f = [v=10]
 if f.v => \{
-    print("f.v is " ++ xto.string(it))
+    print("f.v is " ++ to.string(it))
 } else {
     print("no")
 }

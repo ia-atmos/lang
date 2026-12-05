@@ -1,1 +1,1 @@
-print(xis.in(1, nil))
+import is ; print(is.in(1, nil))

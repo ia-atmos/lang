@@ -1,4 +1,4 @@
-;; a slice reads and writes its base, with no copy (atmos-slices)
+import vector, iter, to, is, data ; ;; a slice reads and writes its base, with no copy (atmos-slices)
 pin t = [10, 20, 30, 40, 50]
 val v = t@(1, 4)
 print(type(v), #v, v ?? :slice, v ?? :table)
@@ -10,9 +10,9 @@ print(v@0, v)
 loop i, x in v {
     print(i, x)
 }
-print(v ++ [1], iter.sum(v), xto.vector(v))
+print(v ++ [1], iter.sum(v), to.vector(v))
 print(t@(2, +), t@(0, #), t@(#, +), vector.slice(t, -2))
 print(#t@(3, 1))
 val w = v@(1, +)
 print(type(w), w, w@0)
-print(xval.copy(v), xis.deep(v, [22, 33, 40]), v ?? [22, 33])
+print(data.copy(v), is.deep(v, [22, 33, 40]), v ?? [22, 33])

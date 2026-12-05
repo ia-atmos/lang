@@ -68,7 +68,7 @@ static AStatus str_lower (AFunc* self, int argc, AVal* argv) {
 
 // string.format(fmt, ...): as `printf`, with the conversions
 // `%d %i %x %X %o %c` (integers), `%f %e %g` (numbers), `%s` (any
-// value, as `xto.string`, but a tag by its name), `%t` (a tag, with its
+// value, as `to.string`, but a tag by its name), `%t` (a tag, with its
 // colon), and `%%`. Flags, width, and precision are accepted.
 static AStatus str_format (AFunc* self, int argc, AVal* argv) {
     (void) self;
@@ -144,7 +144,7 @@ static AStatus str_format (AFunc* self, int argc, AVal* argv) {
             out = malloc(len + 1);
             snprintf(out, len+1, spec, name);
         } else if (conv=='s' || conv=='t') {
-            // %s as xto.string; %t a tag as xto.string, with its colon
+            // %s as to.string; %t a tag as to.string, with its colon
             if (conv=='t' && v.type!=A_TAG) {
                 st = a_error("invalid format : expected tag : got %s",
                     a_typename(v));

@@ -1,18 +1,18 @@
-;; a tag is its own type, never a string (atmos-strings#1b, atmos#80)
+import string, to, is, data ; ;; a tag is its own type, never a string (atmos-strings#1b, atmos#80)
 print(type(:x), type(:x) == :tag, :x ?? :tag, :x ?? :bytes, "x" ?? :bytes)
 val sx = "x"
 print(:x ?? sx, sx ?? :x, :x == :x, :x == :y, catch true { :x == sx })
-print(:x, xto.string(:x), xto.string(:x) ?? ":x", "[" ++ xto.string(:T.A) ++ "]")
+print(:x, to.string(:x), to.string(:x) ?? ":x", "[" ++ to.string(:T.A) ++ "]")
 ;; a field is a tag key, a string is another key (by identity, atmos#88)
 val t = [x=1, @(sx)=2, @(:y)=3]
-print(t.x, t@:x, t@(sx), t.y, t@(xval.copy(sx)))
+print(t.x, t@:x, t@(sx), t.y, t@(data.copy(sx)))
 print(t)
 ;; from a string
-print(xto.tag(":x") == :x, xto.tag("y", true), raw.xto.tag(":a.b") ?? :a)
-print(xto.tag("a b", true), tag(tag([], xto.tag(":k"))))
+print(to.tag(":x") == :x, to.tag("y", true), raw.to.tag(":a.b") ?? :a)
+print(to.tag("a b", true), tag(tag([], to.tag(":k"))))
 ;; the hierarchy is of tags, not of strings
 print(:T.A ?? :T, "T.A" ?? "T", "T" ?? :T, :T ?? "T")
-print(xis.dot(:a.b, :a), xis.dot("a.b", "a"), catch true { xis.dot(:a.b, "a") })
+print(is.dot(:a.b, :a), is.dot("a.b", "a"), catch true { is.dot(:a.b, "a") })
 ;; order by name
 print(:a < :b, :b <= :a, :a.b > :a, catch true { :a < "b" })
 ;; no length, concatenation or index
@@ -24,7 +24,7 @@ print(catch true { string.upper(:x) })
 print(catch true { tag([], "T") })
 print(tag(:T []), type(tag(:T [])), tag(:x))
 ;; data keeps the two apart
-val d = xval.load(xval.dump([:a, "a", k=:v, @(sx)="v"]))
+val d = data.load(data.dump([:a, "a", k=:v, @(sx)="v"]))
 print(d, d@0 == :a, d@1 ?? "a", d.k)
 ;; a match on a tag and on a string
 func m (v) { match v { :on => 1 ; "on" => 2 ; else => 3 } }

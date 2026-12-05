@@ -1,0 +1,1 @@
+stdmod-err-02.atm : line 1 : near 'math' : undeclared variable : a standard module needs 'import math'

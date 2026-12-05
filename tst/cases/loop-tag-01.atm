@@ -1,9 +1,9 @@
-;; the tag of a tagged table is not walked by a loop or by iter
+import iter, to ; ;; the tag of a tagged table is not walked by a loop or by iter
 pin tg = :T [10, 20, name=:n]
 loop k, v in tg { print(k, v) }                 ;; 0 10, 1 20, name n
 print(tag(tg), tg ?? :T)                        ;; T true
 print(tg ++ [])                               ;; the tag is kept
-print(xto.vector(iter.keys(tg) -> iter.filter(\{ true })))        ;; [0, 1, name]
+print(to.vector(iter.keys(tg) -> iter.filter(\{ true })))        ;; [0, 1, name]
 print(iter.first(tg, \(v, k) { k == :tag }))     ;; nil
 ;; the Tween of snxkx (eng/anim.atm) over a tagged source
 pin source = :Pos [x=5, y=6]

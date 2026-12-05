@@ -1,4 +1,4 @@
-;; the views are clauses of next (atmos-iter#55a): next(vs, k) by the rules
+import iter ; ;; the views are clauses of next (atmos-iter#55a): next(vs, k) by the rules
 ;; of the protocol, the key of the collection through the view
 pin es = [3, 0, 5, 7]
 pin vs = es -> iter.filter(\{ it > 0 }) -> iter.map(\{ it * 10 })

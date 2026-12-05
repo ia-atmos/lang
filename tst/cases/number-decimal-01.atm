@@ -1,7 +1,7 @@
-;; an integer with leading zeros is decimal, as in Lua (not octal, as
+import to, data ; ;; an integer with leading zeros is decimal, as in Lua (not octal, as
 ;; in C), in a literal, in xto.number and in xval.load; only 0x is hexadecimal
 print(0740, 007, 08, 0x10)                          ;; --> 740 7 8 16
-print(xto.number("0740"), xto.number("-0740"), xto.number("08"), xto.number("0x1F"))
+print(to.number("0740"), to.number("-0740"), to.number("08"), to.number("0x1F"))
                                                     ;; --> 740 -740 8 31
-val t = xval.load("[a=0740, b=0x10, c=-012]")
+val t = data.load("[a=0740, b=0x10, c=-012]")
 print(t.a, t.b, t.c)                                ;; --> 740 16 -12

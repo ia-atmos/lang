@@ -25,5 +25,5 @@ false	invalid argument to 'split' : empty separator
 false	invalid argument to 'join' : expected table or bytes : got number
 false	invalid argument to 'join' : expected bytes : got table
 false	invalid argument to 'slice' : expected table or bytes : got number
-false	invalid argument to 'xto.bytes' : expected byte : got number
-false	invalid argument to 'xto.bytes' : expected byte : got bytes
+false	invalid argument to 'to.bytes' : expected byte : got number
+false	invalid argument to 'to.bytes' : expected byte : got bytes

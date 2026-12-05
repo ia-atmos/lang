@@ -1,1 +1,1 @@
-print(!xis.deep(\{}, \{}))
+import is ; print(!is.deep(\{}, \{}))

@@ -1,4 +1,4 @@
-;; concatenation in place (atmos#131a): `a <++ b` appends the members of `b`
+import iter, to ; ;; concatenation in place (atmos#131a): `a <++ b` appends the members of `b`
 ;; to `a` and gives `a`; `a ++> b` puts the members of `a` at the start of
 ;; `b` and gives `b`; the other side is any iterable, keys ignored
 val v = [1]
@@ -25,7 +25,7 @@ val f = func () {
     if n <= 3 => n
 }
 print([] <++ f)                                 ;; [1, 2, 3]
-print([] <++ xto.vector(3))                     ;; [0, 1, 2]
+print([] <++ to.vector(3))                     ;; [0, 1, 2]
 
 ;; bytes: a string gives its bytes, an integer one byte
 val s = *"ab"
