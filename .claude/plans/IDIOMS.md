@@ -348,6 +348,28 @@ if iter.any([:F, :Space], \(x) { x == it.key }) { ... }
 if xis.in(it.key, [:F, :Space]) { ... }
 ```
 
+### `pin` what dies with the block, copy what leaves it (lang-next, atmos#129)
+
+A value pinned in a block dies with the block, with all it holds: pin
+what belongs to the block (the list of a screen, the level of a game).
+A value taken out of it to outlive the block is copied where it leaves:
+the copy marks the extraction.
+
+```
+pin ls = eng.langs()                        ;; the choices die with the screen
+set eng.OPTIONS@key = xval.copy(ls@i)       ;; the choice outlives it
+```
+
+What is built only to be returned is not pinned at all:
+
+```
+func langs () {
+    ["en"] <++ data_load("data/po/index.atm")
+        -> iter.filter(\{ it.texts >= 100 })
+        -> iter.map(\{ it.lang })
+}
+```
+
 ## In an environment
 
 ### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
