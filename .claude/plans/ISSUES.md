@@ -897,3 +897,14 @@ the new functions and tags of iter), tg -1.8%, cby -1.5%, wr -1.4%, prtx
 +1.1%, the rest within 0.8%; same outputs. Ports: iter.find 1 file
 (sdl-pingus), io.lines 10 uses in 4, math.randomseed 23 uses in 5 (other
 sequence); hand-written iterators not countable.
+pin-unpin (atmos-pin ffb0adc over 0eb0e03, atmos-pin#39; the author's
+approval in ISSUES-atmos #129 and his "Sim. E mantém o unpin
+obrigatório, mesmo como último valor" in atmos-pin, 11:08: `unpin
+<place>` over a field or a pin variable, single reference, deep, tasks
+and pools refused; a pin as the last value of a block still raises,
+the warning hints `unpin x`) merged into lang-next ba71a71 over 55e3bff
+(manual, coder.c, atmos.h auto-merged). ATMOS_ASAN=1 make test passes
+(cases 678); test-cfgs 48. callgrind vs 55e3bff: 0 on all 22. Scan vs
+55e3bff identical file by file. (Scan note: iter-more changed the C of
+30 port files that compile, from a_next1; the scan after concat-in did
+not show it because iter-more was not scanned.)
