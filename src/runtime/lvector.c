@@ -534,6 +534,11 @@ static AStatus vec_repeat (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     int64_t m = sep ? b.n : 0;
+    // the length of the result fits a string or a vector (review D-L8)
+    int64_t per = a.n + m;
+    if (per>0 && n>(int64_t)(UINT32_MAX / per)) {
+        return a_error("invalid argument to 'repeat' : result too long");
+    }
     if (a.bytes) {
         // one buffer of the final size
         int64_t total = (n > 0) ? n*a.n + (n-1)*m : 0;

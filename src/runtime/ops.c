@@ -77,7 +77,18 @@ typedef struct Pair {
     ATab* a;
     ATab* b;
     struct Pair* up;
+    int   d;        // depth, bounded by A_DEEP_MAX (review D-L5)
 } Pair;
+
+// A pair one level down: past A_DEEP_MAX, the program stops, as on a
+// stack overflow (`??` and is.deep have no error to give).
+static Pair pair_down (ATab* a, ATab* b, Pair* up) {
+    Pair p = { a, b, up, (up == NULL) ? 0 : up->d+1 };
+    if (p.d > A_DEEP_MAX) {
+        a_stk_overflow();
+    }
+    return p;
+}
 
 static int on_path (Pair* path, ATab* a, ATab* b) {
     for (Pair* p=path; p!=NULL; p=p->up) {
@@ -126,7 +137,7 @@ static int deep (AVal a, AVal b, Pair* up) {
     if (!a_eq(a_tag_str(ta->hdr.tag), a_tag_str(tb->hdr.tag))) {
         return 0;
     }
-    Pair path = { ta, tb, up };
+    Pair path = pair_down(ta, tb, up);
     uint32_t pos = 0;
     AVal k, v;
     while (a_tab_next(ta, &pos, &k, &v)) {
@@ -170,7 +181,7 @@ static int sub (AVal a, AVal b, Pair* up) {
         if (bt.type!=A_NIL && !a_is_tag(a, bt)) {
             return 0;
         }
-        Pair path = { ta, tb, up };
+        Pair path = pair_down(ta, tb, up);
         uint32_t pos = 0;
         AVal k, v;
         while (a_tab_next(tb, &pos, &k, &v)) {

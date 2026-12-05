@@ -1,0 +1,5 @@
+;; awaits nested past the limit fail with an error (review D-L6)
+task T (n) { if n > 0 { await T(n-1) } }
+print(catch true { await T(30000) })
+await T(4000)
+print(:ok)

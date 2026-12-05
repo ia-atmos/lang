@@ -38,6 +38,9 @@ static const char* OPS[] = {
     NULL
 };
 
+// The length of the longest operator.
+#define OP_MAX 3
+
 static const char* KEYS[] = {
     "abort", "await", "break", "catch", "context", "defer", "do", "else",
     "emit", "escape", "false", "func", "if", "ifs", "import", "in",
@@ -295,6 +298,15 @@ void lexer_init (const char* file, const char* src, size_t len) {
     LIN = 1;
     SEP = 1;
     END = 0;
+    // a NUL byte would end the source silently (review D-L11)
+    const char* z = memchr(src, '\0', len);
+    if (z != NULL) {
+        int lin = 1;
+        for (const char* c=src; c<z; c++) {
+            lin += (*c == '\n');
+        }
+        err(mk(TK_SYM,"\\0",2,lin,1), "invalid character : NUL byte");
+    }
 }
 
 int lexer_token (Tk* tk) {
@@ -329,7 +341,13 @@ int lexer_token (Tk* tk) {
 
         // operators:  +  >=  #
         } else if (is_op(c,0)) {
-            int n = 1 + read_while(is_op, 0, 0);
+            // no operator is longer than OP_MAX: a long run of operator
+            // characters is read in linear time (review D-L11)
+            int n = 1;
+            while (n<OP_MAX && is_op(SRC[I],0)) {
+                read();
+                n++;
+            }
             int m = n;
             while (!contains(OPS, SRC+i0, m)) {
                 if (m == 0) {

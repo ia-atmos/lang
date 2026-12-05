@@ -1654,6 +1654,11 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
     return st;
 }
 
+// Nested resumes in progress (a task that spawns a task that spawns...):
+// bounded to protect the C stack, as the calls of functions (review D-L6).
+#define A_NEST_MAX 5000
+static int NEST = 0;
+
 static AStatus trail_resume (ATask* t, ATrail* tr, AKind k) {
     ATask*  ptask  = a_cur;
     ATrail* ptrail = a_trl;
@@ -1683,7 +1688,9 @@ static AStatus trail_resume (ATask* t, ATrail* tr, AKind k) {
     }
     RFrame rf = { ptrail, a_depth, RSTK };
     RSTK = &rf;
+    NEST++;
     AStatus st = t->desc->trails[tr->idx].resume(t, tr, k);
+    NEST--;
     RSTK = rf.up;
     a_lin   = lin;
     a_depth = rf.depth;
@@ -2626,6 +2633,10 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
     if (ctx_chk("spawn") != A_OK) {
         a_settop(base);
         return A_ERROR;
+    }
+    if (NEST >= A_NEST_MAX) {
+        a_settop(base);
+        return a_error("stack overflow");
     }
     // a task with clauses: the one chosen by the arguments
     if (proto.type == A_FUNC) {

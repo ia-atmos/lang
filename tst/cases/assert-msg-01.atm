@@ -1,0 +1,7 @@
+;; assert with a long message (review D-L10)
+import string
+val m = string.format("%600s", "x")
+val ok, e = catch true { assert(false, m) }
+print(#e, e == m)
+print(catch true { assert(false, :t) })
+print(catch true { assert(nil) })

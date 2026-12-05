@@ -1,0 +1,4 @@
+;; number literals out of range (review D-L9)
+import math
+print(1e400, -1e400, 1e-400, 1e400 == math.huge)
+print(0x10000000000000000, 0x1FFFFFFFFFFFFFFFF, 0xFF)

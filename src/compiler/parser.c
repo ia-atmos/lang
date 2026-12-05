@@ -1690,7 +1690,25 @@ static Expr* parser_table (void) {
     return t;
 }
 
+static Expr* parser_1_prim_ (void);
+
+// Nesting of primaries (parentheses, tables, blocks) and of prefix
+// operators, bounded to protect the C stack of the compiler and of its
+// later passes (review D-L11): a level of parentheses counts twice.
+#define NEST_MAX 2000
+static int NEST = 0;
+
 static Expr* parser_1_prim (void) {
+    if (NEST >= NEST_MAX) {
+        err(TK1, "invalid expression : too deep");
+    }
+    NEST++;
+    Expr* e = parser_1_prim_();
+    NEST--;
+    return e;
+}
+
+static Expr* parser_1_prim_ (void) {
     // literals: nil, true, false, ..., num, str, nat, clk
     if (accept_str("nil")) {
         return mk(E_NIL, TK0);
@@ -2400,7 +2418,20 @@ static int is_konst_ctor (Expr* e) {
            (e->tag==E_TAGGED && e->u.tagged.e->tag==E_TABLE);
 }
 
+static Expr* parser_4_pre_ (Expr* pre);
+
+// a prefix operator nests as a primary (review D-L11)
 static Expr* parser_4_pre (Expr* pre) {
+    if (NEST >= NEST_MAX) {
+        err(TK1, "invalid expression : too deep");
+    }
+    NEST++;
+    Expr* e = parser_4_pre_(pre);
+    NEST--;
+    return e;
+}
+
+static Expr* parser_4_pre_ (Expr* pre) {
     // *"...": a modifier of a string literal, not an operator (atmos#91d)
     if (pre==NULL && check_tag(TK_OP) && !strcmp(TK1.str,"*")) {
         next();

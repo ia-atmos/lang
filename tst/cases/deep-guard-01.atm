@@ -1,0 +1,15 @@
+;; data nested past the limit of the deep operations (review D-L5)
+import to, data, is
+func mk (n) {
+    var l = nil
+    loop i in n { set l = [i, l] }
+    l
+}
+val a = mk(4000)
+val b = mk(4000)
+print(#to.string(a) > 0, is.deep(a, b), is.deep(data.copy(a), a))
+val d = mk(300000)
+print(catch true { to.string(d) })
+print(catch true { data.copy(d) })
+print(catch true { val f = &mk(300000) ; :no })
+print(:freed)

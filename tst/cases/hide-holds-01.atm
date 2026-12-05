@@ -1,0 +1,6 @@
+;; the outer declaration holds after the error (review D-L12)
+do {
+    val y = 1
+}
+val y = 2
+print(y)

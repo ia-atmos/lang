@@ -302,6 +302,10 @@ extern const char* atm_files[];
 //  - a task body is one deeper than the block it is attached to
 extern int a_depth;
 
+// Nesting of data that the deep operations walk (to.string, data.copy,
+// is.deep, is.sub, ??, &): bounded to protect the C stack (review D-L5).
+#define A_DEEP_MAX 5000
+
 // Shows the pending error and its trace: the calls it crossed, from
 // the outermost one, then the line that raised it.
 void a_error_dump (void);
