@@ -965,3 +965,10 @@ so a later hiding points to the declaration that holds, the import at
 line 1 and not the refused `val to` at line 2; case hide-all-02) merged
 into lang-next cc947d6. ATMOS_ASAN=1 make test passes (cases 690); test-cfgs
 48. Compiler error path only.
+261205-modules/stdmods.py (sdl-pingus finding 10, sdl-snxkx 43, relayed
+by atmos; tool only): self-contained (mask inlined, no review14), header
+documents `git ls-files -z '*.atm' | xargs -0 python3 stdmods.py` for
+paths with spaces, and `--after-comment` puts the imports at the start
+of the first line of code after the leading comments (still no new
+line; line 1 stays the default). Same output as before on the tests (134
+files, 1106 uses).
