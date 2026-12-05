@@ -1,0 +1,1 @@
+builtin-err-01.atm : line 3 : near 'next' : invalid func : 'next' is a builtin and cannot be redefined : a clause is 'var func next (x :T, k)'

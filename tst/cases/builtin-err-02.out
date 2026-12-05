@@ -1,0 +1,1 @@
+builtin-err-02.atm : line 2 : near 'print' : invalid set : 'print' is a builtin and cannot be redefined
