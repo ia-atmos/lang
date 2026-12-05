@@ -852,3 +852,12 @@ operator, so `s@(#s - #suffix, +)` parses; parser only; slice-10)
 merged into lang-next 95768f5 over d869d98 (manual auto-merged).
 ATMOS_ASAN=1 make test passes (cases 669); test-cfgs 48. The benchmark
 executables are byte-identical. Scan unchanged, file by file.
+iter-pure (atmos-iter 85d9b8c over 95768f5, TODO-iter #58a/#59 revised:
+a pool gives the task as its key, no value, `loop t in ts`; #56a: map
+keeps the key of its collection, also over a number; #55a: each view is
+a pure clause of next) merged into lang-next 7d8a26c. ATMOS_ASAN=1 make
+test passes (cases 672, golden 443, guide 14); test-cfgs 48. callgrind
+vs 95768f5 (full set): nop +3.1% (startup, +16k instructions once), prtx
++1.1%, lnx -0.7%, the rest within 0.1%; same outputs. Scan unchanged:
+the breaks (`loop i, t in pool`, a one-name loop over iter.map) are at
+run time, so the C scan cannot see them.
