@@ -246,3 +246,12 @@ copy. The a_bytes_c error hint says `xval.copy(s)`. xval.copy of a bytes
 slice made two copies (a_slice_copy, then copy() of the new string): now one
 (the new string is the result). A table slice stays deep (a shallow table,
 then the deep copy). Test slice-09. Gate: ASAN/plain cases 664, cfgs 48.
+
+## #127a: `#` before an expression in a slice is the length (2026-12-04)
+
+Author's decision (sdl-pingus finding 4). parser.c check_last: in
+`t@(i, j)`, `#` is the last position only when `,` or `)` follows it;
+otherwise slice_pos parses an expression, so `s@(#s - #suffix, +)` and
+`name@(#"prefabs/", +)` work (they were parse errors). Marker forms
+unchanged. Test slice-10; manual Indexing. Gate: ASAN/plain cases 669,
+cfgs 48.

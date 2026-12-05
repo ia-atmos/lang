@@ -1,0 +1,11 @@
+;; in a slice, `#` alone is the last position, and `#` before an expression is
+;; its length (atmos-slices#127a)
+val s = "hello.atm"
+val suffix = ".atm"
+print(s@(#s - #suffix, +))
+val name = "prefabs/rock"
+print(name@(#"prefabs/", +))
+val v = [1, 2, 3, 4]
+print(v@#, v@(2, #), v@(#, +), v@(0, #), v@(#v - 2, #v))
+print(v@(1, #v - 1), v@(# , +))
+print(v@(#v - 1))

@@ -3322,6 +3322,9 @@ The form `t@(i, j)` is a [slice](#slices) of the vector `t`, from position
 `i` up to `j` excluded, the same as `vector.slice(t, i, j)`.
 Both positions are required: `#` is the last position, and `+`, only as
 `j`, is the end (`t@(2, +)` goes up to the last element).
+Only a `#` alone, before `,` or `)`, is the last position: before an
+expression, it is its [length](#length), as in `s@(#s - #suffix, +)`, the
+suffix of `s`, or `name@(#"prefabs/", +)`.
 A slice has no step (`t@(i, j, s)` is an error), and it is not a place:
 `set t@(i, j) = x` is an error, and so is `(i, j)` in a constructor, a pool
 or a target.
