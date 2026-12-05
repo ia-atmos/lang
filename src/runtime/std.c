@@ -12,6 +12,7 @@
 AVal atm_g_print;
 AVal atm_g_type;
 AVal atm_g_tag;
+AVal atm_g_unpin;
 AVal atm_g_tostring;
 AVal atm_g_tonumber;
 AVal atm_g_assert;
@@ -90,6 +91,17 @@ static AStatus std_print (AFunc* self, int argc, AVal* argv) {
 static AStatus std_type (AFunc* self, int argc, AVal* argv) {
     (void) self;
     a_push(a_tagz(a_typename_sub(arg(argc,argv,0))));
+    return A_OK;
+}
+
+// unpin(t, k): takes the field `k` out of `t` with no owner (atmos-pin#39).
+static AStatus std_unpin (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v;
+    if (a_unpin(&v, arg(argc,argv,0), arg(argc,argv,1)) != A_OK) {
+        return A_ERROR;
+    }
+    a_push(v);
     return A_OK;
 }
 
@@ -2732,6 +2744,7 @@ void atm_std_init (void) {
     atm_g_print    = a_func(std_print, 0);
     atm_g_type     = a_func(std_type, 0);
     atm_g_tag      = a_func(std_tag, 0);
+    atm_g_unpin    = a_func(std_unpin, 0);
     // `tostring` is born open (atmos-oo#13): its native form is the
     // default clause, and `raw.tostring` (atmos-iter#32a)
     // `xto` (atmos-iter#33d, #39a, atmos#77, #79): the conversions, each born open, with
@@ -2870,6 +2883,7 @@ void atm_std_init (void) {
     a_own(atm_g_print);
     a_own(atm_g_type);
     a_own(atm_g_tag);
+    a_own(atm_g_unpin);
     a_own(atm_g_tostring);
     a_own(atm_g_tonumber);
     a_own(atm_g_assert);
@@ -2895,6 +2909,7 @@ void atm_std_init (void) {
     A_FUNC_OF(atm_g_print)->closed  = 1;
     A_FUNC_OF(atm_g_type)->closed   = 1;
     A_FUNC_OF(atm_g_tag)->closed    = 1;
+    A_FUNC_OF(atm_g_unpin)->closed  = 1;
     A_FUNC_OF(atm_g_assert)->closed = 1;
 
     // the tables of the libraries are frozen (atmos-const#3a); `_G` is
@@ -2917,6 +2932,7 @@ void atm_std_quit (void) {
     a_clr(&atm_g_print);
     a_clr(&atm_g_type);
     a_clr(&atm_g_tag);
+    a_clr(&atm_g_unpin);
     a_clr(&atm_g_tostring);
     a_clr(&atm_g_tonumber);
     a_clr(&atm_g_assert);
