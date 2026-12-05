@@ -1,9 +1,13 @@
+unpin-01.atm : line 29 : near 't' : warning : pinned value given away by its block (expected 'val' at line 28, or 'unpin t')
 nil	nil
 lv1	10	20
 3
+false	invalid escape : table pinned at unpin-01.atm:28
+nil	ab
+2
 false	invalid unpin : value with more than one reference
 false	invalid unpin : value with more than one reference
-false	invalid escape : table pinned at unpin-01.atm:48
+false	invalid escape : table pinned at unpin-01.atm:65
 false	invalid unpin : expected data : got task
 lit	10	nil	nil	nil
 false	invalid unpin : expected table : got number

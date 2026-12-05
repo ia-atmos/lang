@@ -3568,6 +3568,31 @@ static int unpin_rec (AVal v, int d) {
     return m;
 }
 
+// The value of a place that leaves it: the place must be its only
+// reference. A task or a pool stays.
+static AStatus unpin_chk (AVal v) {
+    if (!A_DYN(v) || v.u.o->pinned==A_KONST) {
+        return A_OK;
+    }
+    if (v.type==A_XTASK || v.type==A_TASKS) {
+        return a_error("invalid unpin : expected data : got %s",
+            v.type==A_XTASK ? "task" : "pool");
+    }
+    if (v.u.o->rc != 1) {
+        return a_error("invalid unpin : value with more than one reference");
+    }
+    return A_OK;
+}
+
+static void unpin_do (AVal v) {
+    if (!A_DYN(v) || v.u.o->pinned==A_KONST || v.u.o->pinned==0) {
+        return;
+    }
+    // a declaration (1) or a holder (2) pinned it
+    v.u.o->pinned = 2;
+    unpin_rec(v, (int)v.u.o->depth);
+}
+
 AStatus a_unpin (AVal* dst, AVal t, AVal k) {
     if (t.type != A_TAB) {
         return a_error("invalid unpin : expected table : got %s",
@@ -3581,25 +3606,14 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
     }
     AVal* p = a_tab_place(A_TAB_OF(t), k);
     if (p==NULL || p->type==A_NIL) {
-        *dst = a_nil();
+        a_set(dst, a_nil());
         return A_OK;
     }
     AVal v = *p;
-    if (A_DYN(v) && v.u.o->pinned!=A_KONST) {
-        AObj* o = v.u.o;
-        if (v.type==A_XTASK || v.type==A_TASKS) {
-            return a_error("invalid unpin : expected data : got %s",
-                v.type==A_XTASK ? "task" : "pool");
-        }
-        if (o->rc != 1) {
-            return a_error("invalid unpin : value with more than one reference");
-        }
-        if (o->pinned == 2) {
-            unpin_rec(v, (int)o->depth);
-        } else if (o->pinned) {
-            return a_err_owned(v);
-        }
+    if (unpin_chk(v) != A_OK) {
+        return A_ERROR;
     }
+    unpin_do(v);
     // the field gives its reference to `dst`
     a_inc(v);
     AStatus st = a_setindex(t, k, a_nil());
@@ -3607,7 +3621,19 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
         a_dec(v);
         return st;
     }
-    *dst = v;
+    a_set(dst, v);
+    return A_OK;
+}
+
+AStatus a_unpin_var (AVal* dst, AVal* slot) {
+    AVal v = *slot;
+    if (unpin_chk(v) != A_OK) {
+        return A_ERROR;
+    }
+    unpin_do(v);
+    // the variable gives its reference to `dst`
+    *slot = a_nil();
+    a_set(dst, v);
     return A_OK;
 }
 

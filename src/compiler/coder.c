@@ -712,7 +712,8 @@ static int is_quiet (Expr* e) {
         case E_PARENS:
             return is_quiet(e->u.parens.e);
         case E_UNO:
-            return is_quiet(e->u.uno.e);
+            // unpin changes its place
+            return strcmp(e->tk.str,"unpin") && is_quiet(e->u.uno.e);
         case E_BIN:
             // `<++` and `++>` walk an iterable, which may run code of
             // the program (a function, a view), and change a side
@@ -737,7 +738,26 @@ static Opnd gen_now (Unit* u, Expr* e) {
     return gen_expr(u, e);
 }
 
+static Opnd gen_unpin (Unit* u, Expr* e) {
+    Expr* x = e->u.uno.e;
+    Opnd d = opnd_tmp(u);
+    if (x->tag == E_ACC) {
+        out_try(u, "a_unpin_var(&%s, &%s)", d.c, var_c(u, x->var));
+    } else {
+        Opnd t = gen_expr(u, x->u.index.t);
+        Opnd k = gen_expr(u, x->u.index.idx);
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+        out_try(u, "a_unpin(&%s, %s, %s)", d.c, t.c, k.c);
+        opnd_rel(u, k);
+        opnd_rel(u, t);
+    }
+    return d;
+}
+
 static Opnd gen_uno (Unit* u, Expr* e) {
+    if (!strcmp(e->tk.str, "unpin")) {
+        return gen_unpin(u, e);
+    }
     Opnd x = gen_now(u, e->u.uno.e);
     Opnd d = opnd_tmp(u);
     if (!strcmp(e->tk.str, "-")) {

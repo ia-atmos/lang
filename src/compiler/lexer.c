@@ -45,7 +45,8 @@ static const char* KEYS[] = {
     "match", "mute", "nil", "on", "par", "pin", "return", "set", "skip",
     "solo", "spawn", "stage", "super", "Super", "task", "tasks", "test",
     "thread", "throw",
-    "true", "until", "val", "var", "watching", "where", "with", "while",
+    "true", "unpin", "until", "val", "var", "watching", "where", "with",
+    "while",
     NULL
 };
 

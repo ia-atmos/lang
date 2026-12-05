@@ -1334,12 +1334,13 @@ AStatus a_pub (AVal** ref);
 //  - 4: retired: it left the place that owned it (`a_retire`)
 AStatus a_pin (AVal* slot);
 
-// unpin(t, k): the field `k` leaves the table `t`, which is left with
+// unpin t[k], unpin x: the value leaves the place, which is left with
 // `nil`, and goes to `dst` with no owner, along with what it holds
 // (atmos-pin#39). Only a value with no other reference: what it holds
 // that is referenced elsewhere stays pinned, and keeps it in the
 // block. Not a task or a pool.
 AStatus a_unpin (AVal* dst, AVal t, AVal k);
+AStatus a_unpin_var (AVal* dst, AVal* slot);
 
 // val x = v: a variable only refers to a value that has an owner. A
 // unpinned value must be declared with `pin`.
@@ -1985,7 +1986,6 @@ int a_num_fmt (char* buf, size_t n, AVal v);
 extern AVal atm_g_print;
 extern AVal atm_g_type;
 extern AVal atm_g_tag;
-extern AVal atm_g_unpin;
 extern AVal atm_g_tostring;
 extern AVal atm_g_tonumber;
 extern AVal atm_g_xto;

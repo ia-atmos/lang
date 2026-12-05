@@ -2353,6 +2353,17 @@ static Expr* parser_4_pre (Expr* pre) {
         }
         return e;
     }
+    // unpin x, unpin t.k: the value leaves its place (atmos-pin#39)
+    if (pre==NULL && accept_str("unpin")) {
+        Tk tk = TK0;
+        Expr* x = parser_4_pre(NULL);
+        if (!(x->tag==E_INDEX && x->u.index.kind==IDX_EXPR) && x->tag!=E_ACC) {
+            err(tk, "invalid unpin : expected variable or field");
+        }
+        Expr* e = mk(E_UNO, tk);
+        e->u.uno.e = x;
+        return e;
+    }
     if (pre!=NULL || !check_op(UNOS)) {
         return parser_3_met(pre);
     }
