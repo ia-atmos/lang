@@ -517,3 +517,6 @@ Open in #29b, to settle when implemented: what `iter.join` yields (the members o
 
 | #31 | Names of the modules once they are imported (#30a): #31a back to `to`, `is`, `data` (for `xto`, `xis`, `xval`), the others unchanged; #31b keep; #31c others | decided: #31a by the author (2026-12-05); implemented with #30a (`raw.xto.*` becomes `raw.to.*`) |
 #30a + #31a scheduled by `atmos` (#134a, 2026-12-05): `atmos-lang` implements compiler, runtime, tests; the manual and guide here: branch `stdmods-doc` 52e1af9 over `lang-next` 6454ac6, handed to `atmos-lang` to merge into its branch.
+`modules` (atmos-lang: compiler, runtime, tests, with `stdmods-doc` 52e1af9) merged into `lang-next` cbcb518 (2026-12-05); ASAN, test-cfgs 48, guide 14. Startup 565k -> 378k instructions. `stdmods-doc` 8736e26 (the import errors, `t@(i, j)` with no import) sent to be merged.
+
+| #32 | The same standard module imported again under the same name (an environment and the program, or two blocks): #32a allowed (atmos-lang's choice, the same value), other redeclarations follow #178; #32b an error; #32c an environment's imports not visible to the program | proposed to the author (2026-12-05) |
