@@ -509,3 +509,4 @@ Open in #29b, to settle when implemented: what `iter.join` yields (the members o
 `iterseq` merged into `lang-next` as 461298a by `atmos-lang` (2026-12-04): ASAN (662), guide (14), test-cfgs (48); callgrind vs 0d12617: startup +1.0%, the rest 0; port scan unchanged.
 #125a (atmos, the author 2026-12-04, manual only): convert a text that names a key to a tag once, where it enters. Handed to `atmos-lang`: branch `tagkey` e85dd72 over `lang-next` 4ac47b6; guide green.
 #126a (atmos, the author 2026-12-04, manual only): `xis.in(it.key, [:F, :Space])` for membership in a set, at xis.in and iter.any. Added to `tagkey`, head ff23750 over 4ac47b6.
+`tagkey` merged into `lang-next`: e85dd72 (#125a) as 45b8a81, ff23750 (#126a) as d869d98, by `atmos-lang` (2026-12-05); ASAN (668), guide (14), test-cfgs (48).
