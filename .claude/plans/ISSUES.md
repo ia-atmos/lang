@@ -959,3 +959,9 @@ already declared is reported, one message each, and the compile stops
 with exit 1 after the resolver, where it stopped at the first; case
 hide-all-01) merged into lang-next 32d35da. ATMOS_ASAN=1 make test passes (cases
 689); test-cfgs 48. Compiler error path only: callgrind and scan not run.
+hide-target (atmos-lang cd6204e over 32d35da, sdl-snxkx finding 44 relayed
+by atmos, diagnostics only: a refused declaration is no longer a name,
+so a later hiding points to the declaration that holds, the import at
+line 1 and not the refused `val to` at line 2; case hide-all-02) merged
+into lang-next cc947d6. ATMOS_ASAN=1 make test passes (cases 690); test-cfgs
+48. Compiler error path only.
