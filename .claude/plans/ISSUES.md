@@ -884,3 +884,16 @@ concat-in #131b (atmos-lang 750eea5: a number as the walked side of <++
 and ++> is an error in tables too, with hints `set t@+ = v` and
 `xto.vector(n)`) merged into lang-next 0eb0e03. ATMOS_ASAN=1 make test
 passes (cases 675); test-cfgs 48.
+iter-more (atmos-iter 1482aab over 0eb0e03, TODO-iter: a one-name loop
+calls a_next1 and skips the value over integers; #61b a function is its
+own next, f(k), an iterator with a state answers `true, v`, io.lines
+gives `true, line`; #63a/#68a iter.first (was find), iter.count, take,
+drop, chain, reverse, index, flatten, cycle as clauses of next; #65/#67d
+a composite key is one table per walk, tagged :iter.key, reused; #62a
+iter.random, math.random on xorshift32) merged into lang-next 55e3bff.
+ATMOS_ASAN=1 make test passes (cases 677); test-cfgs 48. callgrind vs
+0eb0e03 (22): nop +7.5% (startup: +39k instructions once, 526k to 565k,
+the new functions and tags of iter), tg -1.8%, cby -1.5%, wr -1.4%, prtx
++1.1%, the rest within 0.8%; same outputs. Ports: iter.find 1 file
+(sdl-pingus), io.lines 10 uses in 4, math.randomseed 23 uses in 5 (other
+sequence); hand-written iterators not countable.
