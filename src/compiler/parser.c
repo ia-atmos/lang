@@ -2071,11 +2071,29 @@ static int is_prefix (Expr* e) {
     }
 }
 
-// A position of a slice `t@(i, j)`: an expression, or `#`, the last
+// The next tokens are `#` alone, then `,` or `)`: the last position, and
+// not the length of what follows (atmos-slices#127a).
+static int check_last (void) {
+    if (!check_str("#")) {
+        return 0;
+    }
+    Lex lex = lexer_save();
+    Tk t1 = TK1;
+    Tk t0 = TK0;
+    next();
+    int ret = check_str(",") || check_str(")");
+    lexer_restore(lex);
+    TK1 = t1;
+    TK0 = t0;
+    return ret;
+}
+
+// A position of a slice `t@(i, j)`: an expression, or `#` alone, the last
 // position (-1); `+`, the end, only as `j` (NULL: the default, the
-// length).
+// length). `#` before an expression is its length: `t@(#t - 1, +)`.
 static Expr* slice_pos (int end) {
-    if (accept_str("#")) {
+    if (check_last()) {
+        accept_str("#");
         Tk num = TK0;
         num.tag = TK_NUM;
         num.str = "-1";
