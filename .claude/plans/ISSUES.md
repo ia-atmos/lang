@@ -928,3 +928,23 @@ function that gives its own key stays valid; case loop-true-01) merged
 into lang-next 6454ac6. ATMOS_ASAN=1 make test passes (cases 682);
 test-cfgs 48. callgrind vs 136a18a (22): rng +1.2%, op0 -1.6%, opn
 -1.2%, op1 -1.2%, the rest within 0.4%; same outputs.
+modules (atmos#134a, atmos-libs#30a + #31a: atmos-libs stdmods-doc
+52e1af9, manual and guide, plus atmos-lang bf35184 compiler and runtime
+and 0483aee tests, over 6454ac6) merged into lang-next cbcb518. `import
+iter` declares a val, `import math, vector` several, `val it = import
+iter` is an expression, an unknown name is a compile error; globals
+print, type, tag, assert, next, raw, _G; each module built at its first
+import (`$import(i)`), owned and frozen; xto/xis/xval are to/is/data,
+raw.xto is raw.to; `t@(i, j)` calls `$slice`, no import. atmos-lang's
+choice, to confirm with the author: a name that already is the same
+module may be imported again (an environment and the program, two
+blocks); any other redeclaration follows #178. Tests: 134 files get
+`import ... ;` on line 1 (1109 uses, 535 renames), new cases stdmod-01/02,
+stdmod-err-01..04. ATMOS_ASAN=1 make test passes (cases 688, golden
+443); test-cfgs 48. callgrind vs 6454ac6 (22): nop -33.1% (565k to 378k;
+all 9 modules imported: 563k), cby -3.5%, sk3 +1.2%, rng +1.2%, prtx
++0.9%, the rest within 0.5%. Scan (not sent): as they are, 44 port files
+stop compiling (166 to 122: env-pico 27, pico-1oom 11, sdl-snxkx 2, one
+each env-sdl, pico-frescogo, sdl-flare, sdl-pingus); after
+261205-modules/stdmods.py (imports on line 1 and renames; 309 files, 3190
+uses) the same 166 compile, file by file.
