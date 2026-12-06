@@ -394,6 +394,35 @@ func langs () {
 }
 ```
 
+### Pin only what must have an owner (lang-next, atmos#142)
+
+`pin` says "this dies with the block, and nothing may take it out". Use it
+only where that is the point: tasks, pools, natives (files, images,
+sounds), and owners that receive values later (a cache, the state of a
+screen, a table whose fields other code fills). Everything else is `val`:
+a temporary, a table handed to a child task, a closure, a one-field cell.
+A constant table is a frozen literal.
+
+```
+;; not
+pin pos = [x=10, y=20]          ;; only given to a sprite
+pin GP  = [solid=1, water=2]    ;; a constant
+pin f   = \{ it + 1 }
+
+;; but
+val pos = [x=10, y=20]
+val GP  = &[solid=1, water=2]   ;; a write is an error
+val f   = \{ it + 1 }
+pin ts  = tasks()               ;; an owner
+pin img = sdl.image(path)       ;; a native
+```
+
+When two in three `pin` carry no meaning, the reader cannot find the one
+that does (the review of 2026-12-05: 99 of 146 in sdl-pingus, about 305
+of 368 in sdl-snkrx were habit from the rule of 2026-11-15, relaxed two
+days later). Turning a `pin` into `val` is safe to try: where the value
+would escape, the compiler warns or the run raises `invalid escape`.
+
 ## In an environment
 
 ### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
