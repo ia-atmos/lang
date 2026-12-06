@@ -338,6 +338,30 @@ val key = xto.tag(path, true)       ;; once, where the path is read
 set cache@(key) = img
 ```
 
+### Text is not a key: the key is a tag, the text is a value (lang-next, atmos#136c)
+
+A string is what is shown or read, not a name. When texts must be looked
+up (translations, captions, messages), the key is a tag from an
+enumeration and every text is a value, the original language included.
+
+```
+;; not: the English text is the key and one of the translations
+texts = [ @"Exit" = "Beenden" ]
+eng.tr("Exit")
+
+;; but: the tag is the key, each language a table of values
+texts = [ exit = "Beenden" ]       ;; de.po.atm
+texts = [ exit = "Exit" ]          ;; en.po.atm
+eng.tr(:exit)
+```
+
+Ids that come from data (a level, an object, a path) are written as tags
+by the converter that makes the data, not turned into tags at run time.
+`to.tag(s, true)` stays for the rare text that must become a name at
+run time (the author, 2026-12-06: "Strings não são chaves
+conceitualmente"). This narrows the entry above on texts used as keys:
+convert once only where no enumeration can be written.
+
 ### Membership in a set is `xis.in` (lang-next, atmos#126a)
 
 ```
