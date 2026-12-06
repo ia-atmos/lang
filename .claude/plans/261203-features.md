@@ -392,3 +392,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (#175 decided by the author): bare string literals forbidden as comparison operands and `match` cases on both sides; `("x")` compares contents; #139 undone. Not yet dispatched.
 - atmos (#175): sent to atmos-lang (no exception for `"x" ?? :bytes`, #139 undone, scan of the two ports).
 - atmos (#143, the author: "Com"): no inconsistency reproduced; atmos-libs writes one manual sentence linking the memory rule to "Dead Values", checked for the data kinds.
+- atmos-libs (#143): branch deadref over lang-next 3f694c6, sent to atmos-lang. Sentence corrected after checking: a dead value is reached only through a `set :out` place, the task or pool in it, or data a name read through it (its `pub`) before the block ended (checked: dead.table). Other routes raise `invalid escape` or stay valid.
