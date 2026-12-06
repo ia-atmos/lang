@@ -4880,6 +4880,21 @@ It evaluates to the first return value of each terminating task.
 A `par :any` rejoins as soon as any task terminates, aborting the others.
 It evaluates to the return values of the terminating task.
 
+A branch ends with the value of its last expression, which is the value
+that the `par` gives.
+A [`return`](#return) inside a branch does not end the branch: it leaves the
+whole enclosing task, such that the code after the `par` does not run:
+
+```
+val dx, dy = par :any {
+    loop on :step { ... }
+} with {
+    val e = await :collision.enter until ...
+    (e.x, e.y)          ;; not `return (e.x, e.y)`, which skips `explode`
+}
+explode(dx, dy)
+```
+
 Examples:
 
 <!-- exs/exp-31-parallels.atm -->
