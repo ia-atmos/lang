@@ -1077,3 +1077,27 @@ sdl-pingus 12: engine/engine.atm 49, 50, 301, 302, 309, 329, 352 (twice:
 "" and "none"); game/game.atm 30; game/pingu/pingu.atm 151;
 screens/credits.atm 26, 32. sdl-snxkx 6: src/spawn.atm 150, 155, 163, 173,
 178, 183. Ports not touched.
+
+## atmos#160: $x:int and $x:number in native literals (natint, 2026-12-06)
+
+The author approved #160 with #160b ("B", ISSUES-atmos 160). `$x:int` is
+`a_cint($x, "x")`, the number as AInt (int64_t, or int32_t with
+ATM_INTEGER_32); `$x:number` is `a_cnum($x, "x")`, as AFloat (double, or
+float with ATM_FLOAT_32). Inline fast path on the exact type; slow paths
+a_cint_x/a_cnum_x in val.c. Like `$x:text`, an error goes to `st` (the
+first stays) and the C goes on with 0. Errors: "invalid argument 'x' :
+expected number : got nil"; for :int a float that does not fit (inf, nan,
+1e30) is "invalid argument 'x' : integer out of range : got 1e+30". Float
+to :int is truncated toward zero, as the C cast in sdl_int, pg_int and
+eg_int (raising on 2.5 would force a floor at every coordinate). #160b:
+no default form; the manual shows `val a = alpha || 255` before the
+literal. coder.c: the typed reads are a table (NAT_TYS). Cases native-15,
+native-16. Branch natint 6a26ca4, merged into lang-next 68cedbc.
+ATMOS_ASAN=1 make test passes (cases 712), test-cfgs 48, test-guide 14;
+set B C identical and callgrind 0.000% on all 22. Scan (read-only exports,
+env-sdl 85cde56, pingus 7ff3e9a, snxkx 67b898f): 220 replaceable sites on
+a `$x`: env-sdl 54 sdl_int (default 0: 51, 255: 2, -1: 1), pingus 39
+pg_int (engine/gfx.atm), snxkx 46 eg_int + 81 eg_dbl (eng/eng.atm,
+eng/phys.atm). Not replaceable: env-sdl 2 sdl_int on a C value, 3 sdl_fld
+on table fields. Also 14 inline `a_isnum($x) ? a_dbl($x) : 0.0` (env-sdl
+7, snxkx 7). The helpers give a default for nil; the typed reads raise.
