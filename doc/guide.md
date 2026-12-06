@@ -13,7 +13,6 @@ A tour of Atmos in short sections:
 4. [Advanced Statements](#4-advanced-statements)
     - [4.1. Reactive Statements](#41-reactive-statements)
     - [4.2. Reaction Control](#42-reaction-control)
-    - [4.3. Asynchronous Threads](#43-asynchronous-threads)
 5. [Errors](#5-errors)
 <!--
     - [5.1. Bidimensional Stack Traces](#51-bidimensional-stack-traces)
@@ -557,10 +556,10 @@ spawn {
         }
     }
 }
-print 'off'
+print "off"
 emit :X [true]    ;; body above is muted
 await 1s
-print 'on'
+print "on"
 emit :X [false]   ;; body above is unmuted
 await 1s
 ```
@@ -590,69 +589,6 @@ resume
 100ms elapse
 100ms elapse
 -->
-
-### 4.2.2. Solo
-
-`TODO: solo`
-
-### 4.2.3. Context
-
-`TODO: context`
-
-## 4.3. Asynchronous Threads
-
-Atmos complements its core deterministic concurrency model with multithreading
-parallelism for CPU-bound computations.
-
-The `thread` primitive offloads a computation to an isolated OS thread,
-allowing CPU-bound work without blocking the Atmos cooperative scheduler.
-
-The next example spawns two threads to calculate heavy `cpu` sums:
-
-```
-import math, to
-
-math.randomseed()
-
-val func cpu (max) {
-    var sum = 0
-    loop i in max {
-        set sum = sum + i
-    }
-    sum
-}
-
-val t = watching 20s {
-    par :any {
-        val v = thread {
-            cpu(math.random 10000000000)
-        }
-        [worker="A", value=v]
-    } with {
-        val v = thread {
-            cpu(math.random 10000000000)
-        }
-        [worker="B", value=v]
-    }
-}
-
-if t ?? :number {    ;; timeout
-    print "Computation timeout..."
-} else {
-    print(t.worker ++ " yields " ++ to.string(t.value))
-}
-```
-
-A `thread` suspends the calling task until it terminates.
-In the meantime, the other tasks can react to events normally.
-
-In the example, the program terminates when either thread completes with the
-result, aborting the other thread.
-Also, if none of the threads complete, they are automatically aborted by the
-enclosing timeout `watching`.
-
-Threads are isolated: they may receive copies of upvalues, but cannot use
-Atmos standard primitives like `await`, `emit`, or `spawn`.
 
 # 5. Errors
 
