@@ -5004,7 +5004,7 @@ The examples of this manual assume that the modules they use are imported.
   function `f` by calling `f(k)`; a number and a pool give each member as the key and
   also as the value (`next(3, 1)` is `2, 2`); as in a loop, the key `k` may have just been cleared
   (`set t@(k) = nil`), and the walk goes on after it
-  (over a frozen table, a loop walks with
+  (inside a thread, and over a frozen table, a loop walks with
   `raw.next`, ignoring the clauses of `next`)
 
 ## To
