@@ -1016,3 +1016,9 @@ as `loop on` and drops it from the waiting forms, and "inside a thread"
 from next; guide loses 4.3 thread with its contents entry and the empty
 Solo/Context sections, and prints with `"off"`/`"on"`. Merged into
 lang-next c778f11; test-guide 14; `loop on 16ms {...}` checked.
+threadback (atmos-libs d7a1ca6 over c778f11, docs only; #36a revised by
+the author, "retorne com thread como estava", verified in TODO-libs):
+guide 4.3 Asynchronous Threads with its contents entry, and "inside a
+thread" in the manual's next, restored as at eb9c7f4 (no thread
+difference left against it); print and no Solo/Context stay. Merged into
+lang-next af4eb65; test-guide 14.
