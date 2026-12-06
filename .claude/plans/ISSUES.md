@@ -1051,3 +1051,6 @@ through such a place: the task or the pool in it, or data that a name read
 through it (as the `pub` of the task) before its block terminated." Manual
 only. Merged into lang-next 4eb4e53 (tree equal to deadref); test-guide 14,
 0 differences.
+Follow-up (branch neither, 17b6437): the next sentence no longer starts
+with "Neither": "A string literal and a literal frozen table, as `&[1, 2]`,
+follow no block either: ...". Merged into lang-next b1d7a7c; test-guide 14.
