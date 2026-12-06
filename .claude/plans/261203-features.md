@@ -375,3 +375,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs: the author revised #36a there ("retorne com thread como estava"): `thread` docs restored in guide and manual, branch threadback over lang-next c778f11, sent to atmos-lang. Note from atmos-libs: `thread {...}` is a parse error on lang-next; the docs describe it as before.
 - atmos-libs: the author also asked the empty Solo/Context sections back; threadback head c4f296d. Net of atmos-libs #36: only the `print` fix remains; #35a (`every` -> `loop on`) stands.
 - atmos-lang: threadback d7a1ca6 merged into lang-next af4eb65; the later c4f296d (empty Solo/Context back) was missing, the manager asked atmos-lang to merge it too.
+- atmos-lang: threadback c4f296d merged into lang-next 084ebb7; test-guide 14. Of atmos-libs #36a only the `print` fix remains.
