@@ -394,35 +394,33 @@ func langs () {
 }
 ```
 
-### Pin only what must have an owner (lang-next, atmos#142)
+### Pin a dynamic value in the smallest scope that holds it (lang-next, atmos#142, revised)
 
-`pin` says "this dies with the block, and nothing may take it out". Use it
-only where that is the point: tasks, pools, natives that the block must
-free (an open file, an image or sound whose finalizer releases it; not a
-handle into a table the library keeps for the whole program), and owners that receive values later (a cache, the state of a
-screen, a table whose fields other code fills). Everything else is `val`:
-a temporary, a table handed to a child task, a closure, a one-field cell.
-A constant table is a frozen literal.
+`pin` declares a lifetime and checks it: the value dies at the end of the
+block, and any way out of the block is an error with the file and line.
+A `val` lives until its last reference goes, which may be long after the
+block, silently. So the default for a dynamic value (a table, a string,
+a closure, a task, a pool, a native) is `pin`, declared in the smallest
+block where it is used.
 
 ```
-;; not
-pin pos = [x=10, y=20]          ;; only given to a sprite
-pin GP  = [solid=1, water=2]    ;; a constant
-pin f   = \{ it + 1 }
-
-;; but
-val pos = [x=10, y=20]
-val GP  = &[solid=1, water=2]   ;; a write is an error
-val f   = \{ it + 1 }
-pin ts  = tasks()               ;; an owner
-pin img = sdl.image(path)       ;; a native
+loop on :draw {
+    pin pos = [x=e.x, y=e.y]         ;; dies with this iteration
+    spawn Sprite(img, pos)           ;; the child may read it, not keep it
+}
 ```
 
-When two in three `pin` carry no meaning, the reader cannot find the one
-that does (the review of 2026-12-05: 99 of 146 in sdl-pingus, about 305
-of 368 in sdl-snkrx were habit from the rule of 2026-11-15, relaxed two
-days later). Turning a `pin` into `val` is safe to try: where the value
-would escape, the compiler warns or the run raises `invalid escape`.
+`val` is for what is built to leave the block: a value returned, stored
+outside, or emitted out. Do not pin it only to copy it on the way out:
+build it outside, or leave it unpinned (see "`pin` what dies with the
+block, copy what leaves it", atmos#129). A constant table is a frozen
+literal, `val X = &[...]`.
+
+To make a scope smaller, move the declaration into the innermost block
+that uses it (an iteration, a branch, a `do`), not the other way round.
+(the author, 2026-12-06: "Determinar o menor escopo possível para valores
+dinâmicos"; this replaces the entry of the same day that turned most
+pins into `val`.)
 
 ## In an environment
 
