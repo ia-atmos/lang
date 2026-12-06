@@ -2071,7 +2071,7 @@ the main chunk, and terminate in the reverse order.
 
 The body of a module is an initialization, which never waits: an `await`, a
 `par`, an `emit`, a `mute`, a `stage` or `solo`, a `context`, or a statement
-made of them (as `every`, `watching`, or `loop on`) at its top level is an
+made of them (as `watching` or `loop on`) at its top level is an
 error.
 A wait goes inside a task or a `spawn`, which then lives with the module:
 
@@ -2718,7 +2718,7 @@ task Enemy () {
 spawn {
     await :focus
     watching hud.enemy {            ;; until the enemy terminates
-        every :draw {
+        loop on :draw {
             draw(hud.enemy.pub.hp)
         }
     }
@@ -4340,7 +4340,7 @@ Note that some patterns may modify the final result:
       with no backlog of missed ticks.
       Therefore, a `:clock` makes the program wake as often as the
       environment allows (every millisecond with SDL, and with almost no
-      sleep with IUP or the built-in clock); `every 16ms` saves the CPU.
+      sleep with IUP or the built-in clock); `loop on 16ms {...}` saves the CPU.
     - Time is a whole number of units (see [Types](#types--values)): a time
       to await or to emit with a fraction of the unit is an error.
 - Tasks: task result, terminating task, and task pool
@@ -5004,7 +5004,7 @@ The examples of this manual assume that the modules they use are imported.
   function `f` by calling `f(k)`; a number and a pool give each member as the key and
   also as the value (`next(3, 1)` is `2, 2`); as in a loop, the key `k` may have just been cleared
   (`set t@(k) = nil`), and the walk goes on after it
-  (inside a thread, and over a frozen table, a loop walks with
+  (over a frozen table, a loop walks with
   `raw.next`, ignoring the clauses of `next`)
 
 ## To
