@@ -414,3 +414,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs (#164c): branch tonum 9727ca0 handed to atmos-lang; test, ASAN, cfgs 48, guide 14 green; to.number(x) +0.19% callgrind.
 - atmos (#178): notice of #166 and #160b to the other environments recorded, held at the author's request.
 - atmos-lang: tonum (#164c) merged into lang-next 3b3af88; ASAN 713, cfgs 48, guide 14, callgrind set B 0%.
+- atmos-oo asked (the author moved the discussion of polymorphic operations there): answered with the related decisions/open items (#151/atmos-iter#72, #175, #105c, #123a, #100b, #136c, #101, #65, #67, #148, #153, the `next`/`++` probe results, #164c) and whom to ask.
