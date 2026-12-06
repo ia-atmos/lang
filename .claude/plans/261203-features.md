@@ -388,3 +388,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-snxkx (#142 reversed): lang-next 4cec418 reverts 1f9428f (no force push), keeping the 20 frozen constant tables; 349 pins; 47/47 identical plain and ASAN.
 - atmos (#176, the author: "sim"): sdl-pingus freezes its 17 constant tables keeping the pin (`pin X = &[...]`); IDIOMS updated to that form.
 - atmos (#176 refined by the author): constant tables are `pin X = &[...]` in their smallest scope; both ports asked, with a per-table report and a check for rebuilding in hot paths.
+- sdl-snxkx (#176): lang-next 67b898f, 20 constant tables `pin X = &[...]`: 8 moved into the block that uses them, 1 one level out (TAG_WAVES, hot loop: measured 145 ms vs 58 ms over 5M iterations), 11 at module level (used by other modules or computed); 47/47 identical plain and ASAN. Finding 46 recorded as #177.
