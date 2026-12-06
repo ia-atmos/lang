@@ -403,3 +403,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (#166, the author): extra fields pass, missing or wrong values raise; IDIOMS entry; env-sdl asked to adopt `$x:int` with defaults in Atmos on lang-next 68cedbc.
 - atmos (#140c, the author: "C"): IDIOMS entry on `return` in a `par` branch; manual note sent to atmos-libs.
 - atmos-libs: #140c manual note on branch parvalue 1872fd0, handed to atmos-lang; #164c on branch tonum c7a0c6a, make test green, ASAN/cfgs/callgrind running.
+- atmos-lang: parvalue (#140c manual note) merged into lang-next 18e6e07, test-guide 14.
