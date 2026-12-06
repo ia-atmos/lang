@@ -1120,3 +1120,17 @@ reclaimed; pin a cyclic structure in the smallest block that holds it;
 `--debug=asan` reports a leaked cycle at exit (checked: LeakSanitizer
 reports the example; anchor #execution exists). Manual only. Merged into
 lang-next ce4601c (tree equal); test-guide 14.
+
+## atmos#164c: to.number(x, t) (tonum, 2026-12-06)
+
+The author decided #164c ("Sim", ISSUES-atmos 164, math.trunc part).
+Branch tonum (atmos-libs, c7a0c6a + 9727ca0): `to.number(x, t)` with t
+`:number`, `:number.integer` (the exact integer or nil, as Lua's
+math.tointeger) or `:number.float`; another target raises "invalid
+to.number : expected :number, :number.integer or :number.float". The
+target path is out of line (noinline), `to.number(x)` pays one test.
+Manual: to.number entry and a line in the numbers section with the
+idiom `to.number(x // 1, :number.integer)`. Case to-number-target-01.
+Merged into lang-next 3b3af88. On the merge: ATMOS_ASAN=1 make test passes
+(cases 713), test-cfgs 48, test-guide 14; callgrind set B 0.000% on all
+22 against 68cedbc (atmos-libs: +0.19% on a 400k to.number(x) loop).
