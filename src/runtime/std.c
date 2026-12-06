@@ -145,7 +145,43 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
 
 // tonumber(v): a number, or a string holding a whole number literal:
 // an integer if it has neither a fraction nor an exponent.
+static AStatus tonumber (AFunc* self, int argc, AVal* argv);
+
+// to.number(v, t): with a target `t` (atmos-libs#164c), the number of
+// `v` as `:number.integer` (the integer equal to it, or nil if it is
+// not exact or does not fit the build's integer, as Lua's
+// math.tointeger) or as `:number.float` (the float equal to it);
+// `:number` (or no `t`) leaves it as it is.
 static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
+    AVal t = arg(argc, argv, 1);
+    int k = 0;
+    if (t.type != A_NIL) {
+        const char* s = (t.type == A_TAG) ? A_STR_OF(t)->s : "";
+        if (!strcmp(s, "number.integer")) {
+            k = 1;
+        } else if (!strcmp(s, "number.float")) {
+            k = 2;
+        } else if (strcmp(s, "number")) {
+            return a_error("invalid to.number : expected :number, :number.integer or :number.float");
+        }
+    }
+    AStatus st = tonumber(self, (argc > 1) ? 1 : argc, argv);
+    if (st!=A_OK || k==0) {
+        return st;
+    }
+    AVal* top = &a_stk[a_top-1];
+    if (k == 1) {
+        if (top->type == A_NUM) {
+            AVal x = a_numi(top->u.n);
+            *top = (x.type == A_INT) ? x : a_nil();
+        }
+    } else if (top->type == A_INT) {
+        *top = a_num((AFloat) top->u.i);
+    }
+    return A_OK;
+}
+
+static AStatus tonumber (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
     if (v.type==A_SLICE && A_SLICE_BYTES(v)) {
@@ -155,7 +191,7 @@ static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
             return A_ERROR;
         }
         AVal c = a_bytes(A_STR_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v), a_slice_len(v));
-        AStatus st = std_tonumber(self, 1, &c);
+        AStatus st = tonumber(self, 1, &c);
         a_dec(c);
         return st;
     }
