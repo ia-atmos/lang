@@ -406,3 +406,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang: parvalue (#140c manual note) merged into lang-next 18e6e07, test-guide 14.
 - atmos (#144a, the author: "A"): manual note on cycles sent to atmos-libs.
 - env-sdl (#166): lang-next b67ec28 on lang 68cedbc, suite plain and ASAN pass. 54 `sdl_int` -> `$x:int`/`$x:number`, defaults in Atmos (errors name `alpha`, `f`, `rgba`); `sdl_chk_nat` raises for nil, wrong-kind or dead image/font/sound; bad width/height/fps/logical and >7 passes raise; unknown fields ignored (`widht=320` in the test); doc/api.md lists defaults and errors; `sdl.volume` and `sdl.display` arguments became required (the doc had them without brackets); tst/errors.atm +16 cases.
+- atmos (#151a, the author): no change now; the question of an `iter` type sent to atmos-iter for discussion with the author there.
