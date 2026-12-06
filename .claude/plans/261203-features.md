@@ -397,3 +397,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs: #143 follow-up `neither` merged into lang-next b1d7a7c (manual only, test-guide 14).
 - atmos-lang (#175): merged into lang-next a204f10 (strlit 96bf028): bare string literals rejected in comparisons and `match`, `("x")` compares contents, #139 undone; ASAN 710 cases, test-cfgs 48, test-guide 14, generated C unchanged; 18 port sites (sdl-pingus 12, sdl-snxkx 6). Both ports asked to move to a204f10 and add the parentheses only.
 - atmos (#160, the author: "B"): `$x:int`/`$x:number` checked, defaults in Atmos (#160b); sent to atmos-lang with a scan of env-sdl, sdl-pingus, sdl-snxkx.
+- sdl-snxkx (#175): lang-next c1bd681 on lang a204f10; the 6 `match` cases of src/spawn.atm now `("4") =>`; all 6 reported in one compile; 47/47 identical plain and ASAN.
