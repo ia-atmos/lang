@@ -1,1 +1,0 @@
-tagstr-err-05.atm : line 2 : near 'a.b' : invalid comparison : tag and string : use :a.b or "a.b" on both sides

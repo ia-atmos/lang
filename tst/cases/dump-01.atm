@@ -34,7 +34,7 @@ do {
     pin f = io.open(path)
     print(io.read(f))
     print(io.read(f, :all))
-    print(io.read(f, :all) ?? "", io.read(f))
+    print(io.read(f, :all) ?? (""), io.read(f))
 }
 os.remove(path)
 

@@ -39,7 +39,7 @@ print(v)
 vector.sort(v, \(a, b) { a > b })
 print(v)
 vector.clear(v)
-print(#v, v ?? "")
+print(#v, v ?? (""))
 ;; a loop gives the bytes
 loop i, b in "hi" { print(i, b) }
 ;; ++ gives a new mutable string
@@ -58,6 +58,6 @@ print(k)
 print(catch true { set k@0@0 = 'a' })
 print(catch true { set k.x@0 = 'a' })
 ;; ?? by contents, raw.equal by identity
-print(c ?? "Abcd", c ?? "abcd", raw.equal(c, c), raw.equal(c, data.copy(c)))
+print(c ?? ("Abcd"), c ?? ("abcd"), raw.equal(c, c), raw.equal(c, data.copy(c)))
 ;; == on a string is identity (atmos#105c)
 print(c == c, c != nil, nil == c, c == data.copy(c))

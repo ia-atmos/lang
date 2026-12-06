@@ -1,5 +1,0 @@
-;; a match on a tag, with a case that is a string (atmos#139)
-match :R {
-    "R" => print(1)
-    else => print(2)
-}

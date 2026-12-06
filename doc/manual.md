@@ -1360,7 +1360,11 @@ A constructor, as `"..."` or `[...]`, is a new value that no other value is
 or holds as a key: an operand of `==` or `!=` that is a constructor, and an
 index that is a constructor (`t@("x")`, `[@("x")=1]`), are compile errors.
 The error for `==` and `!=` points to `??`: a piece of a string is compared
-with a literal as `s@(i, j) ?? "el"`.
+with a literal as `s@(i, j) ?? ("el")`.
+A string literal that is compared, by `==`, `!=`, `??` or `!?` or as the
+case of a [`match`](#match), is written in parentheses, `("el")`: a bare one
+is a compile error, against the slip of comparing a tag with a text (see
+[Equivalence](#equivalence)).
 
 Examples:
 
@@ -1370,10 +1374,11 @@ set s@0 = 'H'
 set s@+ = '!'
 set s ++= " bye"
 print(s, #s, s@1)               ;; --> Hello! bye   10   101
-print(s ?? "Hello! bye")        ;; --> true
-print(s@(1, 3) ?? "el")         ;; --> true
+print(s ?? ("Hello! bye"))      ;; --> true
+print(s@(1, 3) ?? ("el"))       ;; --> true
 set "abc"@0 = 'x'               ;; ERROR: invalid set : frozen bytes
-s == "x"                        ;; ERROR: unexpected constructor : use `??`
+s ?? "x"                        ;; ERROR: unexpected string literal : use ("x")
+s == ("x")                      ;; ERROR: unexpected constructor : use `??`
 ```
 
 ## Table
@@ -3254,7 +3259,7 @@ function of the library [`is`](#is):
 - `is.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
   `f ?? :X` for a function `func f :X.Y (...)`)
 - `is.sub(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
-  `10 ?? 10`); or strings with the same bytes (e.g., `s ?? "abc"`); or tags, `b` is "dot prefix" of `a` (e.g.,
+  `10 ?? 10`); or strings with the same bytes (e.g., `s ?? ("abc")`); or tags, `b` is "dot prefix" of `a` (e.g.,
   `:x.y.z ?? :x.y`); or tables, every field `k=v` of `b` has
   `is.sub(a@(k), v)`, and the tag of `b`, if any, is a tag of `a` (e.g.,
   `[x=1,y=2] ?? [x=1]`)
@@ -3267,14 +3272,16 @@ a test of the type of a field is written as a predicate
 (`await :Pt until (it.x ?? :number)`).
 
 A tag is not a string: for `s = "List"`, `s ?? :List` and `s ?? :table` are
-false, and two strings match only if they have the same bytes (`"x.y" ?? "x"`
-is false).
-Since it is always false, a tag literal compared with a string literal, by
-`??`, `!?`, `==`, `!=` or as the case of a [`match`](#match) (as `:R ?? "R"`,
-`"List" ?? :List`, or `match :R { "R" => ... }`), is a compile error that
-tells to write the same kind on both sides; with a variable on either side,
-the comparison happens at run time.
-A string still matches its type: `"ab" ?? :bytes` is true.
+false, and two strings match only if they have the same bytes
+(`("x.y") ?? ("x")` is false).
+A string literal as an operand of `??`, `!?`, `==` or `!=`, or as the head or
+a case of a [`match`](#match), is written in parentheses: `k ?? ("R")`,
+`match k { ("R") => ... }`.
+A bare one is a compile error (`invalid comparison : unexpected string literal
+: use ("R")`): the parentheses make the comparison with a text visible, which
+guards against the slip of comparing a tag, as a key `:R`, with the text
+`"R"`, which is always false.
+A string matches its type: `("ab") ?? :bytes` is true.
 A pattern that is a tag matches the tag itself, its subtypes, and any value
 tagged with them; a pattern that is a tagged table asks for a table:
 `v ?? :List []` is true for `:List [...]` and its subtypes, and false for the
@@ -3297,8 +3304,8 @@ nil ?? nil          ;; --> true
 [] ?? []            ;; --> true
 :P [x=1,y=2] ?? :P [x=1]    ;; --> true
 [x=1] ?? [x=1,y=2]  ;; --> false
-"ab" ?? :bytes      ;; --> true (the type of a string)
-"ab" ?? "ab"        ;; --> true (the same bytes)
+("ab") ?? :bytes    ;; --> true (the type of a string)
+("ab") ?? ("ab")    ;; --> true (the same bytes)
 :List ?? :List []   ;; --> false (asks for a table tagged :List)
 ```
 
@@ -3788,6 +3795,8 @@ defaults to `nil`.
 
 The tests use `h ?? i`, where `h` is the head expression and `i` corresponds to
 each case expression.
+A case, or the head, that is a string literal is written in parentheses,
+`("hello")`, as an operand of `??` (see [Equivalence](#equivalence)).
 In addition, a case can be a [lambda constructor](#lambda), which receives the
 head expression and returns the test result.
 
@@ -3800,10 +3809,10 @@ Examples:
 
 ```
 match f() {
-    :table   => print("f() is a table")
-    "hello"  => print("f() == hello")
-    \{it>10} => print("f() > 10")
-    else     => \{ print("f() is", it) }
+    :table    => print("f() is a table")
+    ("hello") => print("f() is hello")
+    \{it>10}  => print("f() > 10")
+    else      => \{ print("f() is", it) }
 }
 ```
 
