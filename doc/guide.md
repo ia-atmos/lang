@@ -591,6 +591,14 @@ resume
 100ms elapse
 -->
 
+### 4.2.2. Solo
+
+`TODO: solo`
+
+### 4.2.3. Context
+
+`TODO: context`
+
 ## 4.3. Asynchronous Threads
 
 Atmos complements its core deterministic concurrency model with multithreading
