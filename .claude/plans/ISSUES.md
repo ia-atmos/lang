@@ -1110,3 +1110,13 @@ ends with the value of its last expression; `return` in a branch leaves
 the whole task, so the code after the `par` does not run; D-S1 example
 (`(e.x, e.y)`, not `return`). Checked with a runnable variant on lang-next.
 Manual only. Merged into lang-next 18e6e07 (tree equal); test-guide 14.
+
+## atmos#144a: no cycle collector (cyclemem, 2026-12-06)
+
+The author decided #144a ("A", ISSUES-atmos 144): no language change, a
+manual note. Branch cyclemem (atmos-libs, df5a8a6), Lexical Memory
+Management: no cycle collector; `val a = [1]` then `set a.me = a` is never
+reclaimed; pin a cyclic structure in the smallest block that holds it;
+`--debug=asan` reports a leaked cycle at exit (checked: LeakSanitizer
+reports the example; anchor #execution exists). Manual only. Merged into
+lang-next ce4601c (tree equal); test-guide 14.
