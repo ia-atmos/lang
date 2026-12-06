@@ -1054,3 +1054,26 @@ only. Merged into lang-next 4eb4e53 (tree equal to deadref); test-guide 14,
 Follow-up (branch neither, 17b6437): the next sentence no longer starts
 with "Neither": "A string literal and a literal frozen table, as `&[1, 2]`,
 follow no block either: ...". Merged into lang-next b1d7a7c; test-guide 14.
+
+## atmos#175: a bare string literal is not an operand of a comparison (strlit, 2026-12-06)
+
+The author decided (ISSUES-atmos 175, "sim dos dois lados", no exception):
+a bare string literal is not an operand of `==`, `!=`, `??`, `!?`, nor the
+head or a case of a `match`, on either side; `("x")` is, and compares
+contents (`("x") ?? :bytes` included). Error: "invalid comparison :
+unexpected string literal : use ("x")", reported with err_go so every site
+is listed. `==`/`!=` with `("x")` stay the constructor error (no_ctor is
+skipped for a bare literal, one message per operand). #139 (tagstr) is
+undone: lit_strip/no_tag_str and cases tagstr-* removed. Cases rewritten
+with parentheses, same outputs: cat-01, dump-01, eq-01, is-01, iter-01,
+pin-str-01, slice-03, strvec-01, strvec-02, strvec-err-03, tagtype-01,
+tagtype-03. New: strlit-01, strlit-err-01 (6 messages), strlit-err-02.
+Manual: Bytes, Equivalence (the #139 paragraph replaced), Match; guide had
+no sites. Branch strlit 96bf028, merged into lang-next a204f10.
+ATMOS_ASAN=1 make test passes (cases 710), test-cfgs 48, test-guide 14;
+generated C for set B identical, so callgrind unchanged. Port lang-next
+scan (read-only exports, pingus 7ff3e9a, snxkx 67b898f): 18 sites.
+sdl-pingus 12: engine/engine.atm 49, 50, 301, 302, 309, 329, 352 (twice:
+"" and "none"); game/game.atm 30; game/pingu/pingu.atm 151;
+screens/credits.atm 26, 32. sdl-snxkx 6: src/spawn.atm 150, 155, 163, 173,
+178, 183. Ports not touched.
