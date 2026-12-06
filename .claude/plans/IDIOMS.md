@@ -426,6 +426,36 @@ that uses it (an iteration, a branch, a `do`), not the other way round.
 dinâmicos"; this replaces the entry of the same day that turned most
 pins into `val`.)
 
+### A branch of `par` ends with its value; `return` leaves the task (atmos#140)
+
+The value of a `par :any` is the value of the branch that ends first, and
+a branch ends with the value of its last expression. `return` inside a
+branch does not end the branch: it leaves the whole task, and the code
+after the `par` does not run.
+
+```
+;; not: the code after the par is skipped (sdl-snxkx D-S1)
+val dx, dy = par :any {
+    loop on :step { ... }
+} with {
+    val e = await :collision.enter until ...
+    return (e.x, e.y)
+}
+explode(dx, dy)
+
+;; but
+val dx, dy = par :any {
+    loop on :step { ... }
+} with {
+    val e = await :collision.enter until ...
+    (e.x, e.y)
+}
+explode(dx, dy)
+```
+
+Use `return` in a branch only to end the task on purpose (an object that
+melts and is gone).
+
 ## In an environment
 
 ### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
