@@ -439,10 +439,15 @@ A [`pin` declaration](#pin) attaches a value to its enclosing block:
 - The value cannot escape the block, which is verified when the program
   executes (`invalid escape : table pinned at prog.atm:10`).
 
-A value that nobody pins is reclaimed by its counts, and a cycle among
-unpinned values leaks: a cyclic structure must be pinned.
+A value that nobody pins is reclaimed by its counts, and there is no cycle
+collector: a cycle among unpinned values is never reclaimed, as
+`val a = [1]` followed by `set a.me = a`.
+A cyclic structure must be pinned, in the smallest block that holds it, so
+that it is reclaimed as soon as it is no longer used.
 A function that builds a cyclic value returns it unpinned, and the caller
 pins it.
+A program built with `--debug=asan` (see [Execution](#execution)) reports,
+when it exits, each cycle that leaked.
 
 The next example builds a cycle that is reclaimed when the block terminates:
 
