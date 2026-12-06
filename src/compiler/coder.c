@@ -2674,9 +2674,33 @@ typedef struct Pre {
 static Pre* PRES  = NULL;
 static int  NPRES = 0;
 
+// The typed reads of a variable in a native literal, `$x:text`: the
+// text of bytes (atmos-slices#120a), `$x:int` and `$x:number`: a number
+// as a C integer and as a C float (atmos#160). Each is checked.
+static const struct { const char* ty; const char* fmt; } NAT_TYS[] = {
+    { "text",   "a_text(%s)"          },
+    { "int",    "a_cint(%s, \"%.*s\")" },
+    { "number", "a_cnum(%s, \"%.*s\")" },
+};
+
+// The typed read after the name of a variable in a native literal, at
+// `s` (`:text` in `$x:text`), or -1.
+static int nat_ty (const char* s) {
+    if (s[0] != ':') {
+        return -1;
+    }
+    int len = nat_id(s+1);
+    for (int i=0; i<(int)(sizeof(NAT_TYS)/sizeof(NAT_TYS[0])); i++) {
+        if ((int)strlen(NAT_TYS[i].ty)==len && !strncmp(s+1, NAT_TYS[i].ty, len)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 // `C code`: statements, declarations, or an expression converted
 // according to its tag. `$x` is the variable `x`, as an `AVal`, and
-// `$x:text` its text as bytes, checked.
+// `$x:text`, `$x:int`, and `$x:number` its value for C, checked.
 static void gen_nat (Unit* u, Expr* e, Dst d) {
     const char* s;
     NatKind kind = nat_kind(e->tk.str, &s);
@@ -2686,12 +2710,11 @@ static void gen_nat (Unit* u, Expr* e, Dst d) {
     int n = 0;
     while (*s != '\0') {
         int len = (s[0] == '$') ? nat_id(s+1) : 0;
-        if (len > 0 && !strncmp(s+1+len, ":text", 5) &&
-            nat_id(s+1+len+1) == 4)
-        {
-            // `$x:text`: the text of bytes, checked (atmos-slices#120a)
-            buf_add(&code, xfmt("a_text(%s)", var_c(u, e->vars[n++])));
-            s += 1 + len + 5;
+        int ty  = (len > 0) ? nat_ty(s+1+len) : -1;
+        if (ty >= 0) {
+            buf_add(&code, xfmt(NAT_TYS[ty].fmt, var_c(u, e->vars[n++]),
+                len, s+1));
+            s += 1 + len + 1 + strlen(NAT_TYS[ty].ty);
         } else if (len > 0) {
             buf_add(&code, var_c(u, e->vars[n++]));
             s += 1 + len;

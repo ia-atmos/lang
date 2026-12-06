@@ -1132,7 +1132,8 @@ variable holds: a plain `$x = v` leaks a string or a table that is there.
 Only a variable can follow the `$`: what comes after its name is C, such that
 `$t.x` is the member `x` of the `AVal`, and not the field `x` of the table `t`,
 which must be read into a variable first.
-The one exception is `$x:text`, the text of the bytes `x` for C (see below);
+The exceptions are the typed reads `$x:text`, `$x:int`, and `$x:number`,
+the value of `x` for C, checked (see below);
 a C conditional writes `$x : text` with spaces.
 The interface of the runtime (`src/runtime/atmos.h`) has the operations to inspect and
 create values, such as `a_dbl(v)` to read a number, `A_STR_OF(v)->s` to read
@@ -1171,6 +1172,30 @@ goes on with `""`, and the error is raised right after the literal.
 The function above is then `` `:bytes getenv($name:text)` `` (`nil` for a name
 that is not set), and a
 native that reads two texts is `` `:number strlen($a:text) + strlen($b:text)` ``.
+
+In the same way, `$x:int` is the number `x` as a C integer (`int64_t`, or the
+integer type of the build, `AInt`), and `$x:number` as a C float (`double`, or
+the float type of the build, `AFloat`): `a_cint($x, "x")` and `a_cnum($x, "x")`
+in C.
+A float given to `$x:int` is truncated toward zero, as a cast in C, such that
+`3.9` is `3` and `-3.9` is `-3`; a float that does not fit, as `1e30` or an
+infinity, is an error.
+A value that is not a number is an error that names the variable, as
+`invalid argument 'x' : expected number : got nil`, and the C around it goes
+on with `0`, as with `$x:text`.
+An optional argument gets its default in Atmos, before the literal:
+
+````
+```:prelude.c
+#include <stdio.h>
+```
+func rect (w, h, alpha) {
+    val a = alpha || 255
+    `printf("%d %d %d\n", (int) $w:int, (int) $h:int, (int) $a:int);`
+}
+rect(10, 20.5, nil)                 ;; --> 10 20 255
+rect(10, nil, 128)                  ;; ERROR: invalid argument 'h' : expected number : got nil
+````
 
 A native literal may fail, by assigning an error to the variable `st`:
 `` `if (n < 0) { st = a_error("invalid value : %d", n); }` ``.
