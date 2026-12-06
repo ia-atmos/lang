@@ -376,3 +376,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs: the author also asked the empty Solo/Context sections back; threadback head c4f296d. Net of atmos-libs #36: only the `print` fix remains; #35a (`every` -> `loop on`) stands.
 - atmos-lang: threadback d7a1ca6 merged into lang-next af4eb65; the later c4f296d (empty Solo/Context back) was missing, the manager asked atmos-lang to merge it too.
 - atmos-lang: threadback c4f296d merged into lang-next 084ebb7; test-guide 14. Of atmos-libs #36a only the `print` fix remains.
+- sdl-snxkx: lang-next 9aee661 on lang 57b41c9 and env-sdl 85cde56, 47/47 plain and ASAN. The session says the author approved the D-S1..D-S4 fixes on its main too: d094c9c, 47/47. Finding 45 (`return` in a `par` branch) recorded under #140.
