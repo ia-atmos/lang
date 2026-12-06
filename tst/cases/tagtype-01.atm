@@ -11,7 +11,8 @@ print(t)
 print(to.tag(":x") == :x, to.tag("y", true), raw.to.tag(":a.b") ?? :a)
 print(to.tag("a b", true), tag(tag([], to.tag(":k"))))
 ;; the hierarchy is of tags, not of strings
-print(:T.A ?? :T, "T.A" ?? "T", "T" ?? :T, :T ?? "T")
+val sT = "T"
+print(:T.A ?? :T, "T.A" ?? "T", sT ?? :T, :T ?? sT)
 print(is.dot(:a.b, :a), is.dot("a.b", "a"), catch true { is.dot(:a.b, "a") })
 ;; order by name
 print(:a < :b, :b <= :a, :a.b > :a, catch true { :a < "b" })

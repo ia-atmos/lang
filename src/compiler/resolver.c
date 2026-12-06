@@ -724,6 +724,42 @@ static void no_ctor (Expr* e, const char* op) {
     }
 }
 
+// A tag literal compared with a string literal (`??`, `!?`, `==`, `!=`,
+// the case of a `match`) is always false: an error (atmos#139). A
+// variable on either side is compared at run time. A string matches a
+// type, its own: `"x" ?? :bytes` (`pat`: `??`, `!?` or `match`, where
+// `b` is the pattern).
+static Expr* lit_strip (Expr* e) {
+    while (e!=NULL && e->tag==E_PARENS) {
+        e = e->u.parens.e;
+    }
+    return e;
+}
+static void no_tag_str (Expr* a, Expr* b, int pat) {
+    a = lit_strip(a);
+    b = lit_strip(b);
+    if (a==NULL || b==NULL) {
+        return;
+    }
+    Expr* t = (a->tag == E_TAG) ? a : (b->tag == E_TAG) ? b : NULL;
+    Expr* s = (a->tag == E_STR) ? a : (b->tag == E_STR) ? b : NULL;
+    if (t==NULL || s==NULL) {
+        return;
+    }
+    if (pat && s==a && (!strcmp(t->tk.str,":bytes") ||
+                        !strncmp(t->tk.str,":bytes.",7)))
+    {
+        return;
+    }
+    // the name, with no colon, between quotes if it is not an identifier
+    const char* x = t->tk.str + 1;
+    const char* w = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                    "0123456789_.";
+    int q = (x[strspn(x,w)] != '\0');
+    err(s->tk, "invalid comparison : tag and string : use :%s%s%s or \"%s\" "
+        "on both sides", (q ? "\"" : ""), x, (q ? "\"" : ""), x);
+}
+
 static void res (Expr* e) {
     int stmt = STMT;
     int isvoid = VOID;
@@ -872,6 +908,11 @@ static void res (Expr* e) {
         case E_BIN:
             res(e->u.bin.e1);
             res(e->u.bin.e2);
+            if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=") ||
+                !strcmp(e->tk.str,"??") || !strcmp(e->tk.str,"!?"))
+            {
+                no_tag_str(e->u.bin.e1, e->u.bin.e2, e->tk.str[0]!='=' && e->tk.str[1]=='?');
+            }
             if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=")) {
                 no_ctor(e->u.bin.e1, e->tk.str);
                 no_ctor(e->u.bin.e2, e->tk.str);
@@ -1152,6 +1193,9 @@ static void res (Expr* e) {
                     c->body->u.proto.inl = 1;
                 }
                 res(c->cnd);
+                if (e->u.ifs.head!=NULL && !c->test) {
+                    no_tag_str(e->u.ifs.head, c->cnd, 1);
+                }
                 res_in(c->body, isvoid, 1);
             }
             break;

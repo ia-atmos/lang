@@ -3263,8 +3263,15 @@ A field of a pattern is a value, not a type: `[x=1] ?? [x=:number]` is false;
 a test of the type of a field is written as a predicate
 (`await :Pt until (it.x ?? :number)`).
 
-A tag is not a string: `"List" ?? :List` and `"table" ?? :table` are false, and
-two strings match only if they have the same bytes (`"x.y" ?? "x"` is false).
+A tag is not a string: for `s = "List"`, `s ?? :List` and `s ?? :table` are
+false, and two strings match only if they have the same bytes (`"x.y" ?? "x"`
+is false).
+Since it is always false, a tag literal compared with a string literal, by
+`??`, `!?`, `==`, `!=` or as the case of a [`match`](#match) (as `:R ?? "R"`,
+`"List" ?? :List`, or `match :R { "R" => ... }`), is a compile error that
+tells to write the same kind on both sides; with a variable on either side,
+the comparison happens at run time.
+A string still matches its type: `"ab" ?? :bytes` is true.
 A pattern that is a tag matches the tag itself, its subtypes, and any value
 tagged with them; a pattern that is a tagged table asks for a table:
 `v ?? :List []` is true for `:List [...]` and its subtypes, and false for the
@@ -3287,7 +3294,7 @@ nil ?? nil          ;; --> true
 [] ?? []            ;; --> true
 :P [x=1,y=2] ?? :P [x=1]    ;; --> true
 [x=1] ?? [x=1,y=2]  ;; --> false
-"List" ?? :List     ;; --> false (a tag is not a string)
+"ab" ?? :bytes      ;; --> true (the type of a string)
 "ab" ?? "ab"        ;; --> true (the same bytes)
 :List ?? :List []   ;; --> false (asks for a table tagged :List)
 ```
