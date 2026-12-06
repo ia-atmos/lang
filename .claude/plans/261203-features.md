@@ -373,3 +373,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs: the author decided there #35a (`every` -> `loop on`) and #36a with Solo/Context dropped ("Solo/CTX won't do"); branch guidefix 4adc621 over lang-next eb9c7f4, sent to atmos-lang. All manual/guide items of #135 closed.
 - atmos-lang: guidefix (atmos-libs 4adc621, #35a, #36a; D-M2 and D-M7 of #135) merged into lang-next c778f11; test-guide 14. #135 fully closed.
 - atmos-libs: the author revised #36a there ("retorne com thread como estava"): `thread` docs restored in guide and manual, branch threadback over lang-next c778f11, sent to atmos-lang. Note from atmos-libs: `thread {...}` is a parse error on lang-next; the docs describe it as before.
+- atmos-libs: the author also asked the empty Solo/Context sections back; threadback head c4f296d. Net of atmos-libs #36: only the `print` fix remains; #35a (`every` -> `loop on`) stands.
