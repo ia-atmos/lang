@@ -447,6 +447,18 @@ e.status.double
 The same thing has one name everywhere: the buttons are `left`,
 `middle`, `right` both in `e.button` and in `e.status`.
 
+### Extra fields pass, missing or wrong values raise (atmos#166)
+
+At a border (an environment function, a library, an option table), an
+argument that is required and missing, or a value of the wrong type,
+raises with the name of the argument. A field the function does not know
+is ignored, even when it is a typo (`sdl.window [widht=320]` opens with
+the default width). `nil` means "use the default" only where the
+documentation says so, and the default is applied in Atmos, before the
+native code (`val a = alpha || 255`, then `$a:int`). (the author,
+2026-12-06: "campos a mais não tem problema, mesmo os que sejam erro de
+digitação. O problema é não passar obrigatórios ou valores errados".)
+
 ### What is visible while something lives is a task spawned by it (pico-frescogo#38)
 
 The lifetime of the task is the visibility: the `if`s over the mode or

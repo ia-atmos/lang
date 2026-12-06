@@ -400,3 +400,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-snxkx (#175): lang-next c1bd681 on lang a204f10; the 6 `match` cases of src/spawn.atm now `("4") =>`; all 6 reported in one compile; 47/47 identical plain and ASAN.
 - atmos (#164c, the author): `to.number(x, :number.integer|:number.float)`; sent to atmos-libs.
 - atmos-lang (#160b): merged into lang-next 68cedbc (natint 6a26ca4): `$x:int` (a_cint), `$x:number` (a_cnum), float truncated to int, out of range raises; 712 cases, test-cfgs 48, test-guide 14, callgrind 0%. 220 replaceable sites (env-sdl 54, sdl-pingus 39, sdl-snxkx 46+81), 5 not replaceable, 14 inline checks. Ports untouched.
+- atmos (#166, the author): extra fields pass, missing or wrong values raise; IDIOMS entry; env-sdl asked to adopt `$x:int` with defaults in Atmos on lang-next 68cedbc.
