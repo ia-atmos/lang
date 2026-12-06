@@ -410,3 +410,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs (#144a): statements checked on lang-next 18e6e07 (an unpinned cycle leaks under --debug=asan, a pinned one does not); manual note on branch cyclemem df5a8a6, handed to atmos-lang.
 - atmos-lang: cyclemem (#144a) merged into lang-next ce4601c, test-guide 14.
 - atmos-iter: the type for views (atmos#151) is atmos-iter#72, put to the author there (recommends #72a); TODO-iter 04a723bb.
+- sdl-pingus (#176, #175): lang-next da6e32c on lang a204f10 and env-sdl 85cde56; tst/run.sh plain and ASAN pass, 159 demos unchanged. #176: 17 tables `pin X = &[...]`, 6 moved into the function or task that uses them, OBJS_KNOWN removed (unused), 10 at module level (used by other modules or two functions); a frozen literal is a static built once, so moving it inside costs nothing per call. #175: 12 sites, parentheses only.
