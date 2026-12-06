@@ -1101,3 +1101,12 @@ pg_int (engine/gfx.atm), snxkx 46 eg_int + 81 eg_dbl (eng/eng.atm,
 eng/phys.atm). Not replaceable: env-sdl 2 sdl_int on a C value, 3 sdl_fld
 on table fields. Also 14 inline `a_isnum($x) ? a_dbl($x) : 0.0` (env-sdl
 7, snxkx 7). The helpers give a default for nil; the typed reads raise.
+
+## atmos#140c: a par branch ends with its value (parvalue, 2026-12-06)
+
+The author decided #140c (ISSUES-atmos 140): no language change, a manual
+note next to `par :any`. Branch parvalue (atmos-libs, 1872fd0): a branch
+ends with the value of its last expression; `return` in a branch leaves
+the whole task, so the code after the `par` does not run; D-S1 example
+(`(e.x, e.y)`, not `return`). Checked with a runnable variant on lang-next.
+Manual only. Merged into lang-next 18e6e07 (tree equal); test-guide 14.
