@@ -1026,3 +1026,18 @@ threadback c4f296d (atmos-libs, docs only; the author, "retorne com as
 secoes vazias solo/context", verified in TODO-libs): the empty Solo and
 Context sections of the guide back; the guide now differs from eb9c7f4
 only by print "off"/"on". Merged into lang-next 084ebb7; test-guide 14.
+tagstr (atmos-lang 83ae22e + 371e0fd over 084ebb7; #139 approved by the
+author, "#139 aprovo", relayed by atmos): `??`, `!?`, `==`, `!=` and the
+cases of a `match` with a tag literal on one side and a string literal on
+the other are a compile error, "invalid comparison : tag and string : use
+:R or "R" on both sides"; a variable on either side stays a run-time
+comparison; a string literal still matches its type (`"x" ?? :bytes`).
+`==`/`!=` with a string literal were already errors (constructor). is.in
+not done (optional). Manual Equivalence updated; tagtype-01 and match-02
+use a string variable; cases tagstr-01, tagstr-err-01 to 05. Merged into
+lang-next 3f694c6. ATMOS_ASAN=1 make test passes (cases 713); test-cfgs
+48; generated C identical to 084ebb7 for set B and the 166 compiling port
+files, so callgrind unchanged. Scan: no port site caught (166 of 712 as
+before; no literal pair found by grep either). The motivating site,
+sdl-snxkx src/shop.atm:819 (`match e.key { "R" => ... }`), has a
+variable subject and is not caught by the rule.
