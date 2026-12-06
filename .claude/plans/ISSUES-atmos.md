@@ -177,3 +177,5 @@ first five were first written as `#120` to `#124` of `ISSUES.md`.
 | 171 | One editing pass over the manual and guide (D-M1 to D-M8 and the stale parts) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 172 | Unverified claim: `vector.insert` refuses what `set t@+` accepts | closed 2026-12-05: not reproduced by the manager nor by sdl-pingus (both raise with `pin obj`, both work with `val obj`) |
 | 174 | `to.tag(s, ...)` of a text as a flat, unreadable hash (the author, 2026-12-06): no hierarchy from dots, no `:"..."` form for it, and a unique id for a name not known in advance, kept in a variable. Costs: `print` shows the hash, the tag is still never collected | OPEN, with the author |
+| 175 | #139 caught no port site: the real case is a tag value against a string literal (sdl-snxkx D-S2). #175a a `--debug` run-time warning, #175b always a run-time error, #175c leave it | OPEN, with the author |
+| 176 | Freeze the 17 constant tables of sdl-pingus (`pin X = &[...]`, keeping the pin) | approved (the author, 2026-12-06, "sim"); sent to sdl-pingus `lang-next` |
