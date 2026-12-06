@@ -167,7 +167,7 @@ first five were first written as `#120` to `#124` of `ISSUES.md`.
 | 161 | L6: building an event in C needs a private framework | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 162 | L8, env-sdl F1/F3/F14: the `[sleep, step]` order against a frame-based primary; env-sdl's own `main`; `sdl.test.frame` | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 163 | L9: one global clock; a clock per pool or block | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
-| 164 | L10: library holes: `math.trunc`, reverse find, text by character | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 164 | L10: library holes (`math.trunc`, reverse find, text by character) | `math.trunc` part decided as #164c (the author, 2026-12-06, his proposal, "Sim"): `to.number(x, :number.integer \| :number.float)`, exact or `nil` as Lua's `math.tointeger`, another tag raises; truncation stays with `//`; idiom `to.number(x // 1, :number.integer)`. Sent to atmos-libs. Reverse find and text by character still open (group 2) |
 | 165 | env-sdl F5: a scaled once-per-frame `:step` | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 166 | env-sdl F20: silent defaults for numbers, handles and option keys | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 167 | env-sdl F10, F28, F29: music as a value; `sdl.render`; slices accepted as text | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
