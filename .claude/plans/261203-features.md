@@ -409,3 +409,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (#151a, the author): no change now; the question of an `iter` type sent to atmos-iter for discussion with the author there.
 - atmos-libs (#144a): statements checked on lang-next 18e6e07 (an unpinned cycle leaks under --debug=asan, a pinned one does not); manual note on branch cyclemem df5a8a6, handed to atmos-lang.
 - atmos-lang: cyclemem (#144a) merged into lang-next ce4601c, test-guide 14.
+- atmos-iter: the type for views (atmos#151) is atmos-iter#72, put to the author there (recommends #72a); TODO-iter 04a723bb.
