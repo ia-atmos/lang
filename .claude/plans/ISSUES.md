@@ -1041,3 +1041,13 @@ files, so callgrind unchanged. Scan: no port site caught (166 of 712 as
 before; no literal pair found by grep either). The motivating site,
 sdl-snxkx src/shop.atm:819 (`match e.key { "R" => ... }`), has a
 variable subject and is not caught by the rule.
+
+## atmos#143: dead values reached through set :out (deadref, 2026-12-06)
+
+The author decided "Com" (ISSUES-atmos 143, Q6): one manual sentence ties
+the memory rule to Dead Values. Branch deadref (atmos-libs, 3480c6e): after
+the `set :out` exception (manual ~388), "A dead value is reached only
+through such a place: the task or the pool in it, or data that a name read
+through it (as the `pub` of the task) before its block terminated." Manual
+only. Merged into lang-next 4eb4e53 (tree equal to deadref); test-guide 14,
+0 differences.
