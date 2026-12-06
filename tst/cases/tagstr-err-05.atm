@@ -1,2 +1,0 @@
-;; == with a tag literal and a string literal (atmos#139)
-print(:a.b == "a.b")

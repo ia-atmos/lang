@@ -41,7 +41,7 @@ print(ok3, er3)
 ;; identity (atmos#88)
 val a = "ab" ++ "c"
 val b = "a" ++ "bc"
-print(a ?? b, a ?? "abc", raw.equal(a, b))
+print(a ?? b, a ?? ("abc"), raw.equal(a, b))
 val u = []
 set u@a = 2
 print(u@a, u@b)

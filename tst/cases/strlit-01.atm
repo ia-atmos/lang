@@ -1,0 +1,11 @@
+;; a string literal in parentheses compares contents (atmos#175)
+val k = :R
+val s = "R"
+print(k ?? ("R"), s ?? ("R"), ("R") ?? :R, k !? ("R"), ("x") ?? :bytes)
+match s {
+    :R    => print(:tag)
+    ("R") => print(:str)
+}
+match ("x") {
+    :bytes => print(:bytes)
+}

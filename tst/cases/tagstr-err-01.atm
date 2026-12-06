@@ -1,2 +1,0 @@
-;; a tag literal and a string literal (atmos#139)
-val k = :R ?? "R"

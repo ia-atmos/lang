@@ -1,0 +1,12 @@
+;; a bare string literal as an operand of a comparison or a case of a
+;; match: each one is reported (atmos#175)
+val k = :R
+print(k ?? "R", "R" !? k)
+print(k == "R", "R" != k)
+match k {
+    "R" => print(1)
+    else => print(2)
+}
+match "R" {
+    :R => print(3)
+}
