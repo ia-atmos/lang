@@ -391,3 +391,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-snxkx (#176): lang-next 67b898f, 20 constant tables `pin X = &[...]`: 8 moved into the block that uses them, 1 one level out (TAG_WAVES, hot loop: measured 145 ms vs 58 ms over 5M iterations), 11 at module level (used by other modules or computed); 47/47 identical plain and ASAN. Finding 46 recorded as #177.
 - atmos (#175 decided by the author): bare string literals forbidden as comparison operands and `match` cases on both sides; `("x")` compares contents; #139 undone. Not yet dispatched.
 - atmos (#175): sent to atmos-lang (no exception for `"x" ?? :bytes`, #139 undone, scan of the two ports).
+- atmos (#143, the author: "Com"): no inconsistency reproduced; atmos-libs writes one manual sentence linking the memory rule to "Dead Values", checked for the data kinds.
