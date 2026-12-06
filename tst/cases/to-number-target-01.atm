@@ -1,0 +1,16 @@
+;; to.number(x, t): a number as :number.integer, :number.float or
+;; :number (atmos-libs#164c)
+import to
+print(to.number(2.0, :number.integer), to.number(2.7, :number.integer))
+print(to.number(1e300, :number.integer), to.number(-0.0, :number.integer))
+print(to.number(1/0, :number.integer), to.number(0/0, :number.integer))
+print(to.number(2, :number.integer), to.number(2, :number.float))
+print(to.number(2.5, :number.float), to.number(2, :number))
+print(to.number("2.0", :number.integer), to.number("2.7", :number.integer))
+print(to.number("7", :number.float), to.number("x", :number.integer))
+print(to.number(true, :number.float), to.number(2.0))
+;; the idiom for C's (int)x: // truncates towards zero
+print(to.number(-2.7 // 1, :number.integer), to.number(2.7 // 1, :number.integer))
+print(type(to.number(3, :number.float)), type(to.number(3.0, :number.integer)))
+print(catch true { to.number(2, :bytes) })
+print(catch true { to.number(2, "number") })

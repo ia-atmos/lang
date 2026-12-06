@@ -1297,6 +1297,10 @@ An operation with two integers results in an integer, except for the division
 Any other operation with numbers results in a float.
 An integer and a float with the same value are equal (`1 == 1.0`), and are
 the same key in a table.
+[`to.number`](#basic-functions) with a target converts between the two: a
+float to the integer equal to it (`to.number(2.0, :number.integer)` is `2`),
+and the truncation of a C cast `(int)x` is
+`to.number(x // 1, :number.integer)`.
 
 A program built with `atm=[float=32]` (see [Execution](#execution)) has floats
 with single precision, as a C `float` with 32 bits, such that it computes as a
@@ -5097,6 +5101,19 @@ native form is in `raw.to`.
 - `to.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
   neither a number nor a string with a number, written as a
   [literal](#literals) (`to.number("0740")` is `740`)
+- `to.number(v, t)`: converts `v` as `to.number(v)`, then to the type of the
+  tag `t`, one of `:number`, `:number.integer` and `:number.float`
+  (any other raises an error):
+  `:number.integer` gives the integer equal to the number, or `nil` if it has
+  a fraction or does not fit the integer of the build (as `math.tointeger` of
+  Lua): `to.number(2.7, :number.integer)` and
+  `to.number(1e300, :number.integer)` are `nil`, and
+  `to.number("2.0", :number.integer)` is `2`;
+  `:number.float` gives the float equal to it
+  (`to.number(2, :number.float)` is `2.0`);
+  `:number` leaves it as it is.
+  It does not round: `//` truncates towards zero, such that
+  `to.number(x // 1, :number.integer)` is the `(int)x` of C
 - `to.string(t, true)`: the name of the tag `t`, with no colon
   (`to.string(:x, true)` is `"x"`); a tag inside a text is written with
   `string.format("%s", t)`

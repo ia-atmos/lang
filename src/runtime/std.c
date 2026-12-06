@@ -143,10 +143,49 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
+static AStatus std_tonumber (AFunc* self, int argc, AVal* argv);
+
+// to.number(v, t): with a target `t` (atmos-libs#164c), the number of
+// `v` as `:number.integer` (the integer equal to it, or nil if it is
+// not exact or does not fit the build's integer, as Lua's
+// math.tointeger) or as `:number.float` (the float equal to it);
+// `:number` leaves it as it is. Out of line: `to.number(v)` pays one
+// test.
+static __attribute__((noinline)) AStatus tonumber_to (AFunc* self, AVal* argv) {
+    const char* s = (argv[1].type == A_TAG) ? A_STR_OF(argv[1])->s : "";
+    int k;
+    if (!strcmp(s, "number.integer")) {
+        k = 1;
+    } else if (!strcmp(s, "number.float")) {
+        k = 2;
+    } else if (!strcmp(s, "number")) {
+        k = 0;
+    } else {
+        return a_error("invalid to.number : expected :number, :number.integer or :number.float");
+    }
+    AStatus st = std_tonumber(self, 1, argv);
+    if (st!=A_OK || k==0) {
+        return st;
+    }
+    AVal* top = &a_stk[a_top-1];
+    if (k == 1) {
+        if (top->type == A_NUM) {
+            AVal x = a_numi(top->u.n);
+            *top = (x.type == A_INT) ? x : a_nil();
+        }
+    } else if (top->type == A_INT) {
+        *top = a_num((AFloat) top->u.i);
+    }
+    return A_OK;
+}
+
 // tonumber(v): a number, or a string holding a whole number literal:
 // an integer if it has neither a fraction nor an exponent.
 static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    if (argc>1 && argv[1].type!=A_NIL) {
+        return tonumber_to(self, argv);
+    }
     AVal v = arg(argc, argv, 0);
     if (v.type==A_SLICE && A_SLICE_BYTES(v)) {
         // the parse of C needs a NUL at the end: its bytes with one
