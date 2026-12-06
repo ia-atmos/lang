@@ -1010,3 +1010,9 @@ pinned keys; D-M8 a standard module may be imported in any block, a file
 only at top level. Claims checked on 5bcb36a. Merged into lang-next
 eb9c7f4; test-guide 14. D-M2 (every) and D-M7 (guide) go to the author
 through atmos.
+guidefix (atmos-libs 4adc621 over eb9c7f4, docs only; atmos-libs#35a and
+#36a decided by the author, verified in TODO-libs): manual writes `every`
+as `loop on` and drops it from the waiting forms, and "inside a thread"
+from next; guide loses 4.3 thread with its contents entry and the empty
+Solo/Context sections, and prints with `"off"`/`"on"`. Merged into
+lang-next c778f11; test-guide 14; `loop on 16ms {...}` checked.
