@@ -397,8 +397,9 @@ func langs () {
 ### Pin only what must have an owner (lang-next, atmos#142)
 
 `pin` says "this dies with the block, and nothing may take it out". Use it
-only where that is the point: tasks, pools, natives (files, images,
-sounds), and owners that receive values later (a cache, the state of a
+only where that is the point: tasks, pools, natives that the block must
+free (an open file, an image or sound whose finalizer releases it; not a
+handle into a table the library keeps for the whole program), and owners that receive values later (a cache, the state of a
 screen, a table whose fields other code fills). Everything else is `val`:
 a temporary, a table handed to a child task, a closure, a one-field cell.
 A constant table is a frozen literal.
