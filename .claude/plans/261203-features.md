@@ -412,3 +412,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-iter: the type for views (atmos#151) is atmos-iter#72, put to the author there (recommends #72a); TODO-iter 04a723bb.
 - sdl-pingus (#176, #175): lang-next da6e32c on lang a204f10 and env-sdl 85cde56; tst/run.sh plain and ASAN pass, 159 demos unchanged. #176: 17 tables `pin X = &[...]`, 6 moved into the function or task that uses them, OBJS_KNOWN removed (unused), 10 at module level (used by other modules or two functions); a frozen literal is a static built once, so moving it inside costs nothing per call. #175: 12 sites, parentheses only.
 - atmos-libs (#164c): branch tonum 9727ca0 handed to atmos-lang; test, ASAN, cfgs 48, guide 14 green; to.number(x) +0.19% callgrind.
+- atmos (#178): notice of #166 and #160b to the other environments recorded, held at the author's request.
