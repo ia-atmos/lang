@@ -386,6 +386,9 @@ A value may only be stored where its block lasts at least as long as the
 place that stores it, so that no reference outlives the value it refers to.
 The one exception is explicit: a place written with [`set :out`](#pin)
 refers to a task or a pool of an inner block.
+A [dead value](#dead-values) is reached only through such a place: the task
+or the pool in it, or data that a name read through it (as the `pub` of the
+task) before its block terminated.
 Neither does a string literal or a literal [frozen table](#frozen-values),
 as `&[1, 2]`: each literal is one object of the program, and a `pin` only
 refers to it, as to a tag.
