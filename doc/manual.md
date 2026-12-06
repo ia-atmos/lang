@@ -389,9 +389,9 @@ refers to a task or a pool of an inner block.
 A [dead value](#dead-values) is reached only through such a place: the task
 or the pool in it, or data that a name read through it (as the `pub` of the
 task) before its block terminated.
-Neither does a string literal or a literal [frozen table](#frozen-values),
-as `&[1, 2]`: each literal is one object of the program, and a `pin` only
-refers to it, as to a tag.
+A string literal and a literal [frozen table](#frozen-values), as `&[1, 2]`,
+follow no block either: each literal is one object of the program, and a
+`pin` only refers to it, as to a tag.
 When that block terminates, the task is out of scope: the reference remains
 valid, and a use of what the task held is an error.
 
