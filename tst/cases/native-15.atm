@@ -1,0 +1,30 @@
+;; `$x:int` and `$x:number`: a number as a C integer and as a C float,
+;; checked (atmos#160); a float to `:int` is truncated toward zero
+func i (x) {
+    `:number $x:int`
+}
+func r (x) {
+    `:number $x:number`
+}
+print(i(3), i(3.9), i(-3.9), i(2.0))
+print(r(3), r(2.5), r(-1))
+;; the C types of the build
+val one = 1
+print(`:boolean sizeof($one:int) == sizeof(AInt)`)
+print(`:boolean sizeof($one:number) == sizeof(AFloat)`)
+;; an optional argument gets its default in Atmos (atmos#160b)
+func rect (w, alpha) {
+    val a = alpha || 255
+    `:number $w:int * 1000 + $a:int`
+}
+print(rect(2, nil), rect(3.5, 128))
+;; a statement, a mutable variable, and `$x : int` as C
+var n = 0
+func add (k) {
+    `$n = a_int($n:int + $k:int);`
+}
+add(4)
+add(1.5)
+print(n)
+val int = 7
+print(`:atmos 1 ? $int : $int`)

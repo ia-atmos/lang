@@ -522,6 +522,48 @@ const char* a_text_x (AVal v, AStatus* st) {
     return "";
 }
 
+// The errors of a_cint and a_cnum: the first error stays, as in a_text_x.
+static void cnum_err (AVal v, const char* x, AStatus* st) {
+    if (*st == A_OK) {
+        *st = a_error("invalid argument '%s' : expected number : got %s",
+            x, a_typename(v));
+    }
+}
+
+AInt a_cint_x (AVal v, const char* x, AStatus* st) {
+    if (v.type == A_INT) {
+        return v.u.i;
+    }
+    if (v.type == A_NUM) {
+        double d = (double) v.u.n;
+        // truncated toward zero, it fits if -A_INT_LIM-1 < d < A_INT_LIM
+        // (with 64 bits, -A_INT_LIM-1 rounds to -A_INT_LIM, which fits)
+        if ((d >= -A_INT_LIM || d > -A_INT_LIM-1) && d < A_INT_LIM) {
+            return (AInt) d;
+        }
+        if (*st == A_OK) {
+            char buf[64];
+            a_num_fmt(buf, sizeof(buf), v);
+            *st = a_error("invalid argument '%s' : integer out of range : got %s",
+                x, buf);
+        }
+        return 0;
+    }
+    cnum_err(v, x, st);
+    return 0;
+}
+
+AFloat a_cnum_x (AVal v, const char* x, AStatus* st) {
+    if (v.type == A_NUM) {
+        return v.u.n;
+    }
+    if (v.type == A_INT) {
+        return (AFloat) v.u.i;
+    }
+    cnum_err(v, x, st);
+    return 0;
+}
+
 AVal a_slice_copy (AVal v) {
     AVal b = A_SLICE_BASE(v);
     int64_t off = A_SLICE_OFF(v);

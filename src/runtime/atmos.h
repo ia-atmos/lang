@@ -836,6 +836,20 @@ AStatus a_bytes_c_x (AVal v);
 const char* a_text_x (AVal v, AStatus* st);
 #define a_text(v) a_text_st((v), &st)
 
+// a_cint(v, "x") and a_cnum(v, "x"): the number `v` as a C integer (AInt)
+// and as a C float (AFloat), for native code, where `AStatus st` is in
+// scope (atmos#160). `x` is the name of the argument, for the error. A
+// float given to a_cint is truncated toward zero, as `(AInt)` does in C,
+// and is an error when it does not fit (an infinity, a NaN, or too large).
+// On a value that is not a number, they set `st` to the error, unless `st`
+// holds one already, and give 0, as a_text does. `$x:int` and `$x:number`
+// in a native literal are `a_cint($x, "x")` and `a_cnum($x, "x")`.
+// a_cint_x and a_cnum_x are their slow paths.
+AInt   a_cint_x (AVal v, const char* x, AStatus* st);
+AFloat a_cnum_x (AVal v, const char* x, AStatus* st);
+#define a_cint(v,x) a_cint_st((v), (x), &st)
+#define a_cnum(v,x) a_cnum_st((v), (x), &st)
+
 
 // A captured mutable variable lives in a box, shared by the function
 // that declares it and by the closures that capture it.
@@ -1560,6 +1574,22 @@ static inline const char* a_text_st (AVal v, AStatus* st) {
         return A_STR_OF(v)->s;
     }
     return a_text_x(v, st);
+}
+
+// See a_cint (atmos#160).
+static inline AInt a_cint_st (AVal v, const char* x, AStatus* st) {
+    if (v.type == A_INT) {
+        return v.u.i;
+    }
+    return a_cint_x(v, x, st);
+}
+
+// See a_cnum (atmos#160).
+static inline AFloat a_cnum_st (AVal v, const char* x, AStatus* st) {
+    if (v.type == A_NUM) {
+        return v.u.n;
+    }
+    return a_cnum_x(v, x, st);
 }
 
 // set :out place = v: a place of an outer block refers to a task or a

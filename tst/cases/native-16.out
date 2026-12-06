@@ -1,0 +1,10 @@
+false	invalid argument 'x' : expected number : got nil
+false	invalid argument 'x' : expected number : got bytes
+false	invalid argument 'x' : expected number : got tag
+false	invalid argument 'y' : expected number : got nil
+false	invalid argument 'y' : expected number : got table
+false	invalid argument 'y' : expected number : got boolean
+false	invalid argument 'x' : integer out of range : got 1e+30
+false	invalid argument 'x' : integer out of range : got -1e+30
+false	invalid argument 'x' : integer out of range : got inf
+false	1
