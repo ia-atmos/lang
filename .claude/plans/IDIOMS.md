@@ -414,7 +414,11 @@ loop on :draw {
 outside, or emitted out. Do not pin it only to copy it on the way out:
 build it outside, or leave it unpinned (see "`pin` what dies with the
 block, copy what leaves it", atmos#129). A constant table is a frozen
-literal, `pin X = &[...]`: the `&` makes any write an error (atmos#176).
+literal, `pin X = &[...]`, declared like any other value in the smallest
+scope that uses it (a module only when several functions use it): the
+`&` makes any write an error (atmos#176; the author, 2026-12-06: "deve
+usar pin caso seja possivel e determine o menor escopo para aquele
+valor").
 
 To make a scope smaller, move the declaration into the innermost block
 that uses it (an iteration, a branch, a `do`), not the other way round.

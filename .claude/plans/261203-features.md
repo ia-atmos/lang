@@ -387,3 +387,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (#142 reversed, the author: "Reverter. Deixar explícito no idioms para determinar menor escopo possível"): IDIOMS "Pin a dynamic value in the smallest scope that holds it" replaces the pin-to-val entry; review Q5 withdrawn; sdl-snxkx asked to revert 1f9428f keeping the 20 frozen constants.
 - sdl-snxkx (#142 reversed): lang-next 4cec418 reverts 1f9428f (no force push), keeping the 20 frozen constant tables; 349 pins; 47/47 identical plain and ASAN.
 - atmos (#176, the author: "sim"): sdl-pingus freezes its 17 constant tables keeping the pin (`pin X = &[...]`); IDIOMS updated to that form.
+- atmos (#176 refined by the author): constant tables are `pin X = &[...]` in their smallest scope; both ports asked, with a per-table report and a check for rebuilding in hot paths.
