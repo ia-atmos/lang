@@ -394,3 +394,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (#143, the author: "Com"): no inconsistency reproduced; atmos-libs writes one manual sentence linking the memory rule to "Dead Values", checked for the data kinds.
 - atmos-libs (#143): branch deadref over lang-next 3f694c6, sent to atmos-lang. Sentence corrected after checking: a dead value is reached only through a `set :out` place, the task or pool in it, or data a name read through it (its `pub`) before the block ended (checked: dead.table). Other routes raise `invalid escape` or stay valid.
 - atmos-lang: deadref (#143) merged into lang-next 4eb4e53, manual only, test-guide 14. #175 (branch strlit 96bf028) gate running.
+- atmos-libs: #143 follow-up `neither` merged into lang-next b1d7a7c (manual only, test-guide 14).
