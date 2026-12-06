@@ -1,0 +1,12 @@
+;; a tag and a string compared at run time, with a variable on a side;
+;; a string matches its type (atmos#139)
+val k = :R
+val s = "R"
+print(k ?? "R", s ?? :R, k !? "R", "x" ?? :bytes, "x" !? :bytes)
+match k {
+    "R" => print(:str)
+    :R  => print(:tag)
+}
+match "x" {
+    :bytes => print(:bytes)
+}

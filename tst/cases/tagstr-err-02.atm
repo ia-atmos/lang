@@ -1,0 +1,2 @@
+;; a string literal and a tag literal, negated (atmos#139)
+print("Return" !? :Return)
