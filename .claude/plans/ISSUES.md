@@ -1022,3 +1022,7 @@ guide 4.3 Asynchronous Threads with its contents entry, and "inside a
 thread" in the manual's next, restored as at eb9c7f4 (no thread
 difference left against it); print and no Solo/Context stay. Merged into
 lang-next af4eb65; test-guide 14.
+threadback c4f296d (atmos-libs, docs only; the author, "retorne com as
+secoes vazias solo/context", verified in TODO-libs): the empty Solo and
+Context sections of the guide back; the guide now differs from eb9c7f4
+only by print "off"/"on". Merged into lang-next 084ebb7; test-guide 14.
