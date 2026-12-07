@@ -20,8 +20,9 @@ func m.tag () { :method }
 print(m.tag(), tag(m))
 pin c = data.copy(:C [1])
 print(tag(c), #c)
-pin p = :A [1] ++ :B [x=2]
+pin p = :B [1] ++ :B [x=2]
 print(tag(p), p@0, p.x)
+print(catch true { :A [1] ++ :B [x=2] })
 pin q = :A [1] ++ [x=2]
 print(tag(q))
 print(data.dump(:P [x=1, 2]), data.dump(:Q [tag="a b", 1]))
