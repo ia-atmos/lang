@@ -1134,3 +1134,19 @@ idiom `to.number(x // 1, :number.integer)`. Case to-number-target-01.
 Merged into lang-next 3b3af88. On the merge: ATMOS_ASAN=1 make test passes
 (cases 713), test-cfgs 48, test-guide 14; callgrind set B 0.000% on all
 22 against 68cedbc (atmos-libs: +0.19% on a 400k to.number(x) loop).
+
+## atmos-oo#16a: ++ keeps one tag (oo-concat, 2026-12-07)
+
+The author decided 16a ("A", TODO-oo #16). Branch oo-concat (atmos-oo,
+0f4bcdc + f40320c): `a ++ b` and `set a ++= b` on tables keep the same
+tag, or the tag of the operand that has one; two different tags are an
+error "invalid operation '++' : different tags :A and :B" (before, the
+right one won silently); `++=` raises before any change. Manual
+Concatenation: `++` reads the entries of tables (not "iterations"),
+iterators are joined with iter.chain, the tag rule. Cases concat-tag-01
+new, tag-01 updated. Merged into lang-next c9a3c42 (tree equal). On the
+merge: ATMOS_ASAN=1 make test passes (cases 714), test-cfgs 48,
+test-guide 14; callgrind set B 0.000% on all 22 against 3b3af88. Port
+scan (text, origin/main of 15 ports and lang-next of env-sdl, pingus,
+snxkx): no `++` between two tag literals (2 false hits); a mismatch of
+tags held in variables is only seen at run time.
