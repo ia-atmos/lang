@@ -155,7 +155,7 @@ first five were first written as `#120` to `#124` of `ISSUES.md`.
 | 149 | Q12, L4: `emit @:parent` from a pooled task reaches only the pool; owners threaded by hand; a target for the owner of my pool | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 150 | Q13: pure iterators against mutable composite keys | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) Moot under the atmos-iter redesign (#72-#80, 2026-12-07): no composite keys (#65/#67d out). |
 | 151 | Q14: lazy views are plain tagged tables (`#view` is 2, `view@0` is the source) | decided #151a for now (the author, 2026-12-06): no change, the manual warns that a view is only iterated or converted. The author: "acho que iremos precisar de um tipo 'iter'": a type for views goes to atmos-iter as an item to discuss there Superseded by the iteration redesign in atmos-iter (#72-#80, 2026-12-07, not implemented): views become functions, so `#` and `@` on them are errors. |
-| 152 | Q15: `@` in four roles; reuse of `&`, `*`, `#` | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
+| 152 | Q15: `@` in four roles; reuse of `&`, `*`, `#` | decided #152a (the author, 2026-12-07): keep as is |
 | 153 | Q16: `#` on a table with holes | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 154 | Q17: abort finalizes children in start order, normal end in reverse order | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
 | 155 | Q18: draw order and reaction order are the same axis (`:tick`/`:tock`) | OPEN (from `261205-review.md`; numbered at the author's request, to discuss one at a time) |
