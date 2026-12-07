@@ -264,6 +264,17 @@ static AStatus cat_str (AVal* dst, AVal a, AVal b) {
     return A_OK;
 }
 
+// The tag of `a ++ b` (atmos-oo#16a): the same tag, or the one of the
+// operand that has a tag; two different tags are an error.
+static AStatus cat_tag (uint32_t ta, uint32_t tb, uint32_t* tag) {
+    if (ta!=0 && tb!=0 && ta!=tb) {
+        return a_error("invalid operation '++' : different tags :%s and :%s",
+            A_STR_OF(a_tag_str(ta))->s, A_STR_OF(a_tag_str(tb))->s);
+    }
+    *tag = (tb != 0) ? tb : ta;
+    return A_OK;
+}
+
 AStatus a_cat (AVal* dst, AVal a, AVal b) {
     // a slice concatenates as a copy of its elements (atmos-slices)
     if (a.type==A_SLICE || b.type==A_SLICE) {
@@ -317,6 +328,10 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
             a_typename(x));
     }
 
+    uint32_t tag;
+    if (cat_tag(a.u.o->tag, b.u.o->tag, &tag) != A_OK) {
+        return A_ERROR;
+    }
     // the result is an unpinned table, born with what the operands hold
     AVal ret = a_tab();
     ATab* t = A_TAB_OF(ret);
@@ -327,8 +342,7 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
         a_born(ret, v);
         a_tab_set(t, k, v);
     }
-    // the tag of `b`, if any, else the tag of `a`
-    t->hdr.tag = (b.u.o->tag != 0) ? b.u.o->tag : a.u.o->tag;
+    t->hdr.tag = tag;
     // keys 0,1,... of `b` in sequence are appended
     int64_t n = 0;
     pos = 0;
@@ -349,7 +363,7 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
 // set a ++= b, with `a` a table: the entries of `b` go into `a` itself,
 // as `++` would put them (the keys 0,1,... of `b` in sequence after the
 // last index of `a`, the other keys over those of `a`, the tag of `b` if
-// any), each one stored as by `set a@k = v`, with its checks. The
+// any; two different tags an error), each one stored as by `set a@k = v`, with its checks. The
 // entries of `b` are read before the first store.
 // `set a ++= b` with a slice as `b`: its elements, as a copy (atmos-slices).
 static AStatus cat_set_slice (AVal a, AVal b) {
@@ -407,6 +421,12 @@ AStatus a_cat_set (AVal a, AVal b) {
         return a_err_fin(b);
     }
     ATab* tb = A_TAB_OF(b);
+    if (a.type == A_TAB) {
+        uint32_t tg;
+        if (cat_tag(A_TAB_OF(a)->hdr.tag, tb->hdr.tag, &tg) != A_OK) {
+            return A_ERROR;
+        }
+    }
     uint32_t pos = 0;
     AVal k, v;
     size_t n = 0;

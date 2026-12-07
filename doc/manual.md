@@ -3383,11 +3383,17 @@ into a text with `string.format("%s", t)`, its name, or `%t`, with its colon
 (`string.format("hp of %s: %d", :thief, 10)`), and `to.string(t, true)` is
 its name alone.
 
-Otherwise, `a ++ b` creates a table with key-values resulting from
-[iterations](#loop) over `a` and `b`, favoring `b` in case of duplicate keys.
-If the iterations return numeric indexes starting from `0` with no holes, they
-are treated as [vector](#table) values and are put in sequence in the resulting
-table.
+Otherwise, `a ++ b` is a new table with the entries of the tables `a` and
+`b`, favoring `b` in case of duplicate keys.
+The [vector](#table) of `b` (its keys `0`, `1`, ... with no holes) is put in
+sequence after the vector of `a`.
+`++` joins values, not iterators: a function is an error, and iterators are
+joined with [`iter.chain`](#iter).
+
+The result has the [tag](#user-types) of the operands: the same tag, or the
+tag of the one that has a tag.
+Two different tags are an error (`:A [1] ++ :B [2]` raises "invalid operation
+'++' : different tags :A and :B").
 
 Examples:
 
@@ -3397,6 +3403,7 @@ Examples:
 "abc" ++ "def"            ;; abcdef
 [1,2] ++ [3,4]            ;; [1,2,3,4]
 [x=10] ++ [x=1,y=2]       ;; [x=1, y=2]
+:P [x=1] ++ [y=2]         ;; :P [x=1, y=2]
 ```
 
 The result is an unpinned table.
