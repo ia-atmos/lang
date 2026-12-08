@@ -419,3 +419,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-oo: polymorphic operations settled with the author (2026-12-07): atmos-oo#15 closed, only `to.*` stays open, `#`, `@`, `==`, arithmetic, comparison and call stay closed until a port needs one; #16a `++` joins values only (tables, bytes; iterators by iter.chain), same tag or one untagged keeps it, two different tags raise; branch oo-concat f40320c7 from lang-next 3b3af88, handed to atmos-lang (ASAN and test-cfgs pass).
 - atmos-lang: oo-concat (atmos-oo#16a) merged into lang-next c9a3c42; ASAN 714, cfgs 48, guide 14, callgrind 0%; no literal port site.
 - atmos (#152a, the author): sigils kept as they are.
+- atmos-iter: branch iter-pull 600a723e (the pull core of the new iter: iter.source/pipe/sink, no next) handed to atmos-lang for lang-next; green under ASAN and test-cfgs.
