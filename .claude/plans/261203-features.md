@@ -420,3 +420,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang: oo-concat (atmos-oo#16a) merged into lang-next c9a3c42; ASAN 714, cfgs 48, guide 14, callgrind 0%; no literal port site.
 - atmos (#152a, the author): sigils kept as they are.
 - atmos-iter: branch iter-pull 600a723e (the pull core of the new iter: iter.source/pipe/sink, no next) handed to atmos-lang for lang-next; green under ASAN and test-cfgs.
+- atmos-libs: go given for atmos-iter #87b/#88 (decided by the author in atmos-iter 2026-12-08, TODO-iter): vector.slices, vector.reverse in place, string.words removed; after iter-pull is merged into lang-next.
