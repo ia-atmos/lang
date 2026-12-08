@@ -1,4 +1,4 @@
 ==> ERROR:
- |  find-err-01.atm:1 (call)
- v  find-err-01.atm:1 (throw)
-==> invalid argument to 'first' : expected table, tasks, string, number or function : got boolean
+ |  find-err-01.atm:2 (call)
+ v  find-err-01.atm:2 (throw)
+==> invalid argument to 'first' : expected iterator : got boolean (use iter.source)

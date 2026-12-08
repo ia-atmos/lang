@@ -1,3 +1,3 @@
 import iter ; ;; a parameter is a declaration of the body of its function
 val t = [1, 2, 3]
-print(iter.first(t, \(t) { t > 1 }))
+print(iter.sink.first(iter.source.v(t), \(t) { t > 1 }))

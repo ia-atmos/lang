@@ -1,4 +1,4 @@
-import math ; ;; a frozen table holds only frozen values (#2a, #8a)
+import math, to ; ;; a frozen table holds only frozen values (#2a, #8a)
 val t = [1]
 print(catch true { &[10, t] })
 print(catch true { val k = &[x=[1]] ; k })
@@ -24,8 +24,8 @@ print(catch true { &[f=nat] })
 func ev (i) { if i == 0 => true => od(i - 1) }
 func od (i) { if i == 0 => false => ev(i - 1) }
 print((&[e=ev]).e(4))
-;; `next` and `xto` are open: a function that names them is not closed
-func nx (q) { next(q, nil) }
+;; `to` is open: a function that names it is not closed
+func nx (q) { to.string(q) }
 print(catch true { &[f=nx] })
 ;; the functions of the libraries are closed
 print((&[f=math.floor, g=print]).f(1.5))

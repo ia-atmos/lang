@@ -153,8 +153,8 @@ static AVal hdel (ATab* t, AVal k) {
         return a_nil();
     }
     // the entry stays as a dead key, with its key and a nil value, until
-    // the next rehash (as in Lua): an explicit `next(t, k)` with the key
-    // just cleared still finds its place (atmos-iter#45a)
+    // the next rehash (as in Lua): a walk past the key just cleared still
+    // finds its place (atmos-iter#45a)
     AVal v = t->ents[e].v;
     t->ents[e].v = a_nil();
     if (!DEAD_OWNS(t->ents[e].k)) {

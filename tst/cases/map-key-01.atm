@@ -1,8 +1,0 @@
-import iter, to ; ;; map keeps the key of its collection and gives the result after it, also
-;; over a number (atmos-iter#56a): a one-name loop sees the key
-pin vs = iter.map(3, \{ it * 10 })
-loop i in vs { print(:k, i) }                   ;; 0 1 2
-loop i, x in vs { print(:kv, i, x) }            ;; 0 0, 1 10, 2 20
-print(to.vector(vs))                           ;; [0, 10, 20]
-print(iter.sum(vs))                             ;; 30
-loop k, x in iter.map([a=1, b=2], \{ it + 1 }) { print(:t, k, x) }

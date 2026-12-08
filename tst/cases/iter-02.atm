@@ -1,27 +1,29 @@
-import iter, to ; ;; iter.keys: the keys only; the values only are `loop _, v in t`
-;; (iter.values removed, atmos-iter#52a)
-pin t = [10, 20, x=1, y=2]
-loop k in iter.keys(t) { print(:k, k) }         ;; 0 1 x y
-loop _, v in t { print(:v, v) }                 ;; 10 20 1 2
-loop k in iter.keys([]) { print(:never) }
-;; over a pool: the positions and the tasks
-task P (x) { set pub = x ; await(false) }
-pin ts = tasks()
-spawn @ts P(:a)
-spawn @ts P(:b)
-loop q in iter.keys(ts) { print(:q, q.pub) }    ;; a b (the key of a pool is the task)
-loop p in ts { print(:p, p.pub) }               ;; a b
-;; with the other functions of iter
-print(iter.first(iter.keys(t), \{ it == :y }))   ;; y y (keys give the key twice, atmos#130b)
-print(to.vector(t -> iter.filter(\{ it > 5 })))     ;; [10, 20]
-;; the Tween of snxkx (eng/anim.atm): the keys of the source
-pin source = [x=5, y=6]
-pin target = [x=1, y=2]
-pin from = []
-loop k in iter.keys(source) { set from@(k) = target@(k) }
-print(from)
-;; a source is a view (atmos-iter#37a): walked again at each walk
-pin vs = iter.keys([7, 8])
-print(to.vector(vs), to.vector(vs))           ;; [0, 1] [0, 1]
-print(type(vs), vs ?? :iter.keys)               ;; table true
-print(iter.values)                              ;; nil
+;; iter.pipe (atmos-iter#76): an iterator from another; each stage gets
+;; exactly what the previous one gives
+import iter, to
+val S = iter.source
+val P = iter.pipe
+print(S.v([1, 2, 3]) -> P.map(\{ it * 10 }) -> to.vector)
+print(S.kv([a=1, b=2]) -> P.map(\(k, v) { v }) -> to.vector)
+print(S.range(10) -> P.filter(\{ it % 3 == 0 }) -> to.vector)
+loop k, v in S.kv([a=1, b=2, c=3]) -> P.filter(\(k, v) { v != 2 }) { print(k, v) }
+print(S.range(10) -> P.take(3) -> to.vector, S.range(10) -> P.take(\{ it < 2 }) -> to.vector)
+print(S.range(5) -> P.drop(3) -> to.vector, S.range(5) -> P.drop(\{ it < 3 }) -> to.vector)
+loop a, b in P.zip(S.v([:x, :y, :z]), S.range(2)) { print(:zip, a, b) }
+print(P.chain(S.v([1]), S.range(2), S.v([])) -> to.vector)
+loop i, x in S.v([:a, :b]) -> P.index { print(:index, i, x) }
+print(S.v([[1, 2], [], [3]]) -> P.flatten -> to.vector)
+print(S.range(3) -> P.flatten(\{ S.range(it) }) -> to.vector)
+print(S.v([1, 2, 3]) -> P.scan(0, \(a, x) { a + x }) -> to.vector)
+print(S.v([1, 1, 2, 2, 1]) -> P.dedup(:seq) -> to.vector)
+print(S.v([1, 1, 2, 2, 1]) -> P.dedup(:all) -> to.vector)
+print(S.v([1, 3, 2, 4]) -> P.dedup(:seq, \{ it % 2 }) -> to.vector)
+print(S.v([1, 2, 3, 4]) -> P.slide(2) -> to.vector, S.v([1]) -> P.slide(2) -> to.vector)
+print(S.v([1, 1, 2, 3, 3]) -> P.group -> to.vector)
+print(S.v([1, 3, 2, 4, 5]) -> P.group(\{ it % 2 }) -> to.vector)
+print(S.v([1, 0, 2, 3, 0]) -> P.split(0) -> to.vector)
+print(to.bytes(P.join(S.slices("a b c", " "), "+")), to.vector(P.join(S.v([[1], [2, 3]]), [0])))
+;; lazy: nothing runs until a walk
+val vs = S.v([3, 0, 5]) -> P.filter(\(v) { print(:test, v) ; v > 0 })
+print(:nothing_yet)
+print(to.vector(vs))

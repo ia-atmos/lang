@@ -1,5 +1,6 @@
 ==> ERROR:
- |  find-err-03.atm:2 (call)
- |  find-err-03.atm:2 (call)
- v  find-err-03.atm:2 (throw)
+ |  find-err-03.atm:3 (call)
+ |  find-err-03.atm:3 (call)
+ |  find-err-03.atm:3 (call)
+ v  find-err-03.atm:3 (throw)
 ==> :X

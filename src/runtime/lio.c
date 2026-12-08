@@ -148,8 +148,8 @@ static AStatus io_read (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// Iterator of `io.lines`: the file is its capture. It answers `true, l`,
-// `true` as the key of an iterator with a state (atmos-iter#61b).
+// Iterator of `io.lines` (atmos-iter#73d): the file is its capture; one
+// line at each call, nil at the end.
 static AStatus lines_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
@@ -159,17 +159,15 @@ static AStatus lines_next (AFunc* self, int argc, AVal* argv) {
         return A_OK;
     }
     int base = a_top;
-    a_push(a_bool(1));
     read_line(fp);
-    if (a_top==base+1 || a_stk[a_top-1].type==A_NIL) {
-        a_settop(base);
+    if (a_top == base) {
         a_push(a_nil());
     }
     return A_OK;
 }
 
 // io.lines(f): an iterator over the lines of a file, as in
-// `loop _, l in io.lines(f) {...}`. Given a path instead, it opens the
+// `loop l in io.lines(f) {...}`. Given a path instead, it opens the
 // file, which closes itself when the iterator is released.
 static AStatus io_lines (AFunc* self, int argc, AVal* argv) {
     (void) self;

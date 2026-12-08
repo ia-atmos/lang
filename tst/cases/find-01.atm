@@ -1,5 +1,6 @@
-import iter ; ;; find over a pool, as the condition of an await: the await evaluates
-;; to the task that satisfies the predicate.
+;; first over a pool, as the condition of an await: the await evaluates
+;; to the task that satisfies the predicate (a new iterator at each event)
+import iter
 task P (x) {
     set pub = [x=x]
     loop on :tick {
@@ -10,7 +11,7 @@ pin ts = tasks()
 spawn @ts P(0)
 spawn @ts P(5)
 spawn {
-    val t = await :tick until iter.first(ts, \(e) { e.pub.x >= 8 })
+    val t = await :tick until iter.sink.first(iter.source.v(ts), \(e) { e.pub.x >= 8 })
     print(t ?? :xtask, t.pub.x)
 }
 loop i in 5 {
