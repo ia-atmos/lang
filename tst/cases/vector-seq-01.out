@@ -21,7 +21,7 @@ A+B
 Hi	[72, 105]	ok	[72, 105]
 AB
 false	invalid argument to 'find' : expected table : got bytes
-false	invalid argument to 'split' : empty separator
+false	invalid argument to 'slices' : empty separator
 false	invalid argument to 'join' : expected table or bytes : got number
 false	invalid argument to 'join' : expected bytes : got table
 false	invalid argument to 'slice' : expected table or bytes : got number

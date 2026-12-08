@@ -5174,8 +5174,9 @@ The operations on sequences, for bytes and tables alike, are in
   `string.format("%s %.1f", u.character, u.hp)`.
 - `string.upper(s)`, `string.lower(s)`: converts the letters in `s`, as new
   bytes
-- `string.words(s)`: a vector with the pieces of `s` between blanks, each new
-  bytes
+
+The words of a text are its [`vector.slices`](#vector) by a blank, less the
+empty pieces.
 
 Examples:
 
@@ -5183,7 +5184,8 @@ Examples:
 string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
 string.format("%s|%t", :class.ranger, :x)   ;; "class.ranger|:x"
 string.upper("ok")                          ;; OK
-string.words(" one  two ")                  ;; ["one", "two"]
+iter.source.slices(" one  two ", " ") -> iter.pipe.filter(\{ #it > 0 }) -> to.vector
+                                            ;; ["one", "two"]
 ```
 
 ## Iter
@@ -5320,6 +5322,9 @@ A vector is a [table](#table) with the keys `0` to `#t-1`, or
 A position starts at `0`, and a negative position counts from the end: `-1` is
 the last element.
 
+A function of `vector` named by a verb changes the vector in place, and one
+named by a noun gives something new.
+
 These functions change the vector in place:
 
 - `vector.insert(t, v)`: appends `v` to `t`, and evaluates to `v`
@@ -5330,6 +5335,8 @@ These functions change the vector in place:
   `i`, which defaults to the last, shifting down the elements after it
 - `vector.sort(t [, f])`: sorts `t` in place; `f(a,b)` tells if `a` comes
   before `b`, and defaults to `a < b`; the sort is stable
+- `vector.reverse(t)`: reverses the order of the elements of `t` in place (a
+  backward walk with no change is a [range](#iter) with a negative step)
 
 These functions read their vectors, frozen or not, and give a new one of the
 kind of their first argument, a table or bytes (a [slice](#slices) is read as
@@ -5342,26 +5349,26 @@ Tables and bytes do not mix, and an element of bytes is an integer `0` to
   it, so that `vector.slice(v, vector.find(v, sub))` is the occurrence
   (members of tables compared by [`is.deep`](#is)); or `nil`
 - `vector.repeat(v, n [, sep])`: `n` copies of `v`, separated by `sep`
-- `vector.split(v, sep)`: a vector with the pieces of `v` between the
-  occurrences of the subsequence `sep`
 - `vector.join(vs [, sep])`: the vectors of `vs` one after the other,
   separated by `sep`; the result has the kind of `sep`, or of the first
   vector without `sep`
 
-`vector.split` and `vector.join` build their result at once;
-[`iter.source.slices` and `iter.pipe.join`](#iter) are their lazy forms, which
-give it one member at a time:
-
-```
-vector.split(v, sep)       ;; to.vector(iter.source.slices(v, sep)), each piece copied
-vector.join(vs, sep)       ;; to.bytes(iter.pipe.join(iter.source.v(vs), sep))
-```
-
-This function gives a slice of its vector, with no copy:
+These functions give slices of their vector, with no copy:
 
 - `vector.slice(v [, i [, j]])`: the positions of `v` from `i` up to `j`
   excluded, which default to `0` and to `#v`, so that the slice has `j-i`
   elements; the same as `v@(i, j)`
+- `vector.slices(v, sep)`: a vector with the pieces of `v` between the
+  occurrences of the subsequence `sep`, each a slice of `v`
+
+`vector.slices` and `vector.join` build their result at once;
+[`iter.source.slices` and `iter.pipe.join`](#iter) are their lazy forms, which
+give it one member at a time:
+
+```
+vector.slices(v, sep)      ;; to.vector(iter.source.slices(v, sep))
+vector.join(vs, sep)       ;; to.bytes(iter.pipe.join(iter.source.v(vs), sep))
+```
 
 Examples:
 
@@ -5370,6 +5377,7 @@ pin t = [3, 1, 2]
 vector.sort(t)                      ;; [1, 2, 3]
 vector.insert(t, 0, 0)              ;; [0, 1, 2, 3]
 vector.remove(t)                    ;; 3
+vector.reverse(t)                   ;; [2, 1, 0]
 
 pin cs = []
 val c = vector.insert(cs, [x=1])    ;; `cs` owns the table, `c` refers to it
@@ -5382,7 +5390,7 @@ vector.sort(bs@(0, 3), \(a, b) { a > b })    ;; bs is [30, 21, 10, 40]
 
 vector.find([1,2,3], [2,3])         ;; 1, 3
 vector.slice("hello", 1, 4)         ;; ell
-vector.split("a,b,,c", ",")         ;; ["a", "b", "", "c"]
+vector.slices("a,b,,c", ",")        ;; ["a", "b", "", "c"], slices of the text
 vector.join([[1],[2]], [0])         ;; [1, 0, 2]
 vector.repeat("ab", 2, "-")         ;; ab-ab
 iter.source.v([0, 1, 2]) -> iter.pipe.map(to.string) -> to.vector -> vector.join("-")   ;; 0-1-2
