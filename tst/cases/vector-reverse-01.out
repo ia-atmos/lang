@@ -1,0 +1,12 @@
+nil	[5, 4, 3, 2, 1]
+[5, 2, 3, 4, 1]
+olleh
+[]	olleh
+[[1], [2, 3], [4]]	:slice.table	3
+[1, 0, 3, 20, 0, 4]
+[[], [3, 20], [4]]	["", ""]
+nil	nil
+false	invalid set : frozen table
+false	invalid set : frozen bytes
+false	invalid argument to 'reverse' : expected table : got number
+false	invalid argument to 'slices' : empty separator
