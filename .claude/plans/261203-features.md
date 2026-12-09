@@ -498,3 +498,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - lang-next ef8c01c: G1 merged (#154 abort finalizes children in reverse order, may change port output, no static count; #177 pin of a frozen literal 349 -> 182 instr/iter). Gate green, callgrind unchanged.
 - #193 approved: env-sdl, sdl-snxkx, sdl-pingus check traces against ef8c01c (#154 abort order), no change.
 - env-sdl #193: 35 tests plain and ASAN pass against ef8c01c (Rocks included); no trace or image differs.
+- #141 decided ("#141: sim"): no language change; IDIOMS "A pause lets through the events that close a pair" (mute <!:key.up>).
