@@ -458,3 +458,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - lang-next 365d84e: await-param merged (test only, loop-on-param-01). Its commit cites atmos#183, likely meant #182 (20); atmos-await told.
 - sdl-pingus #180 done: lang-next 495752c (lang 495996e, env-sdl b67ec28); 90 lines in 25 files; plain and ASAN pass; 159 demos unchanged. Readability notes forwarded to atmos-await (filter without the event, `it` vs `e`) and atmos-iter (nested `run`, boolean over a collection).
 - atmos-iter #181.2 decided: iter functions tagged (:iter.source/:iter.pipe/:iter.pipe.sink), errors name the tag; IDIOMS "A chain used as a value ends in -> run"; branch iter-tags.
+- atmos-await: the author saw sdl-pingus notes and keeps #182/#18 ("mantem"): `-> filter \{ C }` stays; in loops `-> filter \(e) {...}` is available.
