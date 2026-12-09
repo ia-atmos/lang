@@ -1209,7 +1209,7 @@ static inline AFunc* fast_src (AVal F) {
 
 // A step of a fast source: its value in `*x` (borrowed), or `*some` 0 at
 // the end.
-static inline AStatus fast_step (AFunc* s, AVal* x, int* some) {
+static inline __attribute__((always_inline)) AStatus fast_step (AFunc* s, AVal* x, int* some) {
     AVal* c = s->caps;
     if (s->fn == range_next) {
         AStatus st = a_next(c[0], c[1], c[2], &c[3], &c[4], &c[5]);
