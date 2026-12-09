@@ -1150,3 +1150,21 @@ test-guide 14; callgrind set B 0.000% on all 22 against 3b3af88. Port
 scan (text, origin/main of 15 ports and lang-next of env-sdl, pingus,
 snxkx): no `++` between two tag literals (2 false hits); a mismatch of
 tags held in variables is only seen at run time.
+
+## atmos-iter#73d, #76, #79a, #74a, #77a: the pull core of iter (iter-pull, 2026-12-09)
+
+Decided by the author (TODO-iter #73d "Sim", #74a, #76, #79a, #77 in
+part). Branch iter-pull (atmos-iter, head d0c02bc): an iterator is F(),
+used once; iter.source / iter.pipe / iter.sink in src/runtime/liter.c; a
+loop over a function calls F(); pool, number and range give one value;
+next, raw.next, the views, the composite keys, the #133c check and
+iter.repeat removed; io.lines gives the line; AFunc `closed` is uint8_t
+with `step` beside it. First head 600a723e was held (the author,
+"Segurar"): callgrind set B rng +20.6%, a sum over a range +73%. With the
+fast path of d0c02bc (sinks step a range or a collection source with no
+call): merged into lang-next a25492f (tree equal). On the merge:
+ATMOS_ASAN=1 make test passes (cases 699), test-cfgs 48, test-guide 14;
+callgrind set B against c9a3c42: rng -8.0% (as iter.sink.sum(
+iter.source.range(0, 1000))), the others +1.7% to -5.2%; lnx uses `next`
+and is out of set B. Port compile scan unchanged (166/712, 150 with other
+C); removed API in ports' main: next( 3, iter.* 20, io.lines 10.
