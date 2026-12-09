@@ -5,7 +5,7 @@ one	2	[]	last	nil
 <one><2><><last>
 one
 false	invalid escape : native pinned at io-01.atm:21
-false	invalid escape : function pinned at io-01.atm:22
+false	invalid escape : function :iter.source pinned at io-01.atm:22
 2
 nil	/nonexistent/file : No such file or directory
 false	invalid argument to 'lines' : /nonexistent/file : No such file or directory

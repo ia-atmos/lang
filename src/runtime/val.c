@@ -788,7 +788,7 @@ AStatus a_settag (AVal v, AVal tag) {
             return A_OK;
         case A_FUNC: case A_TASK:
             return a_error("invalid tag : a %s keeps the tag of its creation",
-                a_typename(v));
+                a_typename_raw(v));
         default:
             return a_error("invalid tag : unexpected %s", a_typename(v));
     }
