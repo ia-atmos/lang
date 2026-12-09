@@ -1,5 +1,4 @@
 import string ; ;; string reads bytes as text (atmos-libs#20a); the sequences are in vector
-print(string.words("  one two\tthree \n"), string.words(""))
 print(string.upper("MiXed 1"), string.lower("MiXed 1"))
 print(string.format("%d %5d|%-5d|%05d", 42, 42, 42, 42))
 print(string.format("%x %X %o %c", 255, 255, 8, 65))
@@ -9,5 +8,4 @@ print(string.format("100%% %d", 7.0))
 print(catch true { string.format("%d", 1.5) })
 print(catch true { string.format("%d") })
 print(catch true { string.format("%y", 1) })
-print(catch true { string.words(10) })
-print(string.len, string.sub, string.find, string.split, string.join, string.byte, string.char, string.rep)
+print(string.words, string.len, string.sub, string.find, string.split, string.join, string.byte, string.char, string.rep)

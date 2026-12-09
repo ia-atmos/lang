@@ -812,15 +812,11 @@ void a_func_scope (AVal f);
 // with `cap` positions (owned).
 AVal a_slice (AVal base, int64_t off, int64_t cap);
 
-// The length of a slice now: its positions that the base still has (#3).
-int64_t a_slice_len (AVal v);
 
 // A new table or bytes with the elements of a slice now (owned), for the
 // functions that read a vector.
 AVal a_slice_copy (AVal v);
 
-// An error if the base of a slice is dead (its block ended).
-AStatus a_slice_chk (AVal v);
 
 // a_bytes_c(v, &s): the text of the bytes `v` for C, ended by a NUL, in `*s` (borrowed:
 // valid while `v` is): an error for a slice of bytes, which has no NUL of
@@ -1561,6 +1557,29 @@ static inline int a_is_fin (AVal v) {
     (void) v; return 0;
 #endif
     return A_DYN(v) && v.u.o->pinned==A_FIN;
+}
+
+// The length of a slice now: its positions that the base still has (#3).
+// Inline: the readers of `vector` take it per element.
+static inline int64_t a_slice_len (AVal v) {
+    AVal b = A_SLICE_BASE(v);
+    int64_t n = (b.type == A_STR) ? (int64_t) A_STR_OF(b)->len
+                                  : (int64_t) A_TAB_OF(b)->an;
+    n -= A_SLICE_OFF(v);
+    if (n < 0) {
+        return 0;
+    }
+    return (n < A_SLICE_CAP(v)) ? n : A_SLICE_CAP(v);
+}
+
+// An error if the slice, or its base, is dead (its block ended).
+static inline AStatus a_slice_chk (AVal v) {
+    // the slice itself pinned and finalized, then its base
+    if (a_is_fin(v)) {
+        return a_err_fin(v);
+    }
+    AVal b = A_SLICE_BASE(v);
+    return a_is_fin(b) ? a_err_fin(b) : A_OK;
 }
 
 // See a_bytes_c_x (atmos-slices#115a).

@@ -1,4 +1,3 @@
-["one", "two", "three"]	[]
 MIXED 1	mixed 1
 42    42|42   |00042
 ff FF 10 A
@@ -8,5 +7,4 @@ a 10 true        tag|
 false	invalid format : expected integer : got float
 false	invalid format : missing argument
 false	invalid format : unexpected conversion '%y'
-false	invalid argument to 'words' : expected bytes : got number
-nil	nil	nil	nil	nil	nil	nil	nil
+nil	nil	nil	nil	nil	nil	nil	nil	nil

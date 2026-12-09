@@ -281,6 +281,62 @@ static AStatus slice_sort (AVal s, AVal cmp) {
     return st;
 }
 
+// vector.reverse(v): reverses `v` in place (atmos-iter#86, #88: a verb
+// of `vector` changes the vector): a table 0..n-1, bytes, or the
+// positions of a slice in its base.
+static AStatus vec_reverse (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v = arg(argc, argv, 0);
+    if (v.type == A_SLICE) {
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        int64_t n = a_slice_len(v);
+        AStatus st = A_OK;
+        for (int64_t i=0, j=n-1; st==A_OK && i<j; i++, j--) {
+            AVal a = a_nil(), b = a_nil();
+            st = a_index_x(&a, v, a_int(i));
+            if (st == A_OK) {
+                st = a_index_x(&b, v, a_int(j));
+            }
+            if (st == A_OK) {
+                st = a_setindex_x(v, a_int(i), b);
+            }
+            if (st == A_OK) {
+                st = a_setindex_x(v, a_int(j), a);
+            }
+            a_dec(a);
+            a_dec(b);
+        }
+        return st;
+    }
+    int64_t n;
+    if (arg_vec(argc, argv, "reverse", &n) != A_OK) {
+        return A_ERROR;
+    }
+    if (v.type == A_STR) {
+        char* x = A_STR_OF(v)->s;
+        for (int64_t i=0, j=n-1; i<j; i++, j--) {
+            char c = x[i];
+            x[i] = x[j];
+            x[j] = c;
+        }
+        return A_OK;
+    }
+    ATab* t = A_TAB_OF(v);
+    for (int64_t i=0, j=n-1; i<j; i++, j--) {
+        AVal a = a_tab_get(t, a_int(i));
+        AVal b = a_tab_get(t, a_int(j));
+        a_inc(a);
+        a_inc(b);
+        a_tab_set(t, a_int(i), b);
+        a_tab_set(t, a_int(j), a);
+        a_dec(a);
+        a_dec(b);
+    }
+    return A_OK;
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // SEQUENCES (atmos-libs#21a, #25a): read a table 0..n-1 or bytes, and give
 // a new value of the type of their first argument; a byte is an integer
@@ -304,7 +360,7 @@ static const char* seq_kind (const Seq* q) {
 
 // `v` as a sequence (a table, bytes or a slice, frozen or not); `ok` is 0
 // if it is none of them, with no error raised.
-static inline AStatus seq_of (AVal v, Seq* q, int* ok) {
+static inline __attribute__((always_inline)) AStatus seq_of (AVal v, Seq* q, int* ok) {
     *ok = 1;
     switch (v.type) {
         case A_STR:
@@ -352,7 +408,7 @@ static inline AStatus seq_of (AVal v, Seq* q, int* ok) {
 }
 
 // Argument `i` of `f` as a sequence.
-static inline AStatus arg_seq (int argc, AVal* argv, int i, const char* f, Seq* q) {
+static inline __attribute__((always_inline)) AStatus arg_seq (int argc, AVal* argv, int i, const char* f, Seq* q) {
     AVal v = arg(argc, argv, i);
     int ok;
     if (seq_of(v, q, &ok) != A_OK) {
@@ -573,36 +629,32 @@ static AStatus vec_repeat (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// vector.split(v, sep): a vector with the pieces of `v` between the
-// occurrences of the subsequence `sep`, each of the kind of `v`.
-static AStatus vec_split (AFunc* self, int argc, AVal* argv) {
+// vector.slices(v, sep): a vector with the pieces of `v` between the
+// occurrences of the subsequence `sep`, each a slice of `v`, with no copy
+// (atmos-iter#87b, #88: was `vector.split`).
+static AStatus vec_slices (AFunc* self, int argc, AVal* argv) {
     (void) self;
     Seq v = {0}, x = {0};
-    if (arg_seq(argc,argv,0,"split",&v)!=A_OK ||
-        arg_seq(argc,argv,1,"split",&x)!=A_OK ||
-        same_kind(&v,&x,"split")!=A_OK)
+    if (arg_seq(argc,argv,0,"slices",&v)!=A_OK ||
+        arg_seq(argc,argv,1,"slices",&x)!=A_OK ||
+        same_kind(&v,&x,"slices")!=A_OK)
     {
         return A_ERROR;
     }
     if (x.n == 0) {
-        return a_error("invalid argument to 'split' : empty separator");
+        return a_error("invalid argument to 'slices' : empty separator");
     }
+    AVal src  = argv[0];
+    AVal base = (src.type == A_SLICE) ? A_SLICE_BASE(src) : src;
+    int64_t off = (src.type == A_SLICE) ? A_SLICE_OFF(src) : 0;
     AVal ret = a_tab();
     AStatus st = A_OK;
     int64_t lo = 0;
     while (st == A_OK) {
         int64_t at = seq_find(&v, &x, lo);
         int64_t hi = (at < 0) ? v.n : at;
-        AVal piece;
-        if (v.bytes) {
-            piece = a_bytes(v.s + lo, hi - lo);
-        } else {
-            piece = seq_new(&v);
-            st = seq_add(piece, &v, lo, hi);
-        }
-        if (st == A_OK) {
-            a_tab_set(A_TAB_OF(ret), a_int(A_TAB_OF(ret)->an), piece);
-        }
+        AVal piece = a_slice(base, off + lo, hi - lo);
+        a_tab_set(A_TAB_OF(ret), a_int(A_TAB_OF(ret)->an), piece);
         a_dec(piece);
         if (at < 0) {
             break;
@@ -683,10 +735,20 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
                 memcpy(d, b.s, m);
                 d += m;
             }
-            Seq x = {0};
-            join_elem(seq_get(&vs,i), &x);
-            memcpy(d, x.s, x.n);
-            d += x.n;
+            // checked by the first pass, with no code run since: the
+            // text of bytes or of a slice of bytes, read directly
+            AVal e = seq_get(&vs, i);
+            const char* xs;
+            int64_t xn;
+            if (e.type == A_STR) {
+                xs = A_STR_OF(e)->s;
+                xn = A_STR_OF(e)->len;
+            } else {
+                xs = A_STR_OF(A_SLICE_BASE(e))->s + A_SLICE_OFF(e);
+                xn = a_slice_len(e);
+            }
+            memcpy(d, xs, xn);
+            d += xn;
         }
         a_push(ret);
         return A_OK;
@@ -716,7 +778,7 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
 
 ///////////////////////////////////////////////////////////////////////////////
 // LAZY SEQUENCES (atmos-libs#29b): the steps of `iter.source.slices` and
-// `iter.pipe.join`, called by liter.c. `vector.split` and `vector.join`
+// `iter.pipe.join`, called by liter.c. `vector.slices` and `vector.join`
 // are their fast, eager forms.
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -903,9 +965,10 @@ void atm_lib_vector_init (void) {
     field(atm_g_vector, "join",   vec_join);
     field(atm_g_vector, "remove", vec_remove);
     field(atm_g_vector, "repeat", vec_repeat);
+    field(atm_g_vector, "reverse", vec_reverse);
     field(atm_g_vector, "slice",  vec_slice);
+    field(atm_g_vector, "slices", vec_slices);
     field(atm_g_vector, "sort",   vec_sort);
-    field(atm_g_vector, "split",  vec_split);
 }
 
 void atm_lib_vector_quit (void) {

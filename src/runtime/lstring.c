@@ -8,36 +8,6 @@
 
 AVal atm_g_string;
 
-// string.words(s): a vector with the pieces of `s` between blanks, each
-// new bytes (atmos-libs#25a).
-static AStatus str_words (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    const char* s;
-    int64_t n;
-    if (arg_text(argc, argv, 0, "words", &s, &n) != A_OK) {
-        return A_ERROR;
-    }
-    AVal ret = a_tab();
-    int64_t i = 0;
-    while (i < n) {
-        while (i<n && isspace((unsigned char)s[i])) {
-            i++;
-        }
-        int64_t j = i;
-        while (j<n && !isspace((unsigned char)s[j])) {
-            j++;
-        }
-        if (j > i) {
-            AVal p = a_bytes(s+i, j-i);
-            a_tab_set(A_TAB_OF(ret), a_int(A_TAB_OF(ret)->an), p);
-            a_dec(p);
-        }
-        i = j;
-    }
-    a_push(ret);
-    return A_OK;
-}
-
 static AStatus str_case (int up, int argc, AVal* argv) {
     const char* s;
     int64_t n;
@@ -202,7 +172,6 @@ void atm_lib_string_init (void) {
     field(atm_g_string, "format", str_format);
     field(atm_g_string, "lower",  str_lower);
     field(atm_g_string, "upper",  str_upper);
-    field(atm_g_string, "words",  str_words);
 }
 
 void atm_lib_string_quit (void) {
