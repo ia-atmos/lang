@@ -174,3 +174,39 @@ env-esp32, env-web) and each port, at the final merge into main:
     `++`) or `maybe` (the rest).
 13. Programs: nothing changes unless they call `atmos.*`; `atmos.env`,
    `atmos.next`, `atmos.clock` have no use left in a program.
+
+## Proposal: `step.pre` and `step.pos` (#22, design only)
+
+Decided by the author 2026-12-09 as the design of #22; not implemented. The
+names are `pre` and `pos` (not `post`).
+
+```
+loop
+    dt = the nearest timer (nil if none)
+    primary.sleep(dt)               ;; nil: measured; a number: that time (fixed steps)
+    each environment: step.pre(dt)  ;; input, :frame; dt = the real elapsed
+    emit :clock                     ;; always the runtime, never an environment
+    each environment: step.pos()    ;; :draw, present, screenshots
+finalize, in reverse order
+```
+
+- `step = func () {...}` (one phase, e.g. uv, posix) counts as `step.pre`.
+- A `true` from `pre` ends at once: no time emitted, no `pos`. A `true` from
+  `pos` ends after the round. The runtime stops at the first `true`.
+- A wake that is not a frame (a timer due before it): `pre` and `pos` do
+  nothing; the environment knows it from its `sleep`. The runtime still emits
+  the time.
+- `us` of `:frame` is the time since the last frame: the environment adds the
+  `dt` of the rounds with no frame.
+- Fixed frames (tests, `SDL_ATM_FRAMES`, `PICO_ATM_FRAMES`): every round is a
+  frame; `sleep` ignores `dt` and returns the fixed step.
+- A time scale (session `atmos-clock`) is read at the emission, after `pre`,
+  so a factor set in `:frame` applies to the same frame.
+- Under `--test`, a C call runs one round with a given `dt` (`pre`, time,
+  `pos`), for `sdl.test.frame` (name open, e.g. `atm_env_round`).
+- env-pico expert mode (no fps): a timer then wakes the program (today it
+  does not); a doc change.
+- Removes the deviation of env-pico 67f7ce25 and env-sdl 5c69aec/c7fc6ee
+  (`sleep` returns 0, `step` emits the time) and their own time code.
+- To check with `atmos-lang`: time with no timer pending, while
+  `loop dt on :clock` waits (#20 says the elapsed time is kept).
