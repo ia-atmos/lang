@@ -1326,3 +1326,20 @@ an await over a pool, String, Iter, Vector and the reference of is.sub;
 the nested equivalences of vector.slices/join stay (#93). The guide has no
 chains. New iter-08 covers every form used (asan ok). test-guide 14/0.
 Branch holes-doc 15dbc77, merged into lang-next 9e54a64 (tree equal).
+
+#90 final, lang-next 9e54a64 vs main 5999a74 (2026-12-09).
+Callgrind (instructions; main binaries of 2026-12-04, the same programs in
+each dialect; outputs equal except pn and prtx, where to.string of a tag
+and of a table changed format): call +0.4%, lpt (table loop) +2.1%, wr
+(table writes) +2.4%, str (format) -2.9%, sj (split/join/find/sub ->
+vector.*) -15.5%, cat (concatenation) -68.4%, prtx (to.string of a table,
+new format) +23.6%, pn (to.string) +3.1%, op0/op1/opn (oo, tags) -63.9% /
+-67.2% / -64.2%, op5 (5 tags, cache off) +3.6%, tg (tags ??) -12.7%,
+rng (ranges and iter sum) -4.8%, nop (startup) -21.7%; lnx (next loop)
+dropped, `next` is gone. Total -30.0%, geometric mean -26.5%.
+CLBG (user+sys, best of 5, alternating; papers/pin-bench at 92c4776~1,
+argument fixed, adapted to lang-next: imports, exclusive ranges, renamed
+globals, vector.slice/join in fasta; outputs equal): binarytrees -3.2%,
+fannkuch -18.5%, fasta -9.4%, fib -6.4%, mandelbrot -25.4%, nbody -2.0%,
+spectralnorm -11.2%. Total -8.5%, geometric mean -11.2%.
+Merge-tree with main clean; main has no code change since 5999a74.
