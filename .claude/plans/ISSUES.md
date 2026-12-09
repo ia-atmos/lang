@@ -1277,3 +1277,13 @@ relayed by atmos. The compiler goes to the end and reports all errors,
 of every kind, in one compile, as it already does for hidings (#40/#44)
 and bare string literals (#175, err_go). Replaces the pattern-only
 request atmos-await #21b. A TODO only, not scheduled.
+
+## atmos-await: test of a loop's filter named as the loop variable (await-param, 2026-12-09)
+
+Branch await-param (atmos-await, 938b2f8), test only: tst/cases/
+loop-on-param-01 covers `loop e on P -> filter \(e) {...}` (the filter's
+parameter named as the loop variable; no hiding error), kept by the
+author ("ok deixa assim", relayed by atmos-await). Its commit cites
+atmos#183, which in ISSUES.md is the compile-all-errors TODO; told
+atmos-await. No src change. Merged into lang-next 365d84e (tree equal);
+the case passes under asan.
