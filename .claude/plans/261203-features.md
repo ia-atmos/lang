@@ -487,3 +487,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - IDIOMS reorganized in sections (the author: "sugiro separar em secoes"); five stale entries fixed (filter after pattern, data.copy, is.in, #125a merged into #136c, ("x") in comparisons); #129 rewritten to unpin what leaves, copy only what the block still needs ("veja tb para usar unpin em vez de copia"); header updated; new trap: # with holes (#153).
 - lang-next bfed767: slices-end merged (atmos-slices#19a): `#` as the end of a slice, `@(i, +)` a compile error. Ports break: env-sdl 1, sdl-pingus 3, sdl-snxkx 3 (26 sites in 16 repos). IDIOMS example updated.
 - #189 approved ("sim"): env-sdl, sdl-pingus, sdl-snxkx change @(i, +) to @(i, #) on lang-next.
+- env-sdl #189 done: lang-next 3c26da9 on lang bfed767, suite plain and ASAN pass; 3 @(1,+) sites (1 test, 2 doc prose); also await-pipes migration (until in tst/fixed.atm and Rocks Move_T), traces and Rocks images identical.
