@@ -243,6 +243,10 @@ struct Patt {
     // operands; `a` is the optional base of until/while
     Patt* a;
     Patt* b;
+    // `await P -> f -> g`: the pipes after the whole pattern, applied to
+    // the source of its events, the variable `src` (atmos-await)
+    Expr* pipe;
+    const char* src;
 };
 
 // Rejoin of a par.
@@ -278,6 +282,9 @@ struct Expr {
     // `*"..."`: a string literal that is a new mutable string at each
     // evaluation, not the frozen one of its site (atmos#91d)
     int   mut;
+    // a name right after `->` or `-->` (`F -> filter(g)`): when it is not
+    // declared, it is the pipe of `iter` (atmos-iter#85a, #90)
+    int   stage;
     // resolver: variable of an access
     Var*  var;
     // resolver: variables of a declaration, loop, or prototype

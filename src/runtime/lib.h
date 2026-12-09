@@ -96,6 +96,9 @@ void atm_lib_io_quit (void);
 void atm_lib_load_init (void);
 void atm_lib_slice_init (void);
 void atm_lib_slice_quit (void);
+// the source of events of a pattern with pipes (liter.c, atmos-await)
+void atm_lib_ev_init (void);
+void atm_lib_ev_quit (void);
 
 // The steps of `iter.slices` and `iter.join` (lvector.c,
 // atmos-libs#29b): the check of their arguments, and one step of a walk.
