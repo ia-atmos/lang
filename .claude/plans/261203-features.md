@@ -474,3 +474,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-pingus c4efdc8 (lang-next): the source of a chain as a stage, `x -> iter.v -> ...`, 12 sites, tests and ASAN pass (the author asked; "mande para atmos também"). IDIOMS entry added, IDIOMS iter examples rewritten that way. sdl-pingus starts #136c (author approved there).
 - #153 decided as Lua ("ficamos com lua"): #153b withdrawn, branch holes not merged, no runtime change.
 - #185 (manual examples, atmos-lang) and #186 (sdl-snxkx lang-next) approved and sent: source of a chain as a stage.
+- atmos-issues created (session_011eECofnyrN1GMbpDUqc79r) at the author's request: works through the old open ISSUES-atmos items with the author (update the list, three groups, one at a time).
