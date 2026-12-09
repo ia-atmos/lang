@@ -1371,3 +1371,11 @@ merge here, "Merge agora"), branch g1 3cd3c34:
 Gate: asan test green (cases 713, golden 443, rt 36, lex 103, cli 49,
 guide 14, env 1), test-cfgs 48; callgrind set B unchanged.
 Merged into lang-next (tree equal with g1).
+
+#162 (1) (atmos-issues; the author, "#162: sim"): manual, Environments,
+after "Callbacks of a library in C may emit from inside a `step`": a
+primary's `sleep` may also emit (input, a frame event) before the runtime
+emits the time, so a frame-based environment gets input/frame, time, then
+the draw of its `step`. Docs only; test-guide 14/0. Branch env-sleep-162
+44ed8e9, merged into lang-next (tree equal). #162 (2), env-sdl's own
+`main`, stays pending until the environments move to lang-next.
