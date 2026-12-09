@@ -1468,6 +1468,7 @@ formats:
 
 A table is also a vector if it contains numeric indexes starting from `0` with
 no [holes][lua-sequences].
+With holes, the length `#` is any border, as in Lua: a sequence has no holes.
 
 If the last positional entry is a call or the variadic `...`, then all of its
 values are entries of the table.
