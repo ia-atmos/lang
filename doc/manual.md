@@ -3051,7 +3051,8 @@ after each clause.
 `to.string` is born open, with its native form as the default clause, which
 `print` and `string.format` also use.
 The table `raw` holds the native form of each function that is born open:
-`raw.to.string`, and the others of `to`.
+`raw.to.string`, and the others of `to` (and also `raw.equal`, the identity,
+which is not the form of an open function).
 
 ```
 var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
@@ -5021,10 +5022,12 @@ The examples of this manual assume that the modules they use are imported.
 - `tag(v, t)`: changes the tag of the table, task instance or pool `v` to
   `t`, a tag or `nil`, and evaluates to `v`; any other value raises an
   error (`invalid tag : a function keeps the tag of its creation`)
-- `raw`: the native form of each open function of the runtime:
+- `raw`: the native form of each open function of the runtime,
   `raw.to.string`, `raw.to.number`, `raw.to.vector`, `raw.to.table`,
-  `raw.to.tag`, `raw.to.bytes`;
-  and `raw.equal(a, b)`, the identity of `a` and `b`, the native `==`
+  `raw.to.tag` and `raw.to.bytes`;
+  and also `raw.equal(a, b)`, the identity of `a` and `b`: the `==` with no
+  check of a constructor (`raw.equal([], [])` is false, where `[] == []` is
+  a compile error); `==` itself is not open
 - `assert(v [, msg])`: raises an error with `msg` if `v` is falsy, and
   evaluates to its arguments otherwise
 

@@ -363,8 +363,9 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
 // set a ++= b, with `a` a table: the entries of `b` go into `a` itself,
 // as `++` would put them (the keys 0,1,... of `b` in sequence after the
 // last index of `a`, the other keys over those of `a`, the tag of `b` if
-// any; two different tags an error), each one stored as by `set a@k = v`, with its checks. The
-// entries of `b` are read before the first store.
+// any; two different tags an error), each one stored as by
+// `set a@k = v`, with its checks. The entries of `b` are read before the
+// first store.
 // `set a ++= b` with a slice as `b`: its elements, as a copy (atmos-slices).
 static AStatus cat_set_slice (AVal a, AVal b) {
     if (a_slice_chk(b) != A_OK) {
