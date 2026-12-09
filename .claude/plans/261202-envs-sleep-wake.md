@@ -208,5 +208,9 @@ finalize, in reverse order
   does not); a doc change.
 - Removes the deviation of env-pico 67f7ce25 and env-sdl 5c69aec/c7fc6ee
   (`sleep` returns 0, `step` emits the time) and their own time code.
-- To check with `atmos-lang`: time with no timer pending, while
-  `loop dt on :clock` waits (#20 says the elapsed time is kept).
+- Time with no timer (checked by `atmos-lang` on lang-next 4c1455d): a
+  `loop dt on :clock` re-arms `await :clock` in the same reaction, so every
+  frame is counted. Time is dropped only while nothing waits for time (e.g.
+  the body waits for `:key` with no timer): at most one frame, by design.
+  A timer that splits a frame runs `loop dt on :clock` more than once in it,
+  with the dts adding up to the elapsed time.
