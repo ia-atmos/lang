@@ -1,6 +1,6 @@
 ;; a width past 128 bytes (review D-L3)
 import string
 val s = string.format("%200d|", 1)
-print(#s, s@(195, +))
+print(#s, s@(195, #))
 print(#string.format("%-300c|", 65))
 print(string.format("%5d|%x", 42, 255))

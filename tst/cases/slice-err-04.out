@@ -1,1 +1,1 @@
-slice-err-04.atm : line 2 : near '+' : invalid slice : '+' is only the end
+slice-err-04.atm : line 2 : near '+' : invalid slice : unexpected '+' : the end is '#'

@@ -2307,23 +2307,19 @@ static int check_last (void) {
     return ret;
 }
 
-// A position of a slice `t@(i, j)`: an expression, or `#` alone, the last
-// position (-1); `+`, the end, only as `j` (NULL: the default, the
-// length). `#` before an expression is its length: `t@(#t - 1, +)`.
+// A position of a slice `t@(i, j)`: an expression; or `#` alone, only as
+// `j`, the end, as the length of `t` (NULL: the default) (atmos-slices#19a).
+// `#` before an expression is its length: `t@(#t - 1, #)`.
 static Expr* slice_pos (int end) {
     if (check_last()) {
+        if (!end) {
+            err(TK1, "invalid slice : '#' is only the end");
+        }
         accept_str("#");
-        Tk num = TK0;
-        num.tag = TK_NUM;
-        num.str = "-1";
-        num.len = 2;
-        return mk(E_NUM, num);
-    }
-    if (end && accept_str("+")) {
         return NULL;
     }
-    if (!end && check_str("+")) {
-        err(TK1, "invalid slice : '+' is only the end");
+    if (check_str("+")) {
+        err(TK1, "invalid slice : unexpected '+' : the end is '#'");
     }
     return parser();
 }

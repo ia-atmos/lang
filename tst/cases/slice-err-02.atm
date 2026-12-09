@@ -1,6 +1,6 @@
 ;; a slice of a pinned vector does not leave its block
 val f = func () {
     pin t = [1, 2, 3]
-    t@(1, +)
+    t@(1, #)
 }
 val v = f()
