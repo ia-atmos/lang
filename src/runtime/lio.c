@@ -193,6 +193,7 @@ static AStatus io_lines (AFunc* self, int argc, AVal* argv) {
     }
     AVal it = a_func(lines_next, 1);
     A_FUNC_OF(it)->caps[0] = f;
+    a_iter_tag(it, A_ITER_SOURCE);
     a_func_scope(it);
     a_push(it);
     return A_OK;

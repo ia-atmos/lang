@@ -1989,6 +1989,13 @@ static inline AVal a_member (AVal it, AVal k, AVal v) {
 // passes it on.
 extern AVal atm_tag_todo;
 
+// The tags of the functions of `iter` (atmos-iter#98): `:iter.source`,
+// `:iter.pipe`, `:iter.pipe.sink`, and a_iter_tag to give one to a new
+// function of a kind.
+enum { A_ITER_SOURCE, A_ITER_PIPE, A_ITER_SINK, A_ITER_N };
+extern AVal atm_tag_iter[A_ITER_N];
+void a_iter_tag (AVal f, int kind);
+
 // Whether the results at `base` are `nil, :todo`.
 static inline int a_is_todo (int base) {
     return a_top>base+1 && a_stk[base].type==A_NIL &&
@@ -2034,8 +2041,13 @@ static inline void a_not (AVal* dst, AVal a) {
 }
 
 // Name of the type of a value: "nil", "number", ...
+// The name of the type of `v`: `type(v)` and `??` read it.
+const char* a_typename_raw (AVal v);
+// The type of `v` in an error message: its name, and the tag of a
+// function with one (`function :iter.pipe.sink`, atmos-iter#98).
 const char* a_typename (AVal v);
 const char* a_typename_sub (AVal v);
+void a_typename_quit (void);
 int a_is_dead (AVal v);
 
 // The test of a_is_dead, inline for `??` (atmos-slices#11g).
