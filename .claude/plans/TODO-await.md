@@ -80,8 +80,8 @@ sessions, `atmos-await#N`.
 
 | `#` | Question | Status |
 |-----|----------|--------|
-| `#10` | `nil` alone: the same as `nil, :done`, or an error | open (recommended: the same) |
-| `#11` | An `iter.sink` (`count`, `sum`...) that gets `nil, :todo` | open (recommended: error) |
+| `#10` | `nil` alone: the same as `nil, :done`, or an error | decided 2026-12-09: the same (his "10: ok") |
+| `#11` | An `iter.sink` (`count`, `sum`...) that gets `nil, :todo` | decided 2026-12-09: `#11d`, it pulls again until a value or `:done`; blocking is the user's concern, the source may be fed by a thread (his "isso nao é problema dele. poderia estar um `thread` tb", then "d") |
 | `#9` | `group`/`split` in `iter.push`: out, or flush the pending piece when the loop ends | open |
 | `#1` | Implicit import of `iter` for bare pipe names | open |
 | `#2` | What `await` gives when the stages give more than one value | settled by the 2026-12-09 decision: the first (`await` acts as `first`) |
