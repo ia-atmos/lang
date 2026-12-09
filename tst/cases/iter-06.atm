@@ -1,0 +1,15 @@
+;; the tags of iter (atmos-iter#98): :iter.source, :iter.pipe,
+;; :iter.pipe.sink; an error names the tag of a function
+import iter, math, io
+pin es = [[hp=3], [hp=0], [hp=5]]
+val S = iter.v(es)
+val P = S -> map \{ it.hp }
+val n = P -> count \{ it > 0 }                  ;; a sink, with no -> run
+print(S ?? :iter.source, P ?? :iter.pipe, n ?? :iter.pipe, n ?? :iter.pipe.sink, P ?? :iter.pipe.sink)
+print(type(n), tag(n), tag(io.lines("iter-06.atm")), tag(iter.random(1)))
+print(catch true { n > 1 })
+print(catch true { math.min(n, 3) })
+print(n -> run)
+;; a function of another library joins a chain with the tag of its kind
+func evens :iter.pipe (F) { F -> filter \{ it % 2 == 0 } }
+print(evens ?? :iter.pipe, iter.range(6) -> evens -> vector -> run)

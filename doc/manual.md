@@ -5187,10 +5187,19 @@ Its functions are:
   explicit: any other function of `iter` given a collection raises an error
 - *pipes*, which make an iterator from another; each gets exactly what the
   previous one gives, and passes `nil, :todo` on
-- *results*, pipes that give one value at the end (`count`, `sum`,
+- *sinks*, pipes that give one value at the end (`count`, `sum`,
   `vector`...)
 - `iter.run(F)`, the one loop: it calls `F` until its end, again after
   `nil, :todo`, and evaluates to the values of the last step (`nil` if none)
+
+Each function that `iter` makes has the [tag](#hierarchical-tags) of its kind:
+`:iter.source`, `:iter.pipe`, or `:iter.pipe.sink` (a sink is a pipe), so
+`F ?? :iter` tests an iterator of `iter`, and an error names it: a sink used
+as a value, with no `-> run`, raises `expected number : got function
+:iter.pipe.sink`.
+A function of another library joins a chain the same way, with the tag of its
+kind: `func evens :iter.pipe (F) { F -> filter \{ it % 2 == 0 } }`.
+An iterator with no tag, any function with no arguments, works as well.
 
 The iterator comes first, so that a [pipe](#pipes) chains them:
 
@@ -5200,7 +5209,7 @@ val ns = iter.v(es) -> filter \{ it.hp > 0 } -> map \{ it.name }
             -> vector -> run          ;; the names of the live ones
 ```
 
-After `->` or `-->`, a name that is not declared is a pipe or a result of
+After `->` or `-->`, a name that is not declared is a pipe or a sink of
 `iter`, and needs no `import`; a lambda as the only argument needs no
 parentheses.
 A source is written in full, so the same chain reads:
@@ -5271,7 +5280,7 @@ Pipes (`f` gets the values of each step):
   the other, with the elements of `sep` between them; the vectors are of the
   kind of `sep`, or of the first one
 
-Results, which give one value when `F` ends, and then the end (`f` gets the
+Sinks, which give one value when `F` ends, and then the end (`f` gets the
 values of each step):
 
 - `iter.count(F [, f])`: how many steps, or how many for which `f(...)` is

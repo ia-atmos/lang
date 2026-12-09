@@ -114,6 +114,7 @@ static AVal it_new (AFn fn, int n, int m, AVal* vs) {
         c[i] = vs[i];
     }
     A_FUNC_OF(it)->step = 1;
+    a_iter_tag(it, A_ITER_PIPE);
     a_func_scope(it);
     return it;
 }
@@ -146,6 +147,7 @@ static AStatus ev_src (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
     AVal F = it_new(ev_next, 2 + EV_MAX, 0, NULL);
+    a_iter_tag(F, A_ITER_SOURCE);
     A_FUNC_OF(F)->caps[1] = a_int(-1);
     a_push(F);
     return A_OK;
@@ -300,6 +302,7 @@ static AStatus src_walk (const char* name, int mode, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal it = it_new(walk_next, 5, 1, &x);
+    a_iter_tag(it, A_ITER_SOURCE);
     A_FUNC_OF(it)->caps[4] = a_int(mode);
     a_push(it);
     return A_OK;
@@ -358,6 +361,7 @@ static AStatus src_vec (const char* name, int withv, int argc, AVal* argv) {
             name, a_typename(x));
     }
     AVal it = it_new(vec_next, 3, 1, &x);
+    a_iter_tag(it, A_ITER_SOURCE);
     A_FUNC_OF(it)->caps[1] = a_int(0);
     A_FUNC_OF(it)->caps[2] = a_bool(withv);
     a_push(it);
@@ -405,6 +409,7 @@ static AStatus src_named (const char* name, int withv, int argc, AVal* argv) {
             name, a_typename(x));
     }
     AVal it = it_new(named_next, 5, 1, &x);
+    a_iter_tag(it, A_ITER_SOURCE);
     A_FUNC_OF(it)->caps[4] = a_bool(withv);
     a_push(it);
     return A_OK;
@@ -445,6 +450,7 @@ static AStatus src_range (AFunc* self, int argc, AVal* argv) {
         return a_error("invalid argument to 'range' : expected number : got nil");
     }
     AVal it = it_new(range_next, 6, (argc < 3) ? argc : 3, argv);
+    a_iter_tag(it, A_ITER_SOURCE);
     a_push(it);
     return A_OK;
 }
@@ -481,6 +487,7 @@ static AStatus src_cycle (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal it = it_new(cycle_next, 5, 1, &x);
+    a_iter_tag(it, A_ITER_SOURCE);
     A_FUNC_OF(it)->caps[4] = a_bool(0);
     a_push(it);
     return A_OK;
@@ -512,6 +519,7 @@ static AStatus src_orbit (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal it = it_new(orbit_next, 3, 2, argv);
+    a_iter_tag(it, A_ITER_SOURCE);
     A_FUNC_OF(it)->caps[2] = a_bool(0);
     a_push(it);
     return A_OK;
@@ -547,6 +555,7 @@ static AStatus src_random (AFunc* self, int argc, AVal* argv) {
             a_typename(sd));
     }
     AVal it = a_func(random_next, 4);
+    a_iter_tag(it, A_ITER_SOURCE);
     A_FUNC_OF(it)->step = 1;
     AVal* c = A_FUNC_OF(it)->caps;
     c[0] = a_int((AInt) atm_rng_seed(a_dbl(sd)));
@@ -577,6 +586,7 @@ static AStatus src_slices (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal it = it_new(slices_next, 5, 2, argv);
+    a_iter_tag(it, A_ITER_SOURCE);
     a_push(it);
     return A_OK;
 }
@@ -1067,6 +1077,7 @@ static AStatus pipe_dedup (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal it = a_func(dedup_next, 5);
+    a_iter_tag(it, A_ITER_PIPE);
     A_FUNC_OF(it)->step = 1;
     AVal* c = A_FUNC_OF(it)->caps;
     a_inc(argv[0]);
@@ -1136,6 +1147,7 @@ static AStatus pipe_slide (AFunc* self, int argc, AVal* argv) {
         return a_error("invalid argument to 'slide' : expected positive integer");
     }
     AVal it = a_func(slide_next, 3);
+    a_iter_tag(it, A_ITER_PIPE);
     A_FUNC_OF(it)->step = 1;
     AVal* c = A_FUNC_OF(it)->caps;
     a_inc(argv[0]);
@@ -1589,6 +1601,7 @@ static AStatus acc_new (int kind, int fmode, AVal F, AVal f, AVal acc, AVal acc2
         f = a_nil();
     }
     AVal it = a_func(acc_next, 7);
+    a_iter_tag(it, A_ITER_SINK);
     A_FUNC_OF(it)->step = 1;
     AVal* c = A_FUNC_OF(it)->caps;
     a_inc(F);

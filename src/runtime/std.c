@@ -10,6 +10,11 @@
 #include "lib.h"
 
 AVal atm_tag_todo;
+AVal atm_tag_iter[A_ITER_N];
+
+void a_iter_tag (AVal f, int kind) {
+    f.u.o->tag = a_tag_id(atm_tag_iter[kind]);
+}
 AVal atm_g_print;
 AVal atm_g_type;
 AVal atm_g_tag;
@@ -1392,7 +1397,7 @@ static int clause_score (AVal tag, AVal arg, AStr* argtag) {
             return 3 + (int) s->len;
         }
     }
-    const char* type = a_typename(arg);
+    const char* type = a_typename_raw(arg);
     if (type[0]==s->s[0] && !strcmp(type, s->s)) {
         return 2;                   // the name of its type
     }
@@ -1768,7 +1773,7 @@ static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
             for (int ty=A_NIL; ty<=A_BOX; ty++) {
                 AVal x = a_nil();
                 x.type = (AType) ty;
-                if (!strcmp(a_typename(x), A_STR_OF(tags[j])->s)) {
+                if (!strcmp(a_typename_raw(x), A_STR_OF(tags[j])->s)) {
                     m |= ((AInt) 1) << ty;
                 }
             }
@@ -2056,6 +2061,9 @@ void atm_std_init (void) {
 
     atm_g_G = a_tab();
     atm_tag_todo = a_tagz("todo");
+    atm_tag_iter[A_ITER_SOURCE] = a_tagz("iter.source");
+    atm_tag_iter[A_ITER_PIPE]   = a_tagz("iter.pipe");
+    atm_tag_iter[A_ITER_SINK]   = a_tagz("iter.pipe.sink");
 
     atm_lib_slice_init();
     atm_lib_ev_init();
@@ -2075,6 +2083,9 @@ void atm_std_init (void) {
     a_own(atm_g_env);
     a_own(atm_g_G);
     a_own(atm_tag_todo);
+    for (int i=0; i<A_ITER_N; i++) {
+        a_own(atm_tag_iter[i]);
+    }
 
     // the functions of the runtime that reach no mutable global are
     // closed (atmos-const#8a); `next`, `to.*`, and the clauses are open
@@ -2108,6 +2119,10 @@ void atm_std_quit (void) {
     a_clr(&atm_g_env);
     a_clr(&atm_g_G);
     a_clr(&atm_tag_todo);
+    for (int i=0; i<A_ITER_N; i++) {
+        a_clr(&atm_tag_iter[i]);
+    }
+    a_typename_quit();
     for (int i=0; i<MODS_N; i++) {
         a_clr(MODS[i].val);
     }

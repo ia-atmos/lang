@@ -788,7 +788,7 @@ AStatus a_settag (AVal v, AVal tag) {
             return A_OK;
         case A_FUNC: case A_TASK:
             return a_error("invalid tag : a %s keeps the tag of its creation",
-                a_typename(v));
+                a_typename_raw(v));
         default:
             return a_error("invalid tag : unexpected %s", a_typename(v));
     }
@@ -889,7 +889,7 @@ AStatus a_call (AVal f, int base) {
 // OPERATIONS
 ///////////////////////////////////////////////////////////////////////////////
 
-const char* a_typename (AVal v) {
+const char* a_typename_raw (AVal v) {
     switch (v.type) {
         case A_NIL:   return "nil";
         case A_BOOL:  return "boolean";
@@ -907,6 +907,45 @@ const char* a_typename (AVal v) {
         case A_BOX:   return "box";
     }
     return "?";
+}
+
+// The names `function :<tag>` of the tagged functions seen in errors,
+// made once each (atmos-iter#98); past the cache, `function`.
+#define FUNC_NAMES 64
+static struct {
+    uint32_t id;
+    char*    s;
+} FUNC_NAME[FUNC_NAMES];
+
+// Frees the names of the cache, at the end.
+void a_typename_quit (void) {
+    for (int i=0; i<FUNC_NAMES; i++) {
+        free(FUNC_NAME[i].s);
+        FUNC_NAME[i].id = 0;
+        FUNC_NAME[i].s  = NULL;
+    }
+}
+
+const char* a_typename (AVal v) {
+    if (v.type!=A_FUNC || v.u.o->tag==0) {
+        return a_typename_raw(v);
+    }
+    uint32_t id = v.u.o->tag;
+    for (int i=0; i<FUNC_NAMES; i++) {
+        if (FUNC_NAME[i].id == id) {
+            return FUNC_NAME[i].s;
+        }
+        if (FUNC_NAME[i].id == 0) {
+            AVal t = a_tag_str(id);
+            size_t n = A_TAG_OF(t)->len + 16;
+            char* s = malloc(n);
+            snprintf(s, n, "function :%s", A_TAG_OF(t)->s);
+            FUNC_NAME[i].id = id;
+            FUNC_NAME[i].s  = s;
+            return s;
+        }
+    }
+    return "function";
 }
 
 // A value whose block ended: a task that left its scope, a pool that
@@ -949,7 +988,7 @@ const char* a_typename_sub (AVal v) {
         }
     }
     if (!a_is_dead(v)) {
-        return a_typename(v);
+        return a_typename_raw(v);
     }
     switch (v.type) {
         case A_STR:   return "dead.bytes";
@@ -958,7 +997,7 @@ const char* a_typename_sub (AVal v) {
         case A_TASK:  return "dead.task";
         case A_TASKS: return "dead.tasks";
         case A_NAT:   return "dead.native";
-        default:      return a_typename(v);
+        default:      return a_typename_raw(v);
     }
 }
 
