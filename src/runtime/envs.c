@@ -1,6 +1,7 @@
 // The loop of the environments with `sleep` (atmos-envs#10): the
 // primary sleeps up to the nearest timer (or until input, or a wake),
-// the runtime emits the time elapsed, then each environment steps.
+// then a round (#22): each environment `step.pre(dt)`, the runtime
+// emits the time elapsed, each environment `step.pos()`.
 // That nothing can awake the program is the runtime's to tell (#174):
 // the clock alone with no timer ends it.
 //
@@ -11,8 +12,15 @@
 // the runtime measures), `wake` (primary: a box
 // of a C function void(void) that ends the sleep, from another thread
 // or an interrupt), `fd` (secondary: a descriptor, or a list, readable
-// when it has input), `step()` (drains input and emits; never waits;
-// true ends the program), `finalize()`.
+// when it has input), `step` (never waits), `finalize()`.
+//
+// `step` is a table of two phases (#22), each optional: `pre(dt)`, with
+// the whole units that elapsed since the last round (input, `:frame`),
+// and `pos()` (`:draw`, present). A `step` that is a function is its
+// `pre`. A true from `pre` ends the program at once, with no time and
+// no `pos`; a true from `pos` ends it after the round. The time is
+// emitted between them, but only in a round that began with a timer or
+// an `await :clock`: with none, no time is counted.
 //
 // A primary that waits on descriptors (the clock) takes those of the
 // secondaries with `atm_env_fds`, plus one of the runtime (a pipe) by
@@ -234,12 +242,73 @@ static AStatus env_call (AVal f, int base, int* res) {
 
 static AStatus clock_sleep (AFunc* self, int argc, AVal* argv);
 
+// A phase of the `step` of the environment `i` (#22): `step.pre` or
+// `step.pos`; a `step` that is a function is its `pre`. Nil if none.
+static AVal env_phase (int i, const char* ph) {
+    AVal s = env_get(i, "step");
+    if (s.type == A_TAB) {
+        AVal k = a_tagz(ph);
+        AVal f = a_tab_get(A_TAB_OF(s), k);
+        a_dec(k);
+        return f;
+    }
+    return (ph[1] == 'r') ? s : a_nil();
+}
+
+// One phase of a round: each environment, in order, until one gives
+// true (`*end`) or the program ends. `pre` takes the units that
+// elapsed since the last round; `pos` takes nothing.
+static AStatus env_phase_all (const char* ph, AInt dt, int* end) {
+    AStatus st = A_OK;
+    int pre = (ph[1] == 'r');
+    for (int i=0; i<atm_nenvs && st==A_OK && !*end && atm_alive(); i++) {
+        AVal f = env_phase(i, ph);
+        if (f.type != A_NIL) {
+            int base = a_top;
+            if (pre) {
+                a_push(a_int(dt));
+            }
+            st = env_call(f, base, end);
+        }
+    }
+    return st;
+}
+
+// A round after the sleep (#22): each `step.pre(dt)`, the time (`emit`
+// units, if any), each `step.pos()`. A true from `pre` ends at once,
+// with no time and no `pos`; a true from `pos`, after the round.
+static AStatus env_round (AInt dt, AInt emit, int* end) {
+    AStatus st = env_phase_all("pre", dt, end);
+    if (st!=A_OK || *end || !atm_alive()) {
+        return st;
+    }
+    if (emit > 0) {
+        st = atm_emit(a_int(emit));
+        if (st!=A_OK || !atm_alive()) {
+            return st;
+        }
+    }
+    return env_phase_all("pos", 0, end);
+}
+
+AStatus atm_env_round (AInt dt, int* end) {
+    *end = 0;
+    if (!atm_alive()) {
+        return A_OK;
+    }
+    AStatus st = env_round(dt, dt, end);
+    fflush(stdout);
+    return st;
+}
+
 AStatus atm_env_loop (AStatus st) {
     AVal sleep = env_get(0, "sleep");
     AVal wake  = env_get(0, "wake");
     WAKE = (wake.type == A_NAT) ? (void (*)(void)) a_nat_ptr(wake) : NULL;
     pipe_init();
-    double last  = -1;
+    // the time is measured at each round, for `step.pre`; it is emitted
+    // only in a round that began with a timer or an `await :clock`
+    double last  = env_now();
     double carry = 0;
     int end = 0;
     while (st==A_OK && !end && atm_alive()) {
@@ -253,15 +322,6 @@ AStatus atm_env_loop (AStatus st) {
         }
         bridge_round();
         (void) TH_ON;
-
-        // with no timer, no time is counted
-        double t0 = env_now();
-        if (nxt < 0) {
-            last  = -1;
-            carry = 0;
-        } else if (last < 0) {
-            last = t0;
-        }
 
         // the clock alone with no timer: nothing can awake the program
         if (nxt<0 && atm_nenvs==1 && sleep.type==A_FUNC &&
@@ -292,24 +352,14 @@ AStatus atm_env_loop (AStatus st) {
         }
 
         // the time elapsed, in whole units: the fraction waits
-        if (last >= 0) {
-            double t = env_now();
-            double el = ((given >= 0) ? given : (t - last)) + carry;
-            last = t;
-            double whole = floor(el);
-            carry = el - whole;
-            if (whole > 0) {
-                st = atm_emit(a_int((AInt) whole));
-            }
-        }
+        double t = env_now();
+        double el = ((given >= 0) ? given : (t - last)) + carry;
+        last = t;
+        double whole = floor(el);
+        carry = el - whole;
 
-        // each step, in order, until one ends the program
-        for (int i=0; i<atm_nenvs && st==A_OK && !end && atm_alive(); i++) {
-            AVal f = env_get(i, "step");
-            if (f.type != A_NIL) {
-                st = env_call(f, a_top, &end);
-            }
-        }
+        // with no timer at the start of the round, no time is counted
+        st = env_round((AInt) whole, (nxt < 0) ? 0 : (AInt) whole, &end);
         fflush(stdout);
     }
     return st;

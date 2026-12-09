@@ -690,9 +690,14 @@ the compiler registers in the runtime, and calls its library through
                                 ;; ends the sleep, from any thread
     fd    = `:number my_fd`,    ;; secondary: a descriptor (or a list),
                                 ;; readable when it has input
-    step  = func () {           ;; drains input and emits events; never
-        <...>                   ;; waits; true ends the program
-    },
+    step  = [                   ;; never waits; true ends the program
+        pre = func (dt) {       ;; before the time: drains input, emits
+            <...>               ;; events (the frame); dt: the units that
+        },                      ;; elapsed since the last round
+        pos = func () {         ;; after the time: the draw, the present
+            <...>
+        },
+    ],
     finalize = func () {        ;; frees the library
         <...>
     },
@@ -715,14 +720,17 @@ After the main chunk, while it is pending, the runtime loops:
    [timer](#await), in units of the clock (microseconds, or milliseconds with
    `clock=:ms`; `A_CLOCK_US` in C), or `nil` with no timer.
    It returns early on input, or when its `wake` is called.
-2. The runtime emits the time elapsed, in whole units (the fraction waits for
-   the next round).
-   It measures that time, unless `sleep` returns a number: the units that
-   elapsed, which the runtime emits instead, as a test that replays a run with
-   a fixed time step needs.
+2. The `step.pre(dt)` of each environment runs, in the order they were
+   registered, with the time elapsed since the last round, in whole units
+   (the fraction waits for the next round).
+   The runtime measures that time, unless `sleep` returns a number: the units
+   that elapsed, which the runtime takes instead, as a test that replays a run
+   with a fixed time step needs.
    Any other value but `nil` is an error.
-   With no timer, no time is counted.
-3. The `step` of each environment runs, in the order they were registered.
+3. The runtime emits that time.
+   With no timer and no `await :clock` at the start of the round, no time is
+   counted: nothing is emitted.
+4. The `step.pos()` of each environment runs, in the same order.
 
 At the end, the `finalize` of each environment runs, in reverse order, also
 after an error.
@@ -736,6 +744,8 @@ its own) gives a `wake`, and a thread of the runtime polls the descriptors of
 the secondaries and calls it.
 A primary with neither, or a secondary with a `step` and no `fd` (it can only
 poll), makes the sleep short (1 ms).
+Both phases of `step` are optional, and a `step` that is a function is its
+`pre`.
 `atm_env_wake()` may be called by anyone, from any thread.
 An error of an event that C emits inside a `step` (a callback of the library,
 which cannot return a status) is kept: the emits that follow fail at once, and
@@ -753,13 +763,17 @@ runs as before: its `step` receives the mode, waits by itself (in C,
 `quit` is the former name of `finalize`.)
 The table must be unpinned: the runtime owns it.
 Callbacks of a library in C may emit from inside a `step`, as below.
-A primary's `sleep` may also emit events, its input or a frame event, before
-the runtime emits the time, so that a frame-based environment gets, at each
-round, its input and the frame, then the time, then what its `step` emits
-(the draw).
+A frame-based environment gets, at each round, its input and the frame in
+`pre`, then the time, then the draw in `pos`.
+A round that is not a frame (a timer woke the primary first) still emits the
+time: its `pre` and `pos` do nothing, and the environment adds its `dt` to the
+time of the next frame.
 
 A `true` from a `step` is a request to quit (a window closed): the program ends
 and every environment finalizes.
+A `true` from `pre` ends it at once, with no time and no `pos`; a `true` from
+`pos` ends it after the round (the last frame drawn).
+The runtime stops at the first `true`.
 That nothing can awake the program is only known to a primary alone (no other
 environment is registered): the clock alone, with no timer, ends the program;
 with secondaries, which may still have input, it waits instead.
@@ -813,6 +827,8 @@ environment:
 
 - shows no window and plays no sound;
 - takes the time from the test, and emits none of its own;
+- may run a round as the loop would, with `atm_env_round(dt, &end)` in C: each
+  `step.pre(dt)`, the time `dt`, each `step.pos()` (as `<env>.test.frame`);
 - offers functions for what a test cannot emit as an event, such as polled
   input and screenshots (`<env>.test.key`, `<env>.test.mouse`,
   `<env>.test.shot`, as in env-sdl);
