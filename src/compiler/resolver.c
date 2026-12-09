@@ -102,6 +102,15 @@ static const char* ITER_SOURCES[] = {
     "random", "slices", NULL
 };
 
+static int iter_pipe (const char* id) {
+    for (int i=0; ITER_PIPES[i]!=NULL; i++) {
+        if (!strcmp(ITER_PIPES[i], id)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // `F -> filter(g)`, with `filter` not declared: the access becomes
 // `iter.filter`, with no `import iter` needed. Returns 0 when the name
 // is not one of `iter`.
@@ -113,11 +122,7 @@ static int stage_iter (Expr* e) {
                 "in full, as 'iter.%s'", id);
         }
     }
-    int ok = 0;
-    for (int i=0; ITER_PIPES[i]!=NULL; i++) {
-        ok = ok || !strcmp(ITER_PIPES[i], id);
-    }
-    if (!ok) {
+    if (!iter_pipe(id)) {
         return 0;
     }
     int k = 0;
@@ -908,6 +913,12 @@ static void res (Expr* e) {
                 err(e->tk, "expected call syntax");
             }
             e->var = lookup(e->tk.str);
+            if (e->var!=NULL && e->stage && iter_pipe(e->tk.str)) {
+                // a declared name that is also a pipe of `iter` (#204.1)
+                err(e->tk, "invalid pipe : '%s' is declared here; write "
+                    "'iter.%s' for the pipe of iter, or '(%s)' for this one",
+                    e->tk.str, e->tk.str, e->tk.str);
+            }
             if (e->var==NULL && e->stage) {
                 if (stage_iter(e)) {
                     res(e);
@@ -1380,6 +1391,11 @@ static void res (Expr* e) {
             SBLKS--;
             if (isvoid && tail) {
                 spawns_add(e);
+            } else if (tail) {
+                // the value of a block whose value is used (#204.1b):
+                // `val x = if c => spawn {...}`, awaits or not
+                err(e->tk, "invalid spawn : a spawn block has no value and "
+                    "dies with its block; use a named task");
             }
             break;
 

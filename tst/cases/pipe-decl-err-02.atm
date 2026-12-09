@@ -1,0 +1,4 @@
+;; a declared function named as a pipe of iter (#204.1)
+import iter
+func max (a, b) { if a > b => a => b }
+print([3,1,2] -> iter.v -> max -> run)

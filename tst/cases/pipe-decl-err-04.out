@@ -1,0 +1,1 @@
+pipe-decl-err-04.atm : line 4 : near 'count' : invalid pipe : 'count' is declared here; write 'iter.count' for the pipe of iter, or '(count)' for this one
