@@ -182,7 +182,7 @@ sessions, `atmos-await#N`.
   - `#18` (decided 2026-12-09, his "a": no short form) a short form for a filter by an expression (83 sites in
     sdl-snkrx): `-> filter \{ C }` as is, `until C` as sugar, or
     `-> when C`; a named function already goes bare (`-> filter inside`);
-  - `#19` counts: `-> drop(n-1)` is off by one in every count; proposal
+  - `#19` (decided 2026-12-09, his "a. usar drop mesmo": no new pipe; `-> drop(n-1)` stays, read as the 0-based index, `xs !! i` is `F -> drop(i) -> take(1) -> run`) counts: `-> drop(n-1)` is off by one in every count; proposal
     `nth(n)`;
   - `#20` the loop's filter may name its parameter as the loop variable
     (`loop e on P -> filter \(e) {...}`): keep (his "ok deixa assim");
