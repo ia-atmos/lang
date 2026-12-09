@@ -160,6 +160,13 @@ sessions, `atmos-await#N`.
   348.3M (+85%: a pull and a new await per event, where the count was a
   counter in C).
 
+- 2026-12-09: merged into lang-next c7cf05e by atmos-lang (his "Merge
+  agora", relayed by atmos-lang; ASAN 705/0, cfgs 48, guide 14/0,
+  callgrind set B within 0.23%). IDIOMS before/after sent to atmos.
+  Follow-ups recorded in ISSUES.md 261f4e1: a fast path for `filter`
+  and `drop` right after a pattern (+25%, +85%), and the dead
+  `a_pt_pred`, `a_pt_cnt`, `a_await_cnt`.
+
 ## Plan
 
 1. Decide the open points below, one at a time.
