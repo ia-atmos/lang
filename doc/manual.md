@@ -4480,8 +4480,12 @@ The optional target between brackets determines the scope of the broadcast:
 - `:global`: all tasks
 - `t: task`: the given task
 - `n: number`: `n`th level up in the task hierarchy (`0` = current task);
-  only named tasks count as levels: a `watching`, a `par`, or a `spawn {}`
-  around the `emit` does not change the level
+  the levels are the named tasks and the pools: a `watching`, a `par`, or a
+  `spawn {}` around the `emit` does not change the level
+
+From a task in a pool, the pool is the first level up, as for `:parent`, so
+that `emit @2 (e)` reaches the owner of the pool, the task whose block holds
+it, and not the tasks outside of it.
 
 An [exception](#exceptions) that a task raises in reaction to an event goes
 up the hierarchy of tasks, but only inside the target of the `emit`: a
