@@ -184,6 +184,10 @@ sessions, `atmos-await#N`.
     `-> when C`; a named function already goes bare (`-> filter inside`);
   - `#19` (decided 2026-12-09, his "a. usar drop mesmo": no new pipe; `-> drop(n-1)` stays, read as the 0-based index, `xs !! i` is `F -> drop(i) -> take(1) -> run`) counts: `-> drop(n-1)` is off by one in every count; proposal
     `nth(n)`;
+  - `#19`, later the same day: `iter.nth(i)` (0-based) IS created by
+    atmos-iter (his "desculpe, é pra criar sim"; branch iter-nth, added to
+    ITER_PIPES in resolver.c); `await :X -> nth(2)` awakes at the third
+    :X, the same as `drop(2)`;
   - `#20` the loop's filter may name its parameter as the loop variable
     (`loop e on P -> filter \(e) {...}`): keep (his "ok deixa assim");
     covered by tst/cases/loop-on-param-01 on branch `await-param`
