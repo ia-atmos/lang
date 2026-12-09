@@ -1268,3 +1268,12 @@ check; `==` is not open); checked: `raw.equal([], [])` is false, `[] ==
 []` is the constructor error. The over-80 comment of a_cat_set (noted on
 #16a) wrapped. No code change. Merged into lang-next 495996e (tree
 equal); test-guide 14.
+
+## TODO atmos#183: the compiler reports every error in one compile (not scheduled, 2026-12-09)
+
+From the author in atmos-await (2026-12-09, on its #21: "b. mas talvez
+adicionar um TODO de o compilador it ate o fim para todos os casos?"),
+relayed by atmos. The compiler goes to the end and reports all errors,
+of every kind, in one compile, as it already does for hidings (#40/#44)
+and bare string literals (#175, err_go). Replaces the pattern-only
+request atmos-await #21b. A TODO only, not scheduled.
