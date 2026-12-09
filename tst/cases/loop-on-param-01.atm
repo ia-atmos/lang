@@ -1,0 +1,17 @@
+;; the filter after the pattern of a loop is a lambda: `it`, or a
+;; parameter, which may have the name of the variable of the loop
+;; (sdl-pingus#39, atmos#183)
+spawn {
+    loop e on :X -> filter \(e) { e.v > 1 } {
+        print(:loop, e.v)
+        until e.v == 3
+    }
+}
+spawn {
+    loop e on :X -> filter \{ it.v > 6 } {
+        print(:it, e.v)
+    }
+}
+loop i in 8 {
+    emit :X [v=i]
+}
