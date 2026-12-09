@@ -777,8 +777,8 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// LAZY SEQUENCES (atmos-libs#29b): the steps of `iter.source.slices` and
-// `iter.pipe.join`, called by liter.c. `vector.slices` and `vector.join`
+// LAZY SEQUENCES (atmos-libs#29b): the steps of `iter.slices` and
+// `iter.join`, called by liter.c. `vector.slices` and `vector.join`
 // are their fast, eager forms.
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -803,7 +803,7 @@ static AStatus seq_arg (AVal v, const char* f, Seq* q) {
     return A_OK;
 }
 
-// iter.source.slices(v, sep): the arguments.
+// iter.slices(v, sep): the arguments.
 AStatus atm_iter_split_chk (AVal v, AVal sep) {
     Seq q = {0}, x = {0};
     if (seq_arg(v,"slices",&q)!=A_OK || seq_arg(sep,"slices",&x)!=A_OK ||
@@ -817,7 +817,7 @@ AStatus atm_iter_split_chk (AVal v, AVal sep) {
     return A_OK;
 }
 
-// One step of `iter.source.slices(v, sep)`: the next piece of `v` between the
+// One step of `iter.slices(v, sep)`: the next piece of `v` between the
 // occurrences of `sep`, as a slice of `v` with no copy, at keys 0, 1,
 // 2... The position holds the start of the next piece (-1 at the end)
 // and its key.
@@ -854,7 +854,7 @@ AStatus atm_iter_split_next (AVal v, AVal sep, AVal* pos, AVal* k, AVal* e) {
     return A_OK;
 }
 
-// iter.pipe.join(F, sep): the arguments.
+// iter.join(F, sep): the arguments.
 AStatus atm_iter_join_chk (AVal vs, AVal sep) {
     if (vs.type==A_STR || (vs.type==A_SLICE && A_SLICE_BYTES(vs))) {
         return a_error("invalid argument to 'join' : expected table : got %s",
@@ -871,7 +871,7 @@ AStatus atm_iter_join_chk (AVal vs, AVal sep) {
     return A_OK;
 }
 
-// One step of `iter.pipe.join(F, sep)`: the next element of the sequences of
+// One step of `iter.join(F, sep)`: the next element of the sequences of
 // `vs` one after the other, with the elements of `sep` between them, at
 // keys 0, 1, 2... The sequences are of the kind of `sep`, or of the first
 // one. The position holds the walk of `vs` (its position, key and

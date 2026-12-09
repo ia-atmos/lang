@@ -8,17 +8,17 @@ spawn @ts P(10)
 spawn @ts P(20)
 spawn @ts P(30)
 do {
-    val us = to.vector(iter.pipe.filter(iter.source.v(ts), \(t) { t.pub.x > 15 }))
+    val us = to.vector(iter.filter(iter.v(ts), \(t) { t.pub.x > 15 }))
     print(#us, (us@0).pub.x, (us@1).pub.x)      ;; 2 20 30
     loop _, t in us {
         set t.pub.x += 1
     }
 }
-print(#to.vector(iter.pipe.filter(iter.source.v(ts), \(t) { t.pub.x == 21 })))      ;; 1
-print(#to.vector(iter.pipe.filter(iter.source.v(ts), \(t) { false })))              ;; 0
-print(#to.vector(iter.pipe.filter(iter.source.v(tasks()), \(t) { true })))          ;; 0
-print(to.vector(iter.pipe.filter(iter.source.v([1,2,3,4]), \(v) { v % 2 == 0 }))) ;; [2,4]
-print(to.vector(iter.pipe.map(iter.pipe.filter(iter.source.kv([a=1,b=2,c=3]), \(k,v) { k != :b }), \(k,v) { v })))
+print(#to.vector(iter.filter(iter.v(ts), \(t) { t.pub.x == 21 })))      ;; 1
+print(#to.vector(iter.filter(iter.v(ts), \(t) { false })))              ;; 0
+print(#to.vector(iter.filter(iter.v(tasks()), \(t) { true })))          ;; 0
+print(to.vector(iter.filter(iter.v([1,2,3,4]), \(v) { v % 2 == 0 }))) ;; [2,4]
+print(to.vector(iter.map(iter.filter(iter.kv([a=1,b=2,c=3]), \(k,v) { k != :b }), \(k,v) { v })))
 ;; the collection comes first: a pipe chains them
-print(iter.source.v([1,2,3,4,5]) -> iter.pipe.filter(\{ it > 1 }) -> iter.pipe.filter(\{ it < 5 }) -> to.vector)
-print(iter.source.v([1,2,3]) -> iter.sink.first(\{ it > 1 }))
+print(iter.v([1,2,3,4,5]) -> iter.filter(\{ it > 1 }) -> iter.filter(\{ it < 5 }) -> to.vector)
+print(iter.v([1,2,3]) -> iter.filter(\{ it > 1 }) -> iter.take(1) -> iter.run)

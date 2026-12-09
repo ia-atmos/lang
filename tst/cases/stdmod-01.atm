@@ -2,7 +2,7 @@
 import math, vector
 print(math.floor(2.5), #vector.repeat([0], 3))
 val it = import iter                ;; an expression, under another name
-print(it.sink.count(it.source.v([1, 2, 3])))
+print(it.run(it.count(it.v([1, 2, 3]))))
 do {
     import iter                     ;; the same table at each import
     print(iter == it)

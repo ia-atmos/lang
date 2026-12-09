@@ -1,2 +1,2 @@
 import iter
-print(iter.sink.sum(iter.source.v([1, :x])))
+print(iter.run(iter.sum(iter.v([1, :x]))))

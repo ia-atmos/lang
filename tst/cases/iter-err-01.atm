@@ -1,2 +1,2 @@
 import iter
-iter.source.k(10)
+iter.k(10)

@@ -1,9 +1,11 @@
-// The library `iter` (atmos-iter#73d, #75c, #76): an iterator is a
-// function `F` that gives its values at each call, and nil at the end; it
-// is used once. `iter.source` makes one from a collection, `iter.pipe`
-// makes one from another (each stage gets exactly what the previous one
-// gave), and `iter.sink` walks one to a value. There is no key that drives
-// a walk: the position is kept in the iterator.
+// The library `iter` (atmos-iter#73d, #76, #89, #90): an iterator is a
+// function `F` that gives its values at each call; it is used once. At
+// the end it gives nil (or `nil, :done`), and `nil, :todo` when it has no
+// value yet. The sources (`iter.v`, `iter.range`...) make one from a
+// value, the pipes make one from another (each stage gets exactly what
+// the previous one gave, and passes `:todo` on), and `iter.run` walks
+// one to its last value. The old sinks (`count`, `sum`, `vector`...) are
+// pipes that give one value at the end.
 
 #include <math.h>
 
@@ -14,7 +16,8 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 // A call of the iterator `F`: its values from `base` (the old top), and
-// their number in `*n`; 0 at the end (no value, or a first nil).
+// their number in `*n`; with no value, 0 at the end (no value, a first
+// nil, `nil, :done`), or -1 for `nil, :todo` (atmos-iter#89).
 static AStatus pull (AVal F, int* n) {
     int base = a_top;
     AStatus st;
@@ -34,10 +37,27 @@ static AStatus pull (AVal F, int* n) {
     }
     *n = a_top - base;
     if (*n==0 || a_stk[base].type==A_NIL) {
+        int todo = a_is_todo(base);
         a_settop(base);
-        *n = 0;
+        *n = todo ? -1 : 0;
     }
     return A_OK;
+}
+
+// The step of a stage that got no value: `nil, :todo` for -1, nil (the
+// end) for 0.
+static AStatus ret_end (int n) {
+    a_push(a_nil());
+    if (n < 0) {
+        a_pushc(atm_tag_todo);
+    }
+    return A_OK;
+}
+
+// A new table into the capture `slot` (not inlined: GCC takes the
+// slot, just tested for nil, for its one-byte `type`, and warns).
+static __attribute__((noinline)) void new_tab (AVal* slot) {
+    *slot = a_tab();
 }
 
 // f(the n values at base): its first result in `*r` (owned)
@@ -66,7 +86,7 @@ static AStatus want_fn (const char* name, AVal f) {
 // the iterator of a stage: a collection is refused (atmos-iter#74a)
 static AStatus want_it (const char* name, AVal F) {
     if (F.type != A_FUNC) {
-        return a_error("invalid argument to '%s' : expected iterator : got %s (use iter.source)",
+        return a_error("invalid argument to '%s' : expected iterator : got %s (use a source, as iter.v)",
             name, a_typename(F));
     }
     return A_OK;
@@ -446,9 +466,13 @@ static AStatus src_slices (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
+
 ///////////////////////////////////////////////////////////////////////////////
 // PIPES
 ///////////////////////////////////////////////////////////////////////////////
+
+// Each pipe passes `nil, :todo` on, and keeps its state in its captures,
+// changed only after its upstream gave a value (atmos-iter#89).
 
 // map(F, f): f(the values of F)
 static AStatus map_next (AFunc* self, int argc, AVal* argv) {
@@ -460,9 +484,8 @@ static AStatus map_next (AFunc* self, int argc, AVal* argv) {
     if (pull(c[0], &n) != A_OK) {
         return A_ERROR;
     }
-    if (n == 0) {
-        a_push(a_nil());
-        return A_OK;
+    if (n <= 0) {
+        return ret_end(n);
     }
     // the values of F are the arguments of f, and its results the step
     AStatus st = a_call(c[1], base);
@@ -504,9 +527,8 @@ static AStatus filter_next (AFunc* self, int argc, AVal* argv) {
         if (pull(c[0], &n) != A_OK) {
             return A_ERROR;
         }
-        if (n == 0) {
-            a_push(a_nil());
-            return A_OK;
+        if (n <= 0) {
+            return ret_end(n);
         }
         AVal r = a_nil();
         if (call_on(c[1], base, n, &r) != A_OK) {
@@ -534,29 +556,25 @@ static AStatus take_next (AFunc* self, int argc, AVal* argv) {
     (void) argv;
     AVal* c = self->caps;
     if (c[3].u.b) {
-        a_push(a_nil());
-        return A_OK;
+        return ret_end(0);
     }
-    if (c[1].type != A_FUNC) {
-        int64_t m = (int64_t) a_dbl(c[1]);
-        if (c[2].u.i >= m) {
-            c[3] = a_bool(1);
-            a_push(a_nil());
-            return A_OK;
-        }
-        c[2] = a_int(c[2].u.i + 1);
+    int byf = (c[1].type == A_FUNC);
+    if (!byf && c[2].u.i>=(int64_t)a_dbl(c[1])) {
+        c[3] = a_bool(1);
+        return ret_end(0);
     }
     int base = a_top;
     int n;
     if (pull(c[0], &n) != A_OK) {
         return A_ERROR;
     }
-    if (n == 0) {
-        c[3] = a_bool(1);
-        a_push(a_nil());
-        return A_OK;
+    if (n <= 0) {
+        if (n == 0) {
+            c[3] = a_bool(1);
+        }
+        return ret_end(n);
     }
-    if (c[1].type == A_FUNC) {
+    if (byf) {
         AVal r = a_nil();
         if (call_on(c[1], base, n, &r) != A_OK) {
             a_settop(base);
@@ -567,8 +585,11 @@ static AStatus take_next (AFunc* self, int argc, AVal* argv) {
         if (!yes) {
             a_settop(base);
             c[3] = a_bool(1);
-            a_push(a_nil());
+            return ret_end(0);
         }
+    } else {
+        // counted after the value (atmos-iter#89)
+        c[2] = a_int(c[2].u.i + 1);
     }
     return A_OK;
 }
@@ -595,22 +616,21 @@ static AStatus pipe_take (AFunc* self, int argc, AVal* argv) {
 }
 
 // drop(F, n), drop(F, f): the steps after the first n, or from the first
-// for which f fails; caps: F, n|f, -, skipped
+// for which f fails; caps: F, n|f, count, past
 static AStatus drop_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
     AVal* c = self->caps;
-    int64_t i = 0;
     while (1) {
         int base = a_top;
         int n;
         if (pull(c[0], &n) != A_OK) {
             return A_ERROR;
         }
-        if (n==0 || c[3].u.b) {
-            if (n == 0) {
-                a_push(a_nil());
-            }
+        if (n <= 0) {
+            return ret_end(n);
+        }
+        if (c[3].u.b) {
             return A_OK;
         }
         int skip;
@@ -623,7 +643,10 @@ static AStatus drop_next (AFunc* self, int argc, AVal* argv) {
             skip = a_truthy(r);
             a_dec(r);
         } else {
-            skip = (i++ < (int64_t) a_dbl(c[1]));
+            skip = (c[2].u.i < (int64_t) a_dbl(c[1]));
+            if (skip) {
+                c[2] = a_int(c[2].u.i + 1);
+            }
         }
         if (!skip) {
             c[3] = a_bool(1);
@@ -638,24 +661,36 @@ static AStatus pipe_drop (AFunc* self, int argc, AVal* argv) {
     return take_drop_new("drop", drop_next, argc, argv);
 }
 
-// zip(F1, F2, ...): the first value of each, until one ends
+// zip(F1, F2, ...): the first value of each, until one ends; caps: the m
+// iterators, then the value of each already pulled (nil if none), so
+// that a `:todo` of one does not lose the value of another
 static AStatus zip_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
-    int base = a_top;
-    for (int i=0; i<self->ncap; i++) {
+    AVal* c = self->caps;
+    int m = self->ncap / 2;
+    for (int i=0; i<m; i++) {
+        if (c[m+i].type != A_NIL) {
+            continue;
+        }
         int b = a_top;
         int n;
-        if (pull(self->caps[i], &n) != A_OK) {
-            a_settop(base);
+        if (pull(c[i], &n) != A_OK) {
             return A_ERROR;
         }
-        if (n == 0) {
-            a_settop(base);
-            a_push(a_nil());
-            return A_OK;
+        if (n <= 0) {
+            return ret_end(n);
         }
-        a_settop(b + 1);
+        // the first value moves into the capture, the others go
+        c[m+i] = a_stk[b];
+        for (int j=b+1; j<a_top; j++) {
+            a_dec(a_stk[j]);
+        }
+        a_top = b;
+    }
+    for (int i=0; i<m; i++) {
+        a_push(c[m+i]);
+        c[m+i] = a_nil();
     }
     return A_OK;
 }
@@ -670,7 +705,7 @@ static AStatus pipe_zip (AFunc* self, int argc, AVal* argv) {
             return A_ERROR;
         }
     }
-    a_push(it_new(zip_next, argc, argc, argv));
+    a_push(it_new(zip_next, 2*argc, argc, argv));
     return A_OK;
 }
 
@@ -688,10 +723,12 @@ static AStatus chain_next (AFunc* self, int argc, AVal* argv) {
         if (n > 0) {
             return A_OK;
         }
+        if (n < 0) {
+            return ret_end(n);
+        }
         c[m] = a_int(c[m].u.i + 1);
     }
-    a_push(a_nil());
-    return A_OK;
+    return ret_end(0);
 }
 
 static AStatus pipe_chain (AFunc* self, int argc, AVal* argv) {
@@ -719,10 +756,9 @@ static AStatus index_next (AFunc* self, int argc, AVal* argv) {
         a_settop(base);
         return A_ERROR;
     }
-    if (n == 0) {
+    if (n <= 0) {
         a_settop(base);
-        a_push(a_nil());
-        return A_OK;
+        return ret_end(n);
     }
     c[1] = a_int(c[1].u.i + 1);
     return A_OK;
@@ -755,6 +791,9 @@ static AStatus flatten_next (AFunc* self, int argc, AVal* argv) {
             if (n > 0) {
                 return A_OK;
             }
+            if (n < 0) {
+                return ret_end(n);
+            }
             a_clr(&c[2]);
         } else if (c[2].type != A_NIL) {
             AStatus st = a_next(c[2], a_nil(), a_nil(), &c[3], &c[4], &c[5]);
@@ -776,9 +815,8 @@ static AStatus flatten_next (AFunc* self, int argc, AVal* argv) {
         if (pull(c[0], &n) != A_OK) {
             return A_ERROR;
         }
-        if (n == 0) {
-            a_push(a_nil());
-            return A_OK;
+        if (n <= 0) {
+            return ret_end(n);
         }
         AVal in;
         if (c[1].type == A_FUNC) {
@@ -825,10 +863,9 @@ static AStatus scan_next (AFunc* self, int argc, AVal* argv) {
         a_settop(base);
         return A_ERROR;
     }
-    if (n == 0) {
+    if (n <= 0) {
         a_settop(base);
-        a_push(a_nil());
-        return A_OK;
+        return ret_end(n);
     }
     AStatus st = a_call(c[2], base);
     if (st != A_OK) {
@@ -868,9 +905,8 @@ static AStatus dedup_next (AFunc* self, int argc, AVal* argv) {
         if (pull(c[0], &n) != A_OK) {
             return A_ERROR;
         }
-        if (n == 0) {
-            a_push(a_nil());
-            return A_OK;
+        if (n <= 0) {
+            return ret_end(n);
         }
         AVal key;
         if (step_key(c[2], base, n, &key) != A_OK) {
@@ -944,9 +980,8 @@ static AStatus slide_next (AFunc* self, int argc, AVal* argv) {
         if (pull(c[0], &n) != A_OK) {
             return A_ERROR;
         }
-        if (n == 0) {
-            a_push(a_nil());
-            return A_OK;
+        if (n <= 0) {
+            return ret_end(n);
         }
         AVal x = a_stk[base];
         a_inc(x);
@@ -991,70 +1026,70 @@ static AStatus pipe_slide (AFunc* self, int argc, AVal* argv) {
     a_inc(argv[0]);
     c[0] = argv[0];
     c[1] = m;
-    c[2] = a_tab();
+    new_tab(&c[2]);
     a_func_scope(it);
     a_push(it);
     return A_OK;
 }
 
+// Appends `x` to the vector `t`.
+static AStatus push_to (AVal t, AVal x) {
+    return a_setindex(t, a_int(A_TAB_OF(t)->an), x);
+}
+
 // group(F [, f]): the first values in a row with the same key (f, or
-// themselves), each run a new vector; caps: F, f, run, key, pending,
-// pending key, done
+// themselves), each run a new vector; caps: F, f, run, key, done
 static AStatus group_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
     AVal* c = self->caps;
-    if (c[6].u.b) {
-        a_push(a_nil());
-        return A_OK;
+    if (c[4].u.b) {
+        return ret_end(0);
     }
-    AVal run = a_tab();
-    // the element kept from the last call starts this run
-    if (c[4].type != A_NIL) {
-        a_setindex(run, a_int(0), c[4]);
-        a_set(&c[3], c[5]);
-        c[5] = a_nil();
-        a_clr(&c[4]);
+    if (c[2].type == A_NIL) {
+        new_tab(&c[2]);
     }
     while (1) {
         int base = a_top;
         int n;
         if (pull(c[0], &n) != A_OK) {
-            a_dec(run);
             return A_ERROR;
         }
+        if (n < 0) {
+            return ret_end(n);
+        }
         if (n == 0) {
-            c[6] = a_bool(1);
-            if (A_TAB_OF(run)->an == 0) {
-                a_dec(run);
-                a_push(a_nil());
-            } else {
-                a_push(run);
+            c[4] = a_bool(1);
+            if (A_TAB_OF(c[2])->an == 0) {
+                return ret_end(0);
             }
+            a_push(c[2]);
+            c[2] = a_nil();
             return A_OK;
         }
         AVal key;
         if (step_key(c[1], base, n, &key) != A_OK) {
             a_settop(base);
-            a_dec(run);
             return A_ERROR;
         }
         AVal x = a_stk[base];
         a_inc(x);
         a_settop(base);
-        if (A_TAB_OF(run)->an==0 || a_eq(c[3], key)) {
-            a_set(&c[3], key);
-            AStatus st = a_setindex(run, a_int(A_TAB_OF(run)->an), x);
-            a_dec(x);
-            if (st != A_OK) {
-                a_dec(run);
-                return st;
-            }
-        } else {
-            // a new run: keep its first element for the next call
-            c[4] = x;
-            c[5] = key;
-            a_push(run);
+        AVal out = a_nil();
+        if (A_TAB_OF(c[2])->an>0 && !a_eq(c[3], key)) {
+            // a new run: the one so far goes out
+            out = c[2];
+            new_tab(&c[2]);
+        }
+        AStatus st = push_to(c[2], x);
+        a_dec(x);
+        a_set(&c[3], key);
+        if (st != A_OK) {
+            a_clr(&out);
+            return st;
+        }
+        if (out.type != A_NIL) {
+            a_push(out);
             return A_OK;
         }
     }
@@ -1068,45 +1103,49 @@ static AStatus pipe_group (AFunc* self, int argc, AVal* argv) {
     if (argc>1 && want_fn("group", argv[1])!=A_OK) {
         return A_ERROR;
     }
-    AVal it = it_new(group_next, 7, (argc < 2) ? argc : 2, argv);
-    A_FUNC_OF(it)->caps[6] = a_bool(0);
+    AVal it = it_new(group_next, 5, (argc < 2) ? argc : 2, argv);
+    A_FUNC_OF(it)->caps[4] = a_bool(0);
     a_push(it);
     return A_OK;
 }
 
 // split(F, sep): the first values between those equal to `sep`, each
-// piece a new vector, copied (#87b); caps: F, sep, done
+// piece a new vector, copied (#87b); caps: F, sep, piece, done
 static AStatus split_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
     AVal* c = self->caps;
-    if (c[2].u.b) {
-        a_push(a_nil());
-        return A_OK;
+    if (c[3].u.b) {
+        return ret_end(0);
     }
-    AVal piece = a_tab();
+    if (c[2].type == A_NIL) {
+        new_tab(&c[2]);
+    }
     while (1) {
         int base = a_top;
         int n;
         if (pull(c[0], &n) != A_OK) {
-            a_dec(piece);
             return A_ERROR;
         }
+        if (n < 0) {
+            return ret_end(n);
+        }
         if (n == 0) {
-            c[2] = a_bool(1);
-            a_push(piece);              // the last piece, maybe empty
+            c[3] = a_bool(1);
+            a_push(c[2]);           // the last piece, maybe empty
+            c[2] = a_nil();
             return A_OK;
         }
         AVal x = a_stk[base];
         if (a_eq(x, c[1])) {
             a_settop(base);
-            a_push(piece);
+            a_push(c[2]);
+            new_tab(&c[2]);
             return A_OK;
         }
-        AStatus st = a_setindex(piece, a_int(A_TAB_OF(piece)->an), x);
+        AStatus st = push_to(c[2], x);
         a_settop(base);
         if (st != A_OK) {
-            a_dec(piece);
             return st;
         }
     }
@@ -1117,14 +1156,15 @@ static AStatus pipe_split (AFunc* self, int argc, AVal* argv) {
     if (want_it("split", arg(argc, argv, 0)) != A_OK) {
         return A_ERROR;
     }
-    AVal it = it_new(split_next, 3, (argc < 2) ? argc : 2, argv);
-    A_FUNC_OF(it)->caps[2] = a_bool(0);
+    AVal it = it_new(split_next, 4, (argc < 2) ? argc : 2, argv);
+    A_FUNC_OF(it)->caps[3] = a_bool(0);
     a_push(it);
     return A_OK;
 }
 
 // join(F, sep): the elements of the sequences of F one after the other,
-// with `sep` between them (atmos-libs); caps: F, sep, pos, k, e
+// with `sep` between them (atmos-libs); caps: F, sep, pos, k, e. Its walk
+// of F is the walk of a loop, which pulls again after `:todo`.
 static AStatus join_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
@@ -1150,51 +1190,12 @@ static AStatus pipe_join (AFunc* self, int argc, AVal* argv) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// SINKS
+// RESULTS: pipes that give one value at the end (atmos-iter#89)
 ///////////////////////////////////////////////////////////////////////////////
 
-// first(F [, f]): the values of the first step, or of the first for
-// which f holds; nil if there is none
-static AStatus sink_first (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal F = arg(argc, argv, 0);
-    AVal f = arg(argc, argv, 1);
-    if (want_it("first", F) != A_OK) {
-        return A_ERROR;
-    }
-    if (f.type!=A_NIL && want_fn("first", f)!=A_OK) {
-        return A_ERROR;
-    }
-    while (1) {
-        int base = a_top;
-        int n;
-        if (pull(F, &n) != A_OK) {
-            return A_ERROR;
-        }
-        if (n == 0) {
-            a_push(a_nil());
-            return A_OK;
-        }
-        if (f.type == A_NIL) {
-            return A_OK;
-        }
-        AVal r = a_nil();
-        if (call_on(f, base, n, &r) != A_OK) {
-            a_settop(base);
-            return A_ERROR;
-        }
-        int yes = a_truthy(r);
-        a_dec(r);
-        if (yes) {
-            return A_OK;
-        }
-        a_settop(base);
-    }
-}
-
 // A source of one value over a range or a collection (`range`, `k`,
-// `v`), which a sink steps itself, with no call per element (atmos-lang
-// set B): the numbers of a range walk as a loop walks them.
+// `v`), which `sum` and `mul` step themselves, with no call per element
+// (atmos-lang set B): the numbers of a range walk as a loop walks them.
 static inline AFunc* fast_src (AVal F) {
     if (F.type!=A_FUNC || !A_FUNC_OF(F)->step) {
         return NULL;
@@ -1208,7 +1209,7 @@ static inline AFunc* fast_src (AVal F) {
 
 // A step of a fast source: its value in `*x` (borrowed), or `*some` 0 at
 // the end.
-static inline AStatus fast_step (AFunc* s, AVal* x, int* some) {
+static inline __attribute__((always_inline)) AStatus fast_step (AFunc* s, AVal* x, int* some) {
     AVal* c = s->caps;
     if (s->fn == range_next) {
         AStatus st = a_next(c[0], c[1], c[2], &c[3], &c[4], &c[5]);
@@ -1233,372 +1234,378 @@ static inline AStatus fast_step (AFunc* s, AVal* x, int* some) {
     return st;
 }
 
-// A walk of F with an optional f over each step: `each` gets the first
-// value and the result of f (nil with no f), and stops by returning 1.
-typedef int (*Each) (AVal x, AVal r, void* ud, AStatus* st);
+// The kinds of results. Their captures: F, f, acc, acc2, emitted, kind,
+// some (min, max) or the number of vectors (unzip).
+enum { R_COUNT, R_SUM, R_MUL, R_MIN, R_MAX, R_ANY, R_ALL, R_FOLD,
+       R_PARTITION, R_UNZIP, R_VECTOR, R_TABLE };
 
-static AStatus sink_walk (const char* name, AVal F, AVal f, int fopt, Each each, void* ud) {
-    if (want_it(name, F) != A_OK) {
-        return A_ERROR;
+static const char* R_NAMES[] = { "count", "sum", "mul", "min", "max", "any",
+    "all", "fold", "partition", "unzip", "vector", "table" };
+
+static AStatus acc_num (int kind, AVal* acc, AVal x) {
+    if (!a_isnum(x)) {
+        return a_error("invalid argument to '%s' : expected number : got %s",
+            R_NAMES[kind], a_typename(x));
     }
-    if (!(fopt && f.type==A_NIL) && want_fn(name, f)!=A_OK) {
-        return A_ERROR;
+    return (kind == R_MUL) ? a_mul(acc, *acc, x) : a_add(acc, *acc, x);
+}
+
+// The value of a result at the end of its iterator.
+static AStatus acc_emit (AVal* c, int kind) {
+    switch (kind) {
+        case R_MIN:
+        case R_MAX:
+            if (!c[6].u.b) {
+                return ret_end(0);
+            }
+            a_pushc(c[2]);
+            return A_OK;
+        case R_ANY:
+            a_push(a_bool(0));
+            return A_OK;
+        case R_ALL:
+            a_push(a_bool(1));
+            return A_OK;
+        case R_PARTITION:
+            a_pushc(c[2]);
+            a_pushc(c[3]);
+            return A_OK;
+        case R_UNZIP: {
+            int m = (int) c[6].u.i;
+            if (m == 0) {
+                return ret_end(0);
+            }
+            for (int i=0; i<m; i++) {
+                a_pushc(A_TAB_OF(c[2])->arr[i]);
+            }
+            return A_OK;
+        }
+        default:
+            a_pushc(c[2]);
+            return A_OK;
     }
-    AStatus st = A_OK;
-    AFunc* fs = fast_src(F);
+}
+
+static AStatus acc_next (AFunc* self, int argc, AVal* argv) {
+    (void) argc;
+    (void) argv;
+    AVal* c = self->caps;
+    int kind = (int) c[5].u.i;
+    if (c[4].u.b) {
+        return ret_end(0);              // given already
+    }
+    AFunc* fs = (kind==R_SUM || kind==R_MUL) ? fast_src(c[0]) : NULL;
+    if (fs != NULL) {
+        while (1) {
+            AVal y;
+            int some;
+            AStatus st = fast_step(fs, &y, &some);
+            if (st != A_OK) {
+                return st;
+            }
+            if (!some) {
+                break;
+            }
+            if ((st = acc_num(kind, &c[2], y)) != A_OK) {
+                return st;
+            }
+        }
+        c[4] = a_bool(1);
+        return acc_emit(c, kind);
+    }
+    // over a fast source, its values are stepped here, with no call
+    fs = fast_src(c[0]);
     while (1) {
         int base = a_top;
         int n;
         if (fs != NULL) {
             AVal y;
             int some;
-            if ((st = fast_step(fs, &y, &some)) != A_OK) {
-                break;
+            if (fast_step(fs, &y, &some) != A_OK) {
+                return A_ERROR;
             }
-            if (!some) {
-                break;
+            n = some;
+            if (some) {
+                a_pushc(y);
             }
-            a_pushc(y);
-            n = 1;
-        } else {
-            if ((st = pull(F, &n)) != A_OK) {
-                break;
+        } else if (pull(c[0], &n) != A_OK) {
+            return A_ERROR;
+        }
+        if (n < 0) {
+            return ret_end(n);
+        }
+        if (n == 0) {
+            c[4] = a_bool(1);
+            return acc_emit(c, kind);
+        }
+        AStatus st = A_OK;
+        if (kind == R_FOLD) {
+            // f(acc, the values)
+            int fb = a_top;
+            a_pushc(c[2]);
+            for (int i=0; i<n; i++) {
+                a_pushc(a_stk[base+i]);
             }
-            if (n == 0) {
-                break;
+            if ((st = a_call(c[1], fb)) != A_OK) {
+                a_settop(base);
+                return st;
             }
+            a_cpy(&c[2], (a_top > fb) ? a_stk[fb] : a_nil());
+            a_settop(base);
+            continue;
+        }
+        if (kind == R_UNZIP) {
+            if (c[2].type == A_NIL) {
+                new_tab(&c[2]);
+                c[6] = a_int(n);
+                for (int i=0; i<n; i++) {
+                    AVal t = a_tab();
+                    a_tab_set(A_TAB_OF(c[2]), a_int(i), t);
+                    a_dec(t);
+                }
+            }
+            int m = (int) c[6].u.i;
+            for (int i=0; i<m && st==A_OK; i++) {
+                AVal x = (i < n) ? a_stk[base+i] : a_nil();
+                if (x.type != A_NIL) {
+                    st = push_to(A_TAB_OF(c[2])->arr[i], x);
+                }
+            }
+            a_settop(base);
+            if (st != A_OK) {
+                return st;
+            }
+            continue;
+        }
+        if (kind == R_TABLE) {
+            if (n<2 || a_stk[base+1].type==A_NIL) {
+                a_settop(base);
+                return a_error("invalid argument to 'table' : expected a key and a value");
+            }
+            st = a_setindex(c[2], a_stk[base], a_stk[base+1]);
+            a_settop(base);
+            if (st != A_OK) {
+                return st;
+            }
+            continue;
         }
         AVal r = a_nil();
-        if (f.type == A_FUNC) {
-            if ((st = call_on(f, base, n, &r)) != A_OK) {
+        if (c[1].type == A_FUNC) {
+            if ((st = call_on(c[1], base, n, &r)) != A_OK) {
                 a_settop(base);
-                break;
+                return st;
             }
         }
         AVal x = a_stk[base];
         a_inc(x);
         a_settop(base);
-        int stop = each(x, r, ud, &st);
+        int stop = 0;
+        switch (kind) {
+            case R_COUNT:
+                if (c[1].type!=A_FUNC || a_truthy(r)) {
+                    c[2] = a_int(c[2].u.i + 1);
+                }
+                break;
+            case R_SUM:
+            case R_MUL:
+                st = acc_num(kind, &c[2], x);
+                break;
+            case R_MIN:
+            case R_MAX: {
+                AVal by = (c[1].type == A_FUNC) ? r : x;
+                int better = !c[6].u.b;
+                if (!better) {
+                    AVal lt = a_nil();
+                    st = (kind == R_MAX) ? a_lt(&lt, c[3], by) : a_lt(&lt, by, c[3]);
+                    better = (st == A_OK) && a_truthy(lt);
+                }
+                if (better) {
+                    c[6] = a_bool(1);
+                    a_cpy(&c[2], x);
+                    a_cpy(&c[3], by);
+                }
+                break;
+            }
+            case R_ANY:
+                if (a_truthy(r)) {
+                    a_push(a_bool(1));
+                    stop = 1;
+                }
+                break;
+            case R_ALL:
+                if (!a_truthy(r)) {
+                    a_push(a_bool(0));
+                    stop = 1;
+                }
+                break;
+            case R_PARTITION:
+                st = push_to(a_truthy(r) ? c[2] : c[3], x);
+                break;
+            case R_VECTOR:
+                st = push_to(c[2], x);
+                break;
+        }
         a_dec(x);
         a_dec(r);
-        if (stop || st!=A_OK) {
-            break;
-        }
-    }
-    return st;
-}
-
-typedef struct {
-    int     hasf;
-    int64_t n;
-    int     want;
-    int     hit;
-} Count;
-
-static int count_each (AVal x, AVal r, void* ud, AStatus* st) {
-    (void) x;
-    (void) st;
-    Count* c = ud;
-    if (!c->hasf || a_truthy(r)) {
-        c->n++;
-    }
-    return 0;
-}
-
-// count(F [, f])
-static AStatus sink_count (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal f = arg(argc, argv, 1);
-    Count c = { f.type!=A_NIL, 0, 0, 0 };
-    if (sink_walk("count", arg(argc,argv,0), f, 1, count_each, &c) != A_OK) {
-        return A_ERROR;
-    }
-    a_push(a_int(c.n));
-    return A_OK;
-}
-
-static int any_each (AVal x, AVal r, void* ud, AStatus* st) {
-    (void) x;
-    (void) st;
-    Count* c = ud;
-    if (a_truthy(r) == c->want) {
-        c->hit = 1;
-        return 1;
-    }
-    return 0;
-}
-
-// any(F, f), all(F, f)
-static AStatus sink_any (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    Count c = { 1, 0, 1, 0 };
-    if (sink_walk("any", arg(argc,argv,0), arg(argc,argv,1), 0, any_each, &c) != A_OK) {
-        return A_ERROR;
-    }
-    a_push(a_bool(c.hit));
-    return A_OK;
-}
-
-static AStatus sink_all (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    Count c = { 1, 0, 0, 0 };
-    if (sink_walk("all", arg(argc,argv,0), arg(argc,argv,1), 0, any_each, &c) != A_OK) {
-        return A_ERROR;
-    }
-    a_push(a_bool(!c.hit));
-    return A_OK;
-}
-
-// sum(F), mul(F): of the first values, which are numbers
-typedef struct {
-    const char* name;
-    int         mul;
-    AVal        acc;
-} Arith;
-
-static int arith_each (AVal x, AVal r, void* ud, AStatus* st) {
-    (void) r;
-    Arith* a = ud;
-    if (!a_isnum(x)) {
-        *st = a_error("invalid argument to '%s' : expected number : got %s",
-            a->name, a_typename(x));
-        return 1;
-    }
-    *st = a->mul ? a_mul(&a->acc, a->acc, x) : a_add(&a->acc, a->acc, x);
-    return 0;
-}
-
-// over a fast source: each value added in place, with no stack
-static AStatus arith_fast (AFunc* fs, Arith* a) {
-    while (1) {
-        AVal y;
-        int some;
-        AStatus st = fast_step(fs, &y, &some);
         if (st != A_OK) {
             return st;
         }
-        if (!some) {
+        if (stop) {
+            c[4] = a_bool(1);
             return A_OK;
         }
-        if (arith_each(y, a_nil(), a, &st) || st!=A_OK) {
-            return st;
-        }
     }
 }
 
-static AStatus sink_sum (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    Arith a = { "sum", 0, a_int(0) };
-    AFunc* fs = fast_src(arg(argc, argv, 0));
-    if (fs != NULL) {
-        if (arith_fast(fs, &a) != A_OK) {
-            a_clr(&a.acc);
+// A result over F, with `f` (required, optional, or none) and its
+// initial accumulators.
+enum { F_NONE, F_OPT, F_REQ };
+
+static AStatus acc_new (int kind, int fmode, AVal F, AVal f, AVal acc, AVal acc2) {
+    const char* name = R_NAMES[kind];
+    if (want_it(name, F) != A_OK) {
+        return A_ERROR;
+    }
+    if (fmode==F_REQ || (fmode==F_OPT && f.type!=A_NIL)) {
+        if (want_fn(name, f) != A_OK) {
             return A_ERROR;
         }
-        a_push(a.acc);
-        return A_OK;
+    } else {
+        f = a_nil();
     }
-    if (sink_walk("sum", arg(argc,argv,0), a_nil(), 1, arith_each, &a) != A_OK) {
-        return A_ERROR;
-    }
-    a_push(a.acc);
+    AVal it = a_func(acc_next, 7);
+    A_FUNC_OF(it)->step = 1;
+    AVal* c = A_FUNC_OF(it)->caps;
+    a_inc(F);
+    a_inc(f);
+    c[0] = F;
+    c[1] = f;
+    c[2] = acc;                         // owned
+    c[3] = acc2;                        // owned
+    c[4] = a_bool(0);
+    c[5] = a_int(kind);
+    c[6] = a_int(0);
+    a_func_scope(it);
+    a_push(it);
     return A_OK;
 }
 
-static AStatus sink_mul (AFunc* self, int argc, AVal* argv) {
+#define ARG(i) arg(argc, argv, i)
+
+static AStatus res_count (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    Arith a = { "mul", 1, a_int(1) };
-    AFunc* fs = fast_src(arg(argc, argv, 0));
-    if (fs != NULL) {
-        if (arith_fast(fs, &a) != A_OK) {
-            a_clr(&a.acc);
+    return acc_new(R_COUNT, F_OPT, ARG(0), ARG(1), a_int(0), a_nil());
+}
+static AStatus res_sum (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return acc_new(R_SUM, F_NONE, ARG(0), a_nil(), a_int(0), a_nil());
+}
+static AStatus res_mul (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return acc_new(R_MUL, F_NONE, ARG(0), a_nil(), a_int(1), a_nil());
+}
+static AStatus res_min (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return acc_new(R_MIN, F_OPT, ARG(0), ARG(1), a_nil(), a_nil());
+}
+static AStatus res_max (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return acc_new(R_MAX, F_OPT, ARG(0), ARG(1), a_nil(), a_nil());
+}
+static AStatus res_any (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return acc_new(R_ANY, F_REQ, ARG(0), ARG(1), a_nil(), a_nil());
+}
+static AStatus res_all (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return acc_new(R_ALL, F_REQ, ARG(0), ARG(1), a_nil(), a_nil());
+}
+// fold(F, acc, f)
+static AStatus res_fold (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal acc = ARG(1);
+    a_inc(acc);
+    if (acc_new(R_FOLD, F_REQ, ARG(0), ARG(2), acc, a_nil()) != A_OK) {
+        a_dec(acc);
+        return A_ERROR;
+    }
+    return A_OK;
+}
+static AStatus res_partition (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal a = a_tab();
+    AVal b = a_tab();
+    if (acc_new(R_PARTITION, F_REQ, ARG(0), ARG(1), a, b) != A_OK) {
+        a_dec(a);
+        a_dec(b);
+        return A_ERROR;
+    }
+    return A_OK;
+}
+static AStatus res_unzip (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return acc_new(R_UNZIP, F_NONE, ARG(0), a_nil(), a_nil(), a_nil());
+}
+static AStatus res_vector (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal t = a_tab();
+    if (acc_new(R_VECTOR, F_NONE, ARG(0), a_nil(), t, a_nil()) != A_OK) {
+        a_dec(t);
+        return A_ERROR;
+    }
+    return A_OK;
+}
+static AStatus res_table (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal t = a_tab();
+    if (acc_new(R_TABLE, F_NONE, ARG(0), a_nil(), t, a_nil()) != A_OK) {
+        a_dec(t);
+        return A_ERROR;
+    }
+    return A_OK;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// RUN
+///////////////////////////////////////////////////////////////////////////////
+
+// run(F): the one loop of `iter` (atmos-iter#89): pulls F until its end,
+// again after `:todo`, and gives the values of its last step (nil if
+// none).
+static AStatus iter_run (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal F = arg(argc, argv, 0);
+    if (want_it("run", F) != A_OK) {
+        return A_ERROR;
+    }
+    int base = a_top;
+    int m = 0;
+    while (1) {
+        int b = a_top;
+        int n;
+        if (pull(F, &n) != A_OK) {
+            a_settop(base);
             return A_ERROR;
         }
-        a_push(a.acc);
-        return A_OK;
-    }
-    if (sink_walk("mul", arg(argc,argv,0), a_nil(), 1, arith_each, &a) != A_OK) {
-        return A_ERROR;
-    }
-    a_push(a.acc);
-    return A_OK;
-}
-
-// min(F [, f]), max(F [, f]): the least or greatest first value,
-// compared by itself or by f(the values); the first of those that tie
-typedef struct {
-    int  max;
-    int  hasf;
-    int  some;
-    AVal x, by;
-} Best;
-
-static int best_each (AVal x, AVal r, void* ud, AStatus* st) {
-    Best* b = ud;
-    AVal by = b->hasf ? r : x;
-    int better = !b->some;
-    if (!better) {
-        AVal lt = a_nil();
-        *st = b->max ? a_lt(&lt, b->by, by) : a_lt(&lt, by, b->by);
-        if (*st != A_OK) {
-            return 1;
+        if (n < 0) {
+            continue;
         }
-        better = a_truthy(lt);
-    }
-    if (better) {
-        b->some = 1;
-        a_cpy(&b->x, x);
-        a_cpy(&b->by, by);
-    }
-    return 0;
-}
-
-static AStatus best (const char* name, int max, int argc, AVal* argv) {
-    AVal f = arg(argc, argv, 1);
-    Best b = { max, f.type!=A_NIL, 0, a_nil(), a_nil() };
-    AStatus st = sink_walk(name, arg(argc,argv,0), f, 1, best_each, &b);
-    if (st == A_OK) {
-        a_pushc(b.some ? b.x : a_nil());
-    }
-    a_clr(&b.x);
-    a_clr(&b.by);
-    return st;
-}
-
-static AStatus sink_min (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    return best("min", 0, argc, argv);
-}
-
-static AStatus sink_max (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    return best("max", 1, argc, argv);
-}
-
-// fold(F, acc, f): acc = f(acc, the values) at each step
-static AStatus sink_fold (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal F = arg(argc, argv, 0);
-    AVal f = arg(argc, argv, 2);
-    if (want_it("fold", F)!=A_OK || want_fn("fold", f)!=A_OK) {
-        return A_ERROR;
-    }
-    AVal acc = a_nil();
-    a_cpy(&acc, arg(argc, argv, 1));
-    AStatus st = A_OK;
-    AFunc* fs = fast_src(F);
-    while (1) {
-        int base = a_top;
-        a_pushc(acc);
-        int n;
-        if (fs != NULL) {
-            AVal y;
-            int some;
-            if ((st = fast_step(fs, &y, &some)) != A_OK || !some) {
-                a_settop(base);
-                break;
-            }
-            a_pushc(y);
-        } else {
-            if ((st = pull(F, &n)) != A_OK) {
-                a_settop(base);
-                break;
-            }
-            if (n == 0) {
-                a_settop(base);
-                break;
-            }
-        }
-        if ((st = a_call(f, base)) != A_OK) {
+        if (n == 0) {
             break;
         }
-        a_cpy(&acc, (a_top > base) ? a_stk[base] : a_nil());
-        a_settop(base);
-    }
-    if (st != A_OK) {
-        a_clr(&acc);
-        return st;
-    }
-    a_push(acc);
-    return A_OK;
-}
-
-// partition(F, f): two vectors of the first values, those for which f
-// holds and the others (#86)
-typedef struct {
-    AVal yes, no;
-} Part;
-
-static int part_each (AVal x, AVal r, void* ud, AStatus* st) {
-    Part* p = ud;
-    AVal t = a_truthy(r) ? p->yes : p->no;
-    *st = a_setindex(t, a_int(A_TAB_OF(t)->an), x);
-    return 0;
-}
-
-static AStatus sink_partition (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    Part p = { a_tab(), a_tab() };
-    if (sink_walk("partition", arg(argc,argv,0), arg(argc,argv,1), 0, part_each, &p) != A_OK) {
-        a_dec(p.yes);
-        a_dec(p.no);
-        return A_ERROR;
-    }
-    a_push(p.yes);
-    a_push(p.no);
-    return A_OK;
-}
-
-// unzip(F): a vector for each value of the steps, as many as the values
-// of the first step (#86)
-static AStatus sink_unzip (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal F = arg(argc, argv, 0);
-    if (want_it("unzip", F) != A_OK) {
-        return A_ERROR;
-    }
-    AVal vs = a_tab();          // the vectors
-    int m = -1;
-    AStatus st = A_OK;
-    while (1) {
-        int base = a_top;
-        int n;
-        if ((st = pull(F, &n)) != A_OK || n == 0) {
-            break;
+        // the last step replaces the one before
+        for (int i=0; i<m; i++) {
+            a_dec(a_stk[base+i]);
         }
-        if (m < 0) {
-            m = n;
-            for (int i=0; i<m; i++) {
-                AVal t = a_tab();
-                a_tab_set(A_TAB_OF(vs), a_int(i), t);
-                a_dec(t);
-            }
+        for (int i=0; i<n; i++) {
+            a_stk[base+i] = a_stk[b+i];
         }
-        for (int i=0; i<m && st==A_OK; i++) {
-            AVal t = a_tab_get(A_TAB_OF(vs), a_int(i));
-            AVal x = (i < n) ? a_stk[base+i] : a_nil();
-            if (x.type != A_NIL) {
-                st = a_setindex(t, a_int(A_TAB_OF(t)->an), x);
-            }
-        }
-        a_settop(base);
-        if (st != A_OK) {
-            break;
-        }
+        a_top = base + n;
+        m = n;
     }
-    if (st != A_OK) {
-        a_dec(vs);
-        return st;
-    }
-    if (m < 0) {
-        a_dec(vs);
+    if (m == 0) {
         a_push(a_nil());
-        return A_OK;
     }
-    for (int i=0; i<m; i++) {
-        a_pushc(a_tab_get(A_TAB_OF(vs), a_int(i)));
-    }
-    a_dec(vs);
     return A_OK;
 }
 
@@ -1606,51 +1613,49 @@ static AStatus sink_unzip (AFunc* self, int argc, AVal* argv) {
 // MODULE
 ///////////////////////////////////////////////////////////////////////////////
 
+// One module (atmos-iter#90): sources, pipes, results and `run`.
 void atm_iter_mod (AVal iter) {
-    AVal source = a_tab();
-    field(source, "kv",     src_kv);
-    field(source, "k",      src_k);
-    field(source, "v",      src_v);
-    field(source, "iv",     src_iv);
-    field(source, "i",      src_i);
-    field(source, "nv",     src_nv);
-    field(source, "n",      src_n);
-    field(source, "range",  src_range);
-    field(source, "cycle",  src_cycle);
-    field(source, "orbit",  src_orbit);
-    field(source, "random", src_random);
-    field(source, "slices", src_slices);
-    AVal pipe = a_tab();
-    field(pipe, "map",     pipe_map);
-    field(pipe, "filter",  pipe_filter);
-    field(pipe, "take",    pipe_take);
-    field(pipe, "drop",    pipe_drop);
-    field(pipe, "zip",     pipe_zip);
-    field(pipe, "chain",   pipe_chain);
-    field(pipe, "index",   pipe_index);
-    field(pipe, "flatten", pipe_flatten);
-    field(pipe, "scan",    pipe_scan);
-    field(pipe, "dedup",   pipe_dedup);
-    field(pipe, "slide",   pipe_slide);
-    field(pipe, "group",   pipe_group);
-    field(pipe, "split",   pipe_split);
-    field(pipe, "join",    pipe_join);
-    AVal sink = a_tab();
-    field(sink, "first",     sink_first);
-    field(sink, "count",     sink_count);
-    field(sink, "sum",       sink_sum);
-    field(sink, "mul",       sink_mul);
-    field(sink, "min",       sink_min);
-    field(sink, "max",       sink_max);
-    field(sink, "any",       sink_any);
-    field(sink, "all",       sink_all);
-    field(sink, "fold",      sink_fold);
-    field(sink, "partition", sink_partition);
-    field(sink, "unzip",     sink_unzip);
-    konst(iter, "source", source);
-    konst(iter, "pipe",   pipe);
-    konst(iter, "sink",   sink);
-    a_dec(source);
-    a_dec(pipe);
-    a_dec(sink);
+    // sources
+    field(iter, "kv",     src_kv);
+    field(iter, "k",      src_k);
+    field(iter, "v",      src_v);
+    field(iter, "iv",     src_iv);
+    field(iter, "i",      src_i);
+    field(iter, "nv",     src_nv);
+    field(iter, "n",      src_n);
+    field(iter, "range",  src_range);
+    field(iter, "cycle",  src_cycle);
+    field(iter, "orbit",  src_orbit);
+    field(iter, "random", src_random);
+    field(iter, "slices", src_slices);
+    // pipes
+    field(iter, "map",     pipe_map);
+    field(iter, "filter",  pipe_filter);
+    field(iter, "take",    pipe_take);
+    field(iter, "drop",    pipe_drop);
+    field(iter, "zip",     pipe_zip);
+    field(iter, "chain",   pipe_chain);
+    field(iter, "index",   pipe_index);
+    field(iter, "flatten", pipe_flatten);
+    field(iter, "scan",    pipe_scan);
+    field(iter, "dedup",   pipe_dedup);
+    field(iter, "slide",   pipe_slide);
+    field(iter, "group",   pipe_group);
+    field(iter, "split",   pipe_split);
+    field(iter, "join",    pipe_join);
+    // results: pipes that give one value at the end
+    field(iter, "count",     res_count);
+    field(iter, "sum",       res_sum);
+    field(iter, "mul",       res_mul);
+    field(iter, "min",       res_min);
+    field(iter, "max",       res_max);
+    field(iter, "any",       res_any);
+    field(iter, "all",       res_all);
+    field(iter, "fold",      res_fold);
+    field(iter, "partition", res_partition);
+    field(iter, "unzip",     res_unzip);
+    field(iter, "vector",    res_vector);
+    field(iter, "table",     res_table);
+    // the loop
+    field(iter, "run", iter_run);
 }

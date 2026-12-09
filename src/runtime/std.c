@@ -9,6 +9,7 @@
 #include "atmos.h"
 #include "lib.h"
 
+AVal atm_tag_todo;
 AVal atm_g_print;
 AVal atm_g_type;
 AVal atm_g_tag;
@@ -391,8 +392,12 @@ static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
         if (vec) {
             st = a_setindex(t, a_int(n++), a_member(c.xs, k, v));
         } else {
-            // a step with one value is a key of itself (a pool, a
-            // number, an iterator of one value)
+            if (c.xs.type==A_FUNC && v.type==A_NIL) {
+                // an iterator gives a key and a value (atmos-iter#94)
+                st = a_error("invalid argument to 'to.table' : expected a key and a value");
+                break;
+            }
+            // a step of a pool or a number is a key of itself
             st = a_setindex(t, k, a_elem(k, v));
             if (st==A_OK && seen.type!=A_NIL) {
                 st = a_setindex(seen, k, a_bool(1));
@@ -745,7 +750,7 @@ static AStatus math_max (AFunc* self, int argc, AVal* argv) {
     return math_minmax(1, argc, argv);
 }
 
-// The generator of `math.random` and `iter.source.random` (atmos-iter#62a):
+// The generator of `math.random` and `iter.random` (atmos-iter#62a):
 // xorshift32, whose state fits an integer of any build; it is never 0.
 uint32_t atm_rng_step (uint32_t x) {
     x ^= x << 13;
@@ -1927,7 +1932,7 @@ static void mod_math (void) {
     konst(atm_g_math, "pi",   a_num(3.14159265358979323846));
 }
 
-// `iter` (atmos-iter#76): `iter.source`, `iter.pipe`, `iter.sink`, in
+// `iter` (atmos-iter#76, #90): one module, in
 // liter.c.
 static void mod_iter (void) {
     atm_g_iter = a_tab();
@@ -2050,6 +2055,7 @@ void atm_std_init (void) {
     atm_g_env = a_func(std_env, 0);
 
     atm_g_G = a_tab();
+    atm_tag_todo = a_tagz("todo");
 
     atm_lib_slice_init();
 
@@ -2067,6 +2073,7 @@ void atm_std_init (void) {
     a_own(atm_g_super_task);
     a_own(atm_g_env);
     a_own(atm_g_G);
+    a_own(atm_tag_todo);
 
     // the functions of the runtime that reach no mutable global are
     // closed (atmos-const#8a); `next`, `to.*`, and the clauses are open
@@ -2099,6 +2106,7 @@ void atm_std_quit (void) {
     atm_nenvs = 0;
     a_clr(&atm_g_env);
     a_clr(&atm_g_G);
+    a_clr(&atm_tag_todo);
     for (int i=0; i<MODS_N; i++) {
         a_clr(MODS[i].val);
     }

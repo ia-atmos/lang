@@ -1,2 +1,2 @@
 import iter
-print(iter.sink.min(iter.source.v([1, :x])))
+print(iter.run(iter.min(iter.v([1, :x]))))

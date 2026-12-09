@@ -6,7 +6,7 @@ loop i in (5, 0, 2) { print(:never) }
 loop i in (3, 2) { print(:never) }
 print(catch true { loop i in (0, 3, 0) { } })
 print(catch true { loop i in (0, 3, "x") { } })
-val S = iter.source
-print(iter.sink.sum(S.range(0, 11, 5)), iter.sink.any(S.range(10, -1, -5), \{ it == 5 }))
-print(to.vector(iter.pipe.map(S.range(0, 1.5, 0.5), \{ it * 2 })))
-print(iter.sink.fold(S.range(1, 4), 0, \(acc, v) { acc + v }))
+val S = iter
+print(iter.run(iter.sum(S.range(0, 11, 5))), iter.run(iter.any(S.range(10, -1, -5), \{ it == 5 })))
+print(to.vector(iter.map(S.range(0, 1.5, 0.5), \{ it * 2 })))
+print(iter.run(iter.fold(S.range(1, 4), 0, \(acc, v) { acc + v })))

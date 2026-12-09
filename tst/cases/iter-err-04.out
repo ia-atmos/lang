@@ -1,4 +1,4 @@
 ==> ERROR:
  |  iter-err-04.atm:2 (call)
  v  iter-err-04.atm:2 (throw)
-==> invalid argument to 'zip' : expected iterator : got boolean (use iter.source)
+==> invalid argument to 'zip' : expected iterator : got boolean (use a source, as iter.v)

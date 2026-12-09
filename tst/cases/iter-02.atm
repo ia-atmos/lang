@@ -1,8 +1,8 @@
-;; iter.pipe (atmos-iter#76): an iterator from another; each stage gets
-;; exactly what the previous one gives
+;; the pipes of iter (atmos-iter#76, #90): an iterator from another; each
+;; stage gets exactly what the previous one gives
 import iter, to
-val S = iter.source
-val P = iter.pipe
+val S = iter
+val P = iter
 print(S.v([1, 2, 3]) -> P.map(\{ it * 10 }) -> to.vector)
 print(S.kv([a=1, b=2]) -> P.map(\(k, v) { v }) -> to.vector)
 print(S.range(10) -> P.filter(\{ it % 3 == 0 }) -> to.vector)

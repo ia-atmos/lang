@@ -1,2 +1,2 @@
 import iter
-iter.sink.first(true, \(v) { true })
+iter.run(iter.take(iter.filter(true, \(v) { true }), 1))

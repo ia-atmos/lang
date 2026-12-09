@@ -1,3 +1,3 @@
 ;; a pipe given a collection is an error: the source is explicit (atmos-iter#74a)
 import iter
-iter.pipe.map([1], \{ it })
+iter.map([1], \{ it })
