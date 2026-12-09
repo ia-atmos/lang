@@ -753,6 +753,10 @@ runs as before: its `step` receives the mode, waits by itself (in C,
 `quit` is the former name of `finalize`.)
 The table must be unpinned: the runtime owns it.
 Callbacks of a library in C may emit from inside a `step`, as below.
+A primary's `sleep` may also emit events, its input or a frame event, before
+the runtime emits the time, so that a frame-based environment gets, at each
+round, its input and the frame, then the time, then what its `step` emits
+(the draw).
 
 A `true` from a `step` is a request to quit (a window closed): the program ends
 and every environment finalizes.
