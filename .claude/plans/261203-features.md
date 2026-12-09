@@ -482,3 +482,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-pingus #136c done (lang-next c6eec39 + 43772f4): 307 text ids as tags, tr by tag; tests plain/ASAN pass, 159 demos unchanged; to.tag left 23 (~10 convertible, not asked).
 - sdl-snxkx 49c1c62 (lang-next): #186 (6 chains, source as a stage) and #187 (4 lambdas use it); 47/47 identical plain and ASAN.
 - #188 approved ("#188: sim") and sent to sdl-pingus: converters write node names and object ids as tags.
+- atmos-lang #90 final (the author asked there): lang-next 9e54a64 vs main 5999a74: callgrind 15 programs total -30.0%, geomean -26.5% (concat -68%, oo/tags -64..-67%, startup -22%; slower prtx +23.6% (new format), op5 +3.6%, pn +3.1%, wr +2.4%, lpt +2.1%); CLBG 7 programs total -8.5%, geomean -11.2%. merge-tree into main clean; ports/envs mains would break if main moves first.
