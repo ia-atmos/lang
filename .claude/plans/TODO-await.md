@@ -137,6 +137,29 @@ sessions, `atmos-await#N`.
   `it`), `while E` -> `-> filter(\{ !(E) })`, `await(n, p)` ->
   `await p -> drop(n-1)`.
 
+## Implementation (branch `await-pipes`, from lang-next 9fc57a9)
+
+- 34c3cefc: `await P -> f`, `loop xs on P -> f {...}`, `watching P -> f
+  {...}` (a parse-time desugar: a source of events `$evsrc()` in C,
+  liter.c, which answers `nil, :todo` while empty; `$evput` puts the
+  event); bare pipe names of `iter` after `->`/`-->` (resolver, `stage`
+  flag), sources an error.
+- 147c96a8: `until`, `while`, the count and the event name leave
+  patterns; tests and manual follow. An event that the pipes reject
+  awaits again with the time of the await before it (`Patt.keep`):
+  otherwise an outer emit in course, whose nested emit was rejected (the
+  end of a task), was lost (golden 0321, 0428).
+- Behaviour changes to tell him: `await true -> filter(c)` waits for an
+  event, while `await until c` checked `c` at once; an event `nil` is
+  not seen by pipes (golden 0461 now emits `:e`).
+- Not done: the runtime keeps `a_pt_pred`, `a_pt_cnt`, `a_await_cnt`
+  (dead now); removal is a follow-up.
+- Callgrind (100000 emits of `:X`, lang-next 9fc57a9 vs await-pipes):
+  `loop on :X {}` 224.97M vs 224.97M (0%); `until it.v % 2 == 0` 328.3M
+  vs `-> filter` 409.7M (+25%); `await(10, :X)` 188.1M vs `-> drop(9)`
+  348.3M (+85%: a pull and a new await per event, where the count was a
+  counter in C).
+
 ## Plan
 
 1. Decide the open points below, one at a time.
