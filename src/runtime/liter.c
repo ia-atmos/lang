@@ -786,6 +786,56 @@ static AStatus pipe_drop (AFunc* self, int argc, AVal* argv) {
     return take_drop_new("drop", drop_next, argc, argv);
 }
 
+// nth(F, i): the step at position i (0, 1, 2...) of F, and then the end:
+// drop(i) -> take(1) (atmos-iter#100); caps: F, i, count, done
+static AStatus nth_next (AFunc* self, int argc, AVal* argv) {
+    (void) argc;
+    (void) argv;
+    AVal* c = self->caps;
+    if (c[3].u.b) {
+        return ret_end(0);
+    }
+    while (1) {
+        int base = a_top;
+        int n;
+        if (pull(c[0], &n) != A_OK) {
+            return A_ERROR;
+        }
+        if (n <= 0) {
+            if (n == 0) {
+                c[3] = a_bool(1);
+            }
+            return ret_end(n);
+        }
+        if (c[2].u.i == c[1].u.i) {
+            c[3] = a_bool(1);
+            return A_OK;
+        }
+        // counted after the value (atmos-iter#89)
+        c[2] = a_int(c[2].u.i + 1);
+        a_settop(base);
+    }
+}
+
+static AStatus pipe_nth (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    if (want_it("nth", arg(argc, argv, 0)) != A_OK) {
+        return A_ERROR;
+    }
+    AVal i = arg(argc, argv, 1);
+    int64_t k;
+    if (!a_isnum(i) || !a_toint(i, &k) || k<0) {
+        return a_error("invalid argument to 'nth' : expected non-negative integer : got %s",
+            a_typename(i));
+    }
+    AVal it = it_new(nth_next, 4, 1, argv);
+    A_FUNC_OF(it)->caps[1] = a_int(k);
+    A_FUNC_OF(it)->caps[2] = a_int(0);
+    A_FUNC_OF(it)->caps[3] = a_bool(0);
+    a_push(it);
+    return A_OK;
+}
+
 // zip(F1, F2, ...): the first value of each, until one ends; caps: the m
 // iterators, then the value of each already pulled (nil if none), so
 // that a `:todo` of one does not lose the value of another
@@ -1761,6 +1811,7 @@ void atm_iter_mod (AVal iter) {
     field(iter, "filter",  pipe_filter);
     field(iter, "take",    pipe_take);
     field(iter, "drop",    pipe_drop);
+    field(iter, "nth",     pipe_nth);
     field(iter, "zip",     pipe_zip);
     field(iter, "chain",   pipe_chain);
     field(iter, "index",   pipe_index);
