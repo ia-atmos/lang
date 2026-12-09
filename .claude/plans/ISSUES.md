@@ -1287,3 +1287,8 @@ author ("ok deixa assim", relayed by atmos-await). Its commit cites
 atmos#183, which in ISSUES.md is the compile-all-errors TODO; told
 atmos-await. No src change. Merged into lang-next 365d84e (tree equal);
 the case passes under asan.
+
+await-ref (atmos-await, dbe77ccd): comment-only; loop-on-param-01 now
+cites atmos#182 and atmos-await#20 instead of atmos#183 (the old commit
+message keeps the old number). Output unchanged; the case passes.
+Merged into lang-next a695eaf (tree equal).
