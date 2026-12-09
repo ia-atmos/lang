@@ -109,7 +109,7 @@ The branch of this session is `iter`.
 | `#90` | One module: no `iter.source`/`iter.pipe`/`iter.sink`; the sources of collections (`kv`, `k`, `v`, `iv`, `i`, `nv`, `n`) direct in `iter` (`iter.v(t)`) | Decided 2026-12-09 (his "não tiramos o pipe? Só não deve aceitar a fonte inicial certo?"): after `->`, a bare name is looked up in `iter`, except the sources (a compile error) |
 | `#91` | `first` | Decided 2026-12-09: removed, `take(1) -> run` |
 | `#92` | `await` takes the first value, `run` the last | Decided 2026-12-09: accepted |
-| `#93` | `to.vector`/`to.table` and the pipes | Proposed 2026-12-09: the pipes are `iter.vector` and `iter.table`; `to.vector(F)` over an iterator is `F -> iter.vector -> run` (his "o to.*, para o caso de uma função/iter, chamaria o iter.vector.run?"); to confirm |
+| `#93` | `to.vector`/`to.table` and the pipes | Proposed 2026-12-09: the pipes are `iter.vector` and `iter.table`; `to.vector(F)` over an iterator is `F -> iter.vector -> run` (his "o to.*, para o caso de uma função/iter, chamaria o iter.vector.run?"); decided 2026-12-09 (his "#93 ok, pode implementar"); merged into lang-next 9fc57a9 with #89-#94 |
 | `#94` | `iter.table` over a step with one value | Decided 2026-12-09: an error (requires `k, v`) |
 | `#95` | Values kept in captures (`zip`, `slide`, `iter.vector`) vs the `pin` rules | To check (atmos-iter) |
 | `#96` | With one module, keep `#68a` (sources and results nouns, pipes verbs), go back to subs, or results as verbs | Decided 2026-12-09: keep one module, the word class tells the role (his "A"); stages that may need more than one pull keep their loop (his "Ok"): the pull is the hot path |
