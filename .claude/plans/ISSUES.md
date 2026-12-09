@@ -1185,3 +1185,20 @@ a25492f: sj -1.37%, the others within -0.11% to +0.07%. Ports (lang-next,
 untouched): sdl-pingus engine/engine.atm:47, :300, game/game.atm:33, :34,
 screens/options.atm:21; sdl-snxkx eng/text.atm:46, src/info.atm:183; main
 of the 15 ports: none.
+
+## atmos-iter#89-#94: one iter module, nil/:todo, run (iter-run, 2026-12-09)
+
+Decided by the author (TODO-iter #89-#92, #94; #93 was "to confirm" in
+TODO-iter and confirmed to atmos-lang 2026-12-09, "Confirmo"). Branch
+iter-run (atmos-iter, b39918b + a9655ac): one module (iter.v, iter.range,
+iter.map, ...; no iter.source/pipe/sink); `nil, :todo` is "no value yet",
+every pipe passes it on (runtime global atm_tag_todo, a_is_todo); a loop
+over a function calls again after :todo; the old sinks are pipes that
+give one value at the end, iter.run is the one loop; first removed;
+to.vector(F) is F -> iter.vector -> iter.run, to.table(F) requires a key
+and a value. Merged into lang-next 9fc57a9 (tree equal). On the merge:
+ATMOS_ASAN=1 make test passes (cases 701), test-cfgs 48, test-guide 14;
+callgrind set B against 4569bc5: rng -2.57% (as (iter.range(0, 1000) ->
+iter.sum -> iter.run)), lpt +1.73%, nop +0.36%, the others within 0.03%.
+atmos-iter reports micro benchmarks: fold over a range +3%, zip +5%, loop
+over a function +2.5% (the :todo test per call).
