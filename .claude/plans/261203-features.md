@@ -551,3 +551,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #203 decided c: env-sdl step 3 dropped; (a) rejected by the author (frozen functions would cross threads); sealed table added to TODO as idea.
 - env-sdl #199 closed: lang-next 5d8b39d (steps 1, 2, 4); step 3 never committed.
 - env-sdl lang-next c7fc6ee: sleep waits up to the nearest timer (atmos-envs, the author), no API change, 38 tests plain and ASAN.
+- pico-frescogo #198 done: lang-next 7571429, 45/46 plain and ASAN (08-radar-auto skipped), goldens unchanged. Beyond the estimate: ++ refuses numbers (17); text keys by identity (sounds, score fields, panels: grid became a white layer); type(x) == :string never true (no sound loaded); after ->, a declared name wins (`-> max` called a local max, empty error message). IDIOMS candidates: text read at run time keys by tag; local names shadow pipe names after ->.
