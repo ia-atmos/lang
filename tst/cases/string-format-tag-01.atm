@@ -1,0 +1,13 @@
+import string ; ;; %s writes a tag by its name, %t with its colon (atmos-libs#28a)
+print(string.format("[%s|%t]", :thief, :thief))
+print(string.format("[%s|%t]", :class.ranger, :class.ranger))
+print(string.format("[%8s|%-8t|%s|%t]", :x, :x, :"a b", :"a b"))
+print(string.format("%s %.1f", :thief, 2.5))
+;; only a tag at the top: inside a table it keeps its colon
+print(string.format("%s", [k=:x]), string.format("%s", :T [1]))
+;; the other values as before
+print(string.format("%s|%s|%s", "s", 10, nil))
+;; %t takes only a tag
+print(catch true { string.format("%t", "x") })
+print(catch true { string.format("%t", 1) })
+print(catch true { string.format("%t", :T []) })

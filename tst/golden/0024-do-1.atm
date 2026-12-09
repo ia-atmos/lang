@@ -2,5 +2,5 @@
             val y = [0]
             escape(:X,y)   ;; escape but no access
         }
-        X.print(x)
+        print(x)
     

@@ -1,0 +1,3 @@
+bytes-2.atm : line 1 : near '
+ab
+' : invalid byte : expected one byte between single quotes (a string is between double quotes)

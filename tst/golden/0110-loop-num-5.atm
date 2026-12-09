@@ -1,4 +1,4 @@
-            loop x in (10,10) {
+            loop x in (10,11) {
                 print(x)
             }
             print:ok

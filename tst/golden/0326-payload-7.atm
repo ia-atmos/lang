@@ -1,7 +1,7 @@
         spawn {
             var evt
             loop {
-                X.print(evt)
+                print(evt)
                 set evt = await(true)
             }
         }

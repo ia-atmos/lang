@@ -16,7 +16,7 @@ func g () {
     set t@+ = :early
     t
 }
-X.print(g())
+print(g())
 do {
     return(1)
     defer { print(:unreached) }

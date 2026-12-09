@@ -1,0 +1,22 @@
+;; a block that ends finalizes its children in the reverse order in which
+;; they were attached, both at a normal end and at an abort (atmos#154)
+task C (n) { defer { print(n) } ; await false }
+task P () { spawn C(1) ; spawn C(2) ; await :End }
+pin p1 = spawn P() ; emit :End
+print(:abort)
+do { val p2 = spawn P() }
+print(:watching)
+spawn { watching :Stop { spawn C(1) ; spawn C(2) ; await false } } ; emit :Stop
+print(:pool)
+do { pin ts = tasks() ; spawn @ts C(1) ; spawn @ts C(2) ; spawn @ts C(3) }
+print(:par)
+spawn {
+    watching :Stop2 {
+        par {
+            spawn C(1) ; await false
+        } with {
+            spawn C(2) ; await false
+        }
+    }
+}
+emit :Stop2

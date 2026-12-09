@@ -1,4 +1,4 @@
-;; An old value in a cycle is reclaimed at the end of its block at the
+import vector ; ;; An old value in a cycle is reclaimed at the end of its block at the
 ;; latest; one with no cycle, at once. Nothing accumulates.
 ```:prelude.c
 #include <stdio.h>
@@ -10,7 +10,7 @@ static void res_fin (void* p) {
 }
 ```
 func res (name) {
-    `:atmos a_nat(strdup(A_STR_OF($name)->s), res_fin, "res")`
+    `:atmos a_nat(strdup($name:text), res_fin, "res")`
 }
 
 ;; a field of a pinned table, with a cycle

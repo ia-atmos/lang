@@ -8,7 +8,7 @@ pin ts = tasks()
 spawn @ts T()
 spawn {
     await :go
-    loop _, t in ts {
+    loop t in ts {
         emit @t :X
     }
 }

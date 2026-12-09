@@ -1,0 +1,39 @@
+;; nil, :todo (atmos-iter#89): an iterator with no value yet; each pipe
+;; passes it on and keeps its state, a result waits, and a loop and
+;; iter.run pull again
+import iter, to
+;; a source that answers :todo before each value
+func src (xs) {
+    var i = 0
+    var wait = true
+    func () {
+        if wait {
+            set wait = false
+            (nil, :todo)
+        } else {
+            set wait = true
+            val x = xs@(i)
+            set i += 1
+            x
+        }
+    }
+}
+val F = src([1, 2, 3]) -> filter \{ it != 2 } -> map \{ it * 10 }
+print(F())                                      ;; nil :todo
+print(F())                                      ;; 10
+print(F(), F())                                 ;; nil :todo, then...
+loop x in src([1, 2, 3]) { print(:loop, x) }    ;; the loop pulls again
+print(src([1, 2, 3]) -> sum -> run)
+print(src([4, 5, 6]) -> take(2) -> vector -> run)
+print(src([4, 5, 6]) -> drop(1) -> vector -> run)
+print(iter.zip(src([:a, :b]), src([1, 2])) -> map(\(x, y) { [x, y] }) -> vector -> run)
+print(src([1, 1, 2, 3, 3]) -> group -> vector -> run)
+print(src([1, 0, 2, 0]) -> split(0) -> vector -> run)
+print(iter.chain(src([1]), src([2])) -> index -> map(\(i, x) { i + x }) -> vector -> run)
+print(to.vector(src([7, 8])))
+;; a result gives nothing until the end, then its value, then the end
+val C = src([1, 2]) -> count
+print(C(), C(), C(), C(), C())
+;; after the end, the end again
+val T = iter.v([1]) -> take(1)
+print(T(), T(), T())

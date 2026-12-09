@@ -1,5 +1,5 @@
-        print([] ==  [])
-        print(X.eq([], []))
-        print([] !=  [])
-        print(X.neq([], []))
+import is ;         print(raw.equal([], []))
+        print(is.deep([], []))
+        print(!raw.equal([], []))
+        print(!is.deep([], []))
     

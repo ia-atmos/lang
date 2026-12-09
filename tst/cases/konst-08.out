@@ -1,0 +1,11 @@
+konst-08.atm : line 6 : near 'p' : warning : pinned value given away by its block (expected 'val' at line 5, or 'unpin p')
+konst-08.atm : line 13 : near 'p' : warning : pinned value given away by its block (expected 'val' at line 12, or 'unpin p')
+false	invalid escape : table pinned at konst-08.atm:5
+[1]
+[1, [2]]	true
+false	invalid set : frozen table
+false	invalid escape : table pinned at konst-08.atm:24
+false	invalid freeze : shared table
+false	invalid freeze : mutable table at @0
+[2]
+false	invalid freeze : shared table

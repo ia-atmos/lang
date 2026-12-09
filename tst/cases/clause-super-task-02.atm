@@ -1,0 +1,15 @@
+var task T (x) {
+    print("T", x.v)
+}
+var task T (x :A) {
+    var n = 0
+    val func g () {
+        set n = n + 1
+        x
+    }
+    await Super(g())                    ;; g() runs once
+    print(n)
+    pin t = spawn Super(g())
+    print(n)
+}
+await T(:A [v=10])

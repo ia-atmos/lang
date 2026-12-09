@@ -12,7 +12,7 @@ int main (int argc, char** argv) {
     atm_init(argc, argv);
     AStatus st = atm_main();
     for (int i=0; i<ENV_N && st==A_OK; i++) {
-        AVal x = a_strz("x");
+        AVal x = a_tagz("x");
         st = atm_emit_to(ENV_WHO[i], x);
         a_dec(x);
     }

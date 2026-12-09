@@ -1,9 +1,9 @@
         var tk
         set tk = task (v) {
             print(v)
-            val e1 = await until (func (e) { (e && (type(e)=='string'), e) })
+            val e1 = await true -> filter(func (e) { e && (type(e)==:tag) })
             print(:e1,e1)
-            val e2 = await until (func (e) { (e && (type(e)=='string'), e) })
+            val e2 = await true -> filter(func (e) { e && (type(e)==:tag) })
             print(:e2,e2)
         }
         print(:1)

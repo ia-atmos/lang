@@ -1,0 +1,25 @@
+;; nested loops with pipes, break, skip, and the end of the pipes in await
+spawn {
+    loop x on :X -> filter \{ it.v > 0 } {
+        print(:outer, x.v)
+        if x.v == 2 {
+            skip()
+        }
+        loop y on :Y -> take(2) {
+            print(:inner, y.v)
+        }
+        until x.v == 3
+    }
+    print(:after)
+    val n = await :X -> take(0)
+    print(:nil, n)
+}
+emit :X [v=0]
+emit :X [v=1]
+emit :Y [v=10]
+emit :Y [v=11]
+emit :X [v=2]
+emit :X [v=3]
+emit :Y [v=12]
+emit :Y [v=13]
+print(:end)

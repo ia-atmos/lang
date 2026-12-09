@@ -12,8 +12,8 @@ exit 1
 102	second
 101
 101	102
-1	mod
-0	mod
+1	:mod
+0	:mod
 1000
 101
 atmos : invalid environment : bad/env.cfg : unknown field of cc : incs
@@ -29,7 +29,7 @@ atmos : invalid configuration : cfg/clash.cfg : the program asks clock=us : cfg/
 exit 1
 atmos : invalid configuration : cfg/bad.cfg : unknown field of the table : out
 exit 1
-cfg/pin.atm : line 4 : near 't' : warning : pinned value given away by its block (expected 'val' at line 3)
+cfg/pin.atm : line 4 : near 't' : warning : pinned value given away by its block (expected 'val' at line 3, or 'unpin t')
 1
 1
 tick
@@ -50,12 +50,12 @@ exit 1
  v  envbad/env.atm:2 (throw)
 ==> invalid environment : expected table
 exit 1
-input
+:input
 exit 0
-input	true
-finalize
+:input	true
+:finalize
 exit 0
-fx	63
+:fx	63
 exit 0
 ==> ERROR:
  v  progfxbad.atm:0 (throw)

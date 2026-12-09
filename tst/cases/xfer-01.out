@@ -1,6 +1,6 @@
-xfer-01.atm : line 88 : near 't' : warning : pinned value given away by its block (expected 'val' at line 87)
-xfer-01.atm : line 93 : near 't' : warning : pinned value given away by its block (expected 'val' at line 92)
-xfer-01.atm : line 99 : near 't' : warning : pinned value given away by its block (expected 'val' at line 98)
+xfer-01.atm : line 88 : near 't' : warning : pinned value given away by its block (expected 'val' at line 87, or 'unpin t')
+xfer-01.atm : line 93 : near 't' : warning : pinned value given away by its block (expected 'val' at line 92, or 'unpin t')
+xfer-01.atm : line 99 : near 't' : warning : pinned value given away by its block (expected 'val' at line 98, or 'unpin t')
 1	true	true
 1
 2

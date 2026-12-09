@@ -1,11 +1,16 @@
 val x = 10
 spawn (task () {
     val a = 10
-    await <:X until (a || 20)>
+    await :X -> filter \{ a || 20 }
     print(:ok)
-    await until (x > 5)
+    ;; a filter waits for an event, even if it already holds
+    await true -> filter \{ x > 5 }
     print(:now)
-    val v = await until (\{ :immediate })
+    val v = await true -> map \{ :immediate }
     print(v)
 })()
 emit :X [10]
+print(:a)
+emit :Y
+print(:b)
+emit :Z

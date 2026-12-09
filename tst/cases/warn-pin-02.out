@@ -1,9 +1,9 @@
-warn-pin-02.atm : line 6 : near 'ps' : warning : pinned value given away by its block (expected 'val' at line 5)
-warn-pin-02.atm : line 11 : near 'a' : warning : pinned value given away by its block (expected 'val' at line 9)
-warn-pin-02.atm : line 16 : near 'p' : warning : pinned value given away by its block (expected 'val' at line 15)
-warn-pin-02.atm : line 28 : near 'r' : warning : pinned value given away by its block (expected 'val' at line 27)
-warn-pin-02.atm : line 41 : near 'r' : warning : pinned value given away by its block (expected 'val' at line 40)
-warn-pin-02.atm : line 44 : near 'u' : warning : pinned value given away by its block (expected 'val' at line 44)
+warn-pin-02.atm : line 6 : near 'ps' : warning : pinned value given away by its block (expected 'val' at line 5, or 'unpin ps')
+warn-pin-02.atm : line 11 : near 'a' : warning : pinned value given away by its block (expected 'val' at line 9, or 'unpin a')
+warn-pin-02.atm : line 16 : near 'p' : warning : pinned value given away by its block (expected 'val' at line 15, or 'unpin p')
+warn-pin-02.atm : line 28 : near 'r' : warning : pinned value given away by its block (expected 'val' at line 27, or 'unpin r')
+warn-pin-02.atm : line 41 : near 'r' : warning : pinned value given away by its block (expected 'val' at line 40, or 'unpin r')
+warn-pin-02.atm : line 44 : near 'u' : warning : pinned value given away by its block (expected 'val' at line 44, or 'unpin u')
 ==> ERROR:
  v  warn-pin-02.atm:44 (throw)
 ==> invalid escape : table pinned at warn-pin-02.atm:44

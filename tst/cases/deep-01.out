@@ -1,14 +1,14 @@
 2
 1
-end	1
-end	2
+:end	2
+:end	1
 true
 3
 false	invalid assignment : unexpected pinned value : table pinned at deep-01.atm:39
 false	invalid escape : table pinned at deep-01.atm:47
 false	invalid assignment : unexpected pinned value : table pinned at deep-01.atm:47
-in
-end	3
-end	4
-out
+:in
+:end	3
+:end	4
+:out
 false	invalid escape : native pinned at deep-01.atm:64

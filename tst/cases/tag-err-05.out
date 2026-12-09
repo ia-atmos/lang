@@ -1,4 +1,4 @@
-F	a	b	c
+:F	:a	:b	:c
 ==> ERROR:
  |  tag-err-05.atm:6 (call)
  v  tag-err-05.atm:6 (throw)

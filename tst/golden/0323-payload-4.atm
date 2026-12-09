@@ -1,9 +1,9 @@
         spawn (task () {
             var evt = await(true)
             val x = evt@(0)
-            X.print(x)
+            print(x)
             set evt = await(true)
-            X.print(x)
+            print(x)
         }) ()
         do {
             emit(:t [[10]])

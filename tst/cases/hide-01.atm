@@ -10,9 +10,9 @@ func f (var x, pin p) {
     x
 }
 print(f(1, [2]))
-;; the name being declared may name the event under test
+;; an await with pipes declares its own names, which hide nothing
 spawn {
-    val e = await :X until e.n == 1
+    val e = await :X -> filter \{ it.n == 1 }
     print(:e, e.n)
 }
 emit :X [n=1]

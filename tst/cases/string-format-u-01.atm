@@ -1,4 +1,4 @@
-;; string.format: %u, an integer printed with no sign
+import string ; ;; string.format: %u, an integer printed with no sign
 print(string.format("%u", 0))
 print(string.format("%u", 4294967295))
 print(string.format("%08u|%-5u|", 42, 7))

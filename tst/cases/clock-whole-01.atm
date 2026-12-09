@@ -1,4 +1,4 @@
-;; time is a whole number of units; a float with no fraction is accepted
+import math ; ;; time is a whole number of units; a float with no fraction is accepted
 spawn {
     val late = await(0.5 * 1s)              ;; 500000.0: whole
     print(:a, late)                         ;; --> a 0

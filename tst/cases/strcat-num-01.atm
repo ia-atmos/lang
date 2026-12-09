@@ -1,0 +1,9 @@
+;; ++ of a string and a number is an error, which points to `set s@+ = c` (atmos#103a)
+print(catch true { "n=" ++ 1 })
+print(catch true { 1 ++ "x" })
+var s = *""
+print(catch true { set s ++= 65 })
+set s@+ = 'c'
+print(s)
+print(catch true { 1 ++ 2 })
+print(catch true { "a" ++ [] })

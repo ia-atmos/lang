@@ -1,0 +1,6 @@
+true	true	true	true	false
+:function	:iter.pipe.sink	:iter.source	:iter.source
+false	invalid comparison : number with function :iter.pipe.sink
+false	invalid argument to 'min' : expected number : got function :iter.pipe.sink
+2
+true	[0, 2, 4]

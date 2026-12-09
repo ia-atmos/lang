@@ -1,1 +1,1 @@
-X.print([@(:key)=:val])
+print([@(:key)=:val])

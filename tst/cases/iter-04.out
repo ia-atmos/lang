@@ -1,7 +1,11 @@
-1	x
-2	y
-0	p
-1	q
-1	10
-2	20
-[4, 6]
+:n	0
+:n	1
+:n	2
+:n2	0	nil
+:n2	1	nil
+:r	1	nil
+:r	2	nil
+:pool	1	nil
+:f	1	10	100
+:f	2	20	200
+;; a loop over a function calls it with no arguments (atmos-iter#73d): a

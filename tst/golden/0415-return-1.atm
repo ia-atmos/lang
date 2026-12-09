@@ -3,7 +3,7 @@
             await(true)
             return([2])
         } )()
-        X.print(type(t), t.pub)
+        print(type(t), t.pub)
         emit(:)
-        X.print(type(t), t.pub, t.ret)
+        print(type(t), t.pub, t.ret)
     

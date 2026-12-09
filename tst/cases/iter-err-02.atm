@@ -1,7 +1,8 @@
 ;; an iterator over a pinned table does not escape its block, as a closure
+import iter
 val f = func () {
     pin t = [1,2]
-    iter.values(t)
+    iter.k(t)
 }
 val it = f()
 print(it())

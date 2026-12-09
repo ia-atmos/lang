@@ -24,13 +24,10 @@ static void dump_patt (Patt* p) {
             ast_dump(p->e);
             printf(")");
             break;
-        case PT_UNTIL:
-        case PT_WHILE:
-            printf("(%s ", p->tk.str);
-            if (p->a != NULL) {
-                dump_patt(p->a);
-                printf(" ");
-            }
+        case PT_PIPE:
+            printf("(pipe ");
+            dump_patt(p->a);
+            printf(" ");
             ast_dump(p->e);
             printf(")");
             break;
@@ -45,13 +42,6 @@ static void dump_patt (Patt* p) {
             dump_patt(p->a);
             printf(" ");
             dump_patt(p->b);
-            printf(")");
-            break;
-        case PT_CNT:
-            printf("(count ");
-            ast_dump(p->e);
-            printf(" ");
-            dump_patt(p->a);
             printf(")");
             break;
     }
@@ -73,7 +63,7 @@ void ast_dump (Expr* e) {
         case E_NIL:  printf("nil");                     break;
         case E_BOOL: printf("%s", e->tk.str);           break;
         case E_NUM:  printf("%s", e->tk.str);           break;
-        case E_STR:  printf("\"%s\"", e->tk.str);       break;
+        case E_STR:  printf("%s\"%s\"", e->mut ? "*" : "", e->tk.str); break;
         case E_TAG:  printf("%s", e->tk.str);           break;
         case E_NAT:  printf("`%s`", e->tk.str);         break;
         case E_CLK:  printf("%s", e->tk.str);           break;
@@ -91,7 +81,8 @@ void ast_dump (Expr* e) {
             printf(")");
             break;
         case E_TABLE:
-            printf("[");
+            // a constant (atmos-const)
+            printf("%s[", e->u.table.konst ? "&" : "");
             for (int i=0; i<e->u.table.vs.n; i++) {
                 if (i > 0) {
                     printf(" ");

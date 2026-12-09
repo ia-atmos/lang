@@ -29,7 +29,7 @@ static const char* OPS[] = {
     "||", "&&",
     "+", "-", "*", "/", "//", "%",
     "!",
-    "++",
+    "++", "<++", "++>",
     "&", "|", "^", "~", "<<", ">>",
     "+=", "-=", "*=", "/=", "//=", "%=", "++=",
     "&=", "|=", "^=", "<<=", ">>=", "&&=", "||=",
@@ -38,6 +38,9 @@ static const char* OPS[] = {
     NULL
 };
 
+// The length of the longest operator.
+#define OP_MAX 3
+
 static const char* KEYS[] = {
     "abort", "await", "break", "catch", "context", "defer", "do", "else",
     "emit", "escape", "false", "func", "if", "ifs", "import", "in",
@@ -45,7 +48,8 @@ static const char* KEYS[] = {
     "match", "mute", "nil", "on", "par", "pin", "return", "set", "skip",
     "solo", "spawn", "stage", "super", "Super", "task", "tasks", "test",
     "thread", "throw",
-    "true", "until", "val", "var", "watching", "where", "with", "while",
+    "true", "unpin", "until", "val", "var", "watching", "where", "with",
+    "while",
     NULL
 };
 
@@ -294,6 +298,15 @@ void lexer_init (const char* file, const char* src, size_t len) {
     LIN = 1;
     SEP = 1;
     END = 0;
+    // a NUL byte would end the source silently (review D-L11)
+    const char* z = memchr(src, '\0', len);
+    if (z != NULL) {
+        int lin = 1;
+        for (const char* c=src; c<z; c++) {
+            lin += (*c == '\n');
+        }
+        err(mk(TK_SYM,"\\0",2,lin,1), "invalid character : NUL byte");
+    }
 }
 
 int lexer_token (Tk* tk) {
@@ -328,7 +341,13 @@ int lexer_token (Tk* tk) {
 
         // operators:  +  >=  #
         } else if (is_op(c,0)) {
-            int n = 1 + read_while(is_op, 0, 0);
+            // no operator is longer than OP_MAX: a long run of operator
+            // characters is read in linear time (review D-L11)
+            int n = 1;
+            while (n<OP_MAX && is_op(SRC[I],0)) {
+                read();
+                n++;
+            }
             int m = n;
             while (!contains(OPS, SRC+i0, m)) {
                 if (m == 0) {
@@ -340,12 +359,29 @@ int lexer_token (Tk* tk) {
             *tk = mk(TK_OP, SRC+i0, m, LIN, SEP);
             return 1;
 
-        // tags:  :X  :a.b.c
+        // tags:  :X  :a.b.c  :"a b"
         } else if (c == ':') {
             if (SRC[I] == ':') {
                 // `o::f()` was a method call: not in the language
                 read();
                 err(mk(TK_SYM,"::",2,LIN,SEP), "invalid symbol");
+            } else if (SRC[I] == '"') {
+                // a tag of any name, in quotes, with the escapes of a
+                // string (atmos-strings#17a)
+                int lin = LIN;
+                int sep = SEP;
+                read();
+                Tk q = quoted('"');
+                int n = q.len;
+                char* name = (q.multi || q.len==0) ? (char*) q.str : str_decode(q, &n);
+                if (memchr(name, '\0', n) != NULL) {
+                    err(q, "invalid tag : unexpected NUL");
+                }
+                char* s = xalloc(n + 2);
+                s[0] = ':';
+                memcpy(s+1, name, n);
+                s[n+1] = '\0';
+                *tk = mk(TK_TAG, s, n+1, lin, sep);
             } else {
                 int n = 1 + read_while(is_tag, 0, 0);
                 *tk = mk(TK_TAG, SRC+i0, n, LIN, SEP);
@@ -397,9 +433,25 @@ int lexer_token (Tk* tk) {
             return 1;
 
         // natives:  `...`
-        // strings:  '...'  "..."
-        } else if (c=='`' || c=='"' || c=='\'') {
+        // strings:  "..."
+        } else if (c=='`' || c=='"') {
             *tk = quoted(c);
+            return 1;
+
+        // bytes:  'c'  '\n'  '\x41'
+        // the integer of one byte, with no type of its own; a string is
+        // written between double quotes (atmos-strings #4)
+        } else if (c == '\'') {
+            Tk q = quoted(c);
+            int n = q.len;
+            char* b = (q.multi || q.len==0) ? (char*) q.str : str_decode(q, &n);
+            if (q.multi || n!=1) {
+                err(q, "invalid byte : expected one byte between single "
+                       "quotes (a string is between double quotes)");
+            }
+            char* num = xalloc(8);
+            snprintf(num, 8, "%d", (unsigned char) b[0]);
+            *tk = mk(TK_NUM, num, strlen(num), q.lin, q.sep);
             return 1;
 
         // eof

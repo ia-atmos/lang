@@ -19,4 +19,4 @@ do {
 watching 20ms {
     await 1s
 }
-print('ok')
+print("ok")

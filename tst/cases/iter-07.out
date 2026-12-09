@@ -1,0 +1,8 @@
+10	30
+nil
+:b	2
+3	nil	nil
+:loop	4
+false	invalid argument to 'nth' : expected non-negative integer : got number
+true
+:awake	:X [3]

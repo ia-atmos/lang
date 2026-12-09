@@ -1,5 +1,4 @@
 (await (:any ts))
 (await (:all ts))
-(await (until (func (it) { (> it 10) })))
-(await (while (func (it) { it })))
-(await (until :X (func (it) { (== (@ it "n") 3) })))
+(do { (val $ev1 = (call $evsrc)) (val $ev1_p = (call filter $ev1 (func (it) { (> it 10) }))) (val $ev1_f = (call $evstep $ev1 $ev1_p)) (var $ev1_v_0) (await (pipe true $ev1_f)) (set $ev1_v_0 = (call $evget $ev1)) $ev1_v_0 })
+(do { (val $ev2 = (call $evsrc)) (val $ev2_p = (call filter $ev2 (func (it) { (== (@ it :n) 3) }))) (val $ev2_f = (call $evstep $ev2 $ev2_p)) (var $ev2_v_0) (await (pipe :X $ev2_f)) (set $ev2_v_0 = (call $evget $ev2)) $ev2_v_0 })

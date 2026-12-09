@@ -1,0 +1,9 @@
+;; a loop with no name over a function iterator (review D-L7)
+var i = 0
+val f = func (k) {
+    set i = i + 1
+    if i <= 3 => (true, i) => nil
+}
+loop in f { print(:z) }
+loop in [10, 20] { print(:x) }
+print(i)

@@ -1,0 +1,4 @@
+hide-all-01.atm : line 4 : near 'is' : invalid declaration : 'is' hides the declaration at line 2
+hide-all-01.atm : line 5 : near 'x' : invalid declaration : 'x' hides the declaration at line 3
+hide-all-01.atm : line 8 : near 'print' : invalid declaration : 'print' hides a name of the runtime
+hide-all-01.atm : line 9 : near 'x' : invalid declaration : 'x' is already declared

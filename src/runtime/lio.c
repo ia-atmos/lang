@@ -35,7 +35,7 @@ static AStatus fail (const char* what) {
     char msg[512];
     snprintf(msg, sizeof(msg), "%s : %s", what, strerror(errno));
     a_push(a_nil());
-    a_push(a_strz(msg));
+    a_push(a_bytesz(msg));
     return A_OK;
 }
 
@@ -131,7 +131,7 @@ static AStatus io_read (AFunc* self, int argc, AVal* argv) {
         read_line(fp);
         return A_OK;
     }
-    if (mode.type != A_STR) {
+    if (mode.type != A_TAG) {
         return a_error("invalid argument to 'read' : expected %s : got %s",
             (i == 0) ? "file" : ":all", a_typename(mode));
     }
@@ -148,15 +148,20 @@ static AStatus io_read (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// Iterator of `io.lines`: the file is its capture.
+// Iterator of `io.lines` (atmos-iter#73d): the file is its capture; one
+// line at each call, nil at the end.
 static AStatus lines_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
     FILE* fp = a_nat_ptr(self->caps[0]);
     if (fp == NULL) {
         a_push(a_nil());
-    } else {
-        read_line(fp);
+        return A_OK;
+    }
+    int base = a_top;
+    read_line(fp);
+    if (a_top == base) {
+        a_push(a_nil());
     }
     return A_OK;
 }
@@ -167,11 +172,16 @@ static AStatus lines_next (AFunc* self, int argc, AVal* argv) {
 static AStatus io_lines (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal f = arg(argc, argv, 0);
-    if (f.type == A_STR) {
-        FILE* fp = fopen(A_STR_OF(f)->s, "r");
+    if (f.type==A_STR || f.type==A_SLICE) {
+        // a path: text for C (atmos-slices#115a)
+        const char* path = NULL;
+        if (a_bytes_c(f, &path) != A_OK) {
+            return A_ERROR;
+        }
+        FILE* fp = fopen(path, "r");
         if (fp == NULL) {
             return a_error("invalid argument to 'lines' : %s : %s",
-                A_STR_OF(f)->s, strerror(errno));
+                path, strerror(errno));
         }
         f = a_nat(fp, file_fin, FILE_KIND);
     } else {
@@ -183,6 +193,7 @@ static AStatus io_lines (AFunc* self, int argc, AVal* argv) {
     }
     AVal it = a_func(lines_next, 1);
     A_FUNC_OF(it)->caps[0] = f;
+    a_iter_tag(it, A_ITER_SOURCE);
     a_func_scope(it);
     a_push(it);
     return A_OK;

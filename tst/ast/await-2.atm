@@ -1,1 +1,1 @@
-await :any ts ; await :all ts ; await until (it > 10) ; await while (\{ it }) ; await :X until (it.n == 3)
+await :any ts ; await :all ts ; await true -> filter \{ it > 10 } ; await :X -> filter \{ it.n == 3 }

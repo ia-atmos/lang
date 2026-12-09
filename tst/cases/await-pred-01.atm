@@ -1,16 +1,16 @@
-;; predicates of await patterns need no parentheses
+;; a filter after a pattern: a lambda with no parentheses
 spawn {
-    val a = await :X until it.n > 3
+    val a = await :X -> filter \{ it.n > 3 }
     print(:a, a.n)
-    val b = await <:X until it.n < 3>
+    val b = await :X -> filter \{ it.n < 3 }
     print(:b, b.n)
-    val c = await <<:X until (it.n > 10)> || :Y>
+    val c = await <:X || :Y> -> filter \{ (it ?? :Y) || (it.n > 10) }
     print(:c, c.n)
-    val d = await :X while it.n >= 5
+    val d = await :X -> filter \{ !(it.n >= 5) }
     print(:d, d.n)
-    val e = await until \{ it && tag(it) == :Z }
+    val e = await true -> filter \{ it && tag(it) == :Z }
     print(:e, tag(e))
-    watching :X until it.n == 0 {
+    watching :X -> filter \{ it.n == 0 } {
         loop on :X {
             print(:tick)
         }

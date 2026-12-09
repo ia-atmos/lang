@@ -1,4 +1,4 @@
 ==> ERROR:
  |  0243-is-5.atm:1 (call)
  v  0243-is-5.atm:1 (throw)
-==> invalid tag : expected string or nil : got table
+==> invalid tag : expected tag or nil : got table

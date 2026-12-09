@@ -1,5 +1,5 @@
-dyn
+:dyn
 2
-ret
-false	E
-through
+:ret
+false	:E
+:through

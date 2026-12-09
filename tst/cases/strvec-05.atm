@@ -1,0 +1,6 @@
+import data ; ;; a byte between single quotes is an integer (atmos-strings #4)
+print('a', '\n', '\x41', '\'', "'" ++ "", 'a' + 1, type('a'))
+pin s = data.copy("")
+set s@+ = 'o'
+set s@+ = 'k'
+print(s, s@0 == 'o')

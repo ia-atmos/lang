@@ -4,5 +4,5 @@
         }
         pin a = spawn (t) ()
         val x = a.pub
-        X.print(x)
+        print(x)
     

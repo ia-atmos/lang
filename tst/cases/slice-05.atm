@@ -1,0 +1,15 @@
+;; a slice holds its base by a count, as a closure (atmos-slices#4)
+val f = func () {
+    val t = [1, 2, 3]
+    t@(1, #)
+}
+val v = f()
+print(v)
+pin vs = []
+do {
+    pin t = [7, 8, 9]
+    val x = t@(0, #)
+    print(x@2)
+}
+set vs@+ = vs@(0, #)
+print(#vs)

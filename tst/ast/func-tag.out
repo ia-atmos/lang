@@ -1,5 +1,5 @@
 (set f = (func :T (x) { x }))
-(set (@ m "g") = (func :T.A () { }))
+(set (@ m :g) = (func :T.A () { }))
 (val h = (func :H () { }))
 (set K = (task :K () { }))
 (func :F (x) { })

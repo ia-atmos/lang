@@ -1,13 +1,13 @@
-pin t = []
+import to ; pin t = []
 loop i in 3 {
     loop j in 3 {
         if j > i { break() }
         set t@+ = (i*10) + j
     }
 }
-X.print(t)
+print(t)
 val r = loop i {
-    val s = "v" ++ i
+    val s = "v" ++ to.string(i)
     do {
         if i == 3 {
             break(s)

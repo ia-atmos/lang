@@ -1,8 +1,8 @@
-over	13
-item	10
-k	true
-h	1
-t	2
+:over	13
+:item	10
+:k	true
+:h	1
+:t	2
 ==> ERROR:
  v  deep-06.atm:34 (throw)
 ==> invalid assignment : unexpected pinned value : table pinned at deep-06.atm:33

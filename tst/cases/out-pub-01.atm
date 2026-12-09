@@ -21,7 +21,7 @@ pin h = [w=nil]
 do {
     pin ws = tasks()
     spawn @ws Widget()
-    loop _, w in ws {
+    loop w in ws {
         set :out h.w = w
     }
     val s = h.w.pub.spring          ;; a name of data of the task

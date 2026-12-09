@@ -1,0 +1,16 @@
+;; &e: the value of any expression becomes frozen (#10a)
+val k = &[1]
+func f () { k }
+print(&f() == k)
+print(&1, &"s", &nil, &:T, &true)
+val g = func (x) { x * 2 }
+print((&g)(3))
+pin t = [1]
+print(catch true { &t })
+var c = 0
+val h = func () { c }
+print(catch true { &h })
+;; a name of a frozen expression is frozen for the closed functions
+val kf = &f()
+func usekf () { kf@0 }
+print((&[u=usekf]).u())

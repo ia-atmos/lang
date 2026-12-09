@@ -1,6 +1,6 @@
 pin t = []
 set t@(#t-1) = 10
-X.print(t)
+print(t)
 pin u = [1, nil, 3]
-X.print(u)
+print(u)
 print(#u)
