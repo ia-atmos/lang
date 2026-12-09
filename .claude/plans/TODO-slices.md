@@ -267,3 +267,5 @@ last element and `v@+` appends. All but the last is `v@(i, #v - 1)`.
 Ports: 26 `@(i, +)` (become `@(i, #)`, same meaning), no `@(i, #)` with the
 old meaning. lang: parser slice_pos, manual grammar and Indexing, tests
 (every `, +)` -> `, #)`), slice-err-04/06/07.
+
+Merged: #19a in lang-next bfed767 (atmos-lang, 2026-12-09; ASAN cases 711).
