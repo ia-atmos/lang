@@ -1399,3 +1399,32 @@ marking literal `b == a + 1` as "(one value)"; read only, skips comments
 and strings. Port lang-next copies: sdl-pingus 10, sdl-snxkx 13, env-sdl 6.
 Branch ranges-196 fe18cd1, merged into lang-next (tree equal); test-guide
 14/0.
+
+## atmos#205 phase 1: lang-next into main (2026-12-09)
+
+The author, in atmos-envs (checked): "o lang-next ja está decidido.
+gostaria de migrar tudo para ele. os main antigos vao falhar, mas nao
+tem problema", then "quis dizer migrar tudo de lang-next -> main";
+confirmed to atmos-lang ("Sim, merge agora"). main 0d6d32e merges
+lang-next 4c1455d; main had only .claude commits since 5999a74 (726),
+and the code is tree equal to lang-next. Gate on the result: asan make
+test (cases 714/0, golden 443/0, ...), test-cfgs 48 configurations,
+test-guide 14/0. lang-next is kept. From now on language work lands on
+main. The old mains of environments and ports are expected to fail.
+
+## atmos-envs#22: step.pre(dt), the time, step.pos() (env-prepos, 2026-12-09)
+
+Design: 261202-envs-sleep-wake.md, "Proposal: step.pre and step.pos";
+implementation approved by the author in atmos-envs ("Sim, manda").
+envs.c: after the primary's sleep, each environment runs step.pre(dt)
+(the whole units elapsed since the last round), the runtime emits the
+time, each runs step.pos(). A step that is a function is its pre. A true
+from pre ends at once (no time, no pos); a true from pos ends after the
+round; the runtime stops at the first true. The time is measured at
+every round (for pre) and emitted only in a round that began with a
+timer or an await :clock, as before; the fraction is carried. New C
+call atm_env_round(dt, &end): one round with a given time, for -t
+(sdl.test.frame). Manual: the loop, the table, the tests. Tests:
+tst/env pr/, prq/, progpr, progpt. Gate: asan make test, test-cfgs 48,
+test-guide 14/0. Branch env-prepos 448c43e, merged into main 7602b75
+(tree equal).
