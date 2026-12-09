@@ -1343,3 +1343,16 @@ globals, vector.slice/join in fasta; outputs equal): binarytrees -3.2%,
 fannkuch -18.5%, fasta -9.4%, fib -6.4%, mandelbrot -25.4%, nbody -2.0%,
 spectralnorm -11.2%. Total -8.5%, geometric mean -11.2%.
 Merge-tree with main clean; main has no code change since 5999a74.
+
+slices-end (atmos-slices#19a; the author in atmos-slices, 2026-12-09: "pra
+mim o # virava o que é o + . o + some", then "sim"): in `t@(i, j)`, `#`
+alone, only as `j`, is the end (the length): `v@(0, #)` is all of v;
+`+` is no longer a slice position (compile error "invalid slice :
+unexpected '+' : the end is '#'"); `#` alone as `i` is an error. Outside
+slices nothing changes (`v@#`, `v@+`, `#expr`). Parser only; manual
+grammar and Indexing; tests adjusted, new slice-err-06/07. Gate on the
+merge: asan test green (cases 711, golden 443, rt 36, lex 103, cli 49,
+guide 14, env 1); compiler only, no cfgs/callgrind needed. Ports: 26
+`@(i, +)` sites in 16 repos break at compile time (mechanical `+` -> `#`);
+none uses `@(i, #)` with the old meaning (my copies: env-sdl 1, sdl-pingus
+3, sdl-snxkx 3). Merged into lang-next (tree equal with 528a7322).
