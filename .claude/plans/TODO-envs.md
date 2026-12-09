@@ -139,6 +139,7 @@ One at a time, each with the recommended option.
 | 2026-12-09 | (#21) Modifier keys: `:Ctrl.Left/.Right`, `:Shift.*`, `:Alt.*`, `:Meta.*` (GUI), in all graphical environments |
 | 2026-12-09 | (#21) env-iup: all keys become tags (not strings), IUP names kept; Meta/Super has no IUP code (key=nil). Aligning names across environments is open. env-ray: only env.atm changes, no program uses the names |
 | 2026-12-09 | (#18c) env-pico done: lang-next 67f7ce25 (no own C main; sleep/wake/step/finalize; API unchanged; Atmos 75/75 plain and ASAN, C 65/65; rocks frames identical). Deviation accepted: sleep returns 0, step emits the time after `:frame` (#22, open). env-iup: only tst/keys.atm reads `key` as a string |
+| 2026-12-09 | (#21) env-pico done: lang-next c44e327a (over 67f7ce25); PICO_ATM_KEYS takes both forms; Atmos 75/75 plain and ASAN. pico-frescogo and pico-slides warned before the push |
 | 2026-12-02 | env-iup: key events aligned (author, `env-iup#25`): `:key.dn [h,key,code]` (any control), `:key.up [h,key,code]` (canvas only). Note: the handle `h` comes first, unlike `[key,code]` of the other graphical environments. The new protocol is `env-iup#24`, at its turn |
 | 2026-12-02 | env-iup: mouse events aligned (author, `env-iup#26`): `:mouse.button.dn/.up [h,x,y,button,status]` (`button` is `:left`/`:middle`/`:right`), `:mouse.motion [h,x,y,status]`; `status` a table of booleans. `:button`/`:motion` gone; suite 15/15 plain and ASAN |
 | 2026-11-17 | No `task main`: the file stays the main task; a game's own task is what tests spawn |
