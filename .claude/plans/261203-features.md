@@ -448,3 +448,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (#180, the author: "va em frente"): both ports asked to migrate in one pass to lang-next 495996e (new iter, vector.slices, await-pipes), env-sdl b67ec28.
 - atmos (#182, with the author): IDIOMS "A condition that is already a function goes by its name" (the author: "sim, adicione"); 182.1-182.3 checked on lang-next 495996e and recorded.
 - atmos (#181, #182, the author: "mande"): sent to atmos-iter and atmos-await as items to put to the author; 182.3 kept as it works (`\(e)`), the author: "ok deixa assim".
+- atmos-await: atmos#182 received as atmos-await #18 (short filter form), #19 (counts, nth), #20 (filter param named as the loop variable kept; test loop-on-param-01 on branch await-param; in `val e = await P -> filter \(e)` it is a hiding error), #21 (all pattern errors in one compile), #22 (cost). #18 put to the author now.
