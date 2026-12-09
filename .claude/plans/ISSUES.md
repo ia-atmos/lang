@@ -1232,3 +1232,20 @@ names after `->`, only the source keeps `iter.`, a stage inside an
 operand of `<++` keeps its parentheses; two manual examples that hid
 their own name fixed. No src change. Merged into lang-next (tree equal);
 on the merge, cases 705 pass under asan (parallel runner), test-guide 14.
+
+## atmos-await: fast path for pipes after a pattern (await-fast, 2026-12-09)
+
+The follow-ups of 261f4e1. Branch await-fast (atmos-await, fa69aa9): a
+runtime pattern PK_PIPE pulls the pipes when the await starts and at each
+event that P matches, without waking the task while they give `nil,
+:todo`; the await takes the step with `$evget`; Patt.keep and the
+re-await are gone; the predicate `$evstep` is a native step with no
+a_call. Dead code removed: a_pt_pred, a_pt_cnt, a_await_cnt, ARoot.cnt,
+APatt.n0, PK_UNTIL, PK_WHILE (task.c about -130 lines). Cost (atmos-await,
+100000 emits; before pipes 9fc57a9 / c7cf05e / await-fast): no pipes
+224.97M / 224.97M / 222.47M; filter 1 in 100 257.7M / 371.0M / 315.2M;
+filter 1 in 2 328.3M / 409.7M / 407.9M; drop(9) 188.1M / 348.3M /
+309.2M; what remains is the pull per event. Merged onto lang-next f07f5a6
+as 74f21de (clean; differs from the branch only by iter-bare). On the
+merge: ATMOS_ASAN=1 make test passes (cases 705), test-cfgs 48, test-guide
+14; callgrind set B against c7cf05e within 0.12%.
