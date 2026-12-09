@@ -479,3 +479,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-snxkx: IDIOMS proposal (it in one-line stage lambdas) after the author's question, recorded as #187; it applies 4 of 6 chains with #186.
 - atmos-issues triage of the old open items (#141-#174, #177): #146, #150, #169, #171 closed with evidence; groups 1/2/3 with recommendations written in each row, checked on lang-next 9e54a646. #178 held, #184 skipped, unchanged.
 - #187 approved ("#187: sim"): IDIOMS "A lambda of a stage names its value `it` when it fits on one line".
+- sdl-pingus #136c done (lang-next c6eec39 + 43772f4): 307 text ids as tags, tr by tag; tests plain/ASAN pass, 159 demos unchanged; to.tag left 23 (~10 convertible, not asked).
