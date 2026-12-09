@@ -506,3 +506,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-snxkx #193: 47/47 identical plain and ASAN against ef8c01c; no change (setup still pins bfed767).
 - #157 decided ("#157: sim"): no language change; sdl-pingus profiles the rain when ports resume.
 - atmos-issues #157 decided ("#157: sim"): no language change; sdl-pingus profiles the rain later (not relayed).
+- #159 decided ("#159: sim"): no `spawn if`; IDIOMS trap uses a pool or `val t = if c => spawn T()`.

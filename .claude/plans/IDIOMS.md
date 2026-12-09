@@ -715,11 +715,14 @@ were caught only by its tests. Not style: know them when writing.
 
 `if RADAR != nil { spawn Leitor() }` is refused (`invalid spawn : task
 aborted at end of block`): the task belongs to the block of the `if`.
-What works today: spawn it unconditionally, and let the task wait
-forever when it has nothing to do.
+Keep the task in a block that outlives the `if` (atmos#159, the author,
+2026-12-09, "#159: sim"): spawn it in a pool, or take the value of the `if`
+(with no `else` the value is `nil`). Not `await false` inside the task.
 
 ```
-spawn Leitor()          ;; and inside Leitor: if RADAR == nil { await false }
+spawn @ts Leitor()                      ;; inside the if: the pool owns it
+
+val leitor = if RADAR != nil => spawn Leitor()  ;; lives while `leitor` does
 ```
 
 ### A plain `emit` inside a named task stays in that task (pico-frescogo#36)
