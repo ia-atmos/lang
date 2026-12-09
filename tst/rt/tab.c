@@ -40,9 +40,11 @@ int main (void) {
     a_tab_set(T, a_num(99), a_nil());
     assert(len(t) == 99);
 
-    // hole: #t is still a border
+    // hole: a nil in the middle ends the vector there (atmos#153b), and the
+    // element after it moves to the hash part
     a_tab_set(T, a_num(97), a_nil());
-    assert(len(t) == 99);
+    assert(len(t) == 97);
+    assert(get(t,a_num(98)) == 980);
     a_tab_set(T, a_num(98), a_nil());
     assert(len(t) == 97);
 
