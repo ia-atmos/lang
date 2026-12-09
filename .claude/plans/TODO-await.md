@@ -167,6 +167,14 @@ sessions, `atmos-await#N`.
   and `drop` right after a pattern (+25%, +85%), and the dead
   `a_pt_pred`, `a_pt_cnt`, `a_await_cnt`.
 
+- 2026-12-09: `await-fast` (fa69aa9f, from lang-next c7cf05e), the two
+  follow-ups (his "Ok"): pipes run inside the pattern match (runtime
+  PK_PIPE; no wake while `:todo`; Patt.keep gone); dead count/until code
+  removed from the runtime. ASAN green, cfgs 48. Callgrind (old 9fc57a9 /
+  lang-next c7cf05e / now): filter 1 in 100 257.7M / 371.0M / 315.2M;
+  1 in 2 328.3M / 409.7M / 407.9M; drop(9) 188.1M / 348.3M / 309.2M; no
+  pipes 225.0M / 225.0M / 222.5M. Handed to atmos-lang.
+
 ## Plan
 
 1. Decide the open points below, one at a time.
