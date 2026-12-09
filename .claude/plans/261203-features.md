@@ -472,3 +472,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - lang-next f97d155: iter-nth merged (`iter.nth(F, i)`, also `await :X -> nth(i)`); gate green, callgrind unchanged. #182 row updated.
 - #179c decided: kept as is (bare stage typos already fail at compile time).
 - sdl-pingus c4efdc8 (lang-next): the source of a chain as a stage, `x -> iter.v -> ...`, 12 sites, tests and ASAN pass (the author asked; "mande para atmos também"). IDIOMS entry added, IDIOMS iter examples rewritten that way. sdl-pingus starts #136c (author approved there).
+- #153 decided as Lua ("ficamos com lua"): #153b withdrawn, branch holes not merged, no runtime change.
