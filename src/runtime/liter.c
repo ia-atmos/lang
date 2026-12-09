@@ -123,8 +123,12 @@ static AVal it_new (AFn fn, int n, int m, AVal* vs) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // The source of a pattern with pipes, `await :X -> f` and `loop x on :X
-// -> f` (atmos-await): the event that the await put, once, or
-// `nil, :todo` while it holds none. caps: the event, or nil
+// -> f` (atmos-await): the event that the pattern matched, once, or
+// `nil, :todo` while it holds none. It also keeps the step that the pipes
+// gave at that event, for the await to take (`$evget`).
+// caps: the event, the number of values of the step (-1: none), and the
+// values
+#define EV_MAX 8
 static AStatus ev_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
@@ -141,36 +145,96 @@ static AStatus ev_src (AFunc* self, int argc, AVal* argv) {
     (void) self;
     (void) argc;
     (void) argv;
-    a_push(it_new(ev_next, 1, 0, NULL));
+    AVal F = it_new(ev_next, 2 + EV_MAX, 0, NULL);
+    A_FUNC_OF(F)->caps[1] = a_int(-1);
+    a_push(F);
     return A_OK;
 }
 
-// `$evput(F, e)`: the event `e` into the source `F`
-static AStatus ev_put (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal F = arg(argc, argv, 0);
-    if (F.type!=A_FUNC || A_FUNC_OF(F)->fn!=ev_next) {
-        return a_error("invalid argument to '$evput' : expected source of events");
+// The predicate of the pattern (PT_PIPE): the event into the source,
+// and a pull of the pipes, in the context of the awaiting trail. With
+// `nil, :todo`, the pattern goes on, with no wake; with a step or the
+// end, it is satisfied, and the source keeps the step.
+// caps: the source, the pipes
+static AStatus ev_pred (AFunc* self, int argc, AVal* argv) {
+    AVal* fc = A_FUNC_OF(self->caps[0])->caps;
+    a_cpy(&fc[0], arg(argc, argv, 0));     // nil: a pull with no event
+    int base = a_top;
+    int n;
+    AStatus st = pull(self->caps[1], &n);
+    a_clr(&fc[0]);
+    if (st != A_OK) {
+        return st;
     }
-    a_cpy(&A_FUNC_OF(F)->caps[0], arg(argc, argv, 1));
+    if (n < 0) {
+        a_push(a_bool(0));
+        return A_OK;
+    }
+    if (n > EV_MAX) {
+        a_settop(base);
+        return a_error("invalid pipe : expected at most %d values", EV_MAX);
+    }
+    fc[1] = a_int(n);
+    for (int i=0; i<n; i++) {
+        a_cpy(&fc[2+i], a_stk[base+i]);
+    }
+    a_settop(base);
+    a_push(a_bool(1));
+    return A_OK;
+}
+
+// `$evstep(F, P)`: the predicate of the source `F` and its pipes `P`
+static AStatus ev_step (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    (void) argc;
+    AVal f = a_func(ev_pred, 2);
+    AVal* c = A_FUNC_OF(f)->caps;
+    a_cpy(&c[0], argv[0]);
+    a_cpy(&c[1], argv[1]);
+    A_FUNC_OF(f)->step = 1;
+    a_func_scope(f);
+    a_push(f);
+    return A_OK;
+}
+
+// `$evget(F)`: the step that the pipes gave to the await (nil for
+// their end)
+static AStatus ev_get (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    (void) argc;
+    AVal* fc = A_FUNC_OF(argv[0])->caps;
+    int n = (int) fc[1].u.i;
+    fc[1] = a_int(-1);
+    if (n <= 0) {
+        return ret_end(0);
+    }
+    for (int i=0; i<n; i++) {
+        a_pushm(&fc[2+i]);
+    }
     return A_OK;
 }
 
 AVal atm_g_evsrc;
-AVal atm_g_evput;
+AVal atm_g_evstep;
+AVal atm_g_evget;
+
+static AVal ev_fn (AFn fn) {
+    AVal f = a_func(fn, 0);
+    A_FUNC_OF(f)->closed = 1;
+    a_own(f);
+    return f;
+}
 
 void atm_lib_ev_init (void) {
-    atm_g_evsrc = a_func(ev_src, 0);
-    A_FUNC_OF(atm_g_evsrc)->closed = 1;
-    a_own(atm_g_evsrc);
-    atm_g_evput = a_func(ev_put, 0);
-    A_FUNC_OF(atm_g_evput)->closed = 1;
-    a_own(atm_g_evput);
+    atm_g_evsrc  = ev_fn(ev_src);
+    atm_g_evstep = ev_fn(ev_step);
+    atm_g_evget  = ev_fn(ev_get);
 }
 
 void atm_lib_ev_quit (void) {
     a_clr(&atm_g_evsrc);
-    a_clr(&atm_g_evput);
+    a_clr(&atm_g_evstep);
+    a_clr(&atm_g_evget);
 }
 
 // kv, k, v: the native walk of a collection; caps: x, pos, k, v, mode

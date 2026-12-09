@@ -1,6 +1,6 @@
 (await (&& :X :Y))
 (await (! :X))
-(do { (val $ev1 = (call $evsrc)) (val $ev1_p = (call filter $ev1 f)) (var $ev1_v_0 $ev1_v_1) (loop { (set $ev1_v_0 $ev1_v_1 = (call $ev1_p)) (call until (!= $ev1_v_0 nil)) (call until (!= $ev1_v_1 :todo)) (val $ev1_e = (await :X)) (call $evput $ev1 $ev1_e) (loop { (set $ev1_v_0 $ev1_v_1 = (call $ev1_p)) (call until (!= $ev1_v_0 nil)) (call until (!= $ev1_v_1 :todo)) (val $ev1_e = (await :X)) (call $evput $ev1 $ev1_e) }) (call until true) }) $ev1_v_0 })
+(do { (val $ev1 = (call $evsrc)) (val $ev1_p = (call filter $ev1 f)) (val $ev1_f = (call $evstep $ev1 $ev1_p)) (var $ev1_v_0) (await (pipe :X $ev1_f)) (set $ev1_v_0 = (call $evget $ev1)) $ev1_v_0 })
 (await (&& (|| :X :Y) :Z))
 (await (|| (! :X) :Y))
 (await (|| :X 5ms))

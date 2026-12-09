@@ -1097,9 +1097,6 @@ typedef struct ARoot {
     uint8_t kind;
     // the task was spawned by the pattern, which aborts it at the end
     uint8_t own;
-    // count: times it must still be satisfied (0 for a pattern with
-    // no count, negative for a count of zero)
-    int32_t cnt;
     AVal    v;
     union {
         // duration: time left, in whole units
@@ -1304,8 +1301,9 @@ APatt* a_pt_val (AVal v);
 // T(...): spawns the prototype with the arguments in a table.
 APatt* a_pt_spawn (AVal proto, AVal args);
 
-// [p] until (f)  /  [p] while (f): `base` may be NULL.
-APatt* a_pt_pred (int until, APatt* base, AVal f);
+// `await P -> f` (atmos-await): `base` with the function that pulls the
+// pipes at each event that it matches (`$evstep`)
+APatt* a_pt_pipe (APatt* base, AVal f);
 
 // :any ts  /  :all ts
 APatt* a_pt_pool (int all, AVal ts);
@@ -1316,9 +1314,6 @@ APatt* a_pt_not (APatt* a);
 // p && q  /  p || q
 APatt* a_pt_bin (int and, APatt* a, APatt* b);
 
-// (n, p): `p` must be satisfied `n` times, starting again after each.
-APatt* a_pt_cnt (AVal n, APatt* a);
-
 // Establishes an await, taking over the pattern. Returns A_OK if it
 // is satisfied at once (results in the payload), or A_AWAIT if the
 // trail must suspend.
@@ -1326,9 +1321,6 @@ AStatus a_await (struct ATrail* tr, APatt* p);
 
 // The same for a single value (borrowed), with no pattern to build.
 AStatus a_await_val (struct ATrail* tr, AVal v);
-
-// The same for a value that must match `n` times: `await(n, v)`.
-AStatus a_await_cnt (struct ATrail* tr, AVal n, AVal v);
 
 // Awaits the termination of the `n` trails of the task from `lo` on.
 AStatus a_await_trails (struct ATrail* tr, int lo, int n);
@@ -2082,7 +2074,8 @@ extern AVal atm_g_to;
 extern AVal atm_g_import;   // $import, internal (atmos-libs#30a)
 extern AVal atm_g_slice;    // $slice, internal: t@(i, j)
 extern AVal atm_g_evsrc;    // $evsrc, internal: await P -> f
-extern AVal atm_g_evput;    // $evput, internal: await P -> f
+extern AVal atm_g_evstep;   // $evstep, internal: await P -> f
+extern AVal atm_g_evget;    // $evget, internal: await P -> f
 extern AVal atm_g_assert;
 extern AVal atm_g_is;
 extern AVal atm_g_data;
