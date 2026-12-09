@@ -550,3 +550,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-slides #201 done: lang-next 6815ee2 (lang 4c1455d, env-pico c44e327a), 60/60 plain and ASAN, images identical; 7 files +124 -110. Traps reported: data.loadx reads '%' as text while code reads a byte; --test runs no loop; `-> vector` after `import vector` calls the module table; `ty ?? :tag` with a tag value is a type test; module is vs local is; pinned doc escape; font cache by text key.
 - #203 decided c: env-sdl step 3 dropped; (a) rejected by the author (frozen functions would cross threads); sealed table added to TODO as idea.
 - env-sdl #199 closed: lang-next 5d8b39d (steps 1, 2, 4); step 3 never committed.
+- env-sdl lang-next c7fc6ee: sleep waits up to the nearest timer (atmos-envs, the author), no API change, 38 tests plain and ASAN.
