@@ -459,3 +459,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-pingus #180 done: lang-next 495752c (lang 495996e, env-sdl b67ec28); 90 lines in 25 files; plain and ASAN pass; 159 demos unchanged. Readability notes forwarded to atmos-await (filter without the event, `it` vs `e`) and atmos-iter (nested `run`, boolean over a collection).
 - atmos-iter #181.2 decided: iter functions tagged (:iter.source/:iter.pipe/:iter.pipe.sink), errors name the tag; IDIOMS "A chain used as a value ends in -> run"; branch iter-tags.
 - atmos-await: the author saw sdl-pingus notes and keeps #182/#18 ("mantem"): `-> filter \{ C }` stays; in loops `-> filter \(e) {...}` is available.
+- atmos-iter #181.1 decided "A": nested search stays, as a named function; IDIOMS entry.

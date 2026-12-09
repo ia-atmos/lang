@@ -244,6 +244,18 @@ loop e on :mouse.button.dn -> filter \{ it.button == :left } { ... }
 
 (checked on lang-next 495996e; the author, 2026-12-09: "sim, adicione".)
 
+### A nested search is a named function, one chain per line (atmos-iter#99, atmos#181.1)
+
+```
+;; not
+(iter.range(0, w + 1) -> any \(x) { (iter.range(MIN, MAX + 1) -> any \(y) { ... } -> run) } -> run)
+;; but
+func hits_y (x) { iter.range(MIN, MAX + 1) -> any \(y) { ... } -> run }
+val hit = iter.range(0, w + 1) -> any(hits_y) -> run
+```
+
+Each `run` stays next to its source.
+
 ### A chain used as a value ends in `-> run` (lang-next, atmos-iter#98, atmos#181.2)
 
 A sink (`count`, `sum`, `min`, `vector`...) is a pipe: without `-> run` the
