@@ -1391,6 +1391,11 @@ static void res (Expr* e) {
             SBLKS--;
             if (isvoid && tail) {
                 spawns_add(e);
+            } else if (tail) {
+                // the value of a block whose value is used (#204.1b):
+                // `val x = if c => spawn {...}`, awaits or not
+                err(e->tk, "invalid spawn : a spawn block has no value and "
+                    "dies with its block; use a named task");
             }
             break;
 

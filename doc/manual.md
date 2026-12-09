@@ -1818,6 +1818,14 @@ is followed by another statement, such as an `emit`, an `await`, or another
 `spawn`, may awake in the meantime.
 These are not errors.
 
+A `spawn { ... }` (a block, with no pool) that is the last statement of a
+block whose value is used, as in `val x = if c => spawn { ... }`,
+`val x = do { spawn { ... } }`, or a case of a `match`, is the compile error
+`invalid spawn : a spawn block has no value and dies with its block; use a
+named task`, whether it awaits or not: a spawn block gives no task, so the
+value is `nil` and the task ends with the block.
+A `spawn T(...)` there gives the task, as below.
+
 There are two ways out:
 
 - A `pin` outside the block, which receives the task as the value of the
