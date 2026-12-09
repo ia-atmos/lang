@@ -1379,3 +1379,11 @@ emits the time, so a frame-based environment gets input/frame, time, then
 the draw of its `step`. Docs only; test-guide 14/0. Branch env-sleep-162
 44ed8e9, merged into lang-next (tree equal). #162 (2), env-sdl's own
 `main`, stays pending until the environments move to lang-next.
+
+#149 A (atmos-issues; the author, "A"): no new emit target. Manual, Emit:
+the bullet of `n` now says the levels are the named tasks and the pools
+(it said only named tasks), and a paragraph: from a task in a pool, the
+pool is the first level up, as `:parent`, so `emit @2` reaches the owner
+of the pool. New test emit-pool-level-01 (@:parent and @1: nothing; @2:
+the owner; @3: the owner and outside), asan ok; test-guide 14/0. Branch
+emit-pool-149 d0b6f66, merged into lang-next (tree equal).
