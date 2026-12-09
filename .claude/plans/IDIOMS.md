@@ -54,6 +54,16 @@ Where the value comes as text from outside (the data of an original, a
 file), the converter that makes the data writes it as a tag (see "Text
 is not a key" below).
 
+### A tag of the program is not named after a type (atmos#148)
+
+Types, states of the runtime and tags of the program share one
+namespace: `:dead.Enemy [] ?? :dead` is true, because `:dead` is also
+the tag of dead values. Do not name a tag of the program after a type
+or a state of the runtime (`:dead`, `:number`, `:table`, `:task`,
+`:xtask`, `:slice`...).
+
+(kept as is; the author, 2026-12-09, "A".)
+
 ### Text is not a key: the key is a tag, the text is a value (atmos#136c, #125a)
 
 A string is what is shown or read, not a name. When texts must be looked
@@ -402,6 +412,24 @@ loop e on :button -> filter \{ it.press } { <...> }
 ;; but
 loop e on :mouse.button.dn { <...> }
 ```
+
+### A pause lets through the events that close a pair (atmos#141)
+
+A `mute` that pauses a part of the program names in its pattern the
+events that close a pair (a release, the end of a mode), so a task that
+saw the press while running still sees the release that happens during
+the pause, and does not stay in the pressed state.
+
+```
+;; not: a key released during the pause is never seen
+mute on :Pause { ... }
+
+;; but
+mute <!:key.up> on :Pause { ... }
+mute <!<:game.ff.on || :game.ff.off>> clock(true)    ;; sdl-pingus D-P2, #194
+```
+
+(no language change; the author, 2026-12-09, "#141: sim".)
 
 ### A branch of `par` ends with its value; `return` leaves the task (atmos#140)
 
