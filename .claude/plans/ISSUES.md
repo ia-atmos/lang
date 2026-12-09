@@ -1292,3 +1292,13 @@ await-ref (atmos-await, dbe77ccd): comment-only; loop-on-param-01 now
 cites atmos#182 and atmos-await#20 instead of atmos#183 (the old commit
 message keeps the old number). Output unchanged; the case passes.
 Merged into lang-next a695eaf (tree equal).
+
+iter-tags (atmos-iter#98, atmos#181.2; decided in atmos-iter, "ok" by the
+author 2026-12-09): every function iter makes is tagged `:iter.source`,
+`:iter.pipe` or `:iter.pipe.sink` (io.lines and `$evsrc` are sources);
+a_typename names a tagged function with its tag in errors, a_typename_raw
+keeps the bare name for type(), ?? and matching. Manual says "sinks";
+new iter-06, io-01 message updated. Gate on the merge: asan test green
+(rt 36, lex 103, cases 707, golden 443, env 1, cli 49, guide 14),
+test-cfgs 48. Callgrind set B vs 365d84e: all within +0.5% except nop
++0.89% (about 3k Ir fixed at start). Merged into lang-next c439ef1.
