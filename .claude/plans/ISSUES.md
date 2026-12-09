@@ -1428,3 +1428,26 @@ call atm_env_round(dt, &end): one round with a given time, for -t
 tst/env pr/, prq/, progpr, progpt. Gate: asan make test, test-cfgs 48,
 test-guide 14/0. Branch env-prepos 448c43e, merged into main 7602b75
 (tree equal).
+
+## atmos#204.1, #204.1b: declared pipe names after ->, spawn blocks as block values (pipe-decl-204, 2026-12-09)
+
+Decided by the author in atmos-204 (checked): #204.1 "a, sim"; #204.1b
+"a, mas como assim 'que pode esperar'? ... nao precisa dessa restricao".
+#204.1: after -> or -->, a declared name (bare, or the head of a call)
+that is also a pipe of iter is a compile error: "invalid pipe : 'max' is
+declared here; write 'iter.max' for the pipe of iter, or '(max)' for
+this one". The escape (max) did not work before (the parser marked a
+name in parentheses as a stage too, and the declared name won anyway);
+now a name in parentheses is never the pipe of iter, so `-> (sum)` with
+no `sum` declared is "undeclared variable". pipe-iter-01 (which said "a
+declared name wins") now uses (filter). Tests pipe-decl-01,
+pipe-decl-err-01..05. The empty error message of pico-frescogo is not
+addressed (still open in ISSUES-atmos #204.1).
+#204.1b: a spawn block (no pool) that is the last statement of a block
+whose value is used (val/pin x = if/do/match ...) is a compile error,
+awaits or not: "invalid spawn : a spawn block has no value and dies with
+its block; use a named task". spawn T() there is unchanged. Tests
+spawn-blk-val-01, spawn-blk-val-err-01..05. Manual: Iter and Tasks.
+Gate on the result with #22: asan make test (cases 726/0, golden 443/0,
+cli 49/0, env 1/0, guide 14/0). Branch pipe-decl-204 6fb5412, merged
+into main 08854a7. Ports may break where a declared name follows ->.
