@@ -557,3 +557,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-204 created (session_011eECohp6sBGM3ZjyrwVADP) for #204, at the author's request.
 - #204.1 decided a (the author, "a, sim"): compile error for a declared name after `->` that is an iter pipe/sink, write `iter.max` or `(max)`; IDIOMS trap added; sent to atmos-lang.
 - #204.1b decided a with no await condition (the author): a spawn block as the last statement of a block whose value is used is a compile error; sent to atmos-lang.
+- #205 phase 1 done: lang main 0d6d32e = lang-next 4c1455d (gate green), 7602b75 adds atmos-envs#22; lang-next kept. Phase 2 sent: env-sdl and env-pico move mains now; sdl-pingus, sdl-snxkx, pico-frescogo, pico-slides wait for their env main. #204.1/1b on branch pipe-decl-204.
