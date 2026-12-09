@@ -1,0 +1,10 @@
+;; under -t no loop runs: atm_env_round runs one round with a given
+;; time (#22), as a test that steps the frames itself
+spawn {
+    loop dt on :clock {
+        print(:clock, dt)
+    }
+}
+`{ int e; atm_env_round(1000, &e); }`
+`{ int e; atm_env_round(0, &e); }`
+print(:end)

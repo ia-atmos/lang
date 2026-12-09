@@ -61,3 +61,24 @@ exit 0
  v  progfxbad.atm:0 (throw)
 ==> invalid sleep : expected a number >= 0 or nil : got boolean
 exit 1
+:pre	1	true
+:clock	true
+:pos	1
+:pre	2	true
+:clock	true
+:pos	2
+:pre	3	true
+:clock	true
+:pos	3
+exit 0
+:pre	1
+:clock	true
+:pre	2
+exit 0
+:pre	1	false
+:clock	1000
+:pos	1
+:pre	2	false
+:pos	2
+:end
+exit 0

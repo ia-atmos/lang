@@ -1,0 +1,7 @@
+;; the time of each round comes between pre and pos (#22)
+spawn {
+    loop dt on :clock {
+        print(:clock, dt == (16000 / `:number A_CLOCK_US`))
+    }
+}
+await :never
