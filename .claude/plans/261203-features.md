@@ -510,3 +510,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico #191 done locally (a, b, c; 0630beeb, 19610b35, e8010eb1 over main faf0e531, lang bfed767): tst 75/75 plain and ASAN; birds, rocks, storm by screenshots; push of branch lang-next waits for the author (env-pico TODO #41). Semantic breaks found by running: ranges and math.random end-exclusive (24 loops, 16 calls, silent); `loop _,x in pool` gives nil (one value); == on texts by identity; type hierarchical; a slice is not text for C (option: binding copies slices); string.find/sub gone; converter slip dir as text. Excerpts #39, #40.
 - atmos-issues #159 decided ("#159: sim"): no spawn-if; IDIOMS trap rewritten (`spawn @ts T()` or `val t = if c => spawn T()`), 52 port sites not relayed.
 - #161 decided ("#161: sim"): no runtime helper to build events in C.
+- atmos-issues #161 decided ("#161: sim"): no runtime helper for events in C.
