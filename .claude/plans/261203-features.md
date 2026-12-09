@@ -481,3 +481,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #187 approved ("#187: sim"): IDIOMS "A lambda of a stage names its value `it` when it fits on one line".
 - sdl-pingus #136c done (lang-next c6eec39 + 43772f4): 307 text ids as tags, tr by tag; tests plain/ASAN pass, 159 demos unchanged; to.tag left 23 (~10 convertible, not asked).
 - sdl-snxkx 49c1c62 (lang-next): #186 (6 chains, source as a stage) and #187 (4 lambdas use it); 47/47 identical plain and ASAN.
+- #188 approved ("#188: sim") and sent to sdl-pingus: converters write node names and object ids as tags.
