@@ -49,6 +49,16 @@ sessions, `atmos-await#N`.
     P -> stages` acts as `first`; the rest goes in the body of `loop on`);
   - the `:iter.empty` throw and the captures rule are dropped.
 
+- 2026-12-09, revises the decision above (his "ainda estou em duvidas. o
+  padrao do pull parece muito mais simples / quero voltar a insitir nele
+  para o push / vamos recomecar"): push also uses pull. The sink (the loop)
+  starts and pulls; an event source `F()` has a third answer, "not yet"
+  (his "estou de acordo com o 'ainda nao'"), written `nil, :empty` (his
+  "a"). `nil` alone stays the end. Every pipe passes `nil, :empty` on to
+  its sink. `iter.push` is dropped. Consequence: pipes keep their state in
+  captures across an `:empty` (`take`, `drop(n)`, `zip`, `group`, `split`
+  break this on `iter-pull`).
+
 ## Plan
 
 1. Decide the open points below, one at a time.
