@@ -463,3 +463,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-snxkx finding 53 -> atmos#184: a real-time clock beside the scaled game clock (WaitReal counts frames, 10 callers). Related #163, #155. sdl-snxkx: 4 hand-counted tests now call anim.WaitReal, traces identical, commit after ASAN.
 - #119 closed (the author: "#119: ok"); #184 skipped for now ("pula").
 - lang-next a695eaf: await-ref merged (comment only: loop-on-param-01 now cites atmos#182/atmos-await#20). #153b implemented and measured at atmos-lang; gate running, report with port counts before merge.
+- atmos-lang #153b report (branch holes 4e53011): gate green (cases 707, cfgs 48), callgrind set B -1.9%..+0.14%; micro: middle cut/rejoin ~680x (mb1), free-list reuse ~18x (mb2), stack same. Ports: output changes 0; sdl-snxkx eng/phys.atm:110 cost only. Question to the author: accept O(n) cut, or second bound in array storage (~150 runtime readers).
