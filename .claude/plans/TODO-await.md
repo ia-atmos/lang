@@ -99,6 +99,28 @@ sessions, `atmos-await#N`.
   `iv`, `i`, `nv`, `n`, `range`, `cycle`, `orbit`, `random`, `slices`),
   which are a compile error. Branch from lang-next once it is merged.
 
+- 2026-12-09, all accepted as recommended (his "3. Ok", "5 ok, resto
+  todos ok"), numbered as shown to him:
+  1. bare names after `->` need no `import iter` (it comes in by itself);
+  2. `while` leaves patterns too (use `filter`);
+  3. `->` only after the whole pattern, not inside sub-patterns
+     (`<(:X -> f) || :Y>` is not allowed; rules for `||`, `&&`, `!` with
+     a `:done` branch would be needed);
+  4. a base-less predicate `await until c` is `await true -> filter(c)`;
+  5. an `until` that gives a value (the Trap in the manual,
+     tst/cases/find-01) is written `-> filter(f) -> map(f)`;
+     `map -> filter` works too with `|| false`, since `map` rejects `nil`;
+  6. the name of the event in the predicate goes (the parameter of the
+     function does it);
+  7. the counted pattern `(n, p)` goes: `p -> drop(n-1)`;
+  8. `watching P -> ...` works as `await`;
+  9. `->` after a task or a pool (`await T() -> ...`, `:all ts`) is an
+     error;
+  10. measure the ports before breaking (read only: sdl-pingus,
+      sdl-snkrx, env-sdl).
+  This settles `#1`, `#3`, `#4`, `#5`, `#7`, `#8`, `#16`; `#2`, `#6`,
+  `#9` were settled before or are moot (pull, no push stages).
+
 ## Plan
 
 1. Decide the open points below, one at a time.
@@ -118,14 +140,14 @@ sessions, `atmos-await#N`.
 | `#13` | `first`: gone (`take(1)`), or an alias | moved to atmos-iter |
 | `#14` | `await` takes the first value, `iter.sink` the last: accept the difference | moved to atmos-iter |
 | `#15` | `into.vector(t)` over a collection beside the pipe form | moved to atmos-iter |
-| `#16` | `->` after patterns that are not repeated events (`T()`, `:all ts`) | open (recommended: forbid) |
+| `#16` | `->` after patterns that are not repeated events (`T()`, `:all ts`) | decided 2026-12-09: error |
 | `#17` | Events kept in captures (`zip`, `slide`, `into.vector`) vs the `pin` rules | moved to atmos-iter |
-| `#9` | `group`/`split` in `iter.push`: out, or flush the pending piece when the loop ends | open |
-| `#1` | Implicit import of `iter` for bare pipe names | open |
+| `#9` | `group`/`split` in `iter.push`: out, or flush the pending piece when the loop ends | moot: pull only |
+| `#1` | Implicit import of `iter` for bare pipe names | decided 2026-12-09: implicit |
 | `#2` | What `await` gives when the stages give more than one value | settled by the 2026-12-09 decision: the first (`await` acts as `first`) |
-| `#3` | `while` in patterns | open |
-| `#4` | Stages on sub-patterns (`<(:X -> filter(a)) || :Y>`) or only on the whole | open |
-| `#5` | Base-less predicate `await until c` | open |
+| `#3` | `while` in patterns | decided 2026-12-09: goes |
+| `#4` | Stages on sub-patterns (`<(:X -> filter(a)) || :Y>`) or only on the whole | decided 2026-12-09: whole pattern only |
+| `#5` | Base-less predicate `await until c` | decided 2026-12-09: `await true -> filter(c)` |
 | `#6` | The predicate as an expression over `it` vs a function in `filter(...)` | decided 2026-12-09: a function, as in any `filter` (his "A") |
-| `#7` | `until` that gives the result of its condition (`await :tick until iter.sink.first(...)`) | open |
-| `#8` | The name of the event in the predicate (`val e = await :X until e.n > 1`) | open |
+| `#7` | `until` that gives the result of its condition (`await :tick until iter.sink.first(...)`) | decided 2026-12-09: `-> filter(f) -> map(f)` |
+| `#8` | The name of the event in the predicate (`val e = await :X until e.n > 1`) | decided 2026-12-09: goes |
