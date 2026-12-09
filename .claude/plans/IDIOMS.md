@@ -136,13 +136,14 @@ A literal cannot take `@` directly; the parse error says so.
 
 ```
 ;; not
-val n = to.number("0x" ++ "#ff00aa"@(1, +))
+val n = to.number("0x" ++ "#ff00aa"@(1, #))
 
 ;; but
-val n = to.number("0x" ++ ("#ff00aa")@(1, +))
+val n = to.number("0x" ++ ("#ff00aa")@(1, #))
 ```
 
-(If atmos-slices#19a is merged, the end of a slice is `#`: `@(1, #)`.)
+The end of a slice is `#` (atmos-slices#19a, lang-next bfed767); `@(i, +)`
+is a compile error.
 
 ### A slice is copied with `data.copy` (atmos#121b)
 
