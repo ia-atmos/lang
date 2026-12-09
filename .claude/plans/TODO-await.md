@@ -121,6 +121,22 @@ sessions, `atmos-await#N`.
   This settles `#1`, `#3`, `#4`, `#5`, `#7`, `#8`, `#16`; `#2`, `#6`,
   `#9` were settled before or are moot (pull, no push stages).
 
+## Ports measured (2026-12-09, read only, their `lang-next`)
+
+| Repo (head) | `until`/`while` in a pattern | `loop on` | counted `(n, p)` | base-less |
+|---|---|---|---|---|
+| sdl-pingus (da6e32c) | 80 (90 matches, 10 are `.po` strings) | 97 | 0 | 0 |
+| sdl-snkrx (c1bd681) | 85 | 184 | 6 (tests: `await(60, :frame)`) | 0 |
+| env-sdl (b67ec28) | 2 | 54 | 0 | 1 (`watching until (out_of_screen())`) |
+
+- `while` in a pattern: 13 lines in all. No predicate in a sub-pattern.
+- No `until` that gives a value: the one candidate,
+  `await :tock until iter.any(...)` (sdl-pingus game/objs/extra.atm:166),
+  is a boolean.
+- The rewrite is mechanical: `until E` -> `-> filter(\{ E })` (`it` stays
+  `it`), `while E` -> `-> filter(\{ !(E) })`, `await(n, p)` ->
+  `await p -> drop(n-1)`.
+
 ## Plan
 
 1. Decide the open points below, one at a time.
