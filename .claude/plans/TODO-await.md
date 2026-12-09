@@ -84,6 +84,10 @@ sessions, `atmos-await#N`.
   (`iter.pipe.step(F, f [, end])`) was shown; his "Acho que nada por
   enquanto": not now.
 
+- 2026-12-09: the work is split (his "A"): the iter library part
+  (protocol, pipes, sinks; `#12` to `#15`, `#17`) goes to atmos-iter, sent
+  there the same day; atmos-await keeps the language part and builds on it.
+
 ## Plan
 
 1. Decide the open points below, one at a time.
@@ -99,12 +103,12 @@ sessions, `atmos-await#N`.
 |-----|----------|--------|
 | `#10` | `nil` alone: the same as `nil, :done`, or an error | decided 2026-12-09: the same (his "10: ok") |
 | `#11` | An `iter.sink` (`count`, `sum`...) that gets `nil, :todo` | decided 2026-12-09: `#11d`, it pulls again until a value or `:done`; blocking is the user's concern, the source may be fed by a thread (his "isso nao é problema dele. poderia estar um `thread` tb", then "d") |
-| `#12` | Confirm the whole: `iter.sink` one function, old sinks as pipes | open |
-| `#13` | `first`: gone (`take(1)`), or an alias | open (recommended: gone) |
-| `#14` | `await` takes the first value, `iter.sink` the last: accept the difference | open |
-| `#15` | `into.vector(t)` over a collection beside the pipe form | open |
+| `#12` | Confirm the whole: `iter.sink` one function, old sinks as pipes | moved to atmos-iter |
+| `#13` | `first`: gone (`take(1)`), or an alias | moved to atmos-iter |
+| `#14` | `await` takes the first value, `iter.sink` the last: accept the difference | moved to atmos-iter |
+| `#15` | `into.vector(t)` over a collection beside the pipe form | moved to atmos-iter |
 | `#16` | `->` after patterns that are not repeated events (`T()`, `:all ts`) | open (recommended: forbid) |
-| `#17` | Events kept in captures (`zip`, `slide`, `into.vector`) vs the `pin` rules | to check |
+| `#17` | Events kept in captures (`zip`, `slide`, `into.vector`) vs the `pin` rules | moved to atmos-iter |
 | `#9` | `group`/`split` in `iter.push`: out, or flush the pending piece when the loop ends | open |
 | `#1` | Implicit import of `iter` for bare pipe names | open |
 | `#2` | What `await` gives when the stages give more than one value | settled by the 2026-12-09 decision: the first (`await` acts as `first`) |
