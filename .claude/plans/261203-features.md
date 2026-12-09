@@ -512,3 +512,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #161 decided ("#161: sim"): no runtime helper to build events in C.
 - atmos-issues #161 decided ("#161: sim"): no runtime helper for events in C.
 - #162 decided ("#162: sim"): manual "a sleep may emit" to atmos-lang; env-sdl table + sdl.test.frame pending until environments move (with #178).
+- atmos-issues #162 decided ("#162: sim"): manual sentence "a sleep may emit" to atmos-lang; env-sdl table protocol (no own main, sdl.test.frame) pending with #178, not sent.
