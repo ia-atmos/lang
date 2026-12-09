@@ -173,7 +173,8 @@ sessions, `atmos-await#N`.
   removed from the runtime. ASAN green, cfgs 48. Callgrind (old 9fc57a9 /
   lang-next c7cf05e / now): filter 1 in 100 257.7M / 371.0M / 315.2M;
   1 in 2 328.3M / 409.7M / 407.9M; drop(9) 188.1M / 348.3M / 309.2M; no
-  pipes 225.0M / 225.0M / 222.5M. Handed to atmos-lang.
+  pipes 225.0M / 225.0M / 222.5M. Merged into lang-next as 74f21de
+  (ASAN 705/0, cfgs 48, guide 14/0, callgrind set B within 0.12%).
 
 ## Plan
 
