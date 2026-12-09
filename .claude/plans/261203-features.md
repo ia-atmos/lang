@@ -471,3 +471,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-iter correction: iter.nth IS created (the author: "desculpe, é pra criar sim"); branch iter-nth handed to atmos-lang.
 - lang-next f97d155: iter-nth merged (`iter.nth(F, i)`, also `await :X -> nth(i)`); gate green, callgrind unchanged. #182 row updated.
 - #179c decided: kept as is (bare stage typos already fail at compile time).
+- sdl-pingus c4efdc8 (lang-next): the source of a chain as a stage, `x -> iter.v -> ...`, 12 sites, tests and ASAN pass (the author asked; "mande para atmos também"). IDIOMS entry added, IDIOMS iter examples rewritten that way. sdl-pingus starts #136c (author approved there).

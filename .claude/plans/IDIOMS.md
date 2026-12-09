@@ -206,6 +206,23 @@ CFG_ITEM_BOOL("undo", func () { game_opt_undo_enabled }, func (v) { set game_opt
 CFG_ITEM_BOOL("undo", \{ game_opt_undo_enabled }, \{ set game_opt_undo_enabled = it })
 ```
 
+### The source of a chain is a stage (the author, via sdl-pingus, 2026-12-09)
+
+A chain reads in the order of the data: the value comes first, and the
+source (`iter.v`, `iter.k`, `iter.range`...) is a stage after it, still
+qualified. Several arguments go as a group.
+
+```
+;; not
+(iter.v(g.pingus) -> any \(t) { zone(t.pub) } -> run)
+(iter.range(0, w + 1) -> any \(x) { ... } -> run)
+["en"] <++ (iter.v(data_load("data/po/index.atm")) -> filter \{ it.texts >= 100 } -> map \{ it.lang })
+;; but
+(g.pingus -> iter.v -> any \(t) { zone(t.pub) } -> run)
+((0, w + 1) -> iter.range -> any \(x) { ... } -> run)
+["en"] <++ ("data/po/index.atm" -> data_load -> iter.v -> filter \{ it.texts >= 100 } -> map \{ it.lang })
+```
+
 ### A lambda alone in a pipe stage goes without parentheses (atmos-await)
 
 A call with no parentheses takes a lambda, so a pipe stage whose only
@@ -216,7 +233,7 @@ argument is a lambda is written without them.
 val ns = iter.v(es) -> iter.filter(\{ it.hp > 0 }) -> iter.map(\{ it.name })
 
 ;; but
-val ns = iter.v(es) -> filter \{ it.hp > 0 } -> map \{ it.name } -> vector -> run
+val ns = es -> iter.v -> filter \{ it.hp > 0 } -> map \{ it.name } -> vector -> run
 ```
 
 The exception: a stage inside an operand of a binary operator keeps its
@@ -250,8 +267,8 @@ loop e on :mouse.button.dn -> filter \{ it.button == :left } { ... }
 ;; not
 (iter.range(0, w + 1) -> any \(x) { (iter.range(MIN, MAX + 1) -> any \(y) { ... } -> run) } -> run)
 ;; but
-func hits_y (x) { iter.range(MIN, MAX + 1) -> any \(y) { ... } -> run }
-val hit = iter.range(0, w + 1) -> any(hits_y) -> run
+func hits_y (x) { (MIN, MAX + 1) -> iter.range -> any \(y) { ... } -> run }
+val hit = (0, w + 1) -> iter.range -> any(hits_y) -> run
 ```
 
 Each `run` stays next to its source.
@@ -259,7 +276,7 @@ Each `run` stays next to its source.
 ### Words of a text are slices without the empty ones (lang-next, atmos-iter#87b, atmos#181.4)
 
 ```
-iter.slices(s, " ") -> filter \{ #it > 0 } -> vector -> run
+(s, " ") -> iter.slices -> filter \{ #it > 0 } -> vector -> run
 ```
 
 There is no `string.words` and no flag on `slices`: the `filter` says what it
@@ -274,9 +291,9 @@ Every function that `iter` makes is tagged `:iter.source`, `:iter.pipe` or
 
 ```
 ;; not
-val n = iter.v(es) -> count \{ it.hp > 0 }        ;; n is a function
+val n = es -> iter.v -> count \{ it.hp > 0 }        ;; n is a function
 ;; but
-val n = iter.v(es) -> count \{ it.hp > 0 } -> run
+val n = es -> iter.v -> count \{ it.hp > 0 } -> run
 ```
 
 `n == 1` with the iterator is false with no error; other uses raise
@@ -475,9 +492,8 @@ What is built only to be returned is not pinned at all:
 
 ```
 func langs () {
-    ["en"] <++ iter.v(data_load("data/po/index.atm"))
-        -> filter(\{ it.texts >= 100 })
-        -> map(\{ it.lang })
+    ["en"] <++ ("data/po/index.atm" -> data_load -> iter.v
+        -> filter \{ it.texts >= 100 } -> map \{ it.lang })
 }
 ```
 
