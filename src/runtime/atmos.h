@@ -2081,6 +2081,8 @@ extern AVal atm_g_tonumber;
 extern AVal atm_g_to;
 extern AVal atm_g_import;   // $import, internal (atmos-libs#30a)
 extern AVal atm_g_slice;    // $slice, internal: t@(i, j)
+extern AVal atm_g_evsrc;    // $evsrc, internal: await P -> f
+extern AVal atm_g_evput;    // $evput, internal: await P -> f
 extern AVal atm_g_assert;
 extern AVal atm_g_is;
 extern AVal atm_g_data;

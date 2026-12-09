@@ -52,6 +52,8 @@ static Expr* parser_4_pre (Expr* pre);
 static void konst_mark (Expr* e);
 static Expr* parser_5_bin (Expr* pre);
 static Expr* parser_6_pip (Expr* pre);
+static Expr* loop_pipe (Tk tk, Patt* p, int n, Tk* ids, Expr* blk);
+static Expr* await_pipe (Tk tk, Patt* p);
 
 ///////////////////////////////////////////////////////////////////////////////
 // AUX
@@ -154,12 +156,6 @@ static int check_op (const char** set) {
 // closes the pattern: it is not the operator, unless the expression is
 // enclosed by its own delimiters.
 static int ANGLE = 0;
-
-// The variable of a `loop x on P {...}` or of a `val x = await P`,
-// while the pattern is parsed, and how many times the pattern has named
-// it so far.
-static const char* ON_NAME = NULL;
-static int ON_USES = 0;
 
 static List parser_list (const char* clo) {
     List l = { 0, NULL };
@@ -1152,14 +1148,7 @@ static Expr* parser_dcl (void) {
             }
             dcl->u.dcl.set = spw;
         } else {
-            // val e = await P until c: the predicate may name the event
-            // as `e`
-            const char* name = ON_NAME;
-            if (check_str("await")) {
-                ON_NAME = dcl->u.dcl.ids[0].str;
-            }
             dcl->u.dcl.set = parser_exprs();
-            ON_NAME = name;
         }
     }
     return dcl;
@@ -1295,12 +1284,11 @@ static Expr* parser_loop (void) {
         // loop e on P {...} is loop { val e = await P ; ... }
         Tk tk = TK0;
         Expr* awt = mk(E_AWAIT, tk);
-        // loop e on P until c {...}: the predicate may name the event
-        // as `e`
-        const char* name = ON_NAME;
-        ON_NAME = (loop->u.loop.n > 0) ? loop->u.loop.ids[0].str : NULL;
         awt->u.await.p = parser_await_blk(1);
-        ON_NAME = name;
+        if (awt->u.await.p->pipe != NULL) {
+            return loop_pipe(tk, awt->u.await.p, loop->u.loop.n,
+                loop->u.loop.ids, parser_block());
+        }
         Expr* fst = awt;
         if (loop->u.loop.n > 0) {
             fst = mk(E_DCL, tk);
@@ -1325,16 +1313,14 @@ static Expr* parser_loop (void) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // await / watching / loop on / mute / stage / solo take one of three tiers:
-//   bare    : await P      one primary (a call spawns) + optional
-//                          until (c) / while (c)
+//   bare    : await P      one primary (a call spawns)
 //   value   : await(E)     a plain value expression (a call is a
 //                          value, not a spawn)
-//   count   : await(E, P)  the pattern P, E times; watching and
-//                          loop on also take it with no parentheses
 //   pattern : await<PAT>   the combinators, with their own levels:
-//       1_prim : :any/:all, until (c), (E) value, <P> group, primary
+//       1_prim : :any/:all, (E) value, <P> group, primary
 //       2_pre  : !p
-//       3_bin  : p&&p, then p||p, then p until (c) | p while (c)
+//       3_bin  : p&&p, then p||p
+// Any of them may be followed by pipes: `await :X -> filter(f)`.
 
 static Patt* parser_await_3_bin (void);
 
@@ -1386,68 +1372,26 @@ static void accept_angle_close (void) {
     }
 }
 
-// until/while predicate: a function, or an expression over the event
-// `it`. In the pattern of a `loop x on` or of a `val x = await`, the
-// expression may also name the event as `x`.
-static Expr* parser_pred (void) {
-    Tk tk = TK1;
-    int uses = ON_USES;
-    Expr* e = parser();
-    // until (c): the parentheses only delimit the predicate
-    if (e->tag == E_PARENS) {
-        e = e->u.parens.e;
-    }
-    if (e->tag == E_PROTO) {
-        return e;
-    }
-    Expr* p = mk(E_PROTO, tk);
-    proto_par(p, tk_id(tk,"it"), 0);
-    p->u.proto.blk = block1(e);
-    if (ON_NAME!=NULL && ON_USES>uses) {
-        // val x = it
-        Expr* dcl = mk(E_DCL, tk_id(tk,"val"));
-        dcl->u.dcl.n   = 1;
-        dcl->u.dcl.ids = xalloc(sizeof(Tk));
-        dcl->u.dcl.ids[0] = tk_id(tk, ON_NAME);
-        dcl->u.dcl.ids[0].same = 1;
-        dcl->u.dcl.set = mk(E_ACC, tk_id(tk,"it"));
-        list_ins(&p->u.proto.blk->u.block.es, 0, dcl);
-    }
-    return p;
+// `until` and `while` left the patterns, and so did the count `(n, P)`
+// (atmos-await): `await :X -> filter(f)`, `await :X -> drop(n-1)`.
+static void no_pred (void) {
+    err(TK0, "invalid pattern : unexpected '%s' : use '-> filter \\{ ... }'",
+        TK0.str);
 }
 
-// A pattern that is counted starts again each time: it cannot spawn.
-static void chk_cnt (Patt* p) {
-    if (p == NULL) {
-        return;
-    }
-    if (p->kind == PT_SPAWN) {
-        err(p->tk, "invalid await : unexpected task");
-    }
-    chk_cnt(p->a);
-    chk_cnt(p->b);
+static void no_cnt (Tk tk) {
+    err(tk, "invalid pattern : unexpected count : use '-> drop(n-1)'");
 }
 
-// The rest of a count, after its expression `e` and the comma.
-static Patt* parser_await_cnt (Tk tk, Expr* e, Patt* sub) {
-    Patt* p = mkp(PT_CNT, tk);
-    p->e = e;
-    p->a = sub;
-    chk_cnt(sub);
-    return p;
-}
-
-// (E): a value  |  (E, P): a count
+// (E): a value
 static Patt* parser_await_parens (void) {
     Tk tk = TK0;
     Expr* e = parser();
-    Patt* p;
-    if (accept_str(",")) {
-        p = parser_await_cnt(tk, e, parser_await_3_bin());
-    } else {
-        p = mkp(PT_VAL, tk);
-        p->e = e;
+    if (check_str(",")) {
+        no_cnt(tk);
     }
+    Patt* p = mkp(PT_VAL, tk);
+    p->e = e;
     accept_str_err(")");
     return p;
 }
@@ -1462,11 +1406,9 @@ static Patt* parser_await_1_prim (void) {
         p->e = parser_2_suf(NULL);
         return p;
 
-    // until (c)  while (c)
     } else if (accept_str("until") || accept_str("while")) {
-        Patt* p = mkp(!strcmp(TK0.str,"until") ? PT_UNTIL : PT_WHILE, TK0);
-        p->e = parser_pred();
-        return p;
+        no_pred();
+        return NULL;
 
     // <p>
     } else if (accept_angle("<")) {
@@ -1508,8 +1450,7 @@ static Patt* parser_await_2_pre (void) {
 }
 
 // Combinators follow the precedence of the operators: `!`, then
-// `&&`, then `||`. The until/while suffix is the weakest: it takes the
-// whole pattern to its left.
+// `&&`, then `||`.
 static Patt* parser_await_bin (int and) {
     const char* op = and ? "&&" : "||";
     Patt* p1 = and ? parser_await_2_pre() : parser_await_bin(1);
@@ -1525,12 +1466,9 @@ static Patt* parser_await_bin (int and) {
 
 static Patt* parser_await_3_bin (void) {
     Patt* p1 = parser_await_bin(0);
-    while (TK0.sep==TK1.sep && (check_str("until") || check_str("while"))) {
+    if (TK0.sep==TK1.sep && (check_str("until") || check_str("while"))) {
         next();
-        Patt* p = mkp(!strcmp(TK0.str,"until") ? PT_UNTIL : PT_WHILE, TK0);
-        p->a = p1;
-        p->e = parser_pred();
-        p1 = p;
+        no_pred();
     }
     return p1;
 }
@@ -1539,16 +1477,237 @@ static Patt* parser_await (void) {
     return parser_await_blk(0);
 }
 
-// The pattern before a block (watching, loop on) may be a count with
-// no parentheses: `watching E, P {...}`.
+// The pattern of a solo, stage, mute or context names events: it takes
+// no pipes.
+static Patt* parser_filter (void) {
+    Patt* p = parser_await();
+    if (p->pipe != NULL) {
+        err(p->pipe->tk, "invalid pattern : unexpected pipe");
+    }
+    return p;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// PIPES AFTER A PATTERN (atmos-await)
+///////////////////////////////////////////////////////////////////////////////
+
+// `await P -> f -> g`: the events of P go through the pipes, as the
+// values of a source: `$evsrc() -> f -> g`. The await takes the first
+// value that comes out; `loop x on P -> f {...}`, each one.
+
+static int EVN = 0;
+
+// A task or a pool ends once: a pipe after it is an error.
+static void chk_pipe (Patt* p) {
+    if (p == NULL) {
+        return;
+    }
+    if (p->kind==PT_SPAWN || p->kind==PT_ANY || p->kind==PT_ALL) {
+        err(p->tk, "invalid pipe : expected events : got %s",
+            (p->kind == PT_SPAWN) ? "task" : "pool");
+    }
+    chk_pipe(p->a);
+    chk_pipe(p->b);
+}
+
+// The pipes after the pattern `p`, if any.
+static Patt* parser_await_pipe (Patt* p) {
+    if (!check_str("->")) {
+        return p;
+    }
+    chk_pipe(p);
+    Tk tk = TK1;
+    p->src  = xfmt("$ev%d", ++EVN);
+    p->pipe = parser_3_met(mk(E_ACC, tk_id(tk, p->src)));
+    return p;
+}
+
+static Expr* ab_acc (Tk tk, const char* id) {
+    return mk(E_ACC, tk_id(tk, id));
+}
+
+static Expr* ab_nil (Tk tk) {
+    Tk t = tk;
+    t.tag = TK_KEY;
+    t.str = "nil";
+    t.len = 3;
+    return mk(E_NIL, t);
+}
+
+static Expr* ab_tag (Tk tk, const char* tag) {
+    Tk t = tk;
+    t.tag = TK_TAG;
+    t.str = tag;
+    t.len = strlen(tag);
+    return mk(E_TAG, t);
+}
+
+static Expr* ab_bin (Tk tk, const char* op, Expr* a, Expr* b) {
+    Tk t = tk;
+    t.tag = TK_OP;
+    t.str = op;
+    t.len = strlen(op);
+    Expr* e = mk(E_BIN, t);
+    e->u.bin.e1 = a;
+    e->u.bin.e2 = b;
+    return e;
+}
+
+static Expr* ab_call (Tk tk, Expr* f, Expr* a, Expr* b) {
+    Expr* e = mk(E_CALL, tk);
+    e->u.call.f = f;
+    if (a != NULL) {
+        list_add(&e->u.call.es, a);
+    }
+    if (b != NULL) {
+        list_add(&e->u.call.es, b);
+    }
+    return e;
+}
+
+// until c
+static Expr* ab_until (Tk tk, Expr* c) {
+    return ab_call(tk, ab_acc(tk, "until"), c, NULL);
+}
+
+// val/var ids = set (set may be NULL)
+static Expr* ab_dcl (Tk tk, const char* kind, int n, Tk* ids, Expr* set) {
+    Expr* e = mk(E_DCL, tk_id(tk, kind));
+    e->u.dcl.n   = n;
+    e->u.dcl.ids = ids;
+    e->u.dcl.set = set;
+    return e;
+}
+
+static Tk* ab_ids (Tk tk, const char* pre, int n) {
+    Tk* ids = xalloc(n * sizeof(Tk));
+    for (int i=0; i<n; i++) {
+        ids[i] = tk_id(tk, xfmt("%s_%d", pre, i));
+    }
+    return ids;
+}
+
+// `val $evN = $evsrc()`, `val $pN = $evN -> f`: the head of the block
+static void ab_pipe_head (Tk tk, Patt* p, List* l, const char** pp) {
+    Tk* ev = xalloc(sizeof(Tk));
+    ev[0] = tk_id(tk, p->src);
+    list_add(l, ab_dcl(tk, "val", 1, ev,
+        ab_call(tk, ab_acc(tk, "$evsrc"), NULL, NULL)));
+    *pp = xfmt("%s_p", p->src);
+    Tk* pi = xalloc(sizeof(Tk));
+    pi[0] = tk_id(tk, *pp);
+    list_add(l, ab_dcl(tk, "val", 1, pi, p->pipe));
+}
+
+// One pull: `set vs = P()`, and leaves with a value in vs[0], or with
+// nil at the end.
+static void ab_pull1 (Tk tk, const char* pf, int m, Tk* vs, List* l) {
+    Expr* set = mk(E_SET, tk);
+    for (int i=0; i<m; i++) {
+        list_add(&set->u.set.dsts, mk(E_ACC, vs[i]));
+    }
+    set->u.set.src = ab_call(tk, ab_acc(tk, pf), NULL, NULL);
+    list_add(l, set);
+    list_add(l, ab_until(tk, ab_bin(tk, "!=", mk(E_ACC, vs[0]), ab_nil(tk))));
+    list_add(l, ab_until(tk, ab_bin(tk, "!=", mk(E_ACC, vs[1]), ab_tag(tk, ":todo"))));
+}
+
+// `val e = await P ; $evput(src, e)`, the pattern alone, with no pipes
+static void ab_await1 (Tk tk, Patt* p, int keep, List* l) {
+    Patt* q = xalloc(sizeof(Patt));
+    *q = *p;
+    q->pipe = NULL;
+    q->src  = NULL;
+    q->keep = keep;
+    Expr* awt = mk(E_AWAIT, tk);
+    awt->u.await.p = q;
+    Tk* ev = xalloc(sizeof(Tk));
+    ev[0] = tk_id(tk, xfmt("%s_e", p->src));
+    list_add(l, ab_dcl(tk, "val", 1, ev, awt));
+    list_add(l, ab_call(tk, ab_acc(tk, "$evput"), ab_acc(tk, p->src),
+        mk(E_ACC, ev[0])));
+}
+
+// The loop that pulls one value, while `nil, :todo` awaits P and puts
+// its event into the source. After the first await, an event that the
+// pipes reject awaits again with the same time (Patt.keep):
+//  loop { pull ; await P ; loop { pull ; await P (keep) } ; until true }
+static Expr* ab_pull (Tk tk, Patt* p, const char* pf, int m, Tk* vs) {
+    Expr* loop = mk(E_LOOP, tk);
+    loop->u.loop.blk = mk(E_BLOCK, tk);
+    List* l = &loop->u.loop.blk->u.block.es;
+    ab_pull1(tk, pf, m, vs, l);
+    ab_await1(tk, p, 0, l);
+    Expr* again = mk(E_LOOP, tk);
+    again->u.loop.blk = mk(E_BLOCK, tk);
+    List* a = &again->u.loop.blk->u.block.es;
+    ab_pull1(tk, pf, m, vs, a);
+    ab_await1(tk, p, 1, a);
+    list_add(l, again);
+    Tk t = tk;
+    t.tag = TK_KEY;
+    t.str = "true";
+    t.len = 4;
+    list_add(l, ab_until(tk, mk(E_BOOL, t)));
+    return loop;
+}
+
+// await P -> f: do { head ; var a, s ; pull ; a }
+static Expr* await_pipe (Tk tk, Patt* p) {
+    Expr* e = mk(E_DO, tk);
+    e->u.xdo.blk = mk(E_BLOCK, tk);
+    List* l = &e->u.xdo.blk->u.block.es;
+    const char* pf;
+    ab_pipe_head(tk, p, l, &pf);
+    Tk* vs = ab_ids(tk, xfmt("%s_v", p->src), 2);
+    list_add(l, ab_dcl(tk, "var", 2, vs, NULL));
+    list_add(l, ab_pull(tk, p, pf, 2, vs));
+    list_add(l, mk(E_ACC, vs[0]));
+    return e;
+}
+
+// loop xs on P -> f {...}:
+//  do { head ; var vs ; loop { pull ; until vs[0] == nil ; val xs = vs ; ... } }
+static Expr* loop_pipe (Tk tk, Patt* p, int n, Tk* ids, Expr* blk) {
+    Expr* e = mk(E_DO, tk);
+    e->u.xdo.blk = mk(E_BLOCK, tk);
+    List* l = &e->u.xdo.blk->u.block.es;
+    const char* pf;
+    ab_pipe_head(tk, p, l, &pf);
+    int m = (n > 2) ? n : 2;
+    Tk* vs = ab_ids(tk, xfmt("%s_v", p->src), m);
+    list_add(l, ab_dcl(tk, "var", m, vs, NULL));
+    Expr* loop = mk(E_LOOP, tk);
+    loop->u.loop.blk = blk;
+    List* b = &blk->u.block.es;
+    int i = 0;
+    list_ins(b, i++, ab_pull(tk, p, pf, m, vs));
+    list_ins(b, i++, ab_until(tk, ab_bin(tk, "==", mk(E_ACC, vs[0]), ab_nil(tk))));
+    if (n > 0) {
+        Expr* set = NULL;
+        if (n == 1) {
+            set = mk(E_ACC, vs[0]);
+        } else {
+            set = mk(E_LIST, tk);
+            for (int j=0; j<n; j++) {
+                list_add(&set->u.list.es, mk(E_ACC, vs[j]));
+            }
+        }
+        list_ins(b, i++, ab_dcl(tk, "val", n, ids, set));
+    }
+    list_add(l, loop);
+    return e;
+}
+
+// The pattern of an await, or before a block (watching, loop on).
 static Patt* parser_await_blk (int blk) {
-    // value: await(E)  |  count: await(E, P)
+    // value: await(E)
     if (accept_str("(")) {
         Patt* p = parser_await_parens();
-        if (blk && p->kind==PT_VAL && accept_str(",")) {
-            return parser_await_cnt(p->tk, p->e, parser_await_blk(0));
+        if (blk && check_str(",")) {
+            no_cnt(p->tk);
         }
-        return p;
+        return parser_await_pipe(p);
     }
 
     // pattern: await<PAT>
@@ -1557,18 +1716,15 @@ static Patt* parser_await_blk (int blk) {
         Patt* p = parser_await_3_bin();
         ANGLE--;
         accept_angle_close();
-        return p;
+        return parser_await_pipe(p);
     }
 
     // bare: await P, with no combinators and no loose values
     Patt* p = parser_await_3_bin();
-    if (blk && p->kind==PT_VAL && accept_str(",")) {
-        return parser_await_cnt(p->tk, p->e, parser_await_blk(0));
+    if (blk && check_str(",")) {
+        no_cnt(p->tk);
     }
     Patt* b = p;
-    if ((b->kind==PT_UNTIL || b->kind==PT_WHILE) && b->a!=NULL) {
-        b = b->a;
-    }
     int ok;
     if (b->kind == PT_VAL) {
         ETag t = b->e->tag;
@@ -1583,7 +1739,7 @@ static Patt* parser_await_blk (int blk) {
         // at the expression, not at what follows it
         err(b->tk, "invalid await : unexpected expression");
     }
-    return p;
+    return parser_await_pipe(p);
 }
 
 
@@ -1777,9 +1933,6 @@ static Expr* parser_1_prim_ (void) {
 
     // id: x, __v
     } else if (accept_tag(TK_ID)) {
-        if (ON_NAME!=NULL && !strcmp(TK0.str,ON_NAME)) {
-            ON_USES++;
-        }
         return mk(E_ACC, TK0);
 
     // tag: :X  :X [...]  :X (...)  :X &[...]
@@ -1966,6 +2119,9 @@ static Expr* parser_1_prim_ (void) {
         Expr* e = mk(E_AWAIT, TK0);
         int bare = !check_str("(") && !check_str("<") && !check_str("<<");
         e->u.await.p = parser_await();
+        if (e->u.await.p->pipe != NULL) {
+            return await_pipe(e->tk, e->u.await.p);
+        }
         if (bare) {
             e->bare = "await";
         }
@@ -1979,7 +2135,7 @@ static Expr* parser_1_prim_ (void) {
         e->u.solo.kind = kind;
         if (!check_str("{")) {
             e->u.solo.fs    = xalloc(sizeof(Patt*));
-            e->u.solo.fs[0] = parser_await();
+            e->u.solo.fs[0] = parser_filter();
             e->u.solo.nf    = 1;
         }
         e->u.solo.blk = parser_block();
@@ -1995,7 +2151,7 @@ static Expr* parser_1_prim_ (void) {
         e->u.context.id   = -1;
         if (check_str("<") || check_str("<<")) {
             ANGLE_TARGET = 1;
-            e->u.context.patt = parser_await();
+            e->u.context.patt = parser_filter();
             ANGLE_TARGET = 0;
         }
         Expr* up = CTXE;
@@ -2011,7 +2167,7 @@ static Expr* parser_1_prim_ (void) {
         Patt* patt = NULL;
         if (check_str("<") || check_str("<<")) {
             ANGLE_TARGET = 1;
-            patt = parser_await();
+            patt = parser_filter();
             ANGLE_TARGET = 0;
         }
         Expr* x = parser_6_pip(NULL);
@@ -2059,7 +2215,7 @@ static Expr* parser_1_prim_ (void) {
         if (!check_str("on")) {
             angle = check_str("<") || check_str("<<");
             ANGLE_TARGET = 1;
-            p = parser_await();
+            p = parser_filter();
             ANGLE_TARGET = 0;
         }
         if (accept_str("on")) {
@@ -2118,6 +2274,9 @@ static Expr* parser_1_prim_ (void) {
         Tk tk = TK0;
         Expr* awt = mk(E_AWAIT, tk);
         awt->u.await.p = parser_await_blk(1);
+        if (awt->u.await.p->pipe != NULL) {
+            awt = await_pipe(tk, awt->u.await.p);
+        }
         Expr* e = mk(E_PAR, tk);
         e->u.par.mode = PAR_ANY;
         e->u.par.watch = 1;
@@ -2369,6 +2528,13 @@ static Expr* pipe (Tk tk, Expr* f, Expr* e, int first) {
     Expr* call = f;
     while (call->tag == E_PARENS) {
         call = call->u.parens.e;
+    }
+    // `F -> filter(g)`, `F --> count`: a bare name may be of `iter`
+    if (first) {
+        Expr* g = (call->tag == E_CALL) ? call->u.call.f : call;
+        if (g->tag == E_ACC) {
+            g->stage = 1;
+        }
     }
     if (call->tag == E_CALL) {
         list_ins(&call->u.call.es, first ? 0 : call->u.call.es.n, e);

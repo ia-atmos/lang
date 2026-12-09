@@ -1,0 +1,13 @@
+;; after -> or -->, an undeclared name is a pipe of iter, with no import;
+;; a declared name wins
+import iter
+val t = [1,2,3,4,5,6]
+val v = iter.v(t) -> filter \{ it % 2 == 0 } -> map \{ it * 10 } -> sum -> run
+print(v)
+print(iter.v([3,4]) --> iter.map(\{ it + 1 }) --> vector --> run)
+val gen = \(xs) { var i = -1 ; \{ set i += 1 ; xs@i } }
+print(gen([1,2,3]) -> filter \{ it > 1 } -> count -> run)
+do {
+    val filter = \(F, f) { F -> iter.map \{ f(it) } }
+    print(iter.v([1,2]) -> filter(\{ it * 3 }) -> vector -> run)
+}

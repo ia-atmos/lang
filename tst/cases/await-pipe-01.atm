@@ -1,0 +1,33 @@
+;; pipes after a pattern: loop on, await, a result, index, watching
+spawn {
+    loop x on :X -> filter \{ it.v % 2 == 0 } -> take(2) {
+        print(:loop, x.v)
+    }
+    print(:out)
+    val e = await :X -> filter \{ it.v > 5 }
+    print(:await, e.v)
+    loop i, x on :X -> index {
+        print(:idx, i, x.v)
+        until i == 1
+    }
+    val n = await :X -> take(2) -> count
+    print(:count, n)
+    watching :X -> drop(1) {
+        loop x on :X { print(:w, x.v) }
+    }
+    print(:wout)
+}
+emit :X [v=1]
+emit :X [v=2]
+emit :X [v=3]
+emit :X [v=4]
+emit :X [v=6]
+emit :X [v=8]
+emit :X [v=9]
+emit :X [v=10]
+emit :X [v=11]
+emit :X [v=12]
+emit :X [v=13]
+emit :X [v=14]
+emit :X [v=15]
+print(:end)

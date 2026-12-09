@@ -30,7 +30,7 @@ int main (int argc, char** argv) {
 spawn {
     val ok = catch :E {
         spawn {
-            await(3, :tic)
+            await :tic -> drop(2)
             throw :E
         }
         await(false)
@@ -38,7 +38,7 @@ spawn {
     print(:caught, ok)
 }
 ;; the nested emit aborts the task that made the call
-watching 5, :tic {
+watching :tic -> drop(4) {
     defer { print(:aborted) }
     loop on :frame {
         print(:frame, :in)

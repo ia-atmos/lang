@@ -1,0 +1,14 @@
+;; an event that the pipes reject, nested in an emit in course (the end of
+;; a task), does not lose that emit: the await keeps its time
+val T = task (n) {
+    val a = await true -> filter \{ it }
+    print(n, :a, a)
+    val b = await true -> filter \{ (it ?? :xtask) == false }
+    print(n, :b, b)
+}
+spawn T(1)
+spawn T(2)
+emit(:x)
+print(:mid)
+emit(:y)
+print(:end)

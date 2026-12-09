@@ -73,6 +73,9 @@ static const char* BUILTINS[][2] = {
     // `vector.slice`, which needs no import
     { "$import",  "atm_g_import"   },
     { "$slice",   "atm_g_slice"    },
+    // the source of events of `await P -> f` (atmos-await)
+    { "$evsrc",   "atm_g_evsrc"    },
+    { "$evput",   "atm_g_evput"    },
     { NULL, NULL }
 };
 
@@ -83,6 +86,76 @@ static const char* SPECIALS[] = {
 
 static void res (Expr* e);
 static void closed_all (void);
+
+// The members of `iter` that may follow `->` or `-->` with no prefix
+// (atmos-iter#85a, #90): its pipes and the pipes that end with a value.
+// Its sources (`v`, `range`...) are written in full: `iter.v(t)`.
+static const char* ITER_PIPES[] = {
+    "map", "filter", "take", "drop", "zip", "chain", "index", "flatten",
+    "scan", "dedup", "slide", "group", "split", "join",
+    "count", "sum", "mul", "min", "max", "any", "all", "fold",
+    "partition", "unzip", "vector", "table", "run", NULL
+};
+static const char* ITER_SOURCES[] = {
+    "kv", "k", "v", "iv", "i", "nv", "n", "range", "cycle", "orbit",
+    "random", "slices", NULL
+};
+
+// `F -> filter(g)`, with `filter` not declared: the access becomes
+// `iter.filter`, with no `import iter` needed. Returns 0 when the name
+// is not one of `iter`.
+static int stage_iter (Expr* e) {
+    const char* id = e->tk.str;
+    for (int i=0; ITER_SOURCES[i]!=NULL; i++) {
+        if (!strcmp(ITER_SOURCES[i], id)) {
+            err(e->tk, "invalid pipe : a source of 'iter' is written "
+                "in full, as 'iter.%s'", id);
+        }
+    }
+    int ok = 0;
+    for (int i=0; ITER_PIPES[i]!=NULL; i++) {
+        ok = ok || !strcmp(ITER_PIPES[i], id);
+    }
+    if (!ok) {
+        return 0;
+    }
+    int k = 0;
+    while (STDS[k]!=NULL && strcmp(STDS[k], "iter")) {
+        k++;
+    }
+    Tk tk = e->tk;
+    // $import(k)
+    Expr* f = xalloc(sizeof(Expr));
+    f->tag = E_ACC;
+    f->tk  = tk;
+    f->tk.tag = TK_ID;
+    f->tk.str = "$import";
+    f->tk.len = 7;
+    Expr* n = xalloc(sizeof(Expr));
+    n->tag = E_NUM;
+    n->tk  = tk;
+    n->tk.tag = TK_NUM;
+    n->tk.str = xfmt("%d", k);
+    n->tk.len = strlen(n->tk.str);
+    Expr* call = xalloc(sizeof(Expr));
+    call->tag = E_CALL;
+    call->tk  = tk;
+    call->u.call.f = f;
+    list_add(&call->u.call.es, n);
+    // :filter
+    Expr* key = xalloc(sizeof(Expr));
+    key->tag = E_TAG;
+    key->tk  = tk;
+    key->tk.tag = TK_TAG;
+    key->tk.str = xfmt(":%s", id);
+    key->tk.len = strlen(key->tk.str);
+    e->tag   = E_INDEX;
+    e->stage = 0;
+    e->u.index.t    = call;
+    e->u.index.kind = IDX_EXPR;
+    e->u.index.idx  = key;
+    return 1;
+}
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -834,6 +907,12 @@ static void res (Expr* e) {
                 err(e->tk, "expected call syntax");
             }
             e->var = lookup(e->tk.str);
+            if (e->var==NULL && e->stage) {
+                if (stage_iter(e)) {
+                    res(e);
+                    break;
+                }
+            }
             if (e->var == NULL) {
                 for (int i=0; STDS[i]!=NULL; i++) {
                     if (!strcmp(STDS[i], e->tk.str)) {

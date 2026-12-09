@@ -24,16 +24,6 @@ static void dump_patt (Patt* p) {
             ast_dump(p->e);
             printf(")");
             break;
-        case PT_UNTIL:
-        case PT_WHILE:
-            printf("(%s ", p->tk.str);
-            if (p->a != NULL) {
-                dump_patt(p->a);
-                printf(" ");
-            }
-            ast_dump(p->e);
-            printf(")");
-            break;
         case PT_NOT:
             printf("(! ");
             dump_patt(p->a);
@@ -45,13 +35,6 @@ static void dump_patt (Patt* p) {
             dump_patt(p->a);
             printf(" ");
             dump_patt(p->b);
-            printf(")");
-            break;
-        case PT_CNT:
-            printf("(count ");
-            ast_dump(p->e);
-            printf(" ");
-            dump_patt(p->a);
             printf(")");
             break;
     }

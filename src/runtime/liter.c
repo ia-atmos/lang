@@ -122,6 +122,57 @@ static AVal it_new (AFn fn, int n, int m, AVal* vs) {
 // SOURCES
 ///////////////////////////////////////////////////////////////////////////////
 
+// The source of a pattern with pipes, `await :X -> f` and `loop x on :X
+// -> f` (atmos-await): the event that the await put, once, or
+// `nil, :todo` while it holds none. caps: the event, or nil
+static AStatus ev_next (AFunc* self, int argc, AVal* argv) {
+    (void) argc;
+    (void) argv;
+    AVal* c = self->caps;
+    if (c[0].type == A_NIL) {
+        return ret_end(-1);
+    }
+    a_pushm(&c[0]);
+    return A_OK;
+}
+
+// `$evsrc()`: a new empty source of events
+static AStatus ev_src (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    (void) argc;
+    (void) argv;
+    a_push(it_new(ev_next, 1, 0, NULL));
+    return A_OK;
+}
+
+// `$evput(F, e)`: the event `e` into the source `F`
+static AStatus ev_put (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal F = arg(argc, argv, 0);
+    if (F.type!=A_FUNC || A_FUNC_OF(F)->fn!=ev_next) {
+        return a_error("invalid argument to '$evput' : expected source of events");
+    }
+    a_cpy(&A_FUNC_OF(F)->caps[0], arg(argc, argv, 1));
+    return A_OK;
+}
+
+AVal atm_g_evsrc;
+AVal atm_g_evput;
+
+void atm_lib_ev_init (void) {
+    atm_g_evsrc = a_func(ev_src, 0);
+    A_FUNC_OF(atm_g_evsrc)->closed = 1;
+    a_own(atm_g_evsrc);
+    atm_g_evput = a_func(ev_put, 0);
+    A_FUNC_OF(atm_g_evput)->closed = 1;
+    a_own(atm_g_evput);
+}
+
+void atm_lib_ev_quit (void) {
+    a_clr(&atm_g_evsrc);
+    a_clr(&atm_g_evput);
+}
+
 // kv, k, v: the native walk of a collection; caps: x, pos, k, v, mode
 enum { M_KV, M_K, M_V };
 

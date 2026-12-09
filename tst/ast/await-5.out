@@ -1,7 +1,6 @@
 (await (|| :X (&& :Y :Z)))
 (await (|| (&& :A :B) (&& :C :D)))
 (await (|| (&& (! :X) :Y) :Z))
-(await (until (|| :X :Y) (func (it) { c })))
+(do { (val $ev1 = (call $evsrc)) (val $ev1_p = (call filter $ev1 c)) (var $ev1_v_0 $ev1_v_1) (loop { (set $ev1_v_0 $ev1_v_1 = (call $ev1_p)) (call until (!= $ev1_v_0 nil)) (call until (!= $ev1_v_1 :todo)) (val $ev1_e = (await (|| :X :Y))) (call $evput $ev1 $ev1_e) (loop { (set $ev1_v_0 $ev1_v_1 = (call $ev1_p)) (call until (!= $ev1_v_0 nil)) (call until (!= $ev1_v_1 :todo)) (val $ev1_e = (await (|| :X :Y))) (call $evput $ev1 $ev1_e) }) (call until true) }) $ev1_v_0 })
 (await (&& :X (|| :Y :Z)))
-(await (while (until :X (func (it) { a })) (func (it) { b })))
 (await (|| (|| :A :B) :C))

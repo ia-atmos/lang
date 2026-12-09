@@ -2058,6 +2058,7 @@ void atm_std_init (void) {
     atm_tag_todo = a_tagz("todo");
 
     atm_lib_slice_init();
+    atm_lib_ev_init();
 
     // the values of the runtime are owned by it
     a_own(atm_g_print);
@@ -2110,5 +2111,6 @@ void atm_std_quit (void) {
     for (int i=0; i<MODS_N; i++) {
         a_clr(MODS[i].val);
     }
+    atm_lib_ev_quit();
     atm_lib_slice_quit();
 }

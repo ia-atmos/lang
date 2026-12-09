@@ -6,10 +6,10 @@
                             await(true)
                             print(:1)
                         }) ()
-                        await <true until (it==t2)>
+                        await true -> filter \{ it == t2 }
                         print(:2)
                     }) ()
-                    await <true until (it==t1)>
+                    await true -> filter \{ it == t1 }
                     print(:3)
                 }
                 await(:X)

@@ -1,5 +1,5 @@
         task tsk () {
-            var e = await until (func (x) { (x && (tag(x)==:X) && (x@(0)==10), x) })
+            var e = await true -> filter(func (x) { x && (tag(x)==:X) && (x@(0)==10) })
             print(tag(e), e@(0))
         }
         spawn tsk()
