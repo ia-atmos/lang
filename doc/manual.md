@@ -3446,8 +3446,8 @@ val v = [1]
 v <++ [2, 3]              ;; v is [1, 2, 3]
 [0] ++> v                 ;; v is [0, 1, 2, 3]
 val langs = ["en"] <++ iter.v(index)
-    -> iter.filter(\{ it.texts >= 100 })
-    -> iter.map(\{ it.lang })            ;; ["en", ...], with no copy
+    -> filter(\{ it.texts >= 100 })
+    -> map(\{ it.lang })           ;; ["en", ...], with no copy
 val s = *"ab"
 s <++ "cd"                ;; s is abcd
 "xy" ++> s                ;; s is xyabcd
@@ -5081,7 +5081,7 @@ native form is in `raw.to`.
   in (`val key = to.tag(path, true)`), then use `key`
 - `to.vector(xs)`: a new [vector](#vector) with the members of `xs`, in the
   order of a loop, at the keys `0`, `1`, `2`...: of an [iterator](#iter), the
-  first value of each step, as `xs -> iter.vector -> iter.run` (its
+  first value of each step, as `xs -> vector -> run` (its
   snapshot); of a collection, its values
 - `to.bytes(xs)`: new [bytes](#bytes) with the members of `xs`, as
   `to.vector` takes them, in the order of the walk, each an integer `0` to
@@ -5089,7 +5089,7 @@ native form is in `raw.to`.
   `Hi`, while `to.string([72, 105])` is `[72, 105]`)
 - `to.table(xs)`: a new table with `t[k] = v` for each step `k, v` of `xs`,
   as `loop k, v in xs` gives them; of an iterator, as
-  `xs -> iter.table -> iter.run`, where a step with one value is an error;
+  `xs -> table -> run`, where a step with one value is an error;
   of a pool or a number, a member `k` sets `t[k] = k`
 
 `to.vector` and `to.table` take an optional destination, a table, as their
@@ -5107,10 +5107,10 @@ Examples:
 ```
 var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                          ;; --> (1,2)
-print(iter.v([3, 0, 5]) -> iter.filter(\{ it > 0 }) -> to.vector)   ;; [3, 5]
-print(iter.kv([a=1, b=0]) -> iter.filter(\(_, v) { v > 0 }) -> to.table)   ;; [a=1]
+print(iter.v([3, 0, 5]) -> filter \{ it > 0 } -> to.vector)   ;; [3, 5]
+print(iter.kv([a=1, b=0]) -> filter(\(_, v) { v > 0 }) -> to.table)   ;; [a=1]
 pin es = [[hp=3], [hp=0], [hp=5]]
-iter.v(es) -> iter.filter(\{ it.hp > 0 }) -> to.vector(es)   ;; es is [[hp=3], [hp=5]]
+iter.v(es) -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5]]
 ```
 
 ## Math
@@ -5159,7 +5159,7 @@ Examples:
 string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
 string.format("%s|%t", :class.ranger, :x)   ;; "class.ranger|:x"
 string.upper("ok")                          ;; OK
-iter.slices(" one  two ", " ") -> iter.filter(\{ #it > 0 }) -> to.vector
+iter.slices(" one  two ", " ") -> filter \{ #it > 0 } -> to.vector
                                             ;; ["one", "two"]
 ```
 
@@ -5193,8 +5193,8 @@ The iterator comes first, so that a [pipe](#pipes) chains them:
 
 ```
 import iter
-val ns = iter.v(es) -> iter.filter(\{ it.hp > 0 }) -> iter.map(\{ it.name })
-            -> iter.vector -> iter.run          ;; the names of the live ones
+val ns = iter.v(es) -> filter \{ it.hp > 0 } -> map \{ it.name }
+            -> vector -> run          ;; the names of the live ones
 ```
 
 After `->` or `-->`, a name that is not declared is a pipe or a result of
@@ -5249,7 +5249,7 @@ Pipes (`f` gets the values of each step):
   ends
 - `iter.chain(F1, F2, ...)`: the steps of each, one after the other
 - `iter.index(F)`: the position `i` (`0`, `1`, `2`...) before the values of
-  each step: `loop i, x in iter.v(t) -> iter.filter(f) -> iter.index {...}`
+  each step: `loop i, x in iter.v(t) -> filter(f) -> index {...}`
 - `iter.flatten(F [, f])`: the elements of each first value of `F`, or of
   `f(...)` for each step: of an iterator, its first values; of a collection,
   its elements
@@ -5291,8 +5291,8 @@ values of each step):
 - `iter.table(F)`: a new table with `t[k] = v` for each step `k, v`; a step
   with one value is an error
 
-[`to.vector(F)`](#to) is `F -> iter.vector -> iter.run`, and
-[`to.table(F)`](#to) is `F -> iter.table -> iter.run`.
+[`to.vector(F)`](#to) is `F -> vector -> run`, and
+[`to.table(F)`](#to) is `F -> table -> run`.
 
 An iterator refers to its collection, and follows the rules of a
 [closure](#pin): it does not escape the block of a pinned collection.
@@ -5302,15 +5302,15 @@ walked again and across awaits.
 Examples:
 
 ```
-val e = iter.v(enemies) -> iter.filter(\(e) { e.hp <= 0 }) -> iter.take(1) -> iter.run
+val e = iter.v(enemies) -> filter \{ it.hp <= 0 } -> take(1) -> run
                                                     ;; the first dead enemy, or nil
-val es = to.vector(iter.v(enemies) -> iter.filter(\{ it.hp > 0 }))   ;; the live enemies
-val n = iter.v(enemies) -> iter.count(\{ it.hp > 0 }) -> iter.run  ;; how many
-val ls = to.vector(io.lines("f.txt") -> iter.filter(\{ #it > 0 }))
+val es = to.vector(iter.v(enemies) -> filter \{ it.hp > 0 })   ;; the live enemies
+val n = iter.v(enemies) -> count \{ it.hp > 0 } -> run  ;; how many
+val ls = to.vector(io.lines("f.txt") -> filter \{ #it > 0 })
 loop k in iter.k([x=1, y=2]) { print(k) }           ;; x, y
-val d = iter.v(enemies) -> iter.min(\(e) { dist(me, e) }) -> iter.run   ;; the closest
+val d = iter.v(enemies) -> min \{ dist(me, it) } -> run   ;; the closest
 to.bytes(iter.join(iter.slices("a b c", " "), "+"))  ;; "a+b+c", no vector between
-to.vector(iter.random(42, 1, 7) -> iter.take(10))    ;; ten dice
+to.vector(iter.random(42, 1, 7) -> take(10))    ;; ten dice
 ```
 
 ## Vector
@@ -5391,7 +5391,7 @@ vector.slice("hello", 1, 4)         ;; ell
 vector.slices("a,b,,c", ",")        ;; ["a", "b", "", "c"], slices of the text
 vector.join([[1],[2]], [0])         ;; [1, 0, 2]
 vector.repeat("ab", 2, "-")         ;; ab-ab
-iter.v([0, 1, 2]) -> iter.map(to.string) -> to.vector -> vector.join("-")   ;; 0-1-2
+iter.v([0, 1, 2]) -> map(to.string) -> to.vector -> vector.join("-")   ;; 0-1-2
 ```
 
 ### Slices

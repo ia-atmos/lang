@@ -15,4 +15,4 @@ val f = func () {
     if n <= 2 => (n, n * 10, n * 100)
 }
 loop a, b, c in f { print(:f, a, b, c) }
-loop l in io.lines("iter-04.atm") -> iter.take(1) { print(l) }
+loop l in io.lines("iter-04.atm") -> take(1) { print(l) }
