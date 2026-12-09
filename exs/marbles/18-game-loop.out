@@ -1,0 +1,12 @@
+frame	1
+frame	2
+frame	3
+frame	2
+enemy	1
+frame	1
+frame	0
+frame	-1
+frame	0
+enemy	2
+frame	1
+game over	1	2

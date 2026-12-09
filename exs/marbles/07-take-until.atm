@@ -1,0 +1,22 @@
+;; takeUntil
+;;
+;;   :tick       --1--2--3--4--
+;;   :stop       -----------x--
+;;   takeUntil   --1--2--3-|
+;;
+;; Model: tasks; `watching` aborts the loop.
+
+spawn {
+    watching :stop {
+        loop e on :tick {
+            print("tick", e.n)
+        }
+    }
+    print("stopped")
+}
+
+emit :tick [n=1]
+emit :tick [n=2]
+emit :tick [n=3]
+emit :stop
+emit :tick [n=4]

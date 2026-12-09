@@ -1,0 +1,32 @@
+;; drag and drop
+;;
+;;   :mouse.button.dn  --d----------------d-------
+;;   :mouse.motion     -m--m--m--m----m-----m--m--
+;;   :mouse.button.up  -----------u-------------u-
+;;   drag              ----m--m--m|---------m--m|
+;;
+;; Rx: dn.switchMap(d => motion.map(m => m - d).takeUntil(up)).
+;; Model: tasks. The steps of the gesture are the lines of the task: await
+;; the press, follow the motion until the release, drop.
+
+spawn {
+    loop {
+        val d = await :mouse.button.dn
+        watching :mouse.button.up {
+            loop m on :mouse.motion {
+                print("drag", m.x - d.x, m.y - d.y)
+            }
+        }
+        print("drop")
+    }
+}
+
+emit :mouse.motion [x=0, y=0]
+emit :mouse.button.dn [x=10, y=10]
+emit :mouse.motion [x=12, y=10]
+emit :mouse.motion [x=15, y=13]
+emit :mouse.button.up [x=15, y=13]
+emit :mouse.motion [x=50, y=50]
+emit :mouse.button.dn [x=50, y=50]
+emit :mouse.motion [x=49, y=52]
+emit :mouse.button.up [x=49, y=52]

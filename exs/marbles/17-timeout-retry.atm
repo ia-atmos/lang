@@ -1,0 +1,37 @@
+;; timeout, retry(2), catchError
+;;
+;;   attempt 0  -[....200ms x          (timeout)
+;;   attempt 1               -[..e     (error)
+;;   attempt 2                    -[.ok]
+;;   result                          ok
+;;
+;; Model: tasks. The timeout is a `watching`, the retry a loop, and the
+;; error an exception that the loop catches.
+
+val Attempt = task (i) {
+    val ok, e = watching 200ms {
+        await :resp -> filter \{ it.i == i }
+    }
+    if !ok {
+        throw :timeout
+    }
+    if e.err {
+        throw :error
+    }
+    e.v
+}
+
+spawn {
+    val r = loop i in 3 {
+        val ok, v = catch true {
+            await Attempt(i)
+        }
+        print("attempt", i, ok, v)
+        until ok, v
+    }
+    print("result", r || "fallback")
+}
+
+emit @:global 250ms
+emit :resp [i=1, err=true]
+emit :resp [i=2, v="ok"]

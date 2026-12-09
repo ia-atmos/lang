@@ -1,0 +1,41 @@
+;; concatMap: the requests run one after the other, in order
+;;
+;;   :req    -1--2--3-------------------|
+;;   fetch   -[1...][2.][3....]
+;;   concat  -----1---2------3--
+;;
+;; Model: tasks plus a queue. The events that arrive while a request runs
+;; must be kept: a loop that awaits would miss them, so one task queues
+;; them and another serves the queue.
+
+import vector
+
+val Fetch = task (n, ms) {
+    await(ms * 1ms)
+    print("done", n)
+}
+
+spawn {
+    val q = []
+    par {
+        loop e on :req {
+            set q@+ = e
+            emit :queued
+        }
+    } with {
+        loop {
+            if #q == 0 {
+                await :queued
+            }
+            val e = vector.remove(q, 0)
+            await Fetch(e.n, e.ms)
+        }
+    }
+}
+
+emit :req [n=1, ms=300]
+emit @:global 100ms
+emit :req [n=2, ms=100]
+emit @:global 100ms
+emit :req [n=3, ms=400]
+emit @:global 1000ms

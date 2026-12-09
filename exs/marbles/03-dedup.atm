@@ -1,0 +1,16 @@
+;; distinctUntilChanged
+;;
+;;   :temp       --20--20--21--21--21--20--
+;;   dedup(:seq) --20------21----------20--
+;;
+;; Model: pipes.
+
+spawn {
+    loop v on :temp -> map \{ it.v } -> dedup(:seq) {
+        print("changed", v)
+    }
+}
+
+loop _, v in [20, 20, 21, 21, 21, 20] {
+    emit :temp [v=v]
+}

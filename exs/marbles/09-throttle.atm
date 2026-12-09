@@ -1,0 +1,28 @@
+;; throttleTime(300ms)
+;;
+;;   :scroll   -1-2-3-------4-5---6-|
+;;   throttle  -1-----------4-----6-
+;;              |--300ms--| |--300ms--|
+;;
+;; Model: tasks. After a value, the task awaits 300ms, and the events in
+;; between have no one to see them.
+
+spawn {
+    loop {
+        val e = await :scroll
+        print("scroll", e.y)
+        await 300ms
+    }
+}
+
+emit :scroll [y=1]
+emit @:global 100ms
+emit :scroll [y=2]
+emit @:global 100ms
+emit :scroll [y=3]
+emit @:global 200ms
+emit :scroll [y=4]
+emit @:global 100ms
+emit :scroll [y=5]
+emit @:global 200ms
+emit :scroll [y=6]

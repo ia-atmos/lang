@@ -1,0 +1,33 @@
+;; debounceTime(300ms): a search box
+;;
+;;   :key      -a-b-c--------d-e--------|
+;;   debounce  ------------abc--------de
+;;                    300ms         300ms
+;;
+;; Model: tasks. Each key restarts the timer: a `watching` of the next key
+;; around the timeout; the text goes out only when the timeout wins.
+
+spawn {
+    loop {
+        var e = await :key
+        loop {
+            val ok, e2 = watching :key {
+                await 300ms
+            }
+            until ok
+            set e = e2
+        }
+        print("search", e.text)
+    }
+}
+
+emit :key [text="a"]
+emit @:global 100ms
+emit :key [text="ab"]
+emit @:global 100ms
+emit :key [text="abc"]
+emit @:global 400ms
+emit :key [text="abcd"]
+emit @:global 200ms
+emit :key [text="abcde"]
+emit @:global 300ms

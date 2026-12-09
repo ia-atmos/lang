@@ -1,0 +1,33 @@
+;; double click: two clicks within 250ms
+;;
+;;   :click   -c-c--------c--------c-c-|
+;;   double   ---x---------------------x
+;;             <250                <250
+;;
+;; Model: tasks. Rx buffers the clicks by a debounce of themselves and
+;; counts them; here a click awaits the next one under a `watching` of the
+;; timeout.
+
+spawn {
+    loop {
+        await :click
+        val ok = watching 250ms {
+            await :click
+        }
+        if ok {
+            print("double click")
+        } else {
+            print("single click")
+        }
+    }
+}
+
+emit :click
+emit @:global 100ms
+emit :click
+emit @:global 500ms
+emit :click
+emit @:global 500ms
+emit :click
+emit @:global 200ms
+emit :click

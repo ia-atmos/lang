@@ -1,0 +1,40 @@
+;; switchMap: a new query cancels the request in flight
+;;
+;;   :query    -a-------b--c----------|
+;;   request   -[a..300ms]
+;;                      [b.x
+;;                         [c..300ms]
+;;   switch    -----------A----------C-
+;;
+;; Model: tasks. The request is a task awaited under a `watching` of the
+;; next query: the query aborts it, and the loop starts the next one.
+
+val Request = task (q) {
+    defer {
+        print("end", q)
+    }
+    await 300ms
+    "result " ++ q
+}
+
+spawn {
+    var q = await :query
+    loop {
+        val ok, v = watching :query {
+            await Request(q.text)
+        }
+        if ok {
+            print(v)
+            set q = await :query
+        } else {
+            set q = v
+        }
+    }
+}
+
+emit :query [text="a"]
+emit @:global 400ms
+emit :query [text="b"]
+emit @:global 100ms
+emit :query [text="c"]
+emit @:global 300ms

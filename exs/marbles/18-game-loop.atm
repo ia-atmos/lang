@@ -1,0 +1,41 @@
+;; a game loop with timers
+;;
+;;   time (100ms)   0123456789X
+;;   frame          -ffffffffff
+;;   :key           ---l---r---
+;;   enemy          ----e---e--
+;;   game over      ----------x
+;;
+;; Rx: interval(100).withLatestFrom(keys).scan(...), merged with
+;; interval(400) and takeUntil(timer(1000)).
+;; Model: tasks. One branch of a `par` per activity, sharing the state of
+;; the player; a `watching` ends the game.
+
+spawn {
+    var x, dx = 0, 1
+    var n = 0
+    watching 1s {
+        par {
+            loop on 100ms {
+                set x = x + dx
+                print("frame", x)
+            }
+        } with {
+            loop e on :key {
+                set dx = if e.k == :left => -1 => 1
+            }
+        } with {
+            loop on 400ms {
+                set n = n + 1
+                print("enemy", n)
+            }
+        }
+    }
+    print("game over", x, n)
+}
+
+emit @:global 300ms
+emit :key [k=:left]
+emit @:global 400ms
+emit :key [k=:right]
+emit @:global 300ms

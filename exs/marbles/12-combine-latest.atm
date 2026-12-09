@@ -1,0 +1,33 @@
+;; combineLatest of two controls
+;;
+;;   :width    --10--------20--------
+;;   :height   ------5----------7----
+;;   combine   ------50----100--140--
+;;
+;; Model: tasks. One branch of a `par` per control, each keeps the latest
+;; value in a shared variable; the output starts once both have one.
+
+spawn {
+    var w, h = nil, nil
+    val func show () {
+        if w && h {
+            print("area", w * h)
+        }
+    }
+    par {
+        loop e on :width {
+            set w = e.v
+            show()
+        }
+    } with {
+        loop e on :height {
+            set h = e.v
+            show()
+        }
+    }
+}
+
+emit :width [v=10]
+emit :height [v=5]
+emit :width [v=20]
+emit :height [v=7]

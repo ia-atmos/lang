@@ -1,0 +1,28 @@
+;; mergeMap: each request runs on its own, in parallel
+;;
+;;   :req    -1--2--3------------|
+;;   fetch   -[1...]
+;;              [2.]
+;;                 [3....]
+;;   merge   ------2-1------3--
+;;
+;; Model: tasks. Each event spawns a task in a pool.
+
+val Fetch = task (n, ms) {
+    await(ms * 1ms)
+    print("done", n)
+}
+
+spawn {
+    pin ts = tasks()
+    loop e on :req {
+        spawn @ts Fetch(e.n, e.ms)
+    }
+}
+
+emit :req [n=1, ms=300]
+emit @:global 100ms
+emit :req [n=2, ms=100]
+emit @:global 100ms
+emit :req [n=3, ms=400]
+emit @:global 1000ms

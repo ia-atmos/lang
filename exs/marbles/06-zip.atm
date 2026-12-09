@@ -1,0 +1,44 @@
+;; zip of two events
+;;
+;;   :a     -1--2--------3--
+;;   :b     ------x--y------
+;;   zip    ------1x-2y-----
+;;
+;; Model: pipes, with a pipe of our own. `iter.zip` takes two iterators,
+;; but a pattern is a source only after `await` or `loop on`: there is no
+;; `iter.on(:a)` to give it. So the two events come merged by the pattern,
+;; and `pairs` keeps a queue for each side.
+
+import vector
+
+val func pairs (F, is_a) {
+    val qa, qb = [], []
+    \{
+        loop {
+            if (#qa > 0) && (#qb > 0) {
+                return (vector.remove(qa, 0), vector.remove(qb, 0))
+            }
+            val e, st = F()
+            if e == nil {
+                return (nil, st)
+            }
+            if is_a(e) {
+                set qa@+ = e
+            } else {
+                set qb@+ = e
+            }
+        }
+    }
+}
+
+spawn {
+    loop a, b on <:a || :b> -> pairs \{ it ?? :a } {
+        print("zip", a.v, b.v)
+    }
+}
+
+emit :a [v=1]
+emit :a [v=2]
+emit :b [v=:x]
+emit :b [v=:y]
+emit :a [v=3]

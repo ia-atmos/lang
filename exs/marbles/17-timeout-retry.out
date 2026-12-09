@@ -1,0 +1,4 @@
+attempt	0	false	:timeout
+attempt	1	false	:error
+attempt	2	true	ok
+result	ok

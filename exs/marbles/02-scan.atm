@@ -1,0 +1,18 @@
+;; scan: a counter
+;;
+;;   :inc/:dec --+--+--- -- +--
+;;   map        --1--1-- -1-1--
+;;   scan(0,+)  --1--2---1--2--
+;;
+;; Model: pipes; the merge of two events is the pattern `<:inc || :dec>`.
+
+spawn {
+    loop n on <:inc || :dec> -> map \{ if it == :inc => 1 => -1 } -> scan(0, \(a,d) { a + d }) {
+        print("count", n)
+    }
+}
+
+emit :inc
+emit :inc
+emit :dec
+emit :inc

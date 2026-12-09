@@ -3,13 +3,16 @@
 # Runs the golden tests.
 #
 #   tst/run.sh            all suites
-#   tst/run.sh lex        one suite (lex, ast, cases, golden, guide)
+#   tst/run.sh lex        one suite (lex, ast, cases, golden, guide, marbles)
+#
+# The suite `marbles` is the directory exs/marbles.
 #
 # Each case is a `NAME.atm` with the expected output in `NAME.out`
 # (stdout followed by stderr). An address, as in `function: 0x5040...`,
 # is compared as `function: 0x?`.
 
 cd "$(dirname "$0")"
+TST=$(pwd)
 
 ATMOS=../../atmos
 
@@ -23,15 +26,17 @@ pass=0
 fail=0
 
 for suite in $suites; do
+    dir=$suite
     case $suite in
         lex) flags="--emit=lex" ;;
         ast) flags="--emit=ast" ;;
         cases)  flags="" ;;
         golden) flags="" ;;
         guide)  flags="" ;;
+        marbles) flags="" ; dir=../exs/marbles ;;
         *)   echo "unknown suite: $suite" ; exit 1 ;;
     esac
-    cd $suite
+    cd $dir
     for atm in *.atm; do
         name=${atm%.atm}
         # extra flags of the case
@@ -50,7 +55,7 @@ for suite in $suites; do
             diff <(echo "$out") $name.out | head -10
         fi
     done
-    cd ..
+    cd "$TST"
 done
 
 echo "pass=$pass fail=$fail"
