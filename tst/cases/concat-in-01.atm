@@ -53,6 +53,6 @@ print(add([1], [2]))                            ;; [1, 2]
 ;; the case of atmos#131a: a vector with no copy of the walk
 val index = [[lang="pt", texts=150], [lang="de", texts=20], [lang="fr", texts=100]]
 val langs = ["en"] <++ iter.v(index)
-    -> iter.filter(\{ it.texts >= 100 })
-    -> iter.map(\{ it.lang })
+    -> filter(\{ it.texts >= 100 })
+    -> map(\{ it.lang })
 print(langs)                                    ;; ["en", "pt", "fr"]

@@ -20,5 +20,5 @@ print(#to.vector(iter.filter(iter.v(tasks()), \(t) { true })))          ;; 0
 print(to.vector(iter.filter(iter.v([1,2,3,4]), \(v) { v % 2 == 0 }))) ;; [2,4]
 print(to.vector(iter.map(iter.filter(iter.kv([a=1,b=2,c=3]), \(k,v) { k != :b }), \(k,v) { v })))
 ;; the collection comes first: a pipe chains them
-print(iter.v([1,2,3,4,5]) -> iter.filter(\{ it > 1 }) -> iter.filter(\{ it < 5 }) -> to.vector)
-print(iter.v([1,2,3]) -> iter.filter(\{ it > 1 }) -> iter.take(1) -> iter.run)
+print(iter.v([1,2,3,4,5]) -> filter \{ it > 1 } -> filter \{ it < 5 } -> to.vector)
+print(iter.v([1,2,3]) -> filter \{ it > 1 } -> take(1) -> run)
