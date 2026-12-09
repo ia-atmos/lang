@@ -533,3 +533,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico #191 pushed: lang-next e8010eb1 (75/75 plain and ASAN), after the author approved the push there ("#41 ok").
 - #195 no, #196 yes (manual warning and range/random check, atmos-lang), pico-frescogo estimate asked (#190): the author "Sigo as recomendações".
 - atmos-envs asked (for the author) whether env-pico moves now to the environment table (#18c, no own C main). Answered: fits; base lang-next, on env-pico lang-next after e8010eb1, keep the Atmos API; env-sdl follows later (#162 (2)). Decision is the author's.
+- lang-next 4c1455d: #196 done (manual warnings; etc/review-ranges.py; sdl-pingus 10, sdl-snxkx 13, env-sdl 6 sites to review).
