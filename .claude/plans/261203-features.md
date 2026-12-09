@@ -556,3 +556,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #205: the author decided (in atmos-envs, checked) to move everything from lang-next to main; old mains may fail. Phase 1 (lang-next into lang main) sent to atmos-lang; phase 2 (six projects) follows. #89 ends. atmos-envs #22 decided as design (step.pre/step.pos), atmos-lang implements.
 - atmos-204 created (session_011eECohp6sBGM3ZjyrwVADP) for #204, at the author's request.
 - #204.1 decided a (the author, "a, sim"): compile error for a declared name after `->` that is an iter pipe/sink, write `iter.max` or `(max)`; IDIOMS trap added; sent to atmos-lang.
+- #204.1b decided a with no await condition (the author): a spawn block as the last statement of a block whose value is used is a compile error; sent to atmos-lang.
