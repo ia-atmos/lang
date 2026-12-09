@@ -1192,6 +1192,47 @@ static AStatus sink_first (AFunc* self, int argc, AVal* argv) {
     }
 }
 
+// A source of one value over a range or a collection (`range`, `k`,
+// `v`), which a sink steps itself, with no call per element (atmos-lang
+// set B): the numbers of a range walk as a loop walks them.
+static inline AFunc* fast_src (AVal F) {
+    if (F.type!=A_FUNC || !A_FUNC_OF(F)->step) {
+        return NULL;
+    }
+    AFunc* s = A_FUNC_OF(F);
+    if (s->fn==range_next || (s->fn==walk_next && s->caps[4].u.i!=M_KV)) {
+        return s;
+    }
+    return NULL;
+}
+
+// A step of a fast source: its value in `*x` (borrowed), or `*some` 0 at
+// the end.
+static inline AStatus fast_step (AFunc* s, AVal* x, int* some) {
+    AVal* c = s->caps;
+    if (s->fn == range_next) {
+        AStatus st = a_next(c[0], c[1], c[2], &c[3], &c[4], &c[5]);
+        *x    = c[4];
+        *some = (c[4].type != A_NIL);
+        return st;
+    }
+    int keys = (c[4].u.i == M_K);
+    if (c[0].type==A_TAB && c[0].u.o->pinned!=A_FIN) {
+        uint32_t i = (c[1].type == A_INT) ? (uint32_t) c[1].u.i : 0;
+        AVal k, v;
+        *some = a_tab_next(A_TAB_OF(c[0]), &i, &k, &v);
+        if (*some) {
+            c[1] = a_int(i);
+            *x = keys ? k : v;
+        }
+        return A_OK;
+    }
+    AStatus st = a_next(c[0], a_nil(), a_nil(), &c[1], &c[2], &c[3]);
+    *some = (c[2].type != A_NIL);
+    *x    = (keys || c[3].type==A_NIL) ? c[2] : c[3];
+    return st;
+}
+
 // A walk of F with an optional f over each step: `each` gets the first
 // value and the result of f (nil with no f), and stops by returning 1.
 typedef int (*Each) (AVal x, AVal r, void* ud, AStatus* st);
@@ -1204,14 +1245,28 @@ static AStatus sink_walk (const char* name, AVal F, AVal f, int fopt, Each each,
         return A_ERROR;
     }
     AStatus st = A_OK;
+    AFunc* fs = fast_src(F);
     while (1) {
         int base = a_top;
         int n;
-        if ((st = pull(F, &n)) != A_OK) {
-            break;
-        }
-        if (n == 0) {
-            break;
+        if (fs != NULL) {
+            AVal y;
+            int some;
+            if ((st = fast_step(fs, &y, &some)) != A_OK) {
+                break;
+            }
+            if (!some) {
+                break;
+            }
+            a_pushc(y);
+            n = 1;
+        } else {
+            if ((st = pull(F, &n)) != A_OK) {
+                break;
+            }
+            if (n == 0) {
+                break;
+            }
         }
         AVal r = a_nil();
         if (f.type == A_FUNC) {
@@ -1313,9 +1368,36 @@ static int arith_each (AVal x, AVal r, void* ud, AStatus* st) {
     return 0;
 }
 
+// over a fast source: each value added in place, with no stack
+static AStatus arith_fast (AFunc* fs, Arith* a) {
+    while (1) {
+        AVal y;
+        int some;
+        AStatus st = fast_step(fs, &y, &some);
+        if (st != A_OK) {
+            return st;
+        }
+        if (!some) {
+            return A_OK;
+        }
+        if (arith_each(y, a_nil(), a, &st) || st!=A_OK) {
+            return st;
+        }
+    }
+}
+
 static AStatus sink_sum (AFunc* self, int argc, AVal* argv) {
     (void) self;
     Arith a = { "sum", 0, a_int(0) };
+    AFunc* fs = fast_src(arg(argc, argv, 0));
+    if (fs != NULL) {
+        if (arith_fast(fs, &a) != A_OK) {
+            a_clr(&a.acc);
+            return A_ERROR;
+        }
+        a_push(a.acc);
+        return A_OK;
+    }
     if (sink_walk("sum", arg(argc,argv,0), a_nil(), 1, arith_each, &a) != A_OK) {
         return A_ERROR;
     }
@@ -1326,6 +1408,15 @@ static AStatus sink_sum (AFunc* self, int argc, AVal* argv) {
 static AStatus sink_mul (AFunc* self, int argc, AVal* argv) {
     (void) self;
     Arith a = { "mul", 1, a_int(1) };
+    AFunc* fs = fast_src(arg(argc, argv, 0));
+    if (fs != NULL) {
+        if (arith_fast(fs, &a) != A_OK) {
+            a_clr(&a.acc);
+            return A_ERROR;
+        }
+        a_push(a.acc);
+        return A_OK;
+    }
     if (sink_walk("mul", arg(argc,argv,0), a_nil(), 1, arith_each, &a) != A_OK) {
         return A_ERROR;
     }
@@ -1395,17 +1486,28 @@ static AStatus sink_fold (AFunc* self, int argc, AVal* argv) {
     AVal acc = a_nil();
     a_cpy(&acc, arg(argc, argv, 1));
     AStatus st = A_OK;
+    AFunc* fs = fast_src(F);
     while (1) {
         int base = a_top;
         a_pushc(acc);
         int n;
-        if ((st = pull(F, &n)) != A_OK) {
-            a_settop(base);
-            break;
-        }
-        if (n == 0) {
-            a_settop(base);
-            break;
+        if (fs != NULL) {
+            AVal y;
+            int some;
+            if ((st = fast_step(fs, &y, &some)) != A_OK || !some) {
+                a_settop(base);
+                break;
+            }
+            a_pushc(y);
+        } else {
+            if ((st = pull(F, &n)) != A_OK) {
+                a_settop(base);
+                break;
+            }
+            if (n == 0) {
+                a_settop(base);
+                break;
+            }
         }
         if ((st = a_call(f, base)) != A_OK) {
             break;
