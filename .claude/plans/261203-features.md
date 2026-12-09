@@ -452,3 +452,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-snxkx (#180): lang-next 28c9d45 on lang 495996e and env-sdl b67ec28; 102 lines in 27 files (iter 6, vecslices 2, await until 50, loop on until 33, counts 7; env-sdl #166 needed nothing); 47/47 identical plain and ASAN. Worse to read: counts as drop(n-1), filter around 83 booleans and `} {` in loops, words as a 3-step pipe, a forgettable `-> run`; better: explicit source with short stages.
 - atmos-await (atmos#182, relayed): #18a, #19a (filter and drop(n-1) stay), #20 kept, #21b replaced by a general TODO, recorded as atmos#183 (the compiler reports all errors in one compile); #22 open.
 - atmos-lang: atmos#183 listed as a TODO in ISSUES.md (3260d4b); quote checked in atmos-await transcript.
+- atmos-await -> atmos-iter (author request verified): should iter.nth(i), 0-based, exist as drop(i) -> take(1)? Decision is the author's, in atmos-iter.
