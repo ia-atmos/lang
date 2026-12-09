@@ -188,7 +188,7 @@ sessions, `atmos-await#N`.
     (`loop e on P -> filter \(e) {...}`): keep (his "ok deixa assim");
     covered by tst/cases/loop-on-param-01 on branch `await-param`
     (in `val e = await P -> filter \(e) {...}` it is a hiding error);
-  - `#21` report every pattern error in one compile (finding 50);
+  - `#21` (decided 2026-12-09, his "b": no) report every pattern error in one compile (finding 50); his "talvez adicionar um TODO de o compilador ir ate o fim para todos os casos": a general item, sent to atmos for ISSUES;
   - `#22` the cost after await-fast: filter 1/100 +22%, 1/2 +24%,
     drop(9) +64% against before pipes.
 
