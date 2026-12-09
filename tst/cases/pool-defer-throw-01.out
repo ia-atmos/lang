@@ -1,4 +1,4 @@
-defer	1
-defer	2
 defer	3
-false	[3]
+defer	2
+defer	1
+false	[1]

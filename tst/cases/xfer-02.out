@@ -7,8 +7,8 @@ true
 :dead	:b
 :3
 2
-:dead	:c
 :dead	:d
+:dead	:c
 :4
 :dead	1
 false	invalid escape : task pinned at xfer-02.atm:44

@@ -1455,6 +1455,42 @@ static int kit_next (KIt* it, ATrail** tr, ANode** n) {
     return 0;
 }
 
+// The children of a trail, in the order they started, for an abort that
+// ends them in the reverse order (atmos#154): a trail (kind 1) or a node
+// (kind 2). Returns how many; `*out` is `buf` or, past `nbuf`, an array the
+// caller frees.
+typedef struct KItem {
+    int   kind;
+    void* p;
+} KItem;
+
+static int kit_list (ATask* t, ATrail* tr, KItem* buf, int nbuf, KItem** out) {
+    KIt it;
+    kit_init(&it, t, tr);
+    KItem* v = buf;
+    int cap = nbuf;
+    int n = 0;
+    ATrail* c = NULL;
+    ANode*  d = NULL;
+    int kind;
+    while ((kind = kit_next(&it,&c,&d)) != 0) {
+        if (n == cap) {
+            cap *= 2;
+            KItem* w = malloc(cap * sizeof(KItem));
+            memcpy(w, v, n * sizeof(KItem));
+            if (v != buf) {
+                free(v);
+            }
+            v = w;
+        }
+        v[n].kind = kind;
+        v[n].p = (kind == 1) ? (void*) c : (void*) d;
+        n++;
+    }
+    *out = v;
+    return n;
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // RESUME
 ///////////////////////////////////////////////////////////////////////////////
@@ -1496,20 +1532,22 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
     // such as a pool that was never pinned
     if (tr->nkids>0 || t->desc->trails[tr->idx].kid>=0) {
         node_trav(&t->node, 1);
-        KIt it;
-        kit_init(&it, t, tr);
-        ATrail* c = NULL;
-        ANode*  n = NULL;
-        int kind;
-        while ((kind = kit_next(&it,&c,&n)) != 0) {
-            if (kind == 1) {
-                trail_abort(t, c);
+        KItem buf[16];
+        KItem* ks;
+        int nk = kit_list(t, tr, buf, 16, &ks);
+        for (int i=nk-1; i>=0 && t->trs!=NULL; i--) {
+            if (ks[i].kind == 1) {
+                trail_abort(t, (ATrail*) ks[i].p);
             } else {
+                ANode* n = (ANode*) ks[i].p;
                 node_abort(n);
                 if (n->hdr.type==A_TASKS && !n->dead) {
                     node_died(n);
                 }
             }
+        }
+        if (ks != buf) {
+            free(ks);
         }
         node_trav(&t->node, -1);
     }
@@ -1672,19 +1710,22 @@ static AStatus trail_abort (ATask* t, ATrail* tr) {
     AStatus st = A_OK;
     if (tr->nkids>0 || t->desc->trails[tr->idx].kid>=0) {
         node_trav(&t->node, 1);
-        KIt it;
-        kit_init(&it, t, tr);
-        ATrail* c = NULL;
-        ANode*  n = NULL;
-        int kind;
-        while (st==A_OK && (kind = kit_next(&it,&c,&n))!=0) {
+        // in the reverse order of their start, as a normal end (atmos#154)
+        KItem buf[16];
+        KItem* ks;
+        int nk = kit_list(t, tr, buf, 16, &ks);
+        for (int i=nk-1; st==A_OK && i>=0 && t->trs!=NULL; i--) {
             // a module is left to the block that pins it, which ends it
             // in its turn, as the trail unwinds: what the rest of the
             // program declared after it may still use it
-            if (kind!=1 && n->hdr.type==A_XTASK && ((ATask*)n)->mod) {
+            ANode* n = (ANode*) ks[i].p;
+            if (ks[i].kind!=1 && n->hdr.type==A_XTASK && ((ATask*)n)->mod) {
                 continue;
             }
-            st = (kind == 1) ? trail_abort(t, c) : node_abort(n);
+            st = (ks[i].kind == 1) ? trail_abort(t, (ATrail*) ks[i].p) : node_abort(n);
+        }
+        if (ks != buf) {
+            free(ks);
         }
         node_trav(&t->node, -1);
         if (t->trs==NULL || tr->status==TR_OFF) {
@@ -1725,8 +1766,9 @@ static AStatus node_abort (ANode* n) {
         node_trav(n, 1);
         // every task is aborted, even after a defer that throws (review
         // D-L2), as the spawns of a block: the last thrown is caught
+        // in the reverse order of their start (atmos#154)
         int cnt = n->ndns;
-        for (int i=0; i<cnt; i++) {
+        for (int i=cnt-1; i>=0; i--) {
             AStatus st2 = node_abort(n->dns[i]);
             if (st == A_OK) {
                 st = st2;
