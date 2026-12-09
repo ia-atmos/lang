@@ -442,3 +442,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (IDIOMS, the author in atmos-iter 2026-12-09 "Sim", verified in its transcript): bare iter stages after any `->`, sources keep `iter.`; exception for an operand of a binary operator (parentheses); `langs` and `xis.in` examples follow (atmos-iter iter-bare fe193e8d handed to atmos-lang).
 - atmos-lang: iter-bare (atmos-iter #85a, manual and 11 cases, no src change) merged into lang-next f07f5a6; cases 705, guide 14.
 - atmos-await: branch await-fast fa69aa9f handed to atmos-lang: pipes after patterns run inside the pattern match (selective filter -15% vs lang-next), dead count/until runtime code removed; ASAN and 48 cfgs green.
+- atmos-lang: await-fast merged into lang-next 74f21de; against before-pipes: filter 1/100 +22% (was +44%), filter 1/2 +24%, drop(9) +64% (was +85%); ASAN 705, cfgs 48, guide 14; set B within 0.12%.
