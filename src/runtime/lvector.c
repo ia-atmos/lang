@@ -360,7 +360,7 @@ static const char* seq_kind (const Seq* q) {
 
 // `v` as a sequence (a table, bytes or a slice, frozen or not); `ok` is 0
 // if it is none of them, with no error raised.
-static inline AStatus seq_of (AVal v, Seq* q, int* ok) {
+static inline __attribute__((always_inline)) AStatus seq_of (AVal v, Seq* q, int* ok) {
     *ok = 1;
     switch (v.type) {
         case A_STR:
@@ -408,7 +408,7 @@ static inline AStatus seq_of (AVal v, Seq* q, int* ok) {
 }
 
 // Argument `i` of `f` as a sequence.
-static inline AStatus arg_seq (int argc, AVal* argv, int i, const char* f, Seq* q) {
+static inline __attribute__((always_inline)) AStatus arg_seq (int argc, AVal* argv, int i, const char* f, Seq* q) {
     AVal v = arg(argc, argv, i);
     int ok;
     if (seq_of(v, q, &ok) != A_OK) {
@@ -735,10 +735,20 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
                 memcpy(d, b.s, m);
                 d += m;
             }
-            Seq x = {0};
-            join_elem(seq_get(&vs,i), &x);
-            memcpy(d, x.s, x.n);
-            d += x.n;
+            // checked by the first pass, with no code run since: the
+            // text of bytes or of a slice of bytes, read directly
+            AVal e = seq_get(&vs, i);
+            const char* xs;
+            int64_t xn;
+            if (e.type == A_STR) {
+                xs = A_STR_OF(e)->s;
+                xn = A_STR_OF(e)->len;
+            } else {
+                xs = A_STR_OF(A_SLICE_BASE(e))->s + A_SLICE_OFF(e);
+                xn = a_slice_len(e);
+            }
+            memcpy(d, xs, xn);
+            d += xn;
         }
         a_push(ret);
         return A_OK;
