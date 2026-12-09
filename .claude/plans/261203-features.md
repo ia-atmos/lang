@@ -497,3 +497,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-snxkx #189 done: lang-next 80e8caf on lang bfed767, 3 sites, setup pins ATMOS_REV=bfed767; 47/47 identical plain and ASAN.
 - lang-next ef8c01c: G1 merged (#154 abort finalizes children in reverse order, may change port output, no static count; #177 pin of a frozen literal 349 -> 182 instr/iter). Gate green, callgrind unchanged.
 - #193 approved: env-sdl, sdl-snxkx, sdl-pingus check traces against ef8c01c (#154 abort order), no change.
+- env-sdl #193: 35 tests plain and ASAN pass against ef8c01c (Rocks included); no trace or image differs.
