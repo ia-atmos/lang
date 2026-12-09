@@ -256,6 +256,15 @@ val hit = iter.range(0, w + 1) -> any(hits_y) -> run
 
 Each `run` stays next to its source.
 
+### Words of a text are slices without the empty ones (lang-next, atmos-iter#87b, atmos#181.4)
+
+```
+iter.slices(s, " ") -> filter \{ #it > 0 } -> vector -> run
+```
+
+There is no `string.words` and no flag on `slices`: the `filter` says what it
+skips.
+
 ### A chain used as a value ends in `-> run` (lang-next, atmos-iter#98, atmos#181.2)
 
 A sink (`count`, `sum`, `min`, `vector`...) is a pipe: without `-> run` the
