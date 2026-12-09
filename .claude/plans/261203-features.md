@@ -470,3 +470,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - lang-next c439ef1: iter-tags merged (#181.2): iter functions tagged, errors name the tag; ASAN and cfgs 48 green; callgrind set B within +0.5% (nop +0.89%, fixed start cost).
 - atmos-iter correction: iter.nth IS created (the author: "desculpe, é pra criar sim"); branch iter-nth handed to atmos-lang.
 - lang-next f97d155: iter-nth merged (`iter.nth(F, i)`, also `await :X -> nth(i)`); gate green, callgrind unchanged. #182 row updated.
+- #179c decided: kept as is (bare stage typos already fail at compile time).
