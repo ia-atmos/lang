@@ -3911,7 +3911,10 @@ supported:
     (`loop l in io.lines(f) {...}`)
 - `(:number,:number)`:
     ranges from the first number up to the second number, which is excluded:
-    `(a,b)` has `b-a` iterations, and `(0,#v)` ranges over the indexes of `v`
+    `(a,b)` has `b-a` iterations, and `(0,#v)` ranges over the indexes of `v`;
+    unlike former versions of Atmos, which included it, the end is excluded,
+    so a loop from `1` to `n` is `(1, n+1)` (`etc/review-ranges.py` lists the
+    ranges of a project to review)
 - `(:number,:number,:number)`:
     ranges from the first number towards the second, which is excluded, by
     the third, the step, which may be negative or a float (`(10,0,-2)` is
@@ -5138,7 +5141,10 @@ es -> iter.v -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5
 - `math.pow(x, y)`: `x` to the power of `y`, as a float
 - `math.random()`: a random float in `[0,1)`
 - `math.random(n)`: a random integer from `0` to `n-1`
-- `math.random(a, b)`: a random integer from `a` to `b-1`
+- `math.random(a, b)`: a random integer from `a` to `b-1`; unlike Lua's
+  `math.random(m, n)` and former versions of Atmos, `b` is excluded, as in a
+  range: `math.random(0, 1)` is always `0`, and a coin is `math.random(0, 2)`
+  (`etc/review-ranges.py` lists the calls of a project to review)
 - `math.randomseed(n)`: sets the seed of the random numbers; `math.random` and
   [`iter.random`](#iter) use the same generator
 - `math.huge`: the infinity
