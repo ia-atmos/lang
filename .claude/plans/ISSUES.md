@@ -1168,3 +1168,20 @@ callgrind set B against c9a3c42: rng -8.0% (as iter.sink.sum(
 iter.source.range(0, 1000))), the others +1.7% to -5.2%; lnx uses `next`
 and is out of set B. Port compile scan unchanged (166/712, 150 with other
 C); removed API in ports' main: next( 3, iter.* 20, io.lines 10.
+
+## atmos-iter#86, #87b, #88: vector.slices, vector.reverse (vecslices, 2026-12-09)
+
+Decided by the author (TODO-iter #86, #87, #88). Branch vecslices
+(atmos-libs, 7e956fb + fe7357c + 9189954): vector.split -> vector.slices
+(pieces are slices of v, no copy), vector.reverse(v) in place (table,
+bytes, slice), string.words removed; manual (vector, string, the
+verb/noun rule); cases vector-seq-01, slice-08, string-01, string-join-01
+updated, vector-reverse-01 new. Held twice at callgrind: 7e956fb set B sj
+(vector.slices) +6.06% (join over slices, a_slice_len out of line, slice
+create/free); fe7357c cin +2.11% (vlen out of line). With 9189954, merged
+into lang-next 4569bc5 (tree equal). On the merge: ATMOS_ASAN=1 make test
+passes (cases 700), test-cfgs 48, test-guide 14; callgrind set B against
+a25492f: sj -1.37%, the others within -0.11% to +0.07%. Ports (lang-next,
+untouched): sdl-pingus engine/engine.atm:47, :300, game/game.atm:33, :34,
+screens/options.atm:21; sdl-snxkx eng/text.atm:46, src/info.atm:183; main
+of the 15 ports: none.
