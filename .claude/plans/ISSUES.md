@@ -1356,3 +1356,18 @@ guide 14, env 1); compiler only, no cfgs/callgrind needed. Ports: 26
 `@(i, +)` sites in 16 repos break at compile time (mechanical `+` -> `#`);
 none uses `@(i, #)` with the old meaning (my copies: env-sdl 1, sdl-pingus
 3, sdl-snxkx 3). Merged into lang-next (tree equal with 528a7322).
+
+G1 from atmos-issues (the author, "#G1: sim"; the author approved the
+merge here, "Merge agora"), branch g1 3cd3c34:
+- #154: an abort finalizes the children of a block in the reverse order
+  of their start, as a normal end and as the manual says (trail_abort and
+  the leftovers of trail_end walk the children backwards, a pool aborts
+  its tasks backwards). 9 outputs flip (7 cases, 2 golden); with several
+  throwing defers in a pool, the error caught is now the first spawned.
+  New abort-order-01.
+- #177: a pin of a frozen literal is bound as a val (gen_dcl_chk), the
+  same C. 5M iterations: pin inside 349 -> 182 instructions per iteration
+  (val 182, pin outside 105). New pin-lit-01, outputs as before.
+Gate: asan test green (cases 713, golden 443, rt 36, lex 103, cli 49,
+guide 14, env 1), test-cfgs 48; callgrind set B unchanged.
+Merged into lang-next (tree equal with g1).
