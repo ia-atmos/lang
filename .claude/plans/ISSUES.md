@@ -1387,3 +1387,15 @@ pool is the first level up, as `:parent`, so `emit @2` reaches the owner
 of the pool. New test emit-pool-level-01 (@:parent and @1: nothing; @2:
 the owner; @3: the owner and outside), asan ok; test-guide 14/0. Branch
 emit-pool-149 d0b6f66, merged into lang-next (tree equal).
+
+#196 (atmos; the author, "Sigo as recomendações"): manual warnings that
+the end is excluded, unlike Lua's math.random and former Atmos, in Loop
+(the `(a,b)` range: a loop from 1 to n is `(1, n+1)`) and in Math
+(`math.random(0, 1)` is always 0, a coin is `math.random(0, 2)`); both
+point to the new etc/review-ranges.py [dir ...], which lists with file
+and line each loop over `(a, b [, s])`, `iter.range` with 2-3 arguments
+(call or after `->`), `math.random(a, b)` and `iter.random(seed, a, b)`,
+marking literal `b == a + 1` as "(one value)"; read only, skips comments
+and strings. Port lang-next copies: sdl-pingus 10, sdl-snxkx 13, env-sdl 6.
+Branch ranges-196 fe18cd1, merged into lang-next (tree equal); test-guide
+14/0.
