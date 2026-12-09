@@ -478,3 +478,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - lang-next 9e54a64: holes-doc merged: #153 manual sentence (952b457, holes branch kept unmerged); #185 manual chains as source-as-stage (15dbc77), new test iter-08 under ASAN.
 - sdl-snxkx: IDIOMS proposal (it in one-line stage lambdas) after the author's question, recorded as #187; it applies 4 of 6 chains with #186.
 - atmos-issues triage of the old open items (#141-#174, #177): #146, #150, #169, #171 closed with evidence; groups 1/2/3 with recommendations written in each row, checked on lang-next 9e54a646. #178 held, #184 skipped, unchanged.
+- #187 approved ("#187: sim"): IDIOMS "A lambda of a stage names its value `it` when it fits on one line".

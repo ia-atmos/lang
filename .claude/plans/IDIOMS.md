@@ -243,6 +243,24 @@ parentheses (`["en"] <++ F -> filter(\{ ... })`), or the call is
 (the author, 2026-12-09, in atmos-await: "Pode tirar o parenteses em volta
 do lambda? Adicionar ao idioms?", then "Sim, manda".)
 
+### A lambda of a stage names its value `it` when it fits on one line (atmos#187)
+
+A stage whose lambda fits on one line uses `\{ ... it ... }`. A name,
+`\(x) { ... }`, is for a body of several lines, or where a lambda inside
+another would hide the outer `it`.
+
+```
+;; not
+s -> iter.v -> count \(t) { n@k >= t } -> run
+A.units -> iter.v -> count \(u) { classes.has_class(u, :enchanter) } -> run
+;; but
+s -> iter.v -> count \{ n@k >= it } -> run
+A.units -> iter.v -> count \{ classes.has_class(it, :enchanter) } -> run
+run.units -> iter.v -> map \(u) {         ;; stays: several lines, u many times
+    [ character=classes.unit_character(u), level=classes.unit_level(u), ... ]
+} -> to.vector
+```
+
 ### A condition that is already a function goes by its name (atmos#182)
 
 A stage that takes a function (`filter`, `map`, `any`, `count`...) takes
