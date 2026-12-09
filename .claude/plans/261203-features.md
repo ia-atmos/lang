@@ -546,3 +546,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-sdl #199: 1 table protocol 5c69aec (needs env-pico deviation, told atmos-envs #22); 2 music value dd368eb (API change, pushed; sdl-pingus engine.atm:356-358 told); 3 `pin sdl = &[...]` BLOCKED (frozen function with native code refused; to the author as #203); 4 modifier keys 5d8b39d, go given (no active user affected; sdl-tux main later). #197 env-sdl: 6 math.random in Rocks, all already end+1, no change.
 - #201 approved ("#201 sim"): pico-slides migrates on lang-next.
 - #202 approved ("#202 ok"): IDIOMS notes on #141 (a port keeps the original), #159 (await false holding a par branch is fine), #165 (unless timers cut the frame).
+- sdl-snxkx ee8aafe: env-sdl pin moved to lang-next dd368eb (#199), no source change, 47/47 identical plain and ASAN; lang 4c1455d.
