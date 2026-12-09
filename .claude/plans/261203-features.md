@@ -455,3 +455,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-await -> atmos-iter (author request verified): should iter.nth(i), 0-based, exist as drop(i) -> take(1)? Decision is the author's, in atmos-iter.
 - #153b decided by the author: `#` is the first empty position, `@+` writes there; sent to atmos-lang.
 - atmos-await: atmos#182 closed (#22a cost kept; await-param test handed to atmos-lang).
+- lang-next 365d84e: await-param merged (test only, loop-on-param-01). Its commit cites atmos#183, likely meant #182 (20); atmos-await told.
