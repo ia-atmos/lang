@@ -1468,6 +1468,7 @@ formats:
 
 A table is also a vector if it contains numeric indexes starting from `0` with
 no [holes][lua-sequences].
+With holes, the length `#` is any border, as in Lua: a sequence has no holes.
 
 If the last positional entry is a call or the variadic `...`, then all of its
 values are entries of the table.
@@ -3446,7 +3447,7 @@ Unlike `a ++ b`, no new value is created:
 val v = [1]
 v <++ [2, 3]              ;; v is [1, 2, 3]
 [0] ++> v                 ;; v is [0, 1, 2, 3]
-val langs = ["en"] <++ iter.v(index)
+val langs = ["en"] <++ index -> iter.v
     -> filter(\{ it.texts >= 100 })
     -> map(\{ it.lang })           ;; ["en", ...], with no copy
 val s = *"ab"
@@ -4396,7 +4397,7 @@ as the tick of an environment:
 
 ```
 task Trap (pingus, zone) {
-    val found = \{ iter.v(pingus) -> filter(\(t) { inside(zone, t.pub) }) -> take(1) -> run }
+    val found = \{ pingus -> iter.v -> filter(\(t) { inside(zone, t.pub) }) -> take(1) -> run }
     loop {
         val t = await :tick -> filter(found) -> map(found)
         emit @t :kill               ;; `t` is the pingu that entered the zone
@@ -5110,10 +5111,10 @@ Examples:
 ```
 var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                          ;; --> (1,2)
-print(iter.v([3, 0, 5]) -> filter \{ it > 0 } -> to.vector)   ;; [3, 5]
-print(iter.kv([a=1, b=0]) -> filter(\(_, v) { v > 0 }) -> to.table)   ;; [a=1]
+print([3, 0, 5] -> iter.v -> filter \{ it > 0 } -> to.vector)   ;; [3, 5]
+print([a=1, b=0] -> iter.kv -> filter(\(_, v) { v > 0 }) -> to.table)   ;; [a=1]
 pin es = [[hp=3], [hp=0], [hp=5]]
-iter.v(es) -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5]]
+es -> iter.v -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5]]
 ```
 
 ## Math
@@ -5162,7 +5163,7 @@ Examples:
 string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
 string.format("%s|%t", :class.ranger, :x)   ;; "class.ranger|:x"
 string.upper("ok")                          ;; OK
-iter.slices(" one  two ", " ") -> filter \{ #it > 0 } -> to.vector
+(" one  two ", " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
                                             ;; ["one", "two"]
 ```
 
@@ -5201,22 +5202,26 @@ A function of another library joins a chain the same way, with the tag of its
 kind: `func evens :iter.pipe (F) { F -> filter \{ it % 2 == 0 } }`.
 An iterator with no tag, any function with no arguments, works as well.
 
-The iterator comes first, so that a [pipe](#pipes) chains them:
+The iterator comes first, so that a [pipe](#pipes) chains them, and the
+chain reads in the order of the data: the value comes first, and its source
+is a stage after it:
 
 ```
 import iter
-val ns = iter.v(es) -> filter \{ it.hp > 0 } -> map \{ it.name }
+val ns = es -> iter.v -> filter \{ it.hp > 0 } -> map \{ it.name }
             -> vector -> run          ;; the names of the live ones
 ```
 
 After `->` or `-->`, a name that is not declared is a pipe or a sink of
 `iter`, and needs no `import`; a lambda as the only argument needs no
 parentheses.
-A source is written in full, so the same chain reads:
+A source is written in full (`iter.v`, `io.lines`), and several arguments go
+to it as a group:
 
 ```
 import iter
-val ns = iter.v(es) -> filter \{ it.hp > 0 } -> map \{ it.name } -> vector -> run
+val s = (0, 10) -> iter.range -> sum -> run          ;; 45
+val ws = ("a  b", " ") -> iter.slices -> filter \{ #it > 0 } -> vector -> run
 ```
 
 The events of an [await pattern](#pipes-after-a-pattern) are also a source:
@@ -5258,14 +5263,14 @@ Pipes (`f` gets the values of each step):
 - `iter.drop(F, n)`, `iter.drop(F, f)`: the steps after the first `n`, or from
   the first for which `f(...)` is falsy
 - `iter.nth(F, i)`: the step at position `i` (`0`, `1`, `2`...), and then the
-  end, as `drop(i) -> take(1)`: `io.lines(f) -> nth(10) -> run` is the
+  end, as `drop(i) -> take(1)`: `f -> io.lines -> nth(10) -> run` is the
   eleventh line; after a pattern, `await :X -> nth(2)` awakes at the third
   `:X`
 - `iter.zip(F1, F2, ...)`: the first value of each, side by side, until one
   ends
 - `iter.chain(F1, F2, ...)`: the steps of each, one after the other
 - `iter.index(F)`: the position `i` (`0`, `1`, `2`...) before the values of
-  each step: `loop i, x in iter.v(t) -> filter(f) -> index {...}`
+  each step: `loop i, x in t -> iter.v -> filter(f) -> index {...}`
 - `iter.flatten(F [, f])`: the elements of each first value of `F`, or of
   `f(...)` for each step: of an iterator, its first values; of a collection,
   its elements
@@ -5318,15 +5323,15 @@ walked again and across awaits.
 Examples:
 
 ```
-val e = iter.v(enemies) -> filter \{ it.hp <= 0 } -> take(1) -> run
+val e = enemies -> iter.v -> filter \{ it.hp <= 0 } -> take(1) -> run
                                                     ;; the first dead enemy, or nil
-val es = to.vector(iter.v(enemies) -> filter \{ it.hp > 0 })   ;; the live enemies
-val n = iter.v(enemies) -> count \{ it.hp > 0 } -> run  ;; how many
-val ls = to.vector(io.lines("f.txt") -> filter \{ #it > 0 })
+val es = to.vector(enemies -> iter.v -> filter \{ it.hp > 0 })   ;; the live enemies
+val n = enemies -> iter.v -> count \{ it.hp > 0 } -> run  ;; how many
+val ls = to.vector("f.txt" -> io.lines -> filter \{ #it > 0 })
 loop k in iter.k([x=1, y=2]) { print(k) }           ;; x, y
-val d = iter.v(enemies) -> min \{ dist(me, it) } -> run   ;; the closest
-to.bytes(iter.join(iter.slices("a b c", " "), "+"))  ;; "a+b+c", no vector between
-to.vector(iter.random(42, 1, 7) -> take(10))    ;; ten dice
+val d = enemies -> iter.v -> min \{ dist(me, it) } -> run   ;; the closest
+("a b c", " ") -> iter.slices -> join("+") -> to.bytes  ;; "a+b+c", no vector between
+to.vector((42, 1, 7) -> iter.random -> take(10))    ;; ten dice
 ```
 
 ## Vector
@@ -5407,7 +5412,7 @@ vector.slice("hello", 1, 4)         ;; ell
 vector.slices("a,b,,c", ",")        ;; ["a", "b", "", "c"], slices of the text
 vector.join([[1],[2]], [0])         ;; [1, 0, 2]
 vector.repeat("ab", 2, "-")         ;; ab-ab
-iter.v([0, 1, 2]) -> map(to.string) -> to.vector -> vector.join("-")   ;; 0-1-2
+[0, 1, 2] -> iter.v -> map(to.string) -> to.vector -> vector.join("-")   ;; 0-1-2
 ```
 
 ### Slices
@@ -5720,7 +5725,7 @@ func is.sub (a, b) {
         !is.deep(type(a), type(b)) => false   ;; (integer and float are numbers)
         is.type(a, :tag)   => is.dot(a, b)
         is.type(a, :table)  => ((tag(b) == nil) || is.tag(a, tag(b))) &&
-                               iter.run(iter.all(iter.kv(b), \(k,v) { is.sub(a@k, v) }))
+                               (b -> iter.kv -> all(\(k,v) { is.sub(a@k, v) }) -> run)
         else => is.deep(a, b)
     }
 }
