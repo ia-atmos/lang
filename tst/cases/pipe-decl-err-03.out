@@ -1,0 +1,1 @@
+pipe-decl-err-03.atm : line 4 : near 'take' : invalid pipe : 'take' is declared here; write 'iter.take' for the pipe of iter, or '(take)' for this one

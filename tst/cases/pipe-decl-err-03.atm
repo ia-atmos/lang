@@ -1,0 +1,4 @@
+;; also as the head of a call (#204.1)
+import iter
+func take (F, n) { F }
+print([3,1,2] -> iter.v -> take(1) -> iter.vector -> run)

@@ -1,0 +1,5 @@
+;; a declared name after -> that is a pipe of iter is an error (#204.1):
+;; here the module vector, imported
+import iter
+import vector
+print([3,1,2] -> iter.v -> vector -> run)

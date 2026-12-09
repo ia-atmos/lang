@@ -1,0 +1,3 @@
+;; a name in parentheses after -> is never the pipe of iter (#204.1)
+import iter
+print([1] -> iter.v -> (sum) -> run)

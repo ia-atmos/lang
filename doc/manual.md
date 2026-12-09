@@ -5229,6 +5229,10 @@ val ns = es -> iter.v -> filter \{ it.hp > 0 } -> map \{ it.name }
 After `->` or `-->`, a name that is not declared is a pipe or a sink of
 `iter`, and needs no `import`; a lambda as the only argument needs no
 parentheses.
+A declared name that is also a pipe of `iter` there is an error, such as
+`-> vector` after `import vector`, or a function `max` of the program: write
+`iter.vector` for the pipe of `iter`, or `(max)` for the declared one, since a
+name in parentheses is never the pipe of `iter`.
 A source is written in full (`iter.v`, `io.lines`), and several arguments go
 to it as a group:
 

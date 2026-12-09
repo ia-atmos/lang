@@ -2501,8 +2501,9 @@ static Expr* pipe (Tk tk, Expr* f, Expr* e, int first) {
     while (call->tag == E_PARENS) {
         call = call->u.parens.e;
     }
-    // `F -> filter(g)`, `F --> count`: a bare name may be of `iter`
-    if (first) {
+    // `F -> filter(g)`, `F --> count`: a bare name may be of `iter`;
+    // in parentheses, `F -> (max)`, it is only the declared one (#204.1)
+    if (first && f->tag!=E_PARENS) {
         Expr* g = (call->tag == E_CALL) ? call->u.call.f : call;
         if (g->tag == E_ACC) {
             g->stage = 1;
