@@ -126,6 +126,6 @@ sessions, `atmos-await#N`.
 | `#3` | `while` in patterns | open |
 | `#4` | Stages on sub-patterns (`<(:X -> filter(a)) || :Y>`) or only on the whole | open |
 | `#5` | Base-less predicate `await until c` | open |
-| `#6` | The predicate as an expression over `it` vs a function in `filter(...)` | open |
+| `#6` | The predicate as an expression over `it` vs a function in `filter(...)` | decided 2026-12-09: a function, as in any `filter` (his "A") |
 | `#7` | `until` that gives the result of its condition (`await :tick until iter.sink.first(...)`) | open |
 | `#8` | The name of the event in the predicate (`val e = await :X until e.n > 1`) | open |
