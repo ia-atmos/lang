@@ -179,7 +179,7 @@ sessions, `atmos-await#N`.
 - 2026-12-09, from atmos (atmos#182, his "#181 e #182: mande", "#183:
   ok deixa assim", checked in its transcript): ergonomics and cost after
   the ports' migration estimates. Items here:
-  - `#18` a short form for a filter by an expression (83 sites in
+  - `#18` (decided 2026-12-09, his "a": no short form) a short form for a filter by an expression (83 sites in
     sdl-snkrx): `-> filter \{ C }` as is, `until C` as sugar, or
     `-> when C`; a named function already goes bare (`-> filter inside`);
   - `#19` counts: `-> drop(n-1)` is off by one in every count; proposal
