@@ -523,3 +523,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #149 decided A: manual documents `emit @2` (owner of my pool); to atmos-lang.
 - #158 decided B, not now: table pun `[=a, =b]` as a TODO, not scheduled.
 - atmos-issues #158 decided B, not now: table pun `[=a, =b]`; added to TODO.md (section B), not dispatched.
+- #164 rest: TODO as two items, #164a reverse find, #164b utf8 by character; not scheduled.
