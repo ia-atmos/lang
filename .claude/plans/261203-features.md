@@ -499,3 +499,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #193 approved: env-sdl, sdl-snxkx, sdl-pingus check traces against ef8c01c (#154 abort order), no change.
 - env-sdl #193: 35 tests plain and ASAN pass against ef8c01c (Rocks included); no trace or image differs.
 - #141 decided ("#141: sim"): no language change; IDIOMS "A pause lets through the events that close a pair" (mute <!:key.up>).
+- atmos-issues #141 decided ("#141: sim"): no language change; IDIOMS "A pause lets through the events that close a pair" (`mute <!:key.up> on :Pause`). sdl-pingus D-P2 can use it; not relayed yet.
