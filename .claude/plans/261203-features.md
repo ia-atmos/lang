@@ -528,3 +528,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - TODO.md reorganized in 10 sections at the author's request; 3, 4, 46 moved to settled; atmos#183 added; session ids updated (atmos-await, atmos-issues, atmos-iter active).
 - #174 decided A (to.tag kept), the flat-hash idea also in TODO, not scheduled. Group 3 finished.
 - atmos-issues #174 decided A (to.tag(s, true) kept); flat-hash idea added to TODO.md section 1. Group 3 done: all old open items decided, on hold, skipped or TODO.
+- atmos-issues archived (the author there: "Ack. Podemos arquivar aqui?"; all pushed). Carried by atmos: env-sdl part of #162 (2), #167, #168 with #178 when environments move; #170 when ports resume; IDIOMS #141, #148, #159, #165 not relayed.
