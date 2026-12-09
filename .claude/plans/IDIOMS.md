@@ -788,6 +788,21 @@ Layers of drawing as `:desenho` and `:desenho.base` do not separate:
 `await :desenho` also takes `:desenho.base`. Make the layers siblings:
 `:tela.fundo`, `:tela.frente`.
 
+### After `->`, a declared name wins over a pipe of `iter` (atmos#204.1)
+
+`-> max`, `-> vector`, `-> join`... become `iter.max`... only when the name
+is not declared. A local `func max (a, b)` or an `import vector` takes the
+stage instead: the module is called ("invalid call : expected function :
+got table") or the local function receives the source ("invalid comparison
+: nil with function :iter.source", inside the function). Until the compile
+error decided in atmos#204.1 (the author, 2026-12-09, "a, sim"), write the
+pipe of `iter` in full, and the own function in parentheses:
+
+```
+xs -> iter.v -> iter.max -> run         ;; the pipe of iter
+xs -> iter.v -> (max) -> run            ;; the declared max, on purpose
+```
+
 ### With holes, `#` is any border (atmos#153, as Lua)
 
 `[1, nil, 3]` and `[1, 2, 3]` after `set t@1 = nil` print the same and
