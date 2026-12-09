@@ -1249,3 +1249,12 @@ filter 1 in 2 328.3M / 409.7M / 407.9M; drop(9) 188.1M / 348.3M /
 as 74f21de (clean; differs from the branch only by iter-bare). On the
 merge: ATMOS_ASAN=1 make test passes (cases 705), test-cfgs 48, test-guide
 14; callgrind set B against c7cf05e within 0.12%.
+
+## atmos-iter#73d: next leaves builtin_konst (no-next, 2026-12-09)
+
+Branch no-next (atmos-iter, 65685ef): resolver.c builtin_konst no longer
+lists `next` (removed from the runtime by #73d, iter-pull). One line and
+its comment. The author's "Sim, tire" is relayed by atmos-iter (not in
+TODO-iter). Merged into lang-next; on the merge: ATMOS_ASAN=1 make test
+passes (cases 705), test-cfgs 48, test-guide 14; generated C for set B
+identical to 74f21de, so callgrind unchanged.
