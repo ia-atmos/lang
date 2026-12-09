@@ -244,6 +244,23 @@ loop e on :mouse.button.dn -> filter \{ it.button == :left } { ... }
 
 (checked on lang-next 495996e; the author, 2026-12-09: "sim, adicione".)
 
+### A chain used as a value ends in `-> run` (lang-next, atmos-iter#98, atmos#181.2)
+
+A sink (`count`, `sum`, `min`, `vector`...) is a pipe: without `-> run` the
+chain is an iterator, a function tagged `:iter.pipe.sink`, not its value.
+Every function that `iter` makes is tagged `:iter.source`, `:iter.pipe` or
+`:iter.pipe.sink`, and an error names that tag.
+
+```
+;; not
+val n = iter.v(es) -> count \{ it.hp > 0 }        ;; n is a function
+;; but
+val n = iter.v(es) -> count \{ it.hp > 0 } -> run
+```
+
+`n == 1` with the iterator is false with no error; other uses raise
+"got function :iter.pipe.sink".
+
 ### What follows a state change goes in `:enter` (env-ray#49)
 
 What must happen right after a context sets its state (a clear after the
