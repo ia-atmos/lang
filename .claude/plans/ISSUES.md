@@ -1223,3 +1223,12 @@ c7cf05e (tree equal). On the merge: ATMOS_ASAN=1 make test passes (cases
 705), test-cfgs 48, test-guide 14; callgrind set B against 9fc57a9
 within 0.23%. Ports (lang-next, untouched): about 167 `until`/`while` in
 patterns (sdl-pingus 80, sdl-snkrx 85, env-sdl 2), 6 counts, 1 base-less.
+
+## atmos-iter#85a: bare stage names in the manual and the tests (iter-bare, 2026-12-09)
+
+Decided by the author (TODO-iter #85a). Branch iter-bare (atmos-iter,
+fe193e8): docs and tests only; the manual and 11 cases use bare stage
+names after `->`, only the source keeps `iter.`, a stage inside an
+operand of `<++` keeps its parentheses; two manual examples that hid
+their own name fixed. No src change. Merged into lang-next (tree equal);
+on the merge, cases 705 pass under asan (parallel runner), test-guide 14.
