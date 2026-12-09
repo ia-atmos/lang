@@ -16,9 +16,13 @@ examples of `context` follow lang d0fe0ac.
 Since lang-next c7cf05e (atmos-await, `await-pipes`) `until`, `while` and
 counts are not in patterns: a filter is a pipe stage after the pattern,
 `-> filter \{ it.button == :left }`, and its lambda names the event `it`
-(or a parameter of another name than the loop variable). After `->`,
-`filter`, `map`, `take`, `drop`, `count` need no `iter.` nor `import
-iter`. `await(n, P)` is `P -> drop(n-1)`; `await until c` is
+(or a parameter of another name than the loop variable). After any `->`
+(after a pattern or in a chain), every pipe and result of iter, and
+`run`, goes bare, with no `iter.` (`filter`, `map`, `take`, `drop`,
+`count`, `sum`, `min`, `max`, `fold`, `vector`, `table`, `run`...); only
+the source keeps it (`iter.v`, `iter.kv`, `iter.range`, `iter.slices`...),
+and a source after `->` is a compile error (atmos-iter, the author
+2026-12-09: "Sim"). `await(n, P)` is `P -> drop(n-1)`; `await until c` is
 `await true -> filter \{ c }`.
 Since env-iup#25, #26 (2026-12-02) env-iup uses the events of env-sdl
 (`:key.dn`/`:key.up`, `:mouse.button.dn`/`.up [x,y,button]`,
@@ -212,8 +216,12 @@ argument is a lambda is written without them.
 val ns = iter.v(es) -> iter.filter(\{ it.hp > 0 }) -> iter.map(\{ it.name })
 
 ;; but
-val ns = iter.v(es) -> iter.filter \{ it.hp > 0 } -> iter.map \{ it.name }
+val ns = iter.v(es) -> filter \{ it.hp > 0 } -> map \{ it.name } -> vector -> run
 ```
+
+The exception: a stage inside an operand of a binary operator keeps its
+parentheses (`["en"] <++ F -> filter(\{ ... })`), or the call is
+"invalid call : use parentheses to disambiguate".
 
 (the author, 2026-12-09, in atmos-await: "Pode tirar o parenteses em volta
 do lambda? Adicionar ao idioms?", then "Sim, manda".)
@@ -389,7 +397,7 @@ convert once only where no enumeration can be written.
 
 ```
 ;; not
-if iter.any([:F, :Space], \(x) { x == it.key }) { ... }
+if iter.v([:F, :Space]) -> any(\(x) { x == it.key }) -> run { ... }
 
 ;; but
 if xis.in(it.key, [:F, :Space]) { ... }
@@ -411,9 +419,9 @@ What is built only to be returned is not pinned at all:
 
 ```
 func langs () {
-    ["en"] <++ data_load("data/po/index.atm")
-        -> iter.filter \{ it.texts >= 100 }
-        -> iter.map \{ it.lang }
+    ["en"] <++ iter.v(data_load("data/po/index.atm"))
+        -> filter(\{ it.texts >= 100 })
+        -> map(\{ it.lang })
 }
 ```
 
