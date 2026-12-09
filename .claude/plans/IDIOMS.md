@@ -13,8 +13,13 @@ correction needs a change of the compiler, it goes to `atmos-lang`.
 Sources so far: `env-iup` (its `.claude/plans/IDIOMS.md`, items
 `env-iup#18` to `#23`), `pico-1oom#16`, `env-ray#48` and `#49`, `atmos-oo#11`. The
 examples of `context` follow lang d0fe0ac.
-Since lang 9d4561a the predicate of a `loop e on` names the event by
-the variable of the loop (`until e.button == :left`, not `it.button`).
+Since lang-next c7cf05e (atmos-await, `await-pipes`) `until`, `while` and
+counts are not in patterns: a filter is a pipe stage after the pattern,
+`-> filter \{ it.button == :left }`, and its lambda names the event `it`
+(or a parameter of another name than the loop variable). After `->`,
+`filter`, `map`, `take`, `drop`, `count` need no `iter.` nor `import
+iter`. `await(n, P)` is `P -> drop(n-1)`; `await until c` is
+`await true -> filter \{ c }`.
 Since env-iup#25, #26 (2026-12-02) env-iup uses the events of env-sdl
 (`:key.dn`/`:key.up`, `:mouse.button.dn`/`.up [x,y,button]`,
 `:mouse.motion`); the examples below follow them.
@@ -63,7 +68,7 @@ loop e on :mouse.button.dn [h=cnv] {
 }
 
 ;; after
-loop e on :mouse.button.dn [h=cnv] until (e.button == :left) {
+loop e on :mouse.button.dn [h=cnv] -> filter \{ it.button == :left } {
     <...>
 }
 ```
@@ -78,7 +83,7 @@ of them names its tag and does not test a field.
 
 ```
 ;; not
-loop e on :button until e.press { <...> }
+loop e on :button -> filter \{ it.press } { <...> }
 
 ;; but
 loop e on :mouse.button.dn { <...> }
@@ -87,10 +92,12 @@ loop e on :mouse.button.dn { <...> }
 ### A predicate of more than one term goes in parentheses (env-iup#20)
 
 A refinement of the rule above. The author: "Para um until desse
-tamanho, vale a pena parenteses em volta".
+tamanho, vale a pena parenteses em volta". Since `await-pipes` the
+predicate is the body of a `filter` lambda; its terms keep their
+parentheses.
 
 ```
-loop e on :mouse.button.dn until ((e.button == :left) && e.status.double) {
+loop e on :mouse.button.dn -> filter \{ (it.button == :left) && it.status.double } {
     <...>
 }
 ```
@@ -454,7 +461,7 @@ after the `par` does not run.
 val dx, dy = par :any {
     loop on :step { ... }
 } with {
-    val e = await :collision.enter until ...
+    val e = await :collision.enter -> filter \{ ... }
     return (e.x, e.y)
 }
 explode(dx, dy)
@@ -463,7 +470,7 @@ explode(dx, dy)
 val dx, dy = par :any {
     loop on :step { ... }
 } with {
-    val e = await :collision.enter until ...
+    val e = await :collision.enter -> filter \{ ... }
     (e.x, e.y)
 }
 explode(dx, dy)
@@ -537,7 +544,7 @@ val fim = (ESTADO == :fim)
 caixa(..., (if fim => VERMELHO => PRETO))
 
 ;; but
-watching :key.dn until ctrl(it, "S") {
+watching :key.dn -> filter \{ ctrl(it, ("S")) } {
     spawn Relogio(\{ max(0, J.mostra) }, false)
     await Jogo()
 }
