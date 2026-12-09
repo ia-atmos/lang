@@ -31,11 +31,28 @@ sessions, `atmos-await#N`.
 - Ports: not searched yet (asked `atmos` which repos; the author said to
   wait before the wide search).
 
+## Decided
+
+- 2026-12-09, revises `atmos-iter#81a` (his "manda a decisao pro
+  atmos-await entao" in atmos-iter, after his "e se tivesse um outro grupo
+  para push? outras impls outras regras?"; checked in its transcript):
+  - pull and push are separate, each with its own rules;
+  - `iter.pipe` stays pull as on `iter-pull` (`F -> F`, `nil` = end,
+    `zip`/`chain` are pipes);
+  - new `iter.push`: transducers, `\(down)` -> step `s(x)`, which returns
+    `:more` or `:end`; skip = `:more` without calling `down`;
+  - `iter.push` has `map`, `filter`, `take`, `drop`, `index`, `scan`,
+    `dedup`, `slide`; no `zip`/`chain` (the pattern or `par` joins events);
+  - after a pattern, bare names after `->` are looked up in `iter.push`;
+    after a pull source, in `iter.pipe` (`#85a`);
+  - the push source is the pattern itself; no push sinks for now (`await
+    P -> stages` acts as `first`; the rest goes in the body of `loop on`);
+  - the `:iter.empty` throw and the captures rule are dropped.
+
 ## Plan
 
 1. Decide the open points below, one at a time.
-2. Reshape the stages of `liter.c` into one step function (transducer)
-   that serves pull and push (`#81a`).
+2. Add `iter.push` (transducers) beside `iter.pipe`; `iter.pipe` unchanged.
 3. Parser: `->` after a pattern in `await`, `watching` and `loop on`;
    remove `until`/`while` from patterns; counted `(n, p)` as `p -> drop(n-1)`.
 4. Resolver: a bare undeclared name after `->`/`-->` is `iter.pipe.<name>` (`#85a`).
@@ -45,8 +62,9 @@ sessions, `atmos-await#N`.
 
 | `#` | Question | Status |
 |-----|----------|--------|
+| `#9` | `group`/`split` in `iter.push`: out, or flush the pending piece when the loop ends | open |
 | `#1` | Implicit import of `iter` for bare pipe names | open |
-| `#2` | What `await` gives when the stages give more than one value | open |
+| `#2` | What `await` gives when the stages give more than one value | settled by the 2026-12-09 decision: the first (`await` acts as `first`) |
 | `#3` | `while` in patterns | open |
 | `#4` | Stages on sub-patterns (`<(:X -> filter(a)) || :Y>`) or only on the whole | open |
 | `#5` | Base-less predicate `await until c` | open |
