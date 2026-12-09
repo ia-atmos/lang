@@ -1,5 +1,7 @@
 ;; a loop may clear the keys of the table it walks, as in Lua: clearing
-;; the last index (the array part shrinks) skips nothing (atmos-iter#44a)
+;; the last index (the array part shrinks) skips nothing (atmos-iter#44a);
+;; clearing a middle index moves the elements after it to the other keys,
+;; so the loop visits them after those keys, still once each (atmos#153b)
 pin a = [1, 2, 3, x=:x, y=:y]
 loop k, v in a { print(:a, k, v) ; if k == 1 { set a@1 = nil } }
 pin b = [1, 2, 3, x=:x, y=:y]

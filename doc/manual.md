@@ -1468,6 +1468,12 @@ formats:
 
 A table is also a vector if it contains numeric indexes starting from `0` with
 no [holes][lua-sequences].
+The length `#t` is always the first empty position, where `set t@+ = v`
+writes: `[1, nil, 3]` has length `1`, and so has `[1, 2, 3]` after
+`set t@1 = nil`, since clearing a position in the middle shortens the vector,
+as in Lua.
+The elements after it keep their keys, and `set t@+ = v` at the new end
+rejoins them (`[1, 9, 3]`, with length `3`).
 
 If the last positional entry is a call or the variadic `...`, then all of its
 values are entries of the table.

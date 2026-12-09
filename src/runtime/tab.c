@@ -237,10 +237,31 @@ AVal a_tab_get (ATab* t, AVal k) {
     return hget(t, k);
 }
 
+// A nil in the middle of the array part ends the vector there (atmos#153b):
+// `#` is always the first empty position, as for the constructor
+// `[1, nil, 3]`. The elements after it move to the other keys, at the same
+// keys; `@+` at the new end brings them back (the loop below in a_tab_set).
+// The old value is released last: releasing it may reach the table again.
+static __attribute__((noinline)) void acut (ATab* t, uint32_t i) {
+    uint32_t n = t->an;
+    AVal old = t->arr[i];
+    t->an = i;
+    for (uint32_t j=i+1; j<n; j++) {
+        AVal x = t->arr[j];
+        hset(t, a_int(j), x);   // the hash part takes its own reference
+        a_dec(x);
+    }
+    a_dec(old);
+}
+
 void a_tab_set (ATab* t, AVal k, AVal v) {
     k = norm(k);
     int64_t i = aidx(k);
     if (i>=0 && i<t->an) {
+        if (v.type==A_NIL && i+1<t->an) {
+            acut(t, (uint32_t) i);
+            return;
+        }
         a_cpy(&t->arr[i], v);
         // the last element is never nil
         while (t->an>0 && t->arr[t->an-1].type==A_NIL) {
