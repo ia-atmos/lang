@@ -1310,3 +1310,19 @@ Manual line, new iter-07 (also `await :X -> nth(2)`). Gate on the merge:
 asan test green (cases 708, golden 443, rt 36, lex 103, cli 49, guide 14,
 env 1), test-cfgs 48. Callgrind set B: the same as iter-tags (nothing
 added). Merged into lang-next f97d155.
+
+#153 (decided as Lua, "ficamos com lua", after the #153b cost report):
+#153b withdrawn, branch `holes` (4e53011) kept, not merged. Its numbers:
+set B within -1.9%..+0.14%; a middle cut/rejoin O(n - i) (cut at 500 of
+1000 and rewrite, ~680x; free and reuse an id in a table of 200, the
+sdl-snxkx phys `w.objs` pattern, ~18x); stack unchanged. Port sites: 0
+change output (snxkx 4 `set x@i = nil`, 1 costlier; pingus 0). Manual
+sentence in Table: "With holes, the length `#` is any border, as in Lua:
+a sequence has no holes." (branch holes-doc 952b457).
+
+#185 (approved by the author): the manual writes the source of a chain as
+a stage (`es -> iter.v -> ...`, `(0, n) -> iter.range`), in Concatenation,
+an await over a pool, String, Iter, Vector and the reference of is.sub;
+the nested equivalences of vector.slices/join stay (#93). The guide has no
+chains. New iter-08 covers every form used (asan ok). test-guide 14/0.
+Branch holes-doc 15dbc77, merged into lang-next 9e54a64 (tree equal).
