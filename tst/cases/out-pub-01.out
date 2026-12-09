@@ -1,6 +1,6 @@
 false	invalid escape : table pinned at out-pub-01.atm:9
-xtask.suspended
-xtask.dead.gone
-xtask.dead	10	10	10
-xtask.dead.gone
+:xtask.suspended
+:dead.xtask
+:xtask.done	10	10	10
+:dead.xtask
 false	invalid access : dead task

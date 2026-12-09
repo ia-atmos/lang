@@ -4,10 +4,10 @@
         }
         pin ts = tasks()
         spawn @ts T()
-        loop _,t in ts {
+        loop t in ts {
             var x = t.pub
             emit @t (:nil)
-            X.print(x)
+            print(x)
         }
         print(999)
     

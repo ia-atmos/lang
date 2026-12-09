@@ -1,0 +1,3 @@
+hide-all-02.atm : line 2 : near 'to' : invalid declaration : 'to' is already declared
+hide-all-02.atm : line 3 : near 'is' : invalid declaration : 'is' is already declared
+hide-all-02.atm : line 4 : near 'to' : invalid declaration : 'to' hides the declaration at line 1

@@ -1,3 +1,13 @@
-print("abc" ++ "def")
-print("n=" ++ 10, 1 ++ 2, 1.5 ++ "", "" ++ "")
-print(("a" ++ "b" ++ "c") == "abc")
+import to ; print("abc" ++ "def")
+print("n=" ++ to.string(10), "" ++ "")
+print(("a" ++ "b" ++ "c") ?? ("abc"))
+;; a string concatenates only with a string (atmos-strings #16b)
+print(catch true { "n=" ++ 10 })
+print(catch true { 1 ++ 2 })
+print(catch true { 1.5 ++ "" })
+print(catch true { "a" ++ [] })
+print(catch true { [] ++ "a" })
+;; the result is a new mutable string
+val s = "ab" ++ "c"
+set s@0 = 'A'
+print(s)

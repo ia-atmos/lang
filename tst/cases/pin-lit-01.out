@@ -1,0 +1,4 @@
+pin-lit-01.atm : line 16 : near 'K' : warning : pinned value given away by its block (expected 'val' at line 15, or 'unpin K')
+12000	true
+[a=[1, "x"]]	:P
+false	invalid set : frozen table

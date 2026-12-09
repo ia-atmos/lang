@@ -1,0 +1,8 @@
+:P [x=1, y=2]
+:P [1, 2]
+:P [1, 2]
+false	invalid operation '++' : different tags :A and :B
+false	invalid operation '++' : different tags :A and :B
+:A [1]
+:A [1, 3]
+false	invalid operation '++' : unexpected function

@@ -34,15 +34,20 @@
 // VALUES
 ///////////////////////////////////////////////////////////////////////////////
 
-// Types from A_STR on are heap objects with an AObj header.
+// Types from A_TAG on are heap objects with an AObj header. A tag comes
+// before a string, so that the dynamic values are one range (A_DYN).
 // A_BOX is internal: it never reaches a program as a value.
 // A_INT and A_NUM are the two subtypes of `number`: 64-bit integers
 // and doubles.
 typedef enum {
     A_NIL, A_BOOL, A_INT, A_NUM,
-    A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT,
+    A_TAG, A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT, A_SLICE,
     A_BOX
 } AType;
+
+// A dynamic value, for the pin (atmos-pin#38): a value from A_STR on.
+// Nil, booleans, numbers and tags are static.
+#define A_DYN(v) ((v).type >= A_STR)
 
 typedef struct AObj {
     int32_t  rc;
@@ -197,20 +202,44 @@ static inline AVal a_obj (AObj* o) {
 // TAGS (atmos-lang#180)
 //
 // Every object has a tag, held in its header as an index in a registry
-// of the strings used as tags: a string that becomes a tag is kept for
-// the rest of the run, and its own header holds its index (strings are
+// of the tags used so: a tag (A_TAG) that tags an object is kept for
+// the rest of the run, and its own header holds its index (tags are
 // interned and take no tag themselves). A table, a task and a pool may
 // change their tag; a function or a task prototype has the tag it was
 // created with; a native has its C kind; the other values have none.
 
-// The index of the tag `s` (a string), registered at its first use; 0
-// for nil.
+// The index of the tag `s` (an A_TAG), registered at its first use; 0
+// for nil, or for any other value.
 uint32_t a_tag_id (AVal s);
 
-// The tag of the index (borrowed): a string, or nil for 0.
+// The tag of the index (borrowed): a tag, or nil for 0.
 AVal a_tag_str (uint32_t id);
 
-// The tag of any value (borrowed): a string, or nil.
+// The hierarchy of tags, by index (atmos#98): the parent of `:a.b.c` is
+// `:a.b` (its name up to the last dot), and `:a` has none (0). Filled when
+// a tag is registered, so that a test of the hierarchy compares indexes,
+// with no bytes.
+extern uint32_t* a_tag_parents;
+
+// `t` is `p`, or `p` and a dot and more (is.dot of two tags).
+static inline int a_tag_under (AVal t, AVal p) {
+    uint32_t i = t.u.o->tag;
+    uint32_t j = p.u.o->tag;
+    while (i > j) {             // a parent is registered before its child
+        i = a_tag_parents[i];
+    }
+    return i == j;
+}
+
+// The text of the tag `t` (borrowed): `:x`, or `:"a b"` for a name that
+// is not made of letters, digits, `_` and `.` (atmos-strings#17a).
+AVal a_tag_text (AVal t);
+
+// The name `s` of `n` bytes is written with no quotes: letters, digits,
+// `_` and `.` only.
+int a_tag_isname (const char* s, size_t n);
+
+// The tag of any value (borrowed): a tag, or nil.
 AVal a_tagof (AVal v);
 
 static inline int a_truthy (AVal v) {
@@ -273,6 +302,10 @@ extern const char* atm_files[];
 //  - a task body is one deeper than the block it is attached to
 extern int a_depth;
 
+// Nesting of data that the deep operations walk (to.string, data.copy,
+// is.deep, is.sub, ??, &): bounded to protect the C stack (review D-L5).
+#define A_DEEP_MAX 5000
+
 // Shows the pending error and its trace: the calls it crossed, from
 // the outermost one, then the line that raised it.
 void a_error_dump (void);
@@ -299,7 +332,7 @@ extern int          a_pay_n;
 void a_free (AObj* o);
 
 static inline void a_inc (AVal v) {
-    if (v.type >= A_STR) {
+    if (v.type >= A_TAG) {
         v.u.o->rc++;
     }
 }
@@ -309,7 +342,7 @@ static inline void a_inc (AVal v) {
 void a_dropped (AObj* o);
 
 static inline void a_dec (AVal v) {
-    if (v.type >= A_STR) {
+    if (v.type >= A_TAG) {
         if (--v.u.o->rc == 0) {
             a_free(v.u.o);
         } else if (v.u.o->rc==1 &&
@@ -502,11 +535,14 @@ void a_pay_pull (int n);
 // Moves the payload onto the stack. Returns the number of values.
 int a_pay_push (void);
 
-// A payload set aside while other code runs (defers, catch tests).
+// A payload set aside while other code runs (defers, catch tests), with
+// the `par :any` of a pending A_JOIN (`a_join_key`), which the other
+// code may change (sdl-pingus, atmos#135).
 typedef struct APay {
     AVal* v;
     int   n;
     int   cap;
+    void* key;
 } APay;
 
 // Moves the payload into `s`, leaving it empty.
@@ -531,22 +567,79 @@ AStatus a_catch (AVal cnd, int* ok);
 // STRINGS
 ///////////////////////////////////////////////////////////////////////////////
 
-// Strings are immutable and interned: equal contents share one
-// object, so equality is a pointer comparison. Tags are strings.
-// Contents are NUL-terminated for C interop.
+// A string is a mutable buffer of bytes, by reference, with the API of a
+// vector (atmos-strings #2b, #14d): `s@i` is a byte, an integer 0 to 255
+// (#4). It is not interned: two strings are the same only if they are the
+// same object (`raw.equal`); `==` on a string is an error (#12b), and `??`
+// compares contents (#13). A literal is one frozen object per site
+// (atmos-const#20), and `&s` freezes a string held by one reference
+// (#18b): a frozen string refuses every write.
+// A tag (`:x`) is a type of its own, A_TAG, with the same layout: the
+// name with no colon, interned and immutable, so `:x` and "x" are
+// different values.
+// Contents are NUL-terminated for C interop; `s` is valid until the next
+// write into the string.
 
 typedef struct AStr {
     AObj     hdr;
+    // a tag: of the name; a string: of its identity, fixed at its birth
+    // (a string key is matched by identity, atmos#88)
     uint32_t hash;
     uint32_t len;
-    char     s[];
+    // bytes that `s` holds, the NUL excluded
+    uint32_t cap;
+    uint8_t  frozen;
+    // `buf`, or a buffer of its own once the string grows
+    char*    s;
+    char     buf[];
 } AStr;
 
 #define A_STR_OF(v) ((AStr*)(v).u.o)
 
-// Interned string with the given contents (owned).
-AVal a_str  (const char* s, size_t len);
-AVal a_strz (const char* s);
+// A new mutable string (a value of type `bytes`) with the given contents
+// (owned); with `s` NULL, `len` bytes to be filled by who calls. Named
+// a_strz/a_str before atmos#109a: a string is a key by identity (atmos#88),
+// so a key or a name made in C is a tag, `a_tagz`, and `a_bytesz` is only
+// for text.
+AVal a_bytes  (const char* s, size_t len);
+AVal a_bytesz (const char* s);
+// A literal: one frozen object per site, A_KONST, immune to the pin.
+AVal a_str_lit (const char* s, size_t len);
+// *"...": a new mutable string with the bytes of the literal (atmos#91d).
+static inline AVal a_str_mut (AVal lit) {
+    return a_bytes(A_STR_OF(lit)->s, A_STR_OF(lit)->len);
+}
+// Two strings with the same contents: the pointer inline, the length and
+// the bytes out of line (str.c).
+int a_str_eq_x (AStr* x, AStr* y);
+static inline int a_str_eq (AVal a, AVal b) {
+    return A_STR_OF(a)==A_STR_OF(b) || a_str_eq_x(A_STR_OF(a), A_STR_OF(b));
+}
+
+static inline int a_str_frozen (AVal v) {
+    return A_STR_OF(v)->frozen;
+}
+
+// Makes room for `n` more bytes in the mutable string `x`.
+void a_str_grow (AStr* x, size_t n);
+
+// Appends bytes to the mutable string `x`.
+void a_str_add (AStr* x, const char* s, size_t n);
+
+// Interned tag with the given name, with no colon (owned).
+AVal a_tagn (const char* s, size_t len);
+AVal a_tagz (const char* s);
+#define A_TAG_OF(v) ((AStr*)(v).u.o)
+
+// The tag named by a C string that may be NULL, which gives nil (owned).
+static inline AVal a_tagzn (const char* s) {
+    return (s == NULL) ? a_nil() : a_tagz(s);
+}
+
+// A string or a tag: both hold bytes.
+static inline int a_istext (AVal v) {
+    return v.type==A_STR || v.type==A_TAG;
+}
 
 // A C number as an integer or as a float, according to its type.
 #define a_number(x) _Generic((x),                                   \
@@ -554,8 +647,8 @@ AVal a_strz (const char* s);
     default: a_int)(x)
 
 // A C string that may be NULL, which gives nil (owned).
-static inline AVal a_strn (const char* s) {
-    return (s == NULL) ? a_nil() : a_strz(s);
+static inline AVal a_bytesn (const char* s) {
+    return (s == NULL) ? a_nil() : a_bytesz(s);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -585,11 +678,22 @@ typedef struct ATab {
     uint32_t en;
     uint32_t ecap;
     uint32_t elive;
+    // frozen (atmos-const): nothing writes into it; it takes the padding
+    // before `idx`
+    uint8_t  frozen;
+    // frozen or finalized (A_FIN): a write takes the slow path, with one
+    // test in the fast one (atmos-const#22)
+    uint8_t  slow;
     int32_t* idx;
     uint32_t icap;
 } ATab;
 
 #define A_TAB_OF(v) ((ATab*)(v).u.o)
+
+static inline int a_is_frozen (AVal v) {
+    return (v.type==A_TAB && A_TAB_OF(v)->frozen) ||
+           (v.type==A_STR && A_STR_OF(v)->frozen);
+}
 
 // New empty table (owned).
 AVal a_tab (void);
@@ -670,6 +774,15 @@ typedef struct AFunc {
     AFn  fn;
     const struct AProto* task;
     int  ncap;
+    // closed (atmos-const#8a, atmos-threads#4c.1): no captures, and every
+    // global it reaches is a constant; set by the compiler and by the
+    // libraries. Only a closed function enters a constant table. It
+    // takes the padding before `caps`, with `step`.
+    uint8_t closed;
+    // a step of `iter` (liter.c): a native iterator whose call needs
+    // nothing of a_call (no line, no depth, no abort to check), which
+    // another stage of `iter` calls directly
+    uint8_t step;
     AVal caps[];
 } AFunc;
 
@@ -681,6 +794,62 @@ AVal a_func (AFn fn, int ncap);
 // A closure is born with its floor at the deepest block among its
 // captures. Called once they are set.
 void a_func_scope (AVal f);
+
+// A slice (atmos-slices): positions `off` to `off+cap-1` of a base
+// vector, a table or bytes, with no copy. It has the layout of a
+// function with three captures (`caps[0]` the base, `caps[1]` and
+// `caps[2]` integers), so that the rules of memory treat it as a closure
+// over its base: it holds the base by a count, and does not leave the
+// block of a pinned base (#4).
+#define A_SLICE_BASE(v) (A_FUNC_OF(v)->caps[0])
+#define A_SLICE_OFF(v)  (A_FUNC_OF(v)->caps[1].u.i)
+#define A_SLICE_CAP(v)  (A_FUNC_OF(v)->caps[2].u.i)
+// The kind of its base, kept when the slice itself is finalized and its
+// captures cleared: 1 for bytes (in the field `closed`, unused by a slice).
+#define A_SLICE_BYTES(v) (A_FUNC_OF(v)->closed)
+
+// New slice of `base` (a table or bytes, borrowed), from position `off`,
+// with `cap` positions (owned).
+AVal a_slice (AVal base, int64_t off, int64_t cap);
+
+
+// A new table or bytes with the elements of a slice now (owned), for the
+// functions that read a vector.
+AVal a_slice_copy (AVal v);
+
+
+// a_bytes_c(v, &s): the text of the bytes `v` for C, ended by a NUL, in `*s` (borrowed:
+// valid while `v` is): an error for a slice of bytes, which has no NUL of
+// its own (atmos-slices#115a), for dead bytes, and for any other value.
+// A native that reads text from a value that it has not checked uses it
+// instead of `A_STR_OF(v)->s`.
+// a_bytes_c_x gives its error.
+AStatus a_bytes_c_x (AVal v);
+
+// a_text(v): the same text, as an expression, for native code, where the
+// variable `AStatus st` is in scope (atmos-slices#120a). On a value that is
+// not live bytes, it sets `st` to the error of a_bytes_c, unless `st` holds
+// one already, and gives "": the C around it goes on with an empty text, and
+// the native raises right after its literal. `$x:text` in a native literal
+// is `a_text($x)`.
+// a_text_x is its slow path.
+const char* a_text_x (AVal v, AStatus* st);
+#define a_text(v) a_text_st((v), &st)
+
+// a_cint(v, "x") and a_cnum(v, "x"): the number `v` as a C integer (AInt)
+// and as a C float (AFloat), for native code, where `AStatus st` is in
+// scope (atmos#160). `x` is the name of the argument, for the error. A
+// float given to a_cint is truncated toward zero, as `(AInt)` does in C,
+// and is an error when it does not fit (an infinity, a NaN, or too large).
+// On a value that is not a number, they set `st` to the error, unless `st`
+// holds one already, and give 0, as a_text does. `$x:int` and `$x:number`
+// in a native literal are `a_cint($x, "x")` and `a_cnum($x, "x")`.
+// a_cint_x and a_cnum_x are their slow paths.
+AInt   a_cint_x (AVal v, const char* x, AStatus* st);
+AFloat a_cnum_x (AVal v, const char* x, AStatus* st);
+#define a_cint(v,x) a_cint_st((v), (x), &st)
+#define a_cnum(v,x) a_cnum_st((v), (x), &st)
+
 
 // A captured mutable variable lives in a box, shared by the function
 // that declares it and by the closures that capture it.
@@ -928,9 +1097,6 @@ typedef struct ARoot {
     uint8_t kind;
     // the task was spawned by the pattern, which aborts it at the end
     uint8_t own;
-    // count: times it must still be satisfied (0 for a pattern with
-    // no count, negative for a count of zero)
-    int32_t cnt;
     AVal    v;
     union {
         // duration: time left, in whole units
@@ -1135,8 +1301,9 @@ APatt* a_pt_val (AVal v);
 // T(...): spawns the prototype with the arguments in a table.
 APatt* a_pt_spawn (AVal proto, AVal args);
 
-// [p] until (f)  /  [p] while (f): `base` may be NULL.
-APatt* a_pt_pred (int until, APatt* base, AVal f);
+// `await P -> f` (atmos-await): `base` with the function that pulls the
+// pipes at each event that it matches (`$evstep`)
+APatt* a_pt_pipe (APatt* base, AVal f);
 
 // :any ts  /  :all ts
 APatt* a_pt_pool (int all, AVal ts);
@@ -1147,9 +1314,6 @@ APatt* a_pt_not (APatt* a);
 // p && q  /  p || q
 APatt* a_pt_bin (int and, APatt* a, APatt* b);
 
-// (n, p): `p` must be satisfied `n` times, starting again after each.
-APatt* a_pt_cnt (AVal n, APatt* a);
-
 // Establishes an await, taking over the pattern. Returns A_OK if it
 // is satisfied at once (results in the payload), or A_AWAIT if the
 // trail must suspend.
@@ -1157,9 +1321,6 @@ AStatus a_await (struct ATrail* tr, APatt* p);
 
 // The same for a single value (borrowed), with no pattern to build.
 AStatus a_await_val (struct ATrail* tr, AVal v);
-
-// The same for a value that must match `n` times: `await(n, v)`.
-AStatus a_await_cnt (struct ATrail* tr, AVal n, AVal v);
 
 // Awaits the termination of the `n` trails of the task from `lo` on.
 AStatus a_await_trails (struct ATrail* tr, int lo, int n);
@@ -1186,6 +1347,14 @@ AStatus a_pub (AVal** ref);
 //  - 4: retired: it left the place that owned it (`a_retire`)
 AStatus a_pin (AVal* slot);
 
+// unpin t[k], unpin x: the value leaves the place, which is left with
+// `nil`, and goes to `dst` with no owner, along with what it holds
+// (atmos-pin#39). Only a value with no other reference: what it holds
+// that is referenced elsewhere stays pinned, and keeps it in the
+// block. Not a task or a pool.
+AStatus a_unpin (AVal* dst, AVal t, AVal k);
+AStatus a_unpin_var (AVal* dst, AVal* slot);
+
 // val x = v: a variable only refers to a value that has an owner. A
 // unpinned value must be declared with `pin`.
 AStatus a_chk_unpinned (AVal v);
@@ -1194,7 +1363,7 @@ static inline AStatus a_chk (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return A_OK;
 #endif
-    if (v.type<A_TAB || v.u.o->pinned) {
+    if (!A_DYN(v) || v.u.o->pinned) {
         return A_OK;
     }
     return a_chk_unpinned(v);
@@ -1220,7 +1389,7 @@ static inline void a_name (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return;
 #endif
-    if (v.type>=A_TAB && !v.u.o->pinned && d>0) {
+    if (A_DYN(v) && !v.u.o->pinned && d>0) {
         if (v.u.o->ceil==0 || d<v.u.o->ceil) {
             a_ceil(v, d, a_lin);
         }
@@ -1239,7 +1408,7 @@ static inline void a_unname (AVal* vs, int n, int d) {
 #endif
     for (int i=0; i<n; i++) {
         AVal v = vs[i];
-        if (v.type>=A_TAB && v.type!=A_BOX && !v.u.o->pinned &&
+        if (A_DYN(v) && v.type!=A_BOX && !v.u.o->pinned &&
             v.u.o->ceil!=0 && (int)v.u.o->ceil>=d)
         {
             a_unname_x(&vs[i], 1, d);
@@ -1269,7 +1438,7 @@ void a_ret_forget (AObj* o);
 
 // x = v, in a `where`: pins the value if it is unpinned.
 static inline AStatus a_pin_opt (AVal* slot) {
-    if (slot->type<A_TAB || slot->u.o->pinned) {
+    if (!A_DYN(*slot) || slot->u.o->pinned) {
         return A_OK;
     }
     return a_pin(slot);
@@ -1341,13 +1510,101 @@ AStatus a_err_pinned (AVal v);
 // f:10".
 #define A_FIN 6
 
+// A frozen table (atmos-const, #17a): what `&` makes. Nothing writes into
+// it, and what it holds is frozen too (#2a): nil, booleans, numbers, tags,
+// strings, frozen tables and frozen functions. The mark is `frozen` in the
+// table (its padding).
+//  - A literal, `&[...]` of literals only, is one object per site, built
+//    once (#20): it belongs to the program, as a tag, and a pin only refers
+//    to it (#21). It also has `pinned` A_KONST and depth 0 (8: 5 and 7 are
+//    transient states of an adoption, task.c).
+//  - Any other frozen table is made at run time (`&[f()]`, `&t`): it is
+//    dynamic, and follows the pin as any table (#14, #15a).
+#define A_KONST 8
+
+
+// "invalid set : frozen table"
+AStatus a_err_frozen (void);
+// "invalid set : frozen bytes"
+AStatus a_err_frozen_str (void);
+
+// Seals the table `t`, which a constructor `&[...]` just filled, after a
+// check of its entries: `lit` for a literal (A_KONST, no block), else a
+// table made at run time, which keeps its floor and may be pinned.
+AStatus a_freeze_new (AVal t, int lit);
+
+// &e (#10a, #18b, #20a): `v` becomes frozen in place, or is already
+// frozen. A mutable table is frozen in place when it is a tree held by one
+// reference (its holder), with leaves that may be frozen; it keeps its pin
+// (#15a). Otherwise an error.
+AStatus a_freeze (AVal v);
+
+// The tables of the libraries, sealed with no check (atmos-const#3a).
+void a_freeze_lib (AVal t);
+
 AStatus a_err_fin (AVal v);
 
 static inline int a_is_fin (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return 0;
 #endif
-    return v.type>=A_TAB && v.u.o->pinned==A_FIN;
+    return A_DYN(v) && v.u.o->pinned==A_FIN;
+}
+
+// The length of a slice now: its positions that the base still has (#3).
+// Inline: the readers of `vector` take it per element.
+static inline int64_t a_slice_len (AVal v) {
+    AVal b = A_SLICE_BASE(v);
+    int64_t n = (b.type == A_STR) ? (int64_t) A_STR_OF(b)->len
+                                  : (int64_t) A_TAB_OF(b)->an;
+    n -= A_SLICE_OFF(v);
+    if (n < 0) {
+        return 0;
+    }
+    return (n < A_SLICE_CAP(v)) ? n : A_SLICE_CAP(v);
+}
+
+// An error if the slice, or its base, is dead (its block ended).
+static inline AStatus a_slice_chk (AVal v) {
+    // the slice itself pinned and finalized, then its base
+    if (a_is_fin(v)) {
+        return a_err_fin(v);
+    }
+    AVal b = A_SLICE_BASE(v);
+    return a_is_fin(b) ? a_err_fin(b) : A_OK;
+}
+
+// See a_bytes_c_x (atmos-slices#115a).
+static inline AStatus a_bytes_c (AVal v, const char** s) {
+    if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
+        *s = A_STR_OF(v)->s;
+        return A_OK;
+    }
+    return a_bytes_c_x(v);
+}
+
+// See a_text (atmos-slices#120a).
+static inline const char* a_text_st (AVal v, AStatus* st) {
+    if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
+        return A_STR_OF(v)->s;
+    }
+    return a_text_x(v, st);
+}
+
+// See a_cint (atmos#160).
+static inline AInt a_cint_st (AVal v, const char* x, AStatus* st) {
+    if (v.type == A_INT) {
+        return v.u.i;
+    }
+    return a_cint_x(v, x, st);
+}
+
+// See a_cnum (atmos#160).
+static inline AFloat a_cnum_st (AVal v, const char* x, AStatus* st) {
+    if (v.type == A_NUM) {
+        return v.u.n;
+    }
+    return a_cnum_x(v, x, st);
 }
 
 // set :out place = v: a place of an outer block refers to a task or a
@@ -1359,7 +1616,7 @@ AStatus a_out_tab (AVal t, AVal k, AVal v);
 AStatus a_out_pub (AVal v);
 
 static inline int a_same (AVal a, AVal b) {
-    return a.type==b.type && (a.type<A_STR || a.u.o==b.u.o);
+    return a.type==b.type && (a.type<A_TAG || a.u.o==b.u.o);
 }
 
 // A pinned value may only be stored where it cannot outlive its pin
@@ -1368,7 +1625,7 @@ static inline AStatus a_chk_store (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return A_OK;
 #endif
-    if (v.type>=A_TAB && a_pdepth(v)>d) {
+    if (A_DYN(v) && a_pdepth(v)>d) {
         return a_err_pinned(v);
     }
     return A_OK;
@@ -1386,23 +1643,26 @@ static inline AStatus a_chk_tab (ATab* t, AVal v) {
 #ifdef ATM_PIN_OFF
     (void) t; (void) v; return A_OK;
 #endif
-    return (v.type < A_TAB) ? A_OK : a_hold(&t->hdr, v);
+    return (!A_DYN(v)) ? A_OK : a_hold(&t->hdr, v);
 }
 
 // The place of a key that exists in a table, found with no search: an
-// integer inside the array part, or a string that is the first of its
-// chain in the hash part (strings are interned: the same contents are
-// the same object). NULL otherwise: the general case decides.
+// integer inside the array part, or a string or tag that is the first of its
+// chain in the hash part, as the same object (a tag is interned; a string
+// key is matched by identity, atmos#88). NULL otherwise: the general case
+// decides.
 static inline AVal* a_tab_place (ATab* t, AVal k) {
     if (k.type == A_INT) {
         if ((AUInt)k.u.i < t->an) {
             return &t->arr[k.u.i];
         }
-    } else if (k.type==A_STR && t->elive>0) {
+    } else if ((k.type==A_STR || k.type==A_TAG) && t->elive>0) {
         int32_t e = t->idx[A_STR_OF(k)->hash & (t->icap - 1)];
-        // the key "tag" is never an entry, and a removed entry has a
-        // nil key
-        if (e>=0 && t->ents[e].k.type==A_STR && t->ents[e].k.u.o==k.u.o) {
+        // the key "tag" is never an entry, a removed entry has a nil key,
+        // and a dead key a nil value (atmos-iter#45a)
+        if (e>=0 && t->ents[e].k.type==k.type &&
+            t->ents[e].k.u.o==k.u.o
+            && t->ents[e].v.type!=A_NIL) {
             return &t->ents[e].v;
         }
     }
@@ -1425,9 +1685,11 @@ static inline AStatus a_index (AVal* dst, AVal t, AVal k) {
 // table or a task is written here: there is nothing to check, to hold
 // or to retire, and the shape of the table does not change.
 static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
-    if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_STR && !a_is_fin(t)) {
+    // neither finalized nor frozen: one test (atmos-const#22)
+    if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_TAG &&
+        !A_TAB_OF(t)->slow) {
         AVal* p = a_tab_place(A_TAB_OF(t), k);
-        if (p!=NULL && p->type<A_TAB) {
+        if (p!=NULL && !A_DYN(*p)) {
             a_set(p, v);
             return A_OK;
         }
@@ -1442,7 +1704,7 @@ static inline void a_born (AVal x, AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) x; (void) v; return;
 #endif
-    if (v.type>=A_TAB && !x.u.o->pinned) {
+    if (A_DYN(v) && !x.u.o->pinned) {
         int p = a_pdepth(v);
         if (p > (int)x.u.o->depth) {
             x.u.o->depth = p;
@@ -1558,8 +1820,8 @@ static inline AStatus a_mod (AVal* dst, AVal a, AVal b) {
 // Compares two numbers exactly: -1, 0, 1, or 2 if unordered (NaN).
 int a_num_cmp (AVal a, AVal b);
 
-// a == b: by value for nil, booleans, and numbers; by reference for
-// objects (strings are interned). `1 == 1.0` holds.
+// raw.equal(a, b): by value for nil, booleans, and numbers; by identity
+// for objects, strings included (atmos-strings #12b). `1 == 1.0` holds.
 static inline int a_eq (AVal a, AVal b) {
     if (a.type != b.type) {
         return a_isnum(a) && a_isnum(b) && a_num_cmp(a,b)==0;
@@ -1571,6 +1833,13 @@ static inline int a_eq (AVal a, AVal b) {
         case A_NUM:  return a.u.n == b.u.n;
         default:     return a.u.o == b.u.o;
     }
+}
+
+// a == b, a != b (`neg`): `a_eq`, by identity for every dynamic value,
+// strings included (atmos#105c, back to atmos-strings #8a).
+static inline AStatus a_eqop (AVal* dst, AVal a, AVal b, int neg) {
+    a_set(dst, a_bool(a_eq(a,b) != neg));
+    return A_OK;
 }
 
 // Slow path of comparisons: strings, or raises.
@@ -1604,32 +1873,36 @@ static inline AStatus a_le (AVal* dst, AVal a, AVal b) {
     return a_less(1, dst, a, b);
 }
 
-// a ++ b: strings and numbers concatenate; tables merge, with the
+// a ++ b: two strings concatenate into a new mutable one (a string with
+// any other value is an error, atmos-strings #16b); tables merge, with the
 // vector part of `b` appended and its other keys favored.
 AStatus a_cat (AVal* dst, AVal a, AVal b);
-// set a ++= b, with `a` a table: in place (see `a_cat_set` in ops.c).
+// set a ++= b, with `a` a table or a mutable string: in place (see
+// `a_cat_set` in ops.c).
 AStatus a_cat_set (AVal a, AVal b);
+// a <++ b: the members of the iterable `b` appended to `a`, a mutable
+// table or mutable bytes, in place; gives `a`. a ++> b: the members of
+// the iterable `a` put at the start of `b`, in place; gives `b`
+// (atmos#131a).
+AStatus a_cat_in (AVal* dst, AVal a, AVal b);
+AStatus a_cat_pre (AVal* dst, AVal a, AVal b);
+// The members of `xs` in walk order, keys ignored, each one owned, in a
+// new array (std.c); freed by atm_members_free.
+AStatus atm_members (const char* op, AVal xs, AVal** vs, size_t* n);
+void    atm_members_free (AVal* vs, size_t n);
 
-// v ?? x: the value matches the pattern.
-//  - equal values
-//  - `x` names the type of `v`
-//  - `x` is a dot prefix of `v`, or of the tag of `v`
-//  - tables: every field of `x` matches the same field of `v`
+// The module `is` (atmos-libs#14a): two primitives, `is.deep` and
+// `is.dot`, and the rest defined with them.
+int a_deep    (AVal a, AVal b);   // is.deep: deep equality
+int a_dot     (AVal s, AVal p);   // is.dot: `s` is `p` or `p` and a dot
+int a_is_type (AVal v, AVal t);   // is.type: dot prefix of the type
+int a_is_tag  (AVal v, AVal t);   // is.tag: dot prefix of the tag
+int a_is_sub  (AVal a, AVal b);   // is.sub: structural subtype
+
+// v ?? x: is.type(v, x) || is.tag(v, x) || is.sub(v, x)
 int a_is (AVal v, AVal x);
 
-// X.gte(a, b): `a` is structurally more general than `b`.
-//  - equal values
-//  - strings: `a` is a dot prefix of `b`
-//  - tables: every field of `a` is more general than the same field
-//    of `b`
-int a_gte (AVal a, AVal b);
-
-// X.eq(a, b): structural equality.
-static inline int a_deq (AVal a, AVal b) {
-    return a_gte(a, b) && a_gte(b, a);
-}
-
-// X.in(v, t): `v` is a value or a non-numeric key of a table, a task
+// is.in(v, t): `v` is a value or a non-numeric key of a table, a task
 // of a pool, or a number in a range.
 AStatus a_in (AVal* dst, AVal v, AVal t);
 
@@ -1638,20 +1911,20 @@ AStatus a_in (AVal* dst, AVal v, AVal t);
 //  - number n: 0..n-1
 //  - number a, with `lim` b: a..b
 //  - nil: 0, 1, ...
-//  - function: its results, until the first is nil
-// Sets `k` to nil at the end.
+//  - pool: its tasks
+//  - function: f(), its results, until the first is nil
+// A table or a string give `k, v`; the others give only `k`
+// (atmos-iter#79a). Sets `k` to nil at the end.
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v);
 
-// The clause of the open `next` by which a loop walks the tagged table
-// `x`, or nil for its native walk (std.c, atmos-iter#30a).
-AVal atm_next_clause (AVal x);
-
-// The views of `iter.map` and `iter.filter` (std.c): whether `x` is one,
-// whether the element of `x` is its first value (a number, a function,
-// or a view of one), and the step of a view.
-int     atm_is_view    (AVal x);
-int     atm_elem_first (AVal x);
-AStatus atm_view_next  (AVal it, AVal* pos, AVal* k, AVal* v);
+// A step of a loop with three names or more (atmos-iter#53d): as
+// `a_next`, and the values after the second that the step gives (a
+// function) stay on the stack, `*nx` of
+// them. `a_next_bind` moves them into the `n` slots `xs` (nil for those
+// missing) and drops the rest. A loop with one or two names keeps
+// `a_next`, which drops them.
+AStatus a_next_x_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx);
+void    a_next_bind (int nx, int n, AVal** xs);
 
 // The counted loops over integers, `loop i in n` and `loop i in (a,b)`,
 // with no call. A range with a step, `(a,b,s)`, takes the slow path.
@@ -1665,15 +1938,83 @@ static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, 
             x   = p;
             end = (p >= it.u.i);
         } else {
-            // a..b
+            // a..b-1 (atmos-slices#14b)
             x   = (AInt) ((AUInt)it.u.i + (AUInt)p);
-            end = (x > lim.u.i);
+            end = (x >= lim.u.i);
         }
-        a_set(k, end ? a_nil() : a_int(x));
+        // one value (atmos-iter#79a); the key only ever held an integer
+        // or nil in this walk, nothing to release
+        a_put(k, end ? a_nil() : a_int(x));
         *pos = a_int((AInt) ((AUInt)p + 1));
         return A_OK;
     }
     return a_next_slow(it, lim, step, pos, k, v);
+}
+
+// A step of a loop with one name (the coder knows it): over integers,
+// the value is not written, since nobody reads it.
+static inline AStatus a_next1 (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
+    if (it.type==A_INT && step.type==A_NIL && (lim.type==A_NIL || lim.type==A_INT)) {
+        AInt p = (pos->type == A_INT) ? pos->u.i : 0;
+        AInt x;
+        int end;
+        if (lim.type == A_NIL) {
+            x   = p;
+            end = (p >= it.u.i);
+        } else {
+            x   = (AInt) ((AUInt)it.u.i + (AUInt)p);
+            end = (x >= lim.u.i);
+        }
+        a_put(k, end ? a_nil() : a_int(x));
+        *pos = a_int((AInt) ((AUInt)p + 1));
+        return A_OK;
+    }
+    return a_next_slow(it, lim, step, pos, k, v);
+}
+
+// The element of a step `k, v` of a collection: its value if it has
+// one, else its key (a pool, a number).
+static inline AVal a_elem (AVal k, AVal v) {
+    return (v.type != A_NIL) ? v : k;
+}
+
+// The member of a step `k, v` over `it`: of an iterator, its first value
+// (atmos-iter#77a); of a collection, its element.
+static inline AVal a_member (AVal it, AVal k, AVal v) {
+    return (it.type == A_FUNC) ? k : a_elem(k, v);
+}
+
+// The tag `:todo` (atmos-iter#89): a step `nil, :todo` of an iterator is
+// "no value yet"; a loop, `run` and the sinks pull again, and a pipe
+// passes it on.
+extern AVal atm_tag_todo;
+
+// The tags of the functions of `iter` (atmos-iter#98): `:iter.source`,
+// `:iter.pipe`, `:iter.pipe.sink`, and a_iter_tag to give one to a new
+// function of a kind.
+enum { A_ITER_SOURCE, A_ITER_PIPE, A_ITER_SINK, A_ITER_N };
+extern AVal atm_tag_iter[A_ITER_N];
+void a_iter_tag (AVal f, int kind);
+
+// Whether the results at `base` are `nil, :todo`.
+static inline int a_is_todo (int base) {
+    return a_top>base+1 && a_stk[base].type==A_NIL &&
+           a_stk[base+1].type==A_TAG && a_stk[base+1].u.o==atm_tag_todo.u.o;
+}
+
+// Whether a step over `it` may give more than two values: a function.
+static inline int a_next_many (AVal it) {
+    return it.type == A_FUNC;
+}
+
+// A step that may give more than two values (see a_next_x_slow); the
+// others keep the path of a_next (atmos-lang#95).
+static inline AStatus a_next_x (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx) {
+    if (a_next_many(it)) {
+        return a_next_x_slow(it, lim, step, pos, k, v, nx);
+    }
+    *nx = 0;
+    return a_next(it, lim, step, pos, k, v);
 }
 
 // String representation, as `print` shows it (owned).
@@ -1700,9 +2041,33 @@ static inline void a_not (AVal* dst, AVal a) {
 }
 
 // Name of the type of a value: "nil", "number", ...
+// The name of the type of `v`: `type(v)` and `??` read it.
+const char* a_typename_raw (AVal v);
+// The type of `v` in an error message: its name, and the tag of a
+// function with one (`function :iter.pipe.sink`, atmos-iter#98).
 const char* a_typename (AVal v);
 const char* a_typename_sub (AVal v);
+void a_typename_quit (void);
 int a_is_dead (AVal v);
+
+// The test of a_is_dead, inline for `??` (atmos-slices#11g).
+static inline int a_is_dead_i (AVal v) {
+    if (!A_DYN(v)) {
+        return 0;
+    }
+    switch (v.type) {
+        case A_XTASK:
+            return A_TASK_OF(v)->gone;
+        case A_TASKS:
+            return ((ANode*)v.u.o)->dead || v.u.o->pinned==3;
+        case A_SLICE:
+            // finalized itself, or its base (atmos-slices#11g)
+            return v.u.o->pinned==A_FIN ||
+                   (A_DYN(A_SLICE_BASE(v)) && A_SLICE_BASE(v).u.o->pinned==A_FIN);
+        default:
+            return v.u.o->pinned == A_FIN;
+    }
+}
 
 // Writes a number as `print` shows it: an integer as `5`, a float with
 // 14 significant digits and always as a float (`5.0`).
@@ -1717,16 +2082,27 @@ extern AVal atm_g_type;
 extern AVal atm_g_tag;
 extern AVal atm_g_tostring;
 extern AVal atm_g_tonumber;
+extern AVal atm_g_to;
+extern AVal atm_g_import;   // $import, internal (atmos-libs#30a)
+extern AVal atm_g_slice;    // $slice, internal: t@(i, j)
+extern AVal atm_g_evsrc;    // $evsrc, internal: await P -> f
+extern AVal atm_g_evstep;   // $evstep, internal: await P -> f
+extern AVal atm_g_evget;    // $evget, internal: await P -> f
 extern AVal atm_g_assert;
-extern AVal atm_g_X;
+extern AVal atm_g_is;
+extern AVal atm_g_data;
 extern AVal atm_g_math;
+extern AVal atm_g_env;      // $env, internal (atmos-envs#18)
 extern AVal atm_g_string;
 extern AVal atm_g_vector;
 extern AVal atm_g_os;
 extern AVal atm_g_io;
-extern AVal atm_g_next;
 extern AVal atm_g_iter;
 extern AVal atm_g_open;
+
+// The standard module `i`, in the order of `$import`, built at its first
+// call (atmos-libs#30a).
+AVal atm_std_mod (int i);
 
 // `v` as a string through the open function `tostring` (owned).
 AStatus a_tostring_open (AVal v, AVal* out);
@@ -1745,7 +2121,7 @@ int a_clause_is (AVal f);
 
 // Deep string representation: tables as `:Tag [v, k=v]`, with sorted
 // keys (owned). Fails on keys that are neither numbers nor strings.
-AStatus a_xtostring (AVal* dst, AVal v);
+AStatus a_deepstring (AVal v, AVal* out);
 
 // Deep copy of tables. Fails on a pinned value that is not a table.
 AStatus a_xcopy (AVal* dst, AVal v);
@@ -1799,7 +2175,7 @@ AStatus atm_stop (void);
 // nearest timer and delivers the time elapsed, and `*end` tells that no
 // timer can awake the program. Not alone (with secondaries): sleeps at
 // most 1 ms and delivers the whole units elapsed. It is the driver of a
-// program with no environment, and the `step` of `atmos.clock()`.
+// program with no environment, and of `--env=clock` with no `sleep`.
 AStatus atm_clock_step (int alone, int* end);
 
 // The environments with `sleep` (envs.c, atmos-envs#10): the loop that
@@ -1817,9 +2193,13 @@ int     atm_env_fds  (int* fds, int n);
 // chunk ends the program silently.
 extern int atm_test_mode;
 
-extern AVal atm_g_atmos;
+// The built-in clock as an environment (`--env=clock`): a new table,
+// primary only, whose `sleep` waits on the descriptors of the
+// secondaries; it has no `step` (envs.c).
+AVal atm_env_clock (void);
 
-// Environments registered by `atmos.env`, in order: the first is the
+// Environments registered by the compiler (the last value of each
+// environment file, atmos-envs#18), in order: the first is the
 // primary. The generic `main` (src/runtime/main.c), used when the program
 // defines none, drives them:
 //

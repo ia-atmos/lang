@@ -1,5 +1,5 @@
-kill
-child_defer
-victim_defer
-killed
-xtask.dead
+:kill
+:child_defer
+:victim_defer
+:killed
+:xtask.done

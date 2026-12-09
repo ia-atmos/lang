@@ -1,1 +1,1 @@
-math.floor("x")
+import math ; math.floor("x")

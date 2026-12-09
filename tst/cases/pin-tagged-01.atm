@@ -1,4 +1,4 @@
-;; a tagged constructor is pinned from birth as a plain one is, so it
+import io ; ;; a tagged constructor is pinned from birth as a plain one is, so it
 ;; may hold values that are pinned in its block or in an outer one
 pin d = io.open("/dev/null", "w")
 pin a = [h=d]
@@ -14,7 +14,7 @@ spawn {
     print(:closed, 1)
 }
 spawn {
-    watching :close until it.h == d {
+    watching :close -> filter \{ it.h == d } {
         await(false)
     }
     print(:closed, 2)

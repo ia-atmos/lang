@@ -1,41 +1,21 @@
-;; map, any, all, fold, sum, min, max (atmos-iter#3f)
-X.print(vector.of(iter.map([1,2,3], \{ it * 10 })))                ;; [10, 20, 30]
-X.print(vector.of(iter.map([a=1,b=2], \(v, k) { k ++ v })))        ;; [a1, b2]
-X.print(vector.of(4 -> iter.filter(\{ it % 2 == 0 }) -> iter.map(\{ it * 10 })))  ;; [0, 20]
-X.print((1, 3) -> iter.map(\{ it * it }) -> vector.of)               ;; [1, 4, 9]
-print(iter.any([1,2,3], \{ it > 2 }), iter.any([1,2], \{ it > 2 }), iter.any([], \{ true }))
-print(iter.all([1,2,3], \{ it > 0 }), iter.all([1,2], \{ it > 1 }), iter.all([], \{ false }))
-print(iter.fold([1,2,3], 0, \(a, v) { a + v }))         ;; 6
-print(iter.fold(4, 1, \(a, v) { a * (v+1) }))           ;; 24
-print(iter.fold((1, 4), 0, \(a, v) { a + v }))          ;; 10
-print(iter.fold([x=1], :z, \(a, v, k) { a ++ k ++ v })) ;; zx1
-print(iter.sum([1,2,3.5]), iter.sum([]), iter.sum(5), iter.sum((1, 10)))
-print(iter.min([3,1,2]))                                ;; 1 1
-print(iter.max([3,1,2]))                                ;; 3 0
-print(iter.min([]))                                     ;; nil
-print(iter.min(["b", "a", "c"]))                        ;; a 1
-print(iter.min([[n=3], [n=1], [n=1]], \{ it.n }).n)     ;; 1 (the first that ties)
-print(iter.max([a=5, b=9, c=2]))                        ;; 9 b
-print(iter.min((3, 7)), iter.max(4))
-;; closest_enemy (snxkx, src/attack.atm)
-pin es = [[x=10, y=0, id=:a], [x=3, y=4, id=:b], [x=0, y=9, id=:c]]
-val e = es -> iter.filter(\{ it.id != :c }) -> iter.min(\{ math.sqrt(it.x*it.x + it.y*it.y) })
-print(e.id)                                             ;; b
-;; levelset_solved (sdl-pingus, screens/levels.atm), a count
-print([:a, :b, :c] -> iter.fold(0, \(n, p) { if p != :b => n+1 => n }))  ;; 2
-;; over a pool
-task P (x) { set pub = x ; await(false) }
-pin ts = tasks()
-spawn @ts P(5)
-spawn @ts P(7)
-print(iter.any(ts, \{ it.pub == 7 }), iter.max(ts, \{ it.pub }).pub)
-X.print(vector.of(iter.map(ts, \{ it.pub })))
-;; a member kept from a walk, then another walk (no reference is lost)
-pin us = tasks()
-spawn @us P(1)
-spawn @us P(2)
-val u = iter.find(us, \{ it.pub == 1 })
-print(u.pub, iter.find(us, \{ false }), iter.any(us, \{ it == u }))
-pin tt = [[], []]
-print(catch true { iter.sum(tt) })
-print(catch true { iter.min(tt) })
+;; the results (atmos-iter#89): pipes that give one value at the end, and
+;; iter.run, the one loop, which gives the last value
+import iter, to
+val S = iter
+val K = iter
+print(iter.run(iter.take(S.range(10), 1)), iter.run(iter.take(iter.filter(S.range(10), \{ it*it > 20 }), 1)), iter.run(iter.take(S.v([]), 1)))
+print(iter.run(iter.take(iter.filter(S.kv([a=1, b=2]), \(k, v) { v == 2 }), 1)))
+print(iter.run(iter.count(S.v([1, 2, 3]))), iter.run(iter.count(S.range(10), \{ it % 2 == 0 })))
+print(iter.run(iter.sum(S.range(5))), iter.run(iter.mul(S.range(1, 5))), iter.run(iter.sum(S.v([]))), iter.run(iter.mul(S.v([]))))
+print(iter.run(iter.min(S.v([3, 1, 2]))), iter.run(iter.max(S.v([3, 1, 2]))), iter.run(iter.min(S.v([]))))
+print(iter.run(iter.min(S.v([:aa, :b, :ccc]) -> map \{ [n=#to.string(it), it] }, \{ it.n })))
+print(iter.run(iter.max(S.v(["aa", "b", "ccc"]), \{ #it })))
+print(iter.run(iter.any(S.v([1, 2]), \{ it > 1 })), iter.run(iter.all(S.v([1, 2]), \{ it > 1 })), iter.run(iter.all(S.v([]), \{ false })))
+print(iter.run(iter.fold(S.v([1, 2, 3]), 0, \(a, x) { a + x })))
+print(iter.run(iter.fold(S.kv([a=1, b=2]), 0, \(a, k, v) { a + v })))
+print(iter.run(iter.partition(S.range(6), \{ it % 2 == 0 })))
+print(iter.run(iter.unzip(S.kv([5, 6]))))
+print(iter.run(iter.unzip(S.v([]))))
+print(to.table(S.kv([a=1, b=2])))
+print(catch true { to.table(S.v([:x, :y])) })      ;; a key and a value (atmos-iter#94)
+print(iter.run(iter.table(S.kv([a=1]))), catch true { iter.run(iter.table(S.v([1]))) })

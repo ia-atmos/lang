@@ -185,7 +185,7 @@ static void bridge_round (void) {
 ///////////////////////////////////////////////////////////////////////////////
 
 static AVal env_get (int i, const char* name) {
-    AVal k = a_strz(name);
+    AVal k = a_tagz(name);
     AVal v = a_tab_get(A_TAB_OF(atm_envs[i]), k);
     a_dec(k);
     return v;
@@ -345,21 +345,17 @@ static AStatus clock_sleep (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// atmos.clock(): a new environment, the built-in clock, primary only
-// (`--env=clock`): its `sleep` waits on the descriptors of the
-// secondaries; it has no `step`.
-AStatus atmos_clock (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    (void) argc;
-    (void) argv;
+// The built-in clock as an environment, primary only (`--env=clock`):
+// its `sleep` waits on the descriptors of the secondaries; it has no
+// `step`. Returns a new table, owned by the caller.
+AVal atm_env_clock (void) {
     AVal e = a_tab();
     field(e, "sleep", clock_sleep);
     AVal m = a_tab();
     konst(m, "primary", a_bool(1));
-    AVal k = a_strz("mode");
+    AVal k = a_tagz("mode");
     a_tab_set(A_TAB_OF(e), k, m);
     a_dec(k);
     a_dec(m);
-    a_push(e);
-    return A_OK;
+    return e;
 }

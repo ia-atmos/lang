@@ -1,0 +1,2 @@
+;; a builtin of the runtime cannot be redefined (sdl-snxkx finding 39)
+func print (x) { x }

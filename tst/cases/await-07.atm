@@ -3,7 +3,7 @@ spawn {
     print(:1)
     await <:A && :B || :C>
     print(:2)
-    val e = await <:P || :Q until (it.n > 1)>
+    val e = await <:P || :Q> -> filter \{ it.n > 1 }
     print(tag(e), e.n)
 }
 emit(:Y)

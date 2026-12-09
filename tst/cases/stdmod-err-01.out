@@ -1,0 +1,1 @@
+stdmod-err-01.atm : line 1 : near 'foo' : invalid import : unknown module 'foo' : a file is a string, as in import "foo.atm"

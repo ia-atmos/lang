@@ -1,0 +1,16 @@
+var func f (x) { "any" }
+var func f (x :A) { "A" }
+var func f (x :B) { "B" }
+var func f (x :C) { "C" }
+var func f (x :D) { "D" }
+val v = [:A [], :B [], :C [], :D [], 1, :A.X []]
+var s = ""
+loop _ in 20 {                      ;; more kinds than the cache holds
+    loop _,x in v {
+        set s = s ++ f(x)
+    }
+}
+print(#s)
+print(f(:A []), f(:D []), f(nil))
+var func f (x :A.X) { "A.X" }       ;; a new clause: the cache again
+print(f(:A.X []), f(:A []), f(:A.X []))

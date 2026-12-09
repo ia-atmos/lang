@@ -10,7 +10,7 @@
 0.75
 1.0
 false	invalid loop : step is 0
-false	invalid loop : expected number : got string
+false	invalid loop : expected number : got bytes
 15	true
 [0.0, 1.0, 2.0]
 6

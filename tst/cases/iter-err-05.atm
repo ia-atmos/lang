@@ -1,1 +1,2 @@
-print(iter.min([1, :x]))
+import iter
+print(iter.run(iter.min(iter.v([1, :x]))))

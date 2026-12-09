@@ -3,5 +3,5 @@
                 throw <- :X [10]
             }
         }
-        X.print(x)
+        print(x)
     

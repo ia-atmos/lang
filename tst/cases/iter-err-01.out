@@ -1,4 +1,4 @@
 ==> ERROR:
- |  iter-err-01.atm:1 (call)
- v  iter-err-01.atm:1 (throw)
-==> invalid argument to 'keys' : expected table, tasks or string : got number
+ |  iter-err-01.atm:2 (call)
+ v  iter-err-01.atm:2 (throw)
+==> invalid argument to 'k' : expected table, tasks or string : got number

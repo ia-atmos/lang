@@ -1,4 +1,4 @@
         pin x = []
         emit(:t [x])
-        X.print(x)
+        print(x)
     

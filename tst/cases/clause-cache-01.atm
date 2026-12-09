@@ -1,0 +1,8 @@
+var func f (x) { "any" }
+var func f (x :A) { "A" }
+val a = :A.B []
+print(f(a), f(a))                   ;; the second choice is the last one
+var func f (x :A.B) { "A.B" }       ;; a new clause: chosen again
+print(f(a), f(:A []), f(10), f(a))
+var func f (x, y :B) { "B" }
+print(f(a, :B []), f(a, 1), f(:A [], :B []))

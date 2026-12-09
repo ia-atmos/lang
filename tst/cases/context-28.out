@@ -1,11 +1,11 @@
 +
-start	1	panel
+start	1	:panel
 -
-start	2	world
+start	2	:world
 +
-draw	1	panel
+draw	1	:panel
 -
-draw	2	world
-end	world
+draw	2	:world
+end	:world
 +
 -

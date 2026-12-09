@@ -1,0 +1,29 @@
+11	0
+hello	world	world
+l	[]	hello world
+[2, 3]	[1, 2, 3]
+4	5
+7	8
+6	11
+nil	nil
+9	10
+0	0
+1	3
+1	2
+["a", "b", "", "c"]
+["a", "b", ""]
+[""]
+[[1], [2], [3]]
+ababab	ab-ab-ab	[]
+[1, 0, 1, 0, 1]	[1, 2, 1, 2]
+[1, 0, 2]	a, b, c	xy	[]
+A+B
+Hi	[72, 105]	ok	[72, 105]
+AB
+false	invalid argument to 'find' : expected table : got bytes
+false	invalid argument to 'slices' : empty separator
+false	invalid argument to 'join' : expected table or bytes : got number
+false	invalid argument to 'join' : expected bytes : got table
+false	invalid argument to 'slice' : expected table or bytes : got number
+false	invalid argument to 'to.bytes' : expected byte : got number
+false	invalid argument to 'to.bytes' : expected byte : got bytes

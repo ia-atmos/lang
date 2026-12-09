@@ -41,7 +41,9 @@ static void grow (void) {
     free(old);
 }
 
-AVal a_str (const char* s, size_t len) {
+// An interned string or tag: the two kinds share the table, and equal
+// contents of different kinds are different objects.
+static AVal intern (const char* s, size_t len, uint8_t type) {
     if ((CNT+1)*2 > CAP) {
         grow();
     }
@@ -49,7 +51,8 @@ AVal a_str (const char* s, size_t len) {
     size_t i = h & (CAP - 1);
     while (TAB[i] != NULL) {
         AStr* x = TAB[i];
-        if (x->hash==h && x->len==len && !memcmp(x->s,s,len)) {
+        if (x->hash==h && x->len==len && x->hdr.type==type &&
+            !memcmp(x->s,s,len)) {
             x->hdr.rc++;
             return a_obj(&x->hdr);
         }
@@ -57,8 +60,11 @@ AVal a_str (const char* s, size_t len) {
     }
 
     AStr* x = malloc(sizeof(AStr) + len + 1);
+    x->s      = x->buf;
+    x->cap    = len;
+    x->frozen = 1;
     x->hdr.rc     = 1;
-    x->hdr.type   = A_STR;
+    x->hdr.type   = type;
     x->hdr.pinned = 0;
     x->hdr.depth  = 0;
     x->hdr.lin    = 0;
@@ -74,13 +80,105 @@ AVal a_str (const char* s, size_t len) {
     return a_obj(&x->hdr);
 }
 
-AVal a_strz (const char* s) {
-    return a_str(s, strlen(s));
+// A string is not interned (atmos-pin#38): each one made at run time is a
+// mutable object of its own (atmos-strings #2b), which follows the pin as a
+// table does. Its hash is of its identity: it is a key by identity
+// (atmos#88), and its contents change.
+AVal a_bytes (const char* s, size_t len) {
+    static uint32_t ids = 0;
+    AStr* x = malloc(sizeof(AStr) + len + 1);
+    x->hdr.rc     = 1;
+    x->hdr.type   = A_STR;
+    x->hdr.pinned = 0;
+    x->hdr.depth  = 0;
+    x->hdr.lin    = 0;
+    x->hdr.ceil   = 0;
+    x->hdr.clin   = 0;
+    x->hdr.tag    = 0;
+    x->hash   = (++ids) * 2654435761u;
+    x->len    = len;
+    x->cap    = len;
+    x->frozen = 0;
+    x->s      = x->buf;
+    if (s != NULL) {
+        memcpy(x->s, s, len);
+    }
+    x->s[len] = '\0';
+    return a_obj(&x->hdr);
+}
+
+// A literal of the program: one frozen object per site, which belongs to
+// no block (atmos-const#20, #21): a pin only refers to it, as to a tag.
+AVal a_str_lit (const char* s, size_t len) {
+    AVal v = a_bytes(s, len);
+    v.u.o->pinned = A_KONST;
+    A_STR_OF(v)->frozen = 1;
+    return v;
+}
+
+__attribute__((noinline))
+int a_str_eq_x (AStr* x, AStr* y) {
+    return x->len==y->len && !memcmp(x->s, y->s, x->len);
+}
+
+void a_str_grow (AStr* x, size_t n) {
+    size_t need = (size_t)x->len + n;
+    if (need <= x->cap) {
+        return;
+    }
+    size_t cap = (x->cap < 8) ? 8 : x->cap;
+    while (cap < need) {
+        cap *= 2;
+    }
+    if (x->s == x->buf) {
+        char* s = malloc(cap + 1);
+        memcpy(s, x->buf, x->len + 1);
+        x->s = s;
+    } else {
+        x->s = realloc(x->s, cap + 1);
+    }
+    x->cap = cap;
+}
+
+void a_str_add (AStr* x, const char* s, size_t n) {
+    // the bytes may be of `x` itself (`set s ++= s`), which may move
+    if (s>=x->s && s<=x->s+x->len) {
+        size_t off = s - x->s;
+        a_str_grow(x, n);
+        s = x->s + off;
+    } else {
+        a_str_grow(x, n);
+    }
+    memmove(x->s + x->len, s, n);
+    x->len += n;
+    x->s[x->len] = '\0';
+}
+
+AVal a_bytesz (const char* s) {
+    return a_bytes(s, strlen(s));
+}
+
+AVal a_tagn (const char* s, size_t len) {
+    // a tag is never collected: the registry holds it
+    AVal t = intern(s, len, A_TAG);
+    a_tag_id(t);
+    return t;
+}
+
+AVal a_tagz (const char* s) {
+    return a_tagn(s, strlen(s));
 }
 
 // Removes the string from the table, shifting back the entries that
 // follow it in the same probe sequence.
 void a_str_free (AStr* s) {
+    if (s->hdr.type == A_STR) {
+        // not interned; its own buffer, once it grew
+        if (s->s != s->buf) {
+            free(s->s);
+        }
+        return;
+    }
     size_t i = s->hash & (CAP - 1);
     while (TAB[i] != s) {
         i = (i + 1) & (CAP - 1);

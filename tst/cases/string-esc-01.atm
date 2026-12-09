@@ -1,4 +1,4 @@
-print("a\"b", 'it\'s', "back\\", "x\\\"y", #"\"")
-print("tab\tend", '"', "'")
-pin t = X.load("[s=\"q\\\"q\"]")
-print(t.s, X.dump(t))
+import data ; print("a\"b", "it's", "back\\", "x\\\"y", #"\"")
+print("tab\tend", "\"", "'")
+pin t = data.load("[s=\"q\\\"q\"]")
+print(t.s, data.dump(t))

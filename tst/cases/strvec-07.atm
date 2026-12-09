@@ -1,0 +1,3 @@
+;; `*` only modifies a string literal (atmos#91d): a copy is xval.copy(e)
+val s = "a"
+print(*s)

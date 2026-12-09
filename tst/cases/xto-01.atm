@@ -1,0 +1,13 @@
+import iter, to ; ;; the module into (atmos-iter#33d, #39a; named into by atmos#77): open conversions, natives in raw.xto
+var func to.string (v :Vec) { "(" ++ to.string(v.x) ++ "," ++ to.string(v.y) ++ ")" }
+print(:Vec [x=1, y=2])                          ;; (1,2)
+print(to.string(10), raw.to.string(:Vec [x=1, y=2]) ?? :bytes)
+print(to.number("0740"), to.number("x"))        ;; 740 nil
+print(iter.v([3, 0, 5]) -> filter \{ it > 0 } -> to.vector)        ;; [3, 5]
+print(iter.kv([a=1, b=0]) -> filter(\(k, v) { v > 0 }) -> to.table)        ;; [a=1]
+print(to.vector("ab"), to.vector(3), to.table([10, 20]))
+;; a type converts on its own, apart from its walk
+var func to.vector (c :Set) { iter.k(c) -> raw.to.vector }
+print(to.vector(:Set [x=true, y=true]))       ;; [x, y]
+print(catch true { to.vector(true) })
+print(type(to), type(raw.to))

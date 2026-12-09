@@ -1,7 +1,9 @@
-print(atmos.next())
+;; the time to the nearest timer, as the runtime sees it (atm_next, in
+;; C: -1 with no timer)
+print(`:number atm_next()`)
 spawn {
     await(10ms)
 }
-print(atmos.next())
+print(`:number atm_next()`)
 emit @:global 4ms
-print(atmos.next())
+print(`:number atm_next()`)

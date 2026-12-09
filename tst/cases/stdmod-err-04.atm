@@ -1,0 +1,4 @@
+import iter
+do {
+    val iter = 1
+}

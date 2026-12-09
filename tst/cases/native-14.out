@@ -1,0 +1,9 @@
+5	5
+false	invalid text : expected bytes : got slice.bytes (a copy is data.copy(s))
+false	invalid text : expected bytes : got number
+false	invalid text : expected bytes : got tag
+5
+false	1
+7
+3
+false	invalid access : dead bytes pinned at native-14.atm:29

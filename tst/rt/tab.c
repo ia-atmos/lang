@@ -55,8 +55,8 @@ int main (void) {
     assert(get(t,a_num(98))==2 && get(t,a_num(99))==1);
 
     // hash part: any key but nil
-    AVal x = a_strz("x");
-    AVal y = a_strz("y");
+    AVal x = a_tagz("x");
+    AVal y = a_tagz("y");
     a_tab_set(T, x, a_num(1));
     a_tab_set(T, y, a_num(2));
     a_tab_set(T, a_num(-1), a_num(3));
@@ -96,23 +96,24 @@ int main (void) {
     assert(n == 5);
     assert(vs[0]==10 && vs[1]==11 && vs[2]==13 && vs[3]==14 && vs[4]==15);
 
-    // many keys: rehash keeps everything
+    // many keys: rehash keeps everything (tags: a string key is matched by
+    // identity, atmos#88)
     char buf[32];
     for (int i=0; i<2000; i++) {
         snprintf(buf, sizeof(buf), "k%d", i);
-        AVal s = a_strz(buf);
+        AVal s = a_tagz(buf);
         a_tab_set(U, s, a_num(i));
         a_dec(s);
     }
     for (int i=0; i<2000; i+=2) {
         snprintf(buf, sizeof(buf), "k%d", i);
-        AVal s = a_strz(buf);
+        AVal s = a_tagz(buf);
         a_tab_set(U, s, a_nil());
         a_dec(s);
     }
     for (int i=0; i<2000; i++) {
         snprintf(buf, sizeof(buf), "k%d", i);
-        AVal s = a_strz(buf);
+        AVal s = a_tagz(buf);
         assert(get(u,s) == ((i%2 == 0) ? -1 : i));
         a_dec(s);
     }
@@ -130,7 +131,9 @@ int main (void) {
     assert(strstr(a_error_msg(), "expected table : got number"));
     assert(a_setindex(u, a_nil(), a_num(1)) == A_ERROR);
     assert(a_setindex(u, a_num(2), a_num(1)) == A_OK);
-    assert(len(u)==3 && len(x)==1);
+    AVal s = a_bytesz("x");
+    assert(len(u)==3 && len(s)==1);
+    a_dec(s);
 
     a_dec(x);
     a_dec(y);

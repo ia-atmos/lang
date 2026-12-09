@@ -1,0 +1,3 @@
+import data ; ;; a constructor as an operand of == is a compile error (atmos-strings #8a)
+val s = data.copy("x")
+print(s == ("x"))

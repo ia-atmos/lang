@@ -1,0 +1,3 @@
+;; dedup takes its mode, :seq or :all, with no default (atmos-iter#82)
+import iter
+iter.dedup(iter.v([1]))

@@ -1,0 +1,1 @@
+builtin-err-01.atm : line 2 : near 'print' : invalid func : 'print' is a builtin and cannot be redefined

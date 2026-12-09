@@ -1,0 +1,9 @@
+import vector ; ;; vector.sort sorts the positions of a slice in its base
+pin t = [5, 4, 3, 2, 1]
+vector.sort(t@(1, 4))
+print(t)
+vector.sort(t@(0, 3), \(a, b) { a > b })
+print(t)
+val s = *"dcba"
+vector.sort(s@(1, #))
+print(s)

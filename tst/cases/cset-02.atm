@@ -4,10 +4,10 @@ func idx () { set n += 1 ; 0 }
 set t@(idx()) += 10
 set t@# *= 5
 set t.v.x -= 1
-X.print(t)
+print(t)
 print(n)
 set t@+ ||= 99
-X.print(t)
+print(t)
 task T () {
     set pub = 1
     set pub += 1

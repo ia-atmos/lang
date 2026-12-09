@@ -1,1 +1,2 @@
-iter.find(true, \(v) { true })
+import iter
+iter.run(iter.take(iter.filter(true, \(v) { true }), 1))

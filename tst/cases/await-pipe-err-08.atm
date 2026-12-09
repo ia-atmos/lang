@@ -1,0 +1,3 @@
+spawn {
+    await <:any ts> -> take(1)
+}

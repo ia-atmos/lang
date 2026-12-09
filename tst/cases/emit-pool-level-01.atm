@@ -1,0 +1,18 @@
+;; from a task in a pool, the pool is a level: `@:parent` and `@1` are the
+;; pool, `@2` the owner of the pool, the task whose block holds it (atmos#149)
+task C (n) {
+    await :go
+    if n == nil { emit @:parent :hi } else { emit @(n) :hi }
+}
+task Owner (n) {
+    pin ps = tasks()
+    spawn @ps C(n)
+    par { await :hi ; print(n, :owner) } with { await :never }
+}
+loop n in [nil, 1, 2, 3] {
+    do {
+        pin o = spawn Owner(n)
+        pin x = spawn { await :hi ; print(n, :outside) }
+        emit :go
+    }
+}

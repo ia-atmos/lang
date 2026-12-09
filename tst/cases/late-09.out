@@ -1,14 +1,14 @@
 -- orphan suspended
-A	U ends
-A	defer U
-A	defer orphan
-xtask.dead
+:A	U ends
+:A	defer U
+:A	defer orphan
+:xtask.done
 -- orphan running
-B	U ends
-B	defer U
-B	defer orphan
+:B	U ends
+:B	defer U
+:B	defer orphan
 B terminated
-xtask.dead
-M	defer orphan
+:xtask.done
+:M	defer orphan
 -- end
 defer main

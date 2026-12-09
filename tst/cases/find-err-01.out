@@ -1,4 +1,4 @@
 ==> ERROR:
- |  find-err-01.atm:1 (call)
- v  find-err-01.atm:1 (throw)
-==> invalid argument to 'find' : expected table, tasks, string, number or function : got boolean
+ |  find-err-01.atm:2 (call)
+ v  find-err-01.atm:2 (throw)
+==> invalid argument to 'filter' : expected iterator : got boolean (use a source, as iter.v)

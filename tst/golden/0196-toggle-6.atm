@@ -3,5 +3,5 @@
         }
         pin t = spawn T()
         mute t (true)
-        print 'ok'
+        print "ok"
     

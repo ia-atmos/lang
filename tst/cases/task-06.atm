@@ -1,6 +1,6 @@
-task T (i) {
+import to ; task T (i) {
     defer {
-        print("aborted " ++ i)
+        print("aborted " ++ to.string(i))
     }
     await(false)
 }

@@ -1,0 +1,2 @@
+;; also as a key of a constructor
+print([@("x")=1])

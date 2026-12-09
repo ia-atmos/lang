@@ -1,0 +1,3 @@
+;; a constructor as an index is a compile error (atmos-strings #11a)
+pin t = []
+print(t@("x"))

@@ -2,7 +2,7 @@
             do {
                 val v =
                     await(true)
-                X.print(v@0)
+                print(v@0)
             }
         }
         spawn T()

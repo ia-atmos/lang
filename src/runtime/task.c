@@ -145,17 +145,17 @@ typedef enum {
     PK_HEAP,
     // T(...): becomes PK_TASK when the await starts
     PK_SPAWN,
-    // [p] until (f) / [p] while (f)
-    PK_UNTIL, PK_WHILE,
     // !p / p && q / p || q
-    PK_NOT, PK_AND, PK_OR
+    PK_NOT, PK_AND, PK_OR,
+    // `await p -> pipes` (atmos-await): `p`, and a function that pulls
+    // the pipes, first with no event when the await starts, then at each
+    // event that `p` matches; it holds when they give a step or end
+    PK_PIPE
 } PKind;
 
 struct APatt {
-    // kind, and value, task, prototype, or predicate
+    // kind, and value, task, prototype, or function of the pipes
     ARoot  r;
-    // count given to the pattern, which `r.cnt` starts from
-    int32_t n0;
     // arguments of a spawn
     AVal   args;
     APatt* a;
@@ -189,8 +189,8 @@ APatt* a_pt_spawn (AVal proto, AVal args) {
     return p;
 }
 
-APatt* a_pt_pred (int until, APatt* base, AVal f) {
-    APatt* p = patt_new(until ? PK_UNTIL : PK_WHILE);
+APatt* a_pt_pipe (APatt* base, AVal f) {
+    APatt* p = patt_new(PK_PIPE);
     p->a = base;
     p->r.v = f;
     a_inc(f);
@@ -215,37 +215,6 @@ APatt* a_pt_bin (int and, APatt* a, APatt* b) {
     p->a = a;
     p->b = b;
     return p;
-}
-
-// Count of a pattern, as `ARoot.cnt` keeps it: negative for no times.
-// Fails if it is not a number.
-#define CNT_ERR INT32_MIN
-static int32_t cnt_of (AVal n) {
-    if (!a_isnum(n)) {
-        return CNT_ERR;
-    }
-    double d = a_dbl(n);
-    if (d < 1) {
-        return -1;
-    }
-    return (d >= INT32_MAX) ? INT32_MAX : (int32_t) d;
-}
-
-static AStatus cnt_err (void) {
-    return a_error("invalid await : expected number");
-}
-
-APatt* a_pt_cnt (AVal n, APatt* a) {
-    int32_t c = cnt_of(n);
-    if (c!=CNT_ERR && a->n0>0) {
-        // a count of a count
-        int64_t m = (c < 0) ? -1 : (int64_t)c * a->n0;
-        c = (m > INT32_MAX) ? INT32_MAX : (int32_t) m;
-    }
-    if (a->n0 >= 0) {
-        a->n0 = c;
-    }
-    return a;
 }
 
 // Aborts the tasks the pattern spawned.
@@ -316,6 +285,15 @@ static void pay_task (AVal t, int own) {
 static AStatus pred (AVal f, AVal it, AVal* res) {
     int base = a_top;
     a_pushc(it);
+    if (f.type==A_FUNC && A_FUNC_OF(f)->step) {
+        // `await P -> f` (atmos-await): the native pull of the pipes,
+        // which gives a boolean, called directly (see AFunc.step)
+        AFunc* g = A_FUNC_OF(f);
+        AStatus st = g->fn(g, 1, &a_stk[base]);
+        *res = (st==A_OK && a_top>base+1) ? a_stk[a_top-1] : a_nil();
+        a_settop(base);
+        return st;
+    }
     AStatus st = a_call(f, base);
     if (st != A_OK) {
         return st;
@@ -325,10 +303,9 @@ static AStatus pred (AVal f, AVal it, AVal* res) {
     return A_OK;
 }
 
-// The base of an until/while was satisfied with `it` (the first value
-// in the payload): applies the predicate.
-//  - until: holds if the result does, which replaces `it` unless true
-//  - while: holds if the result does not, with `it`
+// The base of a PK_PIPE was satisfied with `it` (the first value in the
+// payload, nil for none): the pipes pull it, and the pattern holds if
+// they give a step or end (the await takes the step with `$evget`).
 static AStatus patt_pred (APatt* p, int* done) {
     AVal it = a_nil();
     a_pay_take(&it, 0);
@@ -339,17 +316,9 @@ static AStatus patt_pred (APatt* p, int* done) {
         a_dec(it);
         return st;
     }
-    int ok = a_truthy(res);
-    if (p->r.kind == PK_UNTIL) {
-        *done = ok;
-        if (ok) {
-            pay1((res.type==A_BOOL) ? it : res);
-        }
-    } else {
-        *done = !ok;
-        if (!ok) {
-            pay1(it);
-        }
+    *done = a_truthy(res);
+    if (*done) {
+        pay1(it);
     }
     a_dec(it);
     a_dec(res);
@@ -385,6 +354,13 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
     *done = 0;
     switch (r->kind) {
         case PK_VAL:
+            if (r->v.type!=A_XTASK && a_is_dead(r->v)) {
+                // a dead value returns at once, with itself
+                // (atmos-slices#11g); a dead task gives its value below
+                pay1(r->v);
+                *done = 1;
+                break;
+            }
             switch (r->v.type) {
                 case A_BOOL:
                     r->kind = r->v.u.b ? PK_TRUE : PK_FALSE;
@@ -393,7 +369,10 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     r->kind = PK_IS;
                     break;
                 case A_STR:
-                    if (!strcmp(A_STR_OF(r->v)->s,"clock")) {
+                    r->kind = PK_IS;
+                    break;
+                case A_TAG:
+                    if (!strcmp(A_TAG_OF(r->v)->s,"clock")) {
                         r->kind = PK_TICK;
                         return leaf_start1(r, done);
                     }
@@ -445,6 +424,16 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
             if (r->v.type != A_TASKS) {
                 return a_error("invalid await : expected tasks pool");
             }
+            // a dead pool returns at once, as a drained one
+            // (atmos-slices#11g)
+            if (a_is_dead(r->v)) {
+                a_pay_clear();
+                a_pay_add(a_nil());
+                a_pay_add(a_nil());
+                a_pay_addc(r->v);
+                *done = 1;
+                break;
+            }
             // a pool that is already empty has drained: no value, no task
             if (r->kind==PK_ALL && a_tasks_len(A_TASKS_OF(r->v))==0) {
                 a_pay_clear();
@@ -468,34 +457,16 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
     return A_OK;
 }
 
-// Establishes a leaf. With a count, each time it is satisfied at once
-// counts, and it only holds at the last one.
+// Establishes a leaf.
 static AStatus leaf_start (ARoot* r, int* done) {
-    if (r->cnt < 0) {
-        // no times
-        a_pay_clear();
-        *done = 1;
-        return (r->cnt == CNT_ERR) ? cnt_err() : A_OK;
-    }
-    AStatus st = leaf_start1(r, done);
-    while (st==A_OK && *done && r->cnt>1) {
-        r->cnt--;
-        st = leaf_start1(r, done);
-    }
-    return st;
+    return leaf_start1(r, done);
 }
 
 static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done);
 
-// Tests an event against a leaf. With a count, it starts again until
-// its last time.
+// Tests an event against a leaf.
 static void leaf_match (ARoot* r, ATask* t, AVal evt, int* done) {
     leaf_match1(r, t, evt, done);
-    if (*done && r->cnt>1) {
-        r->cnt--;
-        // the kind is known by now: it cannot fail
-        (void) leaf_start(r, done);
-    }
 }
 
 // Tests an event against a leaf once. Sets `done` if it is satisfied,
@@ -604,12 +575,12 @@ static AStatus patt_start1 (APatt* p, int* done) {
             return leaf_start1(&p->r, done);
         }
 
-        case PK_UNTIL:
-        case PK_WHILE:
-            if (p->a == NULL) {
-                // the predicate alone is first tested with no event
-                pay1(a_nil());
-                return patt_pred(p, done);
+        case PK_PIPE:
+            // the pipes may give a step with no event: a pull first
+            pay1(a_nil());
+            st = patt_pred(p, done);
+            if (st!=A_OK || *done) {
+                return st;
             }
             st = patt_start(p->a, done);
             if (st==A_OK && *done) {
@@ -658,59 +629,32 @@ static AStatus patt_start1 (APatt* p, int* done) {
     return st;
 }
 
-// Starts a pattern, again or for the first time, from the count it
-// has left. Each time it is satisfied at once counts.
+// Starts a pattern, again or for the first time.
 static AStatus patt_run (APatt* p, int* done) {
-    if (p->r.cnt < 0) {
-        // no times
-        a_pay_clear();
-        *done = 1;
-        return (p->r.cnt == CNT_ERR) ? cnt_err() : A_OK;
-    }
-    for (;;) {
-        p->da = 0;
-        p->db = 0;
-        AStatus st = patt_start1(p, done);
-        if (st!=A_OK || !*done || p->r.cnt<=1) {
-            return st;
-        }
-        p->r.cnt--;
-        patt_stop(p);
-    }
+    p->da = 0;
+    p->db = 0;
+    return patt_start1(p, done);
 }
 
 // Establishes a pattern. Sets `done` if it is satisfied before any
 // event, with the results in the payload.
 static AStatus patt_start (APatt* p, int* done) {
-    p->r.cnt = p->n0;
     return patt_run(p, done);
 }
 
 static AStatus patt_match1 (APatt* p, AVal evt, int* done);
 
 // Tests an event against a pattern. Sets `done` if it is satisfied,
-// with the results in the payload. With a count, it starts again
-// until its last time.
+// with the results in the payload.
 static AStatus patt_match (APatt* p, AVal evt, int* done) {
-    AStatus st = patt_match1(p, evt, done);
-    if (st==A_OK && *done && p->r.cnt>1) {
-        p->r.cnt--;
-        patt_stop(p);
-        st = patt_run(p, done);
-    }
-    return st;
+    return patt_match1(p, evt, done);
 }
 
 static AStatus patt_match1 (APatt* p, AVal evt, int* done) {
     AStatus st = A_OK;
     *done = 0;
     switch (p->r.kind) {
-        case PK_UNTIL:
-        case PK_WHILE:
-            if (p->a == NULL) {
-                pay1(evt);
-                return patt_pred(p, done);
-            }
+        case PK_PIPE:
             st = patt_match(p->a, evt, done);
             if (st==A_OK && *done) {
                 st = patt_pred(p, done);
@@ -1382,7 +1326,7 @@ static void frame_free (ATask* t) {
 static void clr_deep (AVal v, uint32_t d);
 
 static void task_free_held (ATask* t, AVal x) {
-    if (x.type>=A_TAB && x.type!=A_XTASK && x.type!=A_TASKS &&
+    if (A_DYN(x) && x.type!=A_XTASK && x.type!=A_TASKS &&
         x.u.o->pinned==2 && x.u.o->rc>1)
     {
         if (t->pool != NULL) {
@@ -1511,6 +1455,42 @@ static int kit_next (KIt* it, ATrail** tr, ANode** n) {
     return 0;
 }
 
+// The children of a trail, in the order they started, for an abort that
+// ends them in the reverse order (atmos#154): a trail (kind 1) or a node
+// (kind 2). Returns how many; `*out` is `buf` or, past `nbuf`, an array the
+// caller frees.
+typedef struct KItem {
+    int   kind;
+    void* p;
+} KItem;
+
+static int kit_list (ATask* t, ATrail* tr, KItem* buf, int nbuf, KItem** out) {
+    KIt it;
+    kit_init(&it, t, tr);
+    KItem* v = buf;
+    int cap = nbuf;
+    int n = 0;
+    ATrail* c = NULL;
+    ANode*  d = NULL;
+    int kind;
+    while ((kind = kit_next(&it,&c,&d)) != 0) {
+        if (n == cap) {
+            cap *= 2;
+            KItem* w = malloc(cap * sizeof(KItem));
+            memcpy(w, v, n * sizeof(KItem));
+            if (v != buf) {
+                free(v);
+            }
+            v = w;
+        }
+        v[n].kind = kind;
+        v[n].p = (kind == 1) ? (void*) c : (void*) d;
+        n++;
+    }
+    *out = v;
+    return n;
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // RESUME
 ///////////////////////////////////////////////////////////////////////////////
@@ -1552,20 +1532,22 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
     // such as a pool that was never pinned
     if (tr->nkids>0 || t->desc->trails[tr->idx].kid>=0) {
         node_trav(&t->node, 1);
-        KIt it;
-        kit_init(&it, t, tr);
-        ATrail* c = NULL;
-        ANode*  n = NULL;
-        int kind;
-        while ((kind = kit_next(&it,&c,&n)) != 0) {
-            if (kind == 1) {
-                trail_abort(t, c);
+        KItem buf[16];
+        KItem* ks;
+        int nk = kit_list(t, tr, buf, 16, &ks);
+        for (int i=nk-1; i>=0 && t->trs!=NULL; i--) {
+            if (ks[i].kind == 1) {
+                trail_abort(t, (ATrail*) ks[i].p);
             } else {
+                ANode* n = (ANode*) ks[i].p;
                 node_abort(n);
                 if (n->hdr.type==A_TASKS && !n->dead) {
                     node_died(n);
                 }
             }
+        }
+        if (ks != buf) {
+            free(ks);
         }
         node_trav(&t->node, -1);
     }
@@ -1634,6 +1616,11 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
     return st;
 }
 
+// Nested resumes in progress (a task that spawns a task that spawns...):
+// bounded to protect the C stack, as the calls of functions (review D-L6).
+#define A_NEST_MAX 5000
+static int NEST = 0;
+
 static AStatus trail_resume (ATask* t, ATrail* tr, AKind k) {
     ATask*  ptask  = a_cur;
     ATrail* ptrail = a_trl;
@@ -1663,7 +1650,9 @@ static AStatus trail_resume (ATask* t, ATrail* tr, AKind k) {
     }
     RFrame rf = { ptrail, a_depth, RSTK };
     RSTK = &rf;
+    NEST++;
     AStatus st = t->desc->trails[tr->idx].resume(t, tr, k);
+    NEST--;
     RSTK = rf.up;
     a_lin   = lin;
     a_depth = rf.depth;
@@ -1721,19 +1710,22 @@ static AStatus trail_abort (ATask* t, ATrail* tr) {
     AStatus st = A_OK;
     if (tr->nkids>0 || t->desc->trails[tr->idx].kid>=0) {
         node_trav(&t->node, 1);
-        KIt it;
-        kit_init(&it, t, tr);
-        ATrail* c = NULL;
-        ANode*  n = NULL;
-        int kind;
-        while (st==A_OK && (kind = kit_next(&it,&c,&n))!=0) {
+        // in the reverse order of their start, as a normal end (atmos#154)
+        KItem buf[16];
+        KItem* ks;
+        int nk = kit_list(t, tr, buf, 16, &ks);
+        for (int i=nk-1; st==A_OK && i>=0 && t->trs!=NULL; i--) {
             // a module is left to the block that pins it, which ends it
             // in its turn, as the trail unwinds: what the rest of the
             // program declared after it may still use it
-            if (kind!=1 && n->hdr.type==A_XTASK && ((ATask*)n)->mod) {
+            ANode* n = (ANode*) ks[i].p;
+            if (ks[i].kind!=1 && n->hdr.type==A_XTASK && ((ATask*)n)->mod) {
                 continue;
             }
-            st = (kind == 1) ? trail_abort(t, c) : node_abort(n);
+            st = (ks[i].kind == 1) ? trail_abort(t, (ATrail*) ks[i].p) : node_abort(n);
+        }
+        if (ks != buf) {
+            free(ks);
         }
         node_trav(&t->node, -1);
         if (t->trs==NULL || tr->status==TR_OFF) {
@@ -1772,9 +1764,15 @@ static AStatus node_abort (ANode* n) {
         }
     } else {
         node_trav(n, 1);
+        // every task is aborted, even after a defer that throws (review
+        // D-L2), as the spawns of a block: the last thrown is caught
+        // in the reverse order of their start (atmos#154)
         int cnt = n->ndns;
-        for (int i=0; i<cnt && st==A_OK; i++) {
-            st = node_abort(n->dns[i]);
+        for (int i=cnt-1; i>=0; i--) {
+            AStatus st2 = node_abort(n->dns[i]);
+            if (st == A_OK) {
+                st = st2;
+            }
         }
         node_trav(n, -1);
     }
@@ -1901,7 +1899,7 @@ static int mute_evt (AVal mtag, AVal evt, int* on) {
     }
     AVal tag = a_tag_str(A_TAB_OF(evt)->hdr.tag);
     AVal b = a_tab_get(A_TAB_OF(evt), a_int(0));
-    if (b.type!=A_BOOL || !a_gte(mtag, tag)) {
+    if (b.type!=A_BOOL || !a_is_sub(tag, mtag)) {
         return 0;
     }
     *on = !b.u.b;
@@ -2273,11 +2271,11 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
         return A_OK;
     } else if (a_isnum(to)) {
         lvl = a_dbl(to);
-    } else if (to.type==A_STR && !strcmp(A_STR_OF(to)->s,"task")) {
+    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"task")) {
         // default
-    } else if (to.type==A_STR && !strcmp(A_STR_OF(to)->s,"parent")) {
+    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"parent")) {
         lvl = 1;
-    } else if (to.type==A_STR && !strcmp(A_STR_OF(to)->s,"global")) {
+    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"global")) {
         *ret = &ROOT.node;
         return A_OK;
     } else {
@@ -2602,6 +2600,10 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
         a_settop(base);
         return A_ERROR;
     }
+    if (NEST >= A_NEST_MAX) {
+        a_settop(base);
+        return a_error("stack overflow");
+    }
     // a task with clauses: the one chosen by the arguments
     if (proto.type == A_FUNC) {
         AStatus st = a_clause_pick(proto, a_top-base, &a_stk[base], &proto);
@@ -2826,16 +2828,6 @@ AStatus a_await_val (ATrail* tr, AVal v) {
     return await_leaf(tr, &r);
 }
 
-AStatus a_await_cnt (ATrail* tr, AVal n, AVal v) {
-    ARoot r;
-    memset(&r, 0, sizeof(r));
-    r.kind = PK_VAL;
-    r.cnt  = cnt_of(n);
-    r.v    = v;
-    a_inc(v);
-    return await_leaf(tr, &r);
-}
-
 AStatus a_await_trails (ATrail* tr, int lo, int n) {
     ARoot r;
     memset(&r, 0, sizeof(r));
@@ -2908,7 +2900,7 @@ AStatus a_pub_set (ATask* t, AVal v) {
     AVal old = t->pub;
     a_inc(v);
     t->pub = v;
-    if (old.type>=A_TAB && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
+    if (A_DYN(old) && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
         !(old.type==v.type && old.u.o==v.u.o))
     {
         a_retire(old, d, &t->node.hdr);
@@ -2928,7 +2920,7 @@ static void pin_deep (AVal v, int d, int how) {
         return;
     }
 #endif
-    if (v.type<A_TAB || v.type==A_BOX || v.u.o->pinned) {
+    if (!A_DYN(v) || v.type==A_BOX || v.u.o->pinned) {
         return;
     }
     AObj* o = v.u.o;
@@ -2946,6 +2938,7 @@ static void pin_deep (AVal v, int d, int how) {
             break;
         }
         case A_FUNC:
+        case A_SLICE:
         case A_TASK: {
             o->pinned = how;
             o->depth  = d;
@@ -3016,7 +3009,7 @@ static void pin_kid (AVal v, int d) {
     }
     return;
 #endif
-    if (v.type>=A_TAB && v.type!=A_BOX && !v.u.o->pinned &&
+    if (A_DYN(v) && v.type!=A_BOX && !v.u.o->pinned &&
         v.u.o->ceil!=0 && d>(int)v.u.o->ceil)
     {
         // the holder is inside the block of the name
@@ -3030,7 +3023,7 @@ AStatus a_nat_holds (AVal nat, AVal v) {
     if (a_chk_store(v, (int)nat.u.o->depth) != A_OK) {
         return A_ERROR;
     }
-    if (v.type >= A_STR) {
+    if (v.type >= A_TAG) {
         ANat* n = A_NAT_OF(nat);
         n->holds = realloc(n->holds, (n->nholds+1) * sizeof(AVal));
         n->holds[n->nholds++] = v;
@@ -3054,7 +3047,7 @@ void a_name_arg (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return;
 #endif
-    if (v.type<A_TAB || v.u.o->pinned) {
+    if (!A_DYN(v) || v.u.o->pinned) {
         return;
     }
     if (a_cur!=NULL && v.u.o->ceil!=0) {
@@ -3070,7 +3063,7 @@ void a_name_arg (AVal v, int d) {
 }
 
 void a_ceil (AVal v, int d, uint32_t lin) {
-    if (v.type<A_TAB || v.type==A_BOX || v.u.o->pinned) {
+    if (!A_DYN(v) || v.type==A_BOX || v.u.o->pinned) {
         return;
     }
     AObj* o = v.u.o;
@@ -3089,7 +3082,7 @@ void a_ceil (AVal v, int d, uint32_t lin) {
 // ceiling, deep.
 static void ceil_up (AVal v, int d, uint32_t lin) {
     (void) lin;
-    if (v.type<A_TAB || v.type==A_BOX || v.u.o->pinned) {
+    if (!A_DYN(v) || v.type==A_BOX || v.u.o->pinned) {
         return;
     }
     AObj* o = v.u.o;
@@ -3131,7 +3124,7 @@ AStatus a_out_pub (AVal v) {
     a_inc(v);
     t->pub = v;
     int d = node_adepth(&t->node);
-    if (old.type>=A_TAB && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
+    if (A_DYN(old) && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
         !(old.type==v.type && old.u.o==v.u.o))
     {
         a_retire(old, d, &t->node.hdr);
@@ -3181,7 +3174,7 @@ static int     ADOPT_CEXT  = 0;
 static int adopt_rec (AVal v, int d, int top);
 
 static int adopt_data (AObj* o) {
-    return o->type==A_TAB || o->type==A_FUNC || o->type==A_TASK;
+    return o->type==A_TAB || o->type==A_FUNC || o->type==A_SLICE || o->type==A_TASK;
 }
 
 // The values that `v` refers to, for `f`.
@@ -3197,6 +3190,7 @@ static void adopt_kids (AVal v, void (*f)(AVal)) {
             break;
         }
         case A_FUNC:
+        case A_SLICE:
         case A_TASK: {
             AFunc* fn = A_FUNC_OF(v);
             for (int i=0; i<fn->ncap; i++) {
@@ -3225,7 +3219,7 @@ static int     ADOPT_NSTK  = 0;
 static int     ADOPT_CSTK  = 0;
 
 static void adopt_out (AVal v) {
-    if (v.type<A_TAB || v.type==A_BOX || v.u.o->pinned!=ADOPT_SEEN) {
+    if (!A_DYN(v) || v.type==A_BOX || v.u.o->pinned!=ADOPT_SEEN) {
         return;
     }
     AdoptV* x = &ADOPT_VIS[v.u.o->clin];
@@ -3304,7 +3298,7 @@ static void adopt_end (void) {
 }
 
 static int adopt_rec (AVal v, int d, int top) {
-    if (v.type<A_TAB || v.type==A_BOX) {
+    if (!A_DYN(v) || v.type==A_BOX) {
         return 1;
     }
     AObj* o = v.u.o;
@@ -3346,6 +3340,7 @@ static int adopt_rec (AVal v, int d, int top) {
             return 1;
         }
         case A_FUNC:
+        case A_SLICE:
         case A_TASK: {
             AFunc* f = A_FUNC_OF(v);
             for (int i=0; i<f->ncap; i++) {
@@ -3436,7 +3431,7 @@ void a_func_scope (AVal f) {
 }
 
 int a_pdepth (AVal v) {
-    if (v.type < A_TAB) {
+    if (!A_DYN(v)) {
         return 0;
     }
     // the block of a pinned value, or the floor of an unpinned one
@@ -3469,12 +3464,17 @@ int a_pdepth (AVal v) {
 
 AStatus a_pin (AVal* slot) {
     AVal v = *slot;
-    if (v.type < A_TAB) {
+    if (!A_DYN(v)) {
         return A_OK;
     }
     // taking the running task or an ancestor would abort upwards
     if ((v.type==A_XTASK || v.type==A_TASKS) && is_up((ANode*)v.u.o)) {
         return a_error("invalid assignment : unexpected parent task");
+    }
+    // a literal belongs to no block (atmos-const#21): `pin k = &[...]`
+    // is a `val`
+    if (v.u.o->pinned == A_KONST) {
+        return A_OK;
     }
     if (v.u.o->pinned) {
         return a_err_owned(v);
@@ -3493,6 +3493,120 @@ AStatus a_pin (AVal* slot) {
 #endif
     pin_deep(v, a_depth, 1);
     adopt_end();
+    return A_OK;
+}
+
+// UNPIN (atmos-pin#39)
+
+// `v` leaves the value that held it in the block `d`: it is unpinned if
+// the holder pinned it there and nothing else refers to it, along with
+// what it holds on the same terms. Returns its floor: the deepest block
+// of what stays pinned. A task or a pool stays with the block.
+static int unpin_rec (AVal v, int d) {
+    if (!A_DYN(v)) {
+        return 0;
+    }
+    AObj* o = v.u.o;
+    if (o->pinned!=2 || (int)o->depth!=d || o->rc!=1 ||
+        v.type==A_BOX || v.type==A_XTASK || v.type==A_TASKS)
+    {
+        return a_pdepth(v);
+    }
+    o->pinned = 0;
+    int m = 0;
+    if (v.type == A_TAB) {
+        uint32_t pos = 0;
+        AVal k, x;
+        while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+            int mk = unpin_rec(k, d);
+            int mx = unpin_rec(x, d);
+            m = (mk > m) ? mk : m;
+            m = (mx > m) ? mx : m;
+        }
+    } else if (v.type==A_FUNC || v.type==A_SLICE || v.type==A_TASK) {
+        AFunc* f = A_FUNC_OF(v);
+        for (int i=0; i<f->ncap; i++) {
+            int mc = unpin_rec(f->caps[i], d);
+            m = (mc > m) ? mc : m;
+        }
+    } else if (v.type == A_NAT) {
+        ANat* n = A_NAT_OF(v);
+        for (int i=0; i<n->nholds; i++) {
+            int mh = unpin_rec(n->holds[i], d);
+            m = (mh > m) ? mh : m;
+        }
+    }
+    o->depth = m;
+    return m;
+}
+
+// The value of a place that leaves it: the place must be its only
+// reference. A task or a pool stays.
+static AStatus unpin_chk (AVal v) {
+    if (!A_DYN(v) || v.u.o->pinned==A_KONST) {
+        return A_OK;
+    }
+    if (v.type==A_XTASK || v.type==A_TASKS) {
+        return a_error("invalid unpin : expected data : got %s",
+            v.type==A_XTASK ? "task" : "pool");
+    }
+    if (v.u.o->rc != 1) {
+        return a_error("invalid unpin : value with more than one reference");
+    }
+    return A_OK;
+}
+
+static void unpin_do (AVal v) {
+    if (!A_DYN(v) || v.u.o->pinned==A_KONST || v.u.o->pinned==0) {
+        return;
+    }
+    // a declaration (1) or a holder (2) pinned it
+    v.u.o->pinned = 2;
+    unpin_rec(v, (int)v.u.o->depth);
+}
+
+AStatus a_unpin (AVal* dst, AVal t, AVal k) {
+    if (t.type != A_TAB) {
+        return a_error("invalid unpin : expected table : got %s",
+                       a_typename(t));
+    }
+    if (a_is_dead(t)) {
+        return a_err_fin(t);
+    }
+    if (a_is_frozen(t)) {
+        return a_error("invalid unpin : frozen table");
+    }
+    // the general read: a_tab_place gives NULL also for a key that is
+    // not the first of its chain (review D-L1)
+    AVal v = a_tab_get(A_TAB_OF(t), k);
+    if (v.type == A_NIL) {
+        a_set(dst, a_nil());
+        return A_OK;
+    }
+    if (unpin_chk(v) != A_OK) {
+        return A_ERROR;
+    }
+    unpin_do(v);
+    // the field gives its reference to `dst`
+    a_inc(v);
+    AStatus st = a_setindex(t, k, a_nil());
+    if (st != A_OK) {
+        a_dec(v);
+        return st;
+    }
+    a_set(dst, v);
+    return A_OK;
+}
+
+AStatus a_unpin_var (AVal* dst, AVal* slot) {
+    AVal v = *slot;
+    if (unpin_chk(v) != A_OK) {
+        return A_ERROR;
+    }
+    unpin_do(v);
+    // the variable gives its reference to `dst`
+    *slot = a_nil();
+    a_set(dst, v);
     return A_OK;
 }
 
@@ -3528,7 +3642,7 @@ static int xfer_mark_task (ATask* t, int d) {
 // Marks what leaves. Returns the deepest block among the values that
 // stay but are still held by what leaves.
 static int xfer_mark (AVal v, int d) {
-    if (v.type < A_TAB) {
+    if (!A_DYN(v)) {
         return 0;
     }
     AObj* o = v.u.o;
@@ -3610,7 +3724,7 @@ static int xfer_mark (AVal v, int d) {
             m = (mk > m) ? mk : m;
             m = (mx > m) ? mx : m;
         }
-    } else if (v.type==A_FUNC || v.type==A_TASK) {
+    } else if (v.type==A_FUNC || v.type==A_SLICE || v.type==A_TASK) {
         AFunc* f = A_FUNC_OF(v);
         for (int i=0; i<f->ncap; i++) {
             int mc = xfer_mark(f->caps[i], d);
@@ -3632,7 +3746,7 @@ static int xfer_mark (AVal v, int d) {
 // What was marked either leaves (`ok`), unpinned and with its floor at
 // the block `m` of what it still holds, or goes back to the block.
 static void xfer_set (AVal v, int ok, int m, int d) {
-    if (v.type<A_TAB || v.u.o->depth!=XFER) {
+    if (!A_DYN(v) || v.u.o->depth!=XFER) {
         return;
     }
     AObj* o = v.u.o;
@@ -3671,7 +3785,7 @@ static void xfer_set (AVal v, int ok, int m, int d) {
             xfer_set(k, ok, m, d);
             xfer_set(x, ok, m, d);
         }
-    } else if (v.type==A_FUNC || v.type==A_TASK) {
+    } else if (v.type==A_FUNC || v.type==A_SLICE || v.type==A_TASK) {
         AFunc* f = A_FUNC_OF(v);
         for (int i=0; i<f->ncap; i++) {
             xfer_set(f->caps[i], ok, m, d);
@@ -3892,7 +4006,7 @@ static void ret_add (AObj* o, int d, const void* key) {
 }
 
 void a_retire (AVal old, int d, const void* key) {
-    if (old.type < A_TAB) {
+    if (!A_DYN(old)) {
         a_dec(old);
         return;
     }
@@ -3934,7 +4048,7 @@ void a_retire (AVal old, int d, const void* key) {
 // of the block) is left alone.
 static void ret_children (AVal v, int d, const void* key) {
     #define RET_KID(x) \
-        if ((x).type>=A_TAB && (x).type!=A_XTASK && (x).type!=A_TASKS && \
+        if (A_DYN((x)) && (x).type!=A_XTASK && (x).type!=A_TASKS && \
             (x).u.o->pinned==2 && (int)(x).u.o->depth==d && \
             (x).u.o->rc==1) { \
             a_inc(x); a_retire(x, d, key); \
@@ -3946,7 +4060,7 @@ static void ret_children (AVal v, int d, const void* key) {
             RET_KID(k);
             RET_KID(x);
         }
-    } else if (v.type==A_FUNC || v.type==A_TASK) {
+    } else if (v.type==A_FUNC || v.type==A_SLICE || v.type==A_TASK) {
         AFunc* f = A_FUNC_OF(v);
         for (int i=0; i<f->ncap; i++) {
             RET_KID(f->caps[i]);
@@ -4024,7 +4138,9 @@ void a_ret_forget (AObj* o) {
 }
 
 AStatus a_pin_set (AVal* slot, AVal v, int d) {
-    if (v.type >= A_TAB) {
+    // a literal belongs to no block (atmos-const#21): the slot only
+    // refers to it
+    if (A_DYN(v) && v.u.o->pinned!=A_KONST) {
         // the same value again
         if (slot->type==v.type && slot->u.o==v.u.o) {
             return A_OK;
@@ -4051,7 +4167,7 @@ AStatus a_pin_set (AVal* slot, AVal v, int d) {
     AVal old = *slot;
     a_inc(v);
     *slot = v;
-    if (old.type>=A_TAB && old.u.o->pinned==1 && (int)old.u.o->depth==d) {
+    if (A_DYN(old) && old.u.o->pinned==1 && (int)old.u.o->depth==d) {
         a_retire(old, d, slot);
     } else {
         a_dec(old);
@@ -4128,14 +4244,14 @@ void a_own (AVal v) {
 // becomes owned by the runtime, at its floor, and is released when
 // nobody refers to it.
 static void evt_own (AVal evt) {
-    if (evt.type>=A_TAB && evt.type!=A_XTASK && evt.type!=A_TASKS) {
+    if (A_DYN(evt) && evt.type!=A_XTASK && evt.type!=A_TASKS) {
         pin_deep(evt, a_pdepth(evt), 1);
     }
 }
 
 // A value held by the one that is being released, and pinned with it.
 static int clr_held (AVal x, uint32_t d) {
-    return x.type>=A_TAB && x.u.o->pinned==2 && x.u.o->depth==d;
+    return A_DYN(x) && x.u.o->pinned==2 && x.u.o->depth==d;
 }
 
 static void clr_deep (AVal v, uint32_t d);
@@ -4170,6 +4286,9 @@ static void clr_deep (AVal v, uint32_t d) {
     } else {
         o->pinned = A_FIN;
         o->depth  = 0;
+        if (v.type == A_TAB) {
+            A_TAB_OF(v)->slow = 1;
+        }
     }
     switch (v.type) {
         case A_TAB: {
@@ -4187,6 +4306,7 @@ static void clr_deep (AVal v, uint32_t d) {
             break;
         }
         case A_FUNC:
+        case A_SLICE:
         case A_TASK: {
             AFunc* f = A_FUNC_OF(v);
             for (int i=0; i<f->ncap; i++) {
@@ -4248,7 +4368,7 @@ void a_pin_clr (AVal* slot) {
     }
     AVal v = *slot;
     // only what is still pinned in this very block
-    if (v.type<A_TAB || v.u.o->pinned!=1 || v.u.o->depth!=(uint32_t)a_depth) {
+    if (!A_DYN(v) || v.u.o->pinned!=1 || v.u.o->depth!=(uint32_t)a_depth) {
         return;
     }
     clr_deep(v, a_depth);
@@ -4594,7 +4714,7 @@ AStatus a_main (const AProto* p) {
     AVal proto = a_task(p, 0);
     int base = a_top;
     for (int i=1; i<ARGC; i++) {
-        a_push(a_strz(ARGV[i]));
+        a_push(a_bytesz(ARGV[i]));
     }
     MAIN = task_new(A_FUNC_OF(proto), &ROOT.node, base);
     MAIN->depth = 1;

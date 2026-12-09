@@ -1,15 +1,15 @@
-dead	a	1
-dead	b	1
+:dead	:a	1
+:dead	:b	1
 true
-dead	c	2
-dead	d	3
+:dead	:c	2
+:dead	:d	3
 false	invalid escape : task pinned at store-08.atm:25
-1
-2
-3
-4
-dead	e	5
-awake	f	6
-6
-dead	f	6
-5
+:1
+:2
+:3
+:4
+:dead	:e	5
+:awake	:f	6
+:6
+:dead	:f	6
+:5

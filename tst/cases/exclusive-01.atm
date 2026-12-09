@@ -1,0 +1,26 @@
+import math, vector, iter, to ; ;; exclusive ends (atmos-slices#14b): a range (a, b) stops before b
+val v = [:a, :b, :c]
+loop i in (0, #v) { print(i, v@i) }
+loop i in (10, 0, -2) { print(i) }
+loop x in (0.0, 1.0, 0.25) { print(x) }
+loop i in (3, 3) { print(:never) }
+print(to.vector(iter.map(iter.range(0, 3), \{ it })))
+print(iter.run(iter.sum(iter.range(1, 5))))
+
+;; vector.slice(v, i, j): j excluded, so #result is j - i; j defaults to #v
+val s = "hello world"
+print(vector.slice(s, 0, 5), #vector.slice(s, 2, 7))
+print(vector.slice(s, 6), vector.slice(s, -5))
+print(vector.slice([1, 2, 3, 4], 1, 3), vector.slice([1, 2, 3], 2, 2))
+
+;; vector.find gives (i, j) with j excluded, so slice(s, i, j) is the match
+val a, b = vector.find(s, "world")
+print(a, b, vector.slice(s, a, b))
+
+;; math.random(a, b) gives a..b-1
+var ok = true
+loop _ in 100 {
+    val r = math.random(5, 7)
+    set ok = ok && (r >= 5) && (r < 7)
+}
+print(ok)

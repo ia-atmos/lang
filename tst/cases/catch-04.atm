@@ -3,14 +3,14 @@ pin _,x = catch :X {
         throw <- :X [10]
     }
 }
-X.print(x)
+print(x)
 pin _,y = catch :Y {
     catch :Z {
         (func() { throw (:Y.X [10]) })()
     }
     :ok
 }
-X.print(y)
+print(y)
 val a = 1
 catch :X {
     val b = 2

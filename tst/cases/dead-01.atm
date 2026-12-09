@@ -1,0 +1,40 @@
+;; dead values (atmos-slices#11g): a value whose block ended has the type
+;; `dead.<kind>`, under `:dead`, and no longer that of its kind; a task
+;; that terminated in scope is `xtask.done`; an await or a watching of a
+;; dead value returns at once
+task T () {
+    set pub = [bag=[1, 2], s="ab" ++ "c", f=func () { 1 }]
+    await :die
+    10
+}
+pin g = [t=nil, ts=nil]
+spawn {
+    await :start
+    val bag = g.t.pub.bag
+    val s = g.t.pub.s
+    val f = g.t.pub.f
+    await :go
+    print(type(bag), type(s), type(f), type(g.t), type(g.ts))
+    print(bag ?? :dead, s ?? :dead, f ?? :dead, g.t ?? :dead, g.ts ?? :dead)
+    print(bag ?? :table, s ?? :bytes, f ?? :function, g.t ?? :xtask, g.ts ?? :tasks)
+    print(bag ?? :dead.table, bag ?? :dead.bytes, g.t ?? :dead.xtask, g.t ?? :xtask.done)
+    val x = await bag               ;; at once, with the value
+    print(x == bag)
+    val _, _, p = await :any g.ts   ;; at once, as a drained pool
+    print(p == g.ts)
+    watching s { await false }      ;; at once
+    print(:watched)
+}
+do {
+    pin t = spawn T()
+    pin ts = tasks()
+    spawn @ts T()
+    set :out g.t = t
+    set :out g.ts = ts
+    emit :start
+    print(type(t), t ?? :xtask, t ?? :dead)
+    emit :die
+    print(type(t), t ?? :xtask.done, t ?? :dead, await t)
+}
+emit :go
+print(:ok)

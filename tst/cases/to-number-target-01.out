@@ -1,0 +1,12 @@
+2	nil
+nil	0
+nil	nil
+2	2.0
+2.5	2
+2	nil
+7.0	nil
+nil	2.0
+-2	2
+:number.float	:number.integer
+false	invalid to.number : expected :number, :number.integer or :number.float
+false	invalid to.number : expected :number, :number.integer or :number.float

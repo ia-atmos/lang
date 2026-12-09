@@ -1,0 +1,31 @@
+;; the source of a chain as a stage, as in the manual (atmos#185): the value
+;; comes first, the source is qualified, and several arguments go as a group
+import io, iter, to, os
+pin es = [[hp=3, name=:a], [hp=0, name=:b], [hp=5, name=:c]]
+print([3, 0, 5] -> iter.v -> filter \{ it > 0 } -> to.vector)
+print([a=1, b=0] -> iter.kv -> filter(\(_, v) { v > 0 }) -> to.table)
+print(es -> iter.v -> filter \{ it.hp > 0 } -> map \{ it.name } -> vector -> run)
+print((" one  two ", " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector)
+print((0, 5) -> iter.range -> sum -> run)
+print((0, 10, 3) -> iter.range -> to.vector)
+print(#to.vector((42, 1, 7) -> iter.random -> take(10)))
+loop i, x in es -> iter.v -> filter \{ it.hp > 0 } -> index {
+    print(i, x.name)
+}
+print(["en"] <++ es -> iter.v
+    -> filter(\{ it.hp > 0 })
+    -> map(\{ it.name }))
+val found = \{ es -> iter.v -> filter(\(t) { t.hp == 5 }) -> take(1) -> run }
+print(found().name)
+pin es2 = [[hp=3], [hp=0], [hp=5]]
+es2 -> iter.v -> filter \{ it.hp > 0 } -> to.vector(es2)
+print(es2)
+val path = "/tmp/atmos-tst-iter-08.txt"
+do {
+    pin f = io.open(path, "w")
+    io.write(f, "a\n\nc\n")
+    io.close(f)
+}
+print(path -> io.lines -> nth(2) -> run)
+print(to.vector(path -> io.lines -> filter \{ #it > 0 }))
+os.remove(path)

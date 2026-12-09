@@ -8,8 +8,8 @@ func g (...) {
     print(a, b, (...))
     [...]
 }
-X.print(g(1, 2, 3))
-X.print(g())
+print(g(1, 2, 3))
+print(g())
 func h (...) { ... }
 print(h(1, 2), h())
 print(#[...])

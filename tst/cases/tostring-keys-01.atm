@@ -1,0 +1,17 @@
+;; keys that are not numbers or text, in to.string (review D-L4)
+import to
+task T () { await false }
+pin t = spawn T()
+val x = [1]
+set x@(true) = 3
+val k = [5]
+set x@(k) = 5
+set x@(:k) = 6
+set x.a = 0
+print(x)
+set x@(x) = 9
+print(x)
+set x@(x) = nil
+set x@(t) = 2
+set x@(print) = 4
+print(#to.string(x) > 0)

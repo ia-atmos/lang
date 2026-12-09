@@ -1,4 +1,4 @@
-val path = "/tmp/atmos-tst-io-01.txt"
+import io, os ; val path = "/tmp/atmos-tst-io-01.txt"
 do {
     pin f = io.open(path, "w")
     print(type(f))
@@ -11,7 +11,7 @@ do {
     pin f = io.open(path)
     print(io.read(f), io.read(f), "[" ++ io.read(f) ++ "]", io.read(f), io.read(f))
 }
-loop l in io.lines(path) {
+loop l in io.lines(path) {       ;; one line at each call (atmos-iter#73d)
     io.write("<", l, ">")
 }
 io.write("\n")

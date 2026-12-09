@@ -1,9 +1,9 @@
-dead	1
-dead	2
-dead	3
-p2
-p1
-w1
-after
-outer
-end
+:dead	3
+:p2
+:dead	2
+:dead	1
+:p1
+:w1
+:after
+:outer
+:end

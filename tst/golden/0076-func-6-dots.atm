@@ -1,6 +1,6 @@
         func f (a, ...) {
             print(a)
-            print('x', ...)
+            print("x", ...)
         }
-        f('a', 1, 2, 3)
+        f("a", 1, 2, 3)
     

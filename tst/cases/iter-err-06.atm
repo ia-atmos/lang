@@ -1,2 +1,3 @@
 ;; a nil from the function of map is an error (atmos-iter#22b)
-print(vector.of(iter.map([1, 2, 3], \{ if it != 2 => it => nil })))
+import iter, to
+print(to.vector(iter.map(iter.v([1, 2, 3]), \{ if it != 2 => it => nil })))

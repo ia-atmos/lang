@@ -1,24 +1,29 @@
-;; iter.keys and iter.values: the keys only and the values only
-pin t = [10, 20, x=1, y=2]
-loop k in iter.keys(t) { print(:k, k) }         ;; 0 1 x y
-loop v in iter.values(t) { print(:v, v) }       ;; 10 20 1 2
-loop k in iter.keys([]) { print(:never) }
-;; over a pool: the positions and the tasks
-task P (x) { set pub = x ; await(false) }
-pin ts = tasks()
-spawn @ts P(:a)
-spawn @ts P(:b)
-loop i in iter.keys(ts) { print(:i, i) }        ;; 0 1
-loop p in iter.values(ts) { print(:p, p.pub) }  ;; a b
-;; with the other functions of iter
-print(iter.find(iter.keys(t), \{ it == :y }))   ;; y nil
-X.print(vector.of(iter.values(t) -> iter.filter(\{ it > 5 })))     ;; [10, 20]
-;; the Tween of snxkx (eng/anim.atm): the keys of the source
-pin source = [x=5, y=6]
-pin target = [x=1, y=2]
-pin from = []
-loop k in iter.keys(source) { set from@(k) = target@(k) }
-X.print(from)
-;; an iterator ends once, and then stays at its end
-pin it = iter.values([7])
-print(it(), it(), it())                         ;; 7 nil nil
+;; the pipes of iter (atmos-iter#76, #90): an iterator from another; each
+;; stage gets exactly what the previous one gives
+import iter, to
+val S = iter
+val P = iter
+print(S.v([1, 2, 3]) -> P.map(\{ it * 10 }) -> to.vector)
+print(S.kv([a=1, b=2]) -> P.map(\(k, v) { v }) -> to.vector)
+print(S.range(10) -> P.filter(\{ it % 3 == 0 }) -> to.vector)
+loop k, v in S.kv([a=1, b=2, c=3]) -> P.filter(\(k, v) { v != 2 }) { print(k, v) }
+print(S.range(10) -> P.take(3) -> to.vector, S.range(10) -> P.take(\{ it < 2 }) -> to.vector)
+print(S.range(5) -> P.drop(3) -> to.vector, S.range(5) -> P.drop(\{ it < 3 }) -> to.vector)
+loop a, b in P.zip(S.v([:x, :y, :z]), S.range(2)) { print(:zip, a, b) }
+print(P.chain(S.v([1]), S.range(2), S.v([])) -> to.vector)
+loop i, x in S.v([:a, :b]) -> P.index { print(:index, i, x) }
+print(S.v([[1, 2], [], [3]]) -> P.flatten -> to.vector)
+print(S.range(3) -> P.flatten(\{ S.range(it) }) -> to.vector)
+print(S.v([1, 2, 3]) -> P.scan(0, \(a, x) { a + x }) -> to.vector)
+print(S.v([1, 1, 2, 2, 1]) -> P.dedup(:seq) -> to.vector)
+print(S.v([1, 1, 2, 2, 1]) -> P.dedup(:all) -> to.vector)
+print(S.v([1, 3, 2, 4]) -> P.dedup(:seq, \{ it % 2 }) -> to.vector)
+print(S.v([1, 2, 3, 4]) -> P.slide(2) -> to.vector, S.v([1]) -> P.slide(2) -> to.vector)
+print(S.v([1, 1, 2, 3, 3]) -> P.group -> to.vector)
+print(S.v([1, 3, 2, 4, 5]) -> P.group(\{ it % 2 }) -> to.vector)
+print(S.v([1, 0, 2, 3, 0]) -> P.split(0) -> to.vector)
+print(to.bytes(P.join(S.slices("a b c", " "), "+")), to.vector(P.join(S.v([[1], [2, 3]]), [0])))
+;; lazy: nothing runs until a walk
+val vs = S.v([3, 0, 5]) -> P.filter(\(v) { print(:test, v) ; v > 0 })
+print(:nothing_yet)
+print(to.vector(vs))

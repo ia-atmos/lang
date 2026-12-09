@@ -1,4 +1,0 @@
-spawn {
-    await(:x, :tic)
-}
-nil

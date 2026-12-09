@@ -1,4 +1,4 @@
-21	number
+21	:number.integer
 5.0
 true	false
 ello	nil

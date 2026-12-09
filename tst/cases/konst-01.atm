@@ -1,0 +1,22 @@
+;; a frozen table (atmos-const): &[...], deep, built in its constructor
+val k = &[1, 2, x=3]
+print(k, #k, k.x)
+;; a constructor written inside is frozen too (#9a)
+val dirs = &[[0,1], [1,0], [0,-1], [-1,0]]
+print(dirs@2@1)
+;; the tag goes in the constructor (#13a)
+val p = :Pos &[x=1, y=2]
+print(p, tag(p), p ?? :Pos)
+val q = &:Pos [x=3]
+print(q, tag(q))
+;; a literal is built once per site (#6a); `==` is identity (#7a)
+func lit () { &[1, [2]] }
+print(lit() == lit(), lit()@1 == lit()@1)
+val k1 = &[1]
+print(k1 == k1, k1@0)
+;; a frozen table with values computed at run time is built each time
+func mk (v) { &[v] }
+print(mk(1) == mk(1), mk(1))
+;; it holds strings, tags, booleans, nil, and frozen values
+val all = &[s="a", t=:T, b=true, n=nil, f=1.5, k=k]
+print(all)

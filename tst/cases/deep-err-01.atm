@@ -1,0 +1,6 @@
+;; is.deep past the limit stops, as on a full stack (review D-L5)
+import is
+var l = nil
+var m = nil
+loop i in 300000 { set l = [i, l] ; set m = [i, m] }
+print(is.deep(l, m))
