@@ -456,3 +456,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #153b decided by the author: `#` is the first empty position, `@+` writes there; sent to atmos-lang.
 - atmos-await: atmos#182 closed (#22a cost kept; await-param test handed to atmos-lang).
 - lang-next 365d84e: await-param merged (test only, loop-on-param-01). Its commit cites atmos#183, likely meant #182 (20); atmos-await told.
+- sdl-pingus #180 done: lang-next 495752c (lang 495996e, env-sdl b67ec28); 90 lines in 25 files; plain and ASAN pass; 159 demos unchanged. Readability notes forwarded to atmos-await (filter without the event, `it` vs `e`) and atmos-iter (nested `run`, boolean over a collection).
