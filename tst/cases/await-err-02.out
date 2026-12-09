@@ -1,6 +1,6 @@
 :1
 ==> ERROR:
- |  await-err-02.atm:2 (await)
- |  await-err-02.atm:7 (call)
+ |  await-err-02.atm:2 (call)
+ |  await-err-02.atm:2 (call)
  v  await-err-02.atm:2 (throw)
 ==> invalid index : expected table : got tag

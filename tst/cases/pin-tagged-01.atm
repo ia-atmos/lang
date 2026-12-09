@@ -14,7 +14,7 @@ spawn {
     print(:closed, 1)
 }
 spawn {
-    watching :close until it.h == d {
+    watching :close -> filter \{ it.h == d } {
         await(false)
     }
     print(:closed, 2)

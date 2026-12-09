@@ -1,4 +1,4 @@
 task T () { await(:x) }
 spawn {
-    await(2, T())
+    await T() -> take(1)
 }

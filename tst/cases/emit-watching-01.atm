@@ -1,11 +1,11 @@
 ;; an emit from a watching that the same event aborts, in a task older than another one it aborts (sdl-pingus, atmos#135)
 task Button (i) {
     loop {
-        watching :sel until it.i == i {
-            await :click until it.i == i
+        watching :sel -> filter \{ it.i == i } {
+            await :click -> filter \{ it.i == i }
             emit @:parent :sel [i=i]
         }
-        watching :sel until it.i != i {
+        watching :sel -> filter \{ it.i != i } {
             await(false)
         }
     }

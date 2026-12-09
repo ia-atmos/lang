@@ -3,7 +3,7 @@ task T () { await(:X) ; 10 }
 pin t = spawn T()
 spawn {
     ;; the termination of `t` is also an event
-    val e = await until (\{ (type(it) != :bytes) && it && (tag(it) == :Y) })
+    val e = await true -> filter \{ (type(it) != :bytes) && it && (tag(it) == :Y) }
     print(:got, tag(e))
 }
 print(t.x, t@0, tag(t), t.pub, t.ret)

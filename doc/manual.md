@@ -3297,8 +3297,8 @@ In the last rule, the table `b` works as a pattern: `a` may have other fields.
 The tag of the pattern follows the rule of tags, so that a pattern with a tag
 also matches its subtypes.
 A field of a pattern is a value, not a type: `[x=1] ?? [x=:number]` is false;
-a test of the type of a field is written as a predicate
-(`await :Pt until (it.x ?? :number)`).
+a test of the type of a field is written as a filter
+(`await :Pt -> filter \{ it.x ?? :number }`).
 
 A tag is not a string: for `s = "List"`, `s ?? :List` and `s ?? :table` are
 false, and two strings match only if they have the same bytes
@@ -3876,12 +3876,10 @@ Atmos supports four loop variations:
    those with no value are `nil`
    (`loop a, b in iter.zip(F, G) {...}`).
 4. An *event loop* (`on`), which awaits an [event pattern](#await) at each
-   iteration, with an optional variable to capture the event.
-   The parentheses of a counted pattern are optional:
-   `loop on 35, :tic {...}` iterates at every 35th `:tic`.
-   A predicate of the pattern that is an expression may name the event
-   under test with the variable of the loop, besides `it`:
-   `loop e on :X until e.v > 5 {...}`.
+   iteration, with optional variables to capture the event.
+   [Pipes](#iter) may follow the pattern: the loop iterates over the
+   values that come out of them, and terminates when they end, as in
+   `loop e on :X -> filter \{ it.v > 5 } -> take(3) {...}`.
 
 The following iterator expression types with predefined behaviors are
 supported:
@@ -3998,8 +3996,14 @@ loop e on :X {      ;; <-- (`emit :X [v=10]`)
 ```
 
 ```
-loop e on :X until e.v > 5 {    ;; only the occurrences with v > 5
+loop e on :X -> filter \{ it.v > 5 } {     ;; only the occurrences with v > 5
     print(e.v)
+}
+```
+
+```
+loop i, e on :X -> index -> take(3) {       ;; the first 3 occurrences
+    print(i, e.v)                           ;; --> 0 ..., 1 ..., 2 ...
 }
 ```
 
@@ -4259,31 +4263,23 @@ do {
 An `await` suspends a [task](#tasks) until a matching [emit](#emit) occurs:
 
 ```
-Await : `await´ Patt
+Await : `await´ Patt { `->´ Expr }          ;; pipes after the pattern
 Patt  : Bare | `<´ Full `>´                 ;; bare or full patterns
-      | `(´ Expr `,´ Full `)´               ;; counted pattern
-Bare  : [`:any´ | `:all´] Expr [ Pred ]
-      | Pred
-Full  : Full Pred                           ;; (5) lower precedence
-      | Full `||´ Full                      ;; (4)
+Bare  : [`:any´ | `:all´] Expr
+Full  : Full `||´ Full                      ;; (4) lower precedence
       | Full `&&´ Full                      ;; (3)
       | `!´ Full                            ;; (2)
       | (`:any´ | `:all´) Expr              ;; (1)
-      | Pred                                ;; (1)
       | `<´ Full `>´                        ;; (1)
-      | `(´ Expr `,´ Full `)´               ;; (1)
       | Expr                                ;; (1) higher precedence
-Pred  : (`until´ | `while´) Expr
 ```
 
-The bare form accepts one of the following atomic patterns, with an optional
-predicate:
+The bare form accepts one of the following atomic patterns:
 
 - a value or event to match (`:X`, `:X [v]`, `x`, `t.x`, `true`)
 - a clock duration (`1h`)
 - a task to spawn (`T()`, `T x`)
 - a pool (`:any ts`, `:all ts`)
-- a base-less predicate alone (`until c`)
 
 Like the [argument of a call](#calls) with no parenthesis, the bare pattern is
 an atom: `await t` and `await t.x` await the task in a name, like `await(t)`.
@@ -4292,56 +4288,44 @@ As a call with no parenthesis, a bare await cannot be an operand of a
 binary operator: `await t.ms * 1ms` is an error, written `await(t.ms * 1ms)`
 or `(await t.ms) * 1ms`; and `"x" ++ await e` is written `"x" ++ (await e)`.
 
-A predicate is an expression over the event, which is bound to `it`, or a
-function that receives the event.
-With `until`, the await only accepts an event if the predicate is truthy.
-With `while`, only if it is falsy.
-The predicate extends as far as possible, like the
-[arguments of a statement](#statement-arguments).
-When the await is the value of a declaration, as in
-`val e = await :X until e.n > 3`, or the pattern of a
-[`loop e on`](#loop), a predicate that is an expression may also name the
-event under test as `e`, the name that receives it.
-
-The full combinators (`!`, `&&`, `||`, and the `until`/`while` suffix) require
-the `<...>` form, with angle brackets (instead of parenthesis) as delimiters.
+The full combinators (`!`, `&&`, `||`) require the `<...>` form, with angle
+brackets (instead of parenthesis) as delimiters.
 Like in [expressions](#precedence-and-associativity), the combinators follow
 the precedences of C: `!` binds tighter than `&&`, which binds tighter than
 `||`.
+Inside the `<...>` form, a `>` could also close the pattern: an expression
+with `>` is enclosed by parentheses, as in `await <(a > b) || :X>`.
 
-Inside the `<...>` form, some operators in a predicate are ambiguous, and
-the predicate must be enclosed by parenthesis:
+#### Pipes after a pattern
 
-- `>` and `>>` could also close the pattern:
-  `await <:X until (it.n > 3)>`.
-- `&&` and `||` could also be combinators of the pattern:
-  `await <:X until (a || b)>`, or `await <<:X until a> || :Y>`.
+[Pipes](#iter) may follow the whole pattern, as in
+`await :X -> filter \{ it.n > 3 }`.
+The events that match the pattern are the values of a source, which goes
+through the pipes:
+the await awakes with the first value that comes out of them, and the
+[event loop](#loop) `loop e on P -> ...` iterates over each one.
+While the pipes give no value (`nil, :todo`), the pattern is awaited
+again: `await :X -> filter(f)` awakes at the first `:X` for which `f`
+holds, and `await :X -> drop(2)` at the third `:X`.
+When the pipes end (`nil, :done`, as after a `take`), the await evaluates
+to `nil`, and the loop terminates.
 
-The compiler rejects the ambiguous forms with the error
-`pattern error : use parentheses to disambiguate`.
-The `until`/`while` suffix applies to the whole combination to its left.
+A name after `->` that is not declared is a pipe of [iter](#iter)
+(`filter`, `map`, `take`, `drop`, `count`...), with no `import`.
+A source of `iter` is written in full (`iter.v(t)`).
+A lambda as the only argument needs no parentheses (`filter \{ ... }`).
 
-A counted pattern `(n, p)` is satisfied when `p` is satisfied for the `n`th
-time, as in `await(3, :X)`, which awakes on the third `:X`.
-The pattern `p` starts again after each time, and the await evaluates to the
-results of the last one.
-A predicate of `p` is part of what is counted:
-`await(2, :Key until it.c == :a)` only counts the keys that the predicate
-accepts.
-The count `n` is evaluated once, when the await starts, and is truncated to an
-integer.
-If it is lower than `1`, then the await is satisfied at once and evaluates to
-`nil`.
-A counted pattern cannot [spawn a task](#tasks), which would only run once:
-the compiler rejects it with the error `invalid await : unexpected task`.
+The pipes apply to the whole pattern, not to a part of it:
+`await <:X || :Y> -> filter(f)`.
+A task or a pool terminates once, and takes no pipes:
+`await T() -> f` is an error, and so is `await :any ts -> f`.
+The patterns of [solo](#solo), [stage](#solo), [mute](#mute) and
+[context](#context), which name events, take no pipes either.
 
-The parentheses of a counted pattern are optional in the statements that are
-followed by a block, [watching](#watching) and [loop on](#loop):
-`watching 150, :tic {...}` and `loop on 35, :tic {...}`.
-In this form, the count is a literal, a name with fields and indexes, or an
-expression in parentheses.
-The parentheses are mandatory in an `await`, where a comma separates the
-values of a list, as in `val a, b = await :X, 10`.
+Each value is the first value of the event (as `e` of `:clock`, not `dt,
+late`), and an event `nil` is not seen by the pipes.
+The pipes are evaluated once, when the await starts, and their functions
+at each event.
 
 An `await` is only valid in the body of a task, which includes the main chunk
 and [transparent tasks](#tasks).
@@ -4364,12 +4348,9 @@ A task awakes when an `emit(e)` matches the given await pattern as follows:
 |           | `T(...)`      | task end      | `v,t`     |
 |           | `:any ts`     | any pool end  | `v,t,ts`  |
 |           | `:all ts`     | all pool end  | `v,t,ts`  |
-| Condition | `[p] until c` | [p] until `c` | `e / res` |
-|           | `[p] while c` | [p] while `c` | `e`       |
 | Logical   | `!p`          | not `p`       | `e`       |
 |           | `p1 && p2`    | all subs      | `e`       |
 |           | `p1 \|\| p2`  | any sub       | `e`       |
-| Count     | `(n, p)`      | `n`th `p`     | as `p`    |
 
 Note that some patterns may modify the final result:
 
@@ -4391,7 +4372,6 @@ Note that some patterns may modify the final result:
     - Time is a whole number of units (see [Types](#types--values)): a time
       to await or to emit with a fraction of the unit is an error.
 - Tasks: task result, terminating task, and task pool
-- Condition: function result (defaults to `e` if `true`)
 
 A bare call (e.g., `await T()`, or as an operand `await<T() || :X>`)
 [spawns](#tasks) the given task and awaits its termination, evaluating to the
@@ -4407,20 +4387,17 @@ To await the result of a call instead of spawning it, use the value form:
 
 A pattern is evaluated eagerly, once, when the await starts, including the
 arguments of a spawned call.
-However, the `until`/`while` predicate is lazy, re-evaluating its condition on
-each event.
 
-Since an `until` evaluates to the result of its condition, an await over the
-members of a [pool](#tasks) is written with [iter](#iter): the
-await awakes at the first event in which a member satisfies the predicate,
-and evaluates to that member.
-The condition is checked again at each event that the pattern accepts, such
+An await over the members of a [pool](#tasks) filters the events in which a
+member satisfies a predicate, and maps them to that member.
+The search is checked again at each event that the pattern accepts, such
 as the tick of an environment:
 
 ```
 task Trap (pingus, zone) {
+    val found = \{ iter.v(pingus) -> filter(\(t) { inside(zone, t.pub) }) -> take(1) -> run }
     loop {
-        val t = await :tick until iter.v(pingus) -> iter.filter(\(t) { inside(zone, t.pub) }) -> iter.take(1) -> iter.run
+        val t = await :tick -> filter(found) -> map(found)
         emit @t :kill               ;; `t` is the pingu that entered the zone
     }
 }
@@ -4434,17 +4411,16 @@ Examples:
 await(false)                    ;; never awakes
 await :Key [:escape]            ;; awakes on a :Key :escape event
 await 1h10min30s                ;; awakes after the given time
-await until it && (it@0 > 10)   ;; awakes if event index 0 > 10
 await <:X && :Y>                ;; awakes after both :X and :Y in any order
 await <:X || :Y && :Z>          ;; awakes on :X, or after both :Y and :Z
 await <!:X>                     ;; awakes on any non-:X event
-await <:X until it.n==3>        ;; awaits :X until its field n equals 3
-await :X until it.n > 3         ;; no delimiters: `>` is the operator
-val e = await :X until e.n > 3  ;; the event under test, by the name declared
-await(3, :X)                    ;; awakes on the third :X
-await(n, 1s)                    ;; awakes after `n` periods of 1s
 await t                         ;; awakes when the task `t` terminates
-await <(2, :X) || :Y>           ;; awakes on the second :X, or on :Y
+await :X -> filter \{ it.n > 3 } ;; awakes on an :X with field n > 3
+await true -> filter \{ it && (it@0 > 10) }   ;; any event with index 0 > 10
+await :X -> drop(2)             ;; awakes on the third :X
+await 1s -> drop(n-1)           ;; awakes after `n` periods of 1s
+await <:X || :Y> -> map \{ tag(it) }   ;; the tag of the first :X or :Y
+val n = await :X -> take(3) -> count   ;; 3, after three :X
 ```
 
 ```
@@ -4478,11 +4454,7 @@ An `await :any` over an empty pool waits, since a task spawned in the pool
 later may terminate.
 
 See [Ambiguities](#ambiguities):
-    a bare `await :X || :Y` is invalid (combinators need `await<:X || :Y>`);
-    `await :X` ⏎ `until c` reads as `await :X ; until c` (not
-    `await<:X until c>`);
-    and `await <:X until a > b>` and `await <:X until a || :Y>` are errors
-    (use parenthesis to disambiguate).
+    a bare `await :X || :Y` is invalid (combinators need `await<:X || :Y>`).
 
 ### Emit
 
@@ -4685,8 +4657,7 @@ matches the event captures it, and its end gives the events back to the
 previous one. A `solo` that captures the time (as `<!:draw>`) stops the
 timers outside it, which go on from where they were (the pause of a
 game). A clock event is a number, so a `solo` that leaves the time
-running names it in a predicate, as in
-`solo <until ((it != :draw) && (type(it) != :number))>` (a modal over a
+running excludes it, as in `solo <!:draw && !:number>` (a modal over a
 GUI with a clock). A `solo` evaluates to the value of its block.
 
 Examples:
@@ -4892,7 +4863,7 @@ whole enclosing task, such that the code after the `par` does not run:
 val dx, dy = par :any {
     loop on :step { ... }
 } with {
-    val e = await :collision.enter until ...
+    val e = await :collision.enter -> filter \{ ... }
     (e.x, e.y)          ;; not `return (e.x, e.y)`, which skips `explode`
 }
 explode(dx, dy)
@@ -4948,8 +4919,8 @@ A `watching` spawns and awaits a block as a [transparent task](#tasks) until an
 Watching : `watching´ Patt Block
 ```
 
-The parentheses of a [counted pattern](#await) are optional:
-`watching 3, :X {...}` is the same as `watching (3, :X) {...}`.
+[Pipes](#pipes-after-a-pattern) may follow the pattern:
+`watching :X -> drop(2) {...}` aborts the block at the third `:X`.
 
 A `watching` evaluates to a boolean plus values, as a [catch](#exceptions)
 does:
@@ -5225,6 +5196,19 @@ import iter
 val ns = iter.v(es) -> iter.filter(\{ it.hp > 0 }) -> iter.map(\{ it.name })
             -> iter.vector -> iter.run          ;; the names of the live ones
 ```
+
+After `->` or `-->`, a name that is not declared is a pipe or a result of
+`iter`, and needs no `import`; a lambda as the only argument needs no
+parentheses.
+A source is written in full, so the same chain reads:
+
+```
+import iter
+val ns = iter.v(es) -> filter \{ it.hp > 0 } -> map \{ it.name } -> vector -> run
+```
+
+The events of an [await pattern](#pipes-after-a-pattern) are also a source:
+`loop e on :X -> filter \{ it.n > 3 } -> take(2) {...}`.
 
 Sources:
 
@@ -5885,19 +5869,15 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
 At    : `@´ (`(´ Expr `)´ | NUM | ID)   ;; @-qualifier (index/key/pool/target)
 Pos   : Expr | `#´                      ;; a position of a slice
 
-Patt  : Bare | `<´ Full `>´             ;; bare or full pattern
-      | `(´ Expr `,´ Full `)´           ;; counted pattern: the nth occurrence
-Bare  : [`:any´|`:all´] Expr [Pred]     ;; bare: one primary + predicate
-      | Pred                            ;; base-less predicate
-Full  : Full Pred                       ;; <> combinators, by precedence
-      | Full `||´ Full
+Patt  : (Bare | `<´ Full `>´)           ;; bare or full pattern,
+            { `->´ Expr }               ;;   with pipes after it
+Bare  : [`:any´|`:all´] Expr            ;; bare: one primary
+Full  : Full `||´ Full                  ;; <> combinators, by precedence
       | Full `&&´ Full
       | `!´ Full
       | (`:any´|`:all´) Expr
-      | Pred
       | `<´ Full `>´
       | Expr
-Pred  : (`until´|`while´) Expr          ;; until/while predicate
 
 ID    : [A-Za-z_][A-Za-z0-9_]*      ;; variable identifier
 TAG   : :[A-Za-z0-9_\.]+            ;; tag
@@ -5915,9 +5895,7 @@ may surprise a naive reading:
 | #                 | case                  | what it is              | what it is **not**       |
 |-------------------|-----------------------|-------------------------|--------------------------|
 | [await](#await)   | `await 20min + 1s`    | error: use parenthesis  | `(await 20min) + 1s`, `await(20min + 1s)` |
-| [await](#await)   | `await P` ⏎ `until c` | `await P ; until c`     | `await<P until c>`       |
-| [await](#await)   | `<P until a > b>`     | error: use parenthesis  | `<P until (a > b)>`      |
-| [await](#await)   | `<P until a \|\| Q>`  | error: use parenthesis  | `<<P until a> \|\| Q>`   |
+| [await](#await)   | `<a > b>`             | error: use parenthesis  | `<(a > b)>`              |
 | [table](#table)   | `:X` ⏎ `[]`           | `:X ; []`               | `:X []`                  |
 | [calls](#calls)   | `f` ⏎ `(x)`           | `f ; (x)`               | `f(x)`                   |
 | [calls](#calls)   | `f :X []`             | `f(:X [])`              | `f(:X) []`               |

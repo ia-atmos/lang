@@ -1,0 +1,10 @@
+:loop	2
+:loop	4
+:out
+:await	6
+:idx	0	8
+:idx	1	9
+:count	2
+:w	12
+:wout
+:end

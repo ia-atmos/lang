@@ -3079,13 +3079,6 @@ static void patt_eval (Unit* u, Patt* p, Opnd* os, int* n) {
         case PT_ALL:
             os[(*n)++] = gen_expr(u, p->e);
             break;
-        case PT_UNTIL:
-        case PT_WHILE:
-            if (p->a != NULL) {
-                patt_eval(u, p->a, os, n);
-            }
-            os[(*n)++] = gen_expr(u, p->e);
-            break;
         case PT_NOT:
             patt_eval(u, p->a, os, n);
             break;
@@ -3093,10 +3086,6 @@ static void patt_eval (Unit* u, Patt* p, Opnd* os, int* n) {
         case PT_OR:
             patt_eval(u, p->a, os, n);
             patt_eval(u, p->b, os, n);
-            break;
-        case PT_CNT:
-            os[(*n)++] = gen_expr(u, p->e);
-            patt_eval(u, p->a, os, n);
             break;
     }
 }
@@ -3119,12 +3108,6 @@ static const char* patt_build (Unit* u, Patt* p, Opnd* os, int* n, int* k) {
         case PT_ALL:
             c = xfmt("a_pt_pool(%d, %s)", p->kind==PT_ALL, os[(*n)++].c);
             break;
-        case PT_UNTIL:
-        case PT_WHILE:
-            a = (p->a != NULL) ? patt_build(u, p->a, os, n, k) : "NULL";
-            c = xfmt("a_pt_pred(%d, %s, %s)", p->kind==PT_UNTIL, a,
-                os[(*n)++].c);
-            break;
         case PT_NOT:
             a = patt_build(u, p->a, os, n, k);
             c = xfmt("a_pt_not(%s)", a);
@@ -3135,12 +3118,6 @@ static const char* patt_build (Unit* u, Patt* p, Opnd* os, int* n, int* k) {
             b = patt_build(u, p->b, os, n, k);
             c = xfmt("a_pt_bin(%d, %s, %s)", p->kind==PT_AND, a, b);
             break;
-        case PT_CNT: {
-            const char* cnt = os[(*n)++].c;
-            a = patt_build(u, p->a, os, n, k);
-            c = xfmt("a_pt_cnt(%s, %s)", cnt, a);
-            break;
-        }
     }
     const char* v = xfmt("p%d", (*k)++);
     out(u, "    APatt* %s = %s;", v, c);
@@ -3161,12 +3138,12 @@ static void gen_await_patt (Unit* u, Patt* p, int lin, Dst d) {
     patt_eval(u, p, os, &n);
 
     out(u, "a_lin = %s;", lin_c(lin));
+    if (p->keep) {
+        out(u, "{ uint32_t keep = tr->time;");
+    }
     if (p->kind == PT_VAL) {
         // a single value needs no pattern
         out(u, "st = a_await_val(tr, %s);", os[0].c);
-    } else if (p->kind==PT_CNT && p->a->kind==PT_VAL) {
-        // nor does a single value that is counted
-        out(u, "st = a_await_cnt(tr, %s, %s);", os[0].c, os[1].c);
     } else {
         out(u, "{");
         int i = 0;
@@ -3174,6 +3151,9 @@ static void gen_await_patt (Unit* u, Patt* p, int lin, Dst d) {
         const char* v = patt_build(u, p, os, &i, &k);
         out(u, "    st = a_await(tr, %s);", v);
         out(u, "}");
+    }
+    if (p->keep) {
+        out(u, "if (st == A_AWAIT) { tr->time = keep; } }");
     }
     for (int j=0; j<n; j++) {
         opnd_rel(u, os[j]);

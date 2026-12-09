@@ -10,7 +10,7 @@ print(match p { [y=:number] => :num ; else => :no })
 print(catch :Err [code=404] { throw(:Err.Http [code=404, url="x"]) })
 print(catch :Err [code=500] { catch :Err [code=404] { throw(:Err [code=404]) } ; :ok })
 spawn {
-    val a = await :Pt until (it.x ?? :number)
+    val a = await :Pt -> filter \{ it.x ?? :number }
     print(a.x)
     val b = await :Key [mod=[ctrl=true]]
     print(b@0)

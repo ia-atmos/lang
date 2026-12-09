@@ -1,9 +1,9 @@
         var tk
         set tk = task (v) {
             print(v)
-            val e1 = await until (func(x) { x && x@(0) })
+            val e1 = await true -> filter(func(x) { x && x@(0) }) -> map(\{ it@0 })
             print(e1)
-            val e2 = await until (\{ it && it@0 })
+            val e2 = await true -> filter(\{ it && it@0 }) -> map(\{ it@0 })
             print(e2)
         }
         print(:1)
