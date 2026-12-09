@@ -476,3 +476,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #185 (manual examples, atmos-lang) and #186 (sdl-snxkx lang-next) approved and sent: source of a chain as a stage.
 - atmos-issues created (session_011eECofnyrN1GMbpDUqc79r) at the author's request: works through the old open ISSUES-atmos items with the author (update the list, three groups, one at a time).
 - lang-next 9e54a64: holes-doc merged: #153 manual sentence (952b457, holes branch kept unmerged); #185 manual chains as source-as-stage (15dbc77), new test iter-08 under ASAN.
+- sdl-snxkx: IDIOMS proposal (it in one-line stage lambdas) after the author's question, recorded as #187; it applies 4 of 6 chains with #186.
