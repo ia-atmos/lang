@@ -1309,4 +1309,4 @@ a pipe tagged `:iter.pipe`; "nth" in ITER_PIPES (no port uses the name).
 Manual line, new iter-07 (also `await :X -> nth(2)`). Gate on the merge:
 asan test green (cases 708, golden 443, rt 36, lex 103, cli 49, guide 14,
 env 1), test-cfgs 48. Callgrind set B: the same as iter-tags (nothing
-added). Merged into lang-next after iter-tags.
+added). Merged into lang-next f97d155.
