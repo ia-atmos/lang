@@ -88,6 +88,17 @@ sessions, `atmos-await#N`.
   (protocol, pipes, sinks; `#12` to `#15`, `#17`) goes to atmos-iter, sent
   there the same day; atmos-await keeps the language part and builds on it.
 
+- 2026-12-09, from atmos-iter: the protocol is on branch `iter-run`
+  (a9655acf), handed to atmos-lang. One module `iter` (`iter.v`,
+  `iter.map`, `iter.count`, `iter.run`...); `nil, :todo` passed on by every
+  pipe; results are pipes; `iter.run` is the one loop; a loop over a
+  function calls again after `:todo` (ops.c); C helpers `atm_tag_todo`,
+  `a_is_todo(base)`. Decided there (TODO-iter #89-#95): `first` removed,
+  `await` takes the first value and `run` the last. For here (#90): bare
+  names after `->` look up in `iter`, except the sources (`k`, `v`, `kv`,
+  `iv`, `i`, `nv`, `n`, `range`, `cycle`, `orbit`, `random`, `slices`),
+  which are a compile error. Branch from lang-next once it is merged.
+
 ## Plan
 
 1. Decide the open points below, one at a time.
