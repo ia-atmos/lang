@@ -1302,3 +1302,11 @@ new iter-06, io-01 message updated. Gate on the merge: asan test green
 (rt 36, lex 103, cases 707, golden 443, env 1, cli 49, guide 14),
 test-cfgs 48. Callgrind set B vs 365d84e: all within +0.5% except nop
 +0.89% (about 3k Ir fixed at start). Merged into lang-next c439ef1.
+
+iter-nth (atmos-iter#100, TODO-iter: created, the author's "desculpe, é
+pra criar sim"): `iter.nth(F, i)`, the step at position i, then the end,
+a pipe tagged `:iter.pipe`; "nth" in ITER_PIPES (no port uses the name).
+Manual line, new iter-07 (also `await :X -> nth(2)`). Gate on the merge:
+asan test green (cases 708, golden 443, rt 36, lex 103, cli 49, guide 14,
+env 1), test-cfgs 48. Callgrind set B: the same as iter-tags (nothing
+added). Merged into lang-next after iter-tags.
