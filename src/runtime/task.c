@@ -145,17 +145,17 @@ typedef enum {
     PK_HEAP,
     // T(...): becomes PK_TASK when the await starts
     PK_SPAWN,
-    // [p] until (f) / [p] while (f)
-    PK_UNTIL, PK_WHILE,
     // !p / p && q / p || q
-    PK_NOT, PK_AND, PK_OR
+    PK_NOT, PK_AND, PK_OR,
+    // `await p -> pipes` (atmos-await): `p`, and a function that pulls
+    // the pipes, first with no event when the await starts, then at each
+    // event that `p` matches; it holds when they give a step or end
+    PK_PIPE
 } PKind;
 
 struct APatt {
-    // kind, and value, task, prototype, or predicate
+    // kind, and value, task, prototype, or function of the pipes
     ARoot  r;
-    // count given to the pattern, which `r.cnt` starts from
-    int32_t n0;
     // arguments of a spawn
     AVal   args;
     APatt* a;
@@ -189,8 +189,8 @@ APatt* a_pt_spawn (AVal proto, AVal args) {
     return p;
 }
 
-APatt* a_pt_pred (int until, APatt* base, AVal f) {
-    APatt* p = patt_new(until ? PK_UNTIL : PK_WHILE);
+APatt* a_pt_pipe (APatt* base, AVal f) {
+    APatt* p = patt_new(PK_PIPE);
     p->a = base;
     p->r.v = f;
     a_inc(f);
@@ -215,37 +215,6 @@ APatt* a_pt_bin (int and, APatt* a, APatt* b) {
     p->a = a;
     p->b = b;
     return p;
-}
-
-// Count of a pattern, as `ARoot.cnt` keeps it: negative for no times.
-// Fails if it is not a number.
-#define CNT_ERR INT32_MIN
-static int32_t cnt_of (AVal n) {
-    if (!a_isnum(n)) {
-        return CNT_ERR;
-    }
-    double d = a_dbl(n);
-    if (d < 1) {
-        return -1;
-    }
-    return (d >= INT32_MAX) ? INT32_MAX : (int32_t) d;
-}
-
-static AStatus cnt_err (void) {
-    return a_error("invalid await : expected number");
-}
-
-APatt* a_pt_cnt (AVal n, APatt* a) {
-    int32_t c = cnt_of(n);
-    if (c!=CNT_ERR && a->n0>0) {
-        // a count of a count
-        int64_t m = (c < 0) ? -1 : (int64_t)c * a->n0;
-        c = (m > INT32_MAX) ? INT32_MAX : (int32_t) m;
-    }
-    if (a->n0 >= 0) {
-        a->n0 = c;
-    }
-    return a;
 }
 
 // Aborts the tasks the pattern spawned.
@@ -316,6 +285,15 @@ static void pay_task (AVal t, int own) {
 static AStatus pred (AVal f, AVal it, AVal* res) {
     int base = a_top;
     a_pushc(it);
+    if (f.type==A_FUNC && A_FUNC_OF(f)->step) {
+        // `await P -> f` (atmos-await): the native pull of the pipes,
+        // which gives a boolean, called directly (see AFunc.step)
+        AFunc* g = A_FUNC_OF(f);
+        AStatus st = g->fn(g, 1, &a_stk[base]);
+        *res = (st==A_OK && a_top>base+1) ? a_stk[a_top-1] : a_nil();
+        a_settop(base);
+        return st;
+    }
     AStatus st = a_call(f, base);
     if (st != A_OK) {
         return st;
@@ -325,10 +303,9 @@ static AStatus pred (AVal f, AVal it, AVal* res) {
     return A_OK;
 }
 
-// The base of an until/while was satisfied with `it` (the first value
-// in the payload): applies the predicate.
-//  - until: holds if the result does, which replaces `it` unless true
-//  - while: holds if the result does not, with `it`
+// The base of a PK_PIPE was satisfied with `it` (the first value in the
+// payload, nil for none): the pipes pull it, and the pattern holds if
+// they give a step or end (the await takes the step with `$evget`).
 static AStatus patt_pred (APatt* p, int* done) {
     AVal it = a_nil();
     a_pay_take(&it, 0);
@@ -339,17 +316,9 @@ static AStatus patt_pred (APatt* p, int* done) {
         a_dec(it);
         return st;
     }
-    int ok = a_truthy(res);
-    if (p->r.kind == PK_UNTIL) {
-        *done = ok;
-        if (ok) {
-            pay1((res.type==A_BOOL) ? it : res);
-        }
-    } else {
-        *done = !ok;
-        if (!ok) {
-            pay1(it);
-        }
+    *done = a_truthy(res);
+    if (*done) {
+        pay1(it);
     }
     a_dec(it);
     a_dec(res);
@@ -488,34 +457,16 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
     return A_OK;
 }
 
-// Establishes a leaf. With a count, each time it is satisfied at once
-// counts, and it only holds at the last one.
+// Establishes a leaf.
 static AStatus leaf_start (ARoot* r, int* done) {
-    if (r->cnt < 0) {
-        // no times
-        a_pay_clear();
-        *done = 1;
-        return (r->cnt == CNT_ERR) ? cnt_err() : A_OK;
-    }
-    AStatus st = leaf_start1(r, done);
-    while (st==A_OK && *done && r->cnt>1) {
-        r->cnt--;
-        st = leaf_start1(r, done);
-    }
-    return st;
+    return leaf_start1(r, done);
 }
 
 static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done);
 
-// Tests an event against a leaf. With a count, it starts again until
-// its last time.
+// Tests an event against a leaf.
 static void leaf_match (ARoot* r, ATask* t, AVal evt, int* done) {
     leaf_match1(r, t, evt, done);
-    if (*done && r->cnt>1) {
-        r->cnt--;
-        // the kind is known by now: it cannot fail
-        (void) leaf_start(r, done);
-    }
 }
 
 // Tests an event against a leaf once. Sets `done` if it is satisfied,
@@ -624,12 +575,12 @@ static AStatus patt_start1 (APatt* p, int* done) {
             return leaf_start1(&p->r, done);
         }
 
-        case PK_UNTIL:
-        case PK_WHILE:
-            if (p->a == NULL) {
-                // the predicate alone is first tested with no event
-                pay1(a_nil());
-                return patt_pred(p, done);
+        case PK_PIPE:
+            // the pipes may give a step with no event: a pull first
+            pay1(a_nil());
+            st = patt_pred(p, done);
+            if (st!=A_OK || *done) {
+                return st;
             }
             st = patt_start(p->a, done);
             if (st==A_OK && *done) {
@@ -678,59 +629,32 @@ static AStatus patt_start1 (APatt* p, int* done) {
     return st;
 }
 
-// Starts a pattern, again or for the first time, from the count it
-// has left. Each time it is satisfied at once counts.
+// Starts a pattern, again or for the first time.
 static AStatus patt_run (APatt* p, int* done) {
-    if (p->r.cnt < 0) {
-        // no times
-        a_pay_clear();
-        *done = 1;
-        return (p->r.cnt == CNT_ERR) ? cnt_err() : A_OK;
-    }
-    for (;;) {
-        p->da = 0;
-        p->db = 0;
-        AStatus st = patt_start1(p, done);
-        if (st!=A_OK || !*done || p->r.cnt<=1) {
-            return st;
-        }
-        p->r.cnt--;
-        patt_stop(p);
-    }
+    p->da = 0;
+    p->db = 0;
+    return patt_start1(p, done);
 }
 
 // Establishes a pattern. Sets `done` if it is satisfied before any
 // event, with the results in the payload.
 static AStatus patt_start (APatt* p, int* done) {
-    p->r.cnt = p->n0;
     return patt_run(p, done);
 }
 
 static AStatus patt_match1 (APatt* p, AVal evt, int* done);
 
 // Tests an event against a pattern. Sets `done` if it is satisfied,
-// with the results in the payload. With a count, it starts again
-// until its last time.
+// with the results in the payload.
 static AStatus patt_match (APatt* p, AVal evt, int* done) {
-    AStatus st = patt_match1(p, evt, done);
-    if (st==A_OK && *done && p->r.cnt>1) {
-        p->r.cnt--;
-        patt_stop(p);
-        st = patt_run(p, done);
-    }
-    return st;
+    return patt_match1(p, evt, done);
 }
 
 static AStatus patt_match1 (APatt* p, AVal evt, int* done) {
     AStatus st = A_OK;
     *done = 0;
     switch (p->r.kind) {
-        case PK_UNTIL:
-        case PK_WHILE:
-            if (p->a == NULL) {
-                pay1(evt);
-                return patt_pred(p, done);
-            }
+        case PK_PIPE:
             st = patt_match(p->a, evt, done);
             if (st==A_OK && *done) {
                 st = patt_pred(p, done);
@@ -2857,16 +2781,6 @@ AStatus a_await_val (ATrail* tr, AVal v) {
     ARoot r;
     memset(&r, 0, sizeof(r));
     r.kind = PK_VAL;
-    r.v    = v;
-    a_inc(v);
-    return await_leaf(tr, &r);
-}
-
-AStatus a_await_cnt (ATrail* tr, AVal n, AVal v) {
-    ARoot r;
-    memset(&r, 0, sizeof(r));
-    r.kind = PK_VAL;
-    r.cnt  = cnt_of(n);
     r.v    = v;
     a_inc(v);
     return await_leaf(tr, &r);

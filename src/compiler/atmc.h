@@ -225,6 +225,9 @@ typedef enum {
     PT_ANY, PT_ALL,
     // !p  p && p  p || p
     PT_NOT, PT_AND, PT_OR,
+    // of the compiler: `a` whose event goes through pipes, `e` the
+    // function that pulls them (`await P -> f`, atmos-await)
+    PT_PIPE,
 } PKind;
 
 typedef struct Patt Patt;
@@ -232,7 +235,7 @@ typedef struct Patt Patt;
 struct Patt {
     PKind kind;
     Tk    tk;
-    // value, task prototype, or pool
+    // value, task prototype, pool, or the function of PT_PIPE
     Expr* e;
     // arguments of a spawn
     List  args;
@@ -243,11 +246,6 @@ struct Patt {
     // the source of its events, the variable `src` (atmos-await)
     Expr* pipe;
     const char* src;
-    // the await again after the pipes rejected an event: it keeps the
-    // time of the await before it, so that an emit in course, of which
-    // the rejected event was a nested one, still reaches it, as the
-    // same await would
-    int keep;
 };
 
 // Rejoin of a par.

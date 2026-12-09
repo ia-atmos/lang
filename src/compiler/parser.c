@@ -1534,14 +1534,6 @@ static Expr* ab_nil (Tk tk) {
     return mk(E_NIL, t);
 }
 
-static Expr* ab_tag (Tk tk, const char* tag) {
-    Tk t = tk;
-    t.tag = TK_TAG;
-    t.str = tag;
-    t.len = strlen(tag);
-    return mk(E_TAG, t);
-}
-
 static Expr* ab_bin (Tk tk, const char* op, Expr* a, Expr* b) {
     Tk t = tk;
     t.tag = TK_OP;
@@ -1587,8 +1579,11 @@ static Tk* ab_ids (Tk tk, const char* pre, int n) {
     return ids;
 }
 
-// `val $evN = $evsrc()`, `val $pN = $evN -> f`: the head of the block
-static void ab_pipe_head (Tk tk, Patt* p, List* l, const char** pp) {
+// `val $evN = $evsrc()`, `val $evN_p = $evN -> f`,
+// `val $evN_f = $evstep($evN, $evN_p)`: the head of the block
+static void ab_pipe_head (Tk tk, Patt* p, List* l, const char** pp,
+                          const char** ff)
+{
     Tk* ev = xalloc(sizeof(Tk));
     ev[0] = tk_id(tk, p->src);
     list_add(l, ab_dcl(tk, "val", 1, ev,
@@ -1597,59 +1592,37 @@ static void ab_pipe_head (Tk tk, Patt* p, List* l, const char** pp) {
     Tk* pi = xalloc(sizeof(Tk));
     pi[0] = tk_id(tk, *pp);
     list_add(l, ab_dcl(tk, "val", 1, pi, p->pipe));
+    *ff = xfmt("%s_f", p->src);
+    Tk* fi = xalloc(sizeof(Tk));
+    fi[0] = tk_id(tk, *ff);
+    list_add(l, ab_dcl(tk, "val", 1, fi,
+        ab_call(tk, ab_acc(tk, "$evstep"), ab_acc(tk, p->src), ab_acc(tk, *pp))));
 }
 
-// One pull: `set vs = P()`, and leaves with a value in vs[0], or with
-// nil at the end.
-static void ab_pull1 (Tk tk, const char* pf, int m, Tk* vs, List* l) {
-    Expr* set = mk(E_SET, tk);
-    for (int i=0; i<m; i++) {
-        list_add(&set->u.set.dsts, mk(E_ACC, vs[i]));
-    }
-    set->u.set.src = ab_call(tk, ab_acc(tk, pf), NULL, NULL);
-    list_add(l, set);
-    list_add(l, ab_until(tk, ab_bin(tk, "!=", mk(E_ACC, vs[0]), ab_nil(tk))));
-    list_add(l, ab_until(tk, ab_bin(tk, "!=", mk(E_ACC, vs[1]), ab_tag(tk, ":todo"))));
-}
-
-// `val e = await P ; $evput(src, e)`, the pattern alone, with no pipes
-static void ab_await1 (Tk tk, Patt* p, int keep, List* l) {
+// The values of one step: an await on the pattern, whose function
+// (`$evstep`, PT_PIPE) pulls the pipes when the await starts and at each
+// event that matches the pattern, without waking the task while they
+// give `nil, :todo`; then the step (`$evget`), or nil at their end.
+//  await <P pipe f> ; set vs = $evget(src)
+static void ab_pull (Tk tk, Patt* p, const char* ff, int m, Tk* vs, List* l,
+                     int at)
+{
     Patt* q = xalloc(sizeof(Patt));
     *q = *p;
     q->pipe = NULL;
     q->src  = NULL;
-    q->keep = keep;
+    Patt* w = mkp(PT_PIPE, p->tk);
+    w->a = q;
+    w->e = ab_acc(tk, ff);
     Expr* awt = mk(E_AWAIT, tk);
-    awt->u.await.p = q;
-    Tk* ev = xalloc(sizeof(Tk));
-    ev[0] = tk_id(tk, xfmt("%s_e", p->src));
-    list_add(l, ab_dcl(tk, "val", 1, ev, awt));
-    list_add(l, ab_call(tk, ab_acc(tk, "$evput"), ab_acc(tk, p->src),
-        mk(E_ACC, ev[0])));
-}
-
-// The loop that pulls one value, while `nil, :todo` awaits P and puts
-// its event into the source. After the first await, an event that the
-// pipes reject awaits again with the same time (Patt.keep):
-//  loop { pull ; await P ; loop { pull ; await P (keep) } ; until true }
-static Expr* ab_pull (Tk tk, Patt* p, const char* pf, int m, Tk* vs) {
-    Expr* loop = mk(E_LOOP, tk);
-    loop->u.loop.blk = mk(E_BLOCK, tk);
-    List* l = &loop->u.loop.blk->u.block.es;
-    ab_pull1(tk, pf, m, vs, l);
-    ab_await1(tk, p, 0, l);
-    Expr* again = mk(E_LOOP, tk);
-    again->u.loop.blk = mk(E_BLOCK, tk);
-    List* a = &again->u.loop.blk->u.block.es;
-    ab_pull1(tk, pf, m, vs, a);
-    ab_await1(tk, p, 1, a);
-    list_add(l, again);
-    Tk t = tk;
-    t.tag = TK_KEY;
-    t.str = "true";
-    t.len = 4;
-    list_add(l, ab_until(tk, mk(E_BOOL, t)));
-    return loop;
+    awt->u.await.p = w;
+    list_ins(l, at, awt);
+    Expr* set = mk(E_SET, tk);
+    for (int i=0; i<m; i++) {
+        list_add(&set->u.set.dsts, mk(E_ACC, vs[i]));
+    }
+    set->u.set.src = ab_call(tk, ab_acc(tk, "$evget"), ab_acc(tk, p->src), NULL);
+    list_ins(l, at+1, set);
 }
 
 // await P -> f: do { head ; var a, s ; pull ; a }
@@ -1658,10 +1631,11 @@ static Expr* await_pipe (Tk tk, Patt* p) {
     e->u.xdo.blk = mk(E_BLOCK, tk);
     List* l = &e->u.xdo.blk->u.block.es;
     const char* pf;
-    ab_pipe_head(tk, p, l, &pf);
-    Tk* vs = ab_ids(tk, xfmt("%s_v", p->src), 2);
-    list_add(l, ab_dcl(tk, "var", 2, vs, NULL));
-    list_add(l, ab_pull(tk, p, pf, 2, vs));
+    const char* ff;
+    ab_pipe_head(tk, p, l, &pf, &ff);
+    Tk* vs = ab_ids(tk, xfmt("%s_v", p->src), 1);
+    list_add(l, ab_dcl(tk, "var", 1, vs, NULL));
+    ab_pull(tk, p, ff, 1, vs, l, l->n);
     list_add(l, mk(E_ACC, vs[0]));
     return e;
 }
@@ -1673,15 +1647,17 @@ static Expr* loop_pipe (Tk tk, Patt* p, int n, Tk* ids, Expr* blk) {
     e->u.xdo.blk = mk(E_BLOCK, tk);
     List* l = &e->u.xdo.blk->u.block.es;
     const char* pf;
-    ab_pipe_head(tk, p, l, &pf);
-    int m = (n > 2) ? n : 2;
+    const char* ff;
+    ab_pipe_head(tk, p, l, &pf, &ff);
+    int m = (n > 1) ? n : 1;
     Tk* vs = ab_ids(tk, xfmt("%s_v", p->src), m);
     list_add(l, ab_dcl(tk, "var", m, vs, NULL));
     Expr* loop = mk(E_LOOP, tk);
     loop->u.loop.blk = blk;
     List* b = &blk->u.block.es;
     int i = 0;
-    list_ins(b, i++, ab_pull(tk, p, pf, m, vs));
+    ab_pull(tk, p, ff, m, vs, b, i);
+    i += 2;
     list_ins(b, i++, ab_until(tk, ab_bin(tk, "==", mk(E_ACC, vs[0]), ab_nil(tk))));
     if (n > 0) {
         Expr* set = NULL;

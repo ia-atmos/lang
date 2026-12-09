@@ -75,7 +75,8 @@ static const char* BUILTINS[][2] = {
     { "$slice",   "atm_g_slice"    },
     // the source of events of `await P -> f` (atmos-await)
     { "$evsrc",   "atm_g_evsrc"    },
-    { "$evput",   "atm_g_evput"    },
+    { "$evstep",  "atm_g_evstep"   },
+    { "$evget",   "atm_g_evget"    },
     { NULL, NULL }
 };
 
