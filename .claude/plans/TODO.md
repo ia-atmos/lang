@@ -67,6 +67,7 @@ Not started, with no decision needed:
 
 | # | Work | Note |
 |---|------|------|
+| atmos#158 | Table pun: `[=a, =b]` for `[a=a, b=b]` in any table literal, for the export tables of modules (~330 `k=k` lines in sdl-snkrx, 209 in sdl-pingus) | Decided B by the author, not now (2026-12-09, in atmos-issues: "B, mas adicione em todo. Não vamos fazer agora"). Not dispatched to atmos-lang |
 | 12 | Tweens and springs as a library | To harvest from what SNKRX (`eng/anim.atm`) and Lessmilk (`lib/motion.atm`) wrote |
 | 13 | The trace of an error with the tasks it crossed. The author said to skip it (2026-11-11). New evidence from the environment for libuv: an error raised inside a task of a library shows only the lines of the library (`uv.atm:N (throw)`), and not the line of the `await` in the program of the user, which is the one needed | Add one line per await that the error crosses, ` |  file:N (await)`, as a call already has. Small, and it changes the expected output of the tests that print such traces |
 | 15 | Faster compilation (24 s in Pingus, a single C file) | To measure in Flare first |

@@ -522,3 +522,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #148 decided A: one namespace kept; IDIOMS "A tag of the program is not named after a type".
 - #149 decided A: manual documents `emit @2` (owner of my pool); to atmos-lang.
 - #158 decided B, not now: table pun `[=a, =b]` as a TODO, not scheduled.
+- atmos-issues #158 decided B, not now: table pun `[=a, =b]`; added to TODO.md (section B), not dispatched.
