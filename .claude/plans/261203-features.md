@@ -466,3 +466,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang #153b report (branch holes 4e53011): gate green (cases 707, cfgs 48), callgrind set B -1.9%..+0.14%; micro: middle cut/rejoin ~680x (mb1), free-list reuse ~18x (mb2), stack same. Ports: output changes 0; sdl-snxkx eng/phys.atm:110 cost only. Question to the author: accept O(n) cut, or second bound in array storage (~150 runtime readers).
 - atmos-iter #181.3 decided "A": no `first`, filter/take(1)/run stays. #181.2 handed to atmos-lang (iter-tags 71e1ed8).
 - atmos-iter #181.4 decided "A" (no words, no flag; IDIOMS entry). #181 closed; iter-tags with atmos-lang.
+- atmos-iter: iter.nth not created (the author "ok" there; TODO-iter #100). TODO-iter records #98 tags, #99 (181.1/3/4), #100 nth.
