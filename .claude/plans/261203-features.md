@@ -421,3 +421,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos (#152a, the author): sigils kept as they are.
 - atmos-iter: branch iter-pull 600a723e (the pull core of the new iter: iter.source/pipe/sink, no next) handed to atmos-lang for lang-next; green under ASAN and test-cfgs.
 - atmos-libs: go given for atmos-iter #87b/#88 (decided by the author in atmos-iter 2026-12-08, TODO-iter): vector.slices, vector.reverse in place, string.words removed; after iter-pull is merged into lang-next.
+- atmos-lang: iter-pull held by the author ("Segurar"): gate green (ASAN 699, cfgs 48, guide 14) but callgrind set B rng +20.6% (a sum over a range +73%, 23.3M to 40.3M); others within +-2.2%. atmos-iter asked for a fast path in the sinks for range and vector sources. atmos-await and atmos-libs wait on this merge. Port uses of removed API on main: next( 3, iter.* 20, io.lines 10.
