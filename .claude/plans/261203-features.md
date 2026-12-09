@@ -461,3 +461,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-await: the author saw sdl-pingus notes and keeps #182/#18 ("mantem"): `-> filter \{ C }` stays; in loops `-> filter \(e) {...}` is available.
 - atmos-iter #181.1 decided "A": nested search stays, as a named function; IDIOMS entry.
 - sdl-snxkx finding 53 -> atmos#184: a real-time clock beside the scaled game clock (WaitReal counts frames, 10 callers). Related #163, #155. sdl-snxkx: 4 hand-counted tests now call anim.WaitReal, traces identical, commit after ASAN.
+- #119 closed (the author: "#119: ok"); #184 skipped for now ("pula").
