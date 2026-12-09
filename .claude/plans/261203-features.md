@@ -445,3 +445,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang: await-fast merged into lang-next 74f21de; against before-pipes: filter 1/100 +22% (was +44%), filter 1/2 +24%, drop(9) +64% (was +85%); ASAN 705, cfgs 48, guide 14; set B within 0.12%.
 - atmos-lang: no-next (atmos-iter: `next` out of the resolver builtins) merged into lang-next 696e867; ASAN 705, cfgs 48, guide 14, set B C identical.
 - atmos-lang: oo-raw (atmos-oo#17a, manual on raw and raw.equal, no code) merged into lang-next 495996e; guide 14.
+- atmos (#180, the author: "va em frente"): both ports asked to migrate in one pass to lang-next 495996e (new iter, vector.slices, await-pipes), env-sdl b67ec28.
