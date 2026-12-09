@@ -92,7 +92,7 @@ static void closed_all (void);
 // (atmos-iter#85a, #90): its pipes and the pipes that end with a value.
 // Its sources (`v`, `range`...) are written in full: `iter.v(t)`.
 static const char* ITER_PIPES[] = {
-    "map", "filter", "take", "drop", "zip", "chain", "index", "flatten",
+    "map", "filter", "take", "drop", "nth", "zip", "chain", "index", "flatten",
     "scan", "dedup", "slide", "group", "split", "join",
     "count", "sum", "mul", "min", "max", "any", "all", "fold",
     "partition", "unzip", "vector", "table", "run", NULL

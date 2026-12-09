@@ -5257,6 +5257,10 @@ Pipes (`f` gets the values of each step):
   `f(...)` is truthy (`take(1)` is the first step)
 - `iter.drop(F, n)`, `iter.drop(F, f)`: the steps after the first `n`, or from
   the first for which `f(...)` is falsy
+- `iter.nth(F, i)`: the step at position `i` (`0`, `1`, `2`...), and then the
+  end, as `drop(i) -> take(1)`: `io.lines(f) -> nth(10) -> run` is the
+  eleventh line; after a pattern, `await :X -> nth(2)` awakes at the third
+  `:X`
 - `iter.zip(F1, F2, ...)`: the first value of each, side by side, until one
   ends
 - `iter.chain(F1, F2, ...)`: the steps of each, one after the other
