@@ -358,6 +358,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `paper-media` | session_011eECoiQwcXzsrFhTMMYGr7 | paper on media |
 | `paper-web` | session_011eECoei7PA2fA6jzUtWpqz | paper on Atmos in the browser (created 2026-11-26 by `atmos`, `atmos#17`; material `261126-paper-web.md`) |
 | `atmos-await` | session_011eECoeDnJBcEpZZBRw1Lo8 | pipes after `await`, `watching` and `loop on` (created 2026-12-08 by `atmos-iter`) |
+| `atmos-204` | session_011eECohp6sBGM3ZjyrwVADP | atmos#204, the traps found by the pico migrations (created 2026-12-09 by `atmos`, at the author's request) |
 | `atmos-issues` | session_011eECofnyrN1GMbpDUqc79r | the old open items of ISSUES-atmos.md (created and archived 2026-12-09, all items closed; archived on the author's "Podemos arquivar aqui?") |
 
 ### Session history (renamed by the author's decision, 2026-11-18)
