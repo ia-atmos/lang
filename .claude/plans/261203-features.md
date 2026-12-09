@@ -525,3 +525,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-issues #158 decided B, not now: table pun `[=a, =b]`; added to TODO.md (section B), not dispatched.
 - #164 rest: TODO as two items, #164a reverse find, #164b utf8 by character; not scheduled.
 - atmos-issues #164 rest: TODO, two items (#164a reverse find, #164b text by character); added to TODO.md section B.
+- TODO.md reorganized in 10 sections at the author's request; 3, 4, 46 moved to settled; atmos#183 added; session ids updated (atmos-await, atmos-issues, atmos-iter active).
