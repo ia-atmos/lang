@@ -195,6 +195,22 @@ CFG_ITEM_BOOL("undo", func () { game_opt_undo_enabled }, func (v) { set game_opt
 CFG_ITEM_BOOL("undo", \{ game_opt_undo_enabled }, \{ set game_opt_undo_enabled = it })
 ```
 
+### A lambda alone in a pipe stage goes without parentheses (atmos-await)
+
+A call with no parentheses takes a lambda, so a pipe stage whose only
+argument is a lambda is written without them.
+
+```
+;; not
+val ns = iter.v(es) -> iter.filter(\{ it.hp > 0 }) -> iter.map(\{ it.name })
+
+;; but
+val ns = iter.v(es) -> iter.filter \{ it.hp > 0 } -> iter.map \{ it.name }
+```
+
+(the author, 2026-12-09, in atmos-await: "Pode tirar o parenteses em volta
+do lambda? Adicionar ao idioms?", then "Sim, manda".)
+
 ### What follows a state change goes in `:enter` (env-ray#49)
 
 What must happen right after a context sets its state (a clear after the
@@ -389,8 +405,8 @@ What is built only to be returned is not pinned at all:
 ```
 func langs () {
     ["en"] <++ data_load("data/po/index.atm")
-        -> iter.filter(\{ it.texts >= 100 })
-        -> iter.map(\{ it.lang })
+        -> iter.filter \{ it.texts >= 100 }
+        -> iter.map \{ it.lang }
 }
 ```
 
