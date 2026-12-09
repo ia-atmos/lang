@@ -176,6 +176,22 @@ sessions, `atmos-await#N`.
   pipes 225.0M / 225.0M / 222.5M. Merged into lang-next as 74f21de
   (ASAN 705/0, cfgs 48, guide 14/0, callgrind set B within 0.12%).
 
+- 2026-12-09, from atmos (atmos#182, his "#181 e #182: mande", "#183:
+  ok deixa assim", checked in its transcript): ergonomics and cost after
+  the ports' migration estimates. Items here:
+  - `#18` a short form for a filter by an expression (83 sites in
+    sdl-snkrx): `-> filter \{ C }` as is, `until C` as sugar, or
+    `-> when C`; a named function already goes bare (`-> filter inside`);
+  - `#19` counts: `-> drop(n-1)` is off by one in every count; proposal
+    `nth(n)`;
+  - `#20` the loop's filter may name its parameter as the loop variable
+    (`loop e on P -> filter \(e) {...}`): keep (his "ok deixa assim");
+    covered by tst/cases/loop-on-param-01 on branch `await-param`
+    (in `val e = await P -> filter \(e) {...}` it is a hiding error);
+  - `#21` report every pattern error in one compile (finding 50);
+  - `#22` the cost after await-fast: filter 1/100 +22%, 1/2 +24%,
+    drop(9) +64% against before pipes.
+
 ## Plan
 
 1. Decide the open points below, one at a time.
