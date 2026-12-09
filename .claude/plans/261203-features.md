@@ -548,3 +548,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #202 approved ("#202 ok"): IDIOMS notes on #141 (a port keeps the original), #159 (await false holding a par branch is fine), #165 (unless timers cut the frame).
 - sdl-snxkx ee8aafe: env-sdl pin moved to lang-next dd368eb (#199), no source change, 47/47 identical plain and ASAN; lang 4c1455d.
 - pico-slides #201 done: lang-next 6815ee2 (lang 4c1455d, env-pico c44e327a), 60/60 plain and ASAN, images identical; 7 files +124 -110. Traps reported: data.loadx reads '%' as text while code reads a byte; --test runs no loop; `-> vector` after `import vector` calls the module table; `ty ?? :tag` with a tag value is a type test; module is vs local is; pinned doc escape; font cache by text key.
+- #203 decided c: env-sdl step 3 dropped; (a) rejected by the author (frozen functions would cross threads); sealed table added to TODO as idea.
