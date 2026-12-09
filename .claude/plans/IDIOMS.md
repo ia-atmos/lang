@@ -431,6 +431,10 @@ mute <!<:game.ff.on || :game.ff.off>> clock(true)    ;; sdl-pingus D-P2, #194
 
 (no language change; the author, 2026-12-09, "#141: sim".)
 
+A port keeps the original: where the original also loses the release
+during a pause, the `mute` stays as it is (sdl-snxkx, the shop:
+`mute <!:draw> on :Shop.mute`; atmos#202).
+
 ### A branch of `par` ends with its value; `return` leaves the task (atmos#140)
 
 The value of a `par :any` is the value of the branch that ends first, and
@@ -720,6 +724,12 @@ follow the game's speed, as movement and collisions, is `loop dt on :clock`,
 not a new event and not `:frame` (which carries wall time). (the author,
 2026-12-09, "#G1: sim".)
 
+Unless timers cut the frame: `:clock` comes in more than one piece in a
+frame where a timer expires (sdl-snxkx: 38 frames in `arena`, 45 in
+`elites`), so `loop dt on :clock` steps twice there. A step that must run
+once per frame sums the pieces (sdl-snxkx `:step [us]`) until atmos-envs
+#22 decides who emits the time (atmos#202).
+
 ### Text from Atmos is read with `$s:text`; numbers with `$x:int`/`$x:number` (atmos#120a, #160b)
 
 A native that reads a text argument uses `$s:text`: a slice, a dead
@@ -746,6 +756,12 @@ aborted at end of block`): the task belongs to the block of the `if`.
 Keep the task in a block that outlives the `if` (atmos#159, the author,
 2026-12-09, "#159: sim"): spawn it in a pool, or take the value of the `if`
 (with no `else` the value is `nil`). Not `await false` inside the task.
+
+`await false` stays right where it holds a branch of a `par` that must not
+end (`par :any { await Tutorial() } with { await RunClock(run) }`, with
+`await false` at the end of `RunClock`), or keeps a task alive until its
+owner ends it: the trap is only an `await false` that stands for an `if`
+around a spawn (sdl-snxkx #200; atmos#202).
 
 ```
 spawn @ts Leitor()                      ;; inside the if: the pool owns it
