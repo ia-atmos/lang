@@ -443,3 +443,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang: iter-bare (atmos-iter #85a, manual and 11 cases, no src change) merged into lang-next f07f5a6; cases 705, guide 14.
 - atmos-await: branch await-fast fa69aa9f handed to atmos-lang: pipes after patterns run inside the pattern match (selective filter -15% vs lang-next), dead count/until runtime code removed; ASAN and 48 cfgs green.
 - atmos-lang: await-fast merged into lang-next 74f21de; against before-pipes: filter 1/100 +22% (was +44%), filter 1/2 +24%, drop(9) +64% (was +85%); ASAN 705, cfgs 48, guide 14; set B within 0.12%.
+- atmos-lang: no-next (atmos-iter: `next` out of the resolver builtins) merged into lang-next 696e867; ASAN 705, cfgs 48, guide 14, set B C identical.
