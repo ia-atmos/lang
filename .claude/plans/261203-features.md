@@ -520,3 +520,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #168 decided ("#168: sim"): env-sdl keeps SDL key names, freezes `sdl`, wheel/text input on demand; pending with the other env-sdl items.
 - #170 on hold until the ports resume (the author: "Sim").
 - #148 decided A: one namespace kept; IDIOMS "A tag of the program is not named after a type".
+- #149 decided A: manual documents `emit @2` (owner of my pool); to atmos-lang.
