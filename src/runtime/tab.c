@@ -606,9 +606,15 @@ AStatus a_len (AVal* dst, AVal v) {
 }
 
 // The length of a vector or of a string, which `check` accepted.
-static int64_t vlen (AVal t) {
+// The length of a slice, out of line: vlen stays small enough to be
+// inlined into the writes that end a vector (a_setindex_next).
+static __attribute__((noinline)) int64_t vlen_slice (AVal t) {
+    return a_slice_len(t);
+}
+
+static inline int64_t vlen (AVal t) {
     if (t.type == A_SLICE) {
-        return a_slice_len(t);
+        return vlen_slice(t);
     }
     return (t.type == A_STR) ? A_STR_OF(t)->len : A_TAB_OF(t)->an;
 }
