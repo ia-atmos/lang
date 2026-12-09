@@ -36,31 +36,14 @@ Items are `#N` (standing rule in `TODO.md`); from other sessions,
 
 ## Waiting for the author
 
-
-To confirm or undo when he reads:
-
-- **#1** was re-examined against SuperTux (#4) and stands.
-
-## Next
-
-- If syntax is reopened: tasks and closures as clauses first (the
-  methods of a badguy are closures over a task); then what is
-  dispatched on (a tagged table or also a bare tag); the parent clause;
-  values with no tag; one argument or several; where clauses may be
-  declared; the grammar of `x :Tag` with `atmos-args`; prototypes as
-  names with `atmos-pin` (`261118-oo.md`, section 4).
+Nothing. (#1, "a table for now", was overtaken by the clauses of #7 and
+the open functions of #13.)
 
 ## Known and not done
 
-- The branch `oo` has the prototype of #7 and #8 (parser, runtime, 10
-  test cases, the manual), over main of 2026-11-25. Not done: `super`
-  in tasks, local and anonymous clauses, a cache.
-- The originals (C++, Lua) were not read: what is said of them comes
-  from the `Class::method` comments of the ports and from memory.
-
-## Reported and not acknowledged
-
-- #3 as settled by the session, #4, #5, #6, #7, #8 (2026-11-20).
+- A comment line over 80 columns in `a_cat_set` (src/runtime/ops.c,
+  from #16a), noted by atmos-lang: to fix with the next change there.
+- Local and anonymous clauses: not done, not asked for.
 
 ## Decided by the author
 
