@@ -489,3 +489,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #189 approved ("sim"): env-sdl, sdl-pingus, sdl-snxkx change @(i, +) to @(i, #) on lang-next.
 - env-sdl #189 done: lang-next 3c26da9 on lang bfed767, suite plain and ASAN pass; 3 @(1,+) sites (1 test, 2 doc prose); also await-pipes migration (until in tst/fixed.atm and Rocks Move_T), traces and Rocks images identical.
 - #190 approved: env-pico asked for an estimate against lang-next bfed767 (no push); pico-frescogo and pico-slides after.
+- #G1 approved (the author, "#G1: sim"): #154 abort in reverse order and #177 pin of a frozen literal as cheap as val, to atmos-lang; #155, #156 no change; #165 IDIOMS `loop dt on :clock`.

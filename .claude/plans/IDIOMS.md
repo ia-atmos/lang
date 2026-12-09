@@ -684,6 +684,14 @@ native code (`val a = alpha || 255`, then `$a:int`). (the author,
 2026-12-06: "campos a mais não tem problema, mesmo os que sejam erro de
 digitação. O problema é não passar obrigatórios ou valores errados".)
 
+### A scaled step once per frame is `loop dt on :clock` (atmos#165)
+
+In an environment with frames (env-sdl), the time passes once per frame,
+scaled by the game's factor (`sdl.clock(f)`; 0 stops it). A step that must
+follow the game's speed, as movement and collisions, is `loop dt on :clock`,
+not a new event and not `:frame` (which carries wall time). (the author,
+2026-12-09, "#G1: sim".)
+
 ### Text from Atmos is read with `$s:text`; numbers with `$x:int`/`$x:number` (atmos#120a, #160b)
 
 A native that reads a text argument uses `$s:text`: a slice, a dead
