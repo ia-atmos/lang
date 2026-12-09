@@ -502,3 +502,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-issues #141 decided ("#141: sim"): no language change; IDIOMS "A pause lets through the events that close a pair" (`mute <!:key.up> on :Pause`). sdl-pingus D-P2 can use it; not relayed yet.
 - #194 approved: sdl-pingus fixes D-P2 with the #141 idiom, with a test.
 - #147 decided ("#147: sim"): keep `if c => a => b` and `until c, v`.
+- atmos-issues #147 decided ("#147: sim"): keep `if c => a => b` and `until c, v`; nothing to dispatch.
