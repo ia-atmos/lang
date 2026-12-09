@@ -67,6 +67,23 @@ sessions, `atmos-await#N`.
   and the pending value of `zip` in captures. A pull source may also answer
   `:todo` (a queue, a non-blocking input), not only events.
 
+- 2026-12-09, direction given by him, not yet confirmed as a whole:
+  - the three uses are `loop ... on P -> pipes {}`, `await P -> pipes`
+    and `await P -> pipes -> "sink"` (his list);
+  - every old sink (`count`, `sum`, `fold`, `into.vector`...) becomes a
+    pipe that keeps its state in captures, passes `:todo` on and gives one
+    value at `:done` (his "entao o sink tambem vira pipe?", "se fosse tudo
+    virar pipe");
+  - `iter.sink` becomes one function, the only one with a loop: it pulls
+    until `:done` and gives the last value (his "seria iter.sink, o unico
+    com um loop", "seria um loop ate done");
+  - no partial value with `:todo` (`nil, :todo, cur` not adopted);
+  - the loop pulls again after each value (needed for `take`'s `:done`
+    and for `flatten`); an `await` leaves at the first value.
+- 2026-12-09: a helper to build pipes from a step function
+  (`iter.pipe.step(F, f [, end])`) was shown; his "Acho que nada por
+  enquanto": not now.
+
 ## Plan
 
 1. Decide the open points below, one at a time.
@@ -82,6 +99,12 @@ sessions, `atmos-await#N`.
 |-----|----------|--------|
 | `#10` | `nil` alone: the same as `nil, :done`, or an error | decided 2026-12-09: the same (his "10: ok") |
 | `#11` | An `iter.sink` (`count`, `sum`...) that gets `nil, :todo` | decided 2026-12-09: `#11d`, it pulls again until a value or `:done`; blocking is the user's concern, the source may be fed by a thread (his "isso nao é problema dele. poderia estar um `thread` tb", then "d") |
+| `#12` | Confirm the whole: `iter.sink` one function, old sinks as pipes | open |
+| `#13` | `first`: gone (`take(1)`), or an alias | open (recommended: gone) |
+| `#14` | `await` takes the first value, `iter.sink` the last: accept the difference | open |
+| `#15` | `into.vector(t)` over a collection beside the pipe form | open |
+| `#16` | `->` after patterns that are not repeated events (`T()`, `:all ts`) | open (recommended: forbid) |
+| `#17` | Events kept in captures (`zip`, `slide`, `into.vector`) vs the `pin` rules | to check |
 | `#9` | `group`/`split` in `iter.push`: out, or flush the pending piece when the loop ends | open |
 | `#1` | Implicit import of `iter` for bare pipe names | open |
 | `#2` | What `await` gives when the stages give more than one value | settled by the 2026-12-09 decision: the first (`await` acts as `first`) |
