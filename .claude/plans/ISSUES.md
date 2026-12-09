@@ -1202,3 +1202,24 @@ callgrind set B against 4569bc5: rng -2.57% (as (iter.range(0, 1000) ->
 iter.sum -> iter.run)), lpt +1.73%, nop +0.36%, the others within 0.03%.
 atmos-iter reports micro benchmarks: fold over a range +3%, zip +5%, loop
 over a function +2.5% (the :todo test per call).
+
+## atmos-await: pipes after await, watching and loop on (await-pipes, 2026-12-09)
+
+Decided by the author in atmos-await (TODO-await, 2026-12-09, items 1-10
+"3. Ok", "5 ok, resto todos ok"). Branch await-pipes (atmos-await,
+34c3cef + 147c96a): `await P -> f`, `loop xs on P -> f {...}`,
+`watching P -> f {...}` (a parse-time desugar over a C source of events,
+`nil, :todo` while empty); a bare undeclared name of an iter pipe after
+`->`/`-->` is `iter.<name>`, an iter source a compile error; `until`,
+`while`, the count `(n, P)` and the event name leave patterns (`->
+filter`, `-> drop(n-1)`); an event the pipes reject awaits again with the
+previous await's time (Patt.keep). Behaviour changes: `await true ->
+filter(c)` waits for an event; an event `nil` is not seen by pipes. Dead
+runtime code left: a_pt_pred, a_pt_cnt, a_await_cnt. Cost (atmos-await,
+100000 emits): `-> filter` +25% against `until`, `-> drop(9)` +85%
+against `await(10, :X)`; asked to the author, merge accepted as is ("Merge
+agora"), the cost a follow-up for atmos-await. Merged into lang-next
+c7cf05e (tree equal). On the merge: ATMOS_ASAN=1 make test passes (cases
+705), test-cfgs 48, test-guide 14; callgrind set B against 9fc57a9
+within 0.23%. Ports (lang-next, untouched): about 167 `until`/`while` in
+patterns (sdl-pingus 80, sdl-snkrx 85, env-sdl 2), 6 counts, 1 base-less.
