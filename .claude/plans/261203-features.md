@@ -496,3 +496,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico #191 a) done: binding C builds and runs on lang-next bfed767 (local commit 0630beeb; aids, init, layers pass). Push of branch lang-next refused by its repo rule "push only to main"; it asks the author there. Note for ports: `e.tag` is nil, the tag of a table is `tag(e)`.
 - sdl-snxkx #189 done: lang-next 80e8caf on lang bfed767, 3 sites, setup pins ATMOS_REV=bfed767; 47/47 identical plain and ASAN.
 - lang-next ef8c01c: G1 merged (#154 abort finalizes children in reverse order, may change port output, no static count; #177 pin of a frozen literal 349 -> 182 instr/iter). Gate green, callgrind unchanged.
+- #193 approved: env-sdl, sdl-snxkx, sdl-pingus check traces against ef8c01c (#154 abort order), no change.
