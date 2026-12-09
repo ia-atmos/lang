@@ -1669,12 +1669,25 @@ static int expr_scalar (Expr* e) {
     }
 }
 
+// A frozen literal, `&[1, 2]` or `:T &[x=1]`: one table of the program,
+// built once, that follows no block (atmos-const#21).
+static int frozen_lit (Expr* e) {
+    while (e->tag == E_PARENS) {
+        e = e->u.parens.e;
+    }
+    Expr* tab = (e->tag == E_TAGGED) ? e->u.tagged.e : e;
+    return tab->tag==E_TABLE && tab->u.table.konst && konst_lit(e);
+}
+
 // After a declaration: a pin takes ownership of a task or pool; a val
-// or var only accepts one that is pinned elsewhere.
+// or var only accepts one that is pinned elsewhere. A pin of a frozen
+// literal only refers to it, and is bound as a val (atmos#177).
 static void gen_dcl_chk (Unit* u, Expr* e) {
+    int lit = (e->u.dcl.n==1 && e->u.dcl.set!=NULL &&
+               frozen_lit(e->u.dcl.set));
     for (int i=0; i<e->u.dcl.n; i++) {
         const char* v = var_c(u, e->vars[i]);
-        if (e->vars[i]->kind == V_PIN) {
+        if (e->vars[i]->kind==V_PIN && !lit) {
             gen_pin(u, v);
         } else if (u->scalar) {
             // no object: nothing to name or to check
