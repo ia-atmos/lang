@@ -9,5 +9,5 @@ func env (name) {
 }
 print(#env("HOME") > 0)
 val h = "xHOME"
-print(catch true { env(h@(1, +)) })
+print(catch true { env(h@(1, #)) })
 print(catch true { io.open(h@(0, 1)) })

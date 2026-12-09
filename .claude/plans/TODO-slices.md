@@ -255,3 +255,15 @@ otherwise slice_pos parses an expression, so `s@(#s - #suffix, +)` and
 `name@(#"prefabs/", +)` work (they were parse errors). Marker forms
 unchanged. Test slice-10; manual Indexing. Gate: ASAN/plain cases 669,
 cfgs 48.
+
+## #19a: `#` is the end of a slice, `+` leaves slices (2026-12-09)
+
+Author (#19, 2026-12-09): `v@(0, #)` read as "all of v", since `#` is the
+size and `j` is excluded. Decision: `#` alone, only as `j`, is the end (the
+length of the base, as `#v`); `+` is no longer a slice position (error
+"invalid slice : unexpected '+' : the end is '#'"); `#` alone as `i` is an
+error ("'#' is only the end"). Outside slices nothing changes: `v@#` is the
+last element and `v@+` appends. All but the last is `v@(i, #v - 1)`.
+Ports: 26 `@(i, +)` (become `@(i, #)`, same meaning), no `@(i, #)` with the
+old meaning. lang: parser slice_pos, manual grammar and Indexing, tests
+(every `, +)` -> `, #)`), slice-err-04/06/07.

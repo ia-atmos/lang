@@ -4,8 +4,8 @@ import string, vector, to ; ;; the readers of vector and string take a slice in 
 val s = *"say: a,b,,c ok"
 val t = [0, 1, 2, 0, 3, 4, 0]
 val a = s@(5, 11)                   ;; a,b,,c
-val e = s@(14, +)                   ;; at the end, empty
-val z = t@(1, +)                    ;; up to the end of the base
+val e = s@(14, #)                   ;; at the end, empty
+val z = t@(1, #)                    ;; up to the end of the base
 val n = t@(3, 3)                    ;; empty
 print(a, #e, z, #n)
 print(vector.find(a, ","), vector.find(a, ",", 2), vector.find(s, a), vector.find(e, ","))

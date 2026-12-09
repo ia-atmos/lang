@@ -8,7 +8,7 @@ task T () {
 pin g = []
 spawn {
     await :start
-    val v = g.t.pub.bag@(1, +)
+    val v = g.t.pub.bag@(1, #)
     val w = g.t.pub.s@(0, 2)
     print(type(v), type(w), v, w)
     await :go

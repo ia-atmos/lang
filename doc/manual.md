@@ -1165,8 +1165,8 @@ func env (name) {
     r
 }
 val h = "xHOME"
-print(env(data.copy(h@(1, +))))    ;; a path: a copy is bytes
-print(catch true { env(h@(1, +)) }) ;; false, invalid text : expected bytes : got slice.bytes
+print(env(data.copy(h@(1, #))))    ;; a path: a copy is bytes
+print(catch true { env(h@(1, #)) }) ;; false, invalid text : expected bytes : got slice.bytes
 ````
 
 In an expression, `$x:text` is the same text, checked: `a_text($x)` in C,
@@ -3470,9 +3470,7 @@ Atmos uses the at (`@`) or dot (`.`) notations to index [tables](#table):
 Expr : Expr At                  ;; t@(e)  t@0  t@i  t@:x
      | Expr `@´ (`#´ | `+´)     ;; t@#  t@+
      | Expr `.´ ID              ;; t.x
-     | Expr `@´ `(´ Pos `,´ (Pos | `+´) `)´    ;; t@(i, j)  t@(i, +)
-
-Pos  : Expr | `#´
+     | Expr `@´ `(´ Expr `,´ (Expr | `#´) `)´  ;; t@(i, j)  t@(i, #)
 
 At   : `@´ `(´ Expr `)´         ;; t@(e)
      | `@´ (NUM | ID | TAG)     ;; t@0  t@i  t@:x
@@ -3498,11 +3496,13 @@ The same `At` rules apply to [table constructors](#table),
 
 The form `t@(i, j)` is a [slice](#slices) of the vector `t`, from position
 `i` up to `j` excluded, the same as `vector.slice(t, i, j)`.
-Both positions are required: `#` is the last position, and `+`, only as
-`j`, is the end (`t@(2, +)` goes up to the last element).
-Only a `#` alone, before `,` or `)`, is the last position: before an
-expression, it is its [length](#length), as in `s@(#s - #suffix, +)`, the
-suffix of `s`, or `name@(#"prefabs/", +)`.
+Both positions are required, and `#` alone, only as `j`, is the end, as
+the length of `t`: `t@(2, #)` goes up to the last element, and `t@(0, #)`
+is all of `t` (atmos-slices#19a).
+Unlike `t@#`, the last element, `#` in a slice is the length, as `#t` is:
+all but the last element is `t@(0, #t - 1)`.
+Before an expression, `#` is its [length](#length), as in
+`s@(#s - #suffix, #)`, the suffix of `s`, or `name@(#"prefabs/", #)`.
 A slice has no step (`t@(i, j, s)` is an error), and it is not a place:
 `set t@(i, j) = x` is an error, and so is `(i, j)` in a constructor, a pool
 or a target.
@@ -3510,7 +3510,7 @@ or a target.
 Atmos mimics the semantics of [Lua indexing][lua-indexing] for tables.
 A [string](#bytes) is indexed as a vector of bytes.
 A string literal is not a prefix of `@`: it is indexed or sliced inside
-parentheses, as in `("abc")@1` or `("#ff00aa")@(1, +)`, and `"abc"@1` is
+parentheses, as in `("abc")@1` or `("#ff00aa")@(1, #)`, and `"abc"@1` is
 a syntax error.
 An index that is a constructor (`t@("x")`, `t@([])`) is a compile error.
 Indexing a task evaluates to `nil`, except for the fields
@@ -5447,7 +5447,7 @@ true, and `s ?? :table` and `s ?? :bytes` are false.
   slice of a table, deep.
   `*"" ++ s` (bytes) and `[] ++ s` (a table) also copy.
 - A [string literal](#indexing) is sliced inside parentheses:
-  `("#ff00aa")@(1, +)`.
+  `("#ff00aa")@(1, #)`.
 
 ## Input and Output
 
@@ -5839,7 +5839,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | Expr `.´ ID                                 ;; table field
       | Expr At                                     ;; index t@(e) t@0 t@i
       | Expr `@´ (`#´ | `+´)                        ;; tip index t@# t@+
-      | Expr `@´ `(´ Pos `,´ (Pos | `+´) `)´        ;; slice t@(i, j) t@(i, +)
+      | Expr `@´ `(´ Expr `,´ (Expr | `#´) `)´      ;; slice t@(i, j) t@(i, #)
 
       | Expr `(´ Expr* `)´                          ;; call
       | Expr Atom                                   ;; single-atom call
@@ -5888,7 +5888,6 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
 
 
 At    : `@´ (`(´ Expr `)´ | NUM | ID)   ;; @-qualifier (index/key/pool/target)
-Pos   : Expr | `#´                      ;; a position of a slice
 
 Patt  : (Bare | `<´ Full `>´)           ;; bare or full pattern,
             { `->´ Expr }               ;;   with pipes after it
