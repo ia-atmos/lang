@@ -505,3 +505,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-issues #147 decided ("#147: sim"): keep `if c => a => b` and `until c, v`; nothing to dispatch.
 - sdl-snxkx #193: 47/47 identical plain and ASAN against ef8c01c; no change (setup still pins bfed767).
 - #157 decided ("#157: sim"): no language change; sdl-pingus profiles the rain when ports resume.
+- atmos-issues #157 decided ("#157: sim"): no language change; sdl-pingus profiles the rain later (not relayed).
