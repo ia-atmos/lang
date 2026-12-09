@@ -59,6 +59,14 @@ sessions, `atmos-await#N`.
   captures across an `:empty` (`take`, `drop(n)`, `zip`, `group`, `split`
   break this on `iter-pull`).
 
+- 2026-12-09: the second value is named: `nil, :todo` (not yet, was
+  `:empty`) and `nil, :done` (end) (his "nil, :todo / nil, :done / faz
+  sentido?"; "tudo pode mudar ... nao existe legado"). After `:done`, a
+  source answers `:done` again; no assert (his "nao precisa"). Shapes of
+  `take`, `drop`, `filter`, `zip` shown to him: pass `s` on, keep counters
+  and the pending value of `zip` in captures. A pull source may also answer
+  `:todo` (a queue, a non-blocking input), not only events.
+
 ## Plan
 
 1. Decide the open points below, one at a time.
@@ -72,6 +80,8 @@ sessions, `atmos-await#N`.
 
 | `#` | Question | Status |
 |-----|----------|--------|
+| `#10` | `nil` alone: the same as `nil, :done`, or an error | open (recommended: the same) |
+| `#11` | An `iter.sink` (`count`, `sum`...) that gets `nil, :todo` | open (recommended: error) |
 | `#9` | `group`/`split` in `iter.push`: out, or flush the pending piece when the loop ends | open |
 | `#1` | Implicit import of `iter` for bare pipe names | open |
 | `#2` | What `await` gives when the stages give more than one value | settled by the 2026-12-09 decision: the first (`await` acts as `first`) |
