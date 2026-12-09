@@ -1258,3 +1258,13 @@ its comment. The author's "Sim, tire" is relayed by atmos-iter (not in
 TODO-iter). Merged into lang-next; on the merge: ATMOS_ASAN=1 make test
 passes (cases 705), test-cfgs 48, test-guide 14; generated C for set B
 identical to 74f21de, so callgrind unchanged.
+
+## atmos-oo#17a: raw and raw.equal in the manual (oo-raw, 2026-12-09)
+
+The author decided 17a ("a", TODO-oo #17). Branch oo-raw (atmos-oo,
+0afba9b): the manual says `raw` holds the native forms of the open
+`to.*`, and also `raw.equal`, the identity (`==` with no constructor
+check; `==` is not open); checked: `raw.equal([], [])` is false, `[] ==
+[]` is the constructor error. The over-80 comment of a_cat_set (noted on
+#16a) wrapped. No code change. Merged into lang-next 495996e (tree
+equal); test-guide 14.
