@@ -799,6 +799,21 @@ xs -> iter.v -> iter.max -> run         ;; the pipe of iter
 xs -> iter.v -> (max) -> run            ;; the declared max
 ```
 
+### A tag value against a type name: `??` answers two questions (atmos#204.2)
+
+For `ty = :number.integer`, `ty ?? :tag` is true (the type of a tag is
+`:tag`) and `ty ?? :number` is also true (`:number` is a dot prefix of the
+tag), although `ty` is not a number. Where a variable may hold a tag, ask
+the question you mean (the author, 2026-12-09, "a, sim"):
+
+```
+is.type(ty, :number)        ;; false: the type of ty is :tag
+is.sub(ty, :number)         ;; true: the tag ty is under :number
+```
+
+A string has the type `:bytes`: `type(s) == :string` was never true
+(pico-frescogo loaded no sound); write `s ?? :bytes`.
+
 ### With holes, `#` is any border (atmos#153, as Lua)
 
 `[1, nil, 3]` and `[1, 2, 3]` after `set t@1 = nil` print the same and
