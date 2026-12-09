@@ -446,3 +446,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang: no-next (atmos-iter: `next` out of the resolver builtins) merged into lang-next 696e867; ASAN 705, cfgs 48, guide 14, set B C identical.
 - atmos-lang: oo-raw (atmos-oo#17a, manual on raw and raw.equal, no code) merged into lang-next 495996e; guide 14.
 - atmos (#180, the author: "va em frente"): both ports asked to migrate in one pass to lang-next 495996e (new iter, vector.slices, await-pipes), env-sdl b67ec28.
+- atmos (#182, with the author): IDIOMS "A condition that is already a function goes by its name" (the author: "sim, adicione"); 182.1-182.3 checked on lang-next 495996e and recorded.

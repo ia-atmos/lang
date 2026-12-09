@@ -226,6 +226,24 @@ parentheses (`["en"] <++ F -> filter(\{ ... })`), or the call is
 (the author, 2026-12-09, in atmos-await: "Pode tirar o parenteses em volta
 do lambda? Adicionar ao idioms?", then "Sim, manda".)
 
+### A condition that is already a function goes by its name (atmos#182)
+
+A stage that takes a function (`filter`, `map`, `any`, `count`...) takes
+a named function as it is, with no lambda and no parentheses. The
+function receives the event or the value; one with no parameter ignores
+it. The lambda is for a condition that is an expression.
+
+```
+;; not
+await :mouse.motion -> filter \{ inside() }
+
+;; but
+await :mouse.motion -> filter inside
+loop e on :mouse.button.dn -> filter \{ it.button == :left } { ... }
+```
+
+(checked on lang-next 495996e; the author, 2026-12-09: "sim, adicione".)
+
 ### What follows a state change goes in `:enter` (env-ray#49)
 
 What must happen right after a context sets its state (a clear after the
