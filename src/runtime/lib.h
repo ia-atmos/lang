@@ -97,19 +97,19 @@ void atm_lib_load_init (void);
 void atm_lib_slice_init (void);
 void atm_lib_slice_quit (void);
 
-// The steps of `iter.source.slices` and `iter.pipe.join` (lvector.c,
+// The steps of `iter.slices` and `iter.join` (lvector.c,
 // atmos-libs#29b): the check of their arguments, and one step of a walk.
 AStatus atm_iter_split_chk   (AVal v, AVal sep);
 AStatus atm_iter_split_next  (AVal v, AVal sep, AVal* pos, AVal* k, AVal* e);
 AStatus atm_iter_join_chk    (AVal vs, AVal sep);
 AStatus atm_iter_join_next   (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e);
 
-// the generator of `math.random` and `iter.source.random` (std.c)
+// the generator of `math.random` and `iter.random` (std.c)
 uint32_t atm_rng_step (uint32_t x);
 uint32_t atm_rng_seed (double n);
 AStatus  atm_rng_num  (uint32_t x, const char* f, int argc, AVal* argv, AVal* out);
 
-// `iter.source`, `iter.pipe`, `iter.sink` into `iter` (liter.c)
+// the functions of `iter` into `iter` (liter.c)
 void atm_iter_mod (AVal iter);
 
 #endif

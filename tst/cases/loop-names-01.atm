@@ -1,8 +1,8 @@
 ;; a loop takes N names, as multiple returns (atmos-iter#53d): the values of
 ;; each step, nil if missing
 import iter, to
-val S = iter.source
-val P = iter.pipe
+val S = iter
+val P = iter
 loop k, v, z in [5] { print(k, v, z) }                  ;; 0 5 nil
 var i = 0
 val f = func () { set i = i + 1 ; if i <= 2 => (i, i*10, i*100) => nil }
@@ -16,6 +16,6 @@ loop x, y, z in P.zip(S.v(xs), S.range(3), S.v("pq")) { print(x, y, z) }
 loop x, y in P.zip(S.v(xs), S.v(ys)) -> P.filter(\(x, y) { y > 10 }) { print(:f, x, y) }
 loop s in P.zip(S.v(xs), S.v(ys)) -> P.map(\(x, y) { to.string(x) ++ to.string(y) }) { print(:m, s) }
 ;; the functions of iter get all the values of a step
-print(iter.sink.first(P.zip(S.v(xs), S.v(ys)), \(x, y) { y == 20 }))
-print(iter.sink.fold(P.zip(S.v(ys), S.v(ys)), 0, \(acc, a, b) { acc + a*b }))
+print(iter.run(iter.take(iter.filter(P.zip(S.v(xs), S.v(ys)), \(x, y) { y == 20 }), 1)))
+print(iter.run(iter.fold(P.zip(S.v(ys), S.v(ys)), 0, \(acc, a, b) { acc + a*b })))
 print(P.zip(S.v(xs), S.v(ys)) -> to.vector)            ;; the first values

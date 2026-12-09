@@ -10,11 +10,11 @@ val a = spawn @ts P(1)
 val b = spawn @ts P(2)
 val c = spawn @ts P(3)
 var n = 0
-val t = iter.sink.first(iter.source.v(ts), \(e) {
+val t = iter.run(iter.take(iter.filter(iter.v(ts), \(e) {
     set n += 1
     if e.pub.x == 1 {
         abort(b)
     }
     e.pub.x > 1
-})
+}), 1))
 print(t.pub.x, n)                               ;; 3 2

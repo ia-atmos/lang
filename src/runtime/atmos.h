@@ -1992,6 +1992,17 @@ static inline AVal a_member (AVal it, AVal k, AVal v) {
     return (it.type == A_FUNC) ? k : a_elem(k, v);
 }
 
+// The tag `:todo` (atmos-iter#89): a step `nil, :todo` of an iterator is
+// "no value yet"; a loop, `run` and the sinks pull again, and a pipe
+// passes it on.
+extern AVal atm_tag_todo;
+
+// Whether the results at `base` are `nil, :todo`.
+static inline int a_is_todo (int base) {
+    return a_top>base+1 && a_stk[base].type==A_NIL &&
+           a_stk[base+1].type==A_TAG && a_stk[base+1].u.o==atm_tag_todo.u.o;
+}
+
 // Whether a step over `it` may give more than two values: a function.
 static inline int a_next_many (AVal it) {
     return it.type == A_FUNC;

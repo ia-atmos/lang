@@ -3383,7 +3383,7 @@ Otherwise, `a ++ b` is a new table with the entries of the tables `a` and
 The [vector](#table) of `b` (its keys `0`, `1`, ... with no holes) is put in
 sequence after the vector of `a`.
 `++` joins values, not iterators: a function is an error, and iterators are
-joined with [`iter.pipe.chain`](#iter).
+joined with [`iter.chain`](#iter).
 
 The result has the [tag](#user-types) of the operands: the same tag, or the
 tag of the one that has a tag.
@@ -3445,9 +3445,9 @@ Unlike `a ++ b`, no new value is created:
 val v = [1]
 v <++ [2, 3]              ;; v is [1, 2, 3]
 [0] ++> v                 ;; v is [0, 1, 2, 3]
-val langs = ["en"] <++ iter.source.v(index)
-    -> iter.pipe.filter(\{ it.texts >= 100 })
-    -> iter.pipe.map(\{ it.lang })       ;; ["en", ...], with no copy
+val langs = ["en"] <++ iter.v(index)
+    -> iter.filter(\{ it.texts >= 100 })
+    -> iter.map(\{ it.lang })            ;; ["en", ...], with no copy
 val s = *"ab"
 s <++ "cd"                ;; s is abcd
 "xy" ++> s                ;; s is xyabcd
@@ -3457,7 +3457,7 @@ s <++ "cd"                ;; s is abcd
 and associate to the left: `[0] <++ [1] <++ [2]` is `[0, 1, 2]`, and
 `a ++> b ++> c` puts `a` in `b`, then `b` in `c`.
 As an operand of any binary operator, a call takes parentheses
-(`P.filter(\{ ... })`, not `P.filter \{ ... }`; see
+(`iter.filter(\{ ... })`, not `iter.filter \{ ... }`; see
 [Ambiguities](#ambiguities)).
 
 ## Indexing
@@ -3874,7 +3874,7 @@ Atmos supports four loop variations:
    an iterator expression.
    The variables take the values of each step as multiple returns, and
    those with no value are `nil`
-   (`loop a, b in iter.pipe.zip(F, G) {...}`).
+   (`loop a, b in iter.zip(F, G) {...}`).
 4. An *event loop* (`on`), which awaits an [event pattern](#await) at each
    iteration, with an optional variable to capture the event.
    The parentheses of a counted pattern are optional:
@@ -3902,8 +3902,9 @@ supported:
     spawn tasks into it, which are visited
 - `:function`:
     ranges over calls to the given function with no arguments, `F()`, until
-    it returns no value or a first `nil`: the function is an
-    [iterator](#iter) (`loop l in io.lines(f) {...}`)
+    it returns no value or a first `nil`, and calls again after
+    `nil, :todo`: the function is an [iterator](#iter)
+    (`loop l in io.lines(f) {...}`)
 - `(:number,:number)`:
     ranges from the first number up to the second number, which is excluded:
     `(a,b)` has `b-a` iterations, and `(0,#v)` ranges over the indexes of `v`
@@ -4410,7 +4411,7 @@ However, the `until`/`while` predicate is lazy, re-evaluating its condition on
 each event.
 
 Since an `until` evaluates to the result of its condition, an await over the
-members of a [pool](#tasks) is written with [iter.sink.first](#iter): the
+members of a [pool](#tasks) is written with [iter](#iter): the
 await awakes at the first event in which a member satisfies the predicate,
 and evaluates to that member.
 The condition is checked again at each event that the pattern accepts, such
@@ -4419,7 +4420,7 @@ as the tick of an environment:
 ```
 task Trap (pingus, zone) {
     loop {
-        val t = await :tick until iter.sink.first(iter.source.v(pingus), \(t) { inside(zone, t.pub) })
+        val t = await :tick until iter.v(pingus) -> iter.filter(\(t) { inside(zone, t.pub) }) -> iter.take(1) -> iter.run
         emit @t :kill               ;; `t` is the pingu that entered the zone
     }
 }
@@ -5109,13 +5110,16 @@ native form is in `raw.to`.
   in (`val key = to.tag(path, true)`), then use `key`
 - `to.vector(xs)`: a new [vector](#vector) with the members of `xs`, in the
   order of a loop, at the keys `0`, `1`, `2`...: of an [iterator](#iter), the
-  first value of each step (its snapshot); of a collection, its values
+  first value of each step, as `xs -> iter.vector -> iter.run` (its
+  snapshot); of a collection, its values
 - `to.bytes(xs)`: new [bytes](#bytes) with the members of `xs`, as
   `to.vector` takes them, in the order of the walk, each an integer `0` to
   `255`: the inverse of `to.vector` of bytes (`to.bytes([72, 105])` is
   `Hi`, while `to.string([72, 105])` is `[72, 105]`)
 - `to.table(xs)`: a new table with `t[k] = v` for each step `k, v` of `xs`,
-  as `loop k, v in xs` gives them; a step with one value `k` sets `t[k] = k`
+  as `loop k, v in xs` gives them; of an iterator, as
+  `xs -> iter.table -> iter.run`, where a step with one value is an error;
+  of a pool or a number, a member `k` sets `t[k] = k`
 
 `to.vector` and `to.table` take an optional destination, a table, as their
 last argument: `to.vector(xs, t)`, `to.table(xs, t)`.
@@ -5132,10 +5136,10 @@ Examples:
 ```
 var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
 print(:Vec [x=1, y=2])                          ;; --> (1,2)
-print(iter.source.v([3, 0, 5]) -> iter.pipe.filter(\{ it > 0 }) -> to.vector)   ;; [3, 5]
-print(iter.source.kv([a=1, b=0]) -> iter.pipe.filter(\(_, v) { v > 0 }) -> to.table)   ;; [a=1]
+print(iter.v([3, 0, 5]) -> iter.filter(\{ it > 0 }) -> to.vector)   ;; [3, 5]
+print(iter.kv([a=1, b=0]) -> iter.filter(\(_, v) { v > 0 }) -> to.table)   ;; [a=1]
 pin es = [[hp=3], [hp=0], [hp=5]]
-iter.source.v(es) -> iter.pipe.filter(\{ it.hp > 0 }) -> to.vector(es)   ;; es is [[hp=3], [hp=5]]
+iter.v(es) -> iter.filter(\{ it.hp > 0 }) -> to.vector(es)   ;; es is [[hp=3], [hp=5]]
 ```
 
 ## Math
@@ -5153,7 +5157,7 @@ iter.source.v(es) -> iter.pipe.filter(\{ it.hp > 0 }) -> to.vector(es)   ;; es i
 - `math.random(n)`: a random integer from `0` to `n-1`
 - `math.random(a, b)`: a random integer from `a` to `b-1`
 - `math.randomseed(n)`: sets the seed of the random numbers; `math.random` and
-  [`iter.source.random`](#iter) use the same generator
+  [`iter.random`](#iter) use the same generator
 - `math.huge`: the infinity
 - `math.pi`: the value of π
 
@@ -5184,7 +5188,7 @@ Examples:
 string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
 string.format("%s|%t", :class.ranger, :x)   ;; "class.ranger|:x"
 string.upper("ok")                          ;; OK
-iter.source.slices(" one  two ", " ") -> iter.pipe.filter(\{ #it > 0 }) -> to.vector
+iter.slices(" one  two ", " ") -> iter.filter(\{ #it > 0 }) -> to.vector
                                             ;; ["one", "two"]
 ```
 
@@ -5192,110 +5196,119 @@ iter.source.slices(" one  two ", " ") -> iter.pipe.filter(\{ #it > 0 }) -> to.ve
 
 The library `iter` makes and walks *iterators*.
 An iterator is a function `F` with no arguments that gives its values at each
-call, and `nil` at the end (no value, or a first value `nil`); it keeps its
-own position, so it is used once.
-A [loop](#loop) walks it by calling `F()`: `loop x in F {...}` takes the
-first value of each call, and `loop a, b in F {...}` the first two.
+call; it keeps its own position, so it is used once.
+At the end it gives `nil` (no value, a first value `nil`, or `nil, :done`),
+and the end again at each later call.
+An iterator with no value yet gives `nil, :todo`: the one that consumes it
+calls it again (an iterator fed by a thread, or by events).
+A [loop](#loop) walks an iterator by calling `F()`: `loop x in F {...}`
+takes the first value of each call, and `loop a, b in F {...}` the first
+two; after `nil, :todo`, it calls again.
 
-The library has three parts, all lazy (nothing is computed until a loop or a
-sink calls the iterator):
+All of `iter` is in one module, and lazy: nothing is computed until a loop or
+`iter.run` calls the iterator.
+Its functions are:
 
-- `iter.source`: makes an iterator from a value; the source is always
-  explicit, a pipe or a sink given a collection raises an error
-- `iter.pipe`: makes an iterator from another; each stage gets exactly what
-  the previous one gives
-- `iter.sink`: walks an iterator to give a value
+- *sources*, which make an iterator from a value; the source is always
+  explicit: any other function of `iter` given a collection raises an error
+- *pipes*, which make an iterator from another; each gets exactly what the
+  previous one gives, and passes `nil, :todo` on
+- *results*, pipes that give one value at the end (`count`, `sum`,
+  `vector`...)
+- `iter.run(F)`, the one loop: it calls `F` until its end, again after
+  `nil, :todo`, and evaluates to the values of the last step (`nil` if none)
 
 The iterator comes first, so that a [pipe](#pipes) chains them:
 
 ```
-import iter, to
-val S = iter.source
-val P = iter.pipe
-S.v(es) -> P.filter(\{ it.hp > 0 }) -> P.map(\{ it.name }) -> to.vector
+import iter
+val ns = iter.v(es) -> iter.filter(\{ it.hp > 0 }) -> iter.map(\{ it.name })
+            -> iter.vector -> iter.run          ;; the names of the live ones
 ```
 
 Sources:
 
-- `iter.source.kv(x)`: the key and the value of each member of the table,
-  pool or string `x`, in the order of a loop (a pool gives only its tasks)
-- `iter.source.k(x)`, `iter.source.v(x)`: the keys alone, or the values alone
-- `iter.source.iv(t)`, `iter.source.i(t)`: the index and the value of each
-  element of the vector part of `t`, `0` to `#t-1`, holes skipped; or the
-  indexes alone
-- `iter.source.nv(t)`, `iter.source.n(t)`: the key and the value of each
-  field of `t` whose key is not a number; or the keys alone
-- `iter.source.range(n)`, `iter.source.range(a, b [, s])`: the numbers of a
-  loop over `n` or over the range `(a, b, s)`
-- `iter.source.cycle(x)`: the elements of `x` again and again, with no copy;
-  an empty `x` gives none (`cycle([x])` repeats `x`)
-- `iter.source.orbit(x, f)`: `x`, `f(x)`, `f(f(x))`..., with no end
-- `iter.source.random(seed [, a, b])`: the numbers of a pseudo-random
-  generator from `seed`, with no end, as [`math.random`](#math) gives them
-  with the same bounds (`[0,1)`, `[0,a)` or `[a,b)`); the same seed gives the
-  same numbers
-- `iter.source.slices(v, sep)`: the pieces of the [vector](#vector) `v`
-  between the occurrences of the subsequence `sep`, each a [slice](#slices) of
-  `v`, with no list and no copy
+- `iter.kv(x)`: the key and the value of each member of the table, pool or
+  string `x`, in the order of a loop (a pool gives only its tasks)
+- `iter.k(x)`, `iter.v(x)`: the keys alone, or the values alone
+- `iter.iv(t)`, `iter.i(t)`: the index and the value of each element of the
+  vector part of `t`, `0` to `#t-1`, holes skipped; or the indexes alone
+- `iter.nv(t)`, `iter.n(t)`: the key and the value of each field of `t` whose
+  key is not a number; or the keys alone
+- `iter.range(n)`, `iter.range(a, b [, s])`: the numbers of a loop over `n` or
+  over the range `(a, b, s)`
+- `iter.cycle(x)`: the elements of `x` again and again, with no copy; an empty
+  `x` gives none (`cycle([x])` repeats `x`)
+- `iter.orbit(x, f)`: `x`, `f(x)`, `f(f(x))`..., with no end
+- `iter.random(seed [, a, b])`: the numbers of a pseudo-random generator from
+  `seed`, with no end, as [`math.random`](#math) gives them with the same
+  bounds (`[0,1)`, `[0,a)` or `[a,b)`); the same seed gives the same numbers
+- `iter.slices(v, sep)`: the pieces of the [vector](#vector) `v` between the
+  occurrences of the subsequence `sep`, each a [slice](#slices) of `v`, with
+  no list and no copy
 
 [`io.lines`](#io) is also a source: one line at each call.
-Any function with no arguments that ends with `nil` is an iterator too.
+Any function with no arguments that ends with `nil` is an iterator too; to
+take part in a chain fed by events, it gives `nil, :todo` while it has no
+value, and passes the `:todo` of its own source on.
 
 Pipes (`f` gets the values of each step):
 
-- `iter.pipe.map(F, f)`: `f(...)` for each step of `F`; a result `nil` raises
-  an error (to leave steps out, `filter` comes first)
-- `iter.pipe.filter(F, f)`: the steps of `F` for which `f(...)` is truthy
-- `iter.pipe.take(F, n)`, `iter.pipe.take(F, f)`: the first `n` steps, or the
-  steps while `f(...)` is truthy
-- `iter.pipe.drop(F, n)`, `iter.pipe.drop(F, f)`: the steps after the first
-  `n`, or from the first for which `f(...)` is falsy
-- `iter.pipe.zip(F1, F2, ...)`: the first value of each, side by side, until
-  one ends
-- `iter.pipe.chain(F1, F2, ...)`: the steps of each, one after the other
-- `iter.pipe.index(F)`: the position `i` (`0`, `1`, `2`...) before the values
-  of each step: `loop i, x in S.v(t) -> P.filter(f) -> P.index {...}`
-- `iter.pipe.flatten(F [, f])`: the elements of each first value of `F`, or of
+- `iter.map(F, f)`: `f(...)` for each step of `F`; a result `nil` raises an
+  error (to leave steps out, `filter` comes first)
+- `iter.filter(F, f)`: the steps of `F` for which `f(...)` is truthy
+- `iter.take(F, n)`, `iter.take(F, f)`: the first `n` steps, or the steps while
+  `f(...)` is truthy (`take(1)` is the first step)
+- `iter.drop(F, n)`, `iter.drop(F, f)`: the steps after the first `n`, or from
+  the first for which `f(...)` is falsy
+- `iter.zip(F1, F2, ...)`: the first value of each, side by side, until one
+  ends
+- `iter.chain(F1, F2, ...)`: the steps of each, one after the other
+- `iter.index(F)`: the position `i` (`0`, `1`, `2`...) before the values of
+  each step: `loop i, x in iter.v(t) -> iter.filter(f) -> iter.index {...}`
+- `iter.flatten(F [, f])`: the elements of each first value of `F`, or of
   `f(...)` for each step: of an iterator, its first values; of a collection,
   its elements
-- `iter.pipe.scan(F, acc, f)`: `acc`, set to `f(acc, ...)` at each step, as it
-  goes (the steps of a `fold`)
-- `iter.pipe.dedup(F, mode [, f])`: the steps whose first value (or
-  `f(...)`) differs from that of the step before (`mode` `:seq`), or from all
-  the steps before (`:all`); the mode is required
-- `iter.pipe.slide(F, n)`: each window of `n` first values in a row, a new
-  vector: `[1,2,3]` gives `[1,2]`, `[2,3]` for `n` `2`
-- `iter.pipe.group(F [, f])`: the runs of first values in a row with the same
-  key (the value, or `f(...)`), each a new vector
-- `iter.pipe.split(F, sep)`: the first values between those equal to `sep`,
-  each piece a new vector
-- `iter.pipe.join(F [, sep])`: the elements of the vectors that `F` gives one
-  after the other, with the elements of `sep` between them; the vectors are
-  of the kind of `sep`, or of the first one
+- `iter.scan(F, acc, f)`: `acc`, set to `f(acc, ...)` at each step, as it goes
+  (the steps of a `fold`)
+- `iter.dedup(F, mode [, f])`: the steps whose first value (or `f(...)`)
+  differs from that of the step before (`mode` `:seq`), or from all the steps
+  before (`:all`); the mode is required
+- `iter.slide(F, n)`: each window of `n` first values in a row, a new vector:
+  `[1,2,3]` gives `[1,2]`, `[2,3]` for `n` `2`
+- `iter.group(F [, f])`: the runs of first values in a row with the same key
+  (the value, or `f(...)`), each a new vector
+- `iter.split(F, sep)`: the first values between those equal to `sep`, each
+  piece a new vector
+- `iter.join(F [, sep])`: the elements of the vectors that `F` gives one after
+  the other, with the elements of `sep` between them; the vectors are of the
+  kind of `sep`, or of the first one
 
-Sinks (`f` gets the values of each step):
+Results, which give one value when `F` ends, and then the end (`f` gets the
+values of each step):
 
-- `iter.sink.first(F [, f])`: the values of the first step, or of the first
-  for which `f(...)` is truthy; `nil` if there is none
-- `iter.sink.count(F [, f])`: how many steps, or how many for which `f(...)`
-  is truthy
-- `iter.sink.sum(F)`, `iter.sink.mul(F)`: the sum or the product of the first
-  values, which are numbers; `0` or `1` if there is none
-- `iter.sink.min(F [, f])`, `iter.sink.max(F [, f])`: the least or the
-  greatest first value, compared with `<` by itself or by `f(...)`; the first
-  of those that tie; `nil` if there is none
-- `iter.sink.any(F, f)`, `iter.sink.all(F, f)`: whether `f(...)` is truthy for
-  some step, or for every step (`true` if there is none); to test that a value
-  is in a set, [`is.in`](#is) is shorter
-- `iter.sink.fold(F, acc, f)`: `acc`, set to `f(acc, ...)` at each step
-- `iter.sink.partition(F, f)`: two new vectors, the first values for which
-  `f(...)` is truthy, and the others
-- `iter.sink.unzip(F)`: a new vector for each value of the steps, as many as
-  the values of the first step (the inverse of `zip`)
+- `iter.count(F [, f])`: how many steps, or how many for which `f(...)` is
+  truthy
+- `iter.sum(F)`, `iter.mul(F)`: the sum or the product of the first values,
+  which are numbers; `0` or `1` if there is none
+- `iter.min(F [, f])`, `iter.max(F [, f])`: the least or the greatest first
+  value, compared with `<` by itself or by `f(...)`; the first of those that
+  tie; none if `F` gives none
+- `iter.any(F, f)`, `iter.all(F, f)`: whether `f(...)` is truthy for some step,
+  or for every step (`true` if there is none); `any` gives `true`, and `all`
+  `false`, at the first step that decides; to test that a value is in a set,
+  [`is.in`](#is) is shorter
+- `iter.fold(F, acc, f)`: `acc`, set to `f(acc, ...)` at each step
+- `iter.partition(F, f)`: two new vectors, the first values for which `f(...)`
+  is truthy, and the others
+- `iter.unzip(F)`: a new vector for each value of the steps, as many as the
+  values of the first step (the inverse of `zip`)
+- `iter.vector(F)`: a new vector with the first value of each step
+- `iter.table(F)`: a new table with `t[k] = v` for each step `k, v`; a step
+  with one value is an error
 
-[`to.vector`](#to) and [`to.table`](#to) are sinks too: `to.vector(F)` takes
-the first value of each step, and `to.table(F)` sets `t[k] = v` for each step
-`k, v`.
+[`to.vector(F)`](#to) is `F -> iter.vector -> iter.run`, and
+[`to.table(F)`](#to) is `F -> iter.table -> iter.run`.
 
 An iterator refers to its collection, and follows the rules of a
 [closure](#pin): it does not escape the block of a pinned collection.
@@ -5305,14 +5318,15 @@ walked again and across awaits.
 Examples:
 
 ```
-val e = S.v(enemies) -> iter.sink.first(\(e) { e.hp <= 0 })   ;; the first dead enemy, or nil
-val es = S.v(enemies) -> P.filter(\{ it.hp > 0 }) -> to.vector   ;; the live enemies
-val i = S.range(10) -> iter.sink.first(\{ it*it > 20 })          ;; 5
-val ls = io.lines("f.txt") -> P.filter(\{ #it > 0 }) -> to.vector
-loop k in S.k([x=1, y=2]) { print(k) }               ;; x, y
-val d = S.v(enemies) -> iter.sink.min(\(e) { dist(me, e) })   ;; the closest enemy
-to.bytes(P.join(S.slices("a b c", " "), "+"))        ;; "a+b+c", no vector between
-S.random(42, 1, 7) -> P.take(10) -> to.vector         ;; ten dice
+val e = iter.v(enemies) -> iter.filter(\(e) { e.hp <= 0 }) -> iter.take(1) -> iter.run
+                                                    ;; the first dead enemy, or nil
+val es = to.vector(iter.v(enemies) -> iter.filter(\{ it.hp > 0 }))   ;; the live enemies
+val n = iter.v(enemies) -> iter.count(\{ it.hp > 0 }) -> iter.run  ;; how many
+val ls = to.vector(io.lines("f.txt") -> iter.filter(\{ #it > 0 }))
+loop k in iter.k([x=1, y=2]) { print(k) }           ;; x, y
+val d = iter.v(enemies) -> iter.min(\(e) { dist(me, e) }) -> iter.run   ;; the closest
+to.bytes(iter.join(iter.slices("a b c", " "), "+"))  ;; "a+b+c", no vector between
+to.vector(iter.random(42, 1, 7) -> iter.take(10))    ;; ten dice
 ```
 
 ## Vector
@@ -5362,12 +5376,12 @@ These functions give slices of their vector, with no copy:
   occurrences of the subsequence `sep`, each a slice of `v`
 
 `vector.slices` and `vector.join` build their result at once;
-[`iter.source.slices` and `iter.pipe.join`](#iter) are their lazy forms, which
+[`iter.slices` and `iter.join`](#iter) are their lazy forms, which
 give it one member at a time:
 
 ```
-vector.slices(v, sep)      ;; to.vector(iter.source.slices(v, sep))
-vector.join(vs, sep)       ;; to.bytes(iter.pipe.join(iter.source.v(vs), sep))
+vector.slices(v, sep)      ;; to.vector(iter.slices(v, sep))
+vector.join(vs, sep)       ;; to.bytes(iter.join(iter.v(vs), sep))
 ```
 
 Examples:
@@ -5393,7 +5407,7 @@ vector.slice("hello", 1, 4)         ;; ell
 vector.slices("a,b,,c", ",")        ;; ["a", "b", "", "c"], slices of the text
 vector.join([[1],[2]], [0])         ;; [1, 0, 2]
 vector.repeat("ab", 2, "-")         ;; ab-ab
-iter.source.v([0, 1, 2]) -> iter.pipe.map(to.string) -> to.vector -> vector.join("-")   ;; 0-1-2
+iter.v([0, 1, 2]) -> iter.map(to.string) -> to.vector -> vector.join("-")   ;; 0-1-2
 ```
 
 ### Slices
@@ -5706,7 +5720,7 @@ func is.sub (a, b) {
         !is.deep(type(a), type(b)) => false   ;; (integer and float are numbers)
         is.type(a, :tag)   => is.dot(a, b)
         is.type(a, :table)  => ((tag(b) == nil) || is.tag(a, tag(b))) &&
-                               iter.sink.all(iter.source.kv(b), \(k,v) { is.sub(a@k, v) })
+                               iter.run(iter.all(iter.kv(b), \(k,v) { is.sub(a@k, v) }))
         else => is.deep(a, b)
     }
 }

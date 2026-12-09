@@ -10,7 +10,7 @@ print(v@0, v)
 loop i, x in v {
     print(i, x)
 }
-print(v ++ [1], iter.sink.sum(iter.source.v(v)), to.vector(v))
+print(v ++ [1], iter.run(iter.sum(iter.v(v))), to.vector(v))
 print(t@(2, +), t@(0, #), t@(#, +), vector.slice(t, -2))
 print(#t@(3, 1))
 val w = v@(1, +)

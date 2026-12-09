@@ -10,8 +10,8 @@ print([1, 2] ++> w)                             ;; [1, 2, 10, 20, k=1]
 print([] <++ [x=1, y=2])                        ;; [1, 2] (keys ignored)
 
 ;; iterables: a view, a string, a pool, a function
-print([] <++ iter.pipe.map(iter.source.v([1, 2, 3]), \(x) { x * 10 }))       ;; [10, 20, 30]
-print([] <++ iter.pipe.filter(iter.source.v([1, 2, 3, 4]), \(x) { x % 2 == 0 }))
+print([] <++ iter.map(iter.v([1, 2, 3]), \(x) { x * 10 }))       ;; [10, 20, 30]
+print([] <++ iter.filter(iter.v([1, 2, 3, 4]), \(x) { x % 2 == 0 }))
 print([] <++ "AB")                              ;; [65, 66]
 task P (x) { set pub = x ; await(false) }
 pin ts = tasks()
@@ -52,7 +52,7 @@ print(add([1], [2]))                            ;; [1, 2]
 
 ;; the case of atmos#131a: a vector with no copy of the walk
 val index = [[lang="pt", texts=150], [lang="de", texts=20], [lang="fr", texts=100]]
-val langs = ["en"] <++ iter.source.v(index)
-    -> iter.pipe.filter(\{ it.texts >= 100 })
-    -> iter.pipe.map(\{ it.lang })
+val langs = ["en"] <++ iter.v(index)
+    -> iter.filter(\{ it.texts >= 100 })
+    -> iter.map(\{ it.lang })
 print(langs)                                    ;; ["en", "pt", "fr"]

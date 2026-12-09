@@ -679,9 +679,13 @@ static void next_rets (int base, AVal* k, AVal* v, int* nx) {
 AStatus a_next_x_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx) {
     *nx = 0;
     if (it.type == A_FUNC) {
-        // F(): an iterator, called with no arguments (atmos-iter#73d)
+        // F(): an iterator, called with no arguments (atmos-iter#73d);
+        // again after `nil, :todo` (#89)
         int base = a_top;
-        AStatus st = call_iter(it, base);
+        AStatus st;
+        while ((st = call_iter(it, base))==A_OK && a_is_todo(base)) {
+            a_settop(base);
+        }
         if (st == A_OK) {
             next_rets(base, k, v, nx);
         }
@@ -831,9 +835,13 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             return A_OK;
         }
         case A_FUNC: {
-            // F(): an iterator, called with no arguments (atmos-iter#73d)
+            // F(): an iterator, called with no arguments (atmos-iter#73d);
+            // again after `nil, :todo` (#89)
             int base = a_top;
-            AStatus st = call_iter(it, base);
+            AStatus st;
+            while ((st = call_iter(it, base))==A_OK && a_is_todo(base)) {
+                a_settop(base);
+            }
             if (st != A_OK) {
                 return st;
             }

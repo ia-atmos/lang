@@ -1,2 +1,2 @@
 import iter
-iter.pipe.filter(iter.source.v([1]), 10)
+iter.filter(iter.v([1]), 10)

@@ -26,7 +26,7 @@ print(vector.join([(ps@0).n, (ps@1).n, (ps@2).n, (ps@3).n], ""))
 vector.sort([])
 vector.sort([1])
 
-print(vector.join(iter.source.v([1, "a", 2.5]) -> iter.pipe.map(to.string) -> to.vector, ", "), vector.join(["x", "y"]), "[" ++ vector.join([], "") ++ "]")
+print(vector.join(iter.v([1, "a", 2.5]) -> iter.map(to.string) -> to.vector, ", "), vector.join(["x", "y"]), "[" ++ vector.join([], "") ++ "]")
 
 print(catch true { vector.sort([1, "a"]) })
 print(catch true { vector.sort([2, 1], func (a, b) { throw(:err) }) })

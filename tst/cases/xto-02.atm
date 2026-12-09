@@ -1,8 +1,8 @@
 ;; the sinks of to (atmos-iter#77a): to.vector takes the first value of
 ;; each step, to.table sets t[k] = v
 import iter, to
-val S = iter.source
-val P = iter.pipe
+val S = iter
+val P = iter
 pin v = [3, 0, 5]
 print(S.v(v) -> P.filter(\{ it > 0 }) -> to.vector)        ;; [3, 5]
 print(S.kv(v) -> P.filter(\(k, x) { x > 0 }) -> to.table)  ;; 0 and 2

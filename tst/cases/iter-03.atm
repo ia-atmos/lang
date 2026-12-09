@@ -1,18 +1,21 @@
-;; iter.sink (atmos-iter#76): walks an iterator to a value
+;; the results (atmos-iter#89): pipes that give one value at the end, and
+;; iter.run, the one loop, which gives the last value
 import iter, to
-val S = iter.source
-val K = iter.sink
-print(K.first(S.range(10)), K.first(S.range(10), \{ it*it > 20 }), K.first(S.v([])))
-print(K.first(S.kv([a=1, b=2]), \(k, v) { v == 2 }))
-print(K.count(S.v([1, 2, 3])), K.count(S.range(10), \{ it % 2 == 0 }))
-print(K.sum(S.range(5)), K.mul(S.range(1, 5)), K.sum(S.v([])), K.mul(S.v([])))
-print(K.min(S.v([3, 1, 2])), K.max(S.v([3, 1, 2])), K.min(S.v([])))
-print(K.min(S.v([:aa, :b, :ccc]) -> iter.pipe.map(\{ [n=#to.string(it), it] }), \{ it.n }))
-print(K.max(S.v(["aa", "b", "ccc"]), \{ #it }))
-print(K.any(S.v([1, 2]), \{ it > 1 }), K.all(S.v([1, 2]), \{ it > 1 }), K.all(S.v([]), \{ false }))
-print(K.fold(S.v([1, 2, 3]), 0, \(a, x) { a + x }))
-print(K.fold(S.kv([a=1, b=2]), 0, \(a, k, v) { a + v }))
-print(K.partition(S.range(6), \{ it % 2 == 0 }))
-print(K.unzip(S.kv([5, 6])))
-print(K.unzip(S.v([])))
-print(to.table(S.kv([a=1, b=2])), to.table(S.v([:x, :y])))
+val S = iter
+val K = iter
+print(iter.run(iter.take(S.range(10), 1)), iter.run(iter.take(iter.filter(S.range(10), \{ it*it > 20 }), 1)), iter.run(iter.take(S.v([]), 1)))
+print(iter.run(iter.take(iter.filter(S.kv([a=1, b=2]), \(k, v) { v == 2 }), 1)))
+print(iter.run(iter.count(S.v([1, 2, 3]))), iter.run(iter.count(S.range(10), \{ it % 2 == 0 })))
+print(iter.run(iter.sum(S.range(5))), iter.run(iter.mul(S.range(1, 5))), iter.run(iter.sum(S.v([]))), iter.run(iter.mul(S.v([]))))
+print(iter.run(iter.min(S.v([3, 1, 2]))), iter.run(iter.max(S.v([3, 1, 2]))), iter.run(iter.min(S.v([]))))
+print(iter.run(iter.min(S.v([:aa, :b, :ccc]) -> iter.map(\{ [n=#to.string(it), it] }), \{ it.n })))
+print(iter.run(iter.max(S.v(["aa", "b", "ccc"]), \{ #it })))
+print(iter.run(iter.any(S.v([1, 2]), \{ it > 1 })), iter.run(iter.all(S.v([1, 2]), \{ it > 1 })), iter.run(iter.all(S.v([]), \{ false })))
+print(iter.run(iter.fold(S.v([1, 2, 3]), 0, \(a, x) { a + x })))
+print(iter.run(iter.fold(S.kv([a=1, b=2]), 0, \(a, k, v) { a + v })))
+print(iter.run(iter.partition(S.range(6), \{ it % 2 == 0 })))
+print(iter.run(iter.unzip(S.kv([5, 6]))))
+print(iter.run(iter.unzip(S.v([]))))
+print(to.table(S.kv([a=1, b=2])))
+print(catch true { to.table(S.v([:x, :y])) })      ;; a key and a value (atmos-iter#94)
+print(iter.run(iter.table(S.kv([a=1]))), catch true { iter.run(iter.table(S.v([1]))) })

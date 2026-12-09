@@ -2,7 +2,7 @@
 import iter
 val f = func () {
     pin t = [1,2]
-    iter.source.k(t)
+    iter.k(t)
 }
 val it = f()
 print(it())

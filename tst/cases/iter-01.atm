@@ -1,7 +1,7 @@
-;; iter.source (atmos-iter#76): an iterator from a value, a function with no
-;; arguments that gives its values at each call and nil at the end
+;; the sources of iter (atmos-iter#76, #90): an iterator from a value, a
+;; function with no arguments that gives its values at each call and nil at the end
 import iter, to
-val S = iter.source
+val S = iter
 pin t = [10, 20, x=1]
 loop k, v in S.kv(t) { print(:kv, k, v) }
 loop k in S.k(t) { print(:k, k) }

@@ -3,8 +3,8 @@ pin tg = :T [10, 20, name=:n]
 loop k, v in tg { print(k, v) }                 ;; 0 10, 1 20, name n
 print(tag(tg), tg ?? :T)                        ;; T true
 print(tg ++ [])                               ;; the tag is kept
-print(to.vector(iter.source.k(tg) -> iter.pipe.filter(\{ true })))        ;; [0, 1, name]
-print(iter.sink.first(iter.source.k(tg), \{ it == :tag }))     ;; nil
+print(to.vector(iter.k(tg) -> iter.filter(\{ true })))        ;; [0, 1, name]
+print(iter.run(iter.take(iter.filter(iter.k(tg), \{ it == :tag }), 1)))     ;; nil
 ;; the Tween of snxkx (eng/anim.atm) over a tagged source
 pin source = :Pos [x=5, y=6]
 pin target = [x=1, y=2]
