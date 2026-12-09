@@ -1,17 +1,13 @@
 0	5	nil
 1	10	100	nil
 2	20	200	nil
-0	0	:a	10
-1	1	:b	20
+:a	10
+:b	20
 :a	0	112
 :b	1	113
-true	true	:iter.key [0, 0]	:a	10
 :f	:b	20
-:m	0	:a10	nil
-:m	1	:b20	nil
-:b
+:m	:a10
+:m	:b20
+:b	20
 500
 [:a, :b]
-:q	0	1	2
-:q	1	2	4
-:q2	0	3

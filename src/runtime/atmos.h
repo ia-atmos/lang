@@ -777,8 +777,12 @@ typedef struct AFunc {
     // closed (atmos-const#8a, atmos-threads#4c.1): no captures, and every
     // global it reaches is a constant; set by the compiler and by the
     // libraries. Only a closed function enters a constant table. It
-    // takes the padding before `caps`.
-    int  closed;
+    // takes the padding before `caps`, with `step`.
+    uint8_t closed;
+    // a step of `iter` (liter.c): a native iterator whose call needs
+    // nothing of a_call (no line, no depth, no abort to check), which
+    // another stage of `iter` calls directly
+    uint8_t step;
     AVal caps[];
 } AFunc;
 
@@ -1896,25 +1900,15 @@ AStatus a_in (AVal* dst, AVal v, AVal t);
 //  - number n: 0..n-1
 //  - number a, with `lim` b: a..b
 //  - nil: 0, 1, ...
-//  - function: its results, until the first is nil
-// Sets `k` to nil at the end.
+//  - pool: its tasks
+//  - function: f(), its results, until the first is nil
+// A table or a string give `k, v`; the others give only `k`
+// (atmos-iter#79a). Sets `k` to nil at the end.
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v);
-
-// The clause of the open `next` by which a loop walks the tagged table
-// `x`, or nil for its native walk (std.c, atmos-iter#30a).
-AVal atm_next_clause (AVal x);
-
-// The views of `iter.map` and `iter.filter` (std.c): whether `x` is one,
-// whether the element of `x` is its first value (a number, a function,
-// or a view of one), and the step of a view.
-int     atm_is_view    (AVal x);
-int     atm_elem_first (AVal x);
-AStatus atm_view_next  (AVal it, AVal* pos, AVal* k, AVal* v);
-AStatus atm_view_next_x (AVal it, AVal* pos, AVal* k, AVal* v, int* nx);
 
 // A step of a loop with three names or more (atmos-iter#53d): as
 // `a_next`, and the values after the second that the step gives (a
-// function, a clause of `next`, a view) stay on the stack, `*nx` of
+// function) stay on the stack, `*nx` of
 // them. `a_next_bind` moves them into the `n` slots `xs` (nil for those
 // missing) and drops the rest. A loop with one or two names keeps
 // `a_next`, which drops them.
@@ -1937,12 +1931,9 @@ static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, 
             x   = (AInt) ((AUInt)it.u.i + (AUInt)p);
             end = (x >= lim.u.i);
         }
-        // the member is its key, and also its value (atmos#130b); the
-        // key only ever held an integer or nil in this walk, nothing to
-        // release; the value may hold what a map put there
-        AVal m = end ? a_nil() : a_int(x);
-        a_put(k, m);
-        a_set(v, m);
+        // one value (atmos-iter#79a); the key only ever held an integer
+        // or nil in this walk, nothing to release
+        a_put(k, end ? a_nil() : a_int(x));
         *pos = a_int((AInt) ((AUInt)p + 1));
         return A_OK;
     }
@@ -1967,26 +1958,24 @@ static inline AStatus a_next1 (AVal it, AVal lim, AVal step, AVal* pos, AVal* k,
         *pos = a_int((AInt) ((AUInt)p + 1));
         return A_OK;
     }
-    AStatus st = a_next_slow(it, lim, step, pos, k, v);
-    if (st==A_OK && it.type==A_FUNC && k->type==A_BOOL && k->u.b) {
-        // an iterator with a state answers `true, v`: one name would
-        // only see `true` (atmos#133c)
-        return a_error("invalid loop : a function iterator gives (true, v) : use `loop _, v in`");
-    }
-    return st;
+    return a_next_slow(it, lim, step, pos, k, v);
 }
 
-// The element of a step `k, v`: its value if it has one, else its key
-// (atmos-iter#61b): a table, a string, a pool, a number give `v`, an
-// iterator answers `true, v`, a pure function may give only its key.
+// The element of a step `k, v` of a collection: its value if it has
+// one, else its key (a pool, a number).
 static inline AVal a_elem (AVal k, AVal v) {
     return (v.type != A_NIL) ? v : k;
 }
 
-// Whether a step over `it` may give more than two values: a function, or
-// a tagged table (a clause of `next`, a view of `iter`).
+// The member of a step `k, v` over `it`: of an iterator, its first value
+// (atmos-iter#77a); of a collection, its element.
+static inline AVal a_member (AVal it, AVal k, AVal v) {
+    return (it.type == A_FUNC) ? k : a_elem(k, v);
+}
+
+// Whether a step over `it` may give more than two values: a function.
 static inline int a_next_many (AVal it) {
-    return it.type==A_FUNC || (it.type==A_TAB && it.u.o->tag!=0);
+    return it.type == A_FUNC;
 }
 
 // A step that may give more than two values (see a_next_x_slow); the
@@ -2071,7 +2060,6 @@ extern AVal atm_g_string;
 extern AVal atm_g_vector;
 extern AVal atm_g_os;
 extern AVal atm_g_io;
-extern AVal atm_g_next;
 extern AVal atm_g_iter;
 extern AVal atm_g_open;
 

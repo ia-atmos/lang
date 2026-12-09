@@ -1,4 +1,4 @@
 ==> ERROR:
- |  find-err-04.atm:1 (call)
- v  find-err-04.atm:1 (throw)
-==> invalid argument to 'first' : expected function : got number
+ |  find-err-04.atm:3 (call)
+ v  find-err-04.atm:3 (throw)
+==> invalid argument to 'map' : expected iterator : got table (use iter.source)

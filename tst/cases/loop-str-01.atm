@@ -3,8 +3,8 @@ import iter, to, data ; ;; a loop over a string gives the index and each byte, a
 loop i, b in "ab" { print(i, b) }               ;; 0 97, 1 98
 loop i in "ab" { print(:i, i) }                 ;; the indexes
 loop _, b in "ab" { print(:b, b) }
-print(iter.first("hello", \{ it == 'l' }))       ;; 108 2
-print(to.vector(iter.map("abc", \{ it - 32 })))  ;; [65, 66, 67]
+print(iter.sink.first(iter.source.kv("hello"), \(i, b) { b == 'l' }))   ;; 2 108
+print(to.vector(iter.pipe.map(iter.source.v("abc"), \{ it - 32 })))  ;; [65, 66, 67]
 loop in "" { print(:never) }
 ;; the length is read at each step: bytes appended in the loop are walked
 pin s = data.copy("ab")

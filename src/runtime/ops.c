@@ -649,34 +649,18 @@ AStatus a_cat_pre (AVal* dst, AVal a, AVal b) {
     return st;
 }
 
-// Whether the walk of the tagged table `it` goes by a clause of `next`:
-// decided at the start, when the position is nil, and kept in it.
-static __attribute__((noinline)) int next_by_clause (AVal it, AVal* pos) {
-    if (pos->type == A_NIL) {
-        AVal f = atm_next_clause(it);
-        if (f.type == A_FUNC) {
-            a_cpy(pos, f);
+// F(): a call with no arguments; a step of `iter` directly (see
+// AFunc.step).
+static inline AStatus call_iter (AVal it, int base) {
+    if (A_FUNC_OF(it)->step && it.u.o->pinned!=A_FIN) {
+        AFunc* f = A_FUNC_OF(it);
+        AStatus st = f->fn(f, 0, &a_stk[base]);
+        if (st != A_OK) {
+            a_settop(base);
         }
-    }
-    return (pos->type == A_FUNC);
-}
-
-// A step by the clause in the position: `k, v = clause(it, k)`.
-static __attribute__((noinline)) AStatus next_clause_step (AVal it, AVal* pos, AVal* k, AVal* v) {
-    int base = a_top;
-    a_pushc(it);
-    a_pushc(*k);
-    AStatus st = a_call(*pos, base);
-    if (st != A_OK) {
         return st;
     }
-    a_set(k, (a_top > base) ? a_stk[base] : a_nil());
-    a_set(v, (a_top > base+1) ? a_stk[base+1] : a_nil());
-    for (int j=base+2; j<a_top; j++) {
-        a_dec(a_stk[j]);
-    }
-    a_top = base;
-    return A_OK;
+    return a_call(it, base);
 }
 
 // The results of a call at `base`: the first two in `k` and `v`, the
@@ -695,29 +679,13 @@ static void next_rets (int base, AVal* k, AVal* v, int* nx) {
 AStatus a_next_x_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx) {
     *nx = 0;
     if (it.type == A_FUNC) {
-        // f(k): a function is its own `next` (atmos-iter#61b)
+        // F(): an iterator, called with no arguments (atmos-iter#73d)
         int base = a_top;
-        a_pushc(*k);
-        AStatus st = a_call(it, base);
+        AStatus st = call_iter(it, base);
         if (st == A_OK) {
             next_rets(base, k, v, nx);
         }
         return st;
-    }
-    if (it.type==A_TAB && !a_is_fin(it)) {
-        if (A_TAB_OF(it)->hdr.tag!=0 && atm_is_view(it)) {
-            return atm_view_next_x(it, pos, k, v, nx);
-        }
-        if (pos->type!=A_INT && next_by_clause(it, pos)) {
-            int base = a_top;
-            a_pushc(it);
-            a_pushc(*k);
-            AStatus st = a_call(*pos, base);
-            if (st == A_OK) {
-                next_rets(base, k, v, nx);
-            }
-            return st;
-        }
     }
     return a_next(it, lim, step, pos, k, v);
 }
@@ -744,16 +712,6 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             if (a_is_fin(it)) {
                 return a_err_fin(it);
             }
-            // a tagged table with a clause of `next`: the loop decides
-            // when it starts (a nil position) and keeps the clause as its
-            // position; a step of a native walk pays one test
-            // a view of `iter` (atmos-iter#37a), walked natively
-            if (__builtin_expect(A_TAB_OF(it)->hdr.tag!=0, 0) && atm_is_view(it)) {
-                return atm_view_next(it, pos, k, v);
-            }
-            if (__builtin_expect(pos->type!=A_INT, 0) && next_by_clause(it, pos)) {
-                return next_clause_step(it, pos, k, v);
-            }
             uint32_t i = (uint32_t) p;
             AVal x, y;
             if (a_tab_next(A_TAB_OF(it), &i, &x, &y)) {
@@ -767,21 +725,18 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             return A_OK;
         }
         case A_TASKS: {
-            // each live task, as the key, in the order of spawn
-            // (atmos-iter#58a, #59); the position is the spawn number
-            // after it, as `next(ts, t)` finds it
+            // each live task, in the order of spawn (atmos-iter#58a,
+            // #59, #79a: one value); the position is the spawn number
+            // after it
             if (a_is_dead(it)) {
                 return a_err_fin(it);
             }
             int64_t i = p;
             ATask* x = a_tasks_iter(A_TASKS_OF(it), &i);
             if (x != NULL) {
-                // the task is the key, and also the value (atmos#130b)
                 a_cpy(k, a_obj(&x->node.hdr));
-                a_cpy(v, a_obj(&x->node.hdr));
             } else {
                 a_clr(k);
-                a_clr(v);
             }
             *pos = a_int(i);
             return A_OK;
@@ -830,7 +785,6 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
         }
         case A_NIL:
             a_set(k, a_int(p));
-            a_set(v, a_int(p));
             *pos = a_int(p + 1);
             return A_OK;
         case A_INT:
@@ -870,20 +824,16 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
                 return a_error("invalid loop : expected number : got %s",
                     a_typename(lim));
             }
-            // the member is its key, and also its value (atmos#130b); the
-            // key only ever held a number or nil in this walk, nothing to
-            // release; the value may hold what a map put there
+            // one value (atmos-iter#79a); the key only ever held a number
+            // or nil in this walk, nothing to release
             a_put(k, end ? a_nil() : x);
-            a_set(v, end ? a_nil() : x);
             *pos = a_int(p + 1);
             return A_OK;
         }
         case A_FUNC: {
-            // f(k): a function is its own `next`; an iterator with a state
-            // answers `true` as its key (atmos-iter#61b)
+            // F(): an iterator, called with no arguments (atmos-iter#73d)
             int base = a_top;
-            a_pushc(*k);
-            AStatus st = a_call(it, base);
+            AStatus st = call_iter(it, base);
             if (st != A_OK) {
                 return st;
             }

@@ -457,6 +457,7 @@ AVal a_func (AFn fn, int ncap) {
     f->task = NULL;
     f->ncap = ncap;
     f->closed = 0;
+    f->step   = 0;
     a_nils(f->caps, ncap);
     return a_obj(&f->hdr);
 }

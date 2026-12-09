@@ -58,7 +58,6 @@ static const char* BUILTINS[][2] = {
     { "type",     "atm_g_type"     },
     { "tag",      "atm_g_tag"      },
     { "assert",   "atm_g_assert"   },
-    { "next",     "atm_g_next"     },
     // the native form of each function born open (atmos-iter#32a)
     { "raw",      "atm_g_raw"      },
     // the table of the program, seen by every module (atmos-lang#166)
@@ -1094,15 +1093,9 @@ static void res (Expr* e) {
                             "declared", dst->tk.str);
                     }
                 } else if (dst->tag==E_ACC && dst->var->csym!=NULL) {
-                    // a name of the runtime (atmos#108b): the open `next`
-                    // takes a clause instead (sdl-snxkx finding 39)
+                    // a name of the runtime (atmos#108b)
                     const char* id = dst->tk.str;
                     const char* kw = e->u.set.proto ? "func" : "set";
-                    if (!strcmp(id, "next")) {
-                        err(dst->tk, "invalid %s : '%s' is a builtin and cannot "
-                            "be redefined : a clause is 'var func next (x :T, k)'",
-                            kw, id);
-                    }
                     err(dst->tk, "invalid %s : '%s' is a builtin and cannot be "
                         "redefined", kw, id);
                 } else if (dst->tag==E_ACC && dst->var->kind!=V_VAR) {

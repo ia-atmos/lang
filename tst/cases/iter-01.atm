@@ -1,32 +1,51 @@
-import string, iter, to ; ;; iter over a number and over a function, as `loop ... in` walks them
-print(iter.first(5, \{ it*it > 5 }))                 ;; 3 nil
-print(iter.first(3, \{ it > 5 }))                    ;; nil
-print(to.vector(iter.filter(6, \{ it % 2 == 0 })))           ;; [0, 2, 4]
-print(to.vector(iter.filter(0, \{ true })))                  ;; []
-pin upto = func (s, e) {
-    var nxt = s
-    \{
-        val cur = nxt
-        set nxt = nxt + 1
-        if cur>=e => nil => (true, cur)
-    }
+;; iter.source (atmos-iter#76): an iterator from a value, a function with no
+;; arguments that gives its values at each call and nil at the end
+import iter, to
+val S = iter.source
+pin t = [10, 20, x=1]
+loop k, v in S.kv(t) { print(:kv, k, v) }
+loop k in S.k(t) { print(:k, k) }
+loop v in S.v(t) { print(:v, v) }
+loop i, v in S.iv(t) { print(:iv, i, v) }
+print(to.vector(S.i(t)))                        ;; [0, 1]
+loop k, v in S.nv(t) { print(:nv, k, v) }
+print(to.vector(S.n(t)))                        ;; [x]
+print(to.vector(S.kv("ab")), to.vector(S.v("ab")))
+task P (x) { set pub = x ; await(false) }
+pin ts = tasks()
+spawn @ts P(:a)
+spawn @ts P(:b)
+loop p in S.v(ts) { print(:pool, p.pub) }
+print(to.vector(S.range(3)), to.vector(S.range(2, 5)), to.vector(S.range(10, 0, -3)))
+print(to.vector(S.range(0.0, 1.0, 0.5)))
+;; used once: a second walk finds the end
+val F = S.v([1, 2])
+print(to.vector(F), to.vector(F), F())
+;; cycle: no copy, again and again; an empty one gives none
+val C = S.cycle([1, 2])
+print(C(), C(), C(), to.vector(S.cycle([])))
+;; orbit: x, f(x), f(f(x))...
+val O = S.orbit(1, \{ it * 2 })
+print(O(), O(), O(), O())
+;; random: the same seed gives the same numbers
+val R1 = S.random(42, 1, 7)
+val R2 = S.random(42, 1, 7)
+var same = true
+var inside = true
+loop _ in 100 {
+    val a = R1()
+    set same = same && (a == R2())
+    set inside = inside && (a >= 1) && (a < 7)
 }
-;; an iterator with a state answers `true` and its values (atmos-iter#61b)
-print(iter.first(upto(5, 9), \(v) { v*10 > 60 }))     ;; 7 true
-print(upto(1, 6) -> iter.filter(\{ it % 2 == 1 }) -> to.vector) ;; [1, 3, 5]
-;; a pure function is its own next: next(f, k) calls f(k)
-val evens = \(k) { val i = if k == nil => 0 => k + 2 ; if i < 10 => i => nil }
-print(to.vector(evens))                        ;; [0, 2, 4, 6, 8]
-print(next(evens, 4))                           ;; 6
-print(to.vector(string.words("a b c") -> iter.filter(\{ it !? ("b") })))
-;; the search of basher.atm (sdl-pingus), over a number
-pin wall = [false, false, true, false]
-print(iter.first(#wall, \(i) { wall@i }))            ;; 2 nil
-;; a range, as in `loop i in (a, b)`: two numbers before the function
-print(iter.first((3, 10), \{ it*it > 20 }))           ;; 5 nil
-print(to.vector(iter.filter((-2, 3), \{ it != 0 })))         ;; [-2, -1, 1, 2]
-print((1, 5) -> iter.filter(\{ it > 2 }) -> to.vector)          ;; [3, 4]
-print(iter.first((5, 2), \{ true }))                 ;; nil
-;; the search of basher_walk (sdl-pingus), over a range
-pin hole = [false, false, true]
-print(iter.first((0, 3), \(i) { hole@i }))           ;; 2 nil
+print(same, inside, S.random(1)() < 1)
+;; slices: pieces of a vector, each a slice, with no copy
+pin s = "a,b,,c"
+loop p in S.slices(s, ",") { print(:slice, p, type(p)) }
+print(catch true { S.slices(s, "") })
+;; any function with no arguments that ends with nil is an iterator
+var n = 0
+val f = func () {
+    set n += 1
+    if n <= 3 => n
+}
+print(to.vector(f))                             ;; [1, 2, 3]

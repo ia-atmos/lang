@@ -4,8 +4,8 @@ loop i in (0, #v) { print(i, v@i) }
 loop i in (10, 0, -2) { print(i) }
 loop x in (0.0, 1.0, 0.25) { print(x) }
 loop i in (3, 3) { print(:never) }
-print(to.vector(iter.map((0, 3), \{ it })))
-print(iter.sum(1, 5))
+print(to.vector(iter.pipe.map(iter.source.range(0, 3), \{ it })))
+print(iter.sink.sum(iter.source.range(1, 5)))
 
 ;; vector.slice(v, i, j): j excluded, so #result is j - i; j defaults to #v
 val s = "hello world"

@@ -715,9 +715,9 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// LAZY SEQUENCES (atmos-libs#29b): the views `iter.split`, `iter.join` and
-// `iter.repeat`, walked one step at a time by `std.c`. `vector.split`,
-// `vector.join` and `vector.repeat` are their fast, eager forms.
+// LAZY SEQUENCES (atmos-libs#29b): the steps of `iter.source.slices` and
+// `iter.pipe.join`, called by liter.c. `vector.split` and `vector.join`
+// are their fast, eager forms.
 ///////////////////////////////////////////////////////////////////////////////
 
 // The position of a walk that needs more than one number: a function
@@ -741,27 +741,27 @@ static AStatus seq_arg (AVal v, const char* f, Seq* q) {
     return A_OK;
 }
 
-// iter.split(v, sep): the arguments, checked when the view is made.
+// iter.source.slices(v, sep): the arguments.
 AStatus atm_iter_split_chk (AVal v, AVal sep) {
     Seq q = {0}, x = {0};
-    if (seq_arg(v,"split",&q)!=A_OK || seq_arg(sep,"split",&x)!=A_OK ||
-        same_kind(&q,&x,"split")!=A_OK)
+    if (seq_arg(v,"slices",&q)!=A_OK || seq_arg(sep,"slices",&x)!=A_OK ||
+        same_kind(&q,&x,"slices")!=A_OK)
     {
         return A_ERROR;
     }
     if (x.n == 0) {
-        return a_error("invalid argument to 'split' : empty separator");
+        return a_error("invalid argument to 'slices' : empty separator");
     }
     return A_OK;
 }
 
-// One step of `iter.split(v, sep)`: the next piece of `v` between the
+// One step of `iter.source.slices(v, sep)`: the next piece of `v` between the
 // occurrences of `sep`, as a slice of `v` with no copy, at keys 0, 1,
 // 2... The position holds the start of the next piece (-1 at the end)
 // and its key.
 AStatus atm_iter_split_next (AVal v, AVal sep, AVal* pos, AVal* k, AVal* e) {
     Seq q = {0}, x = {0};
-    if (seq_arg(v,"split",&q)!=A_OK || seq_arg(sep,"split",&x)!=A_OK) {
+    if (seq_arg(v,"slices",&q)!=A_OK || seq_arg(sep,"slices",&x)!=A_OK) {
         return A_ERROR;
     }
     if (pos->type != A_FUNC) {
@@ -792,7 +792,7 @@ AStatus atm_iter_split_next (AVal v, AVal sep, AVal* pos, AVal* k, AVal* e) {
     return A_OK;
 }
 
-// iter.join(vs, sep): the arguments, checked when the view is made.
+// iter.pipe.join(F, sep): the arguments.
 AStatus atm_iter_join_chk (AVal vs, AVal sep) {
     if (vs.type==A_STR || (vs.type==A_SLICE && A_SLICE_BYTES(vs))) {
         return a_error("invalid argument to 'join' : expected table : got %s",
@@ -809,7 +809,7 @@ AStatus atm_iter_join_chk (AVal vs, AVal sep) {
     return A_OK;
 }
 
-// One step of `iter.join(vs, sep)`: the next element of the sequences of
+// One step of `iter.pipe.join(F, sep)`: the next element of the sequences of
 // `vs` one after the other, with the elements of `sep` between them, at
 // keys 0, 1, 2... The sequences are of the kind of `sep`, or of the first
 // one. The position holds the walk of `vs` (its position, key and
@@ -852,7 +852,7 @@ AStatus atm_iter_join_next (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e) {
         }
         if (c[J_STATE].u.i == 1) {
             Seq x = {0};
-            if (seq_arg(a_elem(c[J_K], c[J_V]), "join", &x) != A_OK) {
+            if (seq_arg(a_member(vs, c[J_K], c[J_V]), "join", &x) != A_OK) {
                 return A_ERROR;
             }
             if (c[J_I].u.i < x.n) {
@@ -873,7 +873,7 @@ AStatus atm_iter_join_next (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e) {
             return A_OK;
         }
         Seq x = {0};
-        if (seq_arg(a_elem(c[J_K], c[J_V]), "join", &x) != A_OK) {
+        if (seq_arg(a_member(vs, c[J_K], c[J_V]), "join", &x) != A_OK) {
             return A_ERROR;
         }
         int64_t kind = c[J_KIND].u.i;
@@ -892,53 +892,6 @@ AStatus atm_iter_join_next (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e) {
     a_cpy(e, el);
     a_set(k, a_int(c[J_OUT].u.i));
     c[J_OUT] = a_int(c[J_OUT].u.i + 1);
-    return A_OK;
-}
-
-// iter.repeat(v, n, sep): the arguments, checked when the view is made.
-AStatus atm_iter_repeat_chk (AVal v, AVal n, AVal sep) {
-    Seq a = {0}, b = {0};
-    if (seq_arg(v,"repeat",&a) != A_OK) {
-        return A_ERROR;
-    }
-    int64_t i;
-    if (!a_isnum(n) || !a_toint(n,&i)) {
-        return a_error("invalid argument to 'repeat' : expected integer : got %s",
-            a_typename(n));
-    }
-    if (sep.type!=A_NIL && (seq_arg(sep,"repeat",&b)!=A_OK ||
-                            same_kind(&a,&b,"repeat")!=A_OK))
-    {
-        return A_ERROR;
-    }
-    return A_OK;
-}
-
-// One step of `iter.repeat(v, n, sep)`: the next element of `n` copies of
-// `v` with `sep` between them, at keys 0, 1, 2...; the position is the
-// key, from which the element is computed.
-AStatus atm_iter_repeat_next (AVal v, AVal n, AVal sep, AVal* pos, AVal* k, AVal* e) {
-    Seq a = {0}, b = {0};
-    if (seq_arg(v,"repeat",&a) != A_OK) {
-        return A_ERROR;
-    }
-    if (sep.type!=A_NIL && seq_arg(sep,"repeat",&b)!=A_OK) {
-        return A_ERROR;
-    }
-    int64_t cnt = 0;
-    a_toint(n, &cnt);
-    int64_t p = (pos->type == A_INT) ? pos->u.i : 0;
-    int64_t block = a.n + b.n;
-    int64_t total = (cnt > 0) ? cnt*a.n + (cnt-1)*b.n : 0;
-    if (p >= total) {
-        a_clr(k);
-        a_clr(e);
-        return A_OK;
-    }
-    int64_t off = p % block;
-    a_cpy(e, (off < a.n) ? seq_get(&a, off) : seq_get(&b, off - a.n));
-    a_set(k, a_int(p));
-    a_set(pos, a_int(p + 1));
     return A_OK;
 }
 
