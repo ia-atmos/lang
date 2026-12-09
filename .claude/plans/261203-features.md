@@ -515,3 +515,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-issues #162 decided ("#162: sim"): manual sentence "a sleep may emit" to atmos-lang; env-sdl table protocol (no own main, sdl.test.frame) pending with #178, not sent.
 - #163 skipped for now ("#163: pula"), with #184.
 - atmos-issues #163 skipped ("#163: pula"), with #184.
+- lang-next 03660b2: #162 manual sentence (a primary sleep may emit before the time), docs only.
