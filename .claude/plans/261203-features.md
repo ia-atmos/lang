@@ -511,3 +511,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-issues #159 decided ("#159: sim"): no spawn-if; IDIOMS trap rewritten (`spawn @ts T()` or `val t = if c => spawn T()`), 52 port sites not relayed.
 - #161 decided ("#161: sim"): no runtime helper to build events in C.
 - atmos-issues #161 decided ("#161: sim"): no runtime helper for events in C.
+- #162 decided ("#162: sim"): manual "a sleep may emit" to atmos-lang; env-sdl table + sdl.test.frame pending until environments move (with #178).
