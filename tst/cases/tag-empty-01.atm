@@ -1,0 +1,11 @@
+;; the tag with no name (env-iup#31): to.tag("", true) is an error; `:` is
+;; read back by data.load, as code reads it
+import to, data
+val t = :
+print(t, t == :"", to.string(t))
+print(data.load(data.dump(t)) == t, data.dump([@(t)=1, t]))
+print(data.load(data.dump([@(t)=1, t])))
+print([@(t)=1])
+print(catch true { to.tag("", true) })
+print(catch true { to.tag(("=sum(1)")@(1, 1), true) })
+print(to.tag(("=sum(1)")@(1, 4), true), to.tag(":") == :)

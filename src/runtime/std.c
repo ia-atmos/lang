@@ -553,7 +553,8 @@ static int tag_unquote (const char* s, size_t n, char* out, size_t* m) {
 
 // to.tag(s): the tag written in the string `s`, with its colon, as
 // `to.string` writes it: `":x"`, `":a.b"`, `":\"a b\""`.
-// to.tag(s, true): the tag whose name is `s`, with no colon.
+// to.tag(s, true): the tag whose name is `s`, with no colon; an empty `s`
+// is an error (env-iup#31).
 // Any other argument is an error (atmos#82c).
 static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
@@ -569,7 +570,10 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     if (a_truthy(arg(argc, argv, 1))) {
-        if (len>0 && s[0]==':') {
+        if (len == 0) {
+            return a_error("invalid argument to 'to.tag' : expected a name");
+        }
+        if (s[0] == ':') {
             return a_error("invalid argument to 'to.tag' : unexpected ':' in a name");
         }
         a_push(a_tagn(s, len));
@@ -951,7 +955,7 @@ static AStatus deep_table (Buf* b, AVal v) {
                 buf_add(b, q, strlen(q));
                 buf_add(b, ")=", 2);
                 free(q);
-            } else if (es[j].k.type==A_TAG &&
+            } else if (es[j].k.type==A_TAG && A_TAG_OF(es[j].k)->len>0 &&
                        a_tag_isname(A_TAG_OF(es[j].k)->s, A_TAG_OF(es[j].k)->len)) {
                 // a field: `x=`
                 buf_str(b, es[j].k);
