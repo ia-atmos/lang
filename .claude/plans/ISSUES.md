@@ -1518,3 +1518,13 @@ double quotes)"; import takes double quotes. Branch data-byte-204
 a57d2174. Ports: only pico-slides (18 '%'/'!' now bytes, accepted by its
 code; 22 '''...''' switched to """ by pico-slides 2f60280). asan make
 test 0 fail (cases 728), test-cfgs 48.
+
+## env-iup#31 the tag with no name: merged into main 0557e401 (2026-12-10)
+
+The author ("Erro", then "Restringir, mas mantenha em todo.md"):
+to.tag("", true) and an empty slice fail with "invalid argument to
+'to.tag' : expected a name". data.load reads `:` (the dump of :"" now
+loads back); a printed table with that key writes @(:)=. to.tag already
+took slices (atmos-slices#118b). The broader option (an error everywhere)
+is in TODO.md with its cost (sdl-pingus 5 levels, env-pico keyboard key).
+Branch to-tag-empty d680ea7d; asan make test 0 fail (cases 731), cfgs 48.
