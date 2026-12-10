@@ -600,3 +600,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #174 step 2 approved by the author in atmos-lang ("sim, pode começar"). Relayed: env-ray title.atm:337 to :name; ray-lessmilk engine.atm:285,372,448,470 to :hash. Open in atmos-lang: a_tagn with non-plain names (env-iup a_tagz("?")).
 - #23 revised confirmed by the author in atmos-envs ("Sim, acrescenta raw e manda", lang e1be3759): fields char, key, keypad, raw. Go given to env-sdl, env-pico, env-iup, env-ray; apps follow when the envs report.
 - #23 revised env-iup done: main 89c13c8 (lang e1be3759), [h, char, key, raw], 16/16 (an intermittent failure seen twice, watched).
+- #23 revised env-sdl done: main a63eddd, 39 tests. Relayed to sdl-pingus, sdl-snxkx, sdl-tux (migrate now) and sdl-flare (on its migration).
