@@ -785,6 +785,59 @@ static void chk_spawns (void) {
 
 ///////////////////////////////////////////////////////////////////////////////
 
+// `type(e)`: a call of the basic function `type`, not shadowed.
+static int is_type_call (Expr* e) {
+    while (e!=NULL && e->tag==E_PARENS) {
+        e = e->u.parens.e;
+    }
+    if (e==NULL || e->tag!=E_CALL) {
+        return 0;
+    }
+    Expr* f = e->u.call.f;
+    return f->tag==E_ACC && f->var!=NULL && f->var->csym!=NULL &&
+           !strcmp(f->var->csym, "atm_g_type");
+}
+
+// The name `s` (of `n` bytes, no colon) is a type of `type(v)`: a basic
+// type, or one of its subtypes (#204.2).
+static int type_name (const char* s, int n) {
+    static const char* TYPES[] = {
+        "nil", "boolean", "number", "number.integer", "number.float",
+        "bytes", "tag", "table", "function", "task", "xtask",
+        "xtask.running", "xtask.suspended", "xtask.done", "tasks",
+        "native", "slice", "slice.table", "slice.bytes", "dead", NULL
+    };
+    if (n>5 && !strncmp(s, "dead.", 5)) {
+        return type_name(s+5, n-5);
+    }
+    for (int i=0; TYPES[i]!=NULL; i++) {
+        if ((int)strlen(TYPES[i])==n && !strncmp(TYPES[i], s, n)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// `type(e) == :x`, or a case `:x` of `match type(e)`: `:x` must be a type
+// (#204.2); `type(s)` of a string is `:bytes`, never `:string`.
+static void chk_type_tag (Expr* e) {
+    while (e!=NULL && e->tag==E_PARENS) {
+        e = e->u.parens.e;
+    }
+    if (e==NULL || e->tag!=E_TAG) {
+        return;
+    }
+    const char* s = e->tk.str + 1;
+    int n = e->tk.len - 1;
+    if (type_name(s, n)) {
+        return;
+    }
+    if (n==6 && !strncmp(s, "string", 6)) {
+        err(e->tk, "invalid type : ':string' is not a type; a string is ':bytes'");
+    }
+    err(e->tk, "invalid type : ':%.*s' is not a type", n, s);
+}
+
 // A constructor (`"..."`, `[...]`, `:X [...]`) as an operand of `==`/`!=`
 // or as an index: a new object, which no other value is or holds as a key
 // (atmos-strings #8a, #11a, #15a).
@@ -984,6 +1037,12 @@ static void res (Expr* e) {
                 no_bare_str(e->u.bin.e2);
             }
             if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=")) {
+                if (is_type_call(e->u.bin.e1)) {
+                    chk_type_tag(e->u.bin.e2);
+                }
+                if (is_type_call(e->u.bin.e2)) {
+                    chk_type_tag(e->u.bin.e1);
+                }
                 // a bare string was reported above, once
                 if (e->u.bin.e1->tag != E_STR) {
                     no_ctor(e->u.bin.e1, e->tk.str);
@@ -1267,6 +1326,9 @@ static void res (Expr* e) {
                 res(c->cnd);
                 if (e->u.ifs.head!=NULL && !c->test) {
                     no_bare_str(c->cnd);
+                    if (is_type_call(e->u.ifs.head)) {
+                        chk_type_tag(c->cnd);
+                    }
                 }
                 res_in(c->body, isvoid, 1);
             }

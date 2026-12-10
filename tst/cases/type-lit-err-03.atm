@@ -1,0 +1,6 @@
+;; a case of match type(e) (#204.2)
+match type(1) {
+    :number => print(:n)
+    :str    => print(:s)
+    else    => nil
+}

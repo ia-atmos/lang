@@ -1,0 +1,4 @@
+;; type(e) compared with a tag that is not a type (#204.2): a string is
+;; :bytes
+val x = "ab"
+print(type(x) == :string)

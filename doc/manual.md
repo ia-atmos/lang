@@ -3341,6 +3341,17 @@ A bare one is a compile error (`invalid comparison : unexpected string literal
 guards against the slip of comparing a tag, as a key `:R`, with the text
 `"R"`, which is always false.
 A string matches its type: `("ab") ?? :bytes` is true.
+The type of a string is `:bytes`, never `:string`: `type(s) == :string` is
+always false.
+Hence `type(e)` compared by `==` or `!=` with a tag that is not a type, or
+`match type(e)` with such a case, is a compile error (`invalid type : ':string'
+is not a type; a string is ':bytes'`).
+For a value that is itself a tag, both rules of `??` apply: for
+`ty = :number.integer`, `ty ?? :tag` is true (its type) and `ty ?? :number` is
+also true (a dot prefix of the tag), although `ty` is not a number.
+Where a variable may hold a tag, ask the question meant, with
+[`is.type`](#is) (`is.type(ty, :number)` is false) or `is.sub`
+(`is.sub(ty, :number)` is true).
 A pattern that is a tag matches the tag itself, its subtypes, and any value
 tagged with them; a pattern that is a tagged table asks for a table:
 `v ?? :List []` is true for `:List [...]` and its subtypes, and false for the
