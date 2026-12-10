@@ -1497,3 +1497,24 @@ step is the same error. The step no longer receives the mode. Branch
 step-table-2 f8ee4906; tst/cases/env 01a, 01b, 02, 04, 05, c03, e02,
 e03, t1a, t1b migrated (env-01 prints dt 0). asan make test 0 fail
 (cases 727), test-cfgs 48.
+
+## #204.1b uniform rule (#204.1c): merged into main 74a3faf0 (2026-12-10)
+
+The author ("sim, regra uniforme"; "#204.1c sim"): every spawn { ... }
+with no pool as the last statement of a block is "invalid spawn : task
+aborted at end of block", awaiting or not. Branch spawn-blk-uniform-2
+b5d46544. Tests whose point is the task keep it with a `nil` after it
+(native-08, spawn-end-04, spawn-end-07, tra-err-01, golden 0160, 0364,
+0366, 0412); spawn-end-04 and spawn-blk-val-01 drop the old-rule cases;
+new spawn-blk-end-err-01, 02; guide 07-defer outer spawn is a do; manual
+Tasks. 0 sites in ports and exs. asan make test 0 fail (cases 729).
+
+## #204.3 single quotes in data: merged into main 2c01f024 (2026-12-10)
+
+The author ("a, sim"; #204.3b "A"): data.load/loadx read 'x' as the byte,
+as code; '', 'ab', 'é' and '''...''' fail with "invalid load : line N : a
+literal between single quotes holds exactly one byte (a string is between
+double quotes)"; import takes double quotes. Branch data-byte-204
+a57d2174. Ports: only pico-slides (18 '%'/'!' now bytes, accepted by its
+code; 22 '''...''' switched to """ by pico-slides 2f60280). asan make
+test 0 fail (cases 728), test-cfgs 48.
