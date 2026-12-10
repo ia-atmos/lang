@@ -583,3 +583,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-vim created (session_011eECof9FxV4hGLziBniQAe): update etc/atmos.vim to the current syntax (the author).
 - #174 env-pico done: main d77d6f9, plain key names (77/77, ASAN); relayed to pico-frescogo and pico-slides. Side note for lang: print of a table with key :0 shows `[10]`.
 - #174 landed: lang main 4d0034a5 (no quoted tags; to.tag :name/:hash). Relayed to pingus, snxkx, tux, env-sdl, frescogo, slides. Print bug of key :0: fix on lang branch tag-key-num, merge pending the author.
+- atmos-vim done: etc/vim/{syntax,ftdetect,ftplugin}/atmos.vim (lang b7c297c, 714c5ea), 2079 files headless; asking the author #1 location, #2 Neovim/tree-sitter.
