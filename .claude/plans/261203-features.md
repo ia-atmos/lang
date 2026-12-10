@@ -574,3 +574,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-204 archived (the author: "pode arquivar aqui?"); all #204 decided; follow-ups with atmos-lang (#204.1b uniform merge awaits the author, #204.3, #204.1 empty message) and atmos-envs (env-sdl README).
 - #204.1c approved ("#204.1c sim"): atmos-lang fixes 11 test sites and guide 07-defer (spawn -> do) and merges the #204.1b uniform rule.
 - #207: env-iup migrates directly on main (the author); atmos-envs told.
+- #207 done: env-iup main 3d83f7a (15/16, 7GUIs identical); iup-net waits for env-uv. #208 approved: env-uv migrates on main.
