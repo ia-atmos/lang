@@ -1,0 +1,2 @@
+;; a tag key whose name is a number is not positional (atmos#174, from env-pico)
+print([@(:0)=10], [@(0)=1, @(1)=2, @(:1)=3, @(:a.b)=4])
