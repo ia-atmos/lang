@@ -1469,3 +1469,11 @@ type-lit-204 504dcee, merged into main 995756e (tree equal). Ports:
 lang-next branches 0 sites; old mains 2 (pico-slides main
 src/slides.atm:86, pico-frescogo master frescogo.atm:92, both
 `type(x) == :string`).
+
+## atmos#204.2: the compile error removed (type-lit-revert, 2026-12-10)
+
+The author, asked here after the merge ("#204.2: erro de compilacao???"),
+chose "Tirar o erro": resolver.c is back as before 995756e (type(e) ==
+:x compiles for any tag), type-lit-err-01..03 removed. Kept: the manual
+note in Equivalence (a string is :bytes; a tag value under both rules
+of ??; is.type/is.sub) and type-lit-01. asan cases 727/0, guide 14/0.
