@@ -1,0 +1,171 @@
+" Vim syntax file
+" Language:     Atmos
+" Filenames:    *.atm, and the *.cfg of a build (see ../ftdetect/atmos.vim)
+" Source:       the lexer of the compiler (src/compiler/lexer.c) and the
+"               manual (doc/manual.md, LEXICON)
+"
+" Install: add etc/vim to the runtimepath, e.g. in ~/.vimrc:
+"
+"     set runtimepath+=/path/to/lang/etc/vim
+"     filetype plugin on
+"     syntax on
+"
+" Options:
+"     let g:atmos_no_c = 1      " no C highlighting inside native literals
+
+if exists("b:current_syntax")
+    finish
+endif
+
+let s:cpo_save = &cpo
+set cpo&vim
+
+syn case match
+
+" identifiers: [A-Za-z_][A-Za-z0-9_]*
+syn iskeyword @,48-57,_
+
+" C inside native literals, loaded first so that the groups below win
+if !get(g:, 'atmos_no_c', 0)
+    syn include @atmosC syntax/c.vim
+    unlet! b:current_syntax
+    syn sync clear
+endif
+
+"------------------------------------------------------------------------------
+" keywords (KEYS in src/compiler/lexer.c)
+
+syn keyword atmosConditional  if ifs else match
+syn keyword atmosRepeat       loop while until break skip
+syn keyword atmosException    catch throw
+syn keyword atmosInclude      import
+syn keyword atmosDecl         val var pin unpin func task tasks
+syn keyword atmosStatement    abort await context defer do emit escape in
+syn keyword atmosStatement    mute on par return set solo spawn stage test
+syn keyword atmosStatement    thread watching where with
+syn keyword atmosBoolean      true false
+syn keyword atmosNil          nil
+
+" implicit names: parameter of a lambda, public field of a task, parents
+syn keyword atmosImplicit     it pub super Super
+
+" name of a declared function or task: func f (...), task T.x :X (...)
+syn match   atmosFuncName     '\%(\<\%(func\|task\)\s\+\)\@<=\h\w*\%(\.\h\w*\)*'
+
+"------------------------------------------------------------------------------
+" library: basic functions and standard modules
+
+syn keyword atmosBuiltin      print type tag assert raw _G
+syn match   atmosModule       '\<\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\ze\.\h'
+syn match   atmosModule       '\%(\<import\s\+\%(\h\w*\s*,\s*\)*\)\@<=\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\>'
+
+"------------------------------------------------------------------------------
+" tags: :x  :T.A.x  (and :"a b", while the lexer accepts it)
+
+syn match   atmosTag          ':[A-Za-z0-9_.]\+'
+syn region  atmosTag          start=+:"+ skip=+\\\\\|\\"+ end=+"+ oneline contains=atmosEscape
+
+"------------------------------------------------------------------------------
+" numbers: 10  10.5  0xFF  1e-3  0x1p4
+" clocks:  5s  300ms  1min30s  1.5day
+
+syn match   atmosNumber       '\<\d\%([eEpP][-+]\d\|\w\|\.\d\)*'
+syn match   atmosNumber       '\<0[xX]\x\+\%(\.\x\+\)\=\%([pP][-+]\=\d\+\)\='
+syn match   atmosClock        '\<\%(\d\+\%(\.\d\+\)\=\%(day\|h\|min\|s\|ms\|us\)\)\+\>'
+
+" bytes: 'a'  '\n'  '\x41'  (a number: one byte between single quotes)
+syn match   atmosByte         +'\%(\\x\x\x\|\\\d\{1,3}\|\\.\|[^\\']\)'+ contains=atmosEscape
+
+"------------------------------------------------------------------------------
+" strings: "..." on one line, with escapes; """...""" (odd number of quotes)
+" on many lines, verbatim; *"..." is a mutable string
+
+syn match   atmosEscape       +\\\%(x\x\x\|\d\{1,3}\|.\)+ contained
+syn region  atmosString       start=+\z("""\%(""\)*\)+ end=+\z1+ contains=@Spell
+syn region  atmosString       start=+"\%(""\)\@!+ skip=+\\\\\|\\"+ end=+"+ oneline contains=atmosEscape,@Spell
+syn match   atmosString       +""\%("\)\@!+
+
+
+"------------------------------------------------------------------------------
+" natives: `...` on one line, ```...``` on many lines, with C inside;
+" a tag at the start gives the kind (`:number e`, ```:prelude.c),
+" and $x, $x:text, $x:int, $x:number refer to Atmos variables
+
+syn match   atmosNatKind      '\%(`\)\@<=:[A-Za-z_][A-Za-z0-9_.]*' contained
+syn match   atmosNatVar       '\$\h\w*\%(:\%(text\|int\|number\)\>\)\=' contained
+if !get(g:, 'atmos_no_c', 0)
+    " also inside the parentheses and brackets of the C
+    syn match atmosNatVar     '\$\h\w*\%(:\%(text\|int\|number\)\>\)\=' contained containedin=cParen,cBracket,cBlock,cCppParen
+endif
+if !get(g:, 'atmos_no_c', 0)
+    syn region atmosNative    matchgroup=atmosNatDelim start=+\z(```\%(``\)*\)+ end=+\z1+ keepend contains=atmosNatKind,atmosNatVar,@atmosC
+    syn region atmosNative    matchgroup=atmosNatDelim start=+`\%(``\)\@!+ end=+`+ oneline keepend contains=atmosNatKind,atmosNatVar,@atmosC
+else
+    syn region atmosNative    matchgroup=atmosNatDelim start=+\z(```\%(``\)*\)+ end=+\z1+ keepend contains=atmosNatKind,atmosNatVar
+    syn region atmosNative    matchgroup=atmosNatDelim start=+`\%(``\)\@!+ end=+`+ oneline keepend contains=atmosNatKind,atmosNatVar
+endif
+syn match   atmosNatDelim     +``\%(`\)\@!+
+
+"------------------------------------------------------------------------------
+" operators and symbols (OPS and SYMS in src/compiler/lexer.c)
+
+syn match   atmosOperator     '[-+*/%<>=|&?!#~^]\+'
+syn match   atmosPipe         '<--\|<-\|-->\|->'
+syn match   atmosArrow        '=>'
+syn match   atmosIndex        '@[+#]\='
+syn match   atmosLambda       '\\'
+syn match   atmosDelimiter    '[][{}(),;]\|\.\.\.'
+
+" mutable strings *"..." and frozen values &[...] (:T &[...])
+syn match   atmosMutable      +\*\ze"+
+syn match   atmosFrozen       '&\ze\s*\['
+
+"------------------------------------------------------------------------------
+" comments: ;; to the end of the line; ;;; ... ;;; on many lines (three or
+" more, closed by the same number)
+
+syn keyword atmosTodo         TODO FIXME XXX NOTE contained
+syn match   atmosComment      ';;.*$' contains=atmosTodo,@Spell
+syn region  atmosComment      start=+\z(;;;\+\)+ end=+\z1+ contains=atmosTodo,@Spell
+
+syn sync minlines=200
+
+"------------------------------------------------------------------------------
+
+hi def link atmosConditional  Conditional
+hi def link atmosRepeat       Repeat
+hi def link atmosException    Exception
+hi def link atmosInclude      Include
+hi def link atmosDecl         StorageClass
+hi def link atmosStatement    Statement
+hi def link atmosBoolean      Boolean
+hi def link atmosNil          Constant
+hi def link atmosImplicit     Special
+hi def link atmosFuncName     Function
+hi def link atmosBuiltin      Function
+hi def link atmosModule       Identifier
+hi def link atmosTag          Type
+hi def link atmosNumber       Number
+hi def link atmosClock        Number
+hi def link atmosByte         Character
+hi def link atmosEscape       SpecialChar
+hi def link atmosString       String
+hi def link atmosMutable      Special
+hi def link atmosFrozen       Special
+hi def link atmosNatDelim     PreProc
+hi def link atmosNatKind      PreProc
+hi def link atmosNatVar       Identifier
+hi def link atmosNative       Normal
+hi def link atmosOperator     Operator
+hi def link atmosPipe         Operator
+hi def link atmosArrow        Operator
+hi def link atmosIndex        Operator
+hi def link atmosLambda       Special
+hi def link atmosDelimiter    Delimiter
+hi def link atmosComment      Comment
+hi def link atmosTodo         Todo
+
+let b:current_syntax = "atmos"
+
+let &cpo = s:cpo_save
+unlet s:cpo_save
