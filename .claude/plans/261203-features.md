@@ -595,3 +595,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #23 env-pico done: main 7ed55ee (:1.Keypad, :Return.Keypad, :End.Keypad), CI on lang 108ee8a0, 77/77; frescogo and slides told to repin.
 - #174 + #23 sdl-tux done: main e9ae892 (lang 4315a75, env-sdl e56628f), e.code to e.key, 73/73 identical. Slides repinned (lang 108ee8a0, env-pico 7ed55ee, 60/60).
 - #174 sdl-pingus done: main c21da19/7f3f16b (lang f9248176, env-sdl 47d4028), 15 to.tag to :hash/:name, old save read as texts, 0 traces changed. #174 left: pico-frescogo. #23 left: env-ray.
+- #174 pico-frescogo done: master 46b464d (lang 108ee8a0, env-pico 7ed55ee), 45/46 (08-radar-auto skipped). All listed ports done; atmos-lang told, to grep env-ray/env-uv/lessmilk/iup apps before step 2.
