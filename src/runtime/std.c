@@ -901,7 +901,8 @@ static AStatus deep_table (Buf* b, AVal v) {
                 buf_add(b, ", ", 2);
             }
             double kn;
-            if (j<nt && knum(es[j].k,&kn) && kn==i) {
+            // only a number is positional: a tag `:0` is not (atmos#174)
+            if (j<nt && a_isnum(es[j].k) && knum(es[j].k,&kn) && kn==i) {
                 i++;
             } else if (es[j].k.type == A_STR) {
                 // a string key between quotes: `@("x")=`
@@ -911,6 +912,7 @@ static AStatus deep_table (Buf* b, AVal v) {
                 buf_add(b, ")=", 2);
                 free(q);
             } else if (es[j].k.type==A_TAG && A_TAG_OF(es[j].k)->len>0 &&
+                       !isdigit((unsigned char)A_TAG_OF(es[j].k)->s[0]) &&
                        a_tag_isname(A_TAG_OF(es[j].k)->s, A_TAG_OF(es[j].k)->len)) {
                 // a field: `x=`
                 buf_str(b, es[j].k);
