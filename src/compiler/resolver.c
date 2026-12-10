@@ -766,12 +766,15 @@ static Expr* spawn_proto (Expr* f) {
 static void chk_spawns (void) {
     for (int i=0; i<NSPAWNS; i++) {
         Expr* e = SPAWNS[i];
-        Expr* blk = e->u.sblk.blk;
+        // a spawn block at the end of its block is an error, whether it
+        // awaits or not: with no await it is a `do` (#204.1b); a
+        // `spawn T()` only when its task may await
+        int bad = (e->tag == E_SPAWN_BLK);
         if (e->tag == E_SPAWN) {
             Expr* p = spawn_proto(e->u.spawn.f);
-            blk = (p == NULL) ? NULL : p->u.proto.blk;
+            bad = awaits((p == NULL) ? NULL : p->u.proto.blk);
         }
-        if (awaits(blk)) {
+        if (bad) {
             if (SPAWNS_PIN[i]) {
                 warn(e->tk, "task aborted at end of block "
                     "(a pin that ends its block)");
