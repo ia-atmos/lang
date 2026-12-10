@@ -581,3 +581,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #210 done: env-ray main 4833148 (lang 1a494c65), 59/59 plain and ASAN. #211: ray-lessmilk migrates on main (the author: "Lessmilk").
 - #211 done: ray-lessmilk main 9750d22, 36/36 identical. #212: sdl-tux migrates on main (the author).
 - atmos-vim created (session_011eECof9FxV4hGLziBniQAe): update etc/atmos.vim to the current syntax (the author).
+- #174 env-pico done: main d77d6f9, plain key names (77/77, ASAN); relayed to pico-frescogo and pico-slides. Side note for lang: print of a table with key :0 shows `[10]`.
