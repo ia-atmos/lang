@@ -1,1 +1,0 @@
-type-lit-err-01.atm : line 4 : near ':string' : invalid type : ':string' is not a type; a string is ':bytes'

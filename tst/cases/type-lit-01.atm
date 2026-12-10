@@ -1,4 +1,4 @@
-;; a type and its subtypes, compared with type(e) (#204.2)
+;; a type and its subtypes, compared with type(e) (#204.2): `==` is exact
 val x = "ab"
 print(type(x) == :bytes, type(1) == :number.integer, :number != type(1))
 print(type(x@(0,1)) == :slice.bytes, type([]) == :table)

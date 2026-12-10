@@ -3343,9 +3343,6 @@ guards against the slip of comparing a tag, as a key `:R`, with the text
 A string matches its type: `("ab") ?? :bytes` is true.
 The type of a string is `:bytes`, never `:string`: `type(s) == :string` is
 always false.
-Hence `type(e)` compared by `==` or `!=` with a tag that is not a type, or
-`match type(e)` with such a case, is a compile error (`invalid type : ':string'
-is not a type; a string is ':bytes'`).
 For a value that is itself a tag, both rules of `??` apply: for
 `ty = :number.integer`, `ty ?? :tag` is true (its type) and `ty ?? :number` is
 also true (a dot prefix of the tag), although `ty` is not a number.

@@ -1,2 +1,0 @@
-;; either side of != (#204.2)
-print(:foo != type(1))
