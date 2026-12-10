@@ -439,3 +439,13 @@ dedicated error for `continue`); 36 (the check of spawns, done on
 The pause is over (2026-11-25, `atmos#7`): the sessions were awakened
 (`atmos#4`) and told to resume. Still to ask, when he says: which C code
 each project still embeds.
+
+## The tag with no name (env-iup#31, 2026-12-10)
+
+Decided (the author, "Erro", then "Restringir"): only `to.tag("", true)` (and
+an empty slice) is an error; `data.load` reads `:` as code does. Kept for
+later, not decided: make the tag with no name an error everywhere (the
+literal `:`/`:""` in code, `to.tag(":")`, `to.tag(':""')`, data). It would
+break sdl-pingus lang-next (5 level files: `target_id = :""`, `id = :""`)
+and env-pico (`pico.get.keyboard().key` is always `:""`), and lang tests
+tagtype-02, tagtype-03, str-01.

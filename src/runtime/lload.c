@@ -406,11 +406,10 @@ static AStatus tag (Load* l, AVal* dst) {
         a_dec(x);
         return st;
     }
+    // `:` alone is the tag with no name, as in code (`print(:)`), which
+    // `data.dump` writes
     while (l->s<l->end && (is_id(*l->s) || *l->s=='.')) {
         l->s++;
-    }
-    if (l->s == s) {
-        return fail(l, "invalid tag");
     }
     a_set(dst, a_tagn(s, l->s - s));
     return A_OK;

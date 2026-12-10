@@ -276,6 +276,9 @@ The quotes are only a way to write the name: `:"x"` is `:x`.
 The function [`to.tag(s)`](#to) reads a tag written as `to.string` writes
 it (`to.tag(":x")`, `to.tag(':"a b"')`), and `to.tag(s, true)` gives the
 tag whose name is `s` (`to.tag("a b", true)`).
+An empty `s` is an error in `to.tag(s, true)` (`invalid argument to 'to.tag' :
+expected a name`), which catches an empty name parsed from a text.
+The tag with no name is written `:` (or `:""`), in code and in data.
 A tag is never collected, even one made at run time.
 Two tags compare with `<` by their names; the length `#`, the concatenation
 `++`, and an index `@` of a tag are errors.
