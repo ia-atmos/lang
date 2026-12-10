@@ -1538,3 +1538,13 @@ silenced (it does not traverse the pool, as with a solo). Manual Mute,
 test mute-06. Also answered atmos-clock: no task form of solo (IDIOMS:
 the task enters solo itself on a request); context binds only at
 creation by design.
+
+## atmos-iter#101 slide with a required step: merged into main 1c0f2c70 (2026-12-10)
+
+The author in atmos-iter ("ok, obrigatório, pode implementar"):
+iter.slide(F, n, s); s < n overlapping full windows, s = n blocks (the
+last shorter), s > n skips; slide(n) is an error ("expected size and
+step"). atmos-iter's 8757b124 (from lang-next) cherry-picked onto main;
+it had replaced the existing iter-08 (atmos#185 chains): restored, the
+slide test is iter-slide-01 (f2a72796). 0 iter.slide sites in the ports.
+asan make test 0 fail (cases 732), test-cfgs 48.
