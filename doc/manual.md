@@ -4531,6 +4531,14 @@ From a task in a pool, the pool is the first level up, as for `:parent`, so
 that `emit @2 (e)` reaches the owner of the pool, the task whose block holds
 it, and not the tasks outside of it.
 
+The filters of an emit follow its path: an emit aimed at a task `t` only
+traverses `t` and what it holds, so what is above `t` does not filter it: a
+muted pool or [mute](#mute) block, a [stage](#solo) with an active `solo`,
+or an enclosing [watching](#watching).
+Only a mute of `t` itself silences it.
+A [context](#context) follows where the task lives instead: an emit aimed at
+a task inside a context applies it, from an emitter inside or outside.
+
 An [exception](#exceptions) that a task raises in reaction to an event goes
 up the hierarchy of tasks, but only inside the target of the `emit`: a
 `catch` there handles it.
@@ -4625,6 +4633,8 @@ It also specifies a [tag](#literals) to mute the block when matching an
 [emit](#emit).
 The emit must be in the format `emit(<tag> [<boolean>])`: `true` mutes
 the block, and `false` gives it the events back.
+An emit aimed at a task inside a muted block does not traverse the block,
+and is not silenced, as with a muted pool.
 
 What is muted gets no clock: its timers stop, and go on from where they
 were when it is given the events back, with a zero tick that awakes
@@ -4796,6 +4806,9 @@ from inside a context into a pool declared outside does not, unless the pool
 or the task is bound itself.
 Contexts nest: the inner one is entered after the outer one, and left before
 it.
+An [emit](#emit) aimed at a task that lives in a context applies the context,
+whether the emitter is inside it or outside: `enter` runs before the task
+reacts, and `leave` after.
 
 The pattern is an [await pattern](#await), between `<` and `>` as in the
 first format of a [mute](#mute), since an expression may follow.
