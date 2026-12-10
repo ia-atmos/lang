@@ -586,3 +586,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-vim done: etc/vim/{syntax,ftdetect,ftplugin}/atmos.vim (lang b7c297c, 714c5ea), 2079 files headless; asking the author #1 location, #2 Neovim/tree-sitter.
 - #174 pico-slides done: lang 4d0034a5 + env-pico d77d6f9, font cache to.tag(file, :hash), 60/60. sdl-snxkx main 43d4330 (:1..:3, 47/47), its 3 to.tag(true) go to :name.
 - atmos-envs #23 (lang 7a2a0e68), verified: key only, no `code`; meaning first, place second (:Shift.Left, :1 / :1.Keypad, :Return.Keypad, :End.Keypad). Go given to env-sdl, env-pico, env-iup, env-ray; pico-frescogo and pico-slides warned.
+- atmos-vim closed: lang b75992f (env API highlighting, README "Vim"); the author: stays in etc/vim, no Neovim/tree-sitter for now.
