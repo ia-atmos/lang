@@ -576,3 +576,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #207: env-iup migrates directly on main (the author); atmos-envs told.
 - #207 done: env-iup main 3d83f7a (15/16, 7GUIs identical); iup-net waits for env-uv. #208 approved: env-uv migrates on main.
 - #205 phase 2 done: all six on main (env-sdl a137a0f, env-pico c1770320, sdl-snkrx 43813b6, sdl-pingus 1dfe2aa, pico-frescogo eaa6838, pico-slides 1123b89). Phase 3: env-iup, env-uv done; env-ray, env-web open.
+- #210: env-ray migrates on main (the author: "Env Ray direto"); env-web not yet.
