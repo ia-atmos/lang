@@ -27,5 +27,5 @@ pin q = :A [1] ++ [x=2]
 print(tag(q))
 print(data.dump(:P [x=1, 2]), data.dump(:Q [tag="a b", 1]))
 pin l = data.load(":L [1, tag2=2]")
-print(tag(l), l.tag2, data.load("[tag='z']").tag, tag(data.load("[tag='z']")))
+print(tag(l), l.tag2, data.load("[tag=\"z\"]").tag, tag(data.load("[tag=\"z\"]")))
 print(to.string(:S [1]))

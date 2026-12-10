@@ -5569,6 +5569,12 @@ Key   : `(´ Value `)´ | NUM | STR | TAG
 
 A clock duration, such as `1h30min`, is a number of microseconds, as in the
 language.
+A byte between single quotes is also a number, as in the language: `'%'` is
+`37`, `'\n'` is `10`, and `'\x41'` is `65`.
+It holds exactly one byte: `'ab'`, `''` and `'é'` are errors
+(`invalid load : line 1 : a literal between single quotes holds exactly one byte`),
+since a string is between double quotes.
+A dump writes a byte as its number.
 
 There are no variables, operations, functions, or calls: a text with any of
 them is an error.

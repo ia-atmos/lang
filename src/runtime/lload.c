@@ -370,6 +370,30 @@ static AStatus string (Load* l, AVal* dst) {
     return A_OK;
 }
 
+// NUM between single quotes (#204.3): one byte, its integer, as in the
+// language: `'%'` is 37, `'\n'` 10, `'\x41'` 65. Any other number of
+// bytes (`'ab'`, `''`, `'é'`, three quotes) is an error.
+static AStatus byte (Load* l, AVal* dst) {
+    const char* s = l->s;
+    int n = 0;
+    while (s<l->end && *s=='\'' && n<3) {
+        n++;
+        s++;
+    }
+    AVal v = a_nil();
+    if (n==1 && string(l,&v)!=A_OK) {
+        return A_ERROR;
+    }
+    if (n!=1 || A_STR_OF(v)->len!=1) {
+        a_dec(v);
+        return fail(l, "a literal between single quotes holds exactly one "
+                       "byte (a string is between double quotes)");
+    }
+    a_set(dst, a_int((unsigned char) A_STR_OF(v)->s[0]));
+    a_dec(v);
+    return A_OK;
+}
+
 // TAG: the name after the colon, or a string after it (`:"a b"`).
 static AStatus tag (Load* l, AVal* dst) {
     const char* s = ++l->s;
@@ -526,8 +550,11 @@ static AStatus value (Load* l, AVal* dst) {
         }
         return st;
     }
-    if (c=='"' || c=='\'') {
+    if (c == '"') {
         return string(l, dst);
+    }
+    if (c == '\'') {
+        return byte(l, dst);
     }
     if (isdigit((unsigned char)c)) {
         return number(l, 0, dst);
@@ -617,6 +644,10 @@ static void path_norm (char* path) {
 static AStatus import (Load* l) {
     Env* e = l->e;
     AVal v = a_nil();
+    if (*l->s == '\'') {
+        return fail(l, "expected a string after import (a string is "
+                       "between double quotes)");
+    }
     if (string(l,&v) != A_OK) {
         a_dec(v);
         return A_ERROR;

@@ -1,6 +1,6 @@
 import io, is, data ; ;; xval.loadx reads what xval.load reads, with names defined before the value
 print(data.loadx("[1, x=2, :T [3]]"))
-print(data.loadx("10"), data.loadx("'s'"), data.loadx(":a.b"), data.loadx("nil"), data.loadx("1s"))
+print(data.loadx("10"), data.loadx("\"s\""), data.loadx(":a.b"), data.loadx("nil"), data.loadx("1s"))
 
 ;; a name is used as a value
 print(data.loadx("T = [1]\n[T, t=T]"))
@@ -8,7 +8,7 @@ print(data.loadx("A = [1]\nB = [A, x=2]\n[B, A]"))
 print(data.loadx("T = :X [1]\nT"))
 
 ;; a name holds any value
-print(data.loadx("N = 10 S = 'a' Z = nil B = true\n[size=N, S, z=Z, b=B, @(S)=N]"))
+print(data.loadx("N = 10 S = \"a\" Z = nil B = true\n[size=N, S, z=Z, b=B, @(S)=N]"))
 print(data.loadx("N = -1\nN"), data.loadx("C = 1min\nC"))
 
 ;; a field may have the name of a name
@@ -28,7 +28,7 @@ print(v)
 ;; the same value as xval.load of the expanded text
 val s = io.read(io.open("inc/slides.atm"), :all)
 val a = data.loadx(s)
-val b = data.load(":Slides [ :Slide [ :text ['Cultura', style=[color=[fg=:blue], anchor=:C]], :image ['logo.png', style=[color=[fg=:blue], anchor=:C]] ], :Slide [ :image ['logo.png', style=[color=[fg=:blue], anchor=:C]] ] ]")
+val b = data.load(":Slides [ :Slide [ :text [\"Cultura\", style=[color=[fg=:blue], anchor=:C]], :image [\"logo.png\", style=[color=[fg=:blue], anchor=:C]] ], :Slide [ :image [\"logo.png\", style=[color=[fg=:blue], anchor=:C]] ] ]")
 print(is.deep(a, b), a ?? :Slides, a@1@0 ?? :image, (a@0@0).style.color.fg)
 
 ;; a dump writes it expanded
