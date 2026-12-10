@@ -1451,3 +1451,21 @@ spawn-blk-val-01, spawn-blk-val-err-01..05. Manual: Iter and Tasks.
 Gate on the result with #22: asan make test (cases 726/0, golden 443/0,
 cli 49/0, env 1/0, guide 14/0). Branch pipe-decl-204 6fb5412, merged
 into main 08854a7. Ports may break where a declared name follows ->.
+
+## atmos#204.2: type(e) compared with a tag that is not a type (type-lit-204, 2026-12-10)
+
+Decided by the author in atmos-204 (checked, "a, sim"): no change to ??.
+resolver.c: `type(e) == :x`, `:x != type(e)` and a case `:x` of
+`match type(e)` are compile errors when :x is not a type of type(v): a
+basic type or a listed subtype (number.integer/float, xtask.running/
+suspended/done, slice.table/bytes, dead.<type>). Messages: "invalid
+type : ':foo' is not a type"; for :string "... ; a string is ':bytes'".
+`type` must be the basic function (not shadowed). Manual, Equivalence:
+the type of a string is :bytes; for a tag value both rules of ?? apply
+(ty ?? :tag and ty ?? :number for ty = :number.integer); use is.type or
+is.sub. Tests type-lit-01, type-lit-err-01..03. Gate: asan make test
+(cases 730/0, golden 443/0, cli 49/0, env 1/0, guide 14/0). Branch
+type-lit-204 504dcee, merged into main 995756e (tree equal). Ports:
+lang-next branches 0 sites; old mains 2 (pico-slides main
+src/slides.atm:86, pico-frescogo master frescogo.atm:92, both
+`type(x) == :string`).
