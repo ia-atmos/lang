@@ -1,0 +1,13 @@
+;; #204.3: in data, a literal between single quotes is one byte, as in code
+import data
+print(data.load("['%', '\\n', '\\x41', '\\'', '\\\\', '\\065', '\"']"))
+print(data.load("'%'") == '%', data.dump(data.load("'a'")))
+print(data.load("[@'a'=1]")@97)
+print(data.loadx("A = 'a'\n[A, A]"))
+val f = func (s) { print(catch true { data.load(s) }) }
+f("'ab'")
+f("[1,\n'']")
+f("'\xC3\xA9'")
+f("'''x'''")
+f("'a")
+print(catch true { data.loadx("import 'x.atm'\n1") })
