@@ -759,10 +759,11 @@ the one it got in `mode.current` (`:primary` or `:secondary`); an environment
 that cannot take its mode is an error.
 An environment with no `step` and no `sleep` makes the runtime return after
 the main chunk, so that a host, such as a browser, emits to the program.
-(During the move of the environments to this table, a primary with no `sleep`
-runs as before: its `step` receives the mode, waits by itself (in C,
-`atm_next()` gives the time to the nearest timer), and emits the time itself;
-`quit` is the former name of `finalize`.)
+A primary with no `sleep` waits by itself in its `step.pre`, and emits the
+time itself (in C, `atm_next()` gives the time to the nearest timer): the
+runtime measures no time, and each round is `step.pre(0)` and then
+`step.pos()` of each environment, with the same rules
+(`quit` is the former name of `finalize`).
 The table must be unpinned: the runtime owns it.
 Callbacks of a library in C may emit from inside a `step`, as below.
 A frame-based environment gets, at each round, its input and the frame in

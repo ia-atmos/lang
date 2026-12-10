@@ -29,8 +29,8 @@
 // calls it. A primary with neither, or a secondary that can only poll
 // (a `step` and no `fd`), makes the sleep short.
 //
-// An environment with no `sleep` runs in the loop of src/runtime/main.c,
-// as before (its `step` waits and emits the time), until it migrates.
+// A primary with no `sleep` runs in the loop of src/runtime/main.c: its
+// `step.pre` waits and emits the time; each round is atm_env_round(0).
 
 #define _GNU_SOURCE
 

@@ -2192,7 +2192,8 @@ int     atm_env_fds  (int* fds, int n);
 // after a sleep (#22): each `step.pre(dt)`, the time `dt` (units of the
 // clock, emitted if > 0), each `step.pos()`. `*end` tells that one gave
 // true. For a program built with -t, where no loop runs (a test that
-// steps the frames itself); not to be called from inside a step.
+// steps the frames itself), and for the loop of a primary with no
+// `sleep` (dt 0); not to be called from inside a step.
 AStatus atm_env_round (AInt dt, int* end);
 
 // The program was built with -t (the compiler defines it): the generic

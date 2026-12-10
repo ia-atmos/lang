@@ -27,36 +27,17 @@ static AVal env_fn (int i, const char* name) {
     return f;
 }
 
-// Calls the `step` of the environment `i`, if it has one, with its
-// mode (:primary or :secondary): `*end` tells whether it gave a true
-// value.
-static AStatus env_call (int i, const char* name, int* end) {
-    *end = 0;
-    AVal f = env_fn(i, name);
-    if (f.type == A_NIL) {
-        return A_OK;
-    }
-    int base = a_top;
-    a_push(a_tagz((i == 0) ? "primary" : "secondary"));
-    atm_step_begin();
-    AStatus st = atm_step_end(a_call(f, base));
-    if (st == A_OK) {
-        *end = (a_top > base) && a_truthy(a_stk[base]);
-    }
-    a_settop(base);
-    return st;
-}
-
-// The environments: each `step`, in order, until one gives true or the
-// main chunk is no longer pending, also in the middle of a round: a
-// step after the program ended would see its values released.
+// A primary with no `sleep`: its `step.pre` waits by itself and emits the
+// time (in C, `atm_next()` gives the time to the nearest timer), and the
+// runtime measures none. Each round is `step.pre(0)` then `step.pos()` of
+// each environment (envs.c, one rule with the loop that sleeps: a `step`
+// that is a function is an error), until one gives true or the main chunk
+// is no longer pending, also in the middle of a round: a step after the
+// program ended would see its values released.
 static AStatus run_envs (AStatus st) {
     int end = 0;
     while (st==A_OK && !end && atm_alive()) {
-        for (int i=0; i<atm_nenvs && st==A_OK && !end && atm_alive(); i++) {
-            st = env_call(i, "step", &end);
-        }
-        fflush(stdout);
+        st = atm_env_round(0, &end);
     }
     return st;
 }
