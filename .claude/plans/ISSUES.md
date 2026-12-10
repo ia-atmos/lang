@@ -1548,3 +1548,19 @@ step"). atmos-iter's 8757b124 (from lang-next) cherry-picked onto main;
 it had replaced the existing iter-08 (atmos#185 chains): restored, the
 slide test is iter-slide-01 (f2a72796). 0 iter.slide sites in the ports.
 asan make test 0 fail (cases 732), test-cfgs 48.
+
+## atmos#174 / sdl-tux: no quoted tags, to.tag with :name and :hash: on main 4d0034a5 (2026-12-10)
+
+The author in atmos-lang: quoted tags forbidden everywhere ("a ideia é
+proibir, sem manter o to.tag"), form A ("A, e to.tag(s) sem modo lê o
+literal"), a 64-bit hash shared with the intern table, a non-string is
+an error, the compile error text approved ("sim, pode fazer o merge").
+Branch tag-hash a2bef9f7, landed as 4d0034a5 (linear: the push retry
+rebased the merge commit after main moved with plans only; tree equal
+to the branch): `:"..."` an error in code and data; to.tag(s, :name) /
+to.tag(s, :hash) (`:h` + 16 hex, FNV-1a 64, a_hash64); to.tag(s) reads
+the literal; to.tag(s, true) kept for one step (name, else hash). New
+case tag-err-06. asan make test 0 fail (cases 733), test-cfgs 48.
+Plan 261210-tag-hash.md; step 2 (true an error, a_tagn refuses
+non-plain names) after env-pico/env-sdl rename their keys and the
+ports migrate.
