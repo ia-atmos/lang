@@ -1488,3 +1488,12 @@ loop of a primary with no sleep (main.c run_envs) is unchanged. Branch
 step-table e5e083e + 554aa55b (env-clock-02/05 migrated to step.pre).
 asan make test all 0 fail (cases 727, golden 443, env 1, cli 49, guide
 14), test-cfgs 48.
+
+## atmos-envs#22 step table, the loop with no sleep: merged into main d0d62d34 (2026-12-10)
+
+The author ("1. sim, erro também"): one rule everywhere. main.c run_envs
+runs atm_env_round(0) per round: step.pre(0), step.pos(); a function
+step is the same error. The step no longer receives the mode. Branch
+step-table-2 f8ee4906; tst/cases/env 01a, 01b, 02, 04, 05, c03, e02,
+e03, t1a, t1b migrated (env-01 prints dt 0). asan make test 0 fail
+(cases 727), test-cfgs 48.
