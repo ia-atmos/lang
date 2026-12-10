@@ -60,10 +60,9 @@ syn match   atmosModule       '\<\%(math\|string\|vector\|iter\|io\|os\|to\|is\|
 syn match   atmosModule       '\%(\<import\s\+\%(\h\w*\s*,\s*\)*\)\@<=\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\>'
 
 "------------------------------------------------------------------------------
-" tags: :x  :T.A.x  (and :"a b", while the lexer accepts it)
+" tags: :x  :T.A.x
 
 syn match   atmosTag          ':[A-Za-z0-9_.]\+'
-syn region  atmosTag          start=+:"+ skip=+\\\\\|\\"+ end=+"+ oneline contains=atmosEscape
 
 "------------------------------------------------------------------------------
 " numbers: 10  10.5  0xFF  1e-3  0x1p4
