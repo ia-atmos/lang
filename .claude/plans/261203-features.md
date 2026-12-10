@@ -591,3 +591,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #23 env-iup done: main 992fe2d (key only), 16/16; IUP cannot tell the keypad apart (documented). Asked env-iup to migrate to #174 too (its :"+" keys).
 - #23 env-sdl done: main e56628f, 39 tests. Readers of `code`: sdl-tux (main.atm:42,49, told) and sdl-flare (engine, warned for its migration). #174 env-iup done: main 92167b2, 16/16.
 - Print of tag key :0 fixed: lang main 108ee8a0 (734 asan, 48 cfgs); env-pico told.
+- #174 sdl-snxkx done: main 747be26 (lang f924817), to.tag :name x2, :hash x1, 47/47.
