@@ -611,3 +611,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #23 revised pico-frescogo done: master 86c5104 (env-pico 4ccf0f6), 45/46. env-ray confirmed its ~100 key reads migrated in d2b3634. #23 left: ray-lessmilk; env-ray ASAN pending.
 - #23 revised ray-lessmilk done: main fa73174 (env-ray d2b3634, lang 8eff6951), 36/36 identical. #174 and #23 done in every port and env (env-ray ASAN pending).
 - env-ray d2b3634 ASAN 59/59: #174 step 2 and #23 revised green everywhere.
+- #205 phase 4: the author chose sdl-flare ("Sdl-flare"); told to migrate on main (lang 6d542b7f, env-sdl dc435b31), e.code to key/char or raw, fidelity identical.
