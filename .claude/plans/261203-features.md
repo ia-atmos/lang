@@ -602,3 +602,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #23 revised env-iup done: main 89c13c8 (lang e1be3759), [h, char, key, raw], 16/16 (an intermittent failure seen twice, watched).
 - #23 revised env-sdl done: main a63eddd, 39 tests. Relayed to sdl-pingus, sdl-snxkx, sdl-tux (migrate now) and sdl-flare (on its migration).
 - #23 revised env-pico done: main a6c86e0 + 4ccf0f6, 77/77, its own apps migrated (rocks, storm, birds, guide); relayed to pico-frescogo and pico-slides.
+- #174 step 2 ray-lessmilk done: main 3167a12 (lang 15cfb72b), 4 to.tag :hash, 36/36. #23 pico-slides done (env-pico 4ccf0f6, 60/60, F fullscreen fixed).
