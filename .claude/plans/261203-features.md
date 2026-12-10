@@ -580,3 +580,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #209 / env-iup#31: the author decided to.tag("", true) raises (lang 0557e401); relayed to env-iup.
 - #210 done: env-ray main 4833148 (lang 1a494c65), 59/59 plain and ASAN. #211: ray-lessmilk migrates on main (the author: "Lessmilk").
 - #211 done: ray-lessmilk main 9750d22, 36/36 identical. #212: sdl-tux migrates on main (the author).
+- atmos-vim created (session_011eECof9FxV4hGLziBniQAe): update etc/atmos.vim to the current syntax (the author).
