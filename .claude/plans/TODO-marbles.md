@@ -46,7 +46,7 @@ Status: works, awkward, or needs a feature.
 | Gap | Example | Owner | State |
 |---|---|---|---|
 | A pattern is not a value: there is no `iter.on(:X)` to give `iter.zip` two event streams | 06 | atmos-await (syntax), atmos-iter (library) | open: gather more cases before a proposal |
-| No pipe that cuts every `n` steps (bufferCount); `group` with a counter does it | 04 | atmos-iter | open |
+| No pipe that cuts every `n` steps (bufferCount); `group` with a counter does it | 04 | atmos-iter | in progress: `slide(n, s)` with the step required (atmos-iter, 2026-12-10, branch iter-slide); when it lands, 04 uses `slide(3, 3)` and `slide(2, 1)` |
 | concatMap needs a queue by hand: a pool that queues the spawns beyond its limit would make it `spawn @ts` | 15 | atmos-lang | open: to discuss |
 
 ## Notes for the paper
