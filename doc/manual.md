@@ -5144,8 +5144,9 @@ native form is in `raw.to`.
   in (`val key = to.tag(path, :hash)`), then use `key`.
   A string with no colon (with no mode), a name that is not plain (with
   `:name`), an empty string, another mode, or a value that is not a string
-  is an error. `to.tag(s, true)` is still accepted, as `:name` for a plain
-  name and `:hash` otherwise, until the ports move to the modes
+  is an error.
+  In C, `a_tagz` and `a_tagn` of a name that is not plain stop the program
+  (`invalid tag : expected a name`), as a stack overflow does
 - `to.vector(xs)`: a new [vector](#vector) with the members of `xs`, in the
   order of a loop, at the keys `0`, `1`, `2`...: of an [iterator](#iter), the
   first value of each step, as `xs -> vector -> run` (its

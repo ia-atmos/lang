@@ -1,5 +1,6 @@
 // Interned strings.
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -166,6 +167,15 @@ AVal a_bytesz (const char* s) {
 }
 
 AVal a_tagn (const char* s, size_t len) {
+    // a tag has a plain name (atmos#174): a name from C that is not one
+    // stops the program, as a stack overflow does (to.tag(s, :hash)
+    // gives a tag for any text)
+    if (!a_tag_isname(s, len)) {
+        fflush(stdout);
+        fprintf(stderr, "==> ERROR:\n==> invalid tag : expected a name (letters, digits, _ and .) : got '%.*s'\n",
+            (int) len, s);
+        exit(1);
+    }
     // a tag is never collected: the registry holds it
     AVal t = intern(s, len, A_TAG);
     a_tag_id(t);

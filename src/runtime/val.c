@@ -691,59 +691,17 @@ int a_tag_isname (const char* s, size_t n) {
     return 1;
 }
 
-// `"..."`: the bytes of `s` between quotes, with the escapes that a
-// string literal and `data.load` read, into `b` (owned, NUL-terminated).
-static char* tag_quote (const char* s, size_t n, size_t* len) {
-    char* b = malloc(4*n + 3);
-    size_t k = 0;
-    b[k++] = '"';
-    for (size_t i=0; i<n; i++) {
-        unsigned char c = (unsigned char) s[i];
-        switch (c) {
-            case '\n': b[k++]='\\'; b[k++]='n';  break;
-            case '\t': b[k++]='\\'; b[k++]='t';  break;
-            case '\r': b[k++]='\\'; b[k++]='r';  break;
-            case '\\': b[k++]='\\'; b[k++]='\\'; break;
-            case '"':
-                // the data has no escape for the delimiter
-                k += sprintf(b+k, "\\x22");
-                break;
-            default:
-                if (c < 32 || c == 127) {
-                    k += sprintf(b+k, "\\x%02X", c);
-                } else {
-                    b[k++] = c;
-                }
-                break;
-        }
-    }
-    b[k++] = '"';
-    b[k] = '\0';
-    *len = k;
-    return b;
-}
-
 AVal a_tag_text (AVal t) {
     uint32_t id = a_tag_id(t);
     if (TEXTS[id].type == A_NIL) {
         AStr* x = A_TAG_OF(t);
-        if (a_tag_isname(x->s, x->len)) {
-            char  small[64];
-            char* s = (x->len+1 <= sizeof(small)) ? small : malloc(x->len + 1);
-            s[0] = ':';
-            memcpy(s+1, x->s, x->len);
-            TEXTS[id] = a_str_lit(s, x->len + 1);
-            if (s != small) {
-                free(s);
-            }
-        } else {
-            size_t n;
-            char* q = tag_quote(x->s, x->len, &n);
-            char* s = malloc(n + 1);
-            s[0] = ':';
-            memcpy(s+1, q, n);
-            TEXTS[id] = a_str_lit(s, n + 1);
-            free(q);
+        // every name is plain (atmos#174): the colon and the name
+        char  small[64];
+        char* s = (x->len+1 <= sizeof(small)) ? small : malloc(x->len + 1);
+        s[0] = ':';
+        memcpy(s+1, x->s, x->len);
+        TEXTS[id] = a_str_lit(s, x->len + 1);
+        if (s != small) {
             free(s);
         }
     }

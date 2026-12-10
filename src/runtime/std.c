@@ -506,8 +506,6 @@ static AVal tag_hash (const char* s, size_t n) {
 // to.tag(s, :name): the tag whose name is `s`, with no colon: letters,
 // digits, `_` and `.` only.
 // to.tag(s, :hash): the tag of any text, by its hash (atmos#174).
-// to.tag(s, true): for one step, `:name` for a name, else `:hash`, while
-// the ports move to the modes.
 // An empty `s` is an error (env-iup#31), as any other argument
 // (atmos#82c).
 static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
@@ -525,15 +523,10 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     }
     AVal m = arg(argc, argv, 1);
     if (a_truthy(m)) {
-        int name = 0, hash = 0;
-        if (m.type == A_BOOL) {
-            name = a_tag_isname(s, len);
-            hash = !name;
-        } else if (m.type==A_TAG && !strcmp(A_STR_OF(m)->s,"name")) {
-            name = 1;
-        } else if (m.type==A_TAG && !strcmp(A_STR_OF(m)->s,"hash")) {
+        int hash = 0;
+        if (m.type==A_TAG && !strcmp(A_STR_OF(m)->s,"hash")) {
             hash = 1;
-        } else {
+        } else if (m.type!=A_TAG || strcmp(A_STR_OF(m)->s,"name")) {
             return a_error("invalid argument to 'to.tag' : expected :name or :hash");
         }
         if (len == 0) {
@@ -918,7 +911,7 @@ static AStatus deep_table (Buf* b, AVal v) {
                 buf_str(b, es[j].k);
                 buf_add(b, "=", 1);
             } else if (es[j].k.type == A_TAG) {
-                // any other tag key: `@(:"a b")=`
+                // a tag key that is not a field: `@(:0)=`
                 buf_add(b, "@(", 2);
                 buf_str(b, a_tag_text(es[j].k));
                 buf_add(b, ")=", 2);
