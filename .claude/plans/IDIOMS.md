@@ -814,6 +814,14 @@ is.sub(ty, :number)         ;; true: the tag ty is under :number
 A string has the type `:bytes`: `type(s) == :string` was never true
 (pico-frescogo loaded no sound); write `s ?? :bytes`.
 
+### `--test` runs no loop: a headless run is a normal run (atmos#204.4)
+
+Under `--test` no time passes and no environment steps: an `await` left at
+the end of the main chunk ends the program silently. To run the program for
+real without a window (an export, a CI run), run it normally with the
+driver of the library off screen, as `SDL_VIDEODRIVER=dummy` for env-sdl
+(pico-slides PDF export; the author, 2026-12-10, "a, sim").
+
 ### With holes, `#` is any border (atmos#153, as Lua)
 
 `[1, nil, 3]` and `[1, 2, 3]` after `set t@1 = nil` print the same and

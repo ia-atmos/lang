@@ -570,3 +570,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-envs #22: the author decided `step = func` becomes an error; `step = [pre=..., pos=...]`; env-sdl compatible path becomes `step = [pre = func (dt) {...}]` keeping its own time emission (decision a). atmos-lang implements; atmos tells environments after the commit.
 - #204.3 decided a (the author, "a, sim"): data.load/loadx read `'x'` as a byte as in code; `'ab'` and `''` are load errors; sent to atmos-lang.
 - #206 approved ("#206 sim"): short replies, pending items in bold; CLAUDE.md in lang; sent to active sessions, each commits a CLAUDE.md in its repo.
+- #204.4 decided a (the author, "a, sim"): docs only; headless real run = SDL_VIDEODRIVER=dummy; IDIOMS added, env-sdl README to atmos-envs.
