@@ -566,3 +566,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-envs #22 for env-sdl: the author chose (a): env-sdl stays on the compatible path until the language has a time scale (atmos-clock); the one-frame lag for SNKRX is not accepted; env-pico still pilots the split. env-sdl told.
 - #205 phase 2: sdl-snkrx main 505d96d (fast-forward; pins lang main 6600af3, env-sdl main a3eae45; 47/47 identical plain and ASAN; lang-next kept at ee8aafe).
 - #204.2 done on lang main 995756e (atmos-lang); #204.1b uniform rule on branch spawn-blk-uniform, 12 lang test/guide sites to adapt, 0 port sites.
+- #204.2 revised by the author in atmos-lang ("Tirar o erro"): the type(e) compile error removed (lang main 26e0dd9); docs and IDIOMS only.
