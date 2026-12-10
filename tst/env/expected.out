@@ -75,6 +75,10 @@ exit 0
 :clock	true
 :pre	2
 exit 0
+==> ERROR:
+ v  progpr.atm:0 (throw)
+==> invalid environment : step : expected a table [pre=func (dt) {...}, pos=func () {...}] : got function (use step.pre or step.pos)
+exit 1
 :pre	1	false
 :clock	1000
 :pos	1

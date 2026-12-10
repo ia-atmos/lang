@@ -16,8 +16,8 @@
 //
 // `step` is a table of two phases (#22), each optional: `pre(dt)`, with
 // the whole units that elapsed since the last round (input, `:frame`),
-// and `pos()` (`:draw`, present). A `step` that is a function is its
-// `pre`. A true from `pre` ends the program at once, with no time and
+// and `pos()` (`:draw`, present). A `step` that is a function is an
+// error. A true from `pre` ends the program at once, with no time and
 // no `pos`; a true from `pos` ends it after the round. The time is
 // emitted between them, but only in a round that began with a timer or
 // an `await :clock`: with none, no time is counted.
@@ -243,7 +243,7 @@ static AStatus env_call (AVal f, int base, int* res) {
 static AStatus clock_sleep (AFunc* self, int argc, AVal* argv);
 
 // A phase of the `step` of the environment `i` (#22): `step.pre` or
-// `step.pos`; a `step` that is a function is its `pre`. Nil if none.
+// `step.pos`. Nil if none.
 static AVal env_phase (int i, const char* ph) {
     AVal s = env_get(i, "step");
     if (s.type == A_TAB) {
@@ -252,7 +252,21 @@ static AVal env_phase (int i, const char* ph) {
         a_dec(k);
         return f;
     }
-    return (ph[1] == 'r') ? s : a_nil();
+    return a_nil();
+}
+
+// The `step` of each environment is nil or a table of its phases (#22):
+// a function is an error.
+static AStatus env_steps_chk (void) {
+    for (int i=0; i<atm_nenvs; i++) {
+        AVal s = env_get(i, "step");
+        if (s.type!=A_NIL && s.type!=A_TAB) {
+            return a_error("invalid environment : step : expected a table "
+                "[pre=func (dt) {...}, pos=func () {...}] : got %s "
+                "(use step.pre or step.pos)", a_typename(s));
+        }
+    }
+    return A_OK;
 }
 
 // One phase of a round: each environment, in order, until one gives
@@ -296,7 +310,11 @@ AStatus atm_env_round (AInt dt, int* end) {
     if (!atm_alive()) {
         return A_OK;
     }
-    AStatus st = env_round(dt, dt, end);
+    AStatus st = env_steps_chk();
+    if (st != A_OK) {
+        return st;
+    }
+    st = env_round(dt, dt, end);
     fflush(stdout);
     return st;
 }
@@ -306,6 +324,9 @@ AStatus atm_env_loop (AStatus st) {
     AVal wake  = env_get(0, "wake");
     WAKE = (wake.type == A_NAT) ? (void (*)(void)) a_nat_ptr(wake) : NULL;
     pipe_init();
+    if (st == A_OK) {
+        st = env_steps_chk();
+    }
     // the time is measured at each round, for `step.pre`; it is emitted
     // only in a round that began with a timer or an `await :clock`
     double last  = env_now();
