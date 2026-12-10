@@ -218,3 +218,4 @@ first five were first written as `#120` to `#124` of `ISSUES.md`.
 | 210 | env-ray and its games migrate directly on main (phase 3 of #205); env-web not yet | APPROVED (the author, 2026-12-10, "Env Ray direto"); sent; atmos-envs told |
 | 209 | to.tag("") (env-iup#31): `:` or nil | DECIDED otherwise by the author in atmos-lang ("Erro", then "Restringir, mas mantenha em todo.md"): to.tag("", true) and an empty slice raise "expected a name" (lang main 0557e401); the empty tag stays valid elsewhere; error-everywhere kept in TODO.md. Relayed to env-iup |
 | 211 | ray-lessmilk migrates directly on main (phase 4 of #205), on env-ray main 4833148 | APPROVED (the author, 2026-12-10, "Lessmilk"); sent |
+| 212 | sdl-tux migrates directly on main (phase 4 of #205), on env-sdl main; the badguys rewrite with Super waits for the author in its session | APPROVED (the author, 2026-12-10, "sim, migração direta"); sent |
