@@ -607,3 +607,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #23 revised sdl-tux done: main d55126a (env-sdl dc435b3), e.key || e.char, 73/73 identical.
 - #174 step 2 env-iup done: main 8496b48 (button outside 1..5 is nil). atmos-vim archived (the author: "sim, arquive a atmos-vim").
 - #23 revised sdl-snxkx done: main 03a04f6 (env-sdl a63eddd), 47/47; the author approved 2 .out updates.
+- #174 step 2 + #23 revised env-ray: main d2b3634 (lang e2ae8010), 59/59 plain, ASAN running; ray-lessmilk told. #23 sdl-pingus done: main 4115108 (env-sdl dc435b3), keypad keys nil for fidelity, 0 traces changed.
