@@ -606,3 +606,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #174 step 2 merged: lang main 2d6839a2 (the author: "Pode fazer o merge", C "Aborta como Atmos"); to.tag(s, true) raises; a_tagn/a_tagz with a non-plain name abort. Relayed: env-ray title.atm:337, env-iup env.atm:335 fallback "?".
 - #23 revised sdl-tux done: main d55126a (env-sdl dc435b3), e.key || e.char, 73/73 identical.
 - #174 step 2 env-iup done: main 8496b48 (button outside 1..5 is nil). atmos-vim archived (the author: "sim, arquive a atmos-vim").
+- #23 revised sdl-snxkx done: main 03a04f6 (env-sdl a63eddd), 47/47; the author approved 2 .out updates.
