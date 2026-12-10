@@ -13,7 +13,7 @@ false	invalid argument to 'to.tag' : expected bytes : got tag
 false	invalid argument to 'to.tag' : expected bytes : got number
 false	invalid argument to 'to.tag' : expected a name after ':' (letters, digits, _ and .)
 false	invalid argument to 'to.tag' : expected a name after ':' (letters, digits, _ and .)
-:x	true
+false	invalid argument to 'to.tag' : expected :name or :hash
 [:he63f991904833892, :x, :T.A [1], k=:he63f991904833892]
 true
 false	invalid load : line 1 : expected a name after ':' (letters, digits, _ and .)

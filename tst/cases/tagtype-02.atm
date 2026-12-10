@@ -15,8 +15,8 @@ print(catch true { to.tag(:x) })
 print(catch true { to.tag(10, :name) })
 print(catch true { to.tag(":a b") })
 print(catch true { to.tag(":\"a b\"") })
-;; `true` for one step: a name, else the hash
-print(to.tag("x", true), to.tag("img/a.png", true) == to.tag("img/a.png", :hash))
+;; `true` is not a mode
+print(catch true { to.tag("x", true) })
 ;; data writes and reads plain names only
 val h = to.tag("a b", :hash)
 val d = data.dump([h, :x, k=h, :T.A [1]])

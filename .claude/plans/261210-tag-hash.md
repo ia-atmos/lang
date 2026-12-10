@@ -116,3 +116,18 @@ on its own branch, relayed through atmos.
 4. Ports migrate (`true` to `:name`/`:hash`, quoted tags to plain).
 5. Merge into main; ISSUES entry; report to sdl-tux (via atmos) and
    atmos.
+
+## Step 2 (branch `tag-hash-2`, 2026-12-10)
+
+The author: "sim, pode começar" (step 2), then "Aborta como Atmos" for a
+name from C that is not plain. `to.tag(s, true)` is an error
+(`expected :name or :hash`); `a_tagn`/`a_tagz` of a name that is not
+plain print `==> ERROR:` / `==> invalid tag : expected a name (letters,
+digits, _ and .) : got '...'` and exit 1, as `a_stk_overflow`;
+`tag_quote` is gone (every name is plain). Cases tag-err-07, tagtype-02.
+Ports checked read-only (default branches): none has `:"`; still with
+`true`: env-ray 1 (koala_seasons title.atm:337, `:name`), ray-lessmilk 4
+(lib/engine.atm 285/372/448/470, `:hash`); env-iup `a_tagz("?")` for a
+button out of 1..5 (would stop the program). Relayed through atmos.
+Merge after they migrate.
+
