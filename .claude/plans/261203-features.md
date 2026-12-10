@@ -564,3 +564,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #204.1b follow-up decided (the author, "sim, regra uniforme"): any spawn block with no pool as the last statement of a block is a compile error, awaits or not; sent to atmos-lang.
 - #204.2 decided a (the author, "a, sim"): no change to `??`; manual + IDIOMS warning on a tag value against a type name; compile error for `type(e)` compared with a tag literal that is not a type (`:string`); sent to atmos-lang.
 - atmos-envs #22 for env-sdl: the author chose (a): env-sdl stays on the compatible path until the language has a time scale (atmos-clock); the one-frame lag for SNKRX is not accepted; env-pico still pilots the split. env-sdl told.
+- #205 phase 2: sdl-snkrx main 505d96d (fast-forward; pins lang main 6600af3, env-sdl main a3eae45; 47/47 identical plain and ASAN; lang-next kept at ee8aafe).
