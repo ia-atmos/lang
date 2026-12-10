@@ -190,7 +190,8 @@ loop
 finalize, in reverse order
 ```
 
-- `step = func () {...}` (one phase, e.g. uv, posix) counts as `step.pre`.
+- `step = func` is an error (author, 2026-12-10); a one-phase environment
+  (e.g. uv, posix) writes `step = [pre = func (dt) {...}]`.
 - A `true` from `pre` ends at once: no time emitted, no `pos`. A `true` from
   `pos` ends after the round. The runtime stops at the first `true`.
 - A wake that is not a frame (a timer due before it): `pre` and `pos` do
