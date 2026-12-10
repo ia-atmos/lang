@@ -110,11 +110,11 @@ env-esp32, env-web) and each port, at the final merge into main:
    bound) instead of calling `atmos.next()` inside `step`. It may return
    the elapsed units (#19). A primary that cannot be woken by a
    descriptor gives `wake` (a native box of a C function).
-3. `step = func ()` takes no argument and never waits; `quit` is renamed
-   `finalize`.
+3. `step = [pre = func (dt), pos = func ()]` (#22): never waits; `step = func`
+   is an error; `quit` is renamed `finalize`.
 4. A secondary with input on a descriptor gives `fd`.
 5. Time is no longer emitted by the environment: the runtime emits it
-   after each `sleep`.
+   between `step.pre` and `step.pos`.
 6. `--env=clock` replaces any `atmos.env(atmos.clock())`; `clock` is a
    reserved name of the compiler.
 7. Tests: no `return` needed in `test` blocks; under `--test` no loop
