@@ -1477,3 +1477,14 @@ chose "Tirar o erro": resolver.c is back as before 995756e (type(e) ==
 :x compiles for any tag), type-lit-err-01..03 removed. Kept: the manual
 note in Equivalence (a string is :bytes; a tag value under both rules
 of ??; is.type/is.sub) and type-lit-01. asan cases 727/0, guide 14/0.
+
+## atmos-envs#22 step table: merged into main 6a9118e7 (2026-12-10)
+
+The author: "step = func deveria ser erro. nao tratar como pre". step is
+nil or [pre=func (dt) {...}, pos=func () {...}], both optional. The loop
+with sleep and atm_env_round fail with "invalid environment : step :
+expected a table [...] : got function (use step.pre or step.pos)". The
+loop of a primary with no sleep (main.c run_envs) is unchanged. Branch
+step-table e5e083e + 554aa55b (env-clock-02/05 migrated to step.pre).
+asan make test all 0 fail (cases 727, golden 443, env 1, cli 49, guide
+14), test-cfgs 48.
