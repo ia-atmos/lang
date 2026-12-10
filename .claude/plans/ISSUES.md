@@ -1528,3 +1528,13 @@ loads back); a printed table with that key writes @(:)=. to.tag already
 took slices (atmos-slices#118b). The broader option (an error everywhere)
 is in TODO.md with its cost (sdl-pingus 5 levels, env-pico keyboard key).
 Branch to-tag-empty d680ea7d; asan make test 0 fail (cases 731), cfgs 48.
+
+## mute of a pool documented: merged into main 74a4d027 (2026-12-10)
+
+From the mute/solo/context table of atmos-clock; the author ("Sim,
+documenta"). mute ts(b) already worked on a pool: muted as a whole, also
+for tasks spawned afterwards; an emit aimed at a task inside it is not
+silenced (it does not traverse the pool, as with a solo). Manual Mute,
+test mute-06. Also answered atmos-clock: no task form of solo (IDIOMS:
+the task enters solo itself on a request); context binds only at
+creation by design.
