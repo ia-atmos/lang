@@ -4,11 +4,12 @@
 " Source:       the lexer of the compiler (src/compiler/lexer.c) and the
 "               manual (doc/manual.md, LEXICON)
 "
-" Install: add etc/vim to the runtimepath, e.g. in ~/.vimrc:
+" Install: link etc/vim as a Vim package
 "
-"     set runtimepath+=/path/to/lang/etc/vim
-"     filetype plugin on
-"     syntax on
+"     mkdir -p ~/.vim/pack/atmos/start
+"     ln -s /path/to/lang/etc/vim ~/.vim/pack/atmos/start/atmos
+"
+" with `filetype plugin on` and `syntax on` in ~/.vimrc.
 "
 " Options:
 "     let g:atmos_no_c = 1      " no C highlighting inside native literals

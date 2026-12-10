@@ -115,8 +115,14 @@ Runs "Hello World!" with the `clock` environment, which provides timers.
 ## Vim
 
 Syntax highlighting, with the API of the environments of a program, is in
-[`etc/vim/`](etc/vim/syntax/atmos.vim): `set runtimepath+=/path/to/lang/etc/vim`
-in `~/.vimrc`, with `filetype plugin on` and `syntax on`.
+[`etc/vim/`](etc/vim/syntax/atmos.vim), a Vim package:
+
+```
+mkdir -p ~/.vim/pack/atmos/start
+ln -s /path/to/lang/etc/vim ~/.vim/pack/atmos/start/atmos
+```
+
+with `filetype plugin on` and `syntax on` in `~/.vimrc`.
 
 # Documentation
 
