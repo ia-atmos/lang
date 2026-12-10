@@ -1142,44 +1142,60 @@ static AStatus pipe_dedup (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// slide(F, n): each window of n first values in a row, a new vector
-// (#83a); caps: F, n, window (the last n)
+// slide(F, n, s): windows of n first values, each a new vector, the
+// next one s values after the start of the last (#83a, #101): with s < n
+// they overlap (`slide(2, 1)`: pairs in a row), with s = n they are
+// blocks, with s > n values are skipped between them. Blocks (s >= n)
+// give the last one even if shorter; windows (s < n) only full ones.
+// caps: F, n, s, window, values to skip, done
 static AStatus slide_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
     AVal* c = self->caps;
     int64_t m = c[1].u.i;
-    ATab* w = A_TAB_OF(c[2]);
+    int64_t s = c[2].u.i;
+    if (c[5].u.b) {
+        return ret_end(0);
+    }
     while (1) {
         int base = a_top;
         int n;
         if (pull(c[0], &n) != A_OK) {
             return A_ERROR;
         }
-        if (n <= 0) {
+        if (n < 0) {
             return ret_end(n);
         }
-        AVal x = a_stk[base];
-        a_inc(x);
-        a_settop(base);
-        if ((int64_t) w->an == m) {
-            // slide by one
-            for (int64_t i=0; i<m-1; i++) {
-                a_tab_set(w, a_int(i), w->arr[i+1]);
+        if (n == 0) {
+            c[5] = a_bool(1);
+            if (s>=m && A_TAB_OF(c[3])->an>0) {
+                a_push(c[3]);           // the last block, shorter
+                c[3] = a_nil();
+                return A_OK;
             }
-            a_tab_set(w, a_int(m-1), x);
-        } else {
-            a_tab_set(w, a_int(w->an), x);
+            return ret_end(0);
         }
-        a_dec(x);
-        if ((int64_t) w->an == m) {
-            AVal out = a_tab();
-            for (int64_t i=0; i<m; i++) {
-                AStatus st = a_setindex(out, a_int(i), w->arr[i]);
-                if (st != A_OK) {
-                    a_dec(out);
-                    return st;
+        if (c[4].u.i > 0) {
+            c[4] = a_int(c[4].u.i - 1);
+            a_settop(base);
+            continue;
+        }
+        AStatus st = a_setindex(c[3], a_int(A_TAB_OF(c[3])->an), a_stk[base]);
+        a_settop(base);
+        if (st != A_OK) {
+            return st;
+        }
+        if ((int64_t) A_TAB_OF(c[3])->an == m) {
+            // the window goes out; the next starts s values after it
+            AVal out = c[3];
+            new_tab(&c[3]);
+            if (s < m) {
+                ATab* w = A_TAB_OF(out);
+                for (int64_t i=s; i<m; i++) {
+                    a_tab_set(A_TAB_OF(c[3]), a_int(i-s), w->arr[i]);
                 }
+            } else {
+                c[4] = a_int(s - m);
             }
             a_push(out);
             return A_OK;
@@ -1193,17 +1209,21 @@ static AStatus pipe_slide (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal m = arg(argc, argv, 1);
-    if (m.type!=A_INT || m.u.i<1) {
-        return a_error("invalid argument to 'slide' : expected positive integer");
+    AVal st = arg(argc, argv, 2);
+    if (m.type!=A_INT || m.u.i<1 || st.type!=A_INT || st.u.i<1) {
+        return a_error("invalid argument to 'slide' : expected size and step, positive integers");
     }
-    AVal it = a_func(slide_next, 3);
+    AVal it = a_func(slide_next, 6);
     a_iter_tag(it, A_ITER_PIPE);
     A_FUNC_OF(it)->step = 1;
     AVal* c = A_FUNC_OF(it)->caps;
     a_inc(argv[0]);
     c[0] = argv[0];
     c[1] = m;
-    new_tab(&c[2]);
+    c[2] = st;
+    new_tab(&c[3]);
+    c[4] = a_int(0);
+    c[5] = a_bool(0);
     a_func_scope(it);
     a_push(it);
     return A_OK;
