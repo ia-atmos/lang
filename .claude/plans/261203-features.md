@@ -593,3 +593,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - Print of tag key :0 fixed: lang main 108ee8a0 (734 asan, 48 cfgs); env-pico told.
 - #174 sdl-snxkx done: main 747be26 (lang f924817), to.tag :name x2, :hash x1, 47/47.
 - #23 env-pico done: main 7ed55ee (:1.Keypad, :Return.Keypad, :End.Keypad), CI on lang 108ee8a0, 77/77; frescogo and slides told to repin.
+- #174 + #23 sdl-tux done: main e9ae892 (lang 4315a75, env-sdl e56628f), e.code to e.key, 73/73 identical. Slides repinned (lang 108ee8a0, env-pico 7ed55ee, 60/60).
