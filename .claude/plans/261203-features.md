@@ -609,3 +609,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #23 revised sdl-snxkx done: main 03a04f6 (env-sdl a63eddd), 47/47; the author approved 2 .out updates.
 - #174 step 2 + #23 revised env-ray: main d2b3634 (lang e2ae8010), 59/59 plain, ASAN running; ray-lessmilk told. #23 sdl-pingus done: main 4115108 (env-sdl dc435b3), keypad keys nil for fidelity, 0 traces changed.
 - #23 revised pico-frescogo done: master 86c5104 (env-pico 4ccf0f6), 45/46. env-ray confirmed its ~100 key reads migrated in d2b3634. #23 left: ray-lessmilk; env-ray ASAN pending.
+- #23 revised ray-lessmilk done: main fa73174 (env-ray d2b3634, lang 8eff6951), 36/36 identical. #174 and #23 done in every port and env (env-ray ASAN pending).
