@@ -22,9 +22,10 @@ needs another tag for such a text: its hash, whose name is plain.
 | a value that is not a string | `to.tag(10, ...)` stays an error ("sim, mantenha erro") |
 | `:name` on a text with `:` | an error (`:` is not a name character); the message points to `to.tag(s)` and to `:hash` |
 | the hash | one 64-bit FNV-1a, shared with the intern table (see The hash) |
+| API | form A, `to.tag(s)` with no mode reads the literal |
 | where | this session, atmos-lang ("mantenha aqui"); not atmos-tag (archived) nor atmos-strings |
 
-## API (form A: proposed, to confirm)
+## API (form A: decided)
 
 | call | result |
 |---|---|
@@ -39,14 +40,11 @@ needs another tag for such a text: its hash, whose name is plain.
 | `to.tag(s, true)` | gone: an error that names `:name` and `:hash` |
 | any other mode | error, as `to.number` with a mode that is not a number type |
 
-Alternatives put to the author: (B) keep `true` for the name and add
-`:hash`; (C) a separate `tag.hash(s)`. Form A was recommended: the
-mode says what it does, as `to.number(v, :number.integer)`.
-
-Still open, one at a time:
-
-1. Form A, B or C.
-2. `to.tag(s)` with no mode keeps reading the written form (`":x"`).
+Decided by the author (2026-12-10, "A, e to.tag(s) sem modo lê o
+literal"): form A, over (B) `true` for the name plus `:hash` and (C) a
+separate `tag.hash(s)`. The mode says what it does, as
+`to.number(v, :number.integer)`; with no mode, `to.tag(s)` reads the
+written form, as `to.number(s)` reads a literal.
 
 ## The hash
 
@@ -103,7 +101,7 @@ on its own branch, relayed through atmos.
 
 ## Order
 
-1. The author confirms the API (form, then `to.tag(s)` with no mode).
+1. The author confirms the API: done (form A, no mode reads the literal).
 2. env-pico and env-sdl give plain names to their key tags (relayed
    through atmos).
 3. lang: `:name`/`:hash` with `true` still accepted for one step, then
