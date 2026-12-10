@@ -4612,6 +4612,11 @@ In the first format for tasks, a mute expects the task and a
 - `true`: the task disregards further emits that match the pattern
 - `false`: the task considers further broadcasts again (with no pattern)
 
+The target may also be a [pool](#tasks), as in `mute ts(true)`: the pool is
+muted as a whole, also for the tasks spawned into it afterwards.
+An emit aimed at a task inside it does not traverse the pool, and is not
+silenced, as with a [solo](#solo).
+
 In the second format for blocks, a mute spawns and awaits a block as a
 [transparent task](#tasks).
 It also specifies a [tag](#literals) to mute the block when matching an
