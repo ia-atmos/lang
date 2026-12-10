@@ -588,3 +588,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-envs #23 (lang 7a2a0e68), verified: key only, no `code`; meaning first, place second (:Shift.Left, :1 / :1.Keypad, :Return.Keypad, :End.Keypad). Go given to env-sdl, env-pico, env-iup, env-ray; pico-frescogo and pico-slides warned.
 - atmos-vim closed: lang b75992f (env API highlighting, README "Vim"); the author: stays in etc/vim, no Neovim/tree-sitter for now.
 - #174 env-sdl done: main 54083f8 (no quoted tags, no to.tag true, C makes only plain tags), tests plain and ASAN on lang 4315a75. #23 key names still to come.
+- #23 env-iup done: main 992fe2d (key only), 16/16; IUP cannot tell the keypad apart (documented). Asked env-iup to migrate to #174 too (its :"+" keys).
