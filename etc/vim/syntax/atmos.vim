@@ -55,16 +55,34 @@ syn keyword atmosImplicit     it pub super Super
 " name of a declared function or task: func f (...), task T.x :X (...)
 syn match   atmosFuncName     '\%(\<\%(func\|task\)\s\+\)\@<=\h\w*\%(\.\h\w*\)*'
 
+" fields: a name after a dot is never a keyword (t.set, is.in); before
+" the library, whose fields take precedence
+syn match   atmosDot          '\.\ze\h' nextgroup=atmosField
+syn match   atmosField        '\h\w*' contained
+
 "------------------------------------------------------------------------------
 " library: basic functions and standard modules
 
-syn keyword atmosBuiltin      print type tag assert raw _G
-syn match   atmosModule       '\<\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\ze\.\h' nextgroup=atmosDot
-syn match   atmosModule       '\%(\<import\s\+\%(\h\w*\s*,\s*\)*\)\@<=\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\>'
+syn keyword atmosBuiltin      print type tag assert _G
 
-" fields: a name after a dot is never a keyword (t.set, is.in)
-syn match   atmosDot          '\.\ze\h' nextgroup=atmosField
-syn match   atmosField        '\h\w*' contained
+" the functions of each module (field and konst in src/runtime/*.c)
+let s:std = {
+    \ 'math':   'abs acos asin atan atan2 ceil cos exp floor huge log max min pi pow random randomseed sin sqrt tan',
+    \ 'string': 'format lower upper',
+    \ 'vector': 'clear find insert join remove repeat reverse slice slices sort',
+    \ 'iter':   'all any chain count cycle dedup drop filter flatten fold group i index iv join k kv map max min mul n nth nv orbit partition random range run scan slices slide split sum table take unzip v vector zip',
+    \ 'io':     'close lines open read write',
+    \ 'os':     'clock exit getenv remove time',
+    \ 'to':     'bytes number string table tag vector',
+    \ 'is':     'deep dot in sub sup tag type',
+    \ 'data':   'copy dump load loadx',
+    \ 'raw':    'equal to.bytes to.number to.string to.table to.tag to.vector',
+    \ }
+for [s:m, s:fs] in items(s:std)
+    call atmos#env#define(s:m, split(s:fs), 'atmosModule')
+endfor
+unlet s:std s:m s:fs
+syn match   atmosModule       '\%(\<import\s\+\%(\h\w*\s*,\s*\)*\)\@<=\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\>'
 
 "------------------------------------------------------------------------------
 " tags: :x  :T.A.x
@@ -153,8 +171,9 @@ hi def link atmosImplicit     Special
 hi def link atmosFuncName     Function
 hi def link atmosBuiltin      Function
 hi def link atmosModule       Identifier
-hi def link atmosEnvModule    Identifier
+hi def link atmosEnv          Identifier
 hi def link atmosEnvApi       Function
+hi def link atmosModuleApi    Function
 hi def link atmosTag          Type
 hi def link atmosNumber       Number
 hi def link atmosClock        Number

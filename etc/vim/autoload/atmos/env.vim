@@ -64,8 +64,36 @@ function! s:envfile(cfgdir, path) abort
     return ''
 endfunction
 
-" {name: 'sdl', fields: ['window', ..., 'test.key', ...]} of an env.atm,
-" or {} when it pins no table.
+" The fields of a table that opens at lines[i] and closes at a `]` in the
+" first column, at any depth (by indentation, 4 spaces a level), under the
+" path `pre` (a list).
+function! s:fields(lines, i, pre) abort
+    let ret = []
+    let stack = []
+    for l in a:lines[a:i+1 :]
+        if l =~# '^\]'
+            break
+        endif
+        let m = matchlist(l, '^\( *\)\(\h\w*\)\s*=[^=>]')
+        if empty(m) || len(m[1]) % 4 != 0
+            continue
+        endif
+        let d = len(m[1]) / 4
+        if d < 1 || d - 1 > len(stack)
+            continue
+        endif
+        let stack = d > 1 ? stack[: d-2] : []
+        call add(ret, join(a:pre + stack + [m[2]], '.'))
+        if l =~# '=\s*\[\s*\%(;;.*\)\=$'
+            call add(stack, m[2])
+        endif
+    endfor
+    return ret
+endfunction
+
+" {name: 'sdl', fields: ['window', ..., 'output.draw.layer', ...]} of an
+" env.atm, or {} when it pins no table: the fields of the pinned table, and
+" those set after it (`set pico.ctx = [layer = ...]`, `func pico.f (...)`).
 function! s:api(file) abort
     let t = getftime(a:file)
     if has_key(s:cache, a:file) && s:cache[a:file].time == t
@@ -75,23 +103,19 @@ function! s:api(file) abort
     let lines = readfile(a:file)
     let i = match(lines, '^pin\s\+\h\w*\s*=\s*\[')
     if i >= 0
-        let api = {'name': matchstr(lines[i], '^pin\s\+\zs\h\w*'), 'fields': []}
-        let outer = ''
-        for l in lines[i+1 :]
-            if l =~# '^\]'
-                break
-            endif
-            let f1 = matchstr(l, '^    \zs\h\w*\ze\s*=')
-            if f1 !=# ''
-                call add(api.fields, f1)
-                let outer = (l =~# '=\s*\[\s*$') ? f1 : ''
-                continue
-            endif
-            let f2 = matchstr(l, '^        \zs\h\w*\ze\s*=')
-            if f2 !=# '' && outer !=# ''
-                call add(api.fields, outer . '.' . f2)
+        let name = matchstr(lines[i], '^pin\s\+\zs\h\w*')
+        let api = {'name': name, 'fields': s:fields(lines, i, [])}
+        let re = '^\s*\%(set\s\+\|\%(val\s\+\|var\s\+\)\=func\s\+\)' . name . '\.\zs[A-Za-z0-9_.]\+\ze\s*\%(=\|:\|(\)'
+        for k in range(len(lines))
+            let f = matchstr(lines[k], re)
+            if f !=# ''
+                call add(api.fields, f)
+                if lines[k] =~# '^set\s.*=\s*\[\s*\%(;;.*\)\=$'
+                    call extend(api.fields, s:fields(lines, k, split(f, '\.')))
+                endif
             endif
         endfor
+        call uniq(sort(api.fields))
     endif
     let s:cache[a:file] = {'time': t, 'api': api}
     return api
@@ -133,21 +157,27 @@ function! atmos#env#apis(file) abort
     return ret
 endfunction
 
+" Highlights `name.field` for the fields of a table: name -> . -> field,
+" such that a field is never taken as a keyword (iup.set, is.in), and the
+" longest path first (pico.output.draw.layer); a name that is not a field
+" stays plain.
+function! atmos#env#define(name, fields, group) abort
+    let id = a:group . substitute(a:name, '^.', '\u&', '')
+    exe 'syn match ' . a:group . ' ''\<' . a:name . '\ze\.\h'' nextgroup=' . id . 'Dot'
+    exe 'syn match ' . id . 'Dot ''\.'' contained nextgroup=' . id . 'Api,atmosField'
+    if !empty(a:fields)
+        let fs = sort(copy(a:fields), {x, y -> len(y) - len(x)})
+        exe 'syn match ' . id . 'Api ''\%(' . join(map(fs, {_, f -> escape(f, '.')}), '\|') . '\)\>'' contained'
+        exe 'hi def link ' . id . 'Api ' . a:group . 'Api'
+    endif
+endfunction
+
 function! atmos#env#syntax() abort
     if get(g:, 'atmos_no_env', 0) || expand('%') ==# ''
         return
     endif
     let b:atmos_envs = atmos#env#apis(expand('%:p'))
     for a in b:atmos_envs
-        " sdl -> . -> draw: the field follows the name, so that it is never
-        " taken as a keyword (iup.set); nested fields first (ray.test.key)
-        let id = substitute(a.name, '^.', '\u&', '')
-        exe 'syn match atmosEnvModule ''\<' . a.name . '\ze\.\h'' nextgroup=atmosEnvDot' . id
-        exe 'syn match atmosEnvDot' . id . ' ''\.'' contained nextgroup=atmosEnvApi' . id . ',atmosField'
-        if !empty(a.fields)
-            let fs = sort(copy(a.fields), {x, y -> (y =~# '\.') - (x =~# '\.')})
-            exe 'syn match atmosEnvApi' . id . ' ''\%(' . join(map(fs, {_, f -> escape(f, '.')}), '\|') . '\)\>'' contained'
-            exe 'hi def link atmosEnvApi' . id . ' atmosEnvApi'
-        endif
+        call atmos#env#define(a.name, a.fields, 'atmosEnv')
     endfor
 endfunction
