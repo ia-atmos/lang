@@ -21,6 +21,8 @@ needs another tag for such a text: its hash, whose name is plain.
 | quoted tags | forbidden, in code and in data (`data.load`), and never made by `to.tag` |
 | a value that is not a string | `to.tag(10, ...)` stays an error ("sim, mantenha erro") |
 | `:name` on a text with `:` | an error (`:` is not a name character); the message points to `to.tag(s)` and to `:hash` |
+| the hash | one 64-bit FNV-1a, shared with the intern table (see The hash) |
+| where | this session, atmos-lang ("mantenha aqui"); not atmos-tag (archived) nor atmos-strings |
 
 ## API (form A: proposed, to confirm)
 
@@ -48,9 +50,18 @@ Still open, one at a time:
 
 ## The hash
 
-- 64-bit FNV-1a over the bytes, written as `h` + 16 lowercase hex
-  digits. Fixed across runs, builds and platforms, so dumps of hashed
-  tags load back as the same tags.
+- One function `a_hash64(s, n)` in `src/runtime/str.c`: 64-bit FNV-1a
+  over the bytes (offset 14695981039346656037, prime 1099511628211).
+  It replaces the 32-bit FNV-1a `hash` of `str.c`: the intern table of
+  strings and tags uses its low 32 bits (`AStr.hash` stays 32 bits, so
+  `tab.c` is unchanged), and `:hash` uses all 64 (the author,
+  2026-12-10: "sim, atualize o plano"). 32 bits are enough for a
+  table, where a collision costs a probe, but not for an id, where it
+  merges two texts in silence (about 0.3% for 5000 texts, against
+  about 1 in 10^12 at 64 bits). The order inside the intern table
+  changes; it shows in no output (to check with the suite).
+- Written as `h` + 16 lowercase hex digits. Fixed across runs, builds
+  and platforms, so dumps of hashed tags load back as the same tags.
 - A collision of two texts gives one tag. At 64 bits it is negligible
   for the sizes of the ports (thousands of keys). A plain name of the
   same shape (`h` + 16 hex) collides only if written so on purpose.
@@ -65,6 +76,7 @@ Still open, one at a time:
 |---|---|
 | `src/compiler/lexer.c` (~369) | `:"` is a compile error: `invalid tag : a name is made of letters, digits, _ and . (for any text, to.tag(s, :hash))` (wording to confirm with the author, as every new compile error) |
 | `src/compiler/coder.c` | drop the escaping of quoted tag names |
+| `src/runtime/str.c` | `a_hash64` (declared in `atmos.h`) replaces the static 32-bit `hash`; interning takes its low 32 bits |
 | `src/runtime/std.c` `std_to_tag` | modes `:name` and `:hash`; drop `true` and `tag_unquote` |
 | `src/runtime/val.c` `tag_quote` | gone: every tag name is plain |
 | `src/runtime/lload.c` `tag()` | `:"` is an error in data |
