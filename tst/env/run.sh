@@ -86,11 +86,13 @@ out=$(mktemp)
     timeout 20 $A --env=fx/ progfx.atm ; echo "exit $?"
     $A --env=fxbad/ progfxbad.atm ; echo "exit $?"
     # a step in two phases (#22): step.pre(dt), the time, step.pos(); a
-    # true from pos ends after the round; a step that is a function is
-    # its pre, and a true from it ends at once, with no time and no pos;
-    # under -t, atm_env_round runs one round with a given time
+    # true from pos ends after the round; a step with only pre, and a
+    # true from it ends at once, with no time and no pos; a step that is
+    # a function is an error; under -t, atm_env_round runs one round with
+    # a given time
     timeout 20 $A --env=pr/ progpr.atm ; echo "exit $?"
     timeout 20 $A --env=prq/ progpr.atm ; echo "exit $?"
+    timeout 20 $A --env=stepf/ progpr.atm ; echo "exit $?"
     timeout 20 $A --test --env=pr/ progpt.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then

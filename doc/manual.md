@@ -744,8 +744,10 @@ its own) gives a `wake`, and a thread of the runtime polls the descriptors of
 the secondaries and calls it.
 A primary with neither, or a secondary with a `step` and no `fd` (it can only
 poll), makes the sleep short (1 ms).
-Both phases of `step` are optional, and a `step` that is a function is its
-`pre`.
+Both phases of `step` are optional: an environment with one phase writes
+`step = [pre = func (dt) {...}]`.
+A `step` that is a function is an error (`invalid environment : step :
+expected a table`).
 `atm_env_wake()` may be called by anyone, from any thread.
 An error of an event that C emits inside a `step` (a callback of the library,
 which cannot return a status) is kept: the emits that follow fail at once, and
