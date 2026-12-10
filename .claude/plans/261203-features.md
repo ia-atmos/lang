@@ -573,3 +573,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #204.4 decided a (the author, "a, sim"): docs only; headless real run = SDL_VIDEODRIVER=dummy; IDIOMS added, env-sdl README to atmos-envs.
 - atmos-204 archived (the author: "pode arquivar aqui?"); all #204 decided; follow-ups with atmos-lang (#204.1b uniform merge awaits the author, #204.3, #204.1 empty message) and atmos-envs (env-sdl README).
 - #204.1c approved ("#204.1c sim"): atmos-lang fixes 11 test sites and guide 07-defer (spawn -> do) and merges the #204.1b uniform rule.
+- #207: env-iup migrates directly on main (the author); atmos-envs told.
