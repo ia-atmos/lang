@@ -73,6 +73,35 @@
 
 # FEATURES
 
+    Structured Deterministic Concurrency:
+        A task primitive with deterministic scheduling provides predictable behavior and safe abortion.
+        A tasks container primitive holds attached tasks and controls their lifecycle.
+        A pin declaration attaches a task or tasks to its enclosing lexical scope.
+        Structured primitives (e.g., par) compose concurrent tasks with lexical scope.
+    Event Signaling Mechanisms:
+        An await primitive suspends a task and waits for events.
+        An emit primitive signals events and awakes awaiting tasks.
+
+Atmos also complements its core synchronous concurrency model with Functional Streams (à la ReactiveX) and Multithreading Parallelism (via LuaLanes):
+
+    Functional Streams:
+        Interoperability with tasks & events.
+        Safe finalization of stateful streams.
+    Asynchronous Parallelism:
+        A thread primitive offloads computations to isolated OS threads.
+        Safe abortion and finalization for threads.
+
+Atmos is inspired by synchronous programming languages like Céu and Esterel.
+
+Atmos compiles to Lua and relies on lua-atmos for its concurrency runtime.
+
+Dynamic typing
+Statements as expressions
+Dynamic collections (tables)
+Deferred statements for finalization
+Exception handling (throw & catch)
+Seamless integration with Lua
+
 ## Structured Reactive Concurrency
 
 - Structured:
@@ -92,6 +121,7 @@
 - Reactive:
     - Await and emit: a trail suspends until a matching event, which is
       broadcast in lexical order ([await](#await), [emit](#emit)).
+    - Deterministic run-to-completion scheduling
 - Concurrency:
     - Deterministic scheduling: trails awake in source order and run up
       to the next await.
