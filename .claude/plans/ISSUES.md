@@ -1564,3 +1564,12 @@ case tag-err-06. asan make test 0 fail (cases 733), test-cfgs 48.
 Plan 261210-tag-hash.md; step 2 (true an error, a_tagn refuses
 non-plain names) after env-pico/env-sdl rename their keys and the
 ports migrate.
+
+## env-pico side note (atmos#174): a tag key named like a number in print: merged into main 108ee8a0 (2026-12-10)
+
+`print([@(:0)=10])` showed `[10]`: the table layout of to.string took
+any key that reads as a number (knum) as positional. Now only a number
+is; a tag whose name starts with a digit is written `@(:0)=`. The
+author: "sim, pode fazer o merge". Branch tag-key-num dea560de, case
+tag-key-num-01. asan make test 0 fail (cases 734), test-cfgs 48; the
+combined tree with atmos-vim's etc/vim (main moved) make test 0 fail.
