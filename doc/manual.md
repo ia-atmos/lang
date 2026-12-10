@@ -5293,8 +5293,12 @@ Pipes (`f` gets the values of each step):
 - `iter.dedup(F, mode [, f])`: the steps whose first value (or `f(...)`)
   differs from that of the step before (`mode` `:seq`), or from all the steps
   before (`:all`); the mode is required
-- `iter.slide(F, n)`: each window of `n` first values in a row, a new vector:
-  `[1,2,3]` gives `[1,2]`, `[2,3]` for `n` `2`
+- `iter.slide(F, n, s)`: windows of `n` first values in a row, each a new
+  vector, the next one `s` values after the start of the last; the step `s`
+  is required: with `s` less than `n` the windows overlap (`slide(2, 1)`
+  gives `[1,2]`, `[2,3]` over `[1,2,3]`, only full windows), with `s` equal to
+  `n` they are blocks (`slide(2, 2)` gives `[1,2]`, `[3]`, the last one
+  shorter), and with `s` greater than `n` values are skipped between them
 - `iter.group(F [, f])`: the runs of first values in a row with the same key
   (the value, or `f(...)`), each a new vector
 - `iter.split(F, sep)`: the first values between those equal to `sep`, each
