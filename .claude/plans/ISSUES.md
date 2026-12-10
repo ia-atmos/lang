@@ -1573,3 +1573,17 @@ is; a tag whose name starts with a digit is written `@(:0)=`. The
 author: "sim, pode fazer o merge". Branch tag-key-num dea560de, case
 tag-key-num-01. asan make test 0 fail (cases 734), test-cfgs 48; the
 combined tree with atmos-vim's etc/vim (main moved) make test 0 fail.
+
+## atmos#174 step 2: to.tag(s, true) an error, a name from C must be plain: merged into main 2d6839a2 (2026-12-10)
+
+The author: "sim, pode começar", "Aborta como Atmos" (a name from C
+that is not plain stops the program with an Atmos error report, as a
+stack overflow), "Pode fazer o merge". Branch tag-hash-2 77a12166:
+`to.tag(s, true)` raises "expected :name or :hash"; a_tagn/a_tagz of a
+name that is not plain print "==> ERROR: / ==> invalid tag : expected a
+name (letters, digits, _ and .) : got '...'" and exit 1; tag_quote gone.
+Cases tag-err-07, tagtype-02. asan make test 0 fail (cases 735),
+test-cfgs 48; tree equal to the branch. At the merge, still pending in
+ports (relayed): env-ray koala_seasons/title.atm:337 `true` -> `:name`;
+env-iup env.atm:335 `a_tagz("?")` for a button out of 1..5.
+ray-lessmilk migrated (3167a12).
