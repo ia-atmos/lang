@@ -626,6 +626,10 @@ void a_str_grow (AStr* x, size_t n);
 // Appends bytes to the mutable string `x`.
 void a_str_add (AStr* x, const char* s, size_t n);
 
+// The 64-bit FNV-1a of the bytes (str.c): `to.tag(s, :hash)` names a
+// tag by it, and the intern table takes its low 32 bits.
+uint64_t a_hash64 (const char* s, size_t len);
+
 // Interned tag with the given name, with no colon (owned).
 AVal a_tagn (const char* s, size_t len);
 AVal a_tagz (const char* s);

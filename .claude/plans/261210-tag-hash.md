@@ -104,9 +104,15 @@ on its own branch, relayed through atmos.
 1. The author confirms the API: done (form A, no mode reads the literal).
 2. env-pico and env-sdl give plain names to their key tags (relayed
    through atmos).
-3. lang: `:name`/`:hash` with `true` still accepted for one step, then
-   the errors (`:"` in code and data, `true`), on one branch, gated
-   with `ATMOS_ASAN=1 make test` and `make test-cfgs`.
+3. lang, step 1 (branch `tag-hash`, started 2026-12-10 on the author's
+   "sim"): `a_hash64`; `:name`/`:hash`; `:"` an error in code (lexer)
+   and in data (`data.load`); `to.tag(s, true)` kept for one step as
+   `:name` for a plain name and `:hash` otherwise, so the ports keep
+   running (only their quoted literals and saved quoted tags break).
+   A tag made in C with a name that is not plain (env-pico keys) is
+   still printed in quotes until the environments rename them; it
+   cannot be read back. Step 2, after the ports: `true` an error, and
+   `a_tagn` refuses a name that is not plain (`tag_quote` goes).
 4. Ports migrate (`true` to `:name`/`:hash`, quoted tags to plain).
 5. Merge into main; ISSUES entry; report to sdl-tux (via atmos) and
    atmos.

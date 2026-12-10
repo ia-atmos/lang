@@ -270,15 +270,16 @@ A tag goes into a text with [`string.format`](#string), whose `%s` writes its
 name and `%t` writes it with its colon
 (`string.format("%s has %d hp", :thief, 10)` is `"thief has 10 hp"`); the
 concatenation `++` refuses a tag.
-A name that is not made of letters, digits, `_` and `.` is written in quotes,
-with the escapes of a string: `:"a b"`, `:"img/a.png"`.
-The quotes are only a way to write the name: `:"x"` is `:x`.
+The name of a tag is made of letters, digits, `_` and `.` only, in code and
+in data: `:"a b"` is an error (`invalid tag : expected a name`).
 The function [`to.tag(s)`](#to) reads a tag written as `to.string` writes
-it (`to.tag(":x")`, `to.tag(':"a b"')`), and `to.tag(s, true)` gives the
-tag whose name is `s` (`to.tag("a b", true)`).
-An empty `s` is an error in `to.tag(s, true)` (`invalid argument to 'to.tag' :
-expected a name`), which catches an empty name parsed from a text.
-The tag with no name is written `:` (or `:""`), in code and in data.
+it (`to.tag(":x")`), `to.tag(s, :name)` gives the tag whose name is `s`
+(`to.tag("x", :name)` is `:x`), and `to.tag(s, :hash)` gives the tag of any
+text, named by its hash (`to.tag("img/a.png", :hash)` is
+`:h5e9e943b2565fff5`).
+An empty `s` is an error in both (`invalid argument to 'to.tag' : expected a
+name`), which catches an empty name parsed from a text.
+The tag with no name is written `:`, in code and in data.
 A tag is never collected, even one made at run time.
 Two tags compare with `<` by their names; the length `#`, the concatenation
 `++`, and an index `@` of a tag are errors.
@@ -302,7 +303,7 @@ A string is another key: `t@(s)` is not `t.x`, even if `s` holds `"x"`.
 A string key is matched by identity, as any reference: `t@s` finds the
 entry only with the same string object `s`, not with another string of the
 same content (a constructor as an index, as `t@("x")`, is a compile error).
-A dictionary by text is keyed by tags, with `to.tag(s, true)`: the text is
+A dictionary by text is keyed by tags, with `to.tag(s, :hash)`: the text is
 converted once, where it enters the program, and the tag is used from then on
 (see [Tables](#table)).
 
@@ -359,7 +360,8 @@ print(:T.A   ?? :T.B)       ;; --> false
 ```
 
 The dots of a name are always its hierarchy, however the tag was written or
-made: `:"a.b"`, `to.tag(":a.b")` and `:a.b` are one tag, a subtype of `:a`.
+made: `to.tag("a.b", :name)`, `to.tag(":a.b")` and `:a.b` are one tag, a
+subtype of `:a`. A tag made by `:hash` has no dot, so it has no hierarchy.
 
 The operator `??` also works with tagged tables.
 Therefore, tags, tables, and `??` can be combined as follows:
@@ -1056,7 +1058,7 @@ It also provides literals for clock durations and
 ```
 NIL  : nil
 BOOL : true | false
-TAG  : :[A-Za-z0-9_\.]* | :".*"  ;; colon + leter/digit/under/dot, or a string
+TAG  : :[A-Za-z0-9_\.]*          ;; colon + letter/digit/under/dot
 NUM  : [0-9][0-9A-Za-z\.]*  ;; digit/letter/dot
      | '.'                  ;; one byte, an integer
 CLK  : ([0-9\.]+(day|h|min|s|ms|us))+ ;; clock duration expression
@@ -1079,8 +1081,8 @@ The literal `nil` is the single value of the `nil` type.
 The literals `true` and `false` are the only values of the `boolean` type.
 
 A `tag` literal starts with a colon (`:`) and is followed by letters,
-digits, and dots (`.`), or by a single-line string between double quotes,
-with its escapes, for any other name (`:"a b"`).
+digits, `_` and dots (`.`); `:"a b"` is an error (any text gives a tag with
+[`to.tag(s, :hash)`](#to)).
 
 A `number` literal starts with a digit and is followed by digits, letters, and
 dots (`.`).
@@ -1415,7 +1417,7 @@ A string is compared by identity with `==` and `!=`, as a table: two strings
 with the same bytes are different values, and `s == nil` tests for a string.
 The contents are compared by `a ?? b` (see [Equivalence](#equivalence)).
 A string is a key of a table by identity, as any reference: a dictionary by
-text is keyed by tags, as `to.tag(name, true)`.
+text is keyed by tags, as `to.tag(name, :hash)`.
 A constructor, as `"..."` or `[...]`, is a new value that no other value is
 or holds as a key: an operand of `==` or `!=` that is a constructor, and an
 index that is a constructor (`t@("x")`, `[@("x")=1]`), are compile errors.
@@ -1467,17 +1469,17 @@ conversion is not found by another conversion of the same value:
 pin t = []
 set t@(to.string(10)) = :ten
 print(t@(to.string(10)))       ;; --> nil (another string)
-set t@(to.tag("10", true)) = :ten
-print(t@(to.tag("10", true)))  ;; --> :ten (the same tag)
+set t@(to.tag("10", :name)) = :ten
+print(t@(to.tag("10", :name)))  ;; --> :ten (the same tag)
 ```
 
-A dictionary by text is keyed by tags, with `to.tag(s, true)`.
+A dictionary by text is keyed by tags, with `to.tag(s, :hash)`.
 A text that names a key is converted to a tag once, where it enters the
 program (read from a file, a command line, or another library), and the tag
 is kept and used from then on, instead of converting the text at each access:
 
 ```
-val key = to.tag(path, true)       ;; once, where `path` comes in
+val key = to.tag(path, :hash)      ;; once, where `path` comes in
 set images@key = load(path)
 ...
 draw(images@key)                    ;; the tag, with no conversion
@@ -5130,14 +5132,20 @@ native form is in `raw.to`.
   (`to.string(:x, true)` is `"x"`); a tag inside a text is written with
   `string.format("%s", t)`
 - `to.tag(s)`: the [tag](#hierarchical-tags) written in the string `s`, with
-  its colon, as `to.string` writes it: `to.tag(":x")` is `:x`, and
-  `to.tag(':"a b"')` is `:"a b"`
-- `to.tag(s, true)`: the tag whose name is the string `s`: `to.tag("x",
-  true)` is `:x`, and `to.tag("img/a.png", true)` is `:"img/a.png"`.
-  A string with no colon, a colon with `true`, or any value that is not a
-  string is an error.
+  its colon, as `to.string` writes it: `to.tag(":x")` is `:x`
+- `to.tag(s, :name)`: the tag whose name is the string `s`, made of letters,
+  digits, `_` and `.`: `to.tag("x", :name)` is `:x`, and
+  `to.tag("a.b", :name)` is `:a.b`, a subtype of `:a`
+- `to.tag(s, :hash)`: the tag of any text, named `h` and the 16 hex digits of
+  its 64-bit FNV-1a hash: `to.tag("img/a.png", :hash)` is
+  `:h5e9e943b2565fff5`. The same text always gives the same tag, in any run
+  and platform, so it can be dumped and loaded; the text itself is not kept.
   It is the key of a dictionary by text: convert once, where the text comes
-  in (`val key = to.tag(path, true)`), then use `key`
+  in (`val key = to.tag(path, :hash)`), then use `key`.
+  A string with no colon (with no mode), a name that is not plain (with
+  `:name`), an empty string, another mode, or a value that is not a string
+  is an error. `to.tag(s, true)` is still accepted, as `:name` for a plain
+  name and `:hash` otherwise, until the ports move to the modes
 - `to.vector(xs)`: a new [vector](#vector) with the members of `xs`, in the
   order of a loop, at the keys `0`, `1`, `2`...: of an [iterator](#iter), the
   first value of each step, as `xs -> vector -> run` (its
@@ -5604,8 +5612,8 @@ A string is written as a string (`"x"`) and a tag as a tag (`:x`), and each
 is read back as it was written; the name of a field (`x=`) is a tag, and a
 key that is a string is written `@("x")=`.
 The tag of a table is written as `:X [...]`.
-A tag whose name is not made of letters, digits, `_` and `.` is written in
-quotes, `:"a b"`, and read back.
+A tag in quotes, `:"a b"`, is an error, as in code: a tag of any text is
+made with `to.tag(s, :hash)`, whose name is plain.
 The key `:tag` is an ordinary field (`tag=`).
 
 To read and write files, combine them with the functions of

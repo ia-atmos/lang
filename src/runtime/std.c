@@ -493,69 +493,23 @@ static AStatus std_to_bytes (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// to.tag(v): the tag whose name is the string `v`; a tag is itself; nil
-// for any other value.
-// The escapes of a quoted name (`\n`, `\t`, `\r`, `\\`, `\"`, `\'`,
-// `\xHH`, `\ddd`), decoded into `out`; 0 if one is invalid.
-static int tag_unquote (const char* s, size_t n, char* out, size_t* m) {
-    size_t k = 0;
-    for (size_t i=0; i<n; i++) {
-        char c = s[i];
-        if (c != '\\') {
-            if (c == '"') {
-                return 0;
-            }
-            out[k++] = c;
-            continue;
-        }
-        if (++i == n) {
-            return 0;
-        }
-        c = s[i];
-        switch (c) {
-            case 'n':  out[k++] = '\n'; break;
-            case 't':  out[k++] = '\t'; break;
-            case 'r':  out[k++] = '\r'; break;
-            case '\\': out[k++] = '\\'; break;
-            case '"':  out[k++] = '"';  break;
-            case '\'': out[k++] = '\''; break;
-            case 'x': {
-                int v = 0;
-                for (int j=0; j<2; j++) {
-                    if (++i >= n || !isxdigit((unsigned char)s[i])) {
-                        return 0;
-                    }
-                    int d = (unsigned char) s[i];
-                    v = v*16 + (isdigit(d) ? d-'0' : (tolower(d)-'a'+10));
-                }
-                out[k++] = (char) v;
-                break;
-            }
-            default:
-                if (isdigit((unsigned char)c)) {
-                    int v = c - '0';
-                    for (int j=0; j<2 && i+1<n && isdigit((unsigned char)s[i+1]); j++) {
-                        v = v*10 + (s[++i] - '0');
-                    }
-                    if (v > 255) {
-                        return 0;
-                    }
-                    out[k++] = (char) v;
-                } else {
-                    return 0;
-                }
-                break;
-        }
-    }
-    *m = k;
-    return 1;
+// The tag of any text by its 64-bit FNV-1a, `:h` + 16 hex digits
+// (atmos#174): a plain name, fixed across runs, builds and platforms.
+static AVal tag_hash (const char* s, size_t n) {
+    char b[18];
+    snprintf(b, sizeof(b), "h%016llx", (unsigned long long) a_hash64(s, n));
+    return a_tagn(b, 17);
 }
 
 // to.tag(s): the tag written in the string `s`, with its colon, as
-// `to.string` writes it: `":x"`, `":a.b"`, `":\"a b\""`.
-// to.tag(s, true): the tag whose name is `s`, with no colon; an empty `s`
-// is an error (env-iup#31).
-// Any other argument is an error (atmos#82c).
+// `to.string` writes it: `":x"`, `":a.b"`.
+// to.tag(s, :name): the tag whose name is `s`, with no colon: letters,
+// digits, `_` and `.` only.
+// to.tag(s, :hash): the tag of any text, by its hash (atmos#174).
+// to.tag(s, true): for one step, `:name` for a name, else `:hash`, while
+// the ports move to the modes.
+// An empty `s` is an error (env-iup#31), as any other argument
+// (atmos#82c).
 static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
@@ -569,12 +523,28 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     if (arg_text(argc, argv, 0, "to.tag", &s, &len) != A_OK) {
         return A_ERROR;
     }
-    if (a_truthy(arg(argc, argv, 1))) {
+    AVal m = arg(argc, argv, 1);
+    if (a_truthy(m)) {
+        int name = 0, hash = 0;
+        if (m.type == A_BOOL) {
+            name = a_tag_isname(s, len);
+            hash = !name;
+        } else if (m.type==A_TAG && !strcmp(A_STR_OF(m)->s,"name")) {
+            name = 1;
+        } else if (m.type==A_TAG && !strcmp(A_STR_OF(m)->s,"hash")) {
+            hash = 1;
+        } else {
+            return a_error("invalid argument to 'to.tag' : expected :name or :hash");
+        }
         if (len == 0) {
             return a_error("invalid argument to 'to.tag' : expected a name");
         }
-        if (s[0] == ':') {
-            return a_error("invalid argument to 'to.tag' : unexpected ':' in a name");
+        if (hash) {
+            a_push(tag_hash(s, len));
+            return A_OK;
+        }
+        if (!a_tag_isname(s, len)) {
+            return a_error("invalid argument to 'to.tag' : expected a name (letters, digits, _ and .) : for any text, use :hash");
         }
         a_push(a_tagn(s, len));
         return A_OK;
@@ -582,25 +552,10 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     if (len==0 || s[0]!=':') {
         return a_error("invalid argument to 'to.tag' : expected ':'");
     }
-    const char* name = s + 1;
-    size_t n = len - 1;
-    if (n>=2 && name[0]=='"' && name[n-1]=='"') {
-        char* buf = malloc(n);
-        size_t m;
-        int ok = tag_unquote(name+1, n-2, buf, &m);
-        if (ok) {
-            a_push(a_tagn(buf, m));
-        }
-        free(buf);
-        if (!ok) {
-            return a_error("invalid argument to 'to.tag' : invalid quoted name");
-        }
-        return A_OK;
+    if (!a_tag_isname(s+1, len-1)) {
+        return a_error("invalid argument to 'to.tag' : expected a name after ':' (letters, digits, _ and .)");
     }
-    if (!a_tag_isname(name, n)) {
-        return a_error("invalid argument to 'to.tag' : expected a name or a quoted name after ':'");
-    }
-    a_push(a_tagn(name, n));
+    a_push(a_tagn(s+1, len-1));
     return A_OK;
 }
 

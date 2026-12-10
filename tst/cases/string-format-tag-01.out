@@ -1,6 +1,6 @@
 [thief|:thief]
 [class.ranger|:class.ranger]
-[       x|:x      |a b|:"a b"]
+[       x|:x      |a.b|:a.b]
 thief 2.5
 [k=:x]	:T [1]
 s|10|nil

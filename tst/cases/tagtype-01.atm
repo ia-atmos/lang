@@ -8,8 +8,8 @@ val t = [x=1, @(sx)=2, @(:y)=3]
 print(t.x, t@:x, t@(sx), t.y, t@(data.copy(sx)))
 print(t)
 ;; from a string
-print(to.tag(":x") == :x, to.tag("y", true), raw.to.tag(":a.b") ?? :a)
-print(to.tag("a b", true), tag(tag([], to.tag(":k"))))
+print(to.tag(":x") == :x, to.tag("y", :name), raw.to.tag(":a.b") ?? :a)
+print(to.tag("a b", :hash), tag(tag([], to.tag(":k"))))
 ;; the hierarchy is of tags, not of strings
 val sT = "T"
 print(:T.A ?? :T, ("T.A") ?? ("T"), sT ?? :T, :T ?? sT)
