@@ -1,6 +1,6 @@
 import to ;         pin T = task (n) {
             set pub = n
-            await(to.tag(to.string(n), true))
+            await(to.tag(to.string(n), :name))
         }
         pin ts = tasks(2)
         spawn @ts T(1)

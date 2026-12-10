@@ -398,13 +398,8 @@ static AStatus byte (Load* l, AVal* dst) {
 static AStatus tag (Load* l, AVal* dst) {
     const char* s = ++l->s;
     if (l->s<l->end && *l->s=='"') {
-        AVal x = a_nil();
-        AStatus st = string(l, &x);
-        if (st == A_OK) {
-            a_set(dst, a_tagn(A_STR_OF(x)->s, A_STR_OF(x)->len));
-        }
-        a_dec(x);
-        return st;
+        // no tag has a quoted name, as in code (atmos#174)
+        return fail(l, "expected a name after ':' (letters, digits, _ and .)");
     }
     // `:` alone is the tag with no name, as in code (`print(:)`), which
     // `data.dump` writes

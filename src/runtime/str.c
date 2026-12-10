@@ -12,12 +12,19 @@ static AStr** TAB = NULL;
 static size_t CAP = 0;
 static size_t CNT = 0;
 
-static uint32_t hash (const char* s, size_t len) {
-    uint32_t h = 2166136261u;
+// The 64-bit FNV-1a of the bytes: fixed across runs, builds and
+// platforms. `to.tag(s, :hash)` names a tag by all of it; the intern
+// table takes its low 32 bits.
+uint64_t a_hash64 (const char* s, size_t len) {
+    uint64_t h = 14695981039346656037ull;
     for (size_t i=0; i<len; i++) {
-        h = (h ^ (unsigned char)s[i]) * 16777619u;
+        h = (h ^ (unsigned char)s[i]) * 1099511628211ull;
     }
     return h;
+}
+
+static uint32_t hash (const char* s, size_t len) {
+    return (uint32_t) a_hash64(s, len);
 }
 
 static void insert (AStr* s) {
