@@ -1587,3 +1587,17 @@ test-cfgs 48; tree equal to the branch. At the merge, still pending in
 ports (relayed): env-ray koala_seasons/title.atm:337 `true` -> `:name`;
 env-iup env.atm:335 `a_tagz("?")` for a button out of 1..5.
 ray-lessmilk migrated (3167a12).
+
+## atmos-stmts: aimed emit and its filters, documented: merged into main 52bfcc60 (2026-12-10)
+
+The author in atmos-stmts ("Sim, as duas", verified in its transcript):
+the filters of an emit follow its path, so `emit @t` is not filtered by
+what is above `t` (muted pool or mute block, stage with an active solo,
+enclosing watching); only a mute of `t` silences it; a context follows
+where the task lives and applies to an aimed emit. Manual Emit, Mute
+and Context; cases emit-aim-mute-01, emit-aim-ctx-01 (emitter inside
+and outside the context). Merge approved here ("sim, pode fazer o
+merge"). asan make test 0 fail (cases 737); tree equal to the branch.
+Found while writing the test, open: `pin v = in X, spawn {B}` compiles
+the block as a trail of the enclosing task, so `emit @v` reaches
+nothing (a named task, or `spawn { in X, do {B} }`, works).
