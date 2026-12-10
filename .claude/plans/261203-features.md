@@ -578,3 +578,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #205 phase 2 done: all six on main (env-sdl a137a0f, env-pico c1770320, sdl-snkrx 43813b6, sdl-pingus 1dfe2aa, pico-frescogo eaa6838, pico-slides 1123b89). Phase 3: env-iup, env-uv done; env-ray, env-web open.
 - #210: env-ray migrates on main (the author: "Env Ray direto"); env-web not yet.
 - #209 / env-iup#31: the author decided to.tag("", true) raises (lang 0557e401); relayed to env-iup.
+- #210 done: env-ray main 4833148 (lang 1a494c65), 59/59 plain and ASAN. #211: ray-lessmilk migrates on main (the author: "Lessmilk").
