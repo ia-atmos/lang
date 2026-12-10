@@ -614,3 +614,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #205 phase 4: the author chose sdl-flare ("Sdl-flare"); told to migrate on main (lang 6d542b7f, env-sdl dc435b31), e.code to key/char or raw, fidelity identical.
 - atmos-stmts (session_011eECohcJxmZfKsnC1dDfuZ, FYI): the author ("Sigo as recomendações"): no `solo t(b)`, no solo-at-creation for now; statements table gains watching/abort and `emit @t`, not pub/defer. No language change.
 - atmos-stmts: the author ("Sim"): termination row (abort t/ts, watching P {}) stays, no change; next aimed emit @t.
+- atmos-stmts: the author ("Sim, as duas"): aimed emit @t rule stays (filters follow the emit path; context follows where the task lives); atmos-lang to document mute-on block and context cases and add two tests. Items covered: mute, solo, context, termination, emit @t.
