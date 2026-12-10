@@ -1,4 +1,4 @@
-spawn {
+do {
     spawn {
         defer {
             print "nested task aborted"

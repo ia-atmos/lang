@@ -316,7 +316,7 @@ within its hierarchy:
 <!-- tst/guide/07-defer.atm -->
 
 ```
-spawn {
+do {
     spawn {
         defer {
             print "nested task aborted"

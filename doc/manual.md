@@ -1826,14 +1826,15 @@ the following hold:
 - The `spawn` is the last statement of its block.
   The block may be the body of any construct, such as an `if`, a `loop`, a
   `do`, a branch of a `par`, a task, or the main chunk.
-- The task may await: a `spawn { ... }` has an `await`, a `watching`, a
-  `loop on`, a `par`, a `mute on`, a `stage`, or a `solo` (not counting nested functions,
-  tasks, and spawned blocks), or a `spawn T(...)` refers to a task prototype
-  that is known at compile time and has one.
+- It is a `spawn { ... }` (a block), whether it awaits or not: one that
+  never awaits is a `do` (#204.1b). Or it is a `spawn T(...)` whose task may
+  await: `T` refers to a task prototype that is known at compile time and has
+  an `await`, a `watching`, a `loop on`, a `par`, a `mute on`, a `stage`, or
+  a `solo` (not counting nested functions, tasks, and spawned blocks).
 
-A task that never awaits terminates in its first reaction, and a `spawn` that
-is followed by another statement, such as an `emit`, an `await`, or another
-`spawn`, may awake in the meantime.
+A named task that never awaits terminates in its first reaction, and a
+`spawn` that is followed by another statement, such as an `emit`, an `await`,
+or another `spawn`, may awake in the meantime.
 These are not errors.
 
 A `spawn { ... }` (a block, with no pool) that is the last statement of a

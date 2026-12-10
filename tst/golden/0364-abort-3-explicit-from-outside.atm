@@ -11,3 +11,4 @@
             emit(true)
         }
     
+        nil     ;; not the last statement: a spawn block there is an error (#204.1b)

@@ -2,5 +2,6 @@ catch :z {
     spawn {
         throw(:x)
     }
+    nil     ;; not the last statement: a spawn block there is an error (#204.1b)
 }
 print(10)

@@ -7,6 +7,7 @@ task T (id) {
 if true {
     spawn { val x = await(true) ; print(:ok, x) }
     spawn { emit @:global :10 }
+    nil     ;; not the last statement: a spawn block there is an error (#204.1b)
 }
 pin ts = tasks()
 if true {

@@ -1,0 +1,4 @@
+;; a spawn block at the end of a block is an error, also with no await
+;; (#204.1b): with no await it is a `do`
+if true => spawn { print(:a) }
+print(:end)
