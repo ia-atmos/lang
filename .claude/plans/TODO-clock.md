@@ -38,6 +38,18 @@ Last update: 2026-12-09.
 - Elapsed time is dropped only with no timer and no pending
   `await :clock` (`atmos-envs#20`).
 
+## Users of slow motion today (survey 2026-12-10, mains of ia-atmos)
+
+| Project | Need | How (after the move of env-sdl) | Same as before? |
+|---|---|---|---|
+| sdl-snkrx | Slow motion of the game (death of the snake, options ramp `PauseTime`), interface in real time | `eng.slow(f)` = `sdl.clock(f)`, global; what must keep moving counts the real `:tick [us]`; freezes use `toggle`; per-enemy slow (`act.slow`) by hand | Tests: 47/47 identical, plain and ASAN (fixed frames). Real runs: with measured frames a timer due before the frame gets its time emitted then, scaled by the factor of the previous frame (env-sdl c7fc6ee), so a factor set in `:frame` no longer covers all the time of its frame |
+| sdl-pingus | Fast forward x4, pause | Its own `Clock` task: `loop us on :clock` feeds 20 ms `:tick`s, 4 per 20 ms under fast forward; pause = `mute clock(true)`. No `sdl.clock` | Yes: tests and ASAN pass; time in pieces per frame only accumulates in `late` |
+| others (pico-*, ray-*, sdl-tux, sdl-flare, doom, env-*) | none found | | |
+
+SNKRX's own request (its `doc/compiler.md` 1): time for a pool or a task,
+to slow one group while the rest runs (original: `dt*slow_amount*main_slow_amount`
+for the main group, `dt*slow_amount` for the others).
+
 ## Index
 
 | # | Item | State |
