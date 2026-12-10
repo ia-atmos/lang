@@ -12,6 +12,8 @@
 "
 " Options:
 "     let g:atmos_no_c = 1      " no C highlighting inside native literals
+"     let g:atmos_no_env = 1    " no highlighting of the API of environments
+"     let g:atmos_env_dirs = [] " where to find environments (autoload/atmos/env.vim)
 
 if exists("b:current_syntax")
     finish
@@ -56,8 +58,12 @@ syn match   atmosFuncName     '\%(\<\%(func\|task\)\s\+\)\@<=\h\w*\%(\.\h\w*\)*'
 " library: basic functions and standard modules
 
 syn keyword atmosBuiltin      print type tag assert raw _G
-syn match   atmosModule       '\<\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\ze\.\h'
+syn match   atmosModule       '\<\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\ze\.\h' nextgroup=atmosDot
 syn match   atmosModule       '\%(\<import\s\+\%(\h\w*\s*,\s*\)*\)\@<=\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\>'
+
+" fields: a name after a dot is never a keyword (t.set, is.in)
+syn match   atmosDot          '\.\ze\h' nextgroup=atmosField
+syn match   atmosField        '\h\w*' contained
 
 "------------------------------------------------------------------------------
 " tags: :x  :T.A.x
@@ -129,6 +135,9 @@ syn region  atmosComment      start=+\z(;;;\+\)+ end=+\z1+ contains=atmosTodo,@S
 
 syn sync minlines=200
 
+" the API of the environments of the program (see ../autoload/atmos/env.vim)
+call atmos#env#syntax()
+
 "------------------------------------------------------------------------------
 
 hi def link atmosConditional  Conditional
@@ -143,6 +152,8 @@ hi def link atmosImplicit     Special
 hi def link atmosFuncName     Function
 hi def link atmosBuiltin      Function
 hi def link atmosModule       Identifier
+hi def link atmosEnvModule    Identifier
+hi def link atmosEnvApi       Function
 hi def link atmosTag          Type
 hi def link atmosNumber       Number
 hi def link atmosClock        Number
