@@ -1612,3 +1612,16 @@ enclosing task, and `emit @t` reached nothing. Now promoted too; `val t
 unexpected transparent task" (it compiled to nothing before). The
 author: "Sim". Branch in-spawn-blk 7fb3a6de, cases in-spawn-blk-01 and
 in-spawn-blk-err-01; asan make test 0 fail (cases 739); tree equal.
+
+## hold-top: a top-level value confines no holder: merged into main 9eb43492 (2026-12-11)
+
+sdl-flare (2026-12-10): `func one (ret, v) { set ret@+ = [t = v] }`
+raised `invalid escape` when `v` came from a table pinned at the top
+level. Cause: `a_hold` raises a holder's floor only when `rc==1`, and
+the parameter counts in `rc`. Option A (the author: "A"): a value whose
+floor is the top level of the program or of a module (`p <= MAIN->depth`)
+is accepted by any holder, since it lives until the end. A value pinned
+in an inner block still errors. Option B (count value-holders apart from
+names) is in TODO.md. Branch hold-top 5cbb89ef, cases hold-top-01 and
+hold-top-err-01, manual note in the escape section; asan make test 0
+fail (cases 741), test-cfgs 48; tree equal.
