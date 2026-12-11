@@ -650,3 +650,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-libs #37a: the author "#37a. o random do iter usa o mesmo, certo?": math.randomseed() with no argument seeds from clock+address; iter.random keeps its own state (same algorithm, not the same generator). atmos-libs ready to implement; atmos asks the author first, since his question assumed the same generator.
 - atmos-libs #38a: the author "#38a. é possivel iter.random sem nada?": iter.random with nil seed or no argument seeds as math.randomseed(). Implementation of #37a+#38a waits for the author's go (asked here).
 - atmos-libs #37a+#38a: the author "sim" in atmos; go given (branch from main, gate, merge via atmos-lang).
+- #37a/#38a on branch rngseed 5a2f489 (756 tests, ASAN, cfgs 48, guide 14 green); handed to atmos-lang for the merge.
