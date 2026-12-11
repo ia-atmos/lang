@@ -914,3 +914,9 @@ and direct counts, the test in `a_inc` would depend on being inside a
   error. The facts on ESP32 and RP2040 stay recorded for later.
   With #4p.1, #8.2 and #9.1 no design question is open; only the costs
   to measure when implemented. Threads stay on hold.
+- 2026-12-11: `261211-threads-impl.md` written at the author's request
+  (he changes the model of the session): a guide for the
+  implementation, read against lang-next 4c1455d, not built. It names
+  one unsolved point, P1: how the runtime catches a reference to the
+  contents of a shared box kept after its `lock` ends; to put to the
+  author before the box is written. Threads stay on hold.
