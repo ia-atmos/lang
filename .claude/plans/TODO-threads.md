@@ -670,3 +670,11 @@ and direct counts, the test in `a_inc` would depend on being inside a
     is referenced elsewhere. The border would have three forms: bare
     (static), `*e` (copy), `unpin place` (move). The same could hold
     for the list and the result of a thread.
+- The author (2026-12-11): "nao entendi. pq vc esta falando de unpin?".
+  He had cited `unpin` only as the model of the names and of the
+  effect on the name. The composition `share (unpin t)` and #4o above
+  were a digression of the session: withdrawn, not to put again unless
+  he asks. Kept, as he suggested: `share t` acts on the place as
+  `unpin` does (one reference, the place left with nil; also takes a
+  constructor or the result of a call); `unshare s` leaves `s` with
+  nil, destroys the box and gives its contents with no copy.
