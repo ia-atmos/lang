@@ -1601,3 +1601,14 @@ merge"). asan make test 0 fail (cases 737); tree equal to the branch.
 Found while writing the test, open: `pin v = in X, spawn {B}` compiles
 the block as a trail of the enclosing task, so `emit @v` reaches
 nothing (a named task, or `spawn { in X, do {B} }`, works).
+
+## in-spawn-blk: pin t = in X, spawn {...} is a task of its own: merged into main c2fa11ab (2026-12-11)
+
+Found while writing emit-aim-ctx-01. `pin t = spawn {...}` promotes the
+block to an anonymous task only when the right side starts with
+`spawn`; with `in X,` before it, the block stayed a trail of the
+enclosing task, and `emit @t` reached nothing. Now promoted too; `val t
+= in X, spawn {...}` raises the existing "invalid assignment :
+unexpected transparent task" (it compiled to nothing before). The
+author: "Sim". Branch in-spawn-blk 7fb3a6de, cases in-spawn-blk-01 and
+in-spawn-blk-err-01; asan make test 0 fail (cases 739); tree equal.
