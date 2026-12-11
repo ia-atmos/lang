@@ -1,11 +1,11 @@
-;; #23 (the author, 2026-11-26): in X, cmd
-in eng.on(X), do {
+;; #23 (the author, 2026-11-26), renamed (2026-12-11): context X, cmd | context X {...}
+context eng.on(X) {
     await :X
 }
-in p, spawn T(1)
-in p, spawn {
+context p, spawn T(1)
+context p, spawn {
     await :Y
 }
-val v = in p, await T(2)
-pin ts = in <:draw> p, tasks()
-f(in p, spawn T(3), 4)
+val v = context p { await T(2) }
+pin ts = context <:draw> p, tasks()
+f(context p, spawn T(3), 4)

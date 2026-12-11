@@ -2816,7 +2816,7 @@ static const char* ctx_keys (void) {
         konst_tag("enter",5), konst_tag("leave",5));
 }
 
-// in [<P>] X, ...: binds what the next spawn or pool creates.
+// context [<P>] X, ...: binds what the next spawn or pool creates.
 static void gen_bind (Unit* u, Expr* ctx, Opnd x, Patt* cpat) {
     if (ctx == NULL) {
         return;
@@ -3288,7 +3288,7 @@ static void gen_solo (Unit* u, Expr* e, Dst d) {
     store(u, r, d);
 }
 
-// context [<P>] {...}  |  in [<P>] X, do {...}: the block runs as a
+// context [<P>] {...}  |  context [<P>] X {...}: the block runs as a
 // transparent task that is a context, before its first reaction.
 static void gen_context (Unit* u, Expr* e, Dst d) {
     Expr* pair = e->u.context.pair;

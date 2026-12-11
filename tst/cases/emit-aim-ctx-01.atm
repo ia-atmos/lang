@@ -15,6 +15,6 @@ print("after", layer)
 ;; a task bound to a context, aimed from outside
 val panel = :Context [enter=\{ val o = layer ; set layer = :panel ; o }, leave=\(o) { set layer = o }]
 task U () { loop on :y { print("bound", layer) } }
-pin u = in panel, spawn U()
+pin u = context panel, spawn U()
 emit @u :y              ;; --> bound :panel
 print("after", layer)

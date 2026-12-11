@@ -1,4 +1,4 @@
-;; #23 (the author, 2026-11-26): in X, spawn T(...): the task lives in the context
+;; #23 (the author, 2026-11-26): context X, spawn T(...): the task lives in the context
 var layer = :world
 val panel = :Context [
     enter = \{ print("+") ; val o = layer ; set layer = :panel ; o },
@@ -9,7 +9,7 @@ task T (id) {
     loop on :draw { print("draw", id, layer) }
 }
 spawn {
-    in panel, spawn T(1)
+    context panel, spawn T(1)
     spawn T(2)
     await false
 }

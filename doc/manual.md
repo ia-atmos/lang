@@ -4775,26 +4775,28 @@ emit :key [:c]      ;; --> behind :c
 
 A context sets a state of a library (a canvas, a layer, a color) while the
 code that lives in it runs, and restores it before any other code runs.
-A context is a value, `:Context [enter=f, leave=g]`, bound with `in` to what a
-command starts, or defined in place by a `context` block:
+A context is a value, `:Context [enter=f, leave=g]`, bound by `context` to a
+block or to what a command creates, or defined in place by a `context` block:
 
 ```
-In      : `in´ [`<´ Patt `>´] Expr `,´ (Spawn | Await | Tasks | `do´ Block)
-Context : `context´ [`<´ Patt `>´] Block
+Context : `context´ [`<´ Patt `>´] Block                        ;; in place
+        | `context´ [`<´ Patt `>´] Expr Block                   ;; bound block
+        | `context´ [`<´ Patt `>´] Expr `,´ (Spawn | Tasks)     ;; at creation
 Enter   : `:enter´ (Block | Lambda)         ;; in the block of a context
 Leave   : `:leave´ (Block | Lambda)         ;; in the block of a context
 ```
 
 In a context value, `enter` sets the state and returns what `leave` needs to
 restore it; `leave` receives that value, and is optional.
-`in X, C` binds the value `X` to what the command `C` starts:
+`context X` binds the value `X`:
 
-- `in X, spawn T(...)` and `in X, spawn {...}`: the task spawned.
-- `in X, tasks(n)`: the pool, and so every task spawned into it.
-- `in X, await P`: what the await starts (`in X, await T(...)`), not the code
-  after it.
-- `in X, do {...}`: the block, which runs as a [transparent task](#tasks), as
-  in a [mute](#mute) block.
+- `context X {...}`: the block, which runs as a [transparent task](#tasks),
+  as in a [mute](#mute) block.
+  What an `await` of the block starts lives in the context too, as in
+  `context X { await T(...) }`.
+- `context X, spawn T(...)` and `context X, spawn {...}`: the task spawned,
+  whose reference is kept, as in `pin t = context X, spawn T()`.
+- `context X, tasks(n)`: the pool, and so every task spawned into it.
 
 The identity of a context is its value: tasks, pools and blocks bound to the
 same value share one context, and the state is not switched between them.
@@ -4880,16 +4882,18 @@ func in_layer (l) {
     :Context [enter=\{ set_layer(l) }, leave=\(old) { set_layer(old) }]
 }
 val panel = in_layer(:panel)
-in panel, spawn Button(...)             ;; a task
-pin items = in panel, tasks()           ;; every task of the pool
+context panel, spawn Button(...)        ;; a task
+pin items = context panel, tasks()      ;; every task of the pool
 spawn {
-    in panel, do {                      ;; a block
+    context panel {                     ;; a block
         loop on :draw {
             print(layer)                ;; --> :panel
         }
     }
 }
-val v = in panel, await Dialog()        ;; the dialog, not the code after
+val v = context panel {                 ;; the dialog, not the code after
+    await Dialog()
+}
 ```
 
 With a pattern, the state is set once per `:draw`, and the screen can be
@@ -4914,8 +4918,8 @@ The pool is declared outside and shares the context of the tiles:
 
 ```
 val world = ray.ctx.mode2d(0, 0, 0, 0, 0, SCALE)
-pin coins = in <:draw> world, tasks()
-in <:draw> world, spawn {
+pin coins = context <:draw> world, tasks()
+context <:draw> world, spawn {
     loop on :draw { tiles() }
 }
 loop c in cs {
@@ -5994,6 +5998,9 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
             Block { `with´ Block }
       | `watching´ Patt Block                       ;; watching pattern block
       | `context´ [`<´ Patt `>´] Block              ;; context block
+      | `context´ [`<´ Patt `>´] Expr Block         ;; bound context block
+      | `context´ [`<´ Patt `>´] Expr `,´           ;; bound at creation
+            (Spawn | Tasks)
 
 
 At    : `@´ (`(´ Expr `)´ | NUM | ID)   ;; @-qualifier (index/key/pool/target)

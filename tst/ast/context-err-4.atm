@@ -1,0 +1,2 @@
+;; the creation form takes no await (2026-12-11): context X { await T() }
+context p, await T()

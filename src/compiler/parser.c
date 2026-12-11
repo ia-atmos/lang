@@ -1132,7 +1132,7 @@ static Expr* parser_dcl (void) {
     if (accept_str("=")) {
         Expr* spw = check_str("spawn") ? parser_spawn() : parser_exprs();
         if (spw->tag == E_SPAWN_BLK) {
-            // pin t = spawn {...}, also as `pin t = in X, spawn {...}`:
+            // pin t = spawn {...}, also as `pin t = context X, spawn {...}`:
             // the block is promoted to an anonymous task with its own
             // identity
             if (strcmp(dcl->tk.str, "pin")) {
@@ -2114,11 +2114,15 @@ static Expr* parser_1_prim_ (void) {
         e->u.solo.blk = parser_block();
         return e;
 
-    // context [<P>] {... enter F ... leave F ...}  |  context [<P>] X {...}
-    // The pattern is between `<` `>`, as in `mute <P> t(b)`: an
+    // context [<P>] {... :enter ... :leave ...}     in place
+    // context [<P>] X {...}                         the block, bound to X
+    // context [<P>] X, spawn T(...) | spawn {...} | tasks(n)
+    // X is a context value: what the block or the command starts lives
+    // in it. The pattern is between `<` `>`, as in `mute <P> t(b)`: an
     // expression may follow.
     } else if (accept_str("context")) {
-        Expr* e = mk(E_CONTEXT, TK0);
+        Tk tk = TK0;
+        Expr* e = mk(E_CONTEXT, tk);
         e->u.context.patt = NULL;
         e->u.context.pair = NULL;
         e->u.context.id   = -1;
@@ -2127,56 +2131,40 @@ static Expr* parser_1_prim_ (void) {
             e->u.context.patt = parser_filter();
             ANGLE_TARGET = 0;
         }
-        Expr* up = CTXE;
-        CTXE = e;
-        e->u.context.blk = parser_block();
-        CTXE = up;
-        return e;
-
-    // in [<P>] X, spawn T(...) | spawn {...} | await P | tasks(n) | do {...}
-    // X is a context value: what the command starts lives in it.
-    } else if (accept_str("in")) {
-        Tk tk = TK0;
-        Patt* patt = NULL;
-        if (check_str("<") || check_str("<<")) {
-            ANGLE_TARGET = 1;
-            patt = parser_filter();
-            ANGLE_TARGET = 0;
+        if (check_str("{")) {
+            Expr* up = CTXE;
+            CTXE = e;
+            e->u.context.blk = parser_block();
+            CTXE = up;
+            return e;
         }
         Expr* x = parser_6_pip(NULL);
-        accept_str_err(",");
+        e->u.context.pair = x;
         Expr* up = CTXE;
         CTXE = NULL;
+        if (!accept_str(",")) {
+            e->u.context.blk = parser_block();
+            CTXE = up;
+            return e;
+        }
         Expr* cmd = parser_1_prim();
         CTXE = up;
         if (cmd->tag == E_SPAWN) {
             cmd->u.spawn.ctx  = x;
-            cmd->u.spawn.cpat = patt;
+            cmd->u.spawn.cpat = e->u.context.patt;
             return cmd;
         } else if (cmd->tag == E_TASKS) {
             cmd->u.tasks.ctx  = x;
-            cmd->u.tasks.cpat = patt;
+            cmd->u.tasks.cpat = e->u.context.patt;
             return cmd;
-        }
-        Expr* e = mk(E_CONTEXT, tk);
-        e->u.context.patt = patt;
-        e->u.context.pair = x;
-        e->u.context.id   = -1;
-        if (cmd->tag == E_SPAWN_BLK) {
-            // spawn { in X, do {...} }
+        } else if (cmd->tag == E_SPAWN_BLK) {
+            // spawn { context X {...} }
             e->u.context.blk = cmd->u.sblk.blk;
             cmd->u.sblk.blk = block1(e);
             return cmd;
-        } else if (cmd->tag==E_DO && !cmd->u.xdo.esc) {
-            e->u.context.blk = cmd->u.xdo.blk;
-        } else if (cmd->tag == E_AWAIT) {
-            // what the await starts lives in the context
-            e->u.context.blk = block1(cmd);
-        } else {
-            err(tk, "invalid in : expected spawn, await, tasks or do");
         }
-        return e;
-
+        err(tk, "invalid context : expected spawn or tasks");
+        return NULL;
 
     // mute [<P>] t(b)  |  mute [P] on :T {...}
     // The pattern names the events silenced (none: all of them). It is

@@ -913,7 +913,7 @@ static int ctx_pass (ATrailX* x) {
 }
 
 // Two trails are the same context if they are the same trail, or if
-// they are bound to the same value (`in X, ...`).
+// they are bound to the same value (`context X, ...`).
 static int ctx_same (ATrail* a, ATrail* b) {
     if (a == b) {
         return 1;
@@ -964,7 +964,7 @@ static int ctx_chain (ATask* t, int i, ATrail** out) {
                 t = (ATask*) nd;
                 break;
             }
-            // a pool bound to a context: `in X, tasks()`
+            // a pool bound to a context: `context X, tasks()`
             if (nd->hdr.type == A_TASKS) {
                 ATrail* tr = ((ATasks*)nd)->ctx;
                 if (tr!=NULL && tr->x!=NULL && tr->x->ctx) {
@@ -1075,7 +1075,7 @@ static AStatus ctx_val (AVal v, AVal tag, AVal ken, AVal klv,
     return A_OK;
 }
 
-// in X, do {...}: trail `i` is bound to the value X.
+// context X {...}: trail `i` is bound to the value X.
 AStatus a_trail_context_val (ATask* t, int i, AVal v, AVal tag, AVal ken,
                              AVal klv)
 {
@@ -1093,7 +1093,7 @@ AStatus a_trail_context_val (ATask* t, int i, AVal v, AVal tag, AVal ken,
     return A_OK;
 }
 
-// in X, spawn T(...)  in X, tasks(): the binding waits for the task
+// context X, spawn T(...)  context X, tasks(): the binding waits for the task
 // or the pool created next.
 static struct {
     int     on;
@@ -2719,7 +2719,7 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
     }
     a_cpy(dst, a_obj(&t->node.hdr));
     if (PEND.on) {
-        // in X, spawn T(...): the task lives in the context
+        // context X, spawn T(...): the task lives in the context
         AStatus st = ctx_pend_take(&t->trs[0]);
         if (st != A_OK) {
             return st;
@@ -2753,7 +2753,7 @@ AStatus a_tasks (AVal* dst, AVal max) {
     node_add((a_cur != NULL) ? &a_cur->node : &ROOT.node, &ts->node);
     a_cpy(dst, a_obj(&ts->node.hdr));
     if (PEND.on) {
-        // in X, tasks(): a trail that stands for the pool in the chains
+        // context X, tasks(): a trail that stands for the pool in the chains
         ts->ctx = calloc(1, sizeof(ATrail));
         ts->ctx->status = TR_SUSPENDED;
         return ctx_pend_take(ts->ctx);

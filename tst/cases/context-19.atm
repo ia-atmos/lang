@@ -6,7 +6,7 @@ func in_layer (l) {
     :Context [enter=\{ set n = n + 1 ; val o = layer ; set layer = l ; o }, leave=\(o) { set layer = o }]
 }
 spawn {
-    in <:draw> in_layer(:panel), do {
+    context <:draw> in_layer(:panel) {
         print("first", layer)
         spawn { loop on :draw { print("draw", layer) } }
         spawn { loop on :key  { print("key", layer) } }
