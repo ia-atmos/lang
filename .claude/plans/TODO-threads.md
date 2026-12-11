@@ -870,3 +870,15 @@ and direct counts, the test in `a_inc` would depend on being inside a
   the wait), the box keeps a version: the wait returns at once if the
   box changed since the last `lock` of that thread. With it the box is
   a monitor with one condition. Not decided, not for now.
+- #3k.1, decided by the author 2026-12-11 ("#3k 1"): who waits for a
+  box is woken only by an explicit `emit s`, written inside the `lock`
+  of `s`; allowed in a thread (the one exception to "no emit").
+- #3l (idea of the author, for the future): `lock await s { ... }`:
+  wait for an `emit s` and wake already inside the lock, in one step
+  (what `pthread_cond_wait` does: it takes the mutex again on waking).
+  Answered: it fits, for the program and for a thread (#3j), and
+  replaces a separate `await s` followed by `lock s`. Caveat: an
+  `emit s` sent between a first test (`lock s { ... }`) and the
+  `lock await s` is lost; solved by the version of the box (enter at
+  once if an emit came since the last `lock` of this one), or by a
+  wait written inside the lock. Not decided.
