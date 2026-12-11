@@ -15,6 +15,8 @@ of `TODO-threads.md` that decided it.
 - Written inside a task; the task awaits its result, which arrives as
   an event of the loop.
 - It may call anything, C included (#6).
+- It cannot create a tag at run time (`xto.tag(s)` is an error
+  there); tag literals are fine (#8.2).
 - A build option: `atm = [thread=true]` in the `.cfg` (#7). A build
   without it has no threads and pays nothing.
 
@@ -116,8 +118,6 @@ Ideas for later, not decided: `await s` inside a thread (#3j);
 
 ## 5. Open
 
-- A tag created inside a thread (`xto.tag(s)`) meets the global table
-  of tags: a lock in the runtime, or refused.
 - The boards (ESP32, RP2040): whether `pthread_cancel` exists, how a
   port ends a thread.
 - Costs to measure when implemented: the test of the header, the

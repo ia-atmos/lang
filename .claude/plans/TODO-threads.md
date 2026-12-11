@@ -892,3 +892,7 @@ and direct counts, the test in `a_inc` would depend on being inside a
   value of the program comes back as the same reference; one frozen
   inside the thread moves to the program, with everything inside, and
   stays frozen.
+- #8.2, decided by the author 2026-12-11 ("2"): creating a tag at run
+  time inside a thread (`xto.tag(s)`) is refused, an error; tag
+  literals, reading and comparing tags stay allowed. No lock on the
+  table of tags.
