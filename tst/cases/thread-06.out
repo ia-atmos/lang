@@ -1,4 +1,4 @@
 ==> ERROR:
  |  thread-06.atm:2 (call)
  v  thread-06.atm:2 (throw)
-==> invalid thread : expected a static result : got table
+==> invalid thread : expected a static result (or '&' or '*' on the last expression) : got mutable table

@@ -1,0 +1,6 @@
+;; a `*` that starts a line is not a product (as `&`)
+val x = 2
+val y = 3
+val z = x
+    * y
+print(z)

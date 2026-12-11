@@ -1,0 +1,4 @@
+==> ERROR:
+ |  thread-26.atm:2 (call)
+ v  thread-26.atm:2 (throw)
+==> invalid thread : expected a static result (or '&' or '*' on the last expression) : got mutable table

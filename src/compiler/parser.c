@@ -1653,6 +1653,9 @@ static Expr* await_pipe (Tk tk, Patt* p) {
     return e;
 }
 
+// inside the body of a thread: `*e` parses (its result)
+static int THR_BODY = 0;
+
 // thread () {...} (atmos-threads): the block runs as a function on a
 // thread of its own (thread.c), which the task awaits:
 //  do { val $thrN = $thread(func () {...}) ; await($thrN) ; $thread_ret($thrN) }
@@ -1665,9 +1668,14 @@ static Expr* parser_thread (Tk tk) {
     accept_str_err("(");
     Tk* ns = NULL;
     int n = 0;
+    // `&x` by reference, `*x` by copy, `x` a static value (#4)
+    char* sg = NULL;
     while (!check_str(")")) {
-        if (check_str("&") || check_str("*")) {
-            err(TK1, "invalid thread : '%s' is not supported yet", TK1.str);
+        char sign = ' ';
+        if (accept_str("&")) {
+            sign = '&';
+        } else if (accept_str("*")) {
+            sign = '*';
         }
         accept_tag_err(TK_ID);
         for (int i=0; i<n; i++) {
@@ -1676,6 +1684,8 @@ static Expr* parser_thread (Tk tk) {
             }
         }
         ns = realloc(ns, (n+1) * sizeof(Tk));
+        sg = realloc(sg, (n+1) * sizeof(char));
+        sg[n] = sign;
         ns[n++] = TK0;
         if (!accept_str(",")) {
             break;
@@ -1693,18 +1703,44 @@ static Expr* parser_thread (Tk tk) {
         par.same = 1;
         proto_par(f, par, 0);
     }
+    THR_BODY++;
     f->u.proto.blk = proto_body();
+    THR_BODY--;
 
-    // $thread(f, "a,b", a, b): the names, for the messages
+    // the sign of the result, on its last expression (#4l, #4n.1,
+    // #4p.1): `*e` a copy (taken off here: the runtime makes it), `&e`
+    // frozen (the operator `&` runs in the thread), none a static value
+    char res = ' ';
+    {
+        List* es = &f->u.proto.blk->u.block.es;
+        Expr* last = (es->n > 0) ? es->v[es->n-1] : NULL;
+        if (last!=NULL && last->tag==E_UNO && !strcmp(last->tk.str,"*")) {
+            res = '*';
+            es->v[es->n-1] = last->u.uno.e;
+        } else if (last!=NULL && ((last->tag==E_UNO && !strcmp(last->tk.str,"&")) ||
+                   (last->tag==E_TABLE && last->u.table.konst) ||
+                   (last->tag==E_TAGGED && last->u.tagged.e->tag==E_TABLE &&
+                    last->u.tagged.e->u.table.konst)))
+        {
+            // `&e`, or a frozen constructor `&[...]`
+            res = '&';
+        }
+    }
+
+    // $thread(f, "&a,*b,c", "*", a, b, c): the signs and the names of
+    // the list, and the sign of the result
     Expr* start = mk(E_CALL, tk);
     start->u.call.f = ab_acc(tk, "$thread");
     list_add(&start->u.call.es, f);
     {
         char* names = xfmt("%s", "");
         for (int i=0; i<n; i++) {
-            names = xfmt("%s%s%s", names, (i > 0) ? "," : "", ns[i].str);
+            names = xfmt("%s%s%s%s", names, (i > 0) ? "," : "",
+                (sg[i] == ' ') ? "" : ((sg[i] == '&') ? "&" : "*"), ns[i].str);
         }
         list_add(&start->u.call.es, mk(E_STR, tk_id(tk, names)));
+        list_add(&start->u.call.es, mk(E_STR, tk_id(tk,
+            (res == ' ') ? "" : ((res == '&') ? "&" : "*"))));
     }
     for (int i=0; i<n; i++) {
         list_add(&start->u.call.es, mk(E_ACC, ns[i]));
@@ -2713,6 +2749,14 @@ static Expr* parser_4_pre_ (Expr* pre) {
     if (pre==NULL && check_tag(TK_OP) && !strcmp(TK1.str,"*")) {
         next();
         Tk tk = TK0;
+        // `*e`, the copy of the result of a thread, its last expression
+        // (atmos-threads#4l): the parser of the thread takes it off, and
+        // the resolver refuses any other
+        if (THR_BODY>0 && !check_tag(TK_STR)) {
+            Expr* e = mk(E_UNO, tk);
+            e->u.uno.e = parser_4_pre(NULL);
+            return e;
+        }
         if (!accept_tag(TK_STR)) {
             err(tk, "invalid '*' : expected a string literal "
                     "(a copy is data.copy(e))");
@@ -2785,8 +2829,10 @@ static int check_level (int lvl) {
         }
     }
     // a `&` that starts a line is unary, a constant (atmos-const#11b):
-    // the binary `&` stays on the line of its left operand
-    if (!strcmp(TK1.str,"&") && TK0.sep!=TK1.sep) {
+    // the binary `&` stays on the line of its left operand; so does `*`,
+    // which starts a line as `*"..."` or as the copy of the result of a
+    // thread (atmos-threads#4l)
+    if ((!strcmp(TK1.str,"&") || !strcmp(TK1.str,"*")) && TK0.sep!=TK1.sep) {
         return 0;
     }
     for (int i=0; i<8 && LEVELS[lvl][i]!=NULL; i++) {

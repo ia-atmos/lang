@@ -1,0 +1,11 @@
+;; `*x` of a frozen value: a mutable copy (#4k.1)
+val k = &[1, 2]
+val r = thread (&k) { *k }
+set r@0 = 7
+print(r, k)
+val s = "abc"
+val r2 = thread (*s) {
+    set s@0 = 65
+    *s
+}
+print(r2, s)

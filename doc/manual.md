@@ -670,15 +670,26 @@ value is the value of the block, and an error of the block is raised in the
 program.
 The block reaches no variable of the task, and only the global names that
 hold a static or a frozen value (functions included, which may call C).
-The list of the thread names variables of the task that hold static values
-(nil, booleans, numbers, tags), which the block sees under the same names:
-`thread (n, k) { n * k }`.
+The list of the thread names variables of the task, which the block sees
+under the same names: a name with no sign holds a static value (nil, a
+boolean, a number, a tag); `&x` holds a frozen value (a frozen table or
+string, or a frozen function), which the thread reads with no copy; and
+`*x` gives the thread a copy of its own of a table or a string, flat: the
+frozen values inside it go by reference, and a mutable table inside it is
+an error.
+The value of the block comes back with the same signs, on its last
+expression: a static value with no sign; `&e`, a frozen value (the same one,
+if it is of the program); and `*e`, a value with everything inside it,
+which becomes the program's (a frozen value of the program comes as a
+mutable copy).
+As `&`, a `*` that starts a line is not a product: `*e` is the copy of the
+result, and `*"..."` a mutable string.
+For now, `&x` takes no value pinned to a block (`pin`); use `*x`.
 An abort of the task does not wait for the thread: the program goes on at
 once, and the thread stops at its next step of a loop or call, or, if it is
 blocked in a call of the system, by a cancel; a thread stuck in C does not
 hold the end of the program.
-Threads are being implemented (atmos-threads): for now only static values
-are in the list, and the value of the block must be static.
+Threads are being implemented (atmos-threads).
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the
 program, so that its `-O` wins (the C compiler takes the last one); and those

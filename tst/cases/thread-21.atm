@@ -1,0 +1,8 @@
+;; `&e` on the result: frozen (#4p.1)
+print(thread () { &[1, [2, 3]] })
+val r = thread () {
+    val t = [1, 2]
+    &t
+}
+print(r)
+set r@0 = 5

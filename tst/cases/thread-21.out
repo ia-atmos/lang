@@ -1,0 +1,5 @@
+[1, [2, 3]]
+[1, 2]
+==> ERROR:
+ v  thread-21.atm:8 (throw)
+==> invalid set : frozen table

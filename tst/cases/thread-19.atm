@@ -1,0 +1,12 @@
+;; `&x`: a frozen value, the same one in the thread; `*x`: a flat
+;; copy, the thread's own, with its frozen values by reference (#4)
+val k = &[1, 2, 3]
+val t = [10, 20, "ab" ++ "c", k]
+val r = thread (&k, *t) {
+    set t@0 = t@0 + k@2
+    set t@+ = 99
+    *t
+}
+print(r, t)
+print(raw.equal(r@3, k))
+print(raw.equal(thread (&k) { &k }, k))

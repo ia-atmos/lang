@@ -48,6 +48,12 @@ typedef struct AThread {
     AVal    fn;
     int     nargs;
     AVal*   args;
+    // the values of the program that the copies of `*x` refer to: a
+    // thread does not count them, the program releases them at the end
+    int     nkeep;
+    AVal*   keep;
+    // the sign of the result: ' ', '&' or '*'
+    char    res;
     // the task that started it: the end is emitted to its subtree
     struct ATask* own;
     // the handle, NULL once the program released it
@@ -86,6 +92,290 @@ static int RUN  = 0;
 static int PEND = 0;
 
 static const char* KIND = "thread";
+
+///////////////////////////////////////////////////////////////////////////////
+// VALUES ACROSS THE BORDER (#4)
+///////////////////////////////////////////////////////////////////////////////
+
+// The values that an object holds with a reference: those of a table
+// (a key of a removed entry, if it holds it), the captures of a function,
+// the value of a box, the base of a slice, what a native holds.
+typedef void (*Each) (AVal* x, void* ctx);
+
+static void each (AObj* o, Each f, void* ctx) {
+    switch (o->type) {
+        case A_TAB: {
+            ATab* t = (ATab*) o;
+            for (uint32_t i=0; i<t->an; i++) {
+                f(&t->arr[i], ctx);
+            }
+            for (uint32_t i=0; i<t->en; i++) {
+                if (t->ents[i].v.type != A_NIL) {
+                    f(&t->ents[i].k, ctx);
+                    f(&t->ents[i].v, ctx);
+                } else if (t->ents[i].k.type < A_TAB) {
+                    f(&t->ents[i].k, ctx);
+                }
+            }
+            break;
+        }
+        case A_FUNC:
+        case A_TASK: {
+            AFunc* fn = (AFunc*) o;
+            for (int i=0; i<fn->ncap; i++) {
+                f(&fn->caps[i], ctx);
+            }
+            break;
+        }
+        case A_SLICE:
+            f(&((AFunc*)o)->caps[0], ctx);
+            break;
+        case A_BOX:
+            f(&((ABox*)o)->v, ctx);
+            break;
+        case A_NAT: {
+            ANat* n = (ANat*) o;
+            for (int i=0; i<n->nholds; i++) {
+                f(&n->holds[i], ctx);
+            }
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+// A growing list of objects.
+typedef struct Objs {
+    AObj** v;
+    int    n;
+    int    cap;
+} Objs;
+
+static void objs_add (Objs* l, AObj* o) {
+    if (l->n == l->cap) {
+        l->cap = (l->cap == 0) ? 16 : l->cap*2;
+        l->v = realloc(l->v, l->cap * sizeof(AObj*));
+    }
+    l->v[l->n++] = o;
+}
+
+#define A_THR_SEEN 0xFFFFFFFEu
+
+static void seen_add (AVal* x, void* ctx) {
+    if (x->type>=A_TAG && x->u.o->clin==A_THR_MARK) {
+        x->u.o->clin = A_THR_SEEN;
+        objs_add((Objs*) ctx, x->u.o);
+    }
+}
+
+static void foreign_inc (AVal* x, void* ctx) {
+    (void) ctx;
+    if (x->type>=A_TAG && x->u.o->clin!=A_THR_SEEN) {
+        a_inc(*x);
+    }
+}
+
+// In the program: the objects of a thread that `v` reaches become the
+// program's (their mark goes, their counts are right), and each value
+// of the program that they hold gets the reference that the thread did
+// not count. Its first pass marks them, so that the second one tells
+// them from the values of the program.
+static void adopt (AVal v) {
+    if (v.type<A_TAG || v.u.o->clin!=A_THR_MARK) {
+        return;
+    }
+    Objs l = { NULL, 0, 0 };
+    seen_add(&v, &l);
+    for (int i=0; i<l.n; i++) {
+        each(l.v[i], seen_add, &l);
+    }
+    for (int i=0; i<l.n; i++) {
+        each(l.v[i], foreign_inc, NULL);
+    }
+    for (int i=0; i<l.n; i++) {
+        l.v[i]->clin = 0;
+    }
+    free(l.v);
+}
+
+// A frozen value, which goes by `&`: also a frozen function (#4c.1).
+static int is_frozen (AVal v) {
+    return !A_DYN(v) || a_is_frozen(v) ||
+           (v.type==A_FUNC && A_FUNC_OF(v)->closed);
+}
+
+// The text of a type for the messages.
+static const char* what (AVal v) {
+    if (v.type == A_FUNC) {
+        return "open function";
+    }
+    if (v.type==A_TAB || v.type==A_STR) {
+        return a_is_frozen(v) ? "frozen table" : "mutable table";
+    }
+    return a_typename(v);
+}
+
+// A value inside a copy: static or frozen, as it is; a mutable string,
+// copied; anything else is an error.
+static AStatus copy_in (AVal x, AVal* out, Objs* fresh) {
+    if (is_frozen(x)) {
+        *out = x;
+        a_inc(x);
+        return A_OK;
+    }
+    if (x.type == A_STR) {
+        *out = a_bytes(A_STR_OF(x)->s, A_STR_OF(x)->len);
+        objs_add(fresh, out->u.o);
+        return A_OK;
+    }
+    return a_error("unexpected %s inside", (x.type == A_TAB) ?
+        "mutable table" : what(x));
+}
+
+// `*x` (#4i.1, #4k.1): a mutable copy of a table, flat (its frozen
+// values by reference, its mutable strings copied, a mutable table
+// inside an error), or of a string. `fresh` gets the new objects. In a
+// thread, the new objects are its own.
+static AStatus copy_flat (AVal v, AVal* out, Objs* fresh) {
+    if (!A_DYN(v)) {
+        *out = v;
+        return A_OK;
+    }
+    if (v.type == A_STR) {
+        *out = a_bytes(A_STR_OF(v)->s, A_STR_OF(v)->len);
+        objs_add(fresh, out->u.o);
+        return A_OK;
+    }
+    if (v.type != A_TAB) {
+        return a_error("expected a table or a string : got %s", what(v));
+    }
+    AVal t = a_tab();
+    t.u.o->tag = v.u.o->tag;
+    objs_add(fresh, t.u.o);
+    uint32_t pos = 0;
+    AVal k, x;
+    while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+        AVal k2, x2;
+        AStatus st = copy_in(k, &k2, fresh);
+        if (st != A_OK) {
+            a_dec(t);
+            return st;
+        }
+        st = copy_in(x, &x2, fresh);
+        if (st != A_OK) {
+            a_dec(k2);
+            a_dec(t);
+            return st;
+        }
+        a_tab_set(A_TAB_OF(t), k2, x2);
+        a_dec(k2);
+        a_dec(x2);
+    }
+    *out = t;
+    return A_OK;
+}
+
+static void keep_add (AVal* x, void* ctx) {
+    AThread* t = (AThread*) ctx;
+    if (x->type>=A_TAG && x->u.o->clin!=A_THR_MARK) {
+        t->keep = realloc(t->keep, (t->nkeep+1) * sizeof(AVal));
+        t->keep[t->nkeep++] = *x;
+        a_inc(*x);
+    }
+}
+
+// In the program: a copy for `*x` becomes the thread's, and the values
+// of the program that it holds are kept by `t` (the thread does not
+// count them).
+static void hand (AThread* t, AVal c, Objs* fresh) {
+    (void) c;
+    for (int i=0; i<fresh->n; i++) {
+        fresh->v[i]->clin = A_THR_MARK;
+    }
+    for (int i=0; i<fresh->n; i++) {
+        each(fresh->v[i], keep_add, t);
+    }
+}
+
+// In a thread: what the result `*e` may hold, deep (#4n.1): its own
+// values, and frozen ones; no open function, task or native.
+static void res_chk (AVal* x, void* ctx) {
+    AStatus* st = (AStatus*) ctx;
+    if (*st!=A_OK || x->type<A_TAG) {
+        return;
+    }
+    if (x->u.o->clin != A_THR_MARK) {
+        if (!is_frozen(*x)) {
+            *st = a_error("invalid thread : result : unexpected %s", what(*x));
+        }
+        return;
+    }
+    if ((x->type==A_FUNC && !A_FUNC_OF(*x)->closed) || x->type==A_NAT ||
+        x->type==A_SLICE || x->type==A_BOX)
+    {
+        *st = a_error("invalid thread : result : unexpected %s", what(*x));
+    }
+}
+
+static AStatus res_deep (AVal v) {
+    AStatus st = A_OK;
+    res_chk(&v, &st);
+    if (st!=A_OK || v.type<A_TAG || v.u.o->clin!=A_THR_MARK) {
+        return st;
+    }
+    Objs l = { NULL, 0, 0 };
+    seen_add(&v, &l);
+    for (int i=0; i<l.n && st==A_OK; i++) {
+        each(l.v[i], res_chk, &st);
+        each(l.v[i], seen_add, &l);
+    }
+    for (int i=0; i<l.n; i++) {
+        l.v[i]->clin = A_THR_MARK;
+    }
+    free(l.v);
+    return st;
+}
+
+// In a thread: the result, by its sign (#4l, #4n.1, #4p.1). `ret` is
+// owned.
+static AStatus res_of (AThread* t, AVal* ret) {
+    AVal v = *ret;
+    switch (t->res) {
+        case '&':
+            if (!is_frozen(v)) {
+                return a_error("invalid thread : result : expected a frozen value : got %s",
+                    what(v));
+            }
+            return A_OK;
+        case '*':
+            if (!A_DYN(v)) {
+                return A_OK;
+            }
+            if (v.u.o->clin != A_THR_MARK) {
+                // a frozen value of the program: a mutable copy of it, the
+                // thread's own
+                Objs fresh = { NULL, 0, 0 };
+                AVal c;
+                AStatus st = copy_flat(v, &c, &fresh);
+                free(fresh.v);
+                if (st != A_OK) {
+                    char msg[256];
+                    snprintf(msg, sizeof(msg), "%s", a_error_msg());
+                    return a_error("invalid thread : result : %s", msg);
+                }
+                *ret = c;
+                return A_OK;
+            }
+            return res_deep(v);
+        default:
+            if (A_DYN(v)) {
+                return a_error("invalid thread : expected a static result "
+                    "(or '&' or '*' on the last expression) : got %s", what(v));
+            }
+            return A_OK;
+    }
+}
 
 // The end of a thread, normal or not: it goes to DONE. Cancel is off.
 static void thr_end (AThread* t) {
@@ -152,13 +442,23 @@ static void* thr_run (void* arg) {
     // the program already, as the call of $thread_ret
     for (int i=0; i<t->nargs; i++) {
         a_push(t->args[i]);
+        if (t->args[i].type>=A_TAG && t->args[i].u.o->clin==A_THR_MARK) {
+            // a copy of `*x`: its reference passes to the thread
+            t->args[i] = a_nil();
+        }
     }
     a_lin = 0;
     st = a_call(t->fn, base);
     pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old);
     pthread_cleanup_pop(0);
 
-    AVal ret = (st==A_OK && a_top>base) ? a_stk[base] : a_nil();
+    // the result leaves the stack with its reference (if it is the
+    // thread's)
+    AVal ret = a_nil();
+    if (st==A_OK && a_top>base) {
+        ret = a_stk[base];
+        a_stk[base] = a_nil();
+    }
     if (st == A_ESCAPE) {
         st = a_escape_err();
     } else if (st == A_ABORT) {
@@ -167,18 +467,25 @@ static void* thr_run (void* arg) {
         a_lin = t->lin;
         st = a_error("invalid thread : unexpected %s",
             (st == A_BREAK) ? "break" : "exit");
-    } else if (st==A_OK && A_DYN(ret)) {
-        // only a static value comes back for now (#4l)
+    } else if (st == A_OK) {
         a_lin = t->lin;
-        st = a_error("invalid thread : expected a static result : got %s",
-            a_typename(ret));
+        AVal r = ret;
+        st = res_of(t, &r);
+        if (r.u.o != ret.u.o) {
+            a_dec(ret);
+            ret = r;
+        }
     }
     t->st = st;
     if (st == A_OK) {
-        // a static value: nothing of the thread
+        // static, of the program (frozen), or the thread's: the program
+        // adopts it
         t->ret = ret;
-    } else if (st == A_ERROR) {
-        a_err_save(&t->err);
+    } else {
+        a_dec(ret);
+        if (st == A_ERROR) {
+            a_err_save(&t->err);
+        }
     }
     a_state_free();
     a_thr = NULL;
@@ -207,10 +514,20 @@ static void done_rem (AThread* t) {
 static void thr_free (AThread* t) {
     a_dec(t->fn);
     for (int i=0; i<t->nargs; i++) {
+        // a copy that no thread took (it did not start)
+        adopt(t->args[i]);
         a_dec(t->args[i]);
     }
     free(t->args);
+    for (int i=0; i<t->nkeep; i++) {
+        a_dec(t->keep[i]);
+    }
+    free(t->keep);
     if (t->hold) {
+        a_dec(t->ret);
+    } else if (t->st==A_OK && t->ret.type>=A_TAG && t->ret.u.o->clin==A_THR_MARK) {
+        // a result that nobody took: the thread's reference goes
+        adopt(t->ret);
         a_dec(t->ret);
     }
     free(t);
@@ -305,7 +622,12 @@ AStatus atm_thr_drain (void) {
             continue;
         }
         if (t->st == A_OK) {
-            a_inc(t->ret);
+            if (t->ret.type>=A_TAG && t->ret.u.o->clin==A_THR_MARK) {
+                // the thread's: adopted with the reference that it had
+                adopt(t->ret);
+            } else {
+                a_inc(t->ret);
+            }
             t->hold = 1;
         }
         // the handle lives (its block awaits it): so does its task
@@ -397,24 +719,77 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
     if (a_cur == NULL) {
         return a_error("invalid thread : expected enclosing task");
     }
-    int nargs = (argc > 2) ? argc-2 : 0;
-    // a name with no sign holds a static value (#4m.2)
+    AVal res = arg(argc, argv, 2);
+    int nargs = (argc > 3) ? argc-3 : 0;
+    // a name with no sign holds a static value (#4m.2); `&x` a frozen
+    // one (#4j.1); `*x` is copied (#4i.1, #4k.1)
     for (int i=0; i<nargs; i++) {
-        AVal v = argv[2+i];
-        if (A_DYN(v)) {
-            char buf[64];
+        AVal v = argv[3+i];
+        char buf[64];
+        const char* x = list_name(names, i, buf, sizeof(buf));
+        if (x[0] == '&') {
+            if (!is_frozen(v)) {
+                return a_error("invalid thread : '%s' : expected a frozen value : got %s",
+                    x+1, what(v));
+            }
+            // a value pinned to a block is emptied at its end, also while
+            // a thread that an abort left still reads it (#11, open)
+            if (A_DYN(v) && v.u.o->pinned!=0 && v.u.o->pinned!=A_KONST &&
+                v.u.o->depth>0)
+            {
+                return a_error("invalid thread : '%s' : a pinned value goes "
+                    "by '&' only later (atmos-threads#11) : use '*'", x+1);
+            }
+        } else if (x[0] == '*') {
+            if (v.type==A_FUNC || v.type==A_SLICE) {
+                return a_error("invalid thread : '%s' : a function goes by '&'", x+1);
+            }
+            if (A_DYN(v) && v.type!=A_TAB && v.type!=A_STR) {
+                return a_error("invalid thread : '%s' : unexpected %s", x+1, what(v));
+            }
+        } else if (A_DYN(v)) {
             return a_error("invalid thread : '%s' : expected a static value : got %s",
-                list_name(names, i, buf, sizeof(buf)), a_typename(v));
+                x, what(v));
         }
     }
     AThread* t = calloc(1, sizeof(AThread));
     t->fn    = f;
     a_inc(f);
+    t->res   = (res.type==A_STR && A_STR_OF(res)->len>0) ? A_STR_OF(res)->s[0] : ' ';
     t->nargs = nargs;
     t->args  = calloc((nargs > 0) ? nargs : 1, sizeof(AVal));
     for (int i=0; i<nargs; i++) {
-        t->args[i] = argv[2+i];
-        a_inc(t->args[i]);
+        AVal v = argv[3+i];
+        char buf[64];
+        const char* x = list_name(names, i, buf, sizeof(buf));
+        if (x[0]=='*' && A_DYN(v)) {
+            // the copy is made here, by the program, and handed over
+            Objs fresh = { NULL, 0, 0 };
+            AVal c;
+            AStatus st = copy_flat(v, &c, &fresh);
+            if (st != A_OK) {
+                free(fresh.v);
+                for (int j=0; j<i; j++) {
+                    a_dec(t->args[j]);
+                }
+                for (int j=0; j<t->nkeep; j++) {
+                    a_dec(t->keep[j]);
+                }
+                free(t->keep);
+                free(t->args);
+                a_dec(f);
+                free(t);
+                char msg[256];
+                snprintf(msg, sizeof(msg), "%s", a_error_msg());
+                return a_error("invalid thread : '%s' : %s", x+1, msg);
+            }
+            hand(t, c, &fresh);
+            free(fresh.v);
+            t->args[i] = c;
+        } else {
+            t->args[i] = v;
+            a_inc(v);
+        }
     }
     t->own   = a_cur;
     t->lin   = a_lin;

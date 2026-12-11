@@ -1,0 +1,2 @@
+;; a static result has no sign; any other needs one
+print(thread () { [1] })

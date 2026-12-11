@@ -1,0 +1,3 @@
+;; `*x`: a mutable table inside is an error (flat copy)
+val t = [1, [2]]
+print(thread (*t) { 1 })

@@ -974,6 +974,11 @@ static void res (Expr* e) {
             break;
 
         case E_UNO:
+            // `*e` is only the last expression of a thread (atmos-threads)
+            if (!strcmp(e->tk.str,"*")) {
+                err(e->tk, "invalid '*' : expected a string literal, or the "
+                    "result of a thread (a copy is xval.copy(e))");
+            }
             res(e->u.uno.e);
             // unpin x: only a `pin` gives its value (atmos-pin#39)
             if (!strcmp(e->tk.str,"unpin") && e->u.uno.e->tag==E_ACC) {

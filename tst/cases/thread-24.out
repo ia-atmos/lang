@@ -1,0 +1,4 @@
+==> ERROR:
+ |  thread-24.atm:3 (call)
+ v  thread-24.atm:3 (throw)
+==> invalid thread : 't' : expected a frozen value : got mutable table

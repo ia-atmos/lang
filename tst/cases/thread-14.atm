@@ -1,3 +1,3 @@
-;; the signs of the list come later
+;; `&x` and `*x` of a static value: the value
 val n = 1
-print(thread (&n) { 1 })
+print(thread (&n) { n + 1 }, thread (*n) { n + 2 })

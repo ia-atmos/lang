@@ -1,0 +1,4 @@
+==> ERROR:
+ |  thread-25.atm:3 (call)
+ v  thread-25.atm:3 (throw)
+==> invalid thread : 'f' : a function goes by '&'

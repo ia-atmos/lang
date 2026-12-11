@@ -990,3 +990,17 @@ session changed to Opus 5.5).
   does not hold for pinned values. Interim in step 4: `&` takes only
   values that no block finalizes (frozen literals, library tables,
   values owned by the runtime).
+- Steps 4 and 5 done together (the signs): `&x` takes a frozen value
+  (or a static one) with no copy; `*x` a flat copy made by the program
+  and handed over (its objects get the mark of the thread; the values of
+  the program that it holds are kept by the program, `keep`); the result
+  by the sign on the last expression (`*e` parses there; `&e` or a frozen
+  constructor): `&` frozen (the same value if of the program), `*` with
+  everything inside (adopted by the program, which counts the values of
+  the program that the thread's objects hold), a frozen value of the
+  program as a mutable copy; no sign, static. Interim for #11: `&x`
+  refuses a value pinned to a block. By the session, to be confirmed: a
+  `*` that starts a line is not a product, as `&` (atmos-const#11b), so
+  that `*e` may start the last line; this changes the language outside
+  threads (a product continued on a line that starts with `*` is now an
+  error). `make test` green; TSan clean on copies and adoptions.
