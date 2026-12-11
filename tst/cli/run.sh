@@ -162,5 +162,12 @@ cp p.atm pe.atm && echo '[ env=["ep/"] ]' > pe.cfg
 check 1 "atmos : invalid environment : ep/env.cfg : pkg : package not found : no-such-pkg" pe
 check 0 "args" --env=ok/ pe
 
+# --cfg=<file> in place of x.cfg (atmos-cli#42b): pe.cfg (env ep/) is not read
+mkdir -p sub && echo '[ env=["../ok/"] ]' > sub/sh.cfg
+check 0 "args" --cfg=sub/sh.cfg pe
+check 1 "atmos : invalid option : --cfg=none.cfg : file not found" --cfg=none.cfg pe
+check 1 "atmos : invalid option : --cfg=b.cfg : given twice" --cfg=sub/sh.cfg --cfg=b.cfg pe
+check 1 "atmos : invalid option : --cfg : expected a file" --cfg pe
+
 echo "pass=$pass fail=$fail"
 [ $fail -eq 0 ]

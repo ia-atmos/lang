@@ -577,6 +577,8 @@ Options:
                        lex or ast (the tokens or the tree).
    --debug=<list>      syms (-O0 -g), asan (the address sanitizer),
                        pin (pin unchecked), separated by commas.
+   --cfg=<file>        The configuration of the build, in place of
+                       x.cfg beside the program.
    --env=<dir>         An environment: <dir>/env.atm first, and what
                        <dir>/env.cfg says the build needs (repeatable:
                        the first is the primary; `clock`, the clock of
@@ -649,6 +651,10 @@ the environments of the program, and `build`, the directory of its build:
 
 Its paths are relative to the directory of the file, so `atmos ../game/game`
 works from anywhere.
+With `--cfg=<file>`, the compiler reads that file instead, and not the
+`.cfg` beside the program, so that several programs in one directory may share
+one: `atmos --cfg=birds.cfg birds-03`.
+The option may be given only once.
 In `cc`, `bin` is the C compiler (default `cc`).
 In `atm`, a value is a default of the program: `--debug=pin` overrides its
 `pin` for one run, and an environment that requires another value is an

@@ -619,9 +619,10 @@ static void env_dir_ (const char* arg) {
 // what its build needs from `x.cfg`, beside it (atmos-cli#15a): the
 // format of env.cfg, and `env`, the directories of its environments,
 // which any `--env` replaces as a whole (atmos-cli#43a). Its paths are
-// relative to its directory.
+// relative to its directory. With `--cfg=<file>`, that file in place of
+// `x.cfg`, which is not read (atmos-cli#42b).
 // Returns the file of the program.
-static const char* prog_cfg (const char* inp, const char** envs, int nenvs) {
+static const char* prog_cfg (const char* inp, const char* cfgf, const char** envs, int nenvs) {
     size_t n = strlen(inp);
     int has_ext = (n>4 && !strcmp(inp+n-4, ".atm"));
     // `x.atm` first: `x` may be the executable of an earlier build
@@ -637,14 +638,24 @@ static const char* prog_cfg (const char* inp, const char** envs, int nenvs) {
     CfgV* t = NULL;
     char* abs = NULL;
     char* dir = NULL;      // the directory as given, for the paths shown
-    if (has_ext) {
-        char* cfg = xfmt("%.*s.cfg", (int)(n-4), inp);
-        if (access(cfg, R_OK) == 0) {
-            t = cfg_read(cfg, cfg, "configuration");
-            const char* sl = strrchr(inp, '/');
-            dir = (sl == NULL) ? xfmt("%s", "") : xfmt("%.*s", (int)(sl-inp+1), inp);
-            abs = realpath((dir[0]=='\0') ? "." : dir, NULL);
+    const char* cfg = NULL;
+    if (cfgf != NULL) {
+        if (access(cfgf, R_OK) != 0) {
+            fprintf(stderr, ATMOS_NAME " : invalid option : --cfg=%s : file not found\n", cfgf);
+            exit(1);
         }
+        cfg = cfgf;
+    } else if (has_ext) {
+        char* c = xfmt("%.*s.cfg", (int)(n-4), inp);
+        if (access(c, R_OK) == 0) {
+            cfg = c;
+        }
+    }
+    if (cfg != NULL) {
+        t = cfg_read(cfg, cfg, "configuration");
+        const char* sl = strrchr(cfg, '/');
+        dir = (sl == NULL) ? xfmt("%s", "") : xfmt("%.*s", (int)(sl-cfg+1), cfg);
+        abs = realpath((dir[0]=='\0') ? "." : dir, NULL);
     }
     if (t != NULL) {
         char** xs;
@@ -1062,6 +1073,8 @@ static const char* USAGE =
     "                       lex or ast (the tokens or the tree).\n"
     "   --debug=<list>      syms (-O0 -g), asan (the address sanitizer),\n"
     "                       pin (pin unchecked), separated by commas.\n"
+    "   --cfg=<file>        The configuration of the build, in place of\n"
+    "                       x.cfg beside the program.\n"
     "   --env=<dir>         An environment: <dir>/env.atm first, and what\n"
     "                       <dir>/env.cfg says the build needs (repeatable:\n"
     "                       the first is the primary; `clock`, the clock of\n"
@@ -1129,6 +1142,7 @@ int main (int argc, char** argv) {
     const char* inp = NULL;
     const char* envs[16];
     int nenvs = 0;
+    const char* cfgf = NULL;     // --cfg=<file> (atmos-cli#42b)
     int i = 1;
     for (; i<argc && inp==NULL; i++) {
         const char* a = argv[i];
@@ -1173,6 +1187,13 @@ int main (int argc, char** argv) {
             }
         } else if (!strcmp(a, "--emit")) {
             bad_opt(a, "expected lex, ast, c, or exe");
+        } else if (!strncmp(a, "--cfg=", 6) && a[6]!='\0') {
+            if (cfgf != NULL) {
+                bad_opt(a, "given twice");
+            }
+            cfgf = a + 6;
+        } else if (!strcmp(a, "--cfg") || !strcmp(a, "--cfg=")) {
+            bad_opt(a, "expected a file");
         } else if (!strncmp(a, "--env=", 6) && a[6]!='\0') {
             if (nenvs == 16) {
                 fprintf(stderr, ATMOS_NAME " : too many environments\n");
@@ -1196,7 +1217,7 @@ int main (int argc, char** argv) {
 
     OPT_NO_BUILD = (emit==LEX || emit==AST || emit==C);
     double t0 = now_s();
-    inp = prog_cfg(inp, envs, nenvs);
+    inp = prog_cfg(inp, cfgf, envs, nenvs);
 
     size_t len;
     char* src = slurp(inp, &len);
