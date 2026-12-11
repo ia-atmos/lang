@@ -27,7 +27,7 @@ The author's next steps (2026-12-11):
 
 1. env-pico examples: birds, storm, rocks.
 2. `pico.open [dim=...]`: done by env-pico (fcde392, a9d94c6, 180bd62): `open [dim=d]` creates window and world with `d`; `set.app [dim=d]` resizes the window only; examples write `pico.open [ title=..., dim=[...] ]`.
-3. Check the pins (smallest scope of all uses, as in birds 2255951b).
+3. Check the pins (smallest scope of all uses, as in birds 2255951b): storm done by atmos-review (env-pico 1 commit, see storm row); birds and rocks done by the author; no other change found.
 4. storm: general simplification; it looks more complicated than it needs. Proposed a-l (atmos-review, 2026-12-11), the author: ok; a-j first, k (collision grid) and l (`phy` as the pico rect) as separate questions; split of `ts.atm` in phy, car, rain, light, collisions approved (#6), after a-j, in its own commit; both sent to env-pico.
 
 atmos-review edits, commits and pushes the examples itself, also in env-pico, and tells the relevant sessions (the author, 2026-12-11, replacing #3).
@@ -40,4 +40,4 @@ Then the sets of lang: exs, README, guide, manual.
 |---|---|---|
 | env-pico `exs/birds` 01-11 | changed | done by the author (env-pico 430277bc..98f5887e): fewer parentheses and blank lines (01, then 02-11); title in `pico.open [title=...]`; sine derived from `x` (no `ang` state, wing by `cos`); one `birds.cfg` with `--cfg`; seedless `math.randomseed()`, no `os` import; `watching bird` with no parentheses; then (2255951b, cecf1be8) pins in the smallest scope: `pin pct` next to `up`/`dn` (07-11), `var img` inside the flying phase (08-11), `pin base = &[...]` before the track loop (10, 11), pause values pinned (11); excerpts #52, #53, rule #54 sent to atmos |
 | env-pico `exs/rocks` | changed | by the author (6fabf47f, 2fef0cad): pins in the smallest scope (frozen pinned positions and constants, `pin points`, `pin V = &[...]`, ship `vel`/`acc` pinned, key up zeroes `acc` in place); START/PAUSE: moved out of all loops by #54, then returned to the block of their single draw (locality wins; rebuilt at each iteration); excerpts #57, #58 |
-| env-pico `exs/storm` | changed | a-j by env-pico (81c8953); split of `ts.atm` into physics, car, rain, light, collisions by atmos-review (f2dd117); k: grid kept, built by funcs (#7, env-pico 81769b8); l (`phy` as the pico rect) still to ask |
+| env-pico `exs/storm` | changed | a-j by env-pico (81c8953); split of `ts.atm` into physics, car, rain, light, collisions by atmos-review (f2dd117); k: grid kept, built by funcs (#7, env-pico 81769b8); l (`phy` as the pico rect): not now (#8); pins: colors and line points pinned before the draw loops, closures pinned; the remaining vals escape (pub, pool) |
