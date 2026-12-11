@@ -23,12 +23,12 @@ and history.
 
 | # | Item | Note |
 |---|------|------|
-| 1 | An `await` over a pool with a condition ("a pingu enters my zone") | Do it. Design it from the cases of SNKRX and Flare, which now exist |
-| 2 | Phases inside a tick, instead of relying on the order of creation | Not in the language: a convention with two events, as the ports did |
+| 1 | DONE (checked 2026-12-11 in TODO-pool.md): `await :tick until iter.find(ts, f)`, lang 7c64f69 (2026-11-22) | Move to section 10 at the next cleanup |
+| 2 | DONE (checked 2026-12-11 in TODO-pool.md): #2a, the paragraph in "Emit" and case emit-phases-01 (e23388b) | Move to section 10 at the next cleanup |
 | 33 | Time emitted to a pool or a task (slow motion in SNKRX) | Not now: a global factor and `:tick` solve it there. Later: per-pool clock skipped by the author (atmos#163, #184, 2026-12-09) |
 | 63 | Two limits of the check of spawns (item 36, done): a `pin t = if c { spawn T() }` that is the last statement of a loop body dies at each step and is not flagged; and the check is lexical, so a task that ends in its start through an await that is satisfied at once is flagged (4 of the tests were so) | Extend the check to a `pin` of a task that ends its block. Keep it lexical. On 2026-11-16 the author approved narrowing the check to a spawn that is the very last statement of its block (`c33e02b`, by the session `spawn-check`): a spawn followed by another spawn is no longer flagged, since the second may awake the first. He also decided that the main chunk stays a block of the rule. The session `spawn-check` is done and archived, at his request. What is left of this item is the first limit (a `pin` of a task that ends a loop body) |
 | 45 | A snapshot of the tasks by the runtime, to save and restore a program. Possible in this backend (a task is a record, not a C stack); native values need hooks from each binding | To talk about. Doom is the use case |
-| 60 | An `emit` to one task (`emit @t (e)`) whose target raises an exception: the exception goes to the task that emitted, and the task that holds the target never sees it. With a broadcast of the same event it goes to the holder. The reference does the same. Found when an environment emitted to one task from C; for that case there is now `atm_emit_to`, which delivers the exception to the holder | To the holder in both, as in a broadcast: where an exception goes should not depend on how the event was emitted. It departs from the reference |
+| 60 | DONE (checked 2026-12-11 in TODO-pool.md): the exception goes to who emits; manual + cases on main (7af7971, 2026-11-25) | Move to section 10 at the next cleanup |
 
 ### Work known, not scheduled
 
