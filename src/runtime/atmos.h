@@ -1090,6 +1090,11 @@ typedef struct ATrailX {
     int      ncfilt;
     uint32_t ctime;
     uint8_t  cpass;
+    // `defer :mute {...}` (kind 1), `defer :unmute {...}` (kind 2): the
+    // functions of the scopes that run in the trail, in their order
+    AVal*    mh;
+    uint8_t* mk;
+    int      mn;
 } ATrailX;
 
 #define A_STAGE 1
@@ -1243,6 +1248,11 @@ AStatus a_trail_solo  (struct ATask* t, int i, int kind, struct APatt** fs, int 
 // created by the next `a_spawn` or `a_tasks` is a solo or a stage
 // (`kind`); takes over the `n` filters.
 AStatus a_solo_bind (int kind, struct APatt** fs, int n);
+// defer :mute {...} (kind 1)  defer :unmute {...} (kind 2): `f` runs
+// when a mute covers the current trail (it was not covered), or
+// uncovers it, until `a_mute_unhook(f)` at the end of the block.
+AStatus a_mute_hook   (int kind, AVal f);
+void    a_mute_unhook (AVal f);
 
 // End of the block that started trail `i`, if it is still active: it
 // is aborted. As `a_pin_end`, the trail `me` that executes the block

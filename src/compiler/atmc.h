@@ -321,7 +321,9 @@ struct Expr {
         struct { List es; }                             block;
         // esc: has an escape tag (in tk)
         struct { int esc; Expr* blk; }                  xdo;
-        struct { Expr* blk; }                           defer;
+        // blk: the plain defer, or the section `:exit` (or NULL);
+        // fm, fu: the functions of the sections `:mute` and `:unmute`
+        struct { Expr* blk; Expr* fm; Expr* fu; }       defer;
         // head: match expression, or NULL
         struct { Expr* head; int n; Case* cases; }      ifs;
         struct { int n; Tk* ids; Expr* itr; Expr* blk; } loop;

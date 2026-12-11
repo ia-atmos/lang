@@ -167,7 +167,22 @@ void ast_dump (Expr* e) {
             break;
         case E_DEFER:
             printf("(defer ");
-            ast_dump(e->u.defer.blk);
+            if (e->u.defer.fm==NULL && e->u.defer.fu==NULL) {
+                ast_dump(e->u.defer.blk);
+            } else {
+                if (e->u.defer.fm != NULL) {
+                    printf(":mute ");
+                    ast_dump(e->u.defer.fm);
+                }
+                if (e->u.defer.fu != NULL) {
+                    printf("%s:unmute ", (e->u.defer.fm != NULL) ? " " : "");
+                    ast_dump(e->u.defer.fu);
+                }
+                if (e->u.defer.blk != NULL) {
+                    printf(" :exit ");
+                    ast_dump(e->u.defer.blk);
+                }
+            }
             printf(")");
             break;
         case E_IFS:

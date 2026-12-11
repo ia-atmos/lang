@@ -1,0 +1,3 @@
+(defer :mute (func () { (call print 1) }) :unmute (func () { (call print 2) }) :exit { (call print 3) })
+(defer :unmute (func () { (call print 4) }))
+(defer { (call print 5) })

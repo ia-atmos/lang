@@ -1,0 +1,4 @@
+==> ERROR:
+ |  defer-mute-err-01.atm:11 (call)
+ v  defer-mute-err-01.atm:5 (throw)
+==> invalid emit : inside :mute or :unmute of a defer

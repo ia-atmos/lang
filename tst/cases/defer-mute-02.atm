@@ -1,0 +1,24 @@
+;; only the transitions: a scope already covered by a mute does not run
+;; them again for another mute (the author: "Só na transição")
+task T () {
+    defer {
+        :mute {
+            print("paused")
+        }
+        :unmute {
+            print("resumed")
+        }
+    }
+    await(false)
+}
+pin ts = tasks()
+val t = spawn @ts T()
+mute t(true)            ;; paused
+mute ts(true)           ;; already covered
+mute ts(false)          ;; still covered by t
+mute t(false)           ;; resumed
+print("--")
+mute ts(true)           ;; paused
+mute t(true)
+mute t(false)
+mute ts(false)          ;; resumed

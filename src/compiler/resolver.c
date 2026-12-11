@@ -1242,6 +1242,11 @@ static void res (Expr* e) {
             break;
 
         case E_DEFER: {
+            res(e->u.defer.fm);
+            res(e->u.defer.fu);
+            if (e->u.defer.blk == NULL) {
+                break;
+            }
             // a loop does not reach into a defer
             int loops = LOOPS;
             LOOPS = 0;

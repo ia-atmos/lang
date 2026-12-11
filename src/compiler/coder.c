@@ -126,6 +126,7 @@ typedef struct Defer {
     // The value is in the slot `ov`.
     // 3: `enter`/`leave` of the context in trail `ot`: it ends with the
     // defers of the block, before its pins are finalized
+    // 4: `defer :mute` or `defer :unmute`, whose function is in slot `ot`
     int   out;
     int   ot;
 } Defer;
@@ -1373,6 +1374,12 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
             out(u, "a_pin_end(NULL, %s, &st, 0);", pin_ref(mine[i].pin));
             continue;
         }
+        if (mine[i].out == 4) {
+            out(u, "if (a_truthy(L[%d])) {", mine[i].flag);
+            out(u, "    a_mute_unhook(L[%d]);", mine[i].ot);
+            out(u, "}");
+            continue;
+        }
         if (mine[i].out == 3) {
             out(u, "if (a_truthy(L[%d])) {", mine[i].flag);
             out(u, "    AStatus st_c = a_ctx_end(t, %d);", mine[i].ot);
@@ -1547,8 +1554,37 @@ static void gen_do (Unit* u, Expr* e, Dst d) {
     out0(u, "LE_%d: ;", h.esc);
 }
 
+// defer { :mute {...} }  defer { :unmute {...} }: the function (kind 1
+// or 2) waits for the mutes of the scope, until the block ends.
+static void gen_mute_hook (Unit* u, Expr* e, Expr* fe, int kind) {
+    Opnd f = gen_expr(u, fe);
+    int fs = slot_new(u);
+    out(u, "a_cpy(&L[%d], %s);", fs, f.c);
+    opnd_rel(u, f);
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+    out_try(u, "a_mute_hook(%d, L[%d])", kind, fs);
+    Defer d;
+    memset(&d, 0, sizeof(d));
+    d.flag  = slot_new(u);
+    d.trail = -1;
+    d.out   = 4;
+    d.ot    = fs;
+    out(u, "a_set(&L[%d], a_bool(1));", d.flag);
+    u->defs = realloc(u->defs, (u->ndefs+1) * sizeof(Defer));
+    u->defs[u->ndefs++] = d;
+}
+
 // defer {...}: registers the body to run when the block exits.
 static void gen_defer (Unit* u, Expr* e) {
+    if (e->u.defer.fm != NULL) {
+        gen_mute_hook(u, e, e->u.defer.fm, 1);
+    }
+    if (e->u.defer.fu != NULL) {
+        gen_mute_hook(u, e, e->u.defer.fu, 2);
+    }
+    if (e->u.defer.blk == NULL) {
+        return;
+    }
     int flag = slot_new(u);
     u->defs = realloc(u->defs, (u->ndefs+1) * sizeof(Defer));
     u->defs[u->ndefs].flag = flag;

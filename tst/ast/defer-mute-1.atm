@@ -1,0 +1,20 @@
+;; defer { :mute {...} :unmute {...} :exit {...} } (atmos-stmts, 2026-12-11)
+defer {
+    :mute {
+        print(1)
+    }
+    :unmute {
+        print(2)
+    }
+    :exit {
+        print(3)
+    }
+}
+defer {
+    :unmute {
+        print(4)
+    }
+}
+defer {
+    print(5)
+}

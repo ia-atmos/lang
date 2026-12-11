@@ -1,0 +1,11 @@
+;; defer :mute: no emit, spawn, abort or mute inside, as in enter and leave
+task T () {
+    defer {
+        :mute {
+            emit :x
+        }
+    }
+    await(false)
+}
+pin t = spawn T()
+mute t(true)
