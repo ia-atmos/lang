@@ -156,5 +156,11 @@ check 1 "atmos : invalid environment : ep/env.cfg : pkg : package not found : no
 check 0 "" --emit=exe:bin2/r p
 [ "$(ls bin2)" == "r" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --emit=exe in place: $(ls bin2)"; }
 
+# --env replaces the env of x.cfg (atmos-cli#43a): ep/ (no package) is not read
+mkdir -p ok && echo 'pin ok = []' > ok/env.atm
+cp p.atm pe.atm && echo '[ env=["ep/"] ]' > pe.cfg
+check 1 "atmos : invalid environment : ep/env.cfg : pkg : package not found : no-such-pkg" pe
+check 0 "args" --env=ok/ pe
+
 echo "pass=$pass fail=$fail"
 [ $fail -eq 0 ]

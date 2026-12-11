@@ -618,7 +618,8 @@ static void env_dir_ (const char* arg) {
 // `atmos x` (or `atmos x.atm`): the program `x.atm`, and, if present,
 // what its build needs from `x.cfg`, beside it (atmos-cli#15a): the
 // format of env.cfg, and `env`, the directories of its environments,
-// read before those of `--env`. Its paths are relative to its directory.
+// which any `--env` replaces as a whole (atmos-cli#43a). Its paths are
+// relative to its directory.
 // Returns the file of the program.
 static const char* prog_cfg (const char* inp, const char** envs, int nenvs) {
     size_t n = strlen(inp);
@@ -649,7 +650,7 @@ static const char* prog_cfg (const char* inp, const char** envs, int nenvs) {
         char** xs;
         int m = cfg_list(cfg_get(t,"env"), "env", &xs);
         const char* path = CFG_PATH;
-        for (int i=0; i<m; i++) {
+        for (int i=0; nenvs==0 && i<m; i++) {
             env_dir((xs[i][0]=='/') ? xs[i] : xfmt("%s%s", dir, xs[i]));
         }
         for (int i=0; i<nenvs; i++) {
@@ -1064,7 +1065,8 @@ static const char* USAGE =
     "   --env=<dir>         An environment: <dir>/env.atm first, and what\n"
     "                       <dir>/env.cfg says the build needs (repeatable:\n"
     "                       the first is the primary; `clock`, the clock of\n"
-    "                       Atmos, may only be the first).\n"
+    "                       Atmos, may only be the first; replaces the env\n"
+    "                       of the .cfg of the program).\n"
     "   --verbose           Show the phases of the build, on stderr.\n"
     "   --help              Show this text.\n"
     "   --version           Show the version.\n"
