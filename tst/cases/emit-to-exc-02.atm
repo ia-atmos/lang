@@ -8,9 +8,9 @@ task T (v) {
     }
     print(:ok, v)
 }
-task Emitter (ts) {
+task Emitter (ts2) {
     await :go
-    loop _, t in ts {
+    loop t in ts2 {
         emit @t :X
         print(:emitted)
     }

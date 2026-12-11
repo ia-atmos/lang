@@ -1,2 +1,2 @@
-;; #23: in X, binds a spawn, an await, a pool or a do
-in p, print(1)
+;; #23: context X, binds a spawn or a pool (2026-12-11)
+context p, print(1)

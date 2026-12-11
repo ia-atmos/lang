@@ -1,0 +1,3 @@
+;; the same, and the primary was woken by its wake
+await :input
+print(:input, `:number WK_N` > 0)

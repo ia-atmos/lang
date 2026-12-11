@@ -1,0 +1,17 @@
+;; the error of a solo with no stage can be caught, and the task never
+;; starts
+task T () {
+    print("never")
+    await(false)
+}
+spawn {
+    val ok = catch true {
+        solo, spawn T()
+    }
+    print("caught", ok)
+    val ok2 = catch true {
+        pin ts = solo, tasks()
+    }
+    print("caught", ok2)
+}
+print("end")

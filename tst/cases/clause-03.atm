@@ -1,5 +1,5 @@
-task Act (p :walker) { await :step }
-func g (x :A) { 1 }
+var task Act (p :walker) { await :step }
+var func g (x :A) { 1 }
 pin t = spawn {
     print(catch true { await Act(:flyer []) })
     print(catch true { await g(:A []) })

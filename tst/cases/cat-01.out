@@ -1,3 +1,9 @@
 abcdef
-n=10	12	1.5	
+n=10	
 true
+false	invalid operation '++' : unexpected number : use `set s@+ = c` to append a byte
+false	invalid operation '++' : unexpected number
+false	invalid operation '++' : unexpected number : use `set s@+ = c` to append a byte
+false	invalid operation '++' : unexpected bytes
+false	invalid operation '++' : unexpected bytes
+Abc

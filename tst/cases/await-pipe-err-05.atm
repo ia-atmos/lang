@@ -1,0 +1,3 @@
+spawn {
+    loop on 2, :tic { }
+}

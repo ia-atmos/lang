@@ -1,0 +1,7 @@
+;; `pin t = context X, spawn {...}` is a task of its own, as `pin t = spawn {...}`:
+;; an emit aimed at it reaches the block, in its context
+var layer = :world
+val panel = :Context [enter=\{ val o = layer ; set layer = :panel ; o }, leave=\(o) { set layer = o }]
+pin v = context panel, spawn { loop on :y { print("blk", layer) } }
+emit @v :y              ;; --> blk :panel
+print("after", layer)

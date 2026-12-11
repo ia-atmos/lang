@@ -1,0 +1,3 @@
+;; a module cache: data pinned at the top level of the module (hold-top-01)
+pin all = [[type = *"orc"]]
+[all = all]

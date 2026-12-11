@@ -1,0 +1,20 @@
+;; an emit aimed at a task inside a context applies the context, from an
+;; emitter inside it or outside it (atmos-stmts, the author: "Sim, as duas")
+var layer = :world
+spawn {
+    context {
+        :enter { val o = layer ; set layer = :panel ; o }
+        :leave \(o) { set layer = o }
+        pin t = spawn { loop on :x { print("ctx", layer) } }
+        spawn { await :go ; emit @t :x }
+        await false
+    }
+}
+emit :go                ;; from inside --> ctx :panel
+print("after", layer)
+;; a task bound to a context, aimed from outside
+val panel = :Context [enter=\{ val o = layer ; set layer = :panel ; o }, leave=\(o) { set layer = o }]
+task U () { loop on :y { print("bound", layer) } }
+pin u = context panel, spawn U()
+emit @u :y              ;; --> bound :panel
+print("after", layer)

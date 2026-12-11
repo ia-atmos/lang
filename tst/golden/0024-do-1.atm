@@ -1,6 +1,6 @@
         pin x = do :X {
-            val x = [0]
-            escape(:X,x)   ;; escape but no access
+            val y = [0]
+            escape(:X,y)   ;; escape but no access
         }
-        X.print(x)
+        print(x)
     

@@ -1,0 +1,21 @@
+;; defer { :mute {...} :unmute {...} }: run when a mute covers the scope,
+;; and when it uncovers it (atmos-stmts, 2026-12-11)
+task T () {
+    defer {
+        :mute {
+            print("paused")
+        }
+        :unmute {
+            print("resumed")
+        }
+    }
+    loop on :x {
+        print("x")
+    }
+}
+pin t = spawn T()
+emit :x
+mute t(true)
+emit :x
+mute t(false)
+emit :x

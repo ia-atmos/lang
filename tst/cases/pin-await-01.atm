@@ -1,12 +1,12 @@
-;; a task that an await spawns gives its final value away, as a call
+import io ; ;; a task that an await spawns gives its final value away, as a call
 ;; does: the value may be pinned
 task T () {
     await :go
     [1, 2, 3]
 }
 task U () {
-    val t = [4, 5, 6]       ;; ends at once
-    t
+    val t2 = [4, 5, 6]       ;; ends at once
+    t2
 }
 task F () {
     await :go
@@ -26,8 +26,8 @@ spawn {
     pin c = await <T() || :never>
     print(:c, #c)
     ;; the task comes second, with its value gone
-    pin v, t = await T()
-    print(:v, #v, t.ret)
+    pin v, t3 = await T()
+    print(:v, #v, t3.ret)
 }
 emit :go ; emit :go ; emit :go ; emit :go
 

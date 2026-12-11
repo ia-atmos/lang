@@ -1,0 +1,4 @@
+;; a tag made in C has a plain name (atmos#174): any other stops the program
+print(:before)
+print(`:tag "a b"`)
+print(:after)

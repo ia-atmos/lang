@@ -1,2 +1,2 @@
-include "a.atm"
+import "a.atm"
 B = 2

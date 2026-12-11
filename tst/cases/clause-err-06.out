@@ -1,0 +1,1 @@
+clause-err-06.atm : line 1 : near 'func' : invalid parameter : expected 'var func' for a tag

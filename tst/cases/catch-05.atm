@@ -6,11 +6,11 @@ val ok2, msg2 = catch true {
     assert(false, "boom")
 }
 print(ok2, msg2)
-func f (n) {
-    if n == 0 {
-        throw(:Deep, n)
+func f (n2) {
+    if n2 == 0 {
+        throw(:Deep, n2)
     }
-    f(n - 1)
+    f(n2 - 1)
 }
 print(catch :Deep { f(10) })
 var n = 0

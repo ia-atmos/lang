@@ -1,0 +1,12 @@
+:F.A	:G	:H	:K	nil
+true	true	false	true
+:L	:L	:L	1	2	3	nil
+:T.X	:U
+:T.X	true	:U
+:Z	:T.X	false	true
+nil	:P	true
+:file	true
+nil	nil	nil	nil	nil	nil
+:R	1
+:circle	:rect	:other
+:Op	:a	:b

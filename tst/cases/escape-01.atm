@@ -3,12 +3,12 @@ val x = do :X {
         escape(:X,10)
     }
 }
-X.print(x)
+print(x)
 pin y = do :X {
-    val x = [0]
-    escape(:X,x)
+    val x2 = [0]
+    escape(:X,x2)
 }
-X.print(y)
+print(y)
 val a,b = do :X {
     escape(:X,10,20)
 }

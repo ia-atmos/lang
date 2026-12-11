@@ -13,6 +13,16 @@
 #
 # A case that is only rewritten must still give the output that the
 # reference expects.
+#
+# Since the tag type (atmos-strings#1b, atmos#80), a tag is not a string
+# and shows with its colon: `print(:x)` gives `:x`, where the reference
+# gives `x`. The outputs of the golden cases that print a tag differ
+# from the reference by that colon only, and are not listed one by one.
+#
+# Since strings are vectors of bytes (atmos-strings #4), a literal in single
+# quotes is a byte, an integer: every string in single quotes of the
+# reference is written in double quotes (`squote`), in every case, and the
+# cases are not listed one by one.
 
 BASE0 = 'indexes start at 0'
 MSG   = 'the error has another message'
@@ -20,6 +30,20 @@ DEAD  = 'a terminated task needs no owner'
 TYPE  = 'tasks and pools have their own types'
 LAST  = 'a spawn is not the last statement of its block'
 VALF  = 'a func or task inside a block takes val (atmos-lang#166)'
+TWICE = 'a name is declared once at the top level (atmos-lang#166)'
+
+CTOR  = 'a constructor as an index is a compile error (atmos-strings#11a)'
+CAT   = 'a string concatenates only with a string (atmos-strings#16b)'
+# `==` with a constructor as an operand is a compile error
+# (atmos-strings#8a): the identity of two constructors by `raw.equal`
+EQCTOR = [
+    ('print([] ==  [])', 'print(raw.equal([], []))'),
+    ('print([] !=  [])', 'print(!raw.equal([], []))'),
+    ('print([]  ==  [])', 'print(raw.equal([], []))'),
+    ('print([1] !=  [1])', 'print(!raw.equal([1], [1]))'),
+    ('print([[],[]] ==  [[],[]])', 'print(raw.equal([[],[]], [[],[]]))'),
+    ('print([[],[]] !=  [[],[]])', 'print(!raw.equal([[],[]], [[],[]]))'),
+]
 
 # vector push and pop written with explicit positions
 PUSH = [('t@(#t) = nil', 't@(#t-1) = nil'), ('#t+1', '#t')]
@@ -36,6 +60,8 @@ ADAPT = {
     '0043': { 'accept': 'val is immutable, also in a multiple declaration' },
     '0046': { 'accept': BASE0 },
     '0047': { 'accept': MSG },
+    '0048': { 'sub': [('([1])@([])', '([1])@(xval.copy([]))')],
+              'how': CTOR },
     '0049': { 'sub': [('(([1])@1)@1', '(([0])@0)@0')] },
     '0050': { 'sub': [('(([1])@1)', '(([0])@0)')] },
     '0055': { 'sub': PUSH + [('t@1', 't@0')] },
@@ -68,15 +94,18 @@ ADAPT = {
     '0225': { 'ops': True },
     '0226': { 'ops': True },
     '0227': { 'ops': True },
-    '0228': { 'ops': True },
-    '0229': { 'ops': True },
-    '0230': { 'ops': True },
+    '0185': { 'sub': [('"A" ++ v', '"A" ++ xto.string(v)'),
+                      ('"B" ++ v', '"B" ++ xto.string(v)')],
+              'how': CAT },
+    '0228': { 'ops': True, 'sub': EQCTOR },
+    '0229': { 'ops': True, 'sub': EQCTOR },
+    '0230': { 'ops': True, 'sub': EQCTOR },
     '0231': { 'ops': True },
     '0232': { 'ops': True },
     '0235': { 'sub': PUSH },
     '0241': { 'ops': True, 'accept': '?? compares tables field by field' },
     '0242': { 'ops': True },
-    '0243': { 'accept': 'a tag is a string or nil (atmos-tag#3a)' },
+    '0243': { 'accept': 'a tag is a tag or nil (atmos-tag#3a, atmos-strings#1b)' },
     '0244': { 'sub': [('(\\===)(', 'X.eq(')] },
     '0253': END,
     '0254': END,
@@ -109,12 +138,13 @@ ADAPT = {
     '0317': IDX,
     '0318': IDX,
     '0319': IDX,
-    '0321': { 'sub': [("type(e)!='table'", "type(e)=='string'")] },
+    '0321': { 'sub': [("type(e)!='table'", "type(e)==:tag")] },
     '0323': IDX,
     '0327': IDX,
     '0328': IDX,
     '0335': END,
     '0336': END,
+    '0337': { 'sub': [('var t1\n        pin t1', 'pin t1')], 'how': TWICE },
     '0338': { 'accept': DEAD },
     '0348': { 'sub': [("'table'", "'xtask'")] },
     '0356': IDX,
@@ -123,7 +153,8 @@ ADAPT = {
     '0379': END,
     '0423': END,
     '0425': { 'accept': TYPE },
-    '0438': { 'sub': [('atmos.gc()', '')],
+    '0438': { 'sub': [('atmos.gc()', ''),
+                      ('await((xto.string(n)))', 'await(xto.tag(xto.string(n), true))')],
               'accept': 'a terminated task leaves its pool at once' },
     '0444': IDX,
     '0458': END,
@@ -163,9 +194,55 @@ def idx (src):
     src = re.sub(r'@\((\d+)\)', lambda m: '@(%d)' % (int(m.group(1))-1), src)
     return re.sub(r'@(\d+)', lambda m: '@%d' % (int(m.group(1))-1), src)
 
+# The strings in single quotes, in double quotes (atmos-strings #4).
+# Comments, strings in double quotes and natives are kept.
+def squote (src):
+    out = []; i = 0; n = len(src)
+    while i < n:
+        c = src[i]
+        if src.startswith(';;', i):
+            e = src.find('\n', i)
+            e = n if e < 0 else e
+            out.append(src[i:e]); i = e; continue
+        if c in '"`':
+            j = i
+            while j < n and src[j] == c: j += 1
+            d = src[i:j]
+            if len(d) == 1:
+                k = j
+                while k < n and src[k] != c and src[k] != '\n':
+                    if src[k] == '\\' and c == '"': k += 1
+                    k += 1
+                k += 1
+            elif len(d) == 2:
+                k = j
+            else:
+                k = src.find(d, j)
+                k = n if k < 0 else k + len(d)
+            out.append(src[i:k]); i = k; continue
+        if c == "'":
+            j = i
+            while j < n and src[j] == "'": j += 1
+            d = src[i:j]
+            if len(d) == 2:
+                out.append('""'); i = j; continue
+            if len(d) > 2:
+                k = src.find(d, j)
+                k = n if k < 0 else k
+                out.append('"""' + src[j:k] + '"""'); i = k + len(d); continue
+            k = j
+            while k < n and src[k] != "'" and src[k] != '\n':
+                if src[k] == '\\': k += 1
+                k += 1
+            body = src[j:k].replace("\\'", "'").replace('"', '\\"')
+            out.append('"' + body + '"'); i = k + 1; continue
+        out.append(c); i += 1
+    return ''.join(out)
+
 # Returns the adapted source, how it was rewritten (or None), and the
 # reason to accept another output (or None).
 def adapt (num, src):
+    src = squote(src)
     a = ADAPT.get(num)
     if a is None:
         return src, None, None

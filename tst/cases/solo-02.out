@@ -1,5 +1,5 @@
-modal	key
-behind	draw
-modal	draw
-behind	tick
-modal	tick
+modal	:key
+behind	:draw
+modal	:draw
+behind	:tick
+modal	:tick

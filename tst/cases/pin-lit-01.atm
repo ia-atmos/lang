@@ -1,0 +1,19 @@
+;; a pin of a frozen literal only refers to it, as a val (atmos#177): the
+;; same table at each evaluation, it may leave its block, and it is frozen
+var s = 0
+var prev = nil
+var same = true
+loop i in 1000 {
+    pin K = &[1, 2, 3]
+    pin T = :P &[x=10]
+    set same = same && ((prev == nil) || (prev == K))
+    set prev = K
+    set s = s + K@1 + T.x
+}
+print(s, same)
+val k = do {
+    pin K = &[a=[1, "x"]]
+    K
+}
+print(k, tag(:P &[x=10]))
+print(catch true { pin K = &[1] ; set K@0 = 2 })

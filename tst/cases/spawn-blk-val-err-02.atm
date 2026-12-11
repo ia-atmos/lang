@@ -1,0 +1,2 @@
+;; a spawn block as the value of a block whose value is used (#204.1b)
+pin x = if true => spawn { await :x }

@@ -1,0 +1,10 @@
+;; a module with an open function, and a function that calls it
+var func area (s) { 0 }
+func total (l) {
+    var n = 0
+    loop _, s in l {
+        set n = n + area(s)
+    }
+    n
+}
+[area=area, total=total]

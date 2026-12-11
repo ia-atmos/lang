@@ -29,7 +29,7 @@ static const char* OPS[] = {
     "||", "&&",
     "+", "-", "*", "/", "//", "%",
     "!",
-    "++",
+    "++", "<++", "++>",
     "&", "|", "^", "~", "<<", ">>",
     "+=", "-=", "*=", "/=", "//=", "%=", "++=",
     "&=", "|=", "^=", "<<=", ">>=", "&&=", "||=",
@@ -38,13 +38,18 @@ static const char* OPS[] = {
     NULL
 };
 
+// The length of the longest operator.
+#define OP_MAX 3
+
 static const char* KEYS[] = {
     "abort", "await", "break", "catch", "context", "defer", "do", "else",
-    "emit", "escape", "false", "func", "if", "ifs", "import", "in", "include",
+    "emit", "escape", "false", "func", "if", "ifs", "import", "in",
     "loop",
     "match", "mute", "nil", "on", "par", "pin", "return", "set", "skip",
-    "solo", "spawn", "stage", "task", "tasks", "test", "thread", "throw",
-    "true", "until", "val", "var", "watching", "where", "with", "while",
+    "solo", "spawn", "stage", "super", "Super", "task", "tasks", "test",
+    "thread", "throw",
+    "true", "unpin", "until", "val", "var", "watching", "where", "with",
+    "while",
     NULL
 };
 
@@ -293,6 +298,15 @@ void lexer_init (const char* file, const char* src, size_t len) {
     LIN = 1;
     SEP = 1;
     END = 0;
+    // a NUL byte would end the source silently (review D-L11)
+    const char* z = memchr(src, '\0', len);
+    if (z != NULL) {
+        int lin = 1;
+        for (const char* c=src; c<z; c++) {
+            lin += (*c == '\n');
+        }
+        err(mk(TK_SYM,"\\0",2,lin,1), "invalid character : NUL byte");
+    }
 }
 
 int lexer_token (Tk* tk) {
@@ -327,7 +341,13 @@ int lexer_token (Tk* tk) {
 
         // operators:  +  >=  #
         } else if (is_op(c,0)) {
-            int n = 1 + read_while(is_op, 0, 0);
+            // no operator is longer than OP_MAX: a long run of operator
+            // characters is read in linear time (review D-L11)
+            int n = 1;
+            while (n<OP_MAX && is_op(SRC[I],0)) {
+                read();
+                n++;
+            }
             int m = n;
             while (!contains(OPS, SRC+i0, m)) {
                 if (m == 0) {
@@ -345,6 +365,10 @@ int lexer_token (Tk* tk) {
                 // `o::f()` was a method call: not in the language
                 read();
                 err(mk(TK_SYM,"::",2,LIN,SEP), "invalid symbol");
+            } else if (SRC[I] == '"') {
+                // no tag has a quoted name: a text that is not a name
+                // is a tag by its hash, `to.tag(s, :hash)` (atmos#174)
+                err(mk(TK_TAG,SRC+i0,2,LIN,SEP), "invalid tag : expected a name (letters, digits, _ and .) : for any text, use to.tag(s, :hash)");
             } else {
                 int n = 1 + read_while(is_tag, 0, 0);
                 *tk = mk(TK_TAG, SRC+i0, n, LIN, SEP);
@@ -396,9 +420,25 @@ int lexer_token (Tk* tk) {
             return 1;
 
         // natives:  `...`
-        // strings:  '...'  "..."
-        } else if (c=='`' || c=='"' || c=='\'') {
+        // strings:  "..."
+        } else if (c=='`' || c=='"') {
             *tk = quoted(c);
+            return 1;
+
+        // bytes:  'c'  '\n'  '\x41'
+        // the integer of one byte, with no type of its own; a string is
+        // written between double quotes (atmos-strings #4)
+        } else if (c == '\'') {
+            Tk q = quoted(c);
+            int n = q.len;
+            char* b = (q.multi || q.len==0) ? (char*) q.str : str_decode(q, &n);
+            if (q.multi || n!=1) {
+                err(q, "invalid byte : expected one byte between single "
+                       "quotes (a string is between double quotes)");
+            }
+            char* num = xalloc(8);
+            snprintf(num, 8, "%d", (unsigned char) b[0]);
+            *tk = mk(TK_NUM, num, strlen(num), q.lin, q.sep);
             return 1;
 
         // eof

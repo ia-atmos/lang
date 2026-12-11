@@ -1,0 +1,7 @@
+:	true	:
+true	[:, @(:)=1]
+[:, @(:)=1]
+[@(:)=1]
+false	invalid argument to 'to.tag' : expected a name
+false	invalid argument to 'to.tag' : expected a name
+:sum	true

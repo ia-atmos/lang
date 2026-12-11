@@ -1,0 +1,10 @@
+[37, 10, 65, 39, 92, 65, 34]
+true	97
+1
+[97, 97]
+false	invalid load : line 1 : a literal between single quotes holds exactly one byte (a string is between double quotes)
+false	invalid load : line 2 : a literal between single quotes holds exactly one byte (a string is between double quotes)
+false	invalid load : line 1 : a literal between single quotes holds exactly one byte (a string is between double quotes)
+false	invalid load : line 1 : a literal between single quotes holds exactly one byte (a string is between double quotes)
+false	invalid load : line 1 : unterminated string
+false	invalid load : line 1 : expected a string after import (a string is between double quotes)

@@ -1,4 +1,4 @@
 ==> ERROR:
- |  iter-err-02.atm:6 (call)
- v  iter-err-02.atm:4 (throw)
-==> invalid escape : table pinned at iter-err-02.atm:3
+ |  iter-err-02.atm:7 (call)
+ v  iter-err-02.atm:5 (throw)
+==> invalid escape : table pinned at iter-err-02.atm:4

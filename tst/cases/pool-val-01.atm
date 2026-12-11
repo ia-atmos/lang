@@ -5,8 +5,8 @@ task T (id) {
     print(:got, id)
 }
 do {
-    val ts = tasks()
-    spawn @ts T(1)
+    val ts2 = tasks()
+    spawn @ts2 T(1)
     emit(:X)
 }
 

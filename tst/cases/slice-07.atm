@@ -1,0 +1,13 @@
+import io ; ;; a native reads text with a_bytes_c, an error for a slice (atmos-slices#115a)
+```:prelude.c
+#include <stdlib.h>
+```
+func env (name) {
+    var r = nil
+    `const char* s; st = a_bytes_c($name, &s); if (st == A_OK) { a_set(&$r, a_bytesz(getenv(s) ? getenv(s) : "")); }`
+    r
+}
+print(#env("HOME") > 0)
+val h = "xHOME"
+print(catch true { env(h@(1, #)) })
+print(catch true { io.open(h@(0, 1)) })

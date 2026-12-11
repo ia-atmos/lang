@@ -1,0 +1,6 @@
+strlit-err-01.atm : line 4 : near 'R' : invalid comparison : unexpected string literal : use ("R")
+strlit-err-01.atm : line 4 : near 'R' : invalid comparison : unexpected string literal : use ("R")
+strlit-err-01.atm : line 5 : near 'R' : invalid comparison : unexpected string literal : use ("R")
+strlit-err-01.atm : line 5 : near 'R' : invalid comparison : unexpected string literal : use ("R")
+strlit-err-01.atm : line 7 : near 'R' : invalid comparison : unexpected string literal : use ("R")
+strlit-err-01.atm : line 10 : near 'R' : invalid comparison : unexpected string literal : use ("R")

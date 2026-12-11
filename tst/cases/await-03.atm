@@ -1,14 +1,14 @@
 spawn (task () {
-    val e = await until (it && (it@0 > 10))
-    X.print(e)
-    val f = await <:X until (it.n == 3)>
+    val e = await true -> filter \{ it && (it@0 > 10) }
+    print(e)
+    val f = await :X -> filter \{ it.n == 3 }
     print(f.n)
-    val g = await :Y until (\{ it.v * 2 })
+    val g = await :Y -> map \{ it.v * 2 }
     print(g)
-    val h = await while (it != :stop)
+    val h = await true -> filter \{ it == :stop }
     print(h)
-    val i = await :Z while (it.go)
-    X.print(i)
+    val i = await :Z -> filter \{ !it.go }
+    print(i)
 })()
 emit([5])
 emit([20])

@@ -1,4 +1,4 @@
-func f (a, b) { a + (b || 0) }
+func f (a2, b3) { a2 + (b3 || 0) }
 func g (x) { x * 2 }
 val t = [x=10]
 print(g 3)

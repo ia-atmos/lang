@@ -1,0 +1,8 @@
+;; the program imports math again: the same module, not a new name
+import math
+print(half(7), math.floor(2.5))
+func f () {
+    import math         ;; in a block too
+    math.pi > 3
+}
+print(f())

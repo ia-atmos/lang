@@ -1,0 +1,5 @@
+==> ERROR:
+ |  env-step-err-01.atm:11 (await)
+ |  env-step-err-01.atm:9 (call)
+ v  env-step-err-01.atm:5 (throw)
+==> invalid index : expected table : got nil

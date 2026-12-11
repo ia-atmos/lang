@@ -21,6 +21,11 @@ Mande um plano pra lá".
   is on `main` (dddacda) and was read; his words were not checked in
   the transcript of `atmos`.
 
+## State
+
+Paused by the author (relayed by `atmos`, 2026-12-11: "pause"; his word
+not checked in its transcript). Nothing is done until he resumes it.
+
 ## Index of items
 
 Items are `#N` (standing rule of the author, 2026-11-18): unique in this

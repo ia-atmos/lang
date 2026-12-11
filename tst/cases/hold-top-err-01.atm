@@ -1,0 +1,15 @@
+;; a value pinned in an inner block still confines a shared holder: the
+;; table could leave the block with the value
+func one (ret, v) {
+    set ret@+ = [t = v]
+}
+pin out = do {
+    pin cfg = [name = *"x"]
+    val func get () {
+        val ret = []
+        one(ret, cfg.name)
+        ret
+    }
+    get()
+}
+print(out)

@@ -17,7 +17,7 @@ static AVal res_new (const char* name, AVal parent) {
 }
 ```
 func layer (name, parent) {
-    `:atmos res_new(A_STR_OF($name)->s, $parent)`
+    `:atmos res_new($name:text, $parent)`
 }
 
 ;; the child is held by a table that was pinned before the parent

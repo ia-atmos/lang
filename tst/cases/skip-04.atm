@@ -13,5 +13,5 @@ loop i in 3 {
 }
 loop i in 3 {
     pin t = [i, (i==1 && skip)]
-    X.print(t)
+    print(t)
 }

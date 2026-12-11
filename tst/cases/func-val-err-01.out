@@ -1,0 +1,1 @@
+func-val-err-01.atm : line 3 : near 'f' : invalid set : expected mutable variable

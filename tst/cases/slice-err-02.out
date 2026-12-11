@@ -1,0 +1,4 @@
+==> ERROR:
+ |  slice-err-02.atm:6 (call)
+ v  slice-err-02.atm:4 (throw)
+==> invalid escape : table pinned at slice-err-02.atm:3

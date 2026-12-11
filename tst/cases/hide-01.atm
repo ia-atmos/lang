@@ -1,0 +1,27 @@
+;; `_` may be declared any number of times
+val _ = 1
+do {
+    val _ = 2
+    val _ = 3
+}
+;; a parameter with a modifier is the same name in its body
+func f (var x, pin p) {
+    set x = x + p@0
+    x
+}
+print(f(1, [2]))
+;; an await with pipes declares its own names, which hide nothing
+spawn {
+    val e = await :X -> filter \{ it.n == 1 }
+    print(:e, e.n)
+}
+emit :X [n=1]
+;; names in sibling blocks are independent
+do {
+    val y = 1
+    print(y)
+}
+do {
+    val y = 2
+    print(y)
+}

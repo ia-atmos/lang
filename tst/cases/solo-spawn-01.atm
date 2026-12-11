@@ -1,0 +1,35 @@
+;; solo [<P>], spawn T(): the task itself is the solo, and its reference
+;; is kept (atmos-stmts, 2026-12-11)
+task Modal () {
+    loop e on :key {
+        print("modal", e@0)
+        until e@0 == :esc
+    }
+}
+spawn {
+    stage {
+        spawn {
+            loop e on :key {
+                print("screen", e@0)
+            }
+        }
+        await :open
+        pin m = solo <:key>, spawn Modal()
+        await m
+        print("closed")
+        await :open
+        solo, spawn {
+            await :key
+            print("block")
+        }
+        await(false)
+    }
+}
+emit :key [:a]
+emit :open
+emit :key [:b]
+emit :key [:esc]
+emit :key [:c]
+emit :open
+emit :key [:d]
+emit :key [:e]

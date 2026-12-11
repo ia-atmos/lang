@@ -1,0 +1,63 @@
+import vector, data ; ;; a string is a mutable vector of bytes (atmos-strings #2b, #4, #14d)
+val s = "abc"
+print(#s, s@0, s@2, s@3, s@(-1), s@#)
+;; a literal is frozen
+print(catch true { set s@0 = 'x' })
+print(catch true { set s@+ = 'x' })
+print(catch true { set s ++= "x" })
+print(catch true { vector.insert(s, 'x') })
+;; a mutable copy
+pin m = data.copy(s)
+set m@0 = 'A'
+set m@+ = 'd'
+set m@3 = 'D'
+set m@(#m) = '!'
+print(m, #m, s)
+set m@# = nil
+print(m, m@#)
+set m ++= m
+print(m)
+;; a write takes what a read gives: a byte 0 to 255
+print(catch true { set m@0 = 256 })
+print(catch true { set m@0 = -1 })
+print(catch true { set m@0 = 1.5 })
+print(catch true { set m@0 = "a" })
+print(catch true { set m@0 = :a })
+print(catch true { set m@0 = nil })
+print(catch true { set m@99 = 'a' })
+print(catch true { m.x })
+print(catch true { set m.x = 1 })
+set m@0 = 1.0
+print(m@0, m@1.0)
+;; vector functions
+pin v = data.copy("bca")
+vector.insert(v, 'd')
+vector.insert(v, 0, 'e')
+print(v, vector.remove(v), vector.remove(v, 0), v)
+vector.sort(v)
+print(v)
+vector.sort(v, \(a, b) { a > b })
+print(v)
+vector.clear(v)
+print(#v, v ?? (""))
+;; a loop gives the bytes
+loop i, b in "hi" { print(i, b) }
+;; ++ gives a new mutable string
+val c = "ab" ++ "cd"
+set c@0 = 'A'
+print(c)
+;; &: freezes in place a string held by one reference
+val f = &("x" ++ "y")
+print(f, catch true { set f@0 = 'a' })
+pin g = data.copy("g")
+pin h = [g]
+print(catch true { &g })
+print(catch true { &[g] })
+pin k = &[data.copy("k"), "lit", x="y" ++ "z"]
+print(k)
+print(catch true { set k@0@0 = 'a' })
+print(catch true { set k.x@0 = 'a' })
+;; ?? by contents, raw.equal by identity
+print(c ?? ("Abcd"), c ?? ("abcd"), raw.equal(c, c), raw.equal(c, data.copy(c)))
+;; == on a string is identity (atmos#105c)
+print(c == c, c != nil, nil == c, c == data.copy(c))

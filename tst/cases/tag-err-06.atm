@@ -1,0 +1,2 @@
+;; a tag has a plain name (atmos#174): a quoted name is an error
+print(:"a b")

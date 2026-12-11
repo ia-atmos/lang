@@ -1,0 +1,4 @@
+;; the error of == with a constructor points to ?? (atmos#123a)
+val s = *"hello"
+print(s@(1, 3) ?? ("el"))
+print(s@(1, 3) == ("el"))

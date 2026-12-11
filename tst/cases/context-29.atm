@@ -5,12 +5,12 @@ val w = :Context [enter=\{ set n = n + 1 }, leave=\{ nil }]
 task Coin (id) {
     loop on :draw { set s = s ++ id }
 }
-pin coins = in <:draw> w, tasks()
+pin coins = context <:draw> w, tasks()
 spawn @coins Coin("a")
 spawn @coins Coin("b")
-in <:draw> w, spawn Coin("c")
+context <:draw> w, spawn Coin("c")
 spawn {
-    in <:draw> w, do {
+    context <:draw> w {
         loop on :draw { set s = s ++ "d" }
     }
 }

@@ -1,0 +1,93 @@
+;; unpin <place>: the value leaves a field or a `pin` with no owner and
+;; no copy, and may be adopted outside; required, even as the last value
+;; of a block (atmos-pin#39).
+
+pin G = []
+
+;; a string and a table leave the block of their holder
+do {
+    pin lvl = [head=[name="lv" ++ "1", sz=[w=10,h=20]]]
+    set G.name = unpin lvl.head.name
+    set G.sz   = unpin lvl.head@:sz
+    print(lvl.head.name, lvl.head.sz)
+}
+print(G.name, G.sz.w, G.sz.h)
+
+;; a `pin` gives its value as the last value of a block
+do {
+    pin x = do {
+        pin t = [v=[1,2,3]]
+        unpin t
+    }
+    print(x.v@2)
+}
+
+;; without unpin, the last value is an escape
+val ok0, er0 = catch true {
+    do {
+        pin t = [1]
+        t
+    }
+}
+print(ok0, er0)
+
+;; a `pin var` after unpin is nil, and may be set again
+do {
+    pin var t = ["a" ++ "b"]
+    set G.t = unpin t
+    print(t, G.t@0)
+    set t = [2]
+    print(t@0)
+}
+
+;; another reference: refused
+val ok1, er1 = catch true {
+    do {
+        pin t = [s="a" ++ "b"]
+        val s = t.s
+        unpin t.s
+    }
+}
+print(ok1, er1)
+val ok2, er2 = catch true {
+    do {
+        pin u = [1]
+        val f = \{ u }
+        unpin u
+    }
+}
+print(ok2, er2)
+
+;; what it holds and is referenced elsewhere stays: it cannot escape
+val ok3, er3 = catch true {
+    do {
+        pin t = [a=[1], b=nil]
+        set t.b = [x=t.a]
+        set G.b = unpin t.b
+    }
+}
+print(ok3, er3)
+
+;; a task: refused
+task T () { await false }
+val ok4, er4 = catch true {
+    do {
+        pin t = [k=spawn T()]
+        unpin t.k
+    }
+}
+print(ok4, er4)
+
+;; a literal, a number, an absent field
+do {
+    pin t = [s="lit", n=10]
+    print(unpin t.s, unpin t.n, unpin t.z, t.s, t.n)
+}
+
+;; not a table
+val ok5, er5 = catch true {
+    val n = 10
+    pin t = [n=n]
+    unpin t.n.x
+}
+print(ok5, er5)

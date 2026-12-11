@@ -1,4 +1,4 @@
-        val task T () {
+import to ;         val task T () {
             await :X
             1
         }
@@ -6,11 +6,11 @@
         spawn @ts T()
         spawn {
             val v = await :any ts
-            print("A" ++ v)
+            print("A" ++ to.string(v))
         }
         spawn {
             val v = await :any ts
-            print("B" ++ v)
+            print("B" ++ to.string(v))
         }
         emit :X
     

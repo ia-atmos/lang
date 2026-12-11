@@ -1,0 +1,15 @@
+;; a value of the top level of the program or of a module lives until the end:
+;; a table that came as a parameter may take it (sdl-flare, 2026-12-10)
+val cache = import "imp/cache.atm"
+pin q = [all = [[type = *"x"]]]
+func one (ret, v) {
+    set ret@+ = [t = v]
+}
+func get () {
+    val ret = []
+    one(ret, q.all@0.type)              ;; top level of the program
+    one(ret, cache.all@0.type)          ;; top level of a module
+    ret
+}
+pin l = get()
+print(l)

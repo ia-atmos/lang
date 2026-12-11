@@ -1,0 +1,5 @@
+;; a result too long for vector.repeat (review D-L8)
+import vector
+print(catch true { vector.repeat([1,2,3], 0x4000000000000000) })
+print(catch true { vector.repeat("ab", 0x7fffffffffffffff, "c") })
+print(vector.repeat("ab", 3, "-"))

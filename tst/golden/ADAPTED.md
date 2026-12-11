@@ -7,6 +7,15 @@ language, according to `tst/adapt.py`.
   the reference expects.
 - Accepted: the output differs from the reference by design.
 
+Since the tag type (atmos-strings#1b, atmos#80), a tag is not a string and
+shows with its colon: `print(:x)` gives `:x`, where the reference gives `x`.
+The outputs of the cases that print a tag differ from the reference by that
+colon only, and are not listed here one by one.
+
+Since strings are vectors of bytes (atmos-strings #4), a literal in single
+quotes is a byte: the strings in single quotes of the reference are written
+in double quotes, in every case, which are not listed here one by one.
+
 | Case | Rewritten | Accepted |
 |---|---|---|
 | `0008-print-2-3` | operators that became functions |  |
@@ -17,6 +26,7 @@ language, according to `tst/adapt.py`.
 | `0043-set-2-multi` |  | val is immutable, also in a multiple declaration |
 | `0046-table-1` |  | indexes start at 0 |
 | `0047-print-1-1` |  | the error has another message |
+| `0048-print-1` | a constructor as an index is a compile error (atmos-strings#11a) |  |
 | `0049-print-1-1-1-1` | rewritten |  |
 | `0050-x-print-1-1-1` | rewritten |  |
 | `0055-vector-1` | rewritten |  |
@@ -41,6 +51,7 @@ language, according to `tst/adapt.py`.
 | `0180-await-task-3` | a spawn is not the last statement of its block |  |
 | `0182-await-any-ts` | a func or task inside a block takes val (atmos-lang#166) |  |
 | `0183-await-all-ts` | a func or task inside a block takes val (atmos-lang#166) |  |
+| `0185-await-any-ts-broadcast` | a string concatenates only with a string (atmos-strings#16b) |  |
 | `0202-is-1` |  | the error has another message |
 | `0203-is-1` |  | the error has another message |
 | `0216-func-4` |  | the error has another message |
@@ -92,6 +103,7 @@ language, according to `tst/adapt.py`.
 | `0328-payload-9` | indexes start at 0 |  |
 | `0335-emit-in-2` | a spawn is not the last statement of its block |  |
 | `0336-emit-in-3` | a spawn is not the last statement of its block |  |
+| `0337-emit-in-4-in-t2` | a name is declared once at the top level (atmos-lang#166) |  |
 | `0338-pin-1` |  | a terminated task needs no owner |
 | `0348-task-term-4` | rewritten |  |
 | `0356-pub-7` | indexes start at 0 |  |

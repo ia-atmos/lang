@@ -1,0 +1,26 @@
+;; stage [<P>], spawn T()  stage, tasks(): the task or the pool is the
+;; stage of the solos inside (atmos-stmts, 2026-12-11)
+task Screen (s) {
+    par {
+        loop e on :key {
+            print(s, e@0)
+        }
+    } with {
+        await :open
+        solo :key {
+            loop e on :key {
+                print(s, "modal", e@0)
+                until e@0 == :esc
+            }
+        }
+        await(false)
+    }
+}
+pin a = stage, spawn Screen("a")
+pin ss = stage, tasks()
+spawn @ss Screen("b")
+emit :key [:x]
+emit :open
+emit :key [:y]
+emit :key [:esc]
+emit :key [:z]

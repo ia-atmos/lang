@@ -1,6 +1,6 @@
         pin T = task () {
             val v = await(true)
-            X.print(v@0)
+            print(v@0)
         }
         pin t = spawn T()
         do {

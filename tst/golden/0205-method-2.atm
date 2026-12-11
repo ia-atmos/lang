@@ -1,5 +1,5 @@
-        func f (v) { return(10) }
-        func g (v) { return(v) }
+        func f (a) { return(10) }
+        func g (a) { return(a) }
         val v = 99->f()->g()
         print(v)
     

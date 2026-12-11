@@ -4,7 +4,7 @@
         pin ts = tasks()
         spawn @ts T()
         spawn {
-            val x = loop _,t in ts {
+            val x = loop t in ts {
                 break(t)
             }
             await(x)

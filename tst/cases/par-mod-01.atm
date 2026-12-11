@@ -26,5 +26,5 @@ print(l(21))
 func counter (var k) {
     \{ set k = k + 1 ; k }
 }
-val c = counter(10)
-print(c(), c())
+val cnt = counter(10)
+print(cnt(), cnt())

@@ -1,0 +1,4 @@
+import to, is
+val to = 1
+val is = 2
+func f (to) { to }          ;; hides the import (line 1), not line 2

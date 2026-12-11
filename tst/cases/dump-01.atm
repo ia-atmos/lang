@@ -1,22 +1,22 @@
-;; X.dump writes what X.load reads
-print(X.dump(nil), X.dump(true), X.dump(10), X.dump(-3), X.dump(1.5), X.dump(2.0), X.dump(1e100))
-print(X.dump('a\tb\n"q" \\ é'), X.dump(:tag.x), X.dump(""))
-print(X.dump([1, 2, 3]))
-print(X.dump([x=10, y=[1,[2]], "a", :T [v=true]]))
-print(X.dump([@(10)="ten", @("s p")=1, @(1.5)=2, @(true)=3]))
-print(X.dump(:Pos [x=1, y=2]), X.dump([tag="not a tag!", 1]))
-print(X.dump([1, nil, 3]), X.dump([@(1)=:b, @(0)=:a]))
-print(X.dump(math.huge), X.dump(-math.huge), X.dump(1h30min))
+import math, io, os, to, is, data ; ;; xval.dump writes what xval.load reads
+print(data.dump(nil), data.dump(true), data.dump(10), data.dump(-3), data.dump(1.5), data.dump(2.0), data.dump(1e100))
+print(data.dump("a\tb\n\"q\" \\ é"), data.dump(:tag.x), data.dump(""))
+print(data.dump([1, 2, 3]))
+print(data.dump([x=10, y=[1,[2]], "a", :T [v=true]]))
+print(data.dump([@(10)="ten", @(:s.p)=1, @(1.5)=2, @(true)=3]))
+print(data.dump(:Pos [x=1, y=2]), data.dump([tag="not a tag!", 1]))
+print(data.dump([1, nil, 3]), data.dump([@(1)=:b, @(0)=:a]))
+print(data.dump(math.huge), data.dump(-math.huge), data.dump(1h30min))
 
 ;; round trips
 func rt (v) {
-    val s = X.dump(v)
-    pin w = X.load(s)
-    print(X.eq(v, w), X.dump(w) == s)
+    val s = data.dump(v)
+    pin w = data.load(s)
+    print(is.deep(v, w), data.dump(w) ?? s)
 }
 rt([1, 2.0, "three", :four, nil, false])
-rt(:Config [ title="Rocks", size=[640,480], keys=[l='A', r='D'], ratio=0.1 ])
-rt([@(10)="ten", @("s p")=1, @(-1)=[], x=[y=[z=[]]]])
+rt(:Config [ title="Rocks", size=[640,480], keys=[l="A", r="D"], ratio=0.1 ])
+rt([@(10)="ten", @(:s.p)=1, @(-1)=[], x=[y=[z=[]]]])
 rt("multi\nline \x01 \\")
 rt(0.1 + 0.2)
 pin big = [9223372036854775807, -9223372036854775807, 0xFF]
@@ -26,26 +26,27 @@ rt(big)
 val path = "/tmp/atmos-tst-dump-01.atm"
 do {
     pin f = io.open(path, "w")
-    io.write(f, ";; saved\n", X.dump([score=[L=3, R=1], name="rocks"]), "\n")
+    io.write(f, ";; saved\n", data.dump([score=[L=3, R=1], name="rocks"]), "\n")
 }
-pin saved = X.load(io.read(io.open(path), :all))
+pin saved = data.load(io.read(io.open(path), :all))
 print(saved.score.L, saved.score.R, saved.name)
 do {
     pin f = io.open(path)
     print(io.read(f))
     print(io.read(f, :all))
-    print(io.read(f, :all) == "", io.read(f))
+    print(io.read(f, :all) ?? (""), io.read(f))
 }
 os.remove(path)
 
 ;; errors
-print(catch true { X.dump(print) })
-print(catch true { X.dump([1, [func () {}]]) })
+print(catch true { data.dump(print) })
+print(data.dump(tag([], to.tag("not a tag!", :hash))))
+print(catch true { data.dump([1, [func () {}]]) })
 pin cyc = []
 set cyc.me = cyc
-print(catch true { X.dump(cyc) })
+print(catch true { data.dump(cyc) })
 set cyc.me = nil
-print(catch true { X.dump(0/0.0 * 0) })
+print(catch true { data.dump(0/0.0 * 0) })
 print(catch true { io.read(io.open("/dev/null"), :line) })
 pin p = [1, [2]]
-print(X.dump(p))
+print(data.dump(p))

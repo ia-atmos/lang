@@ -5,5 +5,5 @@
             }
         }
         pin t = spawn T()
-        X.print(t.pub)
+        print(t.pub)
     

@@ -1,0 +1,16 @@
+import math, iter ; ;; small seeds are mixed before the first step (sdl-snxkx finding 35): the
+;; first draws after math.randomseed(1), (2), ... are spread over [0,1)
+var low = 0
+var sum = 0
+var zeros = 0
+loop s in (1, 33) {
+    math.randomseed(s)
+    val r = math.random()
+    if r < 0.05 { set low = low + 1 }
+    set sum = sum + r
+    math.randomseed(s)
+    if math.random(0, 10) == 0 { set zeros = zeros + 1 }
+}
+print(low <= 4, sum/32 > 0.3 && sum/32 < 0.7, zeros <= 8)   ;; true true true
+;; iter.random too
+print(iter.random(1)() > 0.05)

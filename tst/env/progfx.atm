@@ -1,0 +1,3 @@
+;; a second of the clock passes in 63 sleeps of 16 ms, with no wait
+await 1s
+print(:fx, `:number FX_N`)

@@ -1,7 +1,7 @@
 10
-X
-true	task
+:X
+true	:task
 20
-true	xtask.suspended	xtask.suspended
-X
-xtask.dead
+true	:xtask.suspended	:xtask.suspended
+:X
+:xtask.done

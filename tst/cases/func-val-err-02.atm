@@ -1,0 +1,3 @@
+;; a name is declared once at the top level
+task T () { :a }
+task T () { :b }

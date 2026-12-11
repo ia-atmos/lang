@@ -1,0 +1,25 @@
+import vector, to ; ;; vector.reverse in place and vector.slices with no copy (atmos-iter#86, #87b, #88)
+pin t = [1, 2, 3, 4, 5]
+print(vector.reverse(t), t)
+vector.reverse(t@(1, 4))
+print(t)
+pin b = to.bytes("hello")
+vector.reverse(b)
+print(b)
+pin e = []
+vector.reverse(e)
+vector.reverse(b@(2, 2))
+print(e, b)
+;; the pieces of slices are slices of the base: a write goes to it
+pin v = [1, 0, 2, 3, 0, 4]
+pin ps = vector.slices(v, [0])
+print(ps, type(ps@0), #ps)
+set ps@1@0 = 20
+vector.reverse(ps@1)
+print(v)
+print(vector.slices(v@(1, 6), [0]), vector.slices("ab", "ab"))
+print(vector.split, vector.words)
+print(catch true { vector.reverse(&[1, 2]) })
+print(catch true { vector.reverse("abc") })
+print(catch true { vector.reverse(10) })
+print(catch true { vector.slices([1], []) })

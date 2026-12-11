@@ -1,11 +1,11 @@
 val x = 10
 print(x)
 do {
-    val x = 20
-    print(x)
+    val y = 20
+    print(y)
     do {
-        val x = x + 1
-        print(x)
+        val z = y + 1
+        print(z)
     }
 }
 print(x)

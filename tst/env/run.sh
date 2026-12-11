@@ -1,51 +1,41 @@
 #!/bin/sh
-# A compiler dedicated to an environment (`make env`): builds one for
-# the environment of this directory and compares what it does with
-# `expected.out`.
+# Environments given with --env or in a .cfg: compares what the programs
+# of this directory do with `expected.out`.
 set -e
 cd "$(dirname "$0")"
 ROOT=$(cd ../.. && pwd)
-make -s -C "$ROOT" env OUT="$ROOT/build/atmos-envt" ENV="$PWD/env.atm" ENV_CFLAGS=-DENVT_BASE=40
-T="$ROOT/build/atmos-envt"
 A="$ROOT/atmos"
 out=$(mktemp)
 (
     set +e      # some of the runs are meant to fail
-    # the environment comes with the compiler
-    $T prog.atm
-    # a program that includes it works as well
-    $T incl.atm
+    # the environment of a directory, with the flag of its env.cfg
+    $A --env=envt/ prog.atm
     # an error names the file of the user
-    $T err.atm ; echo "exit $?"
-    # the plain compiler does not have it
+    $A --env=envt/ err.atm ; echo "exit $?"
+    # without --env, the program does not have it
     $A prog.atm ; echo "exit $?"
-    # the option, with no flags and with them
-    $A -e env.atm prog.atm 2>&1 | grep -c "flags of the environment are missing"
-    ATMOS_CFLAGS='-O1 -DENVT_BASE=10' $A -e env.atm prog.atm
+    # -e is gone (atmos-cli#30a): --env takes its place
+    $A -e envt/env.atm prog.atm ; echo "exit $?"
     # with the address sanitizer
-    ATMOS_ASAN=1 $T prog.atm
+    $A --debug=asan --env=envt/ prog.atm
     # an environment refuses with #error a numeric option it does not
-    # support, and takes the others
-    ATMOS_CLOCK=ms $T prog.atm 2>&1 | grep -c "error: #error \"envt: ATMOS_CLOCK=ms is not supported"
-    ATMOS_INTEGER=32 ATMOS_FLOAT=32 $T prog.atm
-    # a former name is refused
-    ATMOS_REAL=float $A prog.atm ; echo "exit $?"
+    # support (here in the program's .cfg), and takes the others
+    $A num/ms 2>&1 | grep -c "error: #error \"envt: clock=ms is not supported"
+    $A num/i32
     # an environment as a directory: env.atm, and env.cfg for the build
     # (a header, a C source, a flag, the option of the clock)
     $A --env=dir/ progd.atm
     # repeatable, in the order given; one with no env.cfg
-    $A --env dir --env=dir2/ progd2.atm
-    ATMOS_ASAN=1 $A --env=dir/ progd.atm
+    $A --env=dir/ --env=dir2/ progd2.atm
+    $A --debug=asan --env=dir/ progd.atm
     # a module sees the names of the environment
-    ATMOS_ASAN=1 $A --env=dir/ progm.atm
-    # under -t, the test block of the environment counts, not the one of
+    $A --debug=asan --env=dir/ progm.atm
+    # under --test, the test block of the environment counts, not the one of
     # a module; without it, it does not
-    $A -t --env=dir/ progt.atm
+    $A --test --env=dir/ progt.atm
     $A --env=dir/ progt.atm
-    # an option that an environment requires is set, and another value
-    # given by the user is an error
+    # an option that an environment requires is set
     $A --env=dir3/ progms.atm
-    ATMOS_CLOCK=ms $A --env=dir/ progd.atm ; echo "exit $?"
     # a path that starts with / is taken as it is (env-uv#16)
     ABS="$ROOT/build/env-abs"
     rm -rf "$ABS" && mkdir -p "$ABS" && cp dir/env.atm "$ABS/"
@@ -59,24 +49,51 @@ out=$(mktemp)
     # and x.cfg; its environments, its flags, its options
     $A cfg/app
     $A cfg/app.atm
-    # a variable of the user overrides an option of x.cfg for one run
-    ATMOS_FLOAT=64 $A cfg/app
-    # the environments of --env come after those of x.cfg
-    $A --env=dir2/ cfg/app
+    # --env replaces the env of x.cfg (atmos-cli#43a): to add one, repeat it
+    $A --env=dir/ --env=dir2/ cfg/app
     # an option of x.cfg against one an environment requires; a field
     # that is not of a .cfg
     $A cfg/clash ; echo "exit $?"
     $A cfg/bad ; echo "exit $?"
+    # pin off in x.cfg; --debug=pin (unchecked) is the user's choice for
+    # the run (atmos-cli#35a)
+    $A cfg/pin
+    $A --debug=pin cfg/pin 2>&1 | tail -1
     # `clock`, the clock that comes with Atmos (atmos-envs#17d): alone,
     # as with no environment; primary only, so an error after another,
-    # also after one of x.cfg
+    # also with --env in place of the env of x.cfg
     $A --env=clock clock.atm
     $A --env=dir/ --env=clock progd.atm ; echo "exit $?"
-    $A --env=clock cfg/clock ; echo "exit $?"
+    $A --env=dir2/ --env=clock cfg/clock ; echo "exit $?"
     # with a secondary after it, the clock is the primary; a secondary
     # alone has no primary
     $A --env=clock --env=sec/ clocksec.atm ; echo "exit $?"
     $A --env=sec/ clocksec.atm ; echo "exit $?"
+    # the last value of an environment file is the environment (a table,
+    # as sec/), which the compiler registers; nil registers nothing (an
+    # environment with a C main of its own); any other value is an error
+    # (atmos-envs#18)
+    $A --env=envnil/ prognil.atm
+    $A --env=envbad/ progbad.atm ; echo "exit $?"
+    # a secondary with fd (a pipe a thread writes after 30 ms): the clock
+    # waits on it; a primary with sleep and wake is woken by the thread
+    # of the runtime that polls it; finalize runs at the end
+    # (atmos-envs#10)
+    timeout 20 $A --env=clock --env=pp/ progp.atm ; echo "exit $?"
+    timeout 20 $A --env=wk/ --env=pp/ progw.atm ; echo "exit $?"
+    # a primary that tells the time that elapsed: a fixed step, no wait
+    # (atmos-envs#19); anything but a number or nil is an error
+    timeout 20 $A --env=fx/ progfx.atm ; echo "exit $?"
+    $A --env=fxbad/ progfxbad.atm ; echo "exit $?"
+    # a step in two phases (#22): step.pre(dt), the time, step.pos(); a
+    # true from pos ends after the round; a step with only pre, and a
+    # true from it ends at once, with no time and no pos; a step that is
+    # a function is an error; under -t, atm_env_round runs one round with
+    # a given time
+    timeout 20 $A --env=pr/ progpr.atm ; echo "exit $?"
+    timeout 20 $A --env=prq/ progpr.atm ; echo "exit $?"
+    timeout 20 $A --env=stepf/ progpr.atm ; echo "exit $?"
+    timeout 20 $A --test --env=pr/ progpt.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"

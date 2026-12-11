@@ -1,0 +1,6 @@
+:slice.table	:slice.bytes	[2, 3]	ab
+:dead.slice.table	:dead.slice.bytes	true	true	false
+true
+false	invalid access : dead table pinned at slice-06.atm:5
+false	invalid access : dead table pinned at slice-06.atm:5
+false	invalid access : dead bytes pinned at slice-06.atm:5

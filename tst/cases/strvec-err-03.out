@@ -1,0 +1,1 @@
+strvec-err-03.atm : line 4 : near 'el' : invalid operation '==' : unexpected constructor : use `??` to compare contents

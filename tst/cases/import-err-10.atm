@@ -1,3 +1,0 @@
-;; a file is either included or imported
-include "imp/inc.atm"
-import "imp/inc.atm"

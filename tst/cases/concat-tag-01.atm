@@ -1,0 +1,10 @@
+print(:P [x=1] ++ [y=2])
+print([1] ++ :P [2])
+print(:P [1] ++ :P [2])
+print(catch true { :A [1] ++ :B [2] })
+val t = :A [1]
+print(catch true { set t ++= :B [2] })
+print(t)
+set t ++= [3]
+print(t)
+print(catch true { [0] ++ \{ nil } })

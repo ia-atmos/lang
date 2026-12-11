@@ -1,0 +1,8 @@
+var func f (x) { "any" }
+print(f([]), f(1), f(nil), f())     ;; only the default: no choice
+var func f (x :A) { "A" }
+print(f([]), f(:A []), f(:A), f(1)) ;; untagged: still the default
+var func f (x :table) { "table" }   ;; a clause that names a type
+print(f([]), f(:A []), f(1), f(:B []))
+var func f (x :nil) { "nil" }
+print(f(nil), f(), f(1))

@@ -1,0 +1,19 @@
+;; atmos-libs#30a: a standard module is a name only where it is imported
+import math, vector
+print(math.floor(2.5), #vector.repeat([0], 3))
+val it = import iter                ;; an expression, under another name
+print(it.run(it.count(it.v([1, 2, 3]))))
+do {
+    import iter                     ;; the same table at each import
+    print(iter == it)
+}
+func f () {
+    import is                       ;; in a function
+    is.in(2, [1, 2])
+}
+print(f())
+val to = [1, 2]                     ;; `to` is free where not imported
+val v = [1, 2, 3]
+print(to@(0), v@(0, 2))             ;; a slice needs no import of vector
+print(raw.to.string(:x), type(raw.to))
+print(catch true { set math.pi = 3 })    ;; frozen

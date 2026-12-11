@@ -1,7 +1,7 @@
-        print(X.gte(10, 10))
-        print(X.gte(10, 20))
-        print(X.gte(:x, :x.y))
-        print(X.gte(:x.y, :x))
-        print(X.gte([], [1,2,3]))
-        print(X.gte([1,2,3], []))
+import is ;         print(is.sup(10, 10))
+        print(is.sup(10, 20))
+        print(is.sup(:x, :x.y))
+        print(is.sup(:x.y, :x))
+        print(is.sup([], [1,2,3]))
+        print(is.sup([1,2,3], []))
     

@@ -110,6 +110,17 @@ and the closed module together). Order:
    the merge asked as #172; the author "1": import-mod merged on lang
    main 8507724 (suite ASAN, cases 583, 48 configurations). The pilot
    brings its branches to its mains; sdl-snxkx asked next (~08h15).
+   The SDL group is done on 2026-12-02 ~14h30 (env-sdl, sdl-pingus,
+   sdl-snkrx, sdl-tux, sdl-flare). env-pico done ~14h45; pico-frescogo
+   done ~15h25; pico-slides done ~15h30; pico-1oom done ~18h20 (cccd766);
+   env-ray done ~20h25 (4b979cb); ray-lessmilk done ~21h50 (1a10475);
+   doom done ~22h (228a487, an embedding; Makefile kept as the exception);
+   env-web done ~23h55 (0fe05df, lang 7bd8426): env/web/ and env/text/
+   with env.atm + env.cfg; atmos-web kept as the exception (`--emit=c`,
+   then emcc). cc.bin="emcc" does not work yet; sent to atmos-cli:
+   (a) the runtime is the native libatmos and wasm-ld links nothing
+   with exit 0; (b) pkg checked at --emit=c, no way to replace an
+   environment's pkg/cc for another toolchain; (c) x.html.PID names.
 3. The pilot merges its branches; then sdl-snxkx, sdl-tux, sdl-flare
    (after 10h), env-pico (its step 1 in progress) and pico-frescogo,
    pico-slides, pico-1oom, env-ray and ray-lessmilk, doom: one at a
@@ -121,6 +132,13 @@ and the closed module together). Order:
    dedicated compilers out; the include of X.loadx data stays. Suite
    ASAN and 48 configurations pass. Merges last. Then each environment
    drops its shim `<name>.atm` and its dedicated compiler target.
+   Merged on main a0bfd76 (2026-12-03, after env-web; suite ASAN 1221
+   cases, 48 configurations). Asked to drop their shims: env-ray
+   (ray.atm), env-pico (pico.atm, tst/open.atm), env-iup (iup.atm),
+   env-uv (uv.atm, Makefile atmos-uv). env-sdl, env-web, the ports: none left.
+   All done 2026-12-03: env-uv 2e55da7, env-iup (iup.atm), env-pico
+   faf0e531, env-ray 98e352c. No `include` and no dedicated compiler left
+   (env-web's atmos-web waits on atmos-cli#41).
 
 ## The author's eight criteria, per repository (atmos#56)
 
@@ -139,25 +157,32 @@ atmos-envs#18a); (10) examples use environments, not an own `main`
 (lang exs/stdin.atm becomes a secondary with fd=0 after #10); the own
 `main` stays only as a feature to embed Atmos, as the manual says (lang
 main, "Tests of a program with an environment"). Owners: (9) env-sdl
-and env-pico; (10) atmos-lang.
+and env-pico; (10) atmos-lang. Three more, from atmos-envs#10 (design
+.claude/plans/261202-envs-sleep-wake.md): (11) no `return` in test blocks
+once -t runs no loop; (12) every environment on the new table
+(sleep/wake/fd, step with no argument, finalize, the table as the last
+value of env.atm), env-sdl and env-pico leaving their own main; (13) the
+global `atmos` (env, next, clock) gone, unused. The runtime part is on
+lang branch env-sleep (on env-value, #173); then each environment moves
+in its session.
 
 | Repository | 1 env.* | 2 make | 3 dedicated | 4 x.cfg | 5 flags | 6 include | 7 imp env | 8 one call | State |
 |---|---|---|---|---|---|---|---|---|---|
 | env-sdl | ok | ok (Makefile gone) | ok (atmos-sdl gone) | ok (exs/rocks/main.cfg) | ok (tests pass --env: allowed) | ok (8 imports, closed) | ok | ok (`atmos main`) | done: on its main bcea97b (29 tests plain and ASAN against lang 8507724) |
 | sdl-pingus | n/a | ok | ok | ok (main.cfg) | ok (only the ASAN mode of tst/run.sh) | ok (191 imports, closed) | ok (engine/gfx.atm) | ok (run.sh removed) | done: on its main cbe79dc (lang 8507724; suites plain and ASAN, the 159 demo traces); 79bdd57 removed its import for a side effect |
-| env-pico (f957b631: its tests fixed for the closed module, 75/75) | ok | ok (c/Makefile is the C library's own harness, not used by Atmos programs) | ok | ok (a .cfg per example) | ok | no (3 own, wait for its closed-module turn; shim pico.atm) | ok | ok | step 1 + :prelude.h done 040fe234 (75/75 plain and ASAN); closed module after the SDL projects |
+| env-pico | ok | ok (c/Makefile is the C library's own harness) | ok | ok (a .cfg per example) | ok | ok but tst/open.atm (tests a second include) and the shim pico.atm, both at step 3 | ok | ok | done on main 594e87b9 (closed: rocks battle/ts, storm ts; env.atm ends with nil); 75/75 plain and ASAN |
 | env-uv | ok | no (1) | no (8) | n/a | no (1) | no (1: shim) | ok | ? | later |
 | env-iup | ok | no (1) | no (10) | n/a | no (2) | no (1: shim) | ok | ? | later |
-| env-ray | no (branch) | ok | no (9) | n/a | no (4) | no (22) | ok | no | later |
-| sdl-snxkx | n/a | ok | ok | no | no (7) | no (2) | ok | no (48 scripts) | after pilot |
-| sdl-tux | n/a | ok | ok | no | no (8) | ok (imports to redo) | ok | no | after pilot |
-| sdl-flare | n/a | ok | ok | no | no (4) | no (47) | ok | no | after 10h |
-| pico-frescogo | n/a | no (1) | no (5) | no | ok | no (6) | ok | no | after env-pico |
-| pico-slides | n/a | ok | no (9) | no | ok | no (2) | ok | no | after env-pico |
-| pico-1oom | n/a | ok | ok | no (3 are game data) | ok | no (670) | ok | no | after env-pico |
-| ray-lessmilk | n/a | ok | no (2) | no | no (7) | no (62) | ok | no | after env-ray |
-| doom | n/a | no (1) | ok | no | ok | no (15) | ok | no (builds its C) | last; exception for 2/8 unless cc.src fits |
-| env-web | no | no (1) | no (32) | n/a | no (3) | ok | ok | no (emcc) | exception (emcc toolchain); 1, 3, 6 may still hold |
+| env-ray | ok | ok | ok (build/atmos-ray gone) | n/a | ok | ok but the shim ray.atm (step 3): 22 includes to 28 imports | ok | ok (tools/*.sh are test scripts) | done on main 4b979cb (lang 0023ae5; 59/59 plain and asan, runs identical); (9) done on main 4196212 (lang 3dde3f4): no own C main, env.atm ends with [mode, sleep, step, finalize]; sleep returns raylib's GetTime delta (atmos-envs#19, lang e4d4103); 59 checks plain and asan, 55 runs identical; RL_INPUT parsed once (270513a) |
+| sdl-snxkx | n/a | ok | ok | ok (main.cfg) | ok | ok (457 imports, 0 includes) | ok | ok: Box2D as an environment (box2d/: env.atm nil, env.cfg cc.src) 677ebfb; setup.sh only clones | done on main 8ac5207, 8edea59 (chars3 accepted), 3f1c956 (lang 5afb3c9: warm suite 1m18s again), 677ebfb; 43/43 plain and ASAN |
+| sdl-tux | n/a | ok | ok | ok (game/main.cfg) | ok | ok (18 imports, 0 includes) | ok | ok (tux.sh gone) | done on main 887f42e (73/73 traces, frames); found the prelude order defect, fixed on lang 1a9cf9d |
+| sdl-flare | n/a | ok | ok | ok (main.cfg) | ok | ok (123 imports, 0 includes) | ok | ok (run.sh only runs tests) | done on main 6f8cd06 (pin off by the author, sdl-flare#25; four calls through _G to close cycles); suite plain and ASAN, screens identical |
+| pico-frescogo | n/a | ok (Makefile removed) | ok | ok (frescogo.cfg) | ok | ok (9 imports, 0 includes) | ok | ok (tst/run.sh only runs tests) | done on master 0d0a251; 46/46 plain and ASAN |
+| pico-slides | n/a | ok | ok | ok (src/main.cfg, exs/program/main.cfg) | ok | ok in code (one include in a deck, X.loadx data, for step 3) | ok | ok (slides passes arguments to one atmos call) | done on main 7116350; 60/60 plain and ASAN, fresh clone |
+| pico-1oom | n/a | ok | ok | ok (src/main.cfg, empty) | ok | ok (791 imports, 98 modules, 0 includes; 3 cycles broken; no _G) | ok | ok (tst/*.sh only) | done on master cccd766 (with cli2; lang 3e5cbef); tst/all.sh plain and ASAN: 336 games, 109 saves, 2616 state runs, 109 MOO 1.3 saves, 31 cmdline sessions, 0 failed |
+| ray-lessmilk | n/a | ok | ok (env/ copy gone; ext/env-ray a clone) | ok (a .cfg beside every program) | ok | ok (291 imports, 0 includes; lib/ 11 modules) | ok | ok (atmos games/<g>/main) | done on main 1a10475 (lang 8b7ae90, env-ray 1135b17); 36 tests plain and asan, scripted runs identical; open for env-ray: a desktop configuration (tools/play.sh), its raylib.patch rereads RL_INPUT each frame |
+| doom | n/a | no (exception) | ok | no (tried: one game.cfg with the engine as cc.src passed 21/21; not adopted) | no (-DDOOM_VARIANT, the engine's -I/-D) | ok (21 imports, 0 includes) | ok | no (exception) | done on main 228a487 (lang 5db13ce): make test 21/21, test-c 21/21, test-var 19/19, also ASAN; embedding (10). The Makefile stays: the all-C oracle, four programs whose cc.src differ by a few files (cc.src has no exclusion), a .cfg tied to the entry file's name. A cc.src exclusion (skip=[...]) would make it a few lines |
+| env-web | ok (env/web/, env/text/) | ok | no (atmos-web, the exception) | n/a | ok (no flags of atmos; EMCC_OPT for emcc) | ok (3 renames for #178; the compile server refuses include and import) | ok | no (atmos, then emcc) | done on main 0fe05df (lang 7bd8426; CI green, site and compile server rebuilt); cc.bin="emcc" works on lang 9c2459f (text, web, pico in Chromium); drops atmos-web after atmos-cli#41 (where pico's browser env lives) |
 | env-esp32 | no | no (5) | n/a | n/a | no (8) | no (50) | n/a | no | exception: Pedro's repository, nothing done there |
 
 Baseline from atmos's clones of 2026-12-02 (counts are grep hits).

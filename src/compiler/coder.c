@@ -17,6 +17,7 @@
 // of the enclosing block, which releases its slots and propagates the
 // status. The values of an exit travel in the payload.
 
+#include <ctype.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -125,51 +126,62 @@ typedef struct Defer {
     // The value is in the slot `ov`.
     // 3: `enter`/`leave` of the context in trail `ot`: it ends with the
     // defers of the block, before its pins are finalized
+    // 4: `defer :mute` or `defer :unmute`, whose function is in slot `ot`
     int   out;
     int   ot;
 } Defer;
 
+// The text of `fmt` and `ap`, of any length (review D-L11).
+static char* vfmt (const char* fmt, va_list ap) {
+    va_list cp;
+    va_copy(cp, ap);
+    int n = vsnprintf(NULL, 0, fmt, cp);
+    va_end(cp);
+    char* p = xalloc(n + 1);
+    vsnprintf(p, n + 1, fmt, ap);
+    return p;
+}
+
 // Appends one line at column zero (labels).
 static void out0 (Unit* u, const char* fmt, ...) {
-    char line[1024];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(line, sizeof(line), fmt, ap);
+    char* line = vfmt(fmt, ap);
     va_end(ap);
     buf_add(&u->body, line);
     buf_add(&u->body, "\n");
+    free(line);
 }
 
 // Appends one line to the body of the unit.
 static void out (Unit* u, const char* fmt, ...) {
-    char line[1024];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(line, sizeof(line), fmt, ap);
+    char* line = vfmt(fmt, ap);
     va_end(ap);
     for (int i=0; i<=u->ind; i++) {
         buf_add(&u->body, "    ");
     }
     buf_add(&u->body, line);
     buf_add(&u->body, "\n");
+    free(line);
 }
 
 // Emits a runtime call that may fail.
 static void out_try (Unit* u, const char* fmt, ...) {
-    char call[1024];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(call, sizeof(call), fmt, ap);
+    char* call = vfmt(fmt, ap);
     va_end(ap);
     out(u, "if ((st = %s) != A_OK) goto CL_%d;", call, u->cleanup);
+    free(call);
 }
 
 static char* quote (const char* s, int len);
 
 // A line with its file, as the runtime keeps it in `a_lin`.
-static int lin_of (Tk tk) {
-    return (tk.file << 20) | tk.lin;
-}
+static int lin_of (Tk tk);
+static const char* lin_c (int lin);
 
 // Quoted name of the file of a token.
 static const char* file_q (Tk tk) {
@@ -213,6 +225,7 @@ static int slot_isname (Unit* u, int s) {
 typedef struct Const {
     const char* s;
     int         len;
+    int         tag;    // a tag (`:x`, with no colon) or a string
 } Const;
 
 // What the coder collects for the C unit of each module: constants,
@@ -227,31 +240,77 @@ typedef struct COut {
     int    nexts;
     int*   mods;
     int    nmods;
+    // the files of a module, in the order of their first line: the
+    // `a_lin` of its C carries the index in this list, not in FILES,
+    // so that its C is the same whoever imports it (sdl-snkrx)
+    int*   lfiles;
+    int    nlfiles;
 } COut;
 
 static COut OUTS[FILES_MAX];
 // module being compiled
 static int  CUR = 0;
 
+// The line of a token, with the index of its file in the upper bits:
+// in the program (0), the index in FILES; in a module, the index in the
+// files of the module, which `lin_c` turns into the one of FILES
+// through `atm_F_<module>`, defined by the program.
+static int lin_of (Tk tk) {
+    if (CUR == 0) {
+        return (tk.file << 20) | tk.lin;
+    }
+    COut* o = &OUTS[CUR];
+    int k = 0;
+    while (k<o->nlfiles && o->lfiles[k]!=tk.file) {
+        k++;
+    }
+    if (k == o->nlfiles) {
+        o->lfiles = realloc(o->lfiles, (o->nlfiles+1) * sizeof(int));
+        o->lfiles[o->nlfiles++] = tk.file;
+    }
+    return (k << 20) | tk.lin;
+}
+
+// The C expression of a line given by `lin_of`, in the current unit.
+static const char* lin_c (int lin) {
+    if (CUR == 0) {
+        return xfmt("%d", lin);
+    }
+    return xfmt("(atm_F_%s[%d]|%d)", MODS[CUR].name, lin>>20, lin&0xFFFFF);
+}
+
 #define KS    (OUTS[CUR].ks)
 #define KN    (OUTS[CUR].kn)
 #define DECLS (OUTS[CUR].decls)
 #define FUNCS (OUTS[CUR].funcs)
 
-static int konst (const char* s, int len) {
-    for (int i=0; i<KN; i++) {
-        if (KS[i].len==len && !memcmp(KS[i].s,s,len)) {
+static int konst_x (const char* s, int len, int tag) {
+    // a string literal is one object per site (atmos-const#20): only
+    // tags are shared
+    for (int i=0; tag && i<KN; i++) {
+        if (KS[i].len==len && KS[i].tag==tag && !memcmp(KS[i].s,s,len)) {
             return i;
         }
     }
     KS = realloc(KS, (KN+1) * sizeof(Const));
     KS[KN].s   = s;
     KS[KN].len = len;
+    KS[KN].tag = tag;
     return KN++;
 }
 
+// A string constant.
+static int konst (const char* s, int len) {
+    return konst_x(s, len, 0);
+}
+
+// A tag constant: the name with no colon.
+static int konst_tag (const char* s, int len) {
+    return konst_x(s, len, 1);
+}
+
 // Decodes the escapes of a single-line string literal, as in Lua.
-static char* decode (Tk tk, int* len) {
+char* str_decode (Tk tk, int* len) {
     char* ret = xalloc(tk.len*4 + 1);
     int n = 0;
     for (int i=0; i<tk.len; i++) {
@@ -618,14 +677,30 @@ static void gen_args (Unit* u, List* es, const char* n) {
 static const char* gen_num (const char* str) {
     int hex = (str[0]=='0' && (str[1]=='x' || str[1]=='X'));
     if (strpbrk(str, hex ? ".pP" : ".eE") == NULL) {
-        unsigned long long v = strtoull(str, NULL, hex ? 16 : 10);
+        unsigned long long v;
+        if (hex) {
+            // wraps, digit by digit (strtoull saturates: review D-L9)
+            v = 0;
+            for (const char* c=str+2; *c!='\0'; c++) {
+                int d = isdigit((unsigned char)*c) ? *c-'0' :
+                        tolower((unsigned char)*c)-'a'+10;
+                v = v*16 + (unsigned long long)d;
+            }
+        } else {
+            v = strtoull(str, NULL, 10);
+        }
         unsigned long long max = OPT_INT32 ?
             2147483647ULL : 9223372036854775807ULL;
         if (hex || (strlen(str)<=19 && v<=max)) {
             return xfmt("a_int((AInt)%lluULL)", v);
         }
     }
-    return xfmt("a_num(%.17g)", strtod(str, NULL));
+    // a float too large is infinite, as `math.huge` (review D-L9)
+    double d = strtod(str, NULL);
+    if (isinf(d)) {
+        return "a_num(1e308*1e308)";    // infinity, with no math.h
+    }
+    return xfmt("a_num(%.17g)", d);
 }
 
 // An immutable variable is borrowed in place. A mutable one is
@@ -666,8 +741,14 @@ static int is_quiet (Expr* e) {
         case E_PARENS:
             return is_quiet(e->u.parens.e);
         case E_UNO:
-            return is_quiet(e->u.uno.e);
+            // unpin changes its place
+            return strcmp(e->tk.str,"unpin") && is_quiet(e->u.uno.e);
         case E_BIN:
+            // `<++` and `++>` walk an iterable, which may run code of
+            // the program (a function, a view), and change a side
+            if (!strcmp(e->tk.str,"<++") || !strcmp(e->tk.str,"++>")) {
+                return 0;
+            }
             return is_quiet(e->u.bin.e1) && is_quiet(e->u.bin.e2);
         case E_INDEX:
             return is_quiet(e->u.index.t) &&
@@ -686,7 +767,26 @@ static Opnd gen_now (Unit* u, Expr* e) {
     return gen_expr(u, e);
 }
 
+static Opnd gen_unpin (Unit* u, Expr* e) {
+    Expr* x = e->u.uno.e;
+    Opnd d = opnd_tmp(u);
+    if (x->tag == E_ACC) {
+        out_try(u, "a_unpin_var(&%s, &%s)", d.c, var_c(u, x->var));
+    } else {
+        Opnd t = gen_expr(u, x->u.index.t);
+        Opnd k = gen_expr(u, x->u.index.idx);
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+        out_try(u, "a_unpin(&%s, %s, %s)", d.c, t.c, k.c);
+        opnd_rel(u, k);
+        opnd_rel(u, t);
+    }
+    return d;
+}
+
 static Opnd gen_uno (Unit* u, Expr* e) {
+    if (!strcmp(e->tk.str, "unpin")) {
+        return gen_unpin(u, e);
+    }
     Opnd x = gen_now(u, e->u.uno.e);
     Opnd d = opnd_tmp(u);
     if (!strcmp(e->tk.str, "-")) {
@@ -695,6 +795,10 @@ static Opnd gen_uno (Unit* u, Expr* e) {
         out_try(u, "a_len(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "~")) {
         out_try(u, "a_bnot(&%s, %s)", d.c, x.c);
+    } else if (!strcmp(e->tk.str, "&")) {
+        // &e: the value must be a constant (atmos-const#10a)
+        out_try(u, "a_freeze(%s)", x.c);
+        out(u, "a_cpy(&%s, %s);", d.c, x.c);
     } else {
         out(u, "a_not(&%s, %s);", d.c, x.c);
     }
@@ -727,13 +831,13 @@ static Opnd gen_binop_to (Unit* u, Tk tk, const char* op, Opnd x, Opnd y,
         { "*",  "a_mul",  "" }, { "/",  "a_div", ""  },
         { "//", "a_idiv", "" }, { "%",  "a_mod", ""  },
         { "++", "a_cat",  "" },
+        { "<++", "a_cat_in", "" }, { "++>", "a_cat_pre", "" },
         { "<",  "a_lt",   "" }, { "<=", "a_le",  ""  },
         { ">",  "a_lt",  "x" }, { ">=", "a_le",  "x" },
         { NULL, NULL, NULL }
     };
     // operator, predicate, negated
     static const char* PREDS[][3] = {
-        { "==",  "a_eq",  ""  }, { "!=",  "a_eq",  "!" },
         { "??",  "a_is",  ""  }, { "!?",  "a_is",  "!" },
         { NULL, NULL, NULL }
     };
@@ -752,6 +856,10 @@ static Opnd gen_binop_to (Unit* u, Tk tk, const char* op, Opnd x, Opnd y,
                 d.c, PREDS[i][2], PREDS[i][1], x.c, y.c);
             done = 1;
         }
+    }
+    if (!strcmp(op,"==") || !strcmp(op,"!=")) {
+        out_try(u, "a_eqop(&%s, %s, %s, %d)", d.c, x.c, y.c, op[0]=='!');
+        done = 1;
     }
     for (int i=0; OPS[i][0]!=NULL; i++) {
         if (!strcmp(OPS[i][0], op)) {
@@ -822,11 +930,123 @@ static void gen_born_in (Unit* u, Expr* val, const char* holder) {
     }
 }
 
+// A constant written only with literals (atmos-const#6a): numbers,
+// strings, tags, nil, booleans, clocks, and such constants inside.
+static int konst_lit (Expr* e) {
+    if (e == NULL) {
+        return 1;
+    }
+    switch (e->tag) {
+        case E_STR:
+            return !e->mut;
+        case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
+        case E_CLK:
+            return 1;
+        case E_PARENS:
+            return konst_lit(e->u.parens.e);
+        case E_TAGGED:
+            return konst_lit(e->u.tagged.e);
+        case E_TABLE:
+            if (!e->u.table.konst) {
+                return 0;
+            }
+            for (int i=0; i<e->u.table.vs.n; i++) {
+                if (!konst_lit(e->u.table.ks.v[i]) ||
+                    !konst_lit(e->u.table.vs.v[i]))
+                {
+                    return 0;
+                }
+            }
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag);
+
+// Runs of at least this many positional constants are built in a loop.
+#define SCALAR_RUN 16
+
+// The number of positional entries from `i` on, in table `e`, whose
+// values are constants with no temporaries (numbers, strings, tags).
+static int scalar_run (Expr* e, int i) {
+    int last = e->u.table.vs.n - 1;
+    int n = 0;
+    for (; i<=last; i++, n++) {
+        Expr* v = e->u.table.vs.v[i];
+        if (e->u.table.ks.v[i] != NULL) {
+            break;
+        }
+        int ok = v->tag==E_NIL || v->tag==E_BOOL || v->tag==E_NUM ||
+                 v->tag==E_TAG || (v->tag==E_STR && !v->mut);
+        if (!ok) {
+            break;
+        }
+    }
+    return n;
+}
+
+// The static initializer of a constant of a run (`scalar_run`), or
+// its index in the constants of the program, in `k`.
+static const char* scalar_init (Expr* v, int* k) {
+    switch (v->tag) {
+        case E_NIL:
+            return "{ .type=A_NIL }";
+        case E_BOOL:
+            return !strcmp(v->tk.str,"true") ?
+                "{ .type=A_BOOL, .u.b=1 }" : "{ .type=A_BOOL, .u.b=0 }";
+        case E_NUM: {
+            // "a_int(...)" or "a_num(...)", with a constant inside
+            const char* c = gen_num(v->tk.str);
+            int i = !strncmp(c, "a_int(", 6);
+            return xfmt("{ .type=%s, .u.%s=%.*s }", (i ? "A_INT" : "A_NUM"),
+                (i ? "i" : "n"), (int)strlen(c)-7, c+6);
+        }
+        case E_TAG:
+            *k = konst_tag(v->tk.str+1, v->tk.len-1);
+            return "{ .type=A_NIL }";
+        default: {  // E_STR
+            int len = v->tk.len;
+            const char* str = v->tk.str;
+            if (v->tk.tag==TK_STR && !v->tk.multi) {
+                str = str_decode(v->tk, &len);
+            }
+            *k = konst(str, len);
+            return "{ .type=A_NIL }";
+        }
+    }
+}
+
 // [ e, id=e, @(k)=e ]: positional entries are numbered from 0, and
 // the last entry, if positional, gives all of its values.
 static Opnd gen_table (Unit* u, Expr* e) {
+    return gen_table_tag(u, e, NULL);
+}
+
+static int NKTABS = 0;
+
+// The table `e`, with the tag of `tag` (an E_TAGGED, or NULL). A constant
+// gets its tag before it is sealed (atmos-const#13a), and a literal one
+// is built once, the first time its constructor runs (#6a).
+static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
+    int konst_ = e->u.table.konst;
+    int once = konst_ && konst_lit(e);
+    int kt = 0;
     Opnd d = opnd_tmp(u);
+    if (once) {
+        kt = NKTABS++;
+        out(u, "static AVal atm_KT%d;", kt);
+        out(u, "if (atm_KT%d.type != A_NIL) {", kt);
+        out(u, "    a_cpy(&%s, atm_KT%d);", d.c, kt);
+        out(u, "} else {");
+        u->ind++;
+    }
     out(u, "a_set(&%s, a_tab());", d.c);
+    if (u->born==e && once) {
+        // a literal belongs to no block (atmos-const#21)
+        u->born = NULL;
+    }
     if (u->born == e) {
         // pinned from birth, so it may hold other pinned values
         u->born = NULL;
@@ -837,7 +1057,45 @@ static Opnd gen_table (Unit* u, Expr* e) {
     for (int i=0; i<=last; i++) {
         Expr* key = e->u.table.ks.v[i];
         Expr* val = e->u.table.vs.v[i];
-        if (key==NULL && i==last && is_multi(val)) {
+        int run = scalar_run(e, i);
+        if (run >= SCALAR_RUN) {
+            // a long run of positional constants: their values in an
+            // array, then one loop, so that the C function stays small
+            // for the C compiler (review D-L11)
+            // the strings and the tags are constants of the program
+            // (`ks`), known only at run time
+            out(u, "{");
+            u->ind++;
+            Buf vs = {0}, ks = {0};
+            int nk = 0;
+            for (int j=0; j<run; j++) {
+                int k = -1;
+                const char* c = scalar_init(e->u.table.vs.v[i+j], &k);
+                nk += (k >= 0);
+                char num[16];
+                snprintf(num, sizeof(num), "%d", k);
+                buf_add(&vs, (j==0 ? "" : ", "));
+                buf_add(&vs, c);
+                buf_add(&ks, (j==0 ? "" : ", "));
+                buf_add(&ks, num);
+            }
+            out(u, "static const AVal vs[%d] = { %s };", run, vs.s);
+            if (nk > 0) {
+                out(u, "static const int ks[%d] = { %s };", run, ks.s);
+            }
+            free(vs.s);
+            free(ks.s);
+            out(u, "for (int j=0; j<%d; j++) {", run);
+            out(u, "    AVal v = %s;", (nk>0 ? "(ks[j] < 0) ? vs[j] : atm_K[ks[j]]" : "vs[j]"));
+            out(u, "    a_born(%s, v);", d.c);
+            out(u, "    if ((st = a_setindex(%s, a_int(%d+j), v)) != A_OK) goto CL_%d;",
+                d.c, n, u->cleanup);
+            out(u, "}");
+            u->ind--;
+            out(u, "}");
+            n += run;
+            i += run - 1;
+        } else if (key==NULL && i==last && is_multi(val)) {
             Dst m = dst_multi(u);
             gen(u, val, m);
             out_try(u, "a_tab_fill(%s, %d, %s)", d.c, n, m.n);
@@ -858,13 +1116,29 @@ static Opnd gen_table (Unit* u, Expr* e) {
             opnd_rel(u, v);
         }
     }
+    if (tag != NULL) {
+        out_try(u, "a_tag(%s, atm_K[%d])", d.c,
+            konst_tag(tag->tk.str+1,tag->tk.len-1));
+    }
+    if (konst_) {
+        out_try(u, "a_freeze_new(%s, %d)", d.c, once);
+    }
+    if (once) {
+        out(u, "a_cpy(&atm_KT%d, %s);", kt, d.c);
+        u->ind--;
+        out(u, "}");
+    }
     return d;
 }
 
 // :X [...]: tags the table in place.
 static Opnd gen_tagged (Unit* u, Expr* e) {
+    Expr* x = e->u.tagged.e;
+    if (x->tag==E_TABLE && x->u.table.konst) {
+        return gen_table_tag(u, x, e);
+    }
     Opnd t = gen_expr(u, e->u.tagged.e);
-    out_try(u, "a_tag(%s, atm_K[%d])", t.c, konst(e->tk.str+1,e->tk.len-1));
+    out_try(u, "a_tag(%s, atm_K[%d])", t.c, konst_tag(e->tk.str+1,e->tk.len-1));
     return t;
 }
 
@@ -1042,7 +1316,7 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
         out(u, "    return A_AWAIT;");
         out0(u, "AW_%d:", pc);
         out(u, "    base = a_top;");
-        out(u, "    a_lin = %d;", u->lin);
+        out(u, "    a_lin = %s;", lin_c(u->lin));
         out(u, "    a_depth = D + %d;", u->level);
         out(u, "    st = a_pin_resumed(tr);");
         if (d.kind == D_MULTI) {
@@ -1086,7 +1360,7 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
             out(u, "    return A_AWAIT;");
             out0(u, "AW_%d:", pc);
             out(u, "    base = a_top;");
-            out(u, "    a_lin = %d;", u->lin);
+            out(u, "    a_lin = %s;", lin_c(u->lin));
             out(u, "    a_depth = D + %d;", u->level);
             out(u, "    st = a_pin_resumed(tr);");
             if (d.kind == D_MULTI) {
@@ -1098,6 +1372,12 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
         }
         if (mine[i].pin != NULL) {
             out(u, "a_pin_end(NULL, %s, &st, 0);", pin_ref(mine[i].pin));
+            continue;
+        }
+        if (mine[i].out == 4) {
+            out(u, "if (a_truthy(L[%d])) {", mine[i].flag);
+            out(u, "    a_mute_unhook(L[%d]);", mine[i].ot);
+            out(u, "}");
             continue;
         }
         if (mine[i].out == 3) {
@@ -1239,7 +1519,7 @@ static void gen_block_x (Unit* u, List* es, Dst d, Hnd h) {
         // C diagnostics and debuggers point to the source line
         Tk tk = es->v[i]->tk;
         out0(u, "#line %d %s", tk.lin, file_q(tk));
-        out(u, "a_lin = %d;", lin_of(tk));
+        out(u, "a_lin = %s;", lin_c(lin_of(tk)));
         u->lin = lin_of(tk);
         gen(u, es->v[i], (i == es->n-1) ? d : dst_none());
         if (i < es->n-1) {
@@ -1268,14 +1548,43 @@ static void gen_do (Unit* u, Expr* e, Dst d) {
     }
     Hnd h = hnd_none();
     h.esc  = ++u->nlabels;
-    h.esck = konst(e->tk.str+1, e->tk.len-1);
+    h.esck = konst_tag(e->tk.str+1, e->tk.len-1);
     h.escd = d;
     gen_block_x(u, es, d, h);
     out0(u, "LE_%d: ;", h.esc);
 }
 
+// defer { :mute {...} }  defer { :unmute {...} }: the function (kind 1
+// or 2) waits for the mutes of the scope, until the block ends.
+static void gen_mute_hook (Unit* u, Expr* e, Expr* fe, int kind) {
+    Opnd f = gen_expr(u, fe);
+    int fs = slot_new(u);
+    out(u, "a_cpy(&L[%d], %s);", fs, f.c);
+    opnd_rel(u, f);
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+    out_try(u, "a_mute_hook(%d, L[%d])", kind, fs);
+    Defer d;
+    memset(&d, 0, sizeof(d));
+    d.flag  = slot_new(u);
+    d.trail = -1;
+    d.out   = 4;
+    d.ot    = fs;
+    out(u, "a_set(&L[%d], a_bool(1));", d.flag);
+    u->defs = realloc(u->defs, (u->ndefs+1) * sizeof(Defer));
+    u->defs[u->ndefs++] = d;
+}
+
 // defer {...}: registers the body to run when the block exits.
 static void gen_defer (Unit* u, Expr* e) {
+    if (e->u.defer.fm != NULL) {
+        gen_mute_hook(u, e, e->u.defer.fm, 1);
+    }
+    if (e->u.defer.fu != NULL) {
+        gen_mute_hook(u, e, e->u.defer.fu, 2);
+    }
+    if (e->u.defer.blk == NULL) {
+        return;
+    }
     int flag = slot_new(u);
     u->defs = realloc(u->defs, (u->ndefs+1) * sizeof(Defer));
     u->defs[u->ndefs].flag = flag;
@@ -1375,10 +1684,11 @@ static int op_scalar (const char* op) {
 // An expression whose value is never an object.
 static int expr_scalar (Expr* e) {
     switch (e->tag) {
+        case E_STR:
+            return !e->mut;
         case E_NIL:
         case E_BOOL:
         case E_NUM:
-        case E_STR:
         case E_TAG:
         case E_CLK:
             return 1;
@@ -1395,12 +1705,25 @@ static int expr_scalar (Expr* e) {
     }
 }
 
+// A frozen literal, `&[1, 2]` or `:T &[x=1]`: one table of the program,
+// built once, that follows no block (atmos-const#21).
+static int frozen_lit (Expr* e) {
+    while (e->tag == E_PARENS) {
+        e = e->u.parens.e;
+    }
+    Expr* tab = (e->tag == E_TAGGED) ? e->u.tagged.e : e;
+    return tab->tag==E_TABLE && tab->u.table.konst && konst_lit(e);
+}
+
 // After a declaration: a pin takes ownership of a task or pool; a val
-// or var only accepts one that is pinned elsewhere.
+// or var only accepts one that is pinned elsewhere. A pin of a frozen
+// literal only refers to it, and is bound as a val (atmos#177).
 static void gen_dcl_chk (Unit* u, Expr* e) {
+    int lit = (e->u.dcl.n==1 && e->u.dcl.set!=NULL &&
+               frozen_lit(e->u.dcl.set));
     for (int i=0; i<e->u.dcl.n; i++) {
         const char* v = var_c(u, e->vars[i]);
-        if (e->vars[i]->kind == V_PIN) {
+        if (e->vars[i]->kind==V_PIN && !lit) {
             gen_pin(u, v);
         } else if (u->scalar) {
             // no object: nothing to name or to check
@@ -1435,7 +1758,8 @@ static void gen_dcl (Unit* u, Expr* e) {
         if (tab->tag == E_TAGGED) {
             tab = tab->u.tagged.e;
         }
-        int born = (e->vars[0]->kind==V_PIN && tab->tag==E_TABLE);
+        int born = (e->vars[0]->kind==V_PIN && tab->tag==E_TABLE &&
+                    !tab->u.table.konst);
         // pin x = spawn T(...)
         if (e->vars[0]->kind==V_PIN && tab->tag==E_SPAWN &&
             tab->u.spawn.pool==NULL)
@@ -1453,7 +1777,7 @@ static void gen_dcl (Unit* u, Expr* e) {
         Opnd o = gen_expr(u, e->u.dcl.set);
         // the initialization may span lines: an error of the
         // declaration is in its own line
-        out(u, "a_lin = %d;", lin_of(e->tk));
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
         gen_boxes(u, e);
         opnd_mov(u, o, var_c(u,e->vars[0]));
         if (born) {
@@ -1467,7 +1791,7 @@ static void gen_dcl (Unit* u, Expr* e) {
     } else {
         Dst m = dst_multi(u);
         gen(u, e->u.dcl.set, m);
-        out(u, "a_lin = %d;", lin_of(e->tk));
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
         out(u, "a_adj(%s, %d);", m.n, k);
         gen_boxes(u, e);
         for (int i=0; i<k; i++) {
@@ -1635,10 +1959,11 @@ static void gen_set_op (Unit* u, Expr* e) {
 
     Opnd v = gen_expr(u, e->u.set.src);
     if (!strcmp(op,"++")) {
-        // a table is extended in place; any other value is rebound
-        out(u, "if (%s.type == A_TAB) {", cur.c);
+        // a table or a string is extended in place; any other value is
+        // rebound
+        out(u, "if (%s.type==A_TAB || %s.type==A_STR) {", cur.c, cur.c);
         u->ind++;
-        out(u, "a_lin = %d;", lin_of(e->tk));
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
         out_try(u, "a_cat_set(%s, %s)", cur.c, v.c);
         opnd_rel(u, cur);
         opnd_rel(u, v);
@@ -1649,7 +1974,7 @@ static void gen_set_op (Unit* u, Expr* e) {
         u->ind++;
         if (e->u.set.fixed) {
             // a name that cannot be reassigned
-            out(u, "a_lin = %d;", lin_of(e->tk));
+            out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
             out_try(u, "a_error(\"invalid set : expected table or mutable "
                 "variable : got %%s\", a_typename(%s))", cur.c);
             u->ind--;
@@ -1691,7 +2016,7 @@ static void gen_set_out (Unit* u, Expr* e) {
         err(dst->tk, "invalid set :out : expected variable, field, or index");
     }
     Opnd v = gen_expr(u, e->u.set.src);
-    out(u, "a_lin = %d;", lin_of(e->tk));
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     if (dst->tag == E_INDEX) {
         if (dst->u.index.kind == IDX_NEXT) {
             // t@+: the index that is next now
@@ -1738,14 +2063,14 @@ static void gen_set (Unit* u, Expr* e) {
             gen_born_in(u, e->u.set.src, ls[0].t.c);
         }
         Opnd v = gen_expr(u, e->u.set.src);
-        out(u, "a_lin = %d;", lin_of(e->tk));
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
         u->scalar = expr_scalar(e->u.set.src);
         gen_assign_x(u, ls[0], v);
         u->scalar = 0;
     } else {
         Dst m = dst_multi(u);
         gen(u, e->u.set.src, m);
-        out(u, "a_lin = %d;", lin_of(e->tk));
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
         out(u, "a_adj(%s, %d);", m.n, k);
         // all values are taken before the first assignment
         Opnd* vs = xalloc(k * sizeof(Opnd));
@@ -1907,9 +2232,35 @@ static void gen_loop (Unit* u, Expr* e, Dst d) {
     out(u, "while (1) {");
     u->ind++;
     if (iter) {
-        out_try(u, "a_next(%s, %s, %s, &%s, &%s, &%s)", it.c, lim.c, stp.c, pos.c, k, v);
+        if (e->u.loop.n == 1) {
+            // one name: the value is not read (atmos-lang, after #130b)
+            out_try(u, "a_next1(%s, %s, %s, &%s, &%s, &%s)", it.c, lim.c, stp.c, pos.c, k, v);
+        } else if (e->u.loop.n==0 || e->u.loop.n==2) {
+            // no name: a step of each member, with no check of the key
+            // that one name would bind (review D-L7)
+            out_try(u, "a_next(%s, %s, %s, &%s, &%s, &%s)", it.c, lim.c, stp.c, pos.c, k, v);
+        } else {
+            // three names or more (atmos-iter#53d): the values after the
+            // second, as multiple returns; the names missing a value
+            // are nil
+            out(u, "{");
+            u->ind++;
+            out(u, "int nx_ = 0;");
+            out_try(u, "a_next_x(%s, %s, %s, &%s, &%s, &%s, &nx_)", it.c, lim.c, stp.c, pos.c, k, v);
+            Buf xs = { NULL, 0, 0 };
+            buf_add(&xs, "");
+            for (int i=2; i<e->u.loop.n; i++) {
+                buf_add(&xs, (i > 2) ? ", &" : "&");
+                buf_add(&xs, var_c(u, e->vars[i]));
+            }
+            out(u, "AVal* xs_[] = { %s };", xs.s);
+            out(u, "a_next_bind(nx_, %d, xs_);", e->u.loop.n - 2);
+            free(xs.s);
+            u->ind--;
+            out(u, "}");
+        }
         out(u, "if (%s.type == A_NIL) break;", k);
-        for (int i=0; i<e->u.loop.n && i<2; i++) {
+        for (int i=0; i<e->u.loop.n; i++) {
             out(u, "a_name(%s, %s);", var_c(u,e->vars[i]),
                 var_depth(u,e->vars[i]));
         }
@@ -2085,7 +2436,7 @@ static void gen_call (Unit* u, Expr* e, Dst d) {
                 err(e->tk, "invalid abort : expected single argument");
             }
             Opnd x = gen_expr(u, args.v[0]);
-            out(u, "a_lin = %d;", lin_of(e->tk));
+            out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
             out_try(u, "a_abort(%s)", x.c);
             opnd_rel(u, x);
             store_void(u, d);
@@ -2121,7 +2472,7 @@ static void gen_call (Unit* u, Expr* e, Dst d) {
     out(u, "{");
     u->ind++;
     out(u, "int b = a_top - %s;", m.n);
-    out(u, "a_lin = %d;", lin_of(e->tk));
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     out_try(u, "a_call(%s, b)", f.c);
     switch (d.kind) {
         case D_NONE:
@@ -2240,7 +2591,7 @@ static const char* gen_task (Proto* p, Var** pars, int npar, List* body,
     trail_new(&u, name, -1, 0);
     // the parameters are names of the body of the task
     if (npar > 0) {
-        out(&u, "a_lin = %d;", flin);
+        out(&u, "a_lin = %s;", lin_c(flin));
     }
     for (int i=0; i<npar; i++) {
         out(&u, "a_name_arg(L[%d], D);", pars[i]->slot);
@@ -2303,7 +2654,7 @@ static const char* gen_func (Expr* e) {
     // parameters are immutable copies of the arguments, names of the
     // body of the function
     if (e->u.proto.n > 0) {
-        out(&u, "a_lin = %d;", lin_of(e->tk));
+        out(&u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     }
     for (int i=0; i<e->u.proto.n; i++) {
         out(&u, "if (argc > %d) a_cpy(&%s, argv[%d]);",
@@ -2341,6 +2692,14 @@ static Opnd gen_proto (Unit* u, Expr* e) {
     } else {
         const char* name = gen_func(e);
         out(u, "a_set(&%s, a_func(%s, %d));", d.c, name, p->ncaps);
+        if (p->closed) {
+            out(u, "A_FUNC_OF(%s)->closed = 1;", d.c);
+        }
+    }
+    if (e->u.proto.tag.str != NULL) {
+        Tk tg = e->u.proto.tag;
+        out(u, "%s.u.o->tag = a_tag_id(atm_K[%d]);", d.c,
+            konst_tag(tg.str+1,tg.len-1));
     }
     for (int i=0; i<p->ncaps; i++) {
         out(u, "a_cpy(&A_FUNC_OF(%s)->caps[%d], %s);",
@@ -2364,8 +2723,33 @@ typedef struct Pre {
 static Pre* PRES  = NULL;
 static int  NPRES = 0;
 
+// The typed reads of a variable in a native literal, `$x:text`: the
+// text of bytes (atmos-slices#120a), `$x:int` and `$x:number`: a number
+// as a C integer and as a C float (atmos#160). Each is checked.
+static const struct { const char* ty; const char* fmt; } NAT_TYS[] = {
+    { "text",   "a_text(%s)"          },
+    { "int",    "a_cint(%s, \"%.*s\")" },
+    { "number", "a_cnum(%s, \"%.*s\")" },
+};
+
+// The typed read after the name of a variable in a native literal, at
+// `s` (`:text` in `$x:text`), or -1.
+static int nat_ty (const char* s) {
+    if (s[0] != ':') {
+        return -1;
+    }
+    int len = nat_id(s+1);
+    for (int i=0; i<(int)(sizeof(NAT_TYS)/sizeof(NAT_TYS[0])); i++) {
+        if ((int)strlen(NAT_TYS[i].ty)==len && !strncmp(s+1, NAT_TYS[i].ty, len)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 // `C code`: statements, declarations, or an expression converted
-// according to its tag. `$x` is the variable `x`, as an `AVal`.
+// according to its tag. `$x` is the variable `x`, as an `AVal`, and
+// `$x:text`, `$x:int`, and `$x:number` its value for C, checked.
 static void gen_nat (Unit* u, Expr* e, Dst d) {
     const char* s;
     NatKind kind = nat_kind(e->tk.str, &s);
@@ -2375,7 +2759,12 @@ static void gen_nat (Unit* u, Expr* e, Dst d) {
     int n = 0;
     while (*s != '\0') {
         int len = (s[0] == '$') ? nat_id(s+1) : 0;
-        if (len > 0) {
+        int ty  = (len > 0) ? nat_ty(s+1+len) : -1;
+        if (ty >= 0) {
+            buf_add(&code, xfmt(NAT_TYS[ty].fmt, var_c(u, e->vars[n++]),
+                len, s+1));
+            s += 1 + len + 1 + strlen(NAT_TYS[ty].ty);
+        } else if (len > 0) {
             buf_add(&code, var_c(u, e->vars[n++]));
             s += 1 + len;
         } else {
@@ -2407,7 +2796,7 @@ static void gen_nat (Unit* u, Expr* e, Dst d) {
     static const char* CONV[] = {
         NULL, NULL,
         "a_int((AInt)(", "a_num((double)(", "a_bool(0 != (",
-        "a_strn((", "((", "a_number(("
+        "a_bytesn((", "((", "a_number((", "a_tagzn(("
     };
     Opnd t = opnd_tmp(u);
     buf_add(&u->body, line);
@@ -2459,11 +2848,11 @@ static Opnd* gen_filters (Unit* u, Patt** fs, int nf, int* n);
 
 // The constants of a context value: its tag and its two keys.
 static const char* ctx_keys (void) {
-    return xfmt("atm_K[%d], atm_K[%d], atm_K[%d]", konst("Context",7),
-        konst("enter",5), konst("leave",5));
+    return xfmt("atm_K[%d], atm_K[%d], atm_K[%d]", konst_tag("Context",7),
+        konst_tag("enter",5), konst_tag("leave",5));
 }
 
-// in [<P>] X, ...: binds what the next spawn or pool creates.
+// context [<P>] X, ...: binds what the next spawn or pool creates.
 static void gen_bind (Unit* u, Expr* ctx, Opnd x, Patt* cpat) {
     if (ctx == NULL) {
         return;
@@ -2482,6 +2871,26 @@ static void gen_bind (Unit* u, Expr* ctx, Opnd x, Patt* cpat) {
     }
 }
 
+// solo|stage [<P>], ...: what the next spawn or pool creates is a solo
+// or a stage.
+static void gen_gbind (Unit* u, int kind, Patt* p) {
+    if (kind == 0) {
+        return;
+    }
+    if (p != NULL) {
+        int n;
+        Opnd* os = gen_filters(u, &p, 1, &n);
+        out(u, "    st = a_solo_bind(%d, fs, 1);", kind);
+        out(u, "}");
+        out(u, "if (st != A_OK) goto CL_%d;", u->cleanup);
+        for (int i=0; i<n; i++) {
+            opnd_rel(u, os[i]);
+        }
+    } else {
+        out_try(u, "a_solo_bind(%d, NULL, 0)", kind);
+    }
+}
+
 static void gen_spawn (Unit* u, Expr* e, Dst d) {
     Expr* ctx = e->u.spawn.ctx;
     Opnd cx = (ctx == NULL) ? opnd_c(NULL) : gen_expr(u, ctx);
@@ -2494,7 +2903,7 @@ static void gen_spawn (Unit* u, Expr* e, Dst d) {
     gen_args(u, &e->u.spawn.args, m.n);
 
     Opnd t = opnd_tmp(u);
-    out(u, "a_lin = %d;", lin_of(e->tk));
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     // a statement, or the value of a `pin`: the block of the spawn
     // pins the task from birth
     int stmt = (d.kind==D_NONE && e->u.spawn.pool==NULL);
@@ -2507,10 +2916,12 @@ static void gen_spawn (Unit* u, Expr* e, Dst d) {
     if (born && holder!=NULL) {
         // the value of a field: pinned from birth with its table
         gen_bind(u, ctx, cx, e->u.spawn.cpat);
+        gen_gbind(u, e->u.spawn.gkind, e->u.spawn.gpat);
         out_try(u, "a_spawn_in(&%s, %s, a_top-%s, %s)", t.c, f.c, m.n,
             holder);
     } else if (stmt || born) {
         gen_bind(u, ctx, cx, e->u.spawn.cpat);
+        gen_gbind(u, e->u.spawn.gkind, e->u.spawn.gpat);
         out_try(u, "a_spawn_pin(&%s, %s, a_top-%s)", t.c, f.c, m.n);
     } else {
         if (e->u.spawn.pool != NULL) {
@@ -2518,6 +2929,7 @@ static void gen_spawn (Unit* u, Expr* e, Dst d) {
             out_try(u, "a_spawn_pool(%s)", pool.c);
         }
         gen_bind(u, ctx, cx, e->u.spawn.cpat);
+        gen_gbind(u, e->u.spawn.gkind, e->u.spawn.gpat);
         out_try(u, "a_spawn(&%s, %s, %s, a_top-%s)", t.c, f.c, pool.c, m.n);
     }
     if (ctx != NULL) {
@@ -2624,7 +3036,7 @@ static void gen_spawn_tra (Unit* u, int id, Expr* blk, ParMode mode, int key,
                            const char* ret, DKind want, int flag)
 {
     gen_tra(u, id, &blk->u.block.es, mode, key, ret, blk->tk.lin, want, flag);
-    out(u, "a_lin = %d;", lin_of(blk->tk));
+    out(u, "a_lin = %s;", lin_c(lin_of(blk->tk)));
     out_try(u, "a_trail_spawn(t, %d)", id);
 }
 
@@ -2709,7 +3121,7 @@ static void gen_suspend (Unit* u, Dst d) {
     out(u, "    return A_AWAIT;");
     out0(u, "AW_%d:", pc);
     out(u, "    base = a_top;");
-    out(u, "    a_lin = %d;", u->lin);
+    out(u, "    a_lin = %s;", lin_c(u->lin));
     out(u, "    a_depth = D + %d;", u->level);
     out(u, "    st = a_resumed(tr, k);");
     out(u, "}");
@@ -2739,11 +3151,8 @@ static void patt_eval (Unit* u, Patt* p, Opnd* os, int* n) {
         case PT_ALL:
             os[(*n)++] = gen_expr(u, p->e);
             break;
-        case PT_UNTIL:
-        case PT_WHILE:
-            if (p->a != NULL) {
-                patt_eval(u, p->a, os, n);
-            }
+        case PT_PIPE:
+            patt_eval(u, p->a, os, n);
             os[(*n)++] = gen_expr(u, p->e);
             break;
         case PT_NOT:
@@ -2753,10 +3162,6 @@ static void patt_eval (Unit* u, Patt* p, Opnd* os, int* n) {
         case PT_OR:
             patt_eval(u, p->a, os, n);
             patt_eval(u, p->b, os, n);
-            break;
-        case PT_CNT:
-            os[(*n)++] = gen_expr(u, p->e);
-            patt_eval(u, p->a, os, n);
             break;
     }
 }
@@ -2779,11 +3184,9 @@ static const char* patt_build (Unit* u, Patt* p, Opnd* os, int* n, int* k) {
         case PT_ALL:
             c = xfmt("a_pt_pool(%d, %s)", p->kind==PT_ALL, os[(*n)++].c);
             break;
-        case PT_UNTIL:
-        case PT_WHILE:
-            a = (p->a != NULL) ? patt_build(u, p->a, os, n, k) : "NULL";
-            c = xfmt("a_pt_pred(%d, %s, %s)", p->kind==PT_UNTIL, a,
-                os[(*n)++].c);
+        case PT_PIPE:
+            a = patt_build(u, p->a, os, n, k);
+            c = xfmt("a_pt_pipe(%s, %s)", a, os[(*n)++].c);
             break;
         case PT_NOT:
             a = patt_build(u, p->a, os, n, k);
@@ -2795,12 +3198,6 @@ static const char* patt_build (Unit* u, Patt* p, Opnd* os, int* n, int* k) {
             b = patt_build(u, p->b, os, n, k);
             c = xfmt("a_pt_bin(%d, %s, %s)", p->kind==PT_AND, a, b);
             break;
-        case PT_CNT: {
-            const char* cnt = os[(*n)++].c;
-            a = patt_build(u, p->a, os, n, k);
-            c = xfmt("a_pt_cnt(%s, %s)", cnt, a);
-            break;
-        }
     }
     const char* v = xfmt("p%d", (*k)++);
     out(u, "    APatt* %s = %s;", v, c);
@@ -2820,13 +3217,10 @@ static void gen_await_patt (Unit* u, Patt* p, int lin, Dst d) {
     int n = 0;
     patt_eval(u, p, os, &n);
 
-    out(u, "a_lin = %d;", lin);
+    out(u, "a_lin = %s;", lin_c(lin));
     if (p->kind == PT_VAL) {
         // a single value needs no pattern
         out(u, "st = a_await_val(tr, %s);", os[0].c);
-    } else if (p->kind==PT_CNT && p->a->kind==PT_VAL) {
-        // nor does a single value that is counted
-        out(u, "st = a_await_cnt(tr, %s, %s);", os[0].c, os[1].c);
     } else {
         out(u, "{");
         int i = 0;
@@ -2891,7 +3285,7 @@ static void gen_mute (Unit* u, Expr* e) {
     int n;
     Patt** fs = mute_filt(e->u.mute.fs, e->u.mute.nf);
     Opnd* os = gen_filters(u, fs, e->u.mute.nf, &n);
-    out(u, "    a_lin = %d;", lin_of(e->tk));
+    out(u, "    a_lin = %s;", lin_c(lin_of(e->tk)));
     out(u, "    st = a_mute(%s, %s, fs, %d);", t.c, on.c, e->u.mute.nf);
     out(u, "}");
     out(u, "if (st != A_OK) goto CL_%d;", u->cleanup);
@@ -2915,7 +3309,7 @@ static void gen_mute_on (Unit* u, Expr* e, Dst d) {
     Patt** fs = mute_filt(e->u.mute_on.fs, e->u.mute_on.nf);
     Opnd* os = gen_filters(u, fs, e->u.mute_on.nf, &n);
     out(u, "    a_trail_mute(t, %d, atm_K[%d], fs, %d);",
-        id, konst(e->tk.str+1,e->tk.len-1), e->u.mute_on.nf);
+        id, konst_tag(e->tk.str+1,e->tk.len-1), e->u.mute_on.nf);
     out(u, "}");
     for (int i=0; i<n; i++) {
         opnd_rel(u, os[i]);
@@ -2937,7 +3331,7 @@ static void gen_solo (Unit* u, Expr* e, Dst d) {
 
     int n;
     Opnd* os = gen_filters(u, e->u.solo.fs, e->u.solo.nf, &n);
-    out(u, "    a_lin = %d;", lin_of(e->tk));
+    out(u, "    a_lin = %s;", lin_c(lin_of(e->tk)));
     out(u, "    st = a_trail_solo(t, %d, %d, fs, %d);",
         id, e->u.solo.kind, e->u.solo.nf);
     out(u, "}");
@@ -2953,7 +3347,7 @@ static void gen_solo (Unit* u, Expr* e, Dst d) {
     store(u, r, d);
 }
 
-// context [<P>] {...}  |  in [<P>] X, do {...}: the block runs as a
+// context [<P>] {...}  |  context [<P>] X {...}: the block runs as a
 // transparent task that is a context, before its first reaction.
 static void gen_context (Unit* u, Expr* e, Dst d) {
     Expr* pair = e->u.context.pair;
@@ -2965,7 +3359,7 @@ static void gen_context (Unit* u, Expr* e, Dst d) {
     gen_trail_end(u, id);
     Expr* blk = e->u.context.blk;
     gen_tra(u, id, &blk->u.block.es, PAR_NONE, 0, r.c, blk->tk.lin, D_NONE, -1);
-    out(u, "a_lin = %d;", lin_of(e->tk));
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     if (pair != NULL) {
         out_try(u, "a_trail_context_val(t, %d, %s, %s)", id, pr.c, ctx_keys());
         opnd_rel(u, pr);
@@ -2980,7 +3374,7 @@ static void gen_context (Unit* u, Expr* e, Dst d) {
             opnd_rel(u, os[i]);
         }
     }
-    out(u, "a_lin = %d;", lin_of(blk->tk));
+    out(u, "a_lin = %s;", lin_c(lin_of(blk->tk)));
     out_try(u, "a_trail_spawn(t, %d)", id);
     out(u, "st = a_await_trails(tr, %d, 1);", id);
     gen_suspend(u, dst_none());
@@ -2998,7 +3392,7 @@ static void gen_ctxfn (Unit* u, Expr* e) {
     }
     int id = ctx->u.context.id;
     Opnd f = gen_expr(u, e->u.ctxfn.f);
-    out(u, "a_lin = %d;", lin_of(e->tk));
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     out_try(u, "a_ctx_%s(t, %d, %s)", e->u.ctxfn.leave ? "leave" : "enter",
         id, f.c);
     opnd_rel(u, f);
@@ -3027,7 +3421,7 @@ static void gen_emit (Unit* u, Expr* e) {
         to = gen_expr(u, e->u.emit.to);
     }
     Opnd v = gen_expr(u, e->u.emit.e);
-    out(u, "a_lin = %d;", lin_of(e->tk));
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     out_try(u, "a_emit(%s, %s)", to.c, v.c);
     opnd_rel(u, to);
     opnd_rel(u, v);
@@ -3066,13 +3460,19 @@ static Opnd gen_expr (Unit* u, Expr* e) {
             int len = e->tk.len;
             const char* str = e->tk.str;
             if (e->tk.tag==TK_STR && !e->tk.multi) {
-                str = decode(e->tk, &len);
+                str = str_decode(e->tk, &len);
+            }
+            if (e->mut) {
+                // *"...": a new mutable copy of the frozen literal
+                Opnd d = opnd_tmp(u);
+                out(u, "a_set(&%s, a_str_mut(atm_K[%d]));", d.c, konst(str,len));
+                return d;
             }
             return opnd_c(xfmt("atm_K[%d]", konst(str,len)));
         }
         case E_TAG:
-            // a tag is the string after the colon
-            return opnd_c(xfmt("atm_K[%d]", konst(e->tk.str+1,e->tk.len-1)));
+            // a tag is the name after the colon
+            return opnd_c(xfmt("atm_K[%d]", konst_tag(e->tk.str+1,e->tk.len-1)));
         case E_ACC:
             return gen_acc(u, e);
         case E_INDEX:
@@ -3115,6 +3515,7 @@ static Opnd gen_expr (Unit* u, Expr* e) {
                 gen_bind(u, e->u.tasks.ctx, cx, e->u.tasks.cpat);
                 opnd_rel(u, cx);
             }
+            gen_gbind(u, e->u.tasks.gkind, e->u.tasks.gpat);
             out_try(u, "a_tasks(&%s, %s)", t.c, n.c);
             opnd_rel(u, n);
             return t;
@@ -3203,7 +3604,7 @@ static void gen (Unit* u, Expr* e, Dst d) {
             // starts it, pinned to the enclosing block
             Opnd f = opnd_tmp(u);
             Opnd t = opnd_tmp(u);
-            out(u, "a_lin = %d;", lin_of(e->tk));
+            out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
             out(u, "a_set(&%s, a_task(&%s, 0));", f.c, name);
             out_try(u, "a_spawn_mod(&%s, %s, a_top)", t.c, f.c);
             opnd_rel(u, f);
@@ -3266,9 +3667,23 @@ static char* unit_c (int mod, const char* main) {
 
     Buf c = { NULL, 0, 0 };
     buf_add(&c, "#include \"atmos.h\"\n\n");
-    for (int i=0; i<NPRES; i++) {
-        if (!PRES[i].once || PRES[i].mod==mod) {
+    if (NMODS == 1) {
+        // one unit: the preludes in the order of the program
+        for (int i=0; i<NPRES; i++) {
             buf_add(&c, PRES[i].c);
+        }
+    } else {
+        // every `:prelude.h` first, so that the `:prelude.c` of a module
+        // sees the headers of modules compiled after it (sdl-tux)
+        for (int i=0; i<NPRES; i++) {
+            if (!PRES[i].once) {
+                buf_add(&c, PRES[i].c);
+            }
+        }
+        for (int i=0; i<NPRES; i++) {
+            if (PRES[i].once && PRES[i].mod==mod) {
+                buf_add(&c, PRES[i].c);
+            }
         }
     }
     buf_add(&c, "\n");
@@ -3278,6 +3693,18 @@ static char* unit_c (int mod, const char* main) {
             buf_add(&c, xfmt("    %s,\n", quote(FILES[i], strlen(FILES[i]))));
         }
         buf_add(&c, "};\n\n");
+        // the files of each module, as indexes in atm_files
+        for (int m=1; m<NMODS; m++) {
+            COut* om = &OUTS[m];
+            buf_add(&c, xfmt("const int atm_F_%s[] = {", MODS[m].name));
+            for (int j=0; j<om->nlfiles; j++) {
+                buf_add(&c, xfmt(" %d,", om->lfiles[j] << 20));
+            }
+            buf_add(&c, (om->nlfiles == 0) ? " 0 };\n" : " };\n");
+        }
+        buf_add(&c, "\n");
+    } else {
+        buf_add(&c, xfmt("extern const int atm_F_%s[];\n\n", MODS[mod].name));
     }
 
     // top-level variables: its own, and those it uses of other units
@@ -3302,8 +3729,9 @@ static char* unit_c (int mod, const char* main) {
         buf_add(&c, "static void atm_consts_init (void) {\n");
     }
     for (int i=0; i<KN; i++) {
-        buf_add(&c, xfmt("    atm_K[%d] = a_str(%s, %d);\n",
-            i, quote(KS[i].s,KS[i].len), KS[i].len));
+        buf_add(&c, xfmt("    atm_K[%d] = %s(%s, %d);\n",
+            i, KS[i].tag ? "a_tagn" : "a_str_lit",
+            quote(KS[i].s,KS[i].len), KS[i].len));
     }
     buf_add(&c, "}\n\n");
 
@@ -3335,6 +3763,10 @@ static char* unit_c (int mod, const char* main) {
                 MODS[i].name));
         }
         buf_add(&c, "\n");
+    }
+    if (OPT_TEST) {
+        // under -t the generic main runs no loop (atmos-envs#10)
+        buf_add(&c, "int atm_test_mode = 1;\n\n");
     }
     buf_add(&c, "AStatus atm_main (void) {\n");
     if (multi) {

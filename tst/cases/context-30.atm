@@ -1,4 +1,4 @@
-;; #23: in X, await T(): what the await starts lives in the context, the code after does not
+;; #23: context X { await T() }: what the await starts lives in the context, the code after does not
 var layer = :world
 val panel = :Context [
     enter = \{ val o = layer ; set layer = :panel ; o },
@@ -10,7 +10,7 @@ task T () {
     10
 }
 spawn {
-    val v = in panel, await T()
+    val v = context panel { await T() }
     print("after", v, layer)
     await :go
     print("later", layer)

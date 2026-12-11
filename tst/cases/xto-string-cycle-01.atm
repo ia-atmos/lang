@@ -1,0 +1,16 @@
+import to ; ;; xto.string and print write a cycle as <cycle> (it was a crash)
+pin c = [1]
+set c.me = c
+print(to.string(c))
+print(c)
+;; a table seen twice, with no cycle, is written each time
+pin d = [x=[1], y=nil]
+set d.y = d.x
+print(to.string(d))
+;; a longer cycle
+pin a = [n=:a]
+pin b = [n=:b, a=a]
+set a.b = b
+print(to.string(a))
+set c.me = nil
+set a.b = nil

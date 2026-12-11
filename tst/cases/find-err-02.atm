@@ -1,1 +1,2 @@
-iter.filter([1], 10)
+import iter
+iter.filter(iter.v([1]), 10)

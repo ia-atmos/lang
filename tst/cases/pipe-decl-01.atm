@@ -1,0 +1,10 @@
+;; the escapes of a declared name after -> (#204.1): iter.x for the pipe
+;; of iter, (x) for the declared one
+import iter
+import vector
+print([3,1,2] -> iter.v -> iter.vector -> run)
+func max (F) { F -> iter.max }
+print([3,1,2] -> iter.v -> (max) -> run)
+print([3,1,2] -> iter.v -> iter.max -> run)
+func count (F) { 99 }
+print([3,1,2] -> iter.v --> (count))

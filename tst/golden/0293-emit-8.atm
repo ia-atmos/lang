@@ -1,6 +1,6 @@
         pin T = task (v) {
             val e = await(true)
-            X.print(e.tag)
+            print(tag(e))
         }
         spawn T(10)
         catch true {

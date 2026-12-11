@@ -1,0 +1,13 @@
+;; an emit aimed at a task inside a muted `mute on` block does not traverse
+;; the block, and is not silenced (atmos-stmts, the author: "Sim, as duas")
+task T () { loop on :x { print("t got x") } }
+spawn {
+    mute <:x> on :M {
+        pin t = spawn T()
+        loop on :go { print("go") ; emit @t :x }
+    }
+}
+emit :M [true]
+emit :x                 ;; silenced
+emit :go                ;; --> go, t got x
+print("end")

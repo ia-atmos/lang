@@ -1,24 +1,14 @@
-;; #22: the pattern names what is muted: `<:X>` only :X, `<!:X>` all but
-;; :X, none all; bare before `on`
-task T () {
-    loop {
-        val e = await(true)
-        print(:t, e)
-    }
-}
-pin t = spawn T()
-mute <:X> t(true)       ;; only :X
-emit :X
-emit :Y                 ;; --> t Y
-mute t(false)           ;; --> t 0 (the zero tick)
-spawn {
-    mute :X on :T {
-        loop {
-            val e = await(true)
-            print(:b, e)
-        }
-    }
-}
-emit :T [true]          ;; seen by the block before it mutes
-emit :X
-emit :Y                 ;; --> b Y
+;; a mute of a pool silences its tasks, also those spawned afterwards; an
+;; emit aimed at a task inside it does not traverse the pool
+task T (i) { loop e on :X { print(i, :x) } }
+task U (i) { loop e on :Y { print(i, :y) } }
+pin ts = tasks()
+spawn @ts T(1)
+mute <:X> ts(true)
+val t = spawn @ts T(2)
+spawn @ts U(3)
+print(:a) ; emit :X          ;; silenced
+print(:b) ; emit :Y          ;; --> 3 :y (not in the pattern)
+print(:c) ; emit @t :X       ;; --> 2 :x (aimed at the task)
+mute ts(false)
+print(:d) ; emit :X          ;; --> 1 :x, 2 :x

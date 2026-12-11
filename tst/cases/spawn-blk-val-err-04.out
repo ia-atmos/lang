@@ -1,0 +1,1 @@
+spawn-blk-val-err-04.atm : line 5 : near 'spawn' : invalid spawn : a spawn block has no value and dies with its block; use a named task

@@ -1,13 +1,14 @@
 CC     ?= cc
 CFLAGS ?= -O2 -g -Wall -Wextra
 ASAN   := -fsanitize=address -fno-omit-frame-pointer
+VERSION := $(shell git describe --always --dirty 2>/dev/null || echo unknown)
 
 # the sources: the compiler and the runtime
 CMP := src/compiler
 RT  := src/runtime
 
 RT_SRC := $(addprefix $(RT)/,val.c str.c tab.c ops.c task.c std.c \
-          lstring.c lvector.c los.c lio.c lload.c clock.c)
+          lstring.c lvector.c liter.c los.c lio.c lload.c clock.c envs.c)
 RT_HDR := $(RT)/atmos.h $(RT)/lib.h
 
 CC_SRC := $(addprefix $(CMP)/,aux.c lexer.c parser.c ast.c resolver.c \
@@ -16,7 +17,7 @@ CC_HDR := $(CMP)/atmc.h
 
 # The runtime, once per configuration of the numeric types, and once
 # more with the address sanitizer: `libatmos[-f32][-i32][-ms][-asan].a`
-# (`ATMOS_FLOAT=32`, `ATMOS_INTEGER=32`, `ATMOS_CLOCK=ms`, `ATMOS_ASAN`).
+# (`atm=[float=32, integer=32, clock=:ms]` of a .cfg, and --debug=asan).
 # `_` stands for an option that is off.
 CFGS := $(foreach r,_ -f32,$(foreach i,_ -i32,$(foreach t,_ -ms,\
             $(foreach p,_ -nopin -unchecked,$(foreach a,_ -asan,$(subst _,,$(r)$(i)$(t)$(p)$(a))+)))))
@@ -30,24 +31,7 @@ LIBS := $(sort build/libatmos.a build/libatmos-asan.a \
 all: atmos $(LIBS)
 
 atmos: $(CC_SRC) $(CC_HDR)
-	$(CC) $(CFLAGS) -DATMOS_HOME='"$(CURDIR)"' -I$(CMP) $(CC_SRC) -o $@
-
-# A compiler dedicated to an environment, such as `atmos-pico`: this
-# compiler, with the file of the environment included before every
-# program, and with the flags that the environment needs. Paths must be
-# absolute, and the flags must have no quotes.
-#
-#   make -C <lang> env OUT=<dir>/atmos-pico ENV=<dir>/pico.atm \
-#        ENV_CFLAGS="-I<dir>/c/src" ENV_LDFLAGS="<dir>/c/libpico.a -lSDL2"
-env: $(CC_SRC) $(CC_HDR) $(LIBS)
-	@test -n "$(OUT)" -a -n "$(ENV)" || \
-	    { echo "usage: make env OUT=<executable> ENV=<file.atm> [ENV_CFLAGS=...] [ENV_LDFLAGS=...]"; exit 1; }
-	$(CC) $(CFLAGS) -DATMOS_HOME='"$(CURDIR)"' \
-	    -DATMOS_NAME='"$(notdir $(OUT))"' \
-	    -DATMOS_ENV='"$(abspath $(ENV))"' \
-	    -DATMOS_ENV_CFLAGS='"$(ENV_CFLAGS)"' \
-	    -DATMOS_ENV_LDFLAGS='"$(ENV_LDFLAGS)"' \
-	    -I$(CMP) $(CC_SRC) -o $(OUT)
+	$(CC) $(CFLAGS) -DATMOS_HOME='"$(CURDIR)"' -DATMOS_VERSION='"$(VERSION)"' -I$(CMP) $(CC_SRC) -o $@
 
 # $(1): the suffix of a configuration. The libraries go to $(BLD).
 BLD ?= build
@@ -97,13 +81,16 @@ test-golden: all
 test-env: all
 	tst/env/run.sh
 
+test-cli: all
+	tst/cli/run.sh
+
 # The examples of doc/guide.md: each runs alone and prints its output,
 # and the guide shows the same text as the files.
 test-guide: all
 	tst/run.sh guide
 	tst/guide/check.py
 
-test: test-rt test-lex test-ast test-cases test-golden test-env test-guide
+test: test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide
 
 # Every configuration of the runtime, from clean and with -Werror, in
 # build/cfgs (the libraries of build/ are not touched). Not part of
@@ -118,4 +105,4 @@ cfgs-all: $(BLD)/libatmos.a $(foreach c,$(CFGS),$(BLD)/libatmos$(c).a)
 clean:
 	rm -rf build
 
-.PHONY: all env test test-cfgs cfgs-all test-rt test-lex test-ast test-cases test-golden test-env test-guide clean
+.PHONY: all test test-cfgs cfgs-all test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide clean

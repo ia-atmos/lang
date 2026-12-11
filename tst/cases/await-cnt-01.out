@@ -1,10 +1,7 @@
-three	2
-zero
-two
-a
-b
-clock
-keys	3
-or	a
-frac	9
-end
+:three	2
+:two
+:a
+:b
+:clock
+:keys	3
+:end

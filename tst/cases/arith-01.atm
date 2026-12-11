@@ -1,4 +1,4 @@
-print((4/3) + (4//3))
+import math ; print((4/3) + (4//3))
 print(math.pow(2, 3))
 print(math.pow(9, 1/2))
 print(math.pow(math.pow(2, 3), 2))

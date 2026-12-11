@@ -1,6 +1,6 @@
         pin tk = task (v) {
             await(true)
-            val v = await(true)
+            val x = await(true)
             throw(:1)
         }
         spawn tk ()

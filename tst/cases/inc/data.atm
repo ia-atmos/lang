@@ -7,8 +7,8 @@
     none    = nil,
     size    = [640, 480],       ;; a vector
     keys    = [
-        l = [ move=['A','D','W','S'], shot='Left Shift' ],
-        r = [ move=['Left','Right','Up','Down'], shot='Right Shift' ],
+        l = [ move=["A","D","W","S"], shot="Left Shift" ],
+        r = [ move=["Left","Right","Up","Down"], shot="Right Shift" ],
     ],
     ;;;
     A comment over
@@ -17,7 +17,7 @@
     state   = :game.paused,
     @(10)   = "ten",
     @:t     = -3,
-    @"s p"  = 0xFF,
+    @(:s.p) = 0xFF,
     text    = """
 line 1
 "quoted"

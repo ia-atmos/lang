@@ -24,13 +24,10 @@ static void dump_patt (Patt* p) {
             ast_dump(p->e);
             printf(")");
             break;
-        case PT_UNTIL:
-        case PT_WHILE:
-            printf("(%s ", p->tk.str);
-            if (p->a != NULL) {
-                dump_patt(p->a);
-                printf(" ");
-            }
+        case PT_PIPE:
+            printf("(pipe ");
+            dump_patt(p->a);
+            printf(" ");
             ast_dump(p->e);
             printf(")");
             break;
@@ -45,13 +42,6 @@ static void dump_patt (Patt* p) {
             dump_patt(p->a);
             printf(" ");
             dump_patt(p->b);
-            printf(")");
-            break;
-        case PT_CNT:
-            printf("(count ");
-            ast_dump(p->e);
-            printf(" ");
-            dump_patt(p->a);
             printf(")");
             break;
     }
@@ -73,7 +63,7 @@ void ast_dump (Expr* e) {
         case E_NIL:  printf("nil");                     break;
         case E_BOOL: printf("%s", e->tk.str);           break;
         case E_NUM:  printf("%s", e->tk.str);           break;
-        case E_STR:  printf("\"%s\"", e->tk.str);       break;
+        case E_STR:  printf("%s\"%s\"", e->mut ? "*" : "", e->tk.str); break;
         case E_TAG:  printf("%s", e->tk.str);           break;
         case E_NAT:  printf("`%s`", e->tk.str);         break;
         case E_CLK:  printf("%s", e->tk.str);           break;
@@ -91,7 +81,8 @@ void ast_dump (Expr* e) {
             printf(")");
             break;
         case E_TABLE:
-            printf("[");
+            // a constant (atmos-const)
+            printf("%s[", e->u.table.konst ? "&" : "");
             for (int i=0; i<e->u.table.vs.n; i++) {
                 if (i > 0) {
                     printf(" ");
@@ -176,7 +167,22 @@ void ast_dump (Expr* e) {
             break;
         case E_DEFER:
             printf("(defer ");
-            ast_dump(e->u.defer.blk);
+            if (e->u.defer.fm==NULL && e->u.defer.fu==NULL) {
+                ast_dump(e->u.defer.blk);
+            } else {
+                if (e->u.defer.fm != NULL) {
+                    printf(":mute ");
+                    ast_dump(e->u.defer.fm);
+                }
+                if (e->u.defer.fu != NULL) {
+                    printf("%s:unmute ", (e->u.defer.fm != NULL) ? " " : "");
+                    ast_dump(e->u.defer.fu);
+                }
+                if (e->u.defer.blk != NULL) {
+                    printf(" :exit ");
+                    ast_dump(e->u.defer.blk);
+                }
+            }
             printf(")");
             break;
         case E_IFS:
@@ -222,7 +228,11 @@ void ast_dump (Expr* e) {
             printf(")");
             break;
         case E_PROTO:
-            printf("(%s (", e->u.proto.task ? "task" : "func");
+            printf("(%s ", e->u.proto.task ? "task" : "func");
+            if (e->u.proto.tag.str != NULL) {
+                printf("%s ", e->u.proto.tag.str);
+            }
+            printf("(");
             for (int i=0; i<e->u.proto.n; i++) {
                 printf("%s%s", (i > 0) ? " " : "", e->u.proto.pars[i].str);
             }
@@ -241,8 +251,16 @@ void ast_dump (Expr* e) {
             break;
         case E_SPAWN:
             printf("(spawn ");
+            if (e->u.spawn.gkind != 0) {
+                printf("%s ", (e->u.spawn.gkind == 1) ? "stage" : "solo");
+                if (e->u.spawn.gpat != NULL) {
+                    printf("<");
+                    dump_patt(e->u.spawn.gpat);
+                    printf("> ");
+                }
+            }
             if (e->u.spawn.ctx != NULL) {
-                printf("in ");
+                printf("context ");
                 if (e->u.spawn.cpat != NULL) {
                     printf("<");
                     dump_patt(e->u.spawn.cpat);
@@ -277,8 +295,16 @@ void ast_dump (Expr* e) {
             break;
         case E_TASKS:
             printf("(tasks");
+            if (e->u.tasks.gkind != 0) {
+                printf(" %s", (e->u.tasks.gkind == 1) ? "stage" : "solo");
+                if (e->u.tasks.gpat != NULL) {
+                    printf(" <");
+                    dump_patt(e->u.tasks.gpat);
+                    printf(">");
+                }
+            }
             if (e->u.tasks.ctx != NULL) {
-                printf(" in ");
+                printf(" context ");
                 if (e->u.tasks.cpat != NULL) {
                     printf("<");
                     dump_patt(e->u.tasks.cpat);

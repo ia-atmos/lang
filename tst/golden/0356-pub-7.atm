@@ -1,6 +1,6 @@
         pin T = task () {
             set pub = 10
-            await until (func (e) { e && (e.tag==:X) && (e@(0)==pub) })
+            await true -> filter(func (e) { e && (tag(e)==:X) && (e@(0)==pub) })
             print(pub)
         }
         pin t = spawn T()

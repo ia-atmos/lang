@@ -1,0 +1,24 @@
+;; `$x:int` and `$x:number` raise for a value that is not a number, and
+;; `$x:int` for a float that does not fit; the error names the argument
+;; (atmos#160)
+func i (x) {
+    `:number $x:int`
+}
+func r (y) {
+    `:number $y:number`
+}
+print(catch true { i(nil) })
+print(catch true { i("10") })
+print(catch true { i(:ten) })
+print(catch true { r(nil) })
+print(catch true { r([]) })
+print(catch true { r(true) })
+print(catch true { i(1e30) })
+print(catch true { i(-1e30) })
+print(catch true { i(1/0.0) })
+;; the C around goes on with 0, then the native raises
+var c = -1
+func put (v) {
+    `$c = a_int($v:int + 1);`
+}
+print(catch true { put(nil) }, c)

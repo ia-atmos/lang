@@ -11,7 +11,7 @@ print(w)
 pin t = []
 set t.cache ||= [1]
 set t.cache ||= print(:no)
-X.print(t)
+print(t)
 var c = 0
 pin f = \{ set c += it ; c }
 print(f(1), f(2), f(3))

@@ -1,0 +1,2 @@
+;; the value of an environment file that is not a table is an error
+print(:unreachable)

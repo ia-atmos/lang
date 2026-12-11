@@ -1,6 +1,6 @@
 (await (&& :X :Y))
 (await (! :X))
-(await (until :X (func (it) { (== (@ it "n") 3) })))
+(do { (val $ev1 = (call $evsrc)) (val $ev1_p = (call filter $ev1 f)) (val $ev1_f = (call $evstep $ev1 $ev1_p)) (var $ev1_v_0) (await (pipe :X $ev1_f)) (set $ev1_v_0 = (call $evget $ev1)) $ev1_v_0 })
 (await (&& (|| :X :Y) :Z))
 (await (|| (! :X) :Y))
 (await (|| :X 5ms))

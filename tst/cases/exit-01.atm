@@ -2,8 +2,8 @@
 func two () { return 1, 2 }
 func all () { return two() }
 func one () { return (two()) }
-func sum (a, b) { return a + b }
-func mul (a) { return (a + 1) * 2 }
+func sum (a2, b4) { return a2 + b4 }
+func mul (a3) { return (a3 + 1) * 2 }
 func none () {
     return
     print(:never)
@@ -58,8 +58,8 @@ print(ok, err@0)
 task T (id) {
     defer { print(:aborted, id) }
     loop {
-        val evt = await(true)
-        print(id, evt)
+        val evt5 = await(true)
+        print(id, evt5)
     }
 }
 pin t = spawn T(:t)

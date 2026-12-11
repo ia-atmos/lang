@@ -1,0 +1,10 @@
+;; a loop may clear the keys of the table it walks, as in Lua: clearing
+;; the last index (the array part shrinks) skips nothing (atmos-iter#44a)
+pin a = [1, 2, 3, x=:x, y=:y]
+loop k, v in a { print(:a, k, v) ; if k == 1 { set a@1 = nil } }
+pin b = [1, 2, 3, x=:x, y=:y]
+loop k, v in b { print(:b, k, v) ; if k == 2 { set b@2 = nil } }
+pin c = [1, 2, 3, x=:x, y=:y]
+loop k, v in c { print(:c, k, v) ; set c@(k) = nil }
+pin d = [p=1, q=2, r=3]
+loop k, v in d { print(:d, k, v) ; set d@(k) = nil }

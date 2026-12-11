@@ -14,9 +14,6 @@ if true {
 loop i in 2 {
     spawn Q2(i)
 }
-do {
-    spawn { print(:blk) }
-}
 if true {
     spawn Other()
 }
@@ -25,5 +22,6 @@ if true {
         spawn { await(:x) ; print(:x) }
         emit(:x)
     }
+    nil     ;; not the last statement: a spawn block there is an error (#204.1b)
 }
 spawn Quick(:end)

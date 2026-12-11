@@ -1,0 +1,13 @@
+;; slide(n, s): windows of n, the next s values after (atmos-iter#101)
+import iter
+val xs = [1, 2, 3, 4, 5]
+print(iter.v(xs) -> slide(3, 1) -> vector -> run)   ;; windows
+print(iter.v(xs) -> slide(2, 1) -> vector -> run)   ;; pairs in a row
+print(iter.v(xs) -> slide(2, 2) -> vector -> run)   ;; blocks, the last shorter
+print(iter.v(xs) -> slide(3, 3) -> vector -> run)
+print(iter.v(xs) -> slide(3, 2) -> vector -> run)   ;; overlap of one
+print(iter.v(xs) -> slide(1, 2) -> vector -> run)   ;; one in two
+print(iter.v(xs) -> slide(2, 3) -> vector -> run)   ;; skips one between
+print(iter.v([1]) -> slide(2, 1) -> vector -> run, iter.v([]) -> slide(2, 2) -> vector -> run)
+print(catch true { iter.v(xs) -> slide(2) })
+print(catch true { iter.v(xs) -> slide(2, 0) })

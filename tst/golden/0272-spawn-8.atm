@@ -1,6 +1,6 @@
         var tk
         set tk = task () {
-            X.print((await(true)).tag)
+            print(tag(await(true)))
         }
         pin co = spawn tk()
         pin f = func () {

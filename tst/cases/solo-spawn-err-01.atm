@@ -1,0 +1,9 @@
+;; solo, spawn T(): the task needs an enclosing stage
+task T () {
+    await(false)
+}
+spawn {
+    solo, spawn T()
+    await(false)
+}
+print("end")

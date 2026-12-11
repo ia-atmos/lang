@@ -1,0 +1,31 @@
+import math, to ; ;; a frozen table holds only frozen values (#2a, #8a)
+val t = [1]
+print(catch true { &[10, t] })
+print(catch true { val k = &[x=[1]] ; k })
+print(catch true { &[@(t)=1] })
+;; a function enters only if it is closed: no captures, no native code,
+;; and the globals it names are frozen
+var n = 0
+func get_n () { n }
+print(catch true { &[f=get_n] })
+func add1 (x) { x + 1 }
+print((&[f=add1]).f(1))
+val ks = &[10, 20]
+func at (i) { ks@(i) }
+print((&[f=at]).f(1))
+val ms = [10, 20]
+func mat (i) { ms@(i) }
+print(catch true { &[f=mat] })
+func mk (v) { \{ v } }
+print(catch true { &[f=mk(1)] })
+func nat () { `:number 1` }
+print(catch true { &[f=nat] })
+;; functions that call each other are closed together
+func ev (i) { if i == 0 => true => od(i - 1) }
+func od (i) { if i == 0 => false => ev(i - 1) }
+print((&[e=ev]).e(4))
+;; `to` is open: a function that names it is not closed
+func nx (q) { to.string(q) }
+print(catch true { &[f=nx] })
+;; the functions of the libraries are closed
+print((&[f=math.floor, g=print]).f(1.5))

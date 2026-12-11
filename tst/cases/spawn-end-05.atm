@@ -7,11 +7,11 @@ task T (id) {
 func f () { T }
 pin t = [T=T]
 var V = T
-task W (id) { await(:tick) }
+var W = task (id) { await(:tick) }
 set W = T
-func g (X) {
+func g (XY) {
     if true {
-        spawn X(:par)
+        spawn XY(:par)
     }
 }
 if true { spawn (f())(:call) }

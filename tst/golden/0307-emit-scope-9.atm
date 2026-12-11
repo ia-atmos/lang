@@ -1,7 +1,7 @@
         pin f = func (v) {
             (func (x) {
                 set x@0 = v@0
-                X.print(x@0)
+                print(x@0)
             }) ([0])
         }
         pin T = task () {

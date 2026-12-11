@@ -1,0 +1,16 @@
+;; :exit is the plain defer: defer { B } is defer { :exit { B } }; the
+;; sections are optional, and plain tags outside a defer
+do {
+    defer {
+        :exit {
+            print("exit")
+        }
+        :mute {
+            print("never")
+        }
+    }
+    defer {
+        print("plain")
+    }
+    print(:mute, :exit)
+}

@@ -1,0 +1,12 @@
+;; a `&` that starts a line is a frozen value, not the binary `&` (#11b)
+val y = 6
+& [3]
+print(y)
+val z = 6 & 3
+print(z)
+val w = 6 &
+    3
+print(w)
+val k = 1
+&[2]
+print(k)

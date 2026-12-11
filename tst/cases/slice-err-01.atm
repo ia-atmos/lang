@@ -1,0 +1,13 @@
+import vector ; pin t = [1, 2, 3]
+val v = t@(1, #)
+print(catch true { vector.insert(v, 1) })
+print(catch true { vector.remove(v) })
+print(catch true { vector.clear(v) })
+print(catch true { set v@0 = nil })
+print(catch true { set v@5 = 1 })
+print(catch true { set v@+ = 1 })
+print(catch true { &v })
+print(catch true { set v ++= [1] })
+print(catch true { set v.x = 1 })
+val s = &[1, 2, 3]
+print(catch true { set s@(0, #)@0 = 9 })

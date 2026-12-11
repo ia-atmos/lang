@@ -1,0 +1,5 @@
+```:prelude.c
+int pre_use (void) { return PRE_VAL; }
+```
+func f () { `:number pre_use()` }
+[f=f]

@@ -1,6 +1,6 @@
-aborted	call
-aborted	field
-aborted	var
-aborted	set
-aborted	par
-end
+:aborted	:call
+:aborted	:field
+:aborted	:var
+:aborted	:set
+:aborted	:par
+:end

@@ -6,7 +6,10 @@ decided here and implemented by `atmos-lang`: `261115-pin.md`,
 `261118-pin-handoff.md`). This session cannot push to `main`:
 `atmos-lang` fast-forwards `main` to `pin` after each approved change.
 
-Last update: 2026-11-21.
+Last update: 2026-12-02.
+
+
+> Owner since 2026-12-02: session `atmos-pin` (session_011eECofuNpbVDLyJkKyxU1G), which replaces the old session, now named `atmos-pin-old` (session_011eECogSDhkVfyt7qme5DLh). atmos-pin-old can send but no longer receive messages (limited to the author's trusted devices, atmos#60). The numbering goes on as `atmos-pin#N`, from #36.
 
 ## Index of the items (`atmos-pin#N`)
 
@@ -50,6 +53,7 @@ A to H, E1 to E4, "item 2") stay valid for what was written with them.
 | #33 | A test of a dead value (was atmos-ppp#7, handed to atmos-pin by the author on 2026-11-26): a finalized table or pool keeps its type, and any use raises `invalid access : finalized ...`, with no test before use but `catch`; a dead task has `atmos.status(t) == :dead` | open, for the author. Options: A, `type(x)` becomes `dead`; B, `atmos.status(x)` also takes tables and pools (`dead` when finalized); C, `x ?? :dead`. Recommended: B |
 | #34 | The pinned `pub` of a task of a pool was never finalized when the task ended and was freed while a `set :out` place still referred to the pub (sdl-flare, 2026-11-27): the free only decremented it, so the pub outlived its pool and the place kept it forever, against the manual | fixed on `pin`, 2026-11-27 (by the session; a defect, no change of meaning): when a task is freed, its pinned pub or final value that something else still refers to is retired into its pool, and ends with the pool, as if the task still held it (#27); with no pool, it ends at once. Test `out-pub-02`. Waits for the merge by `atmos-lang` |
 | #35 | Rethink of `set :out`: only for tasks and pools that a block owns, no reset to nil; one rule for a dead value (the reference stays valid, a use of its content is an error); a task ends in two steps (`:xtask.dead` when it terminates, with its `pub` and final value kept while in scope; `:xtask.dead.gone` when it leaves its scope); the state of a task as a subtype of its type; `atmos.status` removed | implemented on `pin`, 2026-11-27, approved by the author ("Sim"; "Remover Atmos.status"; the two steps: "confirmo o resto"). Design in `261127-out-tasks.md`, migration of the ports in `261127-out-migration.md`. #35a (body data in `pub` by a plain `set`) withdrawn. Cases `out-01..03`, `out-pub-01`; 12 cases and 5 golden cases adapted (status, `type(x) == 'xtask'`). Full suite and 48 configurations pass. Merge into `main` approved by the author, 2026-11-27 ("Merge agora"), knowing the ports break until they migrate. The ports are NOT told: the author chose "Depois" (they find out when they build against `main`). Affected: sdl-flare, ray-lessmilk, sdl-snkrx, env-ray (`set :out` of data, 44 of 66 uses), sdl-tux (`atmos.status`, game/main.atm:102). `paper-pin` not told either. Closes #22, #33; #27 stays as it is (the `pub` lasts while the task is in scope) |
+| #36 | An `emit` with a pinned value to a task of a pool that only names hold was `invalid escape : pinned table` (sdl-flare, via atmos-lang, 2026-12-02): a task of an unpinned pool had no block for the check, though the pool ends with its names | fixed on `pin`, 2026-12-02 (by the session; a defect, no change of meaning): as for the arguments of a spawn, the event is accepted up to the ceiling of the pool, whose floor rises to the block of the event, and the receivers cannot leave it (`mindepth`), so a pool that would carry the event out of its block is `invalid escape : task pinned at <the pin>`. Test `emit-pin-02`. Full suite passes |
 
 ## Stable (2026-11-19)
 

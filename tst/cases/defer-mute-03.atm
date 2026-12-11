@@ -1,0 +1,59 @@
+;; the scope is the block; any mute counts, with a pattern too, and a
+;; mute on block; a solo capture does not
+task T () {
+    do {
+        defer {
+            :mute {
+                print("inner paused")
+            }
+        }
+        await :next
+    }
+    defer {
+        :mute {
+            print("paused")
+        }
+        :unmute {
+            print("resumed")
+        }
+    }
+    await(false)
+}
+pin t = spawn T()
+mute t(true)            ;; inner paused (the others are not hooked yet)
+mute t(false)
+emit :next              ;; the inner block ends
+mute <:x> t(true)       ;; paused: a pattern too
+mute t(false)           ;; resumed
+spawn {
+    mute on :M {
+        defer {
+            :mute {
+                print("block paused")
+            }
+            :unmute {
+                print("block resumed")
+            }
+        }
+        await(false)
+    }
+}
+emit :M [true]          ;; block paused
+emit :M [false]         ;; block resumed
+spawn {
+    stage {
+        spawn {
+            defer {
+                :mute {
+                    print("never")
+                }
+            }
+            await(false)
+        }
+        solo {
+            await :go
+        }
+        print("solo done")
+    }
+}
+emit :go

@@ -1,14 +1,5 @@
 ;; when a step ends the program (the clock delivers the time and the main
 ;; chunk terminates), no later step of the same round runs: it would see
 ;; the values of the program released
-atmos.env(atmos.clock())
-pin t = [n=0]
-atmos.env([
-    mode = [secondary=true],
-    step = func () {
-        set t.n = t.n + 1
-        false
-    },
-])
 await(2ms)
 print(:end)

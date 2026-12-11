@@ -20,14 +20,13 @@
 int OPT_TEST = 0;
 int OPT_INT32 = 0;
 int OPT_TIME_MS = 0;
-const char* OPT_ENV = NULL;
 const char* OPT_ENVS[16];
 int OPT_NENVS = 0;
 
 static Tk TK0;
 static Tk TK1;
 
-static const char* UNOS[] = { "-", "#", "!", "~", NULL };
+static const char* UNOS[] = { "-", "#", "!", "~", "&", NULL };
 
 static const char* BINS[] = {
     "==", "!=",
@@ -35,7 +34,7 @@ static const char* BINS[] = {
     "+", "-", "*", "/", "//", "%",
     ">", "<", ">=", "<=",
     "||", "&&",
-    "++",
+    "++", "<++", "++>",
     "&", "|", "^", "<<", ">>",
     NULL
 };
@@ -50,8 +49,11 @@ static Expr* parser_at_err (void);
 static Expr* parser_2_suf (Expr* pre);
 static Expr* parser_3_met (Expr* pre);
 static Expr* parser_4_pre (Expr* pre);
+static void konst_mark (Expr* e);
 static Expr* parser_5_bin (Expr* pre);
 static Expr* parser_6_pip (Expr* pre);
+static Expr* loop_pipe (Tk tk, Patt* p, int n, Tk* ids, Expr* blk);
+static Expr* await_pipe (Tk tk, Patt* p);
 
 ///////////////////////////////////////////////////////////////////////////////
 // AUX
@@ -137,6 +139,13 @@ static void accept_field_err (void) {
     }
 }
 
+// `func f :T`, `\:T`: the tag of a prototype (atmos-lang#180).
+static void proto_tag (Expr* p) {
+    if (accept_tag(TK_TAG)) {
+        p->u.proto.tag = TK0;
+    }
+}
+
 static int check_op (const char** set) {
     return check_tag(TK_OP) && in(set, TK1.str);
 }
@@ -147,12 +156,6 @@ static int check_op (const char** set) {
 // closes the pattern: it is not the operator, unless the expression is
 // enclosed by its own delimiters.
 static int ANGLE = 0;
-
-// The variable of a `loop x on P {...}` or of a `val x = await P`,
-// while the pattern is parsed, and how many times the pattern has named
-// it so far.
-static const char* ON_NAME = NULL;
-static int ON_USES = 0;
 
 static List parser_list (const char* clo) {
     List l = { 0, NULL };
@@ -190,6 +193,17 @@ static Tk tk_id (Tk tk, const char* str);
 // A statement of the outermost block of a file: `include` and `import`
 // are only valid there.
 static int PTOP = 0;
+
+// The standard modules (atmos-libs#30a), in the order of the runtime
+// (std.c, MODS).
+const char* STDS[] = {
+    "math", "string", "vector", "iter", "io", "os", "to", "is", "data", NULL
+};
+
+// The first token of the statement being parsed, and its list: `import
+// iter` there declares `iter`.
+static const char* STMT_HEAD = NULL;
+static List*       STMT_LIST = NULL;
 
 // `a/b/../c` is `a/c`: a file has the same path from wherever it is
 // reached, in the messages and in the C of its module.
@@ -398,6 +412,55 @@ static Expr* import_file (Tk tk, const char* path) {
     return e;
 }
 
+static int parser_ids (Tk** ids);
+
+// `$import(i)`: the standard module of the name `tk` (atmos-libs#30a).
+static Expr* std_import (Tk tk) {
+    int i = 0;
+    while (STDS[i]!=NULL && strcmp(STDS[i], tk.str)) {
+        i++;
+    }
+    if (STDS[i] == NULL) {
+        err(tk, "invalid import : unknown module '%s' : a file is a string, "
+            "as in import \"%s.atm\"", tk.str, tk.str);
+    }
+    Expr* call = mk(E_CALL, tk);
+    call->u.call.f = mk(E_ACC, tk_id(tk, "$import"));
+    Tk n = tk;
+    n.tag = TK_NUM;
+    n.str = xfmt("%d", i);
+    n.len = strlen(n.str);
+    list_add(&call->u.call.es, mk(E_NUM, n));
+    return call;
+}
+
+// `import iter` as a statement declares `iter`, as `val iter = import
+// iter`; `import math, vector` declares both. As an expression, it is
+// the module: `val it = import iter`.
+static Expr* parser_import_std (Tk itk) {
+    int head = (itk.str == STMT_HEAD);
+    List* l = STMT_LIST;
+    STMT_HEAD = NULL;
+    if (!head) {
+        accept_tag_err(TK_ID);
+        return std_import(TK0);
+    }
+    Tk* ids;
+    int n = parser_ids(&ids);
+    for (int i=0; i<n; i++) {
+        Expr* dcl = mk(E_DCL, tk_id(ids[i], "val"));
+        dcl->u.dcl.n   = 1;
+        dcl->u.dcl.ids = xalloc(sizeof(Tk));
+        dcl->u.dcl.ids[0] = ids[i];
+        dcl->u.dcl.set = std_import(ids[i]);
+        if (i == n-1) {
+            return dcl;
+        }
+        list_add(l, dcl);
+    }
+    return NULL;    // unreachable
+}
+
 static List parser_stmts (const char* clo) {
     List l = { 0, NULL };
     int angle = ANGLE;
@@ -409,15 +472,8 @@ static List parser_stmts (const char* clo) {
             err(TK1, "sequence error : expected ';' or new line");
         }
         PTOP = top;
-        if (check_str("include")) {
-            if (!top) {
-                err(TK1, "invalid include : expected top-level statement");
-            }
-            next();
-            const char* path = parser_path();
-            include_file(&l, TK0, path);
-            continue;
-        }
+        STMT_HEAD = TK1.str;
+        STMT_LIST = &l;
         list_add(&l, parser());
     }
     PTOP  = ptop;
@@ -438,12 +494,23 @@ static int parser_ids (Tk** ids) {
 }
 
 // { e1 ; e2 }
+// In the body of a plain defer, at its top: a section is an error.
+static int DEFX = 0;
+
 static Expr* parser_block (void) {
     accept_str_err("{");
     Expr* e = mk(E_BLOCK, TK0);
+    int defx = DEFX;
+    DEFX = 0;
     e->u.block.es = parser_stmts("}");
+    DEFX = defx;
     accept_str_err("}");
     return e;
+}
+
+// :mute  :unmute  :exit: the sections of a defer
+static int is_defsec (const char* s) {
+    return !strcmp(s,":mute") || !strcmp(s,":unmute") || !strcmp(s,":exit");
 }
 
 // A single expression as a block.
@@ -454,10 +521,23 @@ static Expr* block1 (Expr* x) {
 }
 
 static Tk tk_id (Tk tk, const char* str) {
+    tk.same = 0;
     tk.tag = TK_ID;
     tk.str = str;
     tk.len = strlen(str);
     return tk;
+}
+
+// The key of a field, `t.x` or `[x=v]`: the tag `:x`.
+static Expr* mk_field (Tk tk) {
+    char* s = xalloc(tk.len + 2);
+    s[0] = ':';
+    memcpy(s+1, tk.str, tk.len);
+    s[tk.len+1] = '\0';
+    tk.tag = TK_TAG;
+    tk.str = s;
+    tk.len = tk.len + 1;
+    return mk(E_TAG, tk);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -478,8 +558,8 @@ static Tk*  PTAGS  = NULL;
 static int  NPTAGS = 0;
 static int  HASTAG = 0;
 
-// Names with clauses so far (`f`, `m.f`), in the order of the program:
-// a later declaration of one of them with no tag is its default clause.
+// Names opened by `var func f` so far (`f`, `m.f`), in the order of the
+// program: a later `var func f` with no tag is a clause of it too.
 static char** CLAUSES  = NULL;
 static int    NCLAUSES = 0;
 
@@ -503,6 +583,10 @@ typedef struct Clause {
 } Clause;
 static Clause* CLAUSE = NULL;
 
+// The calls `Super(...)` not yet seen as the call of `await` or `spawn`.
+static Expr** SUPERS  = NULL;
+static int    NSUPERS = 0;
+
 // The block form of a context being parsed: `enter` and `leave` are
 // statements of its block (not of a function inside it).
 static Expr* CTXE = NULL;
@@ -522,23 +606,21 @@ static Expr* clause_name (Tk tk, const char* name) {
         idx->u.index.t    = e;
         idx->u.index.kind = IDX_EXPR;
         Tk k = tk;
-        k.tag = TK_STR;
         k.str = strdup(id);
         k.len = strlen(id);
-        idx->u.index.idx  = mk(E_STR, k);
+        idx->u.index.idx  = mk_field(k);
         e = idx;
     }
     return e;
 }
 
-// super(...), in the body of a clause:
+// super(...), in the body of a function clause, and Super(...), in the
+// body of a task clause:
 //  super(a, b)  -->  $super(f, n, tag1, ..., tagN, a, b)
 //  super()      -->  $super(f, n, tag1, ..., tagN, x, y, ...)   (its parameters)
+//  Super(a, b)  -->  $super_task(f, n, tag1, ..., tagN)(a, b)   (await, spawn)
 static Expr* parser_super (Tk tk) {
     Clause* c = CLAUSE;
-    if (c->task) {
-        err(tk, "invalid super : unexpected task");
-    }
     if (!check_str("(") || TK0.sep!=TK1.sep) {
         err(TK1, "expected '('");
     }
@@ -546,7 +628,7 @@ static Expr* parser_super (Tk tk) {
     List args = parser_list(")");
     accept_str_err(")");
     Expr* call = mk(E_CALL, tk);
-    call->u.call.f = mk(E_ACC, tk_id(tk, "$super"));
+    call->u.call.f = mk(E_ACC, tk_id(tk, c->task ? "$super_task" : "$super"));
     list_add(&call->u.call.es, clause_name(c->tk, c->name));
     char* n = malloc(16);
     snprintf(n, 16, "%d", c->ntags);
@@ -574,7 +656,32 @@ static Expr* parser_super (Tk tk) {
             list_add(&call->u.call.es, args.v[i]);
         }
     }
-    return call;
+    if (!c->task) {
+        return call;
+    }
+    // in a task clause: `$super_task(...)` are the parent tasks, called
+    // with the arguments (evaluated once), only as the call of `await`
+    // or `spawn`
+    Expr* call2 = mk(E_CALL, tk);
+    call2->u.call.f = call;
+    int skip = 2 + c->ntags;
+    for (int i=skip; i<call->u.call.es.n; i++) {
+        list_add(&call2->u.call.es, call->u.call.es.v[i]);
+    }
+    call->u.call.es.n = skip;
+    SUPERS = realloc(SUPERS, (NSUPERS+1) * sizeof(Expr*));
+    SUPERS[NSUPERS++] = call2;
+    return call2;
+}
+
+// `await Super(...)` or `spawn Super(...)`: the call `e` is allowed.
+static void super_ok (Expr* e) {
+    for (int i=NSUPERS-1; i>=0; i--) {
+        if (SUPERS[i] == e) {
+            SUPERS[i] = SUPERS[--NSUPERS];
+            return;
+        }
+    }
 }
 
 // Only a named prototype (`func f`, `func m.f`) takes clauses.
@@ -672,6 +779,7 @@ static Expr* proto_body (void) {
             dcl->u.dcl.mut = pars[i].mut;
             dcl->u.dcl.ids = xalloc(sizeof(Tk));
             dcl->u.dcl.ids[0] = pars[i].id;
+            dcl->u.dcl.ids[0].same = 1;     // the parameter, not a new name
             dcl->u.dcl.set = mk(E_ACC, pars[i].id);
             es->v[i] = dcl;
         }
@@ -692,13 +800,14 @@ static void proto_par (Expr* p, Tk id, int first) {
     p->u.proto.n++;
 }
 
-// \{...}  \x{...}  \(x,y){...}  \+  \-
+// \{...}  \x{...}  \(x,y){...}  \+  \-  \:T {...}  \:T x {...}  \:T (x,y) {...}
 static Expr* parser_lambda (void) {
     accept_str_err("\\");
     Expr* p = mk(E_PROTO, TK0);
+    proto_tag(p);
 
     // operator lambda: \- is \(a,b){ a - b }
-    if (accept_tag(TK_OP)) {
+    if (p->u.proto.tag.str==NULL && accept_tag(TK_OP)) {
         Tk op = TK0;
         Tk a = tk_id(op, "a");
         Tk b = tk_id(op, "b");
@@ -746,13 +855,24 @@ static Expr* parser_proto (void) {
 
     // bare `task` is the running task: a prototype needs a `(` or a
     // name in the same line
-    int hdr = (check_str("(") || check_tag(TK_ID)) && TK0.sep==TK1.sep;
+    int hdr = (check_str("(") || check_tag(TK_ID) || check_tag(TK_TAG)) &&
+              TK0.sep==TK1.sep;
     if (task && !hdr) {
         return mk(E_ME, tk);
     }
 
     Expr* p = mk(E_PROTO, tk);
     p->u.proto.task = task;
+
+    // func :T (...) {...}
+    proto_tag(p);
+    if (p->u.proto.tag.str != NULL) {
+        accept_str_err("(");
+        parser_pars(p);
+        pars_no_tags(tk);
+        p->u.proto.blk = proto_body();
+        return p;
+    }
 
     if (accept_str("(")) {
         parser_pars(p);
@@ -774,63 +894,32 @@ static Expr* parser_proto (void) {
         Expr* i1 = mk(E_INDEX, dot);
         i1->u.index.t    = dst;
         i1->u.index.kind = IDX_EXPR;
-        i1->u.index.idx  = mk(E_STR, TK0);
+        i1->u.index.idx  = mk_field(TK0);
         dst = i1;
         Expr* i2 = mk(E_INDEX, dot);
         i2->u.index.t    = cur;
         i2->u.index.kind = IDX_EXPR;
-        i2->u.index.idx  = mk(E_STR, TK0);
+        i2->u.index.idx  = mk_field(TK0);
         cur = i2;
         size_t len = strlen(name);
         snprintf(name+len, sizeof(name)-len, ".%s", TK0.str);
     }
 
+    proto_tag(p);
     accept_str_err("(");
     parser_pars(p);
-    Tk* tags = PTAGS;
-    int ntags = NPTAGS;
-    int has   = HASTAG;
-    PTAGS  = NULL;
-    NPTAGS = 0;
-    HASTAG = 0;
-    Clause cl = { tk, name, ntags, tags, p, task };
-    Clause* up = CLAUSE;
-    int is = has || clauses_has(name);
-    if (is) {
-        cl.name = strdup(name);
-        CLAUSE = &cl;
+    if (HASTAG) {
+        err(tk, "invalid parameter : expected 'var %s' for a tag", tk.str);
     }
+    pars_no_tags(tk);
     p->u.proto.blk = proto_body();
-    CLAUSE = up;
 
     Expr* set = mk(E_SET, tk);
     list_add(&set->u.set.dsts, dst);
     set->u.set.src   = p;
     set->u.set.proto = 1;
-
-    // A clause: a parameter has a tag, or the name already has clauses
-    // (then it is their default):
-    //  func f (x :T, y) {...}  -->  set f = $clause(f, "f", func (x,y) {...}, :T, nil)
-    if (is) {
-        if (!clauses_has(name)) {
-            CLAUSES = realloc(CLAUSES, (NCLAUSES+1) * sizeof(char*));
-            CLAUSES[NCLAUSES++] = strdup(name);
-        }
-        Expr* call = mk(E_CALL, tk);
-        call->u.call.f = mk(E_ACC, tk_id(tk, "$clause"));
-        list_add(&call->u.call.es, cur);
-        list_add(&call->u.call.es, mk(E_STR, tk_id(tk, strdup(name))));
-        list_add(&call->u.call.es, p);
-        for (int i=0; i<ntags; i++) {
-            if (tags[i].str == NULL) {
-                list_add(&call->u.call.es, mk(E_NIL, tk_id(tk, "nil")));
-            } else {
-                list_add(&call->u.call.es, mk(E_TAG, tags[i]));
-            }
-        }
-        set->u.set.src = call;
-    }
-    free(tags);
+    (void) cur;
+    (void) name;
     return set;
 }
 
@@ -848,8 +937,10 @@ static Expr* parser_spawn (void) {
         return e;
     }
     Expr* e = mk(E_SPAWN, tk);
-    e->u.spawn.ctx  = NULL;
-    e->u.spawn.cpat = NULL;
+    e->u.spawn.ctx   = NULL;
+    e->u.spawn.cpat  = NULL;
+    e->u.spawn.gkind = 0;
+    e->u.spawn.gpat  = NULL;
     if (accept_str("@")) {
         e->u.spawn.pool = parser_at_err();
     }
@@ -857,6 +948,7 @@ static Expr* parser_spawn (void) {
     if (call->tag != E_CALL) {
         err(tk, "expected call syntax");
     }
+    super_ok(call);
     e->u.spawn.f    = call->u.call.f;
     e->u.spawn.args = call->u.call.es;
     return parser_7_out(e);
@@ -870,7 +962,7 @@ static int starts_expr (void) {
         "{", "}", ")", "]", ",", "=", "=>", ">", "else", "in", "on",
         "where", "with", NULL
     };
-    static const char* PRE[] = { "-", "!", "#", "~", NULL };
+    static const char* PRE[] = { "-", "!", "#", "~", "&", "*", NULL };
     if (TK0.sep!=TK1.sep || check_tag(TK_EOF)) {
         return 0;
     }
@@ -948,50 +1040,126 @@ static Expr* parser_dcl (void) {
     }
     // val func f () {...}  |  var func f  |  pin func f  |  pin var func f
     if (accept_str("func") || accept_str("task")) {
+        Tk ktk = TK0;
         Expr* p = mk(E_PROTO, TK0);
         p->u.proto.task = !strcmp(TK0.str, "task");
         accept_tag_err(TK_ID);
-        dcl->u.dcl.n   = 1;
-        dcl->u.dcl.ids = xalloc(sizeof(Tk));
-        dcl->u.dcl.ids[0] = TK0;
+        Tk id = TK0;
+        // var func m.f (...): the destination and a second copy of it,
+        // which reads the function to extend
+        Expr* dst = mk(E_ACC, TK0);
+        Expr* cur = mk(E_ACC, TK0);
+        char name[256];
+        snprintf(name, sizeof(name), "%s", TK0.str);
+        int dots = 0;
+        while (accept_str(".")) {
+            Tk dot = TK0;
+            accept_field_err();
+            dots = 1;
+            Expr* i1 = mk(E_INDEX, dot);
+            i1->u.index.t    = dst;
+            i1->u.index.kind = IDX_EXPR;
+            i1->u.index.idx  = mk_field(TK0);
+            dst = i1;
+            Expr* i2 = mk(E_INDEX, dot);
+            i2->u.index.t    = cur;
+            i2->u.index.kind = IDX_EXPR;
+            i2->u.index.idx  = mk_field(TK0);
+            cur = i2;
+            size_t len = strlen(name);
+            snprintf(name+len, sizeof(name)-len, ".%s", TK0.str);
+        }
+        proto_tag(p);
         accept_str_err("(");
         parser_pars(p);
-        pars_no_tags(dcl->u.dcl.ids[0]);
+        Tk* tags = PTAGS;
+        int ntags = NPTAGS;
+        int has   = HASTAG;
+        PTAGS  = NULL;
+        NPTAGS = 0;
+        HASTAG = 0;
+
+        // An open function (atmos-oo#13): every `var func f` and `var
+        // task T`, with or without tags. A clause enters the function
+        // itself, which every path to it sees:
+        //  var func f (x :T) {...}  -->  var f = $open(f, "f", 1, func (x) {...}, :T)
+        int open = !strcmp(dcl->tk.str,"var") || has || dots;
+        if (!open) {
+            free(tags);
+            dcl->u.dcl.n   = 1;
+            dcl->u.dcl.ids = xalloc(sizeof(Tk));
+            dcl->u.dcl.ids[0] = id;
+            p->u.proto.blk = proto_body();
+            dcl->u.dcl.set = p;
+            dcl->u.dcl.rec = 1;
+            return dcl;
+        }
+        if (strcmp(dcl->tk.str,"var") || dcl->u.dcl.mut) {
+            err(ktk, "invalid %s : expected 'var %s' for a clause",
+                ktk.str, ktk.str);
+        }
+        Clause cl = { ktk, strdup(name), ntags, tags, p, p->u.proto.task };
+        Clause* up = CLAUSE;
+        CLAUSE = &cl;
+        int nsup = NSUPERS;
         p->u.proto.blk = proto_body();
-        dcl->u.dcl.set = p;
-        dcl->u.dcl.rec = 1;
+        CLAUSE = up;
+        if (NSUPERS > nsup) {
+            err(SUPERS[nsup]->tk,
+                "invalid Super : expected 'await Super(...)' or 'spawn Super(...)'");
+        }
+        if (!clauses_has(name)) {
+            CLAUSES = realloc(CLAUSES, (NCLAUSES+1) * sizeof(char*));
+            CLAUSES[NCLAUSES++] = strdup(name);
+        }
+        Expr* call = mk(E_CALL, ktk);
+        call->u.call.f = mk(E_ACC, tk_id(ktk, "$open"));
+        list_add(&call->u.call.es, cur);
+        list_add(&call->u.call.es, mk(E_STR, tk_id(ktk, strdup(name))));
+        list_add(&call->u.call.es, mk(E_BOOL, tk_id(ktk, "true")));
+        list_add(&call->u.call.es, p);
+        for (int i=0; i<ntags; i++) {
+            if (tags[i].str == NULL) {
+                list_add(&call->u.call.es, mk(E_NIL, tk_id(ktk, "nil")));
+            } else {
+                list_add(&call->u.call.es, mk(E_TAG, tags[i]));
+            }
+        }
+        if (dots) {
+            // var func m.f (...)  -->  set m.f = $open(m.f, ...)
+            Expr* set = mk(E_SET, ktk);
+            list_add(&set->u.set.dsts, dst);
+            set->u.set.src = call;
+            return set;
+        }
+        dcl->u.dcl.n   = 1;
+        dcl->u.dcl.ids = xalloc(sizeof(Tk));
+        dcl->u.dcl.ids[0] = id;
+        dcl->u.dcl.set  = call;
+        dcl->u.dcl.rec  = 1;
+        dcl->u.dcl.open = 1;
         return dcl;
     }
 
     dcl->u.dcl.n = parser_ids(&dcl->u.dcl.ids);
     if (accept_str("=")) {
-        if (check_str("spawn")) {
-            Expr* spw = parser_spawn();
-            if (spw->tag == E_SPAWN_BLK) {
-                // pin t = spawn {...}: the block is promoted to an
-                // anonymous task with its own identity
-                if (strcmp(dcl->tk.str, "pin")) {
-                    err(dcl->tk,
-                        "invalid assignment : unexpected transparent task");
-                }
-                Expr* p = mk(E_PROTO, spw->tk);
-                p->u.proto.task = 1;
-                p->u.proto.blk  = spw->u.sblk.blk;
-                Expr* e = mk(E_SPAWN, spw->tk);
-                e->u.spawn.f = p;
-                spw = e;
+        Expr* spw = check_str("spawn") ? parser_spawn() : parser_exprs();
+        if (spw->tag == E_SPAWN_BLK) {
+            // pin t = spawn {...}, also as `pin t = context X, spawn {...}`:
+            // the block is promoted to an anonymous task with its own
+            // identity
+            if (strcmp(dcl->tk.str, "pin")) {
+                err(dcl->tk,
+                    "invalid assignment : unexpected transparent task");
             }
-            dcl->u.dcl.set = spw;
-        } else {
-            // val e = await P until c: the predicate may name the event
-            // as `e`
-            const char* name = ON_NAME;
-            if (check_str("await")) {
-                ON_NAME = dcl->u.dcl.ids[0].str;
-            }
-            dcl->u.dcl.set = parser_exprs();
-            ON_NAME = name;
+            Expr* p = mk(E_PROTO, spw->tk);
+            p->u.proto.task = 1;
+            p->u.proto.blk  = spw->u.sblk.blk;
+            Expr* e = mk(E_SPAWN, spw->tk);
+            e->u.spawn.f = p;
+            spw = e;
         }
+        dcl->u.dcl.set = spw;
     }
     return dcl;
 }
@@ -1126,12 +1294,11 @@ static Expr* parser_loop (void) {
         // loop e on P {...} is loop { val e = await P ; ... }
         Tk tk = TK0;
         Expr* awt = mk(E_AWAIT, tk);
-        // loop e on P until c {...}: the predicate may name the event
-        // as `e`
-        const char* name = ON_NAME;
-        ON_NAME = (loop->u.loop.n > 0) ? loop->u.loop.ids[0].str : NULL;
         awt->u.await.p = parser_await_blk(1);
-        ON_NAME = name;
+        if (awt->u.await.p->pipe != NULL) {
+            return loop_pipe(tk, awt->u.await.p, loop->u.loop.n,
+                loop->u.loop.ids, parser_block());
+        }
         Expr* fst = awt;
         if (loop->u.loop.n > 0) {
             fst = mk(E_DCL, tk);
@@ -1156,16 +1323,14 @@ static Expr* parser_loop (void) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // await / watching / loop on / mute / stage / solo take one of three tiers:
-//   bare    : await P      one primary (a call spawns) + optional
-//                          until (c) / while (c)
+//   bare    : await P      one primary (a call spawns)
 //   value   : await(E)     a plain value expression (a call is a
 //                          value, not a spawn)
-//   count   : await(E, P)  the pattern P, E times; watching and
-//                          loop on also take it with no parentheses
 //   pattern : await<PAT>   the combinators, with their own levels:
-//       1_prim : :any/:all, until (c), (E) value, <P> group, primary
+//       1_prim : :any/:all, (E) value, <P> group, primary
 //       2_pre  : !p
-//       3_bin  : p&&p, then p||p, then p until (c) | p while (c)
+//       3_bin  : p&&p, then p||p
+// Any of them may be followed by pipes: `await :X -> filter(f)`.
 
 static Patt* parser_await_3_bin (void);
 
@@ -1217,67 +1382,26 @@ static void accept_angle_close (void) {
     }
 }
 
-// until/while predicate: a function, or an expression over the event
-// `it`. In the pattern of a `loop x on` or of a `val x = await`, the
-// expression may also name the event as `x`.
-static Expr* parser_pred (void) {
-    Tk tk = TK1;
-    int uses = ON_USES;
-    Expr* e = parser();
-    // until (c): the parentheses only delimit the predicate
-    if (e->tag == E_PARENS) {
-        e = e->u.parens.e;
-    }
-    if (e->tag == E_PROTO) {
-        return e;
-    }
-    Expr* p = mk(E_PROTO, tk);
-    proto_par(p, tk_id(tk,"it"), 0);
-    p->u.proto.blk = block1(e);
-    if (ON_NAME!=NULL && ON_USES>uses) {
-        // val x = it
-        Expr* dcl = mk(E_DCL, tk_id(tk,"val"));
-        dcl->u.dcl.n   = 1;
-        dcl->u.dcl.ids = xalloc(sizeof(Tk));
-        dcl->u.dcl.ids[0] = tk_id(tk, ON_NAME);
-        dcl->u.dcl.set = mk(E_ACC, tk_id(tk,"it"));
-        list_ins(&p->u.proto.blk->u.block.es, 0, dcl);
-    }
-    return p;
+// `until` and `while` left the patterns, and so did the count `(n, P)`
+// (atmos-await): `await :X -> filter(f)`, `await :X -> drop(n-1)`.
+static void no_pred (void) {
+    err(TK0, "invalid pattern : unexpected '%s' : use '-> filter \\{ ... }'",
+        TK0.str);
 }
 
-// A pattern that is counted starts again each time: it cannot spawn.
-static void chk_cnt (Patt* p) {
-    if (p == NULL) {
-        return;
-    }
-    if (p->kind == PT_SPAWN) {
-        err(p->tk, "invalid await : unexpected task");
-    }
-    chk_cnt(p->a);
-    chk_cnt(p->b);
+static void no_cnt (Tk tk) {
+    err(tk, "invalid pattern : unexpected count : use '-> drop(n-1)'");
 }
 
-// The rest of a count, after its expression `e` and the comma.
-static Patt* parser_await_cnt (Tk tk, Expr* e, Patt* sub) {
-    Patt* p = mkp(PT_CNT, tk);
-    p->e = e;
-    p->a = sub;
-    chk_cnt(sub);
-    return p;
-}
-
-// (E): a value  |  (E, P): a count
+// (E): a value
 static Patt* parser_await_parens (void) {
     Tk tk = TK0;
     Expr* e = parser();
-    Patt* p;
-    if (accept_str(",")) {
-        p = parser_await_cnt(tk, e, parser_await_3_bin());
-    } else {
-        p = mkp(PT_VAL, tk);
-        p->e = e;
+    if (check_str(",")) {
+        no_cnt(tk);
     }
+    Patt* p = mkp(PT_VAL, tk);
+    p->e = e;
     accept_str_err(")");
     return p;
 }
@@ -1292,11 +1416,9 @@ static Patt* parser_await_1_prim (void) {
         p->e = parser_2_suf(NULL);
         return p;
 
-    // until (c)  while (c)
     } else if (accept_str("until") || accept_str("while")) {
-        Patt* p = mkp(!strcmp(TK0.str,"until") ? PT_UNTIL : PT_WHILE, TK0);
-        p->e = parser_pred();
-        return p;
+        no_pred();
+        return NULL;
 
     // <p>
     } else if (accept_angle("<")) {
@@ -1315,6 +1437,7 @@ static Patt* parser_await_1_prim (void) {
         Tk tk = TK1;
         Expr* e = parser_2_suf(NULL);
         if (e->tag == E_CALL) {
+            super_ok(e);
             Patt* p = mkp(PT_SPAWN, tk);
             p->e    = e->u.call.f;
             p->args = e->u.call.es;
@@ -1337,8 +1460,7 @@ static Patt* parser_await_2_pre (void) {
 }
 
 // Combinators follow the precedence of the operators: `!`, then
-// `&&`, then `||`. The until/while suffix is the weakest: it takes the
-// whole pattern to its left.
+// `&&`, then `||`.
 static Patt* parser_await_bin (int and) {
     const char* op = and ? "&&" : "||";
     Patt* p1 = and ? parser_await_2_pre() : parser_await_bin(1);
@@ -1354,12 +1476,9 @@ static Patt* parser_await_bin (int and) {
 
 static Patt* parser_await_3_bin (void) {
     Patt* p1 = parser_await_bin(0);
-    while (TK0.sep==TK1.sep && (check_str("until") || check_str("while"))) {
+    if (TK0.sep==TK1.sep && (check_str("until") || check_str("while"))) {
         next();
-        Patt* p = mkp(!strcmp(TK0.str,"until") ? PT_UNTIL : PT_WHILE, TK0);
-        p->a = p1;
-        p->e = parser_pred();
-        p1 = p;
+        no_pred();
     }
     return p1;
 }
@@ -1368,16 +1487,213 @@ static Patt* parser_await (void) {
     return parser_await_blk(0);
 }
 
-// The pattern before a block (watching, loop on) may be a count with
-// no parentheses: `watching E, P {...}`.
+// The pattern of a solo, stage, mute or context names events: it takes
+// no pipes.
+static Patt* parser_filter (void) {
+    Patt* p = parser_await();
+    if (p->pipe != NULL) {
+        err(p->pipe->tk, "invalid pattern : unexpected pipe");
+    }
+    return p;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// PIPES AFTER A PATTERN (atmos-await)
+///////////////////////////////////////////////////////////////////////////////
+
+// `await P -> f -> g`: the events of P go through the pipes, as the
+// values of a source: `$evsrc() -> f -> g`. The await takes the first
+// value that comes out; `loop x on P -> f {...}`, each one.
+
+static int EVN = 0;
+
+// A task or a pool ends once: a pipe after it is an error.
+static void chk_pipe (Patt* p) {
+    if (p == NULL) {
+        return;
+    }
+    if (p->kind==PT_SPAWN || p->kind==PT_ANY || p->kind==PT_ALL) {
+        err(p->tk, "invalid pipe : expected events : got %s",
+            (p->kind == PT_SPAWN) ? "task" : "pool");
+    }
+    chk_pipe(p->a);
+    chk_pipe(p->b);
+}
+
+// The pipes after the pattern `p`, if any.
+static Patt* parser_await_pipe (Patt* p) {
+    if (!check_str("->")) {
+        return p;
+    }
+    chk_pipe(p);
+    Tk tk = TK1;
+    p->src  = xfmt("$ev%d", ++EVN);
+    p->pipe = parser_3_met(mk(E_ACC, tk_id(tk, p->src)));
+    return p;
+}
+
+static Expr* ab_acc (Tk tk, const char* id) {
+    return mk(E_ACC, tk_id(tk, id));
+}
+
+static Expr* ab_nil (Tk tk) {
+    Tk t = tk;
+    t.tag = TK_KEY;
+    t.str = "nil";
+    t.len = 3;
+    return mk(E_NIL, t);
+}
+
+static Expr* ab_bin (Tk tk, const char* op, Expr* a, Expr* b) {
+    Tk t = tk;
+    t.tag = TK_OP;
+    t.str = op;
+    t.len = strlen(op);
+    Expr* e = mk(E_BIN, t);
+    e->u.bin.e1 = a;
+    e->u.bin.e2 = b;
+    return e;
+}
+
+static Expr* ab_call (Tk tk, Expr* f, Expr* a, Expr* b) {
+    Expr* e = mk(E_CALL, tk);
+    e->u.call.f = f;
+    if (a != NULL) {
+        list_add(&e->u.call.es, a);
+    }
+    if (b != NULL) {
+        list_add(&e->u.call.es, b);
+    }
+    return e;
+}
+
+// until c
+static Expr* ab_until (Tk tk, Expr* c) {
+    return ab_call(tk, ab_acc(tk, "until"), c, NULL);
+}
+
+// val/var ids = set (set may be NULL)
+static Expr* ab_dcl (Tk tk, const char* kind, int n, Tk* ids, Expr* set) {
+    Expr* e = mk(E_DCL, tk_id(tk, kind));
+    e->u.dcl.n   = n;
+    e->u.dcl.ids = ids;
+    e->u.dcl.set = set;
+    return e;
+}
+
+static Tk* ab_ids (Tk tk, const char* pre, int n) {
+    Tk* ids = xalloc(n * sizeof(Tk));
+    for (int i=0; i<n; i++) {
+        ids[i] = tk_id(tk, xfmt("%s_%d", pre, i));
+    }
+    return ids;
+}
+
+// `val $evN = $evsrc()`, `val $evN_p = $evN -> f`,
+// `val $evN_f = $evstep($evN, $evN_p)`: the head of the block
+static void ab_pipe_head (Tk tk, Patt* p, List* l, const char** pp,
+                          const char** ff)
+{
+    Tk* ev = xalloc(sizeof(Tk));
+    ev[0] = tk_id(tk, p->src);
+    list_add(l, ab_dcl(tk, "val", 1, ev,
+        ab_call(tk, ab_acc(tk, "$evsrc"), NULL, NULL)));
+    *pp = xfmt("%s_p", p->src);
+    Tk* pi = xalloc(sizeof(Tk));
+    pi[0] = tk_id(tk, *pp);
+    list_add(l, ab_dcl(tk, "val", 1, pi, p->pipe));
+    *ff = xfmt("%s_f", p->src);
+    Tk* fi = xalloc(sizeof(Tk));
+    fi[0] = tk_id(tk, *ff);
+    list_add(l, ab_dcl(tk, "val", 1, fi,
+        ab_call(tk, ab_acc(tk, "$evstep"), ab_acc(tk, p->src), ab_acc(tk, *pp))));
+}
+
+// The values of one step: an await on the pattern, whose function
+// (`$evstep`, PT_PIPE) pulls the pipes when the await starts and at each
+// event that matches the pattern, without waking the task while they
+// give `nil, :todo`; then the step (`$evget`), or nil at their end.
+//  await <P pipe f> ; set vs = $evget(src)
+static void ab_pull (Tk tk, Patt* p, const char* ff, int m, Tk* vs, List* l,
+                     int at)
+{
+    Patt* q = xalloc(sizeof(Patt));
+    *q = *p;
+    q->pipe = NULL;
+    q->src  = NULL;
+    Patt* w = mkp(PT_PIPE, p->tk);
+    w->a = q;
+    w->e = ab_acc(tk, ff);
+    Expr* awt = mk(E_AWAIT, tk);
+    awt->u.await.p = w;
+    list_ins(l, at, awt);
+    Expr* set = mk(E_SET, tk);
+    for (int i=0; i<m; i++) {
+        list_add(&set->u.set.dsts, mk(E_ACC, vs[i]));
+    }
+    set->u.set.src = ab_call(tk, ab_acc(tk, "$evget"), ab_acc(tk, p->src), NULL);
+    list_ins(l, at+1, set);
+}
+
+// await P -> f: do { head ; var a, s ; pull ; a }
+static Expr* await_pipe (Tk tk, Patt* p) {
+    Expr* e = mk(E_DO, tk);
+    e->u.xdo.blk = mk(E_BLOCK, tk);
+    List* l = &e->u.xdo.blk->u.block.es;
+    const char* pf;
+    const char* ff;
+    ab_pipe_head(tk, p, l, &pf, &ff);
+    Tk* vs = ab_ids(tk, xfmt("%s_v", p->src), 1);
+    list_add(l, ab_dcl(tk, "var", 1, vs, NULL));
+    ab_pull(tk, p, ff, 1, vs, l, l->n);
+    list_add(l, mk(E_ACC, vs[0]));
+    return e;
+}
+
+// loop xs on P -> f {...}:
+//  do { head ; var vs ; loop { pull ; until vs[0] == nil ; val xs = vs ; ... } }
+static Expr* loop_pipe (Tk tk, Patt* p, int n, Tk* ids, Expr* blk) {
+    Expr* e = mk(E_DO, tk);
+    e->u.xdo.blk = mk(E_BLOCK, tk);
+    List* l = &e->u.xdo.blk->u.block.es;
+    const char* pf;
+    const char* ff;
+    ab_pipe_head(tk, p, l, &pf, &ff);
+    int m = (n > 1) ? n : 1;
+    Tk* vs = ab_ids(tk, xfmt("%s_v", p->src), m);
+    list_add(l, ab_dcl(tk, "var", m, vs, NULL));
+    Expr* loop = mk(E_LOOP, tk);
+    loop->u.loop.blk = blk;
+    List* b = &blk->u.block.es;
+    int i = 0;
+    ab_pull(tk, p, ff, m, vs, b, i);
+    i += 2;
+    list_ins(b, i++, ab_until(tk, ab_bin(tk, "==", mk(E_ACC, vs[0]), ab_nil(tk))));
+    if (n > 0) {
+        Expr* set = NULL;
+        if (n == 1) {
+            set = mk(E_ACC, vs[0]);
+        } else {
+            set = mk(E_LIST, tk);
+            for (int j=0; j<n; j++) {
+                list_add(&set->u.list.es, mk(E_ACC, vs[j]));
+            }
+        }
+        list_ins(b, i++, ab_dcl(tk, "val", n, ids, set));
+    }
+    list_add(l, loop);
+    return e;
+}
+
+// The pattern of an await, or before a block (watching, loop on).
 static Patt* parser_await_blk (int blk) {
-    // value: await(E)  |  count: await(E, P)
+    // value: await(E)
     if (accept_str("(")) {
         Patt* p = parser_await_parens();
-        if (blk && p->kind==PT_VAL && accept_str(",")) {
-            return parser_await_cnt(p->tk, p->e, parser_await_blk(0));
+        if (blk && check_str(",")) {
+            no_cnt(p->tk);
         }
-        return p;
+        return parser_await_pipe(p);
     }
 
     // pattern: await<PAT>
@@ -1386,18 +1702,15 @@ static Patt* parser_await_blk (int blk) {
         Patt* p = parser_await_3_bin();
         ANGLE--;
         accept_angle_close();
-        return p;
+        return parser_await_pipe(p);
     }
 
     // bare: await P, with no combinators and no loose values
     Patt* p = parser_await_3_bin();
-    if (blk && p->kind==PT_VAL && accept_str(",")) {
-        return parser_await_cnt(p->tk, p->e, parser_await_blk(0));
+    if (blk && check_str(",")) {
+        no_cnt(p->tk);
     }
     Patt* b = p;
-    if ((b->kind==PT_UNTIL || b->kind==PT_WHILE) && b->a!=NULL) {
-        b = b->a;
-    }
     int ok;
     if (b->kind == PT_VAL) {
         ETag t = b->e->tag;
@@ -1412,7 +1725,7 @@ static Patt* parser_await_blk (int blk) {
         // at the expression, not at what follows it
         err(b->tk, "invalid await : unexpected expression");
     }
-    return p;
+    return parser_await_pipe(p);
 }
 
 
@@ -1499,13 +1812,13 @@ static Expr* parser_table (void) {
         } else if (field_key()) {
             // a keyword as the name of a field, as in `t.loop`
             next();
-            key = mk(E_STR, TK0);
+            key = mk_field(TK0);
             accept_str_err("=");
             val = parser();
         } else {
             val = parser();
             if (val->tag==E_ACC && accept_str("=")) {
-                key = mk(E_STR, val->tk);
+                key = mk_field(val->tk);
                 val = parser();
             }
         }
@@ -1519,7 +1832,25 @@ static Expr* parser_table (void) {
     return t;
 }
 
+static Expr* parser_1_prim_ (void);
+
+// Nesting of primaries (parentheses, tables, blocks) and of prefix
+// operators, bounded to protect the C stack of the compiler and of its
+// later passes (review D-L11): a level of parentheses counts twice.
+#define NEST_MAX 2000
+static int NEST = 0;
+
 static Expr* parser_1_prim (void) {
+    if (NEST >= NEST_MAX) {
+        err(TK1, "invalid expression : too deep");
+    }
+    NEST++;
+    Expr* e = parser_1_prim_();
+    NEST--;
+    return e;
+}
+
+static Expr* parser_1_prim_ (void) {
     // literals: nil, true, false, ..., num, str, nat, clk
     if (accept_str("nil")) {
         return mk(E_NIL, TK0);
@@ -1543,6 +1874,10 @@ static Expr* parser_1_prim (void) {
 
     // :enter {...}  :enter \(x) {...}  :leave {...}  :leave \(x) {...}:
     // sections of the block of a context, plain tags elsewhere
+    } else if (DEFX && check_tag(TK_TAG) && is_defsec(TK1.str)) {
+        err(TK1, "invalid defer : unexpected %s : expected sections only", TK1.str);
+        return NULL;
+
     } else if (CTXE!=NULL && check_tag(TK_TAG) &&
                (!strcmp(TK1.str,":enter") || !strcmp(TK1.str,":leave")))
     {
@@ -1569,24 +1904,46 @@ static Expr* parser_1_prim (void) {
         }
         return e;
 
-    // super(...), in the body of a clause
-    } else if (CLAUSE!=NULL && check_tag(TK_ID) && !strcmp(TK1.str,"super")) {
+    // super(...), in the body of a function clause; Super(...), in the
+    // body of a task clause (keywords)
+    } else if (check_tag(TK_KEY) &&
+               (!strcmp(TK1.str,"super") || !strcmp(TK1.str,"Super"))) {
         next();
-        return parser_super(TK0);
+        Tk tk = TK0;
+        if (CLAUSE == NULL) {
+            err(tk, "invalid %s : expected a clause", tk.str);
+        }
+        if (CLAUSE->task && strcmp(tk.str,"Super")) {
+            err(tk, "invalid super : expected 'Super' in a task clause");
+        }
+        if (!CLAUSE->task && strcmp(tk.str,"super")) {
+            err(tk, "invalid Super : expected 'super' in a function clause");
+        }
+        return parser_super(tk);
 
     // id: x, __v
     } else if (accept_tag(TK_ID)) {
-        if (ON_NAME!=NULL && !strcmp(TK0.str,ON_NAME)) {
-            ON_USES++;
-        }
         return mk(E_ACC, TK0);
 
-    // tag: :X  :X [...]  :X (...)
+    // tag: :X  :X [...]  :X (...)  :X &[...]
     } else if (accept_tag(TK_TAG)) {
         Tk tag = TK0;
         if ((check_str("(") || check_str("[")) && TK0.sep==TK1.sep) {
             Expr* e = mk(E_TAGGED, tag);
             e->u.tagged.e = parser_1_prim();
+            return e;
+        } else if (check_tag(TK_OP) && !strcmp(TK1.str,"&") &&
+                   TK0.sep==TK1.sep)
+        {
+            // a constant gets its tag in its constructor (atmos-const#13a)
+            next();
+            accept_str_err("[");
+            Expr* e = mk(E_TAGGED, tag);
+            int angle = ANGLE;
+            ANGLE = 0;
+            e->u.tagged.e = parser_table();
+            ANGLE = angle;
+            konst_mark(e);
             return e;
         } else {
             return mk(E_TAG, tag);
@@ -1651,8 +2008,12 @@ static Expr* parser_1_prim (void) {
             return call;
         }
 
+    // import iter  |  import math, vector  |  val it = import iter
+    } else if (accept_str("import") && check_tag(TK_ID)) {
+        return parser_import_std(TK0);
+
     // import "file"
-    } else if (accept_str("import")) {
+    } else if (!strcmp(TK0.str, "import")) {
         Tk tk = TK0;
         if (!PTOP) {
             err(tk, "invalid import : expected top-level statement");
@@ -1679,10 +2040,43 @@ static Expr* parser_1_prim (void) {
         e->u.xcatch.blk = parser_block();
         return e;
 
-    // defer {...}
+    // defer { B }  |  defer { :mute {...} :unmute {...} :exit {...} }
+    // A body of sections only, each optional: `:mute` and `:unmute` run
+    // when a mute covers the scope or uncovers it, `:exit` at its end.
     } else if (accept_str("defer")) {
         Expr* e = mk(E_DEFER, TK0);
-        e->u.defer.blk = parser_block();
+        accept_str_err("{");
+        Tk btk = TK0;
+        if (check_tag(TK_TAG) && is_defsec(TK1.str)) {
+            while (!check_str("}")) {
+                if (!(check_tag(TK_TAG) && is_defsec(TK1.str))) {
+                    err(TK1, "invalid defer : expected :mute, :unmute or :exit");
+                }
+                next();
+                Tk tk = TK0;
+                Expr** dst = !strcmp(tk.str,":mute")   ? &e->u.defer.fm :
+                             !strcmp(tk.str,":unmute") ? &e->u.defer.fu :
+                                                         &e->u.defer.blk;
+                if (*dst != NULL) {
+                    err(tk, "invalid defer : repeated %s", tk.str);
+                }
+                if (dst == &e->u.defer.blk) {
+                    *dst = parser_block();
+                } else {
+                    Expr* p = mk(E_PROTO, tk);
+                    p->u.proto.blk = proto_body();
+                    *dst = p;
+                }
+            }
+            accept_str_err("}");
+            return e;
+        }
+        Expr* blk = mk(E_BLOCK, btk);
+        DEFX = 1;
+        blk->u.block.es = parser_stmts("}");
+        DEFX = 0;
+        accept_str_err("}");
+        e->u.defer.blk = blk;
         return e;
 
     // if, ifs, match
@@ -1748,88 +2142,102 @@ static Expr* parser_1_prim (void) {
         Expr* e = mk(E_AWAIT, TK0);
         int bare = !check_str("(") && !check_str("<") && !check_str("<<");
         e->u.await.p = parser_await();
+        if (e->u.await.p->pipe != NULL) {
+            return await_pipe(e->tk, e->u.await.p);
+        }
         if (bare) {
             e->bare = "await";
         }
         return e;
 
     // stage [P] {...}  |  solo [P] {...}
+    // stage [<P>], spawn T(...) | spawn {...} | tasks(n): the task or the
+    // pool is the stage or the solo, with its reference
     } else if (check_str("stage") || check_str("solo")) {
         int kind = check_str("stage") ? 1 : 2;
-        accept_str(kind == 1 ? "stage" : "solo");
+        const char* name = (kind == 1) ? "stage" : "solo";
+        accept_str(name);
         Expr* e = mk(E_SOLO, TK0);
         e->u.solo.kind = kind;
-        if (!check_str("{")) {
+        Patt* p = NULL;
+        if (!check_str("{") && !check_str(",")) {
+            p = parser_filter();
             e->u.solo.fs    = xalloc(sizeof(Patt*));
-            e->u.solo.fs[0] = parser_await();
+            e->u.solo.fs[0] = p;
             e->u.solo.nf    = 1;
+        }
+        if (accept_str(",")) {
+            Expr* cmd = parser_1_prim();
+            if (cmd->tag == E_SPAWN) {
+                cmd->u.spawn.gkind = kind;
+                cmd->u.spawn.gpat  = p;
+                return cmd;
+            } else if (cmd->tag == E_TASKS) {
+                cmd->u.tasks.gkind = kind;
+                cmd->u.tasks.gpat  = p;
+                return cmd;
+            } else if (cmd->tag == E_SPAWN_BLK) {
+                // spawn { solo {...} }
+                e->u.solo.blk = cmd->u.sblk.blk;
+                cmd->u.sblk.blk = block1(e);
+                return cmd;
+            }
+            err(e->tk, xfmt("invalid %s : expected spawn or tasks", name));
         }
         e->u.solo.blk = parser_block();
         return e;
 
-    // context [<P>] {... enter F ... leave F ...}  |  context [<P>] X {...}
-    // The pattern is between `<` `>`, as in `mute <P> t(b)`: an
+    // context [<P>] {... :enter ... :leave ...}     in place
+    // context [<P>] X {...}                         the block, bound to X
+    // context [<P>] X, spawn T(...) | spawn {...} | tasks(n)
+    // X is a context value: what the block or the command starts lives
+    // in it. The pattern is between `<` `>`, as in `mute <P> t(b)`: an
     // expression may follow.
     } else if (accept_str("context")) {
-        Expr* e = mk(E_CONTEXT, TK0);
+        Tk tk = TK0;
+        Expr* e = mk(E_CONTEXT, tk);
         e->u.context.patt = NULL;
         e->u.context.pair = NULL;
         e->u.context.id   = -1;
         if (check_str("<") || check_str("<<")) {
             ANGLE_TARGET = 1;
-            e->u.context.patt = parser_await();
+            e->u.context.patt = parser_filter();
             ANGLE_TARGET = 0;
         }
-        Expr* up = CTXE;
-        CTXE = e;
-        e->u.context.blk = parser_block();
-        CTXE = up;
-        return e;
-
-    // in [<P>] X, spawn T(...) | spawn {...} | await P | tasks(n) | do {...}
-    // X is a context value: what the command starts lives in it.
-    } else if (accept_str("in")) {
-        Tk tk = TK0;
-        Patt* patt = NULL;
-        if (check_str("<") || check_str("<<")) {
-            ANGLE_TARGET = 1;
-            patt = parser_await();
-            ANGLE_TARGET = 0;
+        if (check_str("{")) {
+            Expr* up = CTXE;
+            CTXE = e;
+            e->u.context.blk = parser_block();
+            CTXE = up;
+            return e;
         }
         Expr* x = parser_6_pip(NULL);
-        accept_str_err(",");
+        e->u.context.pair = x;
         Expr* up = CTXE;
         CTXE = NULL;
+        if (!accept_str(",")) {
+            e->u.context.blk = parser_block();
+            CTXE = up;
+            return e;
+        }
         Expr* cmd = parser_1_prim();
         CTXE = up;
         if (cmd->tag == E_SPAWN) {
             cmd->u.spawn.ctx  = x;
-            cmd->u.spawn.cpat = patt;
+            cmd->u.spawn.cpat = e->u.context.patt;
             return cmd;
         } else if (cmd->tag == E_TASKS) {
             cmd->u.tasks.ctx  = x;
-            cmd->u.tasks.cpat = patt;
+            cmd->u.tasks.cpat = e->u.context.patt;
             return cmd;
-        }
-        Expr* e = mk(E_CONTEXT, tk);
-        e->u.context.patt = patt;
-        e->u.context.pair = x;
-        e->u.context.id   = -1;
-        if (cmd->tag == E_SPAWN_BLK) {
-            // spawn { in X, do {...} }
+        } else if (cmd->tag == E_SPAWN_BLK) {
+            // spawn { context X {...} }
             e->u.context.blk = cmd->u.sblk.blk;
             cmd->u.sblk.blk = block1(e);
             return cmd;
-        } else if (cmd->tag==E_DO && !cmd->u.xdo.esc) {
-            e->u.context.blk = cmd->u.xdo.blk;
-        } else if (cmd->tag == E_AWAIT) {
-            // what the await starts lives in the context
-            e->u.context.blk = block1(cmd);
-        } else {
-            err(tk, "invalid in : expected spawn, await, tasks or do");
         }
-        return e;
-
+        err(tk, "invalid context : expected spawn or tasks");
+        return NULL;
 
     // mute [<P>] t(b)  |  mute [P] on :T {...}
     // The pattern names the events silenced (none: all of them). It is
@@ -1841,7 +2249,7 @@ static Expr* parser_1_prim (void) {
         if (!check_str("on")) {
             angle = check_str("<") || check_str("<<");
             ANGLE_TARGET = 1;
-            p = parser_await();
+            p = parser_filter();
             ANGLE_TARGET = 0;
         }
         if (accept_str("on")) {
@@ -1900,6 +2308,9 @@ static Expr* parser_1_prim (void) {
         Tk tk = TK0;
         Expr* awt = mk(E_AWAIT, tk);
         awt->u.await.p = parser_await_blk(1);
+        if (awt->u.await.p->pipe != NULL) {
+            awt = await_pipe(tk, awt->u.await.p);
+        }
         Expr* e = mk(E_PAR, tk);
         e->u.par.mode = PAR_ANY;
         e->u.par.watch = 1;
@@ -1937,10 +2348,106 @@ static int is_prefix (Expr* e) {
     }
 }
 
-// t@(e)  t@1  t@i  t@#  t@+  t.id
+// The next tokens are `#` alone, then `,` or `)`: the last position, and
+// not the length of what follows (atmos-slices#127a).
+static int check_last (void) {
+    if (!check_str("#")) {
+        return 0;
+    }
+    Lex lex = lexer_save();
+    Tk t1 = TK1;
+    Tk t0 = TK0;
+    next();
+    int ret = check_str(",") || check_str(")");
+    lexer_restore(lex);
+    TK1 = t1;
+    TK0 = t0;
+    return ret;
+}
+
+// A position of a slice `t@(i, j)`: an expression; or `#` alone, only as
+// `j`, the end, as the length of `t` (NULL: the default) (atmos-slices#19a).
+// `#` before an expression is its length: `t@(#t - 1, #)`.
+static Expr* slice_pos (int end) {
+    if (check_last()) {
+        if (!end) {
+            err(TK1, "invalid slice : '#' is only the end");
+        }
+        accept_str("#");
+        return NULL;
+    }
+    if (check_str("+")) {
+        err(TK1, "invalid slice : unexpected '+' : the end is '#'");
+    }
+    return parser();
+}
+
+// t@(i, j): `vector.slice(t, i, j)` (atmos-slices#12a), with `j` excluded
+// (#14b); both positions are required, and there is no step.
+static Expr* parser_slice (Expr* t, Tk tk) {
+    int angle = ANGLE;
+    ANGLE = 0;
+    Expr* i = slice_pos(0);
+    accept_str_err(",");
+    Expr* j = slice_pos(1);
+    if (check_str(",")) {
+        err(TK1, "invalid slice : unexpected step");
+    }
+    ANGLE = angle;
+    accept_str_err(")");
+    // `$slice`: `vector.slice`, with no import of `vector`
+    Expr* call = mk(E_CALL, tk);
+    call->u.call.f = mk(E_ACC, tk_id(tk, "$slice"));
+    list_add(&call->u.call.es, t);
+    list_add(&call->u.call.es, i);
+    if (j != NULL) {
+        list_add(&call->u.call.es, j);
+    }
+    return call;
+}
+
+// The next tokens are `(` and an expression or `#`, then `,`: a slice.
+static int check_slice (void) {
+    if (!check_str("(")) {
+        return 0;
+    }
+    Lex lex = lexer_save();
+    Tk t1 = TK1;
+    Tk t0 = TK0;
+    accept_str("(");
+    int depth = 0;
+    int ret = 0;
+    // scans to the `,` or `)` at the level of the parenthesis
+    while (TK1.tag != TK_EOF) {
+        if (depth==0 && check_str(",")) {
+            ret = 1;
+            break;
+        }
+        if (depth==0 && check_str(")")) {
+            break;
+        }
+        if (check_str("(") || check_str("[") || check_str("{")) {
+            depth++;
+        } else if (check_str(")") || check_str("]") || check_str("}")) {
+            depth--;
+        }
+        next();
+    }
+    lexer_restore(lex);
+    TK1 = t1;
+    TK0 = t0;
+    return ret;
+}
+
+// t@(e)  t@1  t@i  t@#  t@+  t.id  t@(i, j)
 static Expr* parser_idx (Expr* e) {
     Expr* ret;
     if (accept_str("@")) {
+        if (check_slice()) {
+            Tk tk = TK0;
+            accept_str("(");
+            return parser_slice(e, tk);
+        }
         ret = mk(E_INDEX, TK0);
         ret->u.index.t = e;
         ret->u.index.idx = parser_at();
@@ -1959,7 +2466,7 @@ static Expr* parser_idx (Expr* e) {
         accept_field_err();
         ret->u.index.t    = e;
         ret->u.index.kind = IDX_EXPR;
-        ret->u.index.idx  = mk(E_STR, TK0);
+        ret->u.index.idx  = mk_field(TK0);
     }
     return ret;
 }
@@ -1981,6 +2488,11 @@ static Expr* parser_2_suf (Expr* pre) {
             TK0.sep==TK1.sep ||
             check_str("@") || check_str(".")
         );
+        if (!ok && e->tag==E_STR && check_str("@")) {
+            // "abc"@1: a literal is not a prefix (atmos#122c)
+            err(TK1, "a literal is indexed in parentheses : (\"...\")@i");
+            return NULL;
+        }
         if (!ok) {
             if (jux != 0) {
                 e->bare = "call";
@@ -2047,6 +2559,14 @@ static Expr* pipe (Tk tk, Expr* f, Expr* e, int first) {
     while (call->tag == E_PARENS) {
         call = call->u.parens.e;
     }
+    // `F -> filter(g)`, `F --> count`: a bare name may be of `iter`;
+    // in parentheses, `F -> (max)`, it is only the declared one (#204.1)
+    if (first && f->tag!=E_PARENS) {
+        Expr* g = (call->tag == E_CALL) ? call->u.call.f : call;
+        if (g->tag == E_ACC) {
+            g->stage = 1;
+        }
+    }
     if (call->tag == E_CALL) {
         list_ins(&call->u.call.es, first ? 0 : call->u.call.es.n, e);
         return f;
@@ -2071,13 +2591,83 @@ static Expr* parser_3_met (Expr* pre) {
     return e;
 }
 
+// &[...]: the table is a constant, and so is each constructor written
+// directly as one of its entries (atmos-const#9a).
+static void konst_mark (Expr* e) {
+    if (e == NULL) {
+        return;
+    }
+    if (e->tag == E_TAGGED) {
+        e = e->u.tagged.e;
+    }
+    if (e->tag != E_TABLE) {
+        return;
+    }
+    e->u.table.konst = 1;
+    for (int i=0; i<e->u.table.vs.n; i++) {
+        konst_mark(e->u.table.ks.v[i]);
+        konst_mark(e->u.table.vs.v[i]);
+    }
+}
+
+static int is_konst_ctor (Expr* e) {
+    return e->tag==E_TABLE ||
+           (e->tag==E_TAGGED && e->u.tagged.e->tag==E_TABLE);
+}
+
+static Expr* parser_4_pre_ (Expr* pre);
+
+// a prefix operator nests as a primary (review D-L11)
 static Expr* parser_4_pre (Expr* pre) {
+    if (NEST >= NEST_MAX) {
+        err(TK1, "invalid expression : too deep");
+    }
+    NEST++;
+    Expr* e = parser_4_pre_(pre);
+    NEST--;
+    return e;
+}
+
+static Expr* parser_4_pre_ (Expr* pre) {
+    // *"...": a modifier of a string literal, not an operator (atmos#91d)
+    if (pre==NULL && check_tag(TK_OP) && !strcmp(TK1.str,"*")) {
+        next();
+        Tk tk = TK0;
+        if (!accept_tag(TK_STR)) {
+            err(tk, "invalid '*' : expected a string literal "
+                    "(a copy is data.copy(e))");
+        }
+        Expr* e = mk(E_STR, TK0);
+        e->mut = 1;
+        if (check_str("@")) {
+            err(TK1, "a literal is indexed in parentheses : (*\"...\")@i");
+        }
+        return e;
+    }
+    // unpin x, unpin t.k: the value leaves its place (atmos-pin#39)
+    if (pre==NULL && accept_str("unpin")) {
+        Tk tk = TK0;
+        Expr* x = parser_4_pre(NULL);
+        if (!(x->tag==E_INDEX && x->u.index.kind==IDX_EXPR) && x->tag!=E_ACC) {
+            err(tk, "invalid unpin : expected variable or field");
+        }
+        Expr* e = mk(E_UNO, tk);
+        e->u.uno.e = x;
+        return e;
+    }
     if (pre!=NULL || !check_op(UNOS)) {
         return parser_3_met(pre);
     }
     next();
-    Expr* e = mk(E_UNO, TK0);
-    e->u.uno.e = parser_4_pre(NULL);
+    Tk tk = TK0;
+    Expr* x = parser_4_pre(NULL);
+    // &[...]  &:X [...]: a constant constructor; &e: a check
+    if (!strcmp(tk.str,"&") && is_konst_ctor(x)) {
+        konst_mark(x);
+        return x;
+    }
+    Expr* e = mk(E_UNO, tk);
+    e->u.uno.e = x;
     return e;
 }
 
@@ -2093,7 +2683,7 @@ static const char* LEVELS[][8] = {
     { "^", NULL },
     { "&", NULL },
     { "<<", ">>", NULL },
-    { "++", NULL },
+    { "++", "<++", "++>", NULL },
     { "+", "-", NULL },
     { "*", "/", "//", "%", NULL },
 };
@@ -2113,6 +2703,11 @@ static int check_level (int lvl) {
         if (!strcmp(TK1.str,"&&") || !strcmp(TK1.str,"||")) {
             err(TK1, "pattern error : use parentheses to disambiguate");
         }
+    }
+    // a `&` that starts a line is unary, a constant (atmos-const#11b):
+    // the binary `&` stays on the line of its left operand
+    if (!strcmp(TK1.str,"&") && TK0.sep!=TK1.sep) {
+        return 0;
     }
     for (int i=0; i<8 && LEVELS[lvl][i]!=NULL; i++) {
         if (!strcmp(LEVELS[lvl][i], TK1.str)) {
@@ -2209,6 +2804,34 @@ static Expr* parser (void) {
     return parser_7_out(NULL);
 }
 
+// The value of the last statement of an environment file is the
+// environment, which the runtime registers when it is not nil
+// (atmos-envs#18): `$env(<value>)`, which is internal. A statement
+// that is not a value (a declaration, a set, a test block, a named
+// prototype, native code) registers nothing: an environment with a C
+// `main` of its own ends with `nil`.
+static void env_value (List* l, int from) {
+    if (l->n <= from) {
+        return;
+    }
+    Expr* last = l->v[l->n-1];
+    switch (last->tag) {
+        case E_DCL: case E_SET: case E_DEFER: case E_PROTO: case E_NAT:
+            return;
+        case E_DO:
+            if (!strcmp(last->tk.str, "test")) {
+                return;
+            }
+            break;
+        default:
+            break;
+    }
+    Expr* call = mk(E_CALL, last->tk);
+    call->u.call.f = clause_name(last->tk, "$env");
+    list_add(&call->u.call.es, last);
+    l->v[l->n-1] = call;
+}
+
 Expr* parser_main (void) {
     MODS[0].file = 0;
     MODS[0].name = "main";
@@ -2223,16 +2846,12 @@ Expr* parser_main (void) {
     TK0 = TK1;
     Expr* e = mk(E_BLOCK, TK1);
     List l = { 0, NULL };
-    if (OPT_ENV != NULL) {
-        // the environment comes first, as an include written at the
-        // top of the program (which may still have it: a file is only
-        // included once)
-        include_file(&l, TK1, OPT_ENV);
-    }
-    // the environments of `--env`, in the order given: the first that
-    // registers is the primary
+    // the environments of `--env` (after those of x.cfg), in the order
+    // given: the first that registers is the primary
     for (int i=0; i<OPT_NENVS; i++) {
+        int from = l.n;
         include_file(&l, TK1, OPT_ENVS[i]);
+        env_value(&l, from);
     }
     // the files of the environments: their names are seen by every
     // module, as those of the runtime

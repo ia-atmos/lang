@@ -1,0 +1,4 @@
+==> ERROR:
+ |  iter-err-07.atm:3 (call)
+ v  iter-err-07.atm:3 (throw)
+==> invalid argument to 'dedup' : expected :seq or :all : got nil

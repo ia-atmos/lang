@@ -4,7 +4,7 @@
         pin ts = tasks()
         spawn @ts T()
         spawn @ts T()
-        loop _,t in ts {
+        loop t in ts {
             print(t ?? :xtask)
         }
     

@@ -89,10 +89,12 @@ A `spawn` starts a task from a prototype:
 <!-- tst/guide/01-tasks.atm -->
 
 ```
+import to
+
 task T (i) {
     set pub = i         ;; public `pub` variable
     await :X
-    print("task awakes: " ++ pub)
+    print("task awakes: " ++ to.string(pub))
 }
 
 val t1 = spawn T 1     ;; starts `t1`
@@ -133,7 +135,7 @@ spawn @ts T 200ms
 spawn @ts T 300ms
 
 await 150ms
-loop _,t in ts {
+loop t in ts {
     print t.pub     ;; 200000, 300000 (us)
 }
 ```
@@ -314,7 +316,7 @@ within its hierarchy:
 <!-- tst/guide/07-defer.atm -->
 
 ```
-spawn {
+do {
     spawn {
         defer {
             print "nested task aborted"
@@ -555,10 +557,10 @@ spawn {
         }
     }
 }
-print 'off'
+print "off"
 emit :X [true]    ;; body above is muted
 await 1s
-print 'on'
+print "on"
 emit :X [false]   ;; body above is unmuted
 await 1s
 ```
@@ -608,6 +610,8 @@ allowing CPU-bound work without blocking the Atmos cooperative scheduler.
 The next example spawns two threads to calculate heavy `cpu` sums:
 
 ```
+import math, to
+
 math.randomseed()
 
 val func cpu (max) {
@@ -635,7 +639,7 @@ val t = watching 20s {
 if t ?? :number {    ;; timeout
     print "Computation timeout..."
 } else {
-    print(t.worker ++ " yields " ++ t.value)
+    print(t.worker ++ " yields " ++ to.string(t.value))
 }
 ```
 
@@ -679,7 +683,7 @@ emit :X
 ```
 
 <!-- tst/guide/16-errors.out
-false	Y
+false	:Y
 -->
 
 In the example, we spawn a parent task that catches errors of type `:Y`.

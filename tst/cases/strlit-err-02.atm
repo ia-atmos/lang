@@ -1,0 +1,4 @@
+;; == with a string literal in parentheses is still a constructor
+;; (atmos#175, atmos-strings #8a)
+val s = "R"
+print(s == ("R"))

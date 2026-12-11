@@ -1,0 +1,1 @@
+pipe-decl-err-02.atm : line 4 : near 'max' : invalid pipe : 'max' is declared here; write 'iter.max' for the pipe of iter, or '(max)' for this one

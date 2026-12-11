@@ -1,1 +1,2 @@
-print(iter.sum([1, :x]))
+import iter
+print(iter.run(iter.sum(iter.v([1, :x]))))

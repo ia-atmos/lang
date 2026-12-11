@@ -5,5 +5,5 @@
                 0
             }
         }
-        X.print(f(2))
+        print(f(2))
     

@@ -10,19 +10,30 @@ with where it came from (`session#N`) and a before and an after.
 `atmos` adds it here. A rule here does not change the language: when a
 correction needs a change of the compiler, it goes to `atmos-lang`.
 
-Sources so far: `env-iup` (its `.claude/plans/IDIOMS.md`, items
-`env-iup#18` to `#23`), `pico-1oom#16`, `env-ray#48` and `#49`, `atmos-oo#11`. The
-examples of `context` follow lang d0fe0ac.
-Since lang 9d4561a the predicate of a `loop e on` names the event by
-the variable of the loop (`until e.press`, not `it.press`).
+The examples follow lang-next (9e54a64 and later). The standard modules
+(`iter`, `to`, `is`, `data`, `vector`, `string`, `math`...) need an
+`import`; the examples leave it out. Since `await-pipes` (c7cf05e)
+`until`, `while` and counts are not in patterns: a filter is a pipe stage
+after the pattern, `-> filter \{ it.button == :left }`, and `await(n, P)`
+is `P -> drop(n-1)` (or `P -> nth(n-1)`). After `->`, every pipe and sink
+of `iter`, and `run`, goes bare (`filter`, `map`, `take`, `drop`, `nth`,
+`count`, `sum`, `vector`, `run`...); only a source keeps its prefix
+(`iter.v`, `iter.kv`, `iter.range`, `iter.slices`...). The events of
+environments follow env-sdl (`:key.dn`/`:key.up`,
+`:mouse.button.dn`/`.up [x,y,button]`, `:mouse.motion`).
 
-## In a program
+Sections: Tags & Strings; Scopes & Pins; Iterators & Pipes; Events &
+Tasks; Syntax & Style; Modules & Libraries; Environments; Traps.
+(Reorganized on the author's request, 2026-12-09: "sugiro separar em
+secoes".)
+
+## Tags & Strings
 
 ### A symbol or an enumeration is a tag, not a string (the author, 2026-12-01)
 
 A value that names one of a fixed set of cases (a state, a kind, a mode,
-a style) is a tag. A string is for text: what is shown, read from a
-file, or used as a key of a dictionary by name.
+a style) is a tag. A string is for text: what is shown or read from a
+file.
 
 ```
 ;; not
@@ -40,130 +51,187 @@ key is `it.key == :Escape`, not `== "Escape"`; an environment that
 still sends a string is to change.
 
 Where the value comes as text from outside (the data of an original, a
-file), convert it once where it enters, with `tag(s)` when it exists,
-and compare tags after that. A tag is still a string today, so the
-change is safe now, and it is the form that survives a tag type of its
-own (atmos-strings#1). About 527 comparisons with string literals in
-the ports are of this kind (sdl-flare 212, sdl-snkrx 93;
-`261201-strings.md`, 4.1).
+file), the converter that makes the data writes it as a tag (see "Text
+is not a key" below).
 
-### A condition that only filters an event goes in the pattern (env-iup#22)
+### A tag of the program is not named after a type (atmos#148)
 
-The loop does not wake for the events it would discard.
+Types, states of the runtime and tags of the program share one
+namespace: `:dead.Enemy [] ?? :dead` is true, because `:dead` is also
+the tag of dead values. Do not name a tag of the program after a type
+or a state of the runtime (`:dead`, `:number`, `:table`, `:task`,
+`:xtask`, `:slice`...).
+
+(kept as is; the author, 2026-12-09, "A".)
+
+### Text is not a key: the key is a tag, the text is a value (atmos#136c, #125a)
+
+A string is what is shown or read, not a name. When texts must be looked
+up (translations, captions, messages), the key is a tag from an
+enumeration and every text is a value, the original language included.
 
 ```
-;; before
-loop e on :button [h=cnv] {
-    if e.press {
-        <...>
-    }
+;; not: the English text is the key and one of the translations
+texts = [ @"Exit" = "Beenden" ]
+eng.tr("Exit")
+
+;; but: the tag is the key, each language a table of values
+texts = [ exit = "Beenden" ]       ;; de.po.atm
+texts = [ exit = "Exit" ]          ;; en.po.atm
+eng.tr(:exit)
+```
+
+Ids that come from data (a level, an object, a node of a map) are
+written as tags by the converter that makes the data, not turned into
+tags at run time (sdl-pingus #136c, #188). `to.tag(s, true)` stays only
+for a key that is built at run time (a path, a cache entry); convert it
+once, where it is built, and use the tag after that:
+
+```
+;; not
+set cache@(to.tag(path, true)) = img
+...
+val img = cache@(to.tag(path, true))
+
+;; but
+val key = to.tag(path, true)       ;; once, where the path is built
+set cache@(key) = img
+```
+
+(the author, 2026-12-06: "Strings não são chaves conceitualmente";
+this replaces the older entry "A text used as a key becomes a tag
+once", atmos#125a.)
+
+### Content is compared with `??` (atmos#105c, #123a, #175)
+
+`==` compares identity. `??` compares content, also of a slice. A string
+literal in a comparison goes in parentheses, `("el")`; a bare one is a
+compile error (#175).
+
+```
+;; not
+if s@(1, 3) == "el" { ... }
+if s@(1, 3) ?? "el" { ... }        ;; error: use ("el")
+
+;; but
+if s@(1, 3) ?? ("el") { ... }
+```
+
+### A tag inside a text goes by `%s` (atmos#107a)
+
+`%s` of a tag writes its name; `to.string(t, true)` gives the bare name
+alone. `++` refuses tags.
+
+```
+;; not
+"[" ++ to.string(color, true) ++ "]" ++ name
+
+;; but
+string.format("[%s]%s", color, name)
+```
+
+### Membership in a set is `is.in` (atmos#126a)
+
+```
+;; not
+if [:F, :Space] -> iter.v -> any \{ it == e.key } -> run { ... }
+
+;; but
+if is.in(e.key, [:F, :Space]) { ... }
+```
+
+### A literal is indexed or sliced in parentheses (atmos#122c)
+
+A literal cannot take `@` directly; the parse error says so.
+
+```
+;; not
+val n = to.number("0x" ++ "#ff00aa"@(1, #))
+
+;; but
+val n = to.number("0x" ++ ("#ff00aa")@(1, #))
+```
+
+The end of a slice is `#` (atmos-slices#19a, lang-next bfed767); `@(i, +)`
+is a compile error.
+
+### A slice is copied with `data.copy` (atmos#121b)
+
+A slice (`s@(i, j)`) is a view of its base. Where the piece is kept,
+stored, used as a key, returned or passed to C, copy it. A slice cannot
+be unpinned: it is not the owner of its bytes.
+
+```
+;; not
+set tok.str = *"" ++ buf@(a, b)
+
+;; but
+set tok.str = data.copy(buf@(a, b))
+```
+
+## Scopes & Pins
+
+### Pin a dynamic value in the smallest scope that holds it (atmos#142, revised)
+
+`pin` declares a lifetime and checks it: the value dies at the end of the
+block, and any way out of the block is an error with the file and line.
+A `val` lives until its last reference goes, which may be long after the
+block, silently. So the default for a dynamic value (a table, a string,
+a closure, a task, a pool, a native) is `pin`, declared in the smallest
+block where it is used.
+
+```
+loop on :draw {
+    pin pos = [x=e.x, y=e.y]         ;; dies with this iteration
+    spawn Sprite(img, pos)           ;; the child may read it, not keep it
 }
+```
 
-;; after
-loop e on :button [h=cnv] until e.press {
-    <...>
+`val` is for what is built to leave the block: a value returned, stored
+outside, or emitted out. A constant table is a frozen literal,
+`pin X = &[...]`, declared like any other value in the smallest scope
+that uses it (a module only when several functions use it): the `&`
+makes any write an error (atmos#176; the author, 2026-12-06: "deve usar
+pin caso seja possivel e determine o menor escopo para aquele valor").
+
+To make a scope smaller, move the declaration into the innermost block
+that uses it (an iteration, a branch, a `do`), not the other way round.
+(the author, 2026-12-06: "Determinar o menor escopo possível para valores
+dinâmicos".)
+
+### What leaves a pinned block is unpinned; copy only what the block still needs (atmos#129, atmos-pin#39)
+
+A value pinned in a block dies with the block, with all it holds. A part
+of it that must outlive the block leaves with `unpin <place>`: the place
+(a field, an element, a pin variable) gives up the value, with no copy,
+and the move is explicit. Copy (`data.copy`) only when the block still
+uses the value after it leaves.
+
+```
+;; not
+pin ls = eng.langs()
+set eng.OPTIONS@key = data.copy(ls@i)    ;; a copy, and ls is not used again
+
+;; but
+pin ls = eng.langs()
+set eng.OPTIONS@key = unpin ls@i         ;; ls@i leaves ls, no copy
+
+;; and a copy where the block keeps walking the list (sdl-pingus options)
+set eng.OPTIONS@key = data.copy(ls@i)
+```
+
+`unpin t.k` empties the field; `unpin ls@i` removes the element (checked
+on lang-next 495996e). What is built only to be returned is not pinned
+at all:
+
+```
+func langs () {
+    ["en"] <++ ("data/po/index.atm" -> data_load -> iter.v
+        -> filter \{ it.texts >= 100 } -> map \{ it.lang })
 }
 ```
 
-It does not apply when the condition needs something computed inside
-the body.
-
-### A predicate of more than one term goes in parentheses (env-iup#20)
-
-A refinement of the rule above. The author: "Para um until desse
-tamanho, vale a pena parenteses em volta".
-
-```
-loop e on :button until (e.press && (e.but == :left) && e.status.double) {
-    <...>
-}
-```
-
-### Exclusive cases go in an `ifs` (env-iup#22)
-
-```
-;; before
-if (e.but == :left) && (c == nil) { <...> }
-if (e.but == :right) && (c != nil) { <...> }
-
-;; after
-ifs {
-    (e.but == :left) && (c == nil)  => { <...> }
-    (e.but == :right) && (c != nil) => { <...> }
-}
-```
-
-### A loop with no variable has none
-
-`loop in n {...}`, not `loop _ in n {...}` (the author, 2026-11-22). A
-`loop _,v in t` that uses the value stays.
-
-### A statement takes its argument with no parentheses (env-iup#18)
-
-`emit`, as `await`, `throw`, and `return`, is a statement, not a call.
-
-```
-;; before
-emit(:action [h=but])
-
-;; after
-emit :action [h=but]
-```
-
-As the left operand of a binary operator, a call or an await with no
-parentheses is an error since lang 0e270fa (atmos-lang#141, #143, #145,
-from pico-frescogo#29): the author, "Por fora. Pois queremos usar a forma
-sem parenteses. Exemplo: set x = f y". Keep the form with no
-parentheses, and put the parentheses outside when it is an operand.
-`1 + f y` stays valid: only the left operand is concerned.
-
-```
-;; before (an error: invalid call : use parentheses to disambiguate)
-set x = f y + 1
-;; after
-set x = (f y) + 1                    ;; or f(y + 1), if that is meant
-
-;; before (an error: invalid await : use parentheses to disambiguate)
-await CONF.radar.resaque * 1ms
-;; after
-await(CONF.radar.resaque * 1ms)      ;; the duration
-                                     ;; or (await x) * 1ms, the value of the await
-```
-
-### A small function is a lambda (pico-1oom#16)
-
-The author, on getters and setters: "Pq não usar lambda?".
-
-```
-;; before
-CFG_ITEM_BOOL("undo", func () { game_opt_undo_enabled }, func (v) { set game_opt_undo_enabled = v })
-
-;; after
-CFG_ITEM_BOOL("undo", \{ game_opt_undo_enabled }, \{ set game_opt_undo_enabled = it })
-```
-
-### What follows a state change goes in `:enter` (env-ray#49)
-
-What must happen right after a context sets its state (a clear after the
-begin) goes in its `:enter`, not in a separate first task inside the
-context.
-
-```
-;; before
-context <:draw> ray.ctx.texture_mode(target) {
-    spawn {
-        loop on :draw { ray.clear(GREEN1) }
-    }
-    loop { <...the screens...> }
-}
-
-;; after
-context <:draw> {
-    :enter { ray.begin_texture_mode(target) ; ray.clear(GREEN1) }
-    :leave { ray.end_texture_mode() }
-    loop { <...the screens...> }
-}
-```
+(the author, 2026-12-09: "veja tb para usar unpin em vez de copia".)
 
 ### A pool is declared where its awaiter sees it (env-ray#48)
 
@@ -190,54 +258,212 @@ pin coins = in <:draw> world, tasks()
 await :all coins
 ```
 
-### `super` in a function, `Super` in a task (atmos-oo#11)
+## Iterators & Pipes
 
-The author: "deveria ser `Super` para task e `super` para funcao", as
-task names are capitalized. `Super(...)` is the parent task, to be
-awaited or spawned.
+### The source of a chain is a stage (the author, via sdl-pingus, 2026-12-09)
+
+A chain reads in the order of the data: the value comes first, and the
+source (`iter.v`, `iter.k`, `iter.range`...) is a stage after it, still
+qualified. Several arguments go as a group.
+
+```
+;; not
+(iter.v(g.pingus) -> any \(t) { zone(t.pub) } -> run)
+(iter.range(0, w + 1) -> any \(x) { ... } -> run)
+["en"] <++ (iter.v(data_load("data/po/index.atm")) -> filter \{ it.texts >= 100 } -> map \{ it.lang })
+;; but
+(g.pingus -> iter.v -> any \(t) { zone(t.pub) } -> run)
+((0, w + 1) -> iter.range -> any \(x) { ... } -> run)
+["en"] <++ ("data/po/index.atm" -> data_load -> iter.v -> filter \{ it.texts >= 100 } -> map \{ it.lang })
+```
+
+### A chain used as a value ends in `-> run` (atmos-iter#98, atmos#181.2)
+
+A sink (`count`, `sum`, `min`, `vector`...) is a pipe: without `-> run` the
+chain is an iterator, a function tagged `:iter.pipe.sink`, not its value.
+Every function that `iter` makes is tagged `:iter.source`, `:iter.pipe` or
+`:iter.pipe.sink`, and an error names that tag.
+
+```
+;; not
+val n = es -> iter.v -> count \{ it.hp > 0 }        ;; n is a function
+;; but
+val n = es -> iter.v -> count \{ it.hp > 0 } -> run
+```
+
+`n == 1` with the iterator is false with no error; other uses raise
+"got function :iter.pipe.sink".
+
+### A lambda alone in a pipe stage goes without parentheses (atmos-await)
+
+A call with no parentheses takes a lambda, so a pipe stage whose only
+argument is a lambda is written without them.
+
+```
+;; not
+val ns = es -> iter.v -> filter(\{ it.hp > 0 }) -> map(\{ it.name }) -> vector -> run
+
+;; but
+val ns = es -> iter.v -> filter \{ it.hp > 0 } -> map \{ it.name } -> vector -> run
+```
+
+The exception: a stage inside an operand of a binary operator keeps its
+parentheses (`["en"] <++ F -> filter(\{ ... })`), or the call is
+"invalid call : use parentheses to disambiguate".
+(the author, 2026-12-09, in atmos-await: "Pode tirar o parenteses em volta
+do lambda? Adicionar ao idioms?", then "Sim, manda".)
+
+### A lambda of a stage names its value `it` when it fits on one line (atmos#187)
+
+A stage whose lambda fits on one line uses `\{ ... it ... }`. A name,
+`\(x) { ... }`, is for a body of several lines, or where a lambda inside
+another would hide the outer `it`.
+
+```
+;; not
+s -> iter.v -> count \(t) { n@k >= t } -> run
+A.units -> iter.v -> count \(u) { classes.has_class(u, :enchanter) } -> run
+;; but
+s -> iter.v -> count \{ n@k >= it } -> run
+A.units -> iter.v -> count \{ classes.has_class(it, :enchanter) } -> run
+run.units -> iter.v -> map \(u) {         ;; stays: several lines, u many times
+    [ character=classes.unit_character(u), level=classes.unit_level(u), ... ]
+} -> to.vector
+```
+
+### A condition that is already a function goes by its name (atmos#182)
+
+A stage that takes a function (`filter`, `map`, `any`, `count`...) takes
+a named function as it is, with no lambda and no parentheses. The
+function receives the event or the value; one with no parameter ignores
+it. The lambda is for a condition that is an expression.
+
+```
+;; not
+await :mouse.motion -> filter \{ inside() }
+
+;; but
+await :mouse.motion -> filter inside
+```
+
+(checked on lang-next 495996e; the author, 2026-12-09: "sim, adicione".)
+
+### A nested search is a named function, one chain per line (atmos-iter#99, atmos#181.1)
+
+```
+;; not
+(iter.range(0, w + 1) -> any \(x) { (iter.range(MIN, MAX + 1) -> any \(y) { ... } -> run) } -> run)
+;; but
+func hits_y (x) { (MIN, MAX + 1) -> iter.range -> any \(y) { ... } -> run }
+val hit = (0, w + 1) -> iter.range -> any(hits_y) -> run
+```
+
+Each `run` stays next to its source.
+
+### Words of a text are slices without the empty ones (atmos-iter#87b, atmos#181.4)
+
+```
+(s, " ") -> iter.slices -> filter \{ #it > 0 } -> vector -> run
+```
+
+There is no `string.words` and no flag on `slices`: the `filter` says what it
+skips.
+
+### A loop with no variable has none
+
+`loop in n {...}`, not `loop _ in n {...}` (the author, 2026-11-22). A
+`loop _,v in t` that uses the value stays.
+
+## Events & Tasks
+
+### A condition that only filters an event goes in a pipe after the pattern (env-iup#22, await-pipes)
+
+The loop does not wake for the events it would discard. Since
+`await-pipes` the filter is a stage after the pattern, not an `if` in the
+body (and no longer an `until` in the pattern).
 
 ```
 ;; before
-task Bad (b :Bad.Walker) {
-    par { await super() } with { loop on :wall { turn(b) } }
+loop e on :mouse.button.dn [h=cnv] {
+    if e.button == :left {
+        <...>
+    }
 }
 
 ;; after
-task Bad (b :Bad.Walker) {
-    par { await Super() } with { loop on :wall { turn(b) } }
+loop e on :mouse.button.dn [h=cnv] -> filter \{ it.button == :left } {
+    <...>
 }
-func area (s :Shape.Rect.Sq) { super() + 1 }
 ```
 
-Caveat: `super` for functions is on lang main (9c6458f); `Super` for
-tasks exists only on the branch `oo-task` (a84cb6c), not on main.
+It does not apply when the condition needs something computed inside
+the body. In the filter, the event is `it`, or a parameter: `-> filter
+\(e) { ... }` (atmos#182, #18 kept).
 
-### The idiom of the library is fine (env-iup#23)
+### A press and a release are two tags, not a field (env-iup#25, #26)
 
-A datum of the program kept in the control, as IUP does
-(`cell=id` at creation, `iup.get(e.h, "CELL")` in the event), is not a
-workaround: the C version does the same.
-
-## In an environment
-
-### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
-
-What the library packs in a string of fixed positions or in a bare
-number is decoded by the environment, with the tests of the library
-itself: a table of booleans, a tag.
+An event that has two phases is two tags, so a loop that wants only one
+of them names its tag and does not test a field.
 
 ```
-;; before
-(string.sub(e.status, 5, 5) == "D")     ;; the 6th byte of a string of IUP
-(e.but == 1)                            ;; the left button
+;; not
+loop e on :button -> filter \{ it.press } { <...> }
 
-;; after
-e.status.double
-(e.but == :left)
+;; but
+loop e on :mouse.button.dn { <...> }
 ```
 
-The same thing has one name everywhere: the buttons are `left`,
-`middle`, `right` both in `e.but` and in `e.status`.
+### A pause lets through the events that close a pair (atmos#141)
+
+A `mute` that pauses a part of the program names in its pattern the
+events that close a pair (a release, the end of a mode), so a task that
+saw the press while running still sees the release that happens during
+the pause, and does not stay in the pressed state.
+
+```
+;; not: a key released during the pause is never seen
+mute on :Pause { ... }
+
+;; but
+mute <!:key.up> on :Pause { ... }
+mute <!<:game.ff.on || :game.ff.off>> clock(true)    ;; sdl-pingus D-P2, #194
+```
+
+(no language change; the author, 2026-12-09, "#141: sim".)
+
+A port keeps the original: where the original also loses the release
+during a pause, the `mute` stays as it is (sdl-snxkx, the shop:
+`mute <!:draw> on :Shop.mute`; atmos#202).
+
+### A branch of `par` ends with its value; `return` leaves the task (atmos#140)
+
+The value of a `par :any` is the value of the branch that ends first, and
+a branch ends with the value of its last expression. `return` inside a
+branch does not end the branch: it leaves the whole task, and the code
+after the `par` does not run.
+
+```
+;; not: the code after the par is skipped (sdl-snxkx D-S1)
+val dx, dy = par :any {
+    loop on :step { ... }
+} with {
+    val e = await :collision.enter -> filter \{ ... }
+    return (e.x, e.y)
+}
+explode(dx, dy)
+
+;; but
+val dx, dy = par :any {
+    loop on :step { ... }
+} with {
+    val e = await :collision.enter -> filter \{ ... }
+    (e.x, e.y)
+}
+explode(dx, dy)
+```
+
+Use `return` in a branch only to end the task on purpose (an object that
+melts and is gone).
 
 ### What is visible while something lives is a task spawned by it (pico-frescogo#38)
 
@@ -271,7 +497,7 @@ val fim = (ESTADO == :fim)
 caixa(..., (if fim => VERMELHO => PRETO))
 
 ;; but
-watching :key.dn until ctrl(it, "S") {
+watching :key.dn -> filter \{ ctrl(it, ("S")) } {
     spawn Relogio(\{ max(0, J.mostra) }, false)
     await Jogo()
 }
@@ -297,6 +523,244 @@ task Pisca (txt) {
 }
 ```
 
+### What follows a state change goes in `:enter` (env-ray#49)
+
+What must happen right after a context sets its state (a clear after the
+begin) goes in its `:enter`, not in a separate first task inside the
+context.
+
+```
+;; before
+context <:draw> ray.ctx.texture_mode(target) {
+    spawn {
+        loop on :draw { ray.clear(GREEN1) }
+    }
+    loop { <...the screens...> }
+}
+
+;; after
+context <:draw> {
+    :enter { ray.begin_texture_mode(target) ; ray.clear(GREEN1) }
+    :leave { ray.end_texture_mode() }
+    loop { <...the screens...> }
+}
+```
+
+### `super` in a function, `Super` in a task (atmos-oo#11)
+
+The author: "deveria ser `Super` para task e `super` para funcao", as
+task names are capitalized. `Super(...)` is the parent task, to be
+awaited or spawned; only in `await` or `spawn` (lang-next oo-follow).
+
+```
+;; before
+task Bad (b :Bad.Walker) {
+    par { await super() } with { loop on :wall { turn(b) } }
+}
+
+;; after
+task Bad (b :Bad.Walker) {
+    par { await Super() } with { loop on :wall { turn(b) } }
+}
+func area (s :Shape.Rect.Sq) { super() + 1 }
+```
+
+## Syntax & Style
+
+### A predicate of more than one term goes in parentheses (env-iup#20)
+
+The author: "Para um until desse tamanho, vale a pena parenteses em
+volta". The predicate is the body of a `filter` lambda; its terms keep
+their parentheses. A string literal in a comparison is in parentheses
+anyway (#175).
+
+```
+loop e on :mouse.button.dn -> filter \{ (it.button == :left) && it.status.double } {
+    <...>
+}
+```
+
+### Exclusive cases go in an `ifs` (env-iup#22)
+
+```
+;; before
+if (e.button == :left) && (c == nil) { <...> }
+if (e.button == :right) && (c != nil) { <...> }
+
+;; after
+ifs {
+    (e.button == :left) && (c == nil)  => { <...> }
+    (e.button == :right) && (c != nil) => { <...> }
+}
+```
+
+### A value nobody uses needs no declaration (env-uv#25)
+
+An expression is a statement: drop the `val _ =` (the author,
+2026-12-02: "pra que a val?"). A `do` that only hid a name goes with it.
+
+```
+;; not
+do {
+    val _ = catch true { await uv.fs.unlink(path) }
+}
+;; but
+catch true { await uv.fs.unlink(path) }
+```
+
+### A statement takes its argument with no parentheses (env-iup#18)
+
+`emit`, as `await`, `throw`, and `return`, is a statement, not a call.
+
+```
+;; before
+emit(:action [h=but])
+
+;; after
+emit :action [h=but]
+```
+
+As the left operand of a binary operator, a call or an await with no
+parentheses is an error (atmos-lang#141, #143, #145, from
+pico-frescogo#29): the author, "Por fora. Pois queremos usar a forma
+sem parenteses. Exemplo: set x = f y". Keep the form with no
+parentheses, and put the parentheses outside when it is an operand.
+`1 + f y` stays valid: only the left operand is concerned.
+
+```
+;; before (an error: invalid call : use parentheses to disambiguate)
+set x = f y + 1
+;; after
+set x = (f y) + 1                    ;; or f(y + 1), if that is meant
+
+;; before (an error: invalid await : use parentheses to disambiguate)
+await CONF.radar.resaque * 1ms
+;; after
+await(CONF.radar.resaque * 1ms)      ;; the duration
+                                     ;; or (await x) * 1ms, the value of the await
+```
+
+### A small function is a lambda (pico-1oom#16)
+
+The author, on getters and setters: "Pq não usar lambda?".
+
+```
+;; before
+CFG_ITEM_BOOL("undo", func () { game_opt_undo_enabled }, func (v) { set game_opt_undo_enabled = v })
+
+;; after
+CFG_ITEM_BOOL("undo", \{ game_opt_undo_enabled }, \{ set game_opt_undo_enabled = it })
+```
+
+### A search in chain stops at the first hit with `||` (pico-1oom#18)
+
+A search in chain that stops at the first hit is written with `||` (and
+`cond && f(x)` for a guarded step), not with a table of `[cond, x]` pairs
+walked by a loop (the author, 2026-12-11, in pico-1oom: "sim, aplica").
+A false guard gives `false`, so a result that must be nil ends in
+`|| nil`.
+
+```
+;; not
+pin tbls = [ [cond=true, tbl=A], [cond=use_cfg, tbl=B] ]
+loop _, t in tbls { if t.cond { val o = find(name, t.tbl); if o != nil { return o } } }
+;; but
+val f = \(tbl) { find(name, tbl) }
+val o = f(A) || (use_cfg && f(B))
+```
+
+## Modules & Libraries
+
+### The names of a module go by its prefix (sdl-tux#33)
+
+The author: "Pq não usar O.*? Fica mais claro, não?" (2026-12-02). Do
+not copy the names of a module out of its export table: write them
+through the module. The prefix says where a name comes from, and each
+name is written once. A single name taken from a module stays a copy.
+
+```
+;; not
+val O = import "object.atm"
+val COL, HIT, PLAYER, KIND = O.COL, O.HIT, O.PLAYER, O.KIND
+set pub = [resp=HIT.FORCE]
+
+;; but
+val O = import "object.atm"
+set pub = [resp=O.HIT.FORCE]
+
+;; a single name stays a copy
+val BADGUYS = (import "badguy.atm").BADGUYS
+```
+
+Applied in sdl-tux 43967ea (73/73 traces identical).
+
+### The idiom of the library is fine (env-iup#23)
+
+A datum of the program kept in the control, as IUP does
+(`cell=id` at creation, `iup.get(e.h, "CELL")` in the event), is not a
+workaround: the C version does the same.
+
+## Environments
+
+### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
+
+What the library packs in a string of fixed positions or in a bare
+number is decoded by the environment, with the tests of the library
+itself: a table of booleans, a tag.
+
+```
+;; before
+(string.sub(e.status, 5, 5) == "D")     ;; the 6th byte of a string of IUP
+(e.button == 1)                         ;; the left button
+
+;; after
+e.status.double
+(e.button == :left)
+```
+
+The same thing has one name everywhere: the buttons are `left`,
+`middle`, `right` both in `e.button` and in `e.status`.
+
+### Extra fields pass, missing or wrong values raise (atmos#166)
+
+At a border (an environment function, a library, an option table), an
+argument that is required and missing, or a value of the wrong type,
+raises with the name of the argument. A field the function does not know
+is ignored, even when it is a typo (`sdl.window [widht=320]` opens with
+the default width). `nil` means "use the default" only where the
+documentation says so, and the default is applied in Atmos, before the
+native code (`val a = alpha || 255`, then `$a:int`). (the author,
+2026-12-06: "campos a mais não tem problema, mesmo os que sejam erro de
+digitação. O problema é não passar obrigatórios ou valores errados".)
+
+### A scaled step once per frame is `loop dt on :clock` (atmos#165)
+
+In an environment with frames (env-sdl), the time passes once per frame,
+scaled by the game's factor (`sdl.clock(f)`; 0 stops it). A step that must
+follow the game's speed, as movement and collisions, is `loop dt on :clock`,
+not a new event and not `:frame` (which carries wall time). (the author,
+2026-12-09, "#G1: sim".)
+
+Unless timers cut the frame: `:clock` comes in more than one piece in a
+frame where a timer expires (sdl-snxkx: 38 frames in `arena`, 45 in
+`elites`), so `loop dt on :clock` steps twice there. A step that must run
+once per frame sums the pieces (sdl-snxkx `:step [us]`) until atmos-envs
+#22 decides who emits the time (atmos#202).
+
+### Text from Atmos is read with `$s:text`; numbers with `$x:int`/`$x:number` (atmos#120a, #160b)
+
+A native that reads a text argument uses `$s:text`: a slice, a dead
+string or a non-string raises instead of being skipped. A number goes by
+`$x:int` or `$x:number`, checked the same way.
+
+```
+;; not
+`:number text_width(($s.type == A_STR) ? A_STR_OF($s)->s : "")`
+
+;; but
+`:number text_width($s:text)`
+```
+
 ## Traps
 
 Behaviours of the language that broke a program with no diagnostic and
@@ -306,11 +770,20 @@ were caught only by its tests. Not style: know them when writing.
 
 `if RADAR != nil { spawn Leitor() }` is refused (`invalid spawn : task
 aborted at end of block`): the task belongs to the block of the `if`.
-What works today: spawn it unconditionally, and let the task wait
-forever when it has nothing to do.
+Keep the task in a block that outlives the `if` (atmos#159, the author,
+2026-12-09, "#159: sim"): spawn it in a pool, or take the value of the `if`
+(with no `else` the value is `nil`). Not `await false` inside the task.
+
+`await false` stays right where it holds a branch of a `par` that must not
+end (`par :any { await Tutorial() } with { await RunClock(run) }`, with
+`await false` at the end of `RunClock`), or keeps a task alive until its
+owner ends it: the trap is only an `await false` that stands for an `if`
+around a spawn (sdl-snxkx #200; atmos#202).
 
 ```
-spawn Leitor()          ;; and inside Leitor: if RADAR == nil { await false }
+spawn @ts Leitor()                      ;; inside the if: the pool owns it
+
+val leitor = if RADAR != nil => spawn Leitor()  ;; lives while `leitor` does
 ```
 
 ### A plain `emit` inside a named task stays in that task (pico-frescogo#36)
@@ -332,7 +805,42 @@ Layers of drawing as `:desenho` and `:desenho.base` do not separate:
 `await :desenho` also takes `:desenho.base`. Make the layers siblings:
 `:tela.fundo`, `:tela.frente`.
 
-(Two other traps of `pico-frescogo` are gone: `await X * 1ms` is now an
-error, see the rule above, and `tonumber("0740")` no longer reads octal,
-lang cb316fd.)
+### After `->`, a pipe of `iter` and a declared name of the same name (atmos#204.1)
 
+`-> max` with a local `max` (or `-> vector` after `import vector`) is a
+compile error since lang main 08854a7 (before, the declared name won
+silently). Write the one you mean:
+
+```
+xs -> iter.v -> iter.max -> run         ;; the pipe of iter
+xs -> iter.v -> (max) -> run            ;; the declared max
+```
+
+### A tag value against a type name: `??` answers two questions (atmos#204.2)
+
+For `ty = :number.integer`, `ty ?? :tag` is true (the type of a tag is
+`:tag`) and `ty ?? :number` is also true (`:number` is a dot prefix of the
+tag), although `ty` is not a number. Where a variable may hold a tag, ask
+the question you mean (the author, 2026-12-09, "a, sim"):
+
+```
+is.type(ty, :number)        ;; false: the type of ty is :tag
+is.sub(ty, :number)         ;; true: the tag ty is under :number
+```
+
+A string has the type `:bytes`: `type(s) == :string` was never true
+(pico-frescogo loaded no sound); write `s ?? :bytes`.
+
+### `--test` runs no loop: a headless run is a normal run (atmos#204.4)
+
+Under `--test` no time passes and no environment steps: an `await` left at
+the end of the main chunk ends the program silently. To run the program for
+real without a window (an export, a CI run), run it normally with the
+driver of the library off screen, as `SDL_VIDEODRIVER=dummy` for env-sdl
+(pico-slides PDF export; the author, 2026-12-10, "a, sim").
+
+### With holes, `#` is any border (atmos#153, as Lua)
+
+`[1, nil, 3]` and `[1, 2, 3]` after `set t@1 = nil` print the same and
+may give different `#` and `@+`. A sequence has no holes: to free a
+position that will be reused, write `false`, not `nil`.

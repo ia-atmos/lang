@@ -16,18 +16,20 @@
 //
 //      Text  : { Def } Value
 //      Def   : ID `=´ Value
-//            | `include´ STR
+//            | `import´ STR
 //      Value : ... | ID
 //
 // A name is used as a value only, and each use is a deep copy of what
 // it holds: the result is what X.load gives for the text with each
 // name replaced by its value. A name sees the names defined before it.
 // The first definition of a name wins: a later one is read and ignored,
-// so a text replaces a name of a file by defining it before the include.
-// An include reads the definitions of another file, which has no value
-// of its own. The file is relative to the directory given to X.loadx
-// (or to the current one), and inside an included file, to that file.
-// A file is only included once.
+// so a text replaces a name of a file by defining it before the import.
+// An import reads the definitions of another file, which has no value
+// of its own, as if they were written in its place (the former
+// `include`: the same semantics; atmos-lang#170, a TODO to reconsider).
+// The file is relative to the directory given to X.loadx (or to the
+// current one), and inside an imported file, to that file. A file is
+// only imported once.
 
 #include <ctype.h>
 #include <math.h>
@@ -46,13 +48,13 @@ typedef struct Name {
     int depth;
 } Name;
 
-// A file included by X.loadx: the names point into its text.
+// A file imported by X.loadx: the names point into its text.
 typedef struct File {
     char* path;
     char* buf;
 } File;
 
-// What X.loadx keeps along a text and the files it includes.
+// What X.loadx keeps along a text and the files it imports.
 typedef struct Env {
     Name* names;
     int names_n;
@@ -69,8 +71,8 @@ typedef struct Load {
     int depth;
     int top;            // deepest table since the value in course started
     Env* e;             // X.loadx: names are accepted
-    const char* file;   // an included file, or NULL for the text given
-    const char* dir;    // where its includes are, or NULL for the current
+    const char* file;   // an imported file, or NULL for the text given
+    const char* dir;    // where its imports are, or NULL for the current
 } Load;
 
 // "invalid load : [file : ]line N : msg[ : name]"
@@ -281,7 +283,7 @@ static AStatus string (Load* l, AVal* dst) {
         l->s++;
     }
     if (n == 2) {
-        a_set(dst, a_strz(""));
+        a_set(dst, a_bytesz(""));
         return A_OK;
     }
 
@@ -299,7 +301,7 @@ static AStatus string (Load* l, AVal* dst) {
         if (m != n) {
             return fail(l, "unterminated string");
         }
-        a_set(dst, a_str(s, (l->s - n) - s));
+        a_set(dst, a_bytes(s, (l->s - n) - s));
         return A_OK;
     }
 
@@ -368,16 +370,43 @@ static AStatus string (Load* l, AVal* dst) {
     return A_OK;
 }
 
-// TAG: the string after the colon.
+// NUM between single quotes (#204.3): one byte, its integer, as in the
+// language: `'%'` is 37, `'\n'` 10, `'\x41'` 65. Any other number of
+// bytes (`'ab'`, `''`, `'é'`, three quotes) is an error.
+static AStatus byte (Load* l, AVal* dst) {
+    const char* s = l->s;
+    int n = 0;
+    while (s<l->end && *s=='\'' && n<3) {
+        n++;
+        s++;
+    }
+    AVal v = a_nil();
+    if (n==1 && string(l,&v)!=A_OK) {
+        return A_ERROR;
+    }
+    if (n!=1 || A_STR_OF(v)->len!=1) {
+        a_dec(v);
+        return fail(l, "a literal between single quotes holds exactly one "
+                       "byte (a string is between double quotes)");
+    }
+    a_set(dst, a_int((unsigned char) A_STR_OF(v)->s[0]));
+    a_dec(v);
+    return A_OK;
+}
+
+// TAG: the name after the colon, or a string after it (`:"a b"`).
 static AStatus tag (Load* l, AVal* dst) {
     const char* s = ++l->s;
+    if (l->s<l->end && *l->s=='"') {
+        // no tag has a quoted name, as in code (atmos#174)
+        return fail(l, "expected a name after ':' (letters, digits, _ and .)");
+    }
+    // `:` alone is the tag with no name, as in code (`print(:)`), which
+    // `data.dump` writes
     while (l->s<l->end && (is_id(*l->s) || *l->s=='.')) {
         l->s++;
     }
-    if (l->s == s) {
-        return fail(l, "invalid tag");
-    }
-    a_set(dst, a_str(s, l->s - s));
+    a_set(dst, a_tagn(s, l->s - s));
     return A_OK;
 }
 
@@ -430,7 +459,7 @@ static AStatus table (Load* l, AVal t) {
             }
             if (q<l->end && *q=='=') {
                 key = 1;
-                k = a_str(l->s, p - l->s);
+                k = a_tagn(l->s, p - l->s);
                 l->s = p;
             }
         }
@@ -443,9 +472,6 @@ static AStatus table (Load* l, AVal t) {
         }
         if (st == A_OK) {
             st = value(l, &v);
-        }
-        if (st==A_OK && key && a_is_ktag(k) && v.type!=A_STR && v.type!=A_NIL) {
-            st = fail(l, "invalid tag : expected string");
         }
         if (st == A_OK) {
             a_tab_set(A_TAB_OF(t), key ? k : a_int(n), v);
@@ -508,7 +534,8 @@ static AStatus value (Load* l, AVal* dst) {
         }
         l->s = p + 1;
         AVal t = a_tab();
-        A_TAB_OF(t)->tag = tg;
+        A_TAB_OF(t)->hdr.tag = a_tag_id(tg);
+        a_dec(tg);
         AStatus st = table(l, t);
         if (st == A_OK) {
             a_set(dst, t);
@@ -517,8 +544,11 @@ static AStatus value (Load* l, AVal* dst) {
         }
         return st;
     }
-    if (c=='"' || c=='\'') {
+    if (c == '"') {
         return string(l, dst);
+    }
+    if (c == '\'') {
+        return byte(l, dst);
     }
     if (isdigit((unsigned char)c)) {
         return number(l, 0, dst);
@@ -604,10 +634,14 @@ static void path_norm (char* path) {
     *out = '\0';
 }
 
-// After `include`, at the string: reads the definitions of the file.
-static AStatus include (Load* l) {
+// After `import`, at the string: reads the definitions of the file.
+static AStatus import (Load* l) {
     Env* e = l->e;
     AVal v = a_nil();
+    if (*l->s == '\'') {
+        return fail(l, "expected a string after import (a string is "
+                       "between double quotes)");
+    }
     if (string(l,&v) != A_OK) {
         a_dec(v);
         return A_ERROR;
@@ -645,7 +679,7 @@ static AStatus include (Load* l) {
 
     FILE* fp = fopen(path, "rb");
     if (fp == NULL) {
-        AStatus st = failn(l, "include not found", path, n);
+        AStatus st = failn(l, "import not found", path, n);
         free(path);
         return st;
     }
@@ -667,7 +701,7 @@ static AStatus include (Load* l) {
     int err = ferror(fp);
     fclose(fp);
     if (err) {
-        AStatus st = failn(l, "include not found", path, n);
+        AStatus st = failn(l, "import not found", path, n);
         free(buf);
         free(path);
         return st;
@@ -680,7 +714,7 @@ static AStatus include (Load* l) {
     }
     e->files[e->files_n++] = (File) { path, buf };
 
-    // its own includes are relative to it
+    // its own imports are relative to it
     char* dir = NULL;
     const char* bar = strrchr(path, '/');
     if (bar != NULL) {
@@ -699,7 +733,7 @@ static AStatus include (Load* l) {
     return st;
 }
 
-// X.loadx: `ID = Value` and `include STR` before the value.
+// X.loadx: `ID = Value` and `import STR` before the value.
 static AStatus names (Load* l) {
     while (1) {
         if (!skip(l)) {
@@ -718,9 +752,9 @@ static AStatus names (Load* l) {
         }
         const char* s = l->s;
         size_t n = p - s;
-        if (n==7 && !strncmp(s,"include",7) && q<l->end && (*q=='"' || *q=='\'')) {
+        if (n==6 && !strncmp(s,"import",6) && q<l->end && (*q=='"' || *q=='\'')) {
             l->s = q;
-            if (include(l) != A_OK) {
+            if (import(l) != A_OK) {
                 return A_ERROR;
             }
             continue;
@@ -728,7 +762,7 @@ static AStatus names (Load* l) {
         if (!(q<l->end && *q=='=')) {
             return A_OK;
         }
-        if ((n==7 && !strncmp(s,"include",7)) || (n==3 && !strncmp(s,"nil",3)) || (n==4 && !strncmp(s,"true",4)) ||
+        if ((n==6 && !strncmp(s,"import",6)) || (n==3 && !strncmp(s,"nil",3)) || (n==4 && !strncmp(s,"true",4)) ||
             (n==5 && !strncmp(s,"false",5)))
         {
             return fail(l, "invalid name");
@@ -755,7 +789,7 @@ static AStatus names (Load* l) {
 }
 
 // Reads the single value in `s[0..len)`, after its names if `x`, with
-// the includes in `dir`.
+// the imports in `dir`.
 static AStatus load (const char* s, size_t len, int x, const char* dir) {
     Env e = { NULL, 0, 0, NULL, 0, 0 };
     Load l = { s, s+len, 1, 0, 0, x ? &e : NULL, NULL, dir };
@@ -797,8 +831,8 @@ static AStatus x_load (AFunc* self, int argc, AVal* argv) {
     return load(s->s, s->len, 0, NULL);
 }
 
-// X.loadx([dir,] s): the same, with names and includes before the
-// value. The includes are in `dir`, or in the current directory.
+// X.loadx([dir,] s): the same, with names and imports before the
+// value. The imports are in `dir`, or in the current directory.
 static AStatus x_loadx (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AStr* d = NULL;
@@ -844,25 +878,11 @@ static AStatus dfail (const char* msg) {
 
 // A name that `X.load` reads as a field: `id=`.
 static int is_field (AVal k) {
-    if (k.type!=A_STR || A_STR_OF(k)->len==0 || !is_id1(A_STR_OF(k)->s[0])) {
+    if (k.type!=A_TAG || A_STR_OF(k)->len==0 || !is_id1(A_STR_OF(k)->s[0])) {
         return 0;
     }
     for (uint32_t i=0; i<A_STR_OF(k)->len; i++) {
         if (!is_id(A_STR_OF(k)->s[i])) {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-// A string that `X.load` reads as a tag: `:X.Y`.
-static int is_tag (AVal v) {
-    if (v.type!=A_STR || A_STR_OF(v)->len==0) {
-        return 0;
-    }
-    for (uint32_t i=0; i<A_STR_OF(v)->len; i++) {
-        char c = A_STR_OF(v)->s[i];
-        if (!is_id(c) && c!='.') {
             return 0;
         }
     }
@@ -927,6 +947,10 @@ static AStatus dump (Dump* d, AVal v) {
             dstr(d, "\"");
             return A_OK;
         }
+        case A_TAG:
+            // `:x`, or `:"a b"` (atmos-strings#17a)
+            buf_str(&d->b, a_tag_text(v));
+            return A_OK;
         case A_TAB:
             break;
         default:
@@ -946,11 +970,9 @@ static AStatus dump (Dump* d, AVal v) {
     d->path[d->depth++] = t;
 
     // :X [...]
-    AVal tag = t->tag;
-    int tagged = is_tag(tag);
-    if (tagged) {
-        dstr(d, ":");
-        buf_str(&d->b, tag);
+    AVal tag = a_tag_str(t->hdr.tag);
+    if (tag.type != A_NIL) {
+        buf_str(&d->b, a_tag_text(tag));
         dstr(d, " ");
     }
     dstr(d, "[");
@@ -960,12 +982,6 @@ static AStatus dump (Dump* d, AVal v) {
     int64_t  nxt = 0;
     int first = 1;
     AVal k, x;
-    if (!tagged && tag.type!=A_NIL) {
-        // a tag that is not written as `:X` is written as a field
-        dstr(d, "tag=");
-        st = dump(d, tag);
-        first = 0;
-    }
     while (st==A_OK && a_tab_next(t, &pos, &k, &x)) {
         if (!first) {
             dstr(d, ", ");
@@ -1022,7 +1038,7 @@ char* a_dump_text (AVal v) {
 }
 
 void atm_lib_load_init (void) {
-    field(atm_g_X, "load", x_load);
-    field(atm_g_X, "loadx", x_loadx);
-    field(atm_g_X, "dump", x_dump);
+    field(atm_g_data, "load", x_load);
+    field(atm_g_data, "loadx", x_loadx);
+    field(atm_g_data, "dump", x_dump);
 }

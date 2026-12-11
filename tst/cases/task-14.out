@@ -1,4 +1,4 @@
-t_defer
-p_defer
-xtask.dead
-end
+:t_defer
+:p_defer
+:xtask.done
+:end

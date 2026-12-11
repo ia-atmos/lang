@@ -1,27 +1,26 @@
-;; watching and loop on take a count, with or without parentheses
+;; watching and loop on take pipes after the pattern
 spawn {
-    watching 3, :tic {
+    watching :tic -> drop(2) {
         loop on :tic { print(:in) }
     }
     print(:out1)
-    watching (2, :tic) {
+    watching :tic -> drop(1) {
         await(false)
     }
     print(:out2)
     var i = 0
-    loop e on 2, :tic {
+    loop j, e2 on :tic -> index -> filter \(j, _) { j % 2 == 1 } {
         set i = i + 1
-        print(:every2, e.n)
+        print(:every2, j, e2.n)
         until i == 2
     }
-    ;; the predicate is part of what is counted
+    ;; the filter comes before what is counted
     val n = 2
-    val _, e = watching (n), :tic until it.n > 100 {
+    val _, e = watching :tic -> filter \{ it.n > 100 } -> drop(n-1) {
         await(false)
     }
     print(:out3, e.n)
-    ;; a count of a count
-    val f = await(2, (2, :tic))
+    val f = await :tic -> drop(3)
     print(:out4, f.n)
 }
 loop i in 12 {

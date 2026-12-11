@@ -19,6 +19,10 @@ typedef struct Scope {
     // seen (and those of the runtime)
     int   closed;
     struct Scope* up;
+    // the names declared so far in the blocks inside it: a name declared
+    // here after one of them hides it as well (atmos-lang#178)
+    Var** inner;
+    int   ninner;
 } Scope;
 
 // Scope of the main block, above which modules are resolved.
@@ -46,28 +50,33 @@ static int MODLID[FILES_MAX];
 static Var** GLOBALS  = NULL;
 static int   NGLOBALS = 0;
 
-// Global variables provided by the runtime.
+// Global variables provided by the runtime: the basic functions; the
+// libraries are standard modules, names only where imported
+// (atmos-libs#30a).
 static const char* BUILTINS[][2] = {
-    { "atmos",    "atm_g_atmos"    },
-    { "math",     "atm_g_math"     },
     { "print",    "atm_g_print"    },
     { "type",     "atm_g_type"     },
-    { "tostring", "atm_g_tostring" },
-    { "tonumber", "atm_g_tonumber" },
+    { "tag",      "atm_g_tag"      },
     { "assert",   "atm_g_assert"   },
-    { "X",        "atm_g_X"        },
-    { "string",   "atm_g_string"   },
-    { "vector",   "atm_g_vector"   },
-    { "os",       "atm_g_os"       },
-    { "io",       "atm_g_io"       },
-    { "next",     "atm_g_next"     },
-    { "iter",     "atm_g_iter"     },
+    // the native form of each function born open (atmos-iter#32a)
+    { "raw",      "atm_g_raw"      },
     // the table of the program, seen by every module (atmos-lang#166)
     { "_G",       "atm_g_G"        },
-    // of the compiler: a clause of a function (`func f (x :T)`), and
-    // the call of its parent clause (`super(...)`)
-    { "$clause",  "atm_g_clause"   },
+    // of the compiler: a clause of an open function (`var func f (x :T)`),
+    // and the call of its parent clause (`super(...)`)
+    { "$open",    "atm_g_open"     },
     { "$super",   "atm_g_super"    },
+    { "$super_task", "atm_g_super_task" },
+    // the registration of an environment file's value (atmos-envs#18)
+    { "$env",     "atm_g_env"      },
+    // a standard module, `import iter` (atmos-libs#30a), and `t@(i, j)`,
+    // `vector.slice`, which needs no import
+    { "$import",  "atm_g_import"   },
+    { "$slice",   "atm_g_slice"    },
+    // the source of events of `await P -> f` (atmos-await)
+    { "$evsrc",   "atm_g_evsrc"    },
+    { "$evstep",  "atm_g_evstep"   },
+    { "$evget",   "atm_g_evget"    },
     { NULL, NULL }
 };
 
@@ -77,6 +86,82 @@ static const char* SPECIALS[] = {
 };
 
 static void res (Expr* e);
+static void closed_all (void);
+
+// The members of `iter` that may follow `->` or `-->` with no prefix
+// (atmos-iter#85a, #90): its pipes and the pipes that end with a value.
+// Its sources (`v`, `range`...) are written in full: `iter.v(t)`.
+static const char* ITER_PIPES[] = {
+    "map", "filter", "take", "drop", "nth", "zip", "chain", "index", "flatten",
+    "scan", "dedup", "slide", "group", "split", "join",
+    "count", "sum", "mul", "min", "max", "any", "all", "fold",
+    "partition", "unzip", "vector", "table", "run", NULL
+};
+static const char* ITER_SOURCES[] = {
+    "kv", "k", "v", "iv", "i", "nv", "n", "range", "cycle", "orbit",
+    "random", "slices", NULL
+};
+
+static int iter_pipe (const char* id) {
+    for (int i=0; ITER_PIPES[i]!=NULL; i++) {
+        if (!strcmp(ITER_PIPES[i], id)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// `F -> filter(g)`, with `filter` not declared: the access becomes
+// `iter.filter`, with no `import iter` needed. Returns 0 when the name
+// is not one of `iter`.
+static int stage_iter (Expr* e) {
+    const char* id = e->tk.str;
+    for (int i=0; ITER_SOURCES[i]!=NULL; i++) {
+        if (!strcmp(ITER_SOURCES[i], id)) {
+            err(e->tk, "invalid pipe : a source of 'iter' is written "
+                "in full, as 'iter.%s'", id);
+        }
+    }
+    if (!iter_pipe(id)) {
+        return 0;
+    }
+    int k = 0;
+    while (STDS[k]!=NULL && strcmp(STDS[k], "iter")) {
+        k++;
+    }
+    Tk tk = e->tk;
+    // $import(k)
+    Expr* f = xalloc(sizeof(Expr));
+    f->tag = E_ACC;
+    f->tk  = tk;
+    f->tk.tag = TK_ID;
+    f->tk.str = "$import";
+    f->tk.len = 7;
+    Expr* n = xalloc(sizeof(Expr));
+    n->tag = E_NUM;
+    n->tk  = tk;
+    n->tk.tag = TK_NUM;
+    n->tk.str = xfmt("%d", k);
+    n->tk.len = strlen(n->tk.str);
+    Expr* call = xalloc(sizeof(Expr));
+    call->tag = E_CALL;
+    call->tk  = tk;
+    call->u.call.f = f;
+    list_add(&call->u.call.es, n);
+    // :filter
+    Expr* key = xalloc(sizeof(Expr));
+    key->tag = E_TAG;
+    key->tk  = tk;
+    key->tk.tag = TK_TAG;
+    key->tk.str = xfmt(":%s", id);
+    key->tk.len = strlen(key->tk.str);
+    e->tag   = E_INDEX;
+    e->stage = 0;
+    e->u.index.t    = call;
+    e->u.index.kind = IDX_EXPR;
+    e->u.index.idx  = key;
+    return 1;
+}
 
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -87,7 +172,103 @@ static void scope_push (void) {
 }
 
 static void scope_pop (void) {
-    SCOPE = SCOPE->up;
+    Scope* s = SCOPE;
+    Scope* u = s->up;
+    if (u != NULL) {
+        u->inner = realloc(u->inner, (u->ninner+s->n+s->ninner+1) * sizeof(Var*));
+        for (int i=0; i<s->n; i++) {
+            u->inner[u->ninner++] = s->vars[i];
+        }
+        for (int i=0; i<s->ninner; i++) {
+            u->inner[u->ninner++] = s->inner[i];
+        }
+    }
+    SCOPE = u;
+}
+
+static Var* lookup (const char* id);
+
+// `$import(i)`, of `import iter` (atmos-libs#30a): the name of the
+// standard module, or NULL for any other expression.
+static const char* std_of (Expr* e) {
+    if (e==NULL || e->tag!=E_CALL || e->u.call.f->tag!=E_ACC ||
+        strcmp(e->u.call.f->tk.str, "$import") || e->u.call.es.n!=1 ||
+        e->u.call.es.v[0]->tag!=E_NUM)
+    {
+        return NULL;
+    }
+    return STDS[atoi(e->u.call.es.v[0]->tk.str)];
+}
+
+// The standard module of the declaration being made, if any: a name
+// that already is that module may be imported again (an environment
+// and the program, or two blocks, import the same module).
+static const char* DCL_STD = NULL;
+
+static int same_std (Var* o) {
+    return DCL_STD!=NULL && o!=NULL && o->std!=NULL && !strcmp(o->std, DCL_STD);
+}
+
+// A name is declared once in a block and in all the blocks inside it,
+// before or after (atmos-lang#178): a declaration may not hide a name
+// that is visible (of the runtime, of an environment, of the file), nor
+// one that a block inside its block declared before it. A name of
+// another file that is neither of the runtime nor of an environment is
+// not hidden (the body of an environment against a function of the
+// program, declared ahead). `_`, `it` (the implicit parameter) and the
+// names of the compiler (`$...`) are not checked.
+static int chk_skip (Tk tk) {
+    return tk.lin==0 || tk.same || !strcmp(tk.str,"_") ||
+           !strcmp(tk.str,"it") || tk.str[0]=='$';
+}
+
+// Reports the first hiding of the declaration `tk` (1), going on to the
+// others of the program (sdl-snxkx finding 40): one message for each
+// declaration, and an inner one that was reported is not reported again.
+static int chk_hide (Tk tk) {
+    if (chk_skip(tk)) {
+        return 0;
+    }
+    Var* o = lookup(tk.str);
+    if (o!=NULL && !same_std(o)) {
+        if (o->csym != NULL) {
+            err_go(tk, "invalid declaration : '%s' hides a name of the runtime",
+                tk.str);
+            return 1;
+        } else if (o->env && !(tk.file>0 && tk.file==o->tk.file)) {
+            err_go(tk, "invalid declaration : '%s' hides a name of an environment",
+                tk.str);
+            return 1;
+        } else if (o->tk.file == tk.file) {
+            err_go(tk, "invalid declaration : '%s' hides the declaration at line %d",
+                tk.str, o->tk.lin);
+            return 1;
+        }
+    }
+    for (int i=0; i<SCOPE->ninner; i++) {
+        Var* w = SCOPE->inner[i];
+        if (w->tk.lin>0 && !w->tk.same && w->tk.file==tk.file &&
+            !strcmp(w->tk.str,tk.str) && !same_std(w) && !w->bad)
+        {
+            err_go(w->tk, "invalid declaration : '%s' hides the declaration at line %d",
+                tk.str, tk.lin);
+            // the inner one is refused, and this one holds (review
+            // D-L12: its uses were not found)
+            w->bad = 1;
+            return 0;
+        }
+    }
+    return 0;
+}
+
+static int scope_has (const char* id) {
+    for (int i=0; i<SCOPE->n; i++) {
+        Var* v = SCOPE->vars[i];
+        if (!strcmp(v->tk.str, id) && !same_std(v) && !v->bad) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static Var* declare (Tk tk, VarKind kind) {
@@ -96,7 +277,16 @@ static Var* declare (Tk tk, VarKind kind) {
     if (!strcmp(tk.str, "pub")) {
         err(tk, "invalid declaration : unexpected '%s'", tk.str);
     }
+    // a name is declared once in a block (atmos-lang#166, #178)
+    int bad = 0;
+    if (scope_has(tk.str) && !chk_skip(tk)) {
+        err_go(tk, "invalid declaration : '%s' is already declared", tk.str);
+        bad = 1;
+    } else {
+        bad = chk_hide(tk);
+    }
     Var* v = xalloc(sizeof(Var));
+    v->bad  = bad;
     v->tk   = tk;
     v->kind = kind;
     v->id    = ++N;
@@ -129,7 +319,10 @@ static Var* lookup (const char* id) {
         int main = (s == SCOPE_MAIN);
         for (int i=s->n-1; i>=0; i--) {
             Var* v = s->vars[i];
-            if (!strcmp(v->tk.str, id) && (!env || !main || v->env)) {
+            // a declaration that was refused is not a name (sdl-snxkx
+            // finding 44): the program does not compile, and later
+            // messages point to the one that holds
+            if (!strcmp(v->tk.str, id) && (!env || !main || v->env) && !v->bad) {
                 return v;
             }
         }
@@ -140,8 +333,24 @@ static Var* lookup (const char* id) {
 
 // A variable of an enclosing function is captured by every function
 // from the current one up to its owner. Static variables are not.
+// A global name used in `PROTO`: it decides if the functions up to the
+// one that declares it are closed (atmos-const#8a).
+static void gref (Var* v) {
+    for (Proto* p=PROTO; p!=NULL && p!=v->proto; p=p->up) {
+        int has = 0;
+        for (int i=0; i<p->ngrefs; i++) {
+            has = has || (p->grefs[i] == v);
+        }
+        if (!has) {
+            p->grefs = realloc(p->grefs, (p->ngrefs+1) * sizeof(Var*));
+            p->grefs[p->ngrefs++] = v;
+        }
+    }
+}
+
 static void capture (Var* v) {
     if (v->csym!=NULL || v->global) {
+        gref(v);
         return;
     }
     for (Proto* p=PROTO; p!=v->proto; p=p->up) {
@@ -171,8 +380,12 @@ static void capture (Var* v) {
 // Variable that names the next function to be resolved.
 static Var* SELF = NULL;
 
+static Proto** PROTOS = NULL;
+
 static Proto* proto_new (int dots, int task) {
     Proto* p = xalloc(sizeof(Proto));
+    PROTOS = realloc(PROTOS, (NPROTOS+1) * sizeof(Proto*));
+    PROTOS[NPROTOS] = p;
     p->id   = NPROTOS++;
     p->mod  = MOD;
     p->lid  = MODLID[MOD]++;
@@ -228,137 +441,28 @@ static void chk_susp (Tk tk, const char* what) {
     chk_mod(tk, what);
 }
 
-// `func f () {...}` declares `f` at the top level if it is unknown
-// where it appears. All such names are declared ahead, so functions
-// may refer to each other regardless of their order.
-// This only holds outside functions and tasks. Inside one, the
-// declaration takes `val`, or else it assigns a variable that must
-// exist: an unknown name is an error.
-static int HPROTO = 0;
-static void hoist (Expr* e);
-
-static void hoist_list (List* l) {
+// `func f () {...}` at the top level of a file declares `f` ahead, as
+// a constant, if it is unknown, so functions may refer to each other
+// regardless of their order. Elsewhere `func f` is an error, and nothing
+// is declared ahead (atmos-lang#166).
+static void hoist (List* l) {
     for (int i=0; i<l->n; i++) {
-        hoist(l->v[i]);
-    }
-}
-
-static void hoist (Expr* e) {
-    if (e == NULL) {
-        return;
-    }
-    switch (e->tag) {
-        case E_INDEX:
-            hoist(e->u.index.t);
-            hoist(e->u.index.idx);
-            break;
-        case E_TABLE:
-            hoist_list(&e->u.table.ks);
-            hoist_list(&e->u.table.vs);
-            break;
-        case E_TAGGED:
-            hoist(e->u.tagged.e);
-            break;
-        case E_UNO:
-            hoist(e->u.uno.e);
-            break;
-        case E_BIN:
-            hoist(e->u.bin.e1);
-            hoist(e->u.bin.e2);
-            break;
-        case E_CALL:
-            hoist(e->u.call.f);
-            hoist_list(&e->u.call.es);
-            break;
-        case E_PARENS:
-            hoist(e->u.parens.e);
-            break;
-        case E_LIST:
-            hoist_list(&e->u.list.es);
-            break;
-        case E_WHERE:
-            hoist_list(&e->u.where.dcls);
-            hoist(e->u.where.e);
-            break;
-        case E_DCL:
-            hoist(e->u.dcl.set);
-            break;
-        case E_SET: {
-            Expr* dst = e->u.set.dsts.v[0];
-            if (e->u.set.proto && dst->tag==E_ACC &&
-                lookup(dst->tk.str)==NULL)
-            {
-                // inside a function, nothing is declared ahead
-                if (HPROTO == 0) {
-                    declare(dst->tk, V_VAR);
-                }
-            }
-            hoist_list(&e->u.set.dsts);
-            hoist(e->u.set.src);
-            break;
+        Expr* e = l->v[i];
+        // `var func f (...)` (atmos-oo#13): `f` is declared ahead as a
+        // `var`, nil until the first clause executes, which opens it
+        if (e->tag==E_DCL && e->u.dcl.open &&
+            lookup(e->u.dcl.ids[0].str)==NULL)
+        {
+            declare(e->u.dcl.ids[0], V_VAR);
+            continue;
         }
-        case E_BLOCK:
-            hoist_list(&e->u.block.es);
-            break;
-        case E_IMPORT:
-            // a module is hoisted when it is resolved, in its own scope
-            break;
-        case E_DO:
-            hoist(e->u.xdo.blk);
-            break;
-        case E_DEFER:
-            hoist(e->u.defer.blk);
-            break;
-        case E_IFS:
-            hoist(e->u.ifs.head);
-            for (int i=0; i<e->u.ifs.n; i++) {
-                hoist(e->u.ifs.cases[i].cnd);
-                hoist(e->u.ifs.cases[i].body);
-            }
-            break;
-        case E_LOOP:
-            hoist(e->u.loop.itr);
-            hoist(e->u.loop.blk);
-            break;
-        case E_CATCH:
-            hoist(e->u.xcatch.cnd);
-            hoist(e->u.xcatch.blk);
-            break;
-        case E_PROTO:
-            HPROTO++;
-            hoist(e->u.proto.blk);
-            HPROTO--;
-            break;
-        case E_SPAWN:
-            if (e->u.spawn.ctx != NULL) {
-                hoist(e->u.spawn.ctx);
-            }
-            hoist(e->u.spawn.f);
-            hoist_list(&e->u.spawn.args);
-            break;
-        case E_SPAWN_BLK:
-            hoist(e->u.sblk.blk);
-            break;
-        case E_MUTE_ON:
-            hoist(e->u.mute_on.blk);
-            break;
-        case E_SOLO:
-            hoist(e->u.solo.blk);
-            break;
-        case E_CONTEXT:
-            if (e->u.context.pair != NULL) {
-                hoist(e->u.context.pair);
-            }
-            hoist(e->u.context.blk);
-            break;
-        case E_CTX_FN:
-            hoist(e->u.ctxfn.f);
-            break;
-        case E_PAR:
-            hoist_list(&e->u.par.blks);
-            break;
-        default:
-            break;
+        if (e->tag!=E_SET || !e->u.set.proto) {
+            continue;
+        }
+        Expr* dst = e->u.set.dsts.v[0];
+        if (dst->tag==E_ACC && lookup(dst->tk.str)==NULL) {
+            declare(dst->tk, V_VAL)->hfunc = 1;
+        }
     }
 }
 
@@ -466,7 +570,8 @@ static void giveaway (Expr* e, Scope* to) {
             if (e->var!=NULL && e->var->kind==V_PIN && in_scopes(e->var,to)) {
                 // the line to change is the one of the declaration
                 warn(e->tk, "pinned value given away by its block "
-                    "(expected 'val' at line %d)", e->var->tk.lin);
+                    "(expected 'val' at line %d, or 'unpin %s')",
+                    e->var->tk.lin, e->tk.str);
             }
             break;
         default:
@@ -661,12 +766,15 @@ static Expr* spawn_proto (Expr* f) {
 static void chk_spawns (void) {
     for (int i=0; i<NSPAWNS; i++) {
         Expr* e = SPAWNS[i];
-        Expr* blk = e->u.sblk.blk;
+        // a spawn block at the end of its block is an error, whether it
+        // awaits or not: with no await it is a `do` (#204.1b); a
+        // `spawn T()` only when its task may await
+        int bad = (e->tag == E_SPAWN_BLK);
         if (e->tag == E_SPAWN) {
             Expr* p = spawn_proto(e->u.spawn.f);
-            blk = (p == NULL) ? NULL : p->u.proto.blk;
+            bad = awaits((p == NULL) ? NULL : p->u.proto.blk);
         }
-        if (awaits(blk)) {
+        if (bad) {
             if (SPAWNS_PIN[i]) {
                 warn(e->tk, "task aborted at end of block "
                     "(a pin that ends its block)");
@@ -679,6 +787,38 @@ static void chk_spawns (void) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+
+// A constructor (`"..."`, `[...]`, `:X [...]`) as an operand of `==`/`!=`
+// or as an index: a new object, which no other value is or holds as a key
+// (atmos-strings #8a, #11a, #15a).
+static void no_ctor (Expr* e, const char* op) {
+    while (e->tag == E_PARENS) {
+        e = e->u.parens.e;
+    }
+    if (e->tag==E_STR || e->tag==E_TABLE || e->tag==E_TAGGED) {
+        if (!strcmp(op, "index")) {
+            err(e->tk, "invalid index : unexpected constructor");
+        } else {
+            err(e->tk, "invalid operation '%s' : unexpected constructor : "
+                "use `??` to compare contents", op);
+        }
+    }
+}
+
+// A string literal is not an operand of `==`, `!=`, `??`, `!?` nor a
+// case of a `match` unless it is in parentheses, `("x")`: against the
+// slip of comparing a tag with a text (atmos#175). The compiler goes on,
+// to report every such operand.
+static void no_bare_str (Expr* e) {
+    if (e==NULL || e->tag!=E_STR) {
+        return;
+    }
+    const char* x = e->tk.str;
+    int short_ = (strlen(x) <= 16) && strchr(x,'\n')==NULL &&
+                 strchr(x,'"')==NULL;
+    err_go(e->tk, "invalid comparison : unexpected string literal : "
+        "use (%s\"%s\")", (e->mut ? "*" : ""), (short_ ? x : "..."));
+}
 
 static void res (Expr* e) {
     int stmt = STMT;
@@ -736,6 +876,10 @@ static void res (Expr* e) {
             if ((kind==NAT_PRE || kind==NAT_ONCE) && n>0) {
                 err(e->tk, "invalid native : unexpected variable");
             }
+            // C code may reach any state: never closed (atmos-threads#4g)
+            for (Proto* p=PROTO; p!=NULL; p=p->up) {
+                p->nat = 1;
+            }
             e->vars = xalloc((n+1) * sizeof(Var*));
             n = 0;
             for (const char* p=s; *p!='\0'; p++) {
@@ -772,7 +916,25 @@ static void res (Expr* e) {
                 err(e->tk, "expected call syntax");
             }
             e->var = lookup(e->tk.str);
+            if (e->var!=NULL && e->stage && iter_pipe(e->tk.str)) {
+                // a declared name that is also a pipe of `iter` (#204.1)
+                err(e->tk, "invalid pipe : '%s' is declared here; write "
+                    "'iter.%s' for the pipe of iter, or '(%s)' for this one",
+                    e->tk.str, e->tk.str, e->tk.str);
+            }
+            if (e->var==NULL && e->stage) {
+                if (stage_iter(e)) {
+                    res(e);
+                    break;
+                }
+            }
             if (e->var == NULL) {
+                for (int i=0; STDS[i]!=NULL; i++) {
+                    if (!strcmp(STDS[i], e->tk.str)) {
+                        err(e->tk, "undeclared variable : a standard "
+                            "module needs 'import %s'", e->tk.str);
+                    }
+                }
                 err(e->tk, "undeclared variable");
             }
             capture(e->var);
@@ -781,12 +943,18 @@ static void res (Expr* e) {
         case E_INDEX:
             res(e->u.index.t);
             res(e->u.index.idx);
+            if (e->u.index.idx != NULL) {
+                no_ctor(e->u.index.idx, "index");
+            }
             break;
 
         case E_TABLE:
             for (int i=0; i<e->u.table.vs.n; i++) {
                 res(e->u.table.ks.v[i]);
                 res(e->u.table.vs.v[i]);
+                if (e->u.table.ks.v[i] != NULL) {
+                    no_ctor(e->u.table.ks.v[i], "index");
+                }
             }
             break;
 
@@ -796,11 +964,37 @@ static void res (Expr* e) {
 
         case E_UNO:
             res(e->u.uno.e);
+            // unpin x: only a `pin` gives its value (atmos-pin#39)
+            if (!strcmp(e->tk.str,"unpin") && e->u.uno.e->tag==E_ACC) {
+                Var* x = e->u.uno.e->var;
+                if (x==NULL || x->kind!=V_PIN) {
+                    err(e->u.uno.e->tk, "invalid unpin : expected pin variable");
+                }
+                if (x->pmut) {
+                    x->pset = 1;
+                    x->boxed = x->boxed || x->pcap;
+                }
+            }
             break;
 
         case E_BIN:
             res(e->u.bin.e1);
             res(e->u.bin.e2);
+            if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=") ||
+                !strcmp(e->tk.str,"??") || !strcmp(e->tk.str,"!?"))
+            {
+                no_bare_str(e->u.bin.e1);
+                no_bare_str(e->u.bin.e2);
+            }
+            if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=")) {
+                // a bare string was reported above, once
+                if (e->u.bin.e1->tag != E_STR) {
+                    no_ctor(e->u.bin.e1, e->tk.str);
+                }
+                if (e->u.bin.e2->tag != E_STR) {
+                    no_ctor(e->u.bin.e2, e->tk.str);
+                }
+            }
             break;
 
         case E_CALL:
@@ -880,6 +1074,36 @@ static void res (Expr* e) {
             break;
 
         case E_DCL: {
+            // `var func f (x :T)` (atmos-oo#13): if `f` is visible, the
+            // clause enters it, with no new declaration: `set f = $open(f,
+            // ...)` if it is a `var` (a plain function there becomes the
+            // default clause of a new one), or just `$open(f, ...)`, which
+            // requires an open function; otherwise `f` is declared, and
+            // the first clause opens it
+            if (e->u.dcl.open) {
+                Expr* call = e->u.dcl.set;
+                Expr* cur  = call->u.call.es.v[0];
+                Var*  v    = lookup(e->u.dcl.ids[0].str);
+                if (v != NULL) {
+                    if (v->kind == V_VAR) {
+                        Expr* dst = xalloc(sizeof(Expr));
+                        *dst = *cur;
+                        e->tag = E_SET;
+                        memset(&e->u, 0, sizeof(e->u));
+                        list_add(&e->u.set.dsts, dst);
+                        e->u.set.src = call;
+                    } else {
+                        call->u.call.es.v[2]->tk.str = "false";
+                        e->tag = E_CALL;
+                        e->u.call = call->u.call;
+                    }
+                    STMT = 1;
+                    res(e);
+                    break;
+                }
+                cur->tag = E_NIL;
+                cur->tk.str = "nil";
+            }
             if (e->u.dcl.rec) {
                 // `val func f`: the body sees `f`, to call itself
                 VarKind rk = !strcmp(e->tk.str,"var") ? V_VAR :
@@ -897,9 +1121,15 @@ static void res (Expr* e) {
             VarKind kind = !strcmp(e->tk.str,"var") ? V_VAR :
                            !strcmp(e->tk.str,"pin") ? V_PIN : V_VAL;
             e->vars = xalloc(e->u.dcl.n * sizeof(Var*));
+            DCL_STD = (e->u.dcl.n==1 && kind==V_VAL) ? std_of(e->u.dcl.set) : NULL;
             for (int i=0; i<e->u.dcl.n; i++) {
                 e->vars[i] = declare(e->u.dcl.ids[i], kind);
                 e->vars[i]->pmut = e->u.dcl.mut;
+                e->vars[i]->std  = DCL_STD;
+            }
+            DCL_STD = NULL;
+            if (e->u.dcl.n == 1) {
+                e->vars[0]->init = e->u.dcl.set;
             }
             if (e->u.dcl.n==1 && e->u.dcl.set!=NULL &&
                 e->u.dcl.set->tag==E_PROTO)
@@ -923,28 +1153,6 @@ static void res (Expr* e) {
                 err(e->tk, "invalid %s : expected 'val %s' inside a block",
                     e->tk.str, e->tk.str);
             }
-            if (e->u.set.proto && e->u.set.dsts.n==1 &&
-                e->u.set.dsts.v[0]->tag==E_ACC &&
-                lookup(e->u.set.dsts.v[0]->tk.str)==NULL)
-            {
-                // `func f` inside a function, with `f` unknown: a local
-                // declaration, as `val func f` (a global would be shared
-                // by all of its calls)
-                Tk id = e->u.set.dsts.v[0]->tk;
-                Expr* p = e->u.set.src;
-                e->tag = E_DCL;
-                memset(&e->u, 0, sizeof(e->u));
-                e->tk.str = "val";
-                e->u.dcl.n   = 1;
-                e->u.dcl.ids = xalloc(sizeof(Tk));
-                e->u.dcl.ids[0] = id;
-                e->u.dcl.set = p;
-                e->u.dcl.rec = 1;
-                STMT = 1;
-                VOID = isvoid;
-                res(e);
-                break;
-            }
             res(e->u.set.src);
             for (int i=0; i<e->u.set.dsts.n; i++) {
                 Expr* dst = e->u.set.dsts.v[i];
@@ -965,6 +1173,25 @@ static void res (Expr* e) {
                     // `set x ++= e` extends the table of `x` in place,
                     // which needs no reassignment
                     e->u.set.fixed = 1;
+                } else if (dst->tag==E_ACC && dst->var->hfunc &&
+                           e->u.set.proto)
+                {
+                    // `func f` at the top level is a constant: its own
+                    // definition, or a clause that extends it
+                    Expr* src = e->u.set.src;
+                    int clause = (src->tag==E_CALL &&
+                        src->u.call.f->tag==E_ACC &&
+                        !strcmp(src->u.call.f->tk.str,"$open"));
+                    if (dst->var->def!=NULL && !clause) {
+                        err(dst->tk, "invalid declaration : '%s' is already "
+                            "declared", dst->tk.str);
+                    }
+                } else if (dst->tag==E_ACC && dst->var->csym!=NULL) {
+                    // a name of the runtime (atmos#108b)
+                    const char* id = dst->tk.str;
+                    const char* kw = e->u.set.proto ? "func" : "set";
+                    err(dst->tk, "invalid %s : '%s' is a builtin and cannot be "
+                        "redefined", kw, id);
                 } else if (dst->tag==E_ACC && dst->var->kind!=V_VAR) {
                     err(dst->tk, "invalid set : expected mutable variable");
                 }
@@ -1015,6 +1242,11 @@ static void res (Expr* e) {
             break;
 
         case E_DEFER: {
+            res(e->u.defer.fm);
+            res(e->u.defer.fu);
+            if (e->u.defer.blk == NULL) {
+                break;
+            }
             // a loop does not reach into a defer
             int loops = LOOPS;
             LOOPS = 0;
@@ -1027,6 +1259,9 @@ static void res (Expr* e) {
 
         case E_IFS:
             res(e->u.ifs.head);
+            if (e->u.ifs.head != NULL) {
+                no_bare_str(e->u.ifs.head);
+            }
             for (int i=0; i<e->u.ifs.n; i++) {
                 Case* c = &e->u.ifs.cases[i];
                 // lambdas in cases are expanded in place
@@ -1038,6 +1273,9 @@ static void res (Expr* e) {
                     c->body->u.proto.inl = 1;
                 }
                 res(c->cnd);
+                if (e->u.ifs.head!=NULL && !c->test) {
+                    no_bare_str(c->cnd);
+                }
                 res_in(c->body, isvoid, 1);
             }
             break;
@@ -1074,6 +1312,9 @@ static void res (Expr* e) {
             if (e->u.spawn.cpat != NULL) {
                 res_patt(e->u.spawn.cpat);
             }
+            if (e->u.spawn.gpat != NULL) {
+                res_patt(e->u.spawn.gpat);
+            }
             res(e->u.spawn.pool);
             res(e->u.spawn.f);
             res_list(&e->u.spawn.args);
@@ -1086,6 +1327,9 @@ static void res (Expr* e) {
             res(e->u.tasks.ctx);
             if (e->u.tasks.cpat != NULL) {
                 res_patt(e->u.tasks.cpat);
+            }
+            if (e->u.tasks.gpat != NULL) {
+                res_patt(e->u.tasks.gpat);
             }
             res(e->u.tasks.n);
             break;
@@ -1118,12 +1362,10 @@ static void res (Expr* e) {
             int    mod = MOD;
             Proto* up  = PROTO;
             Scope* sc  = SCOPE;
-            int    hp  = HPROTO;
             int    loops = LOOPS;
             int    defers = DEFERS;
             MOD   = e->u.import.mod;
             PROTO = NULL;
-            HPROTO = 0;
             LOOPS  = 0;
             DEFERS = 0;
             Proto* p = proto_new(0, 1);
@@ -1135,7 +1377,7 @@ static void res (Expr* e) {
             SCOPE->top    = 1;
             SCOPE->closed = 1;
             List* es = &e->u.import.blk->u.block.es;
-            hoist_list(es);
+            hoist(es);
             int sb = SBLKS;
             SBLKS = 0;
             Expr* ma = MOD_AWT;
@@ -1150,7 +1392,6 @@ static void res (Expr* e) {
             SCOPE  = sc;
             PROTO  = up;
             MOD    = mod;
-            HPROTO = hp;
             LOOPS  = loops;
             DEFERS = defers;
             break;
@@ -1164,6 +1405,11 @@ static void res (Expr* e) {
             SBLKS--;
             if (isvoid && tail) {
                 spawns_add(e);
+            } else if (tail) {
+                // the value of a block whose value is used (#204.1b):
+                // `val x = if c => spawn {...}`, awaits or not
+                err(e->tk, "invalid spawn : a spawn block has no value and "
+                    "dies with its block; use a named task");
             }
             break;
 
@@ -1275,14 +1521,108 @@ Var** resolver_main (Expr* prog, int* n) {
     scope_push();
     SCOPE->top = 1;
     SCOPE_MAIN = SCOPE;
-    hoist(prog);
+    hoist(&prog->u.block.es);
     res_stmts(&prog->u.block.es, 1);
     scope_pop();
     scope_pop();
+    // every hiding of a name, then stop (sdl-snxkx finding 40)
+    err_end();
     chk_spawns();
+    closed_all();
 
     *n = NGLOBALS;
     return GLOBALS;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// CLOSED FUNCTIONS (atmos-const#8a, atmos-threads#4c.1)
+///////////////////////////////////////////////////////////////////////////////
+
+// The names of the runtime that are not constants: `_G` and `atmos` are
+// mutable tables.
+static int builtin_konst (const char* id) {
+    static const char* NO[] = {
+        "_G", "atmos", "$open", "$super", "$super_task",
+        NULL
+    };
+    for (int i=0; NO[i]!=NULL; i++) {
+        if (!strcmp(NO[i], id)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// An expression that is known to give a constant.
+static int expr_konst (Expr* e) {
+    if (e == NULL) {
+        return 0;
+    }
+    switch (e->tag) {
+        case E_STR:
+            return !e->mut;
+        case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
+        case E_CLK:
+            return 1;
+        case E_PARENS:
+            return expr_konst(e->u.parens.e);
+        case E_TABLE:
+            return e->u.table.konst;
+        case E_TAGGED:
+            return e->u.tagged.e->tag==E_TABLE && e->u.tagged.e->u.table.konst;
+        case E_UNO:
+            return !strcmp(e->tk.str, "&");
+        case E_PROTO:
+            return e->proto!=NULL && e->proto->closed;
+        case E_CALL: {
+            // a standard module: a frozen table, except `to`, whose
+            // functions are open (atmos-iter#30a)
+            const char* std = std_of(e);
+            return std!=NULL && strcmp(std, "to");
+        }
+        default:
+            return 0;
+    }
+}
+
+// A global name whose value is a constant.
+static int var_konst (Var* v) {
+    if (v->csym != NULL) {
+        return builtin_konst(v->tk.str);
+    }
+    if (v->env || v->kind==V_VAR || v->pmut || v->redef) {
+        return 0;
+    }
+    if (v->def != NULL) {
+        return expr_konst(v->def);
+    }
+    return expr_konst(v->init);
+}
+
+static void closed_all (void) {
+    for (int i=0; i<NPROTOS; i++) {
+        Proto* p = PROTOS[i];
+        p->closed = (p!=PROTO_MAIN && !p->module && !p->task &&
+                     p->ncaps==0 && !p->nat);
+    }
+    // the largest set: functions that call each other may all be closed
+    int chg = 1;
+    while (chg) {
+        chg = 0;
+        for (int i=0; i<NPROTOS; i++) {
+            Proto* p = PROTOS[i];
+            if (!p->closed) {
+                continue;
+            }
+            for (int j=0; j<p->ngrefs; j++) {
+                if (!var_konst(p->grefs[j])) {
+                    p->closed = 0;
+                    chg = 1;
+                    break;
+                }
+            }
+        }
+    }
 }
 
 int resolver_globals (int mod, Var*** vs) {

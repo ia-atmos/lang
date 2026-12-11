@@ -1,0 +1,5 @@
+;; a spawned task as the value of a block is the task (#204.1b); a spawn
+;; block at the end of a block is an error (spawn-blk-end-err-01, 02)
+task T () { await :x }
+val x = if true => spawn T()
+print(x ?? :xtask)

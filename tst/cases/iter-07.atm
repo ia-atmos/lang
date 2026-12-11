@@ -1,0 +1,17 @@
+;; nth(i): the step at position i, then the end (atmos-iter#100)
+import iter
+print(iter.v([10, 20, 30]) -> nth(0) -> run, iter.v([10, 20, 30]) -> nth(2) -> run)
+print(iter.v([10, 20]) -> nth(5) -> run)            ;; none: nil
+print(iter.kv([a=1, b=2]) -> nth(1) -> run)         ;; both values of the step
+val F = iter.range(10) -> nth(3)
+print(F(), F(), F())                                ;; 3, then the end
+loop x in iter.range(10) -> nth(4) { print(:loop, x) }
+print(catch true { iter.v([1]) -> nth(-1) })
+print((iter.v([1]) -> nth(0)) ?? :iter.pipe)
+spawn {
+    val e = await :X -> nth(2)
+    print(:awake, e)
+}
+emit :X [1]
+emit :X [2]
+emit :X [3]

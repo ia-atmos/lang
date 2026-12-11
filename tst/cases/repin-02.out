@@ -1,16 +1,16 @@
-replaced
+:replaced
 close	cycle
-1
+:1
 close	field
-in
-2
+:in
+:2
 close	pub1
-in
+:in
 close	pub2
-3
+:3
 9999
 999
-4
+:4
 close	v1
 close	v0
-cleared	0
+:cleared	0

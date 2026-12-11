@@ -1,0 +1,32 @@
+import string, to, is, data ; ;; a tag has a plain name (atmos#174): `to.tag(s, :name)` and
+;; `to.tag(s, :hash)`; xto.string and xto.tag (atmos#82a, #82c); a native kind for tags (atmos#82f)
+print(:a.b ?? :a, :)
+print(to.string(:x), to.string(:x, true), to.string(:a.b, true))
+print(to.tag(":x") == :x, to.tag("x", :name) == :x, to.tag(":") == :)
+print(to.tag("img/a.png", :hash), to.tag("x", :hash))
+print(to.tag("a.b", :name) ?? :a, to.tag(":a.b") == :a.b, to.tag("a.b", :hash) ?? :a)
+print(catch true { to.tag("x") })
+print(catch true { to.tag(":x", :name) })
+print(catch true { to.tag("img/a.png", :name) })
+print(catch true { to.tag("", :name) })
+print(catch true { to.tag("", :hash) })
+print(catch true { to.tag("x", :foo) })
+print(catch true { to.tag(:x) })
+print(catch true { to.tag(10, :name) })
+print(catch true { to.tag(":a b") })
+print(catch true { to.tag(":\"a b\"") })
+;; `true` is not a mode
+print(catch true { to.tag("x", true) })
+;; data writes and reads plain names only
+val h = to.tag("a b", :hash)
+val d = data.dump([h, :x, k=h, :T.A [1]])
+print(d)
+print(is.deep(data.load(d), [h, :x, k=h, :T.A [1]]))
+print(catch true { data.load(":\"a b\"") })
+print(string.format("%s|%t", :tag, :a.b))
+;; a cache by path
+pin imgs = []
+set imgs@(to.tag("img/a.png", :hash)) = 1
+print(imgs@(to.tag("img/" ++ "a.png", :hash)), imgs)
+;; a C string to a tag
+print(`:tag "key.dn"` == :key.dn, `:tag NULL`)

@@ -25,12 +25,14 @@ char* file_read (const char* path, size_t* len);
 //      `:number.integer e`     ... always to an integer
 //      `:number.float e`       ... always to a float
 //      `:boolean e`    ... to a boolean
-//      `:string e`     ... to a string (NULL gives nil)
+//      `:bytes e`      ... to bytes, a C string (NULL gives nil)
+//      `:tag e`        ... a C string to the tag of that name (NULL gives
+//                      nil; atmos#82f)
 //      `:atmos e`      C expression of type AVal (owned); `:value` is
 //                      its former name
 typedef enum {
     NAT_STMT, NAT_PRE, NAT_INT, NAT_NUM, NAT_BOOL, NAT_STR, NAT_VAL,
-    NAT_NUMBER, NAT_ERR,
+    NAT_NUMBER, NAT_TAG, NAT_ERR,
     // `:prelude.c`: C that only the unit of its file has (`NAT_PRE` is
     // `:prelude.h`, which every unit has)
     NAT_ONCE,
@@ -67,6 +69,9 @@ typedef struct Tk {
     int         multi;
     // clocks: duration in microseconds
     double      clk;
+    // the name of the declaration being parsed, given again to the event
+    // of its pattern (`val e = await P until e...`): it hides nothing
+    int         same;
 } Tk;
 
 extern const char* FILENAME;
@@ -94,6 +99,10 @@ extern int NMODS;
 // one (0). Their names are seen by every module.
 extern int ENV_FILES;
 
+// The standard modules, `import iter` (atmos-libs#30a), in the order of
+// the runtime (std.c, MODS): `$import(i)`.
+extern const char* STDS[];
+
 // File being read by the lexer.
 extern int FILE_CUR;
 
@@ -115,6 +124,8 @@ void lexer_restore (Lex l);
 
 // Reports "FILE : line N : near 'STR' : MSG" and exits.
 void err (Tk tk, const char* fmt, ...);
+void err_go (Tk tk, const char* fmt, ...);
+void err_end (void);
 // Like `err`, but goes on.
 void warn (Tk tk, const char* fmt, ...);
 
@@ -212,12 +223,11 @@ typedef enum {
     PT_SPAWN,
     // :any ts  :all ts
     PT_ANY, PT_ALL,
-    // [p] until (c)  [p] while (c)
-    PT_UNTIL, PT_WHILE,
     // !p  p && p  p || p
     PT_NOT, PT_AND, PT_OR,
-    // (n, p): `p` counted `n` times
-    PT_CNT,
+    // of the compiler: `a` whose event goes through pipes, `e` the
+    // function that pulls them (`await P -> f`, atmos-await)
+    PT_PIPE,
 } PKind;
 
 typedef struct Patt Patt;
@@ -225,13 +235,17 @@ typedef struct Patt Patt;
 struct Patt {
     PKind kind;
     Tk    tk;
-    // value, task prototype, pool, predicate, or count
+    // value, task prototype, pool, or the function of PT_PIPE
     Expr* e;
     // arguments of a spawn
     List  args;
-    // operands; `a` is the optional base of until/while
+    // operands
     Patt* a;
     Patt* b;
+    // `await P -> f -> g`: the pipes after the whole pattern, applied to
+    // the source of its events, the variable `src` (atmos-await)
+    Expr* pipe;
+    const char* src;
 };
 
 // Rejoin of a par.
@@ -264,6 +278,12 @@ struct Expr {
     // a call or an await whose argument has no parentheses (`f x`,
     // `await x`): it cannot be the left operand of a binary operator
     const char* bare;
+    // `*"..."`: a string literal that is a new mutable string at each
+    // evaluation, not the frozen one of its site (atmos#91d)
+    int   mut;
+    // a name right after `->` or `-->` (`F -> filter(g)`): when it is not
+    // declared, it is the pipe of `iter` (atmos-iter#85a, #90)
+    int   stage;
     // resolver: variable of an access
     Var*  var;
     // resolver: variables of a declaration, loop, or prototype
@@ -273,7 +293,8 @@ struct Expr {
     union {
         struct { Expr* t; IdxKind kind; Expr* idx; }    index;
         // positional entries have a NULL key
-        struct { List ks; List vs; }                    table;
+        // konst: `&[...]`, a constant (atmos-const)
+        struct { List ks; List vs; int konst; }         table;
         struct { Expr* e; }                             tagged;
         struct { Expr* e; }                             uno;
         struct { Expr* e1; Expr* e2; }                  bin;
@@ -285,7 +306,8 @@ struct Expr {
         // tk is val, var, or pin
         // rec: `val func f`, whose body sees `f`
         // opt: of a `where`, which pins a value that is unpinned
-        struct { int n; Tk* ids; Expr* set; int rec; int opt; int mut; }
+        struct { int n; Tk* ids; Expr* set; int rec; int opt; int mut;
+                 int open; }
                                                         dcl;
         // proto: `func f () {}` declares `f` if it is unknown
         // op: binary operator of a compound assignment, or NULL
@@ -299,16 +321,20 @@ struct Expr {
         struct { List es; }                             block;
         // esc: has an escape tag (in tk)
         struct { int esc; Expr* blk; }                  xdo;
-        struct { Expr* blk; }                           defer;
+        // blk: the plain defer, or the section `:exit` (or NULL);
+        // fm, fu: the functions of the sections `:mute` and `:unmute`
+        struct { Expr* blk; Expr* fm; Expr* fu; }       defer;
         // head: match expression, or NULL
         struct { Expr* head; int n; Case* cases; }      ifs;
         struct { int n; Tk* ids; Expr* itr; Expr* blk; } loop;
         // pool: destination pool, or NULL
-        struct { Expr* pool; Expr* f; List args; Expr* ctx; Patt* cpat; } spawn;
+        // ctx/cpat: `context [<P>] X, spawn`; gkind/gpat: `solo|stage [<P>], spawn`
+        struct { Expr* pool; Expr* f; List args; Expr* ctx; Patt* cpat;
+                 int gkind; Patt* gpat; } spawn;
         struct { Expr* blk; }                           sblk;
         // mod: index in `MODS`
         struct { Expr* blk; int mod; }                  import;
-        struct { Expr* n; Expr* ctx; Patt* cpat; }     tasks;
+        struct { Expr* n; Expr* ctx; Patt* cpat; int gkind; Patt* gpat; } tasks;
         // to: target, or NULL
         struct { Expr* to; Expr* e; }                   emit;
         struct { Patt* p; }                             await;
@@ -325,7 +351,9 @@ struct Expr {
         struct { ParMode mode; int watch; List blks; }  par;
         struct { Expr* cnd; Expr* blk; }                xcatch;
         // inl: lambda of an if/ifs/match, expanded in place
-        struct { int task; int dots; int n; Tk* pars; Expr* blk; int inl; }
+        // tag: `func f :T ()`, `\:T {}` (atmos-lang#180), `str` NULL for none
+        struct { int task; int dots; int n; Tk* pars; Expr* blk; int inl;
+                 Tk tag; }
                                                         proto;
     } u;
 };
@@ -346,8 +374,7 @@ extern int OPT_INT32;
 extern int OPT_TIME_MS;
 
 // File of an environment, included before the program (or NULL).
-extern const char* OPT_ENV;
-// the files of the environments of `--env`, in order, after OPT_ENV
+// the files of the environments of `--env`, in order
 extern const char* OPT_ENVS[];
 extern int OPT_NENVS;
 
@@ -380,11 +407,20 @@ struct Var {
     int     nth;
     // top-level variable of an environment: seen by every module
     int     env;
+    // declared ahead by `func f` at the top level: a constant that its
+    // definition and its clauses set
+    int     hfunc;
     // function that declares it
     Proto*  proto;
     // prototype that defines it, as in `task T () {...}`, and if
     // anything else assigns it
     Expr*   def;
+    // the initialization of a declaration of one name (atmos-const#8a)
+    Expr*   init;
+    // `val m = import m`: the standard module (atmos-libs#30a)
+    const char* std;
+    // its declaration was reported as a hiding (sdl-snxkx finding 40)
+    int     bad;
     int     redef;
     // mutable and captured by a closure: lives in a shared box
     int     boxed;
@@ -420,6 +456,13 @@ struct Proto {
     // variable that names the function, if `val func f`: inside the
     // body it is the function itself, not a capture
     Var*   self;
+    // closed (atmos-const#8a, atmos-threads#4c.1): a function with no
+    // captures and no native literal, whose global names (`grefs`, also
+    // those of the functions inside it) are constants
+    int    nat;
+    Var**  grefs;
+    int    ngrefs;
+    int    closed;
 };
 
 // Binds every access to its declaration and checks assignments.
@@ -446,5 +489,10 @@ typedef struct CUnit {
 // Compiles the program to its C units, one per module: the program
 // first. Returns how many.
 int coder_main (Expr* prog, CUnit** units);
+
+
+// The bytes of a quoted single-line literal, with its escapes decoded
+// (owned); `*len` takes their number.
+char* str_decode (Tk tk, int* len);
 
 #endif

@@ -232,7 +232,12 @@ library of cfgs (etc/cfg/asan.cfg); new fields atm.asan and cc.bin; the
 variables ATMOS_* go (ATMOS_HOME keeps its default; TMPDIR stays). Sent
 to atmos-cli to implement on a branch. Open point for the author, #171
 (after #170): a --cfg against the program's .cfg overrides (recommended)
-or is an error; against an environment's requirement, an error.
+or is an error; against an environment's requirement, an error. The author answered "yes"; atmos-cli's cfg-opt measured
+by atmos-lang (all pass). Then ON HOLD (atmos-cli#20, 2026-12-02): .cfg
+holds only what the project almost never changes; what changes during
+development goes to arguments (`--asan`, `--debug`); no inline cfg; the
+ATMOS_* variables go (ATMOS_HOME, TMPDIR stay). atmos-cli reworks
+cfg-opt and its cli into one branch; do not merge cfg-opt.
 
 ## atmos-envs#18: env.atm gives its table (2026-12-02)
 
@@ -243,3 +248,1463 @@ API. Not implemented yet: env-sdl and env-pico have their own C main and
 end with other values (an API table, a test block); options sent back to
 atmos-envs for the author: (a) such an env ends with nil (recommended),
 (b) register only a table with mode, (c) they move to step/quit.
+
+## atmos-envs#10: sleep, wake, fd (2026-12-02)
+
+The author's design in atmos-envs (lang .claude/plans/261202-envs-sleep-wake.md).
+Implemented on branch `env-sleep` c6f9b92, on top of env-value (#18):
+envs.c (the loop with sleep, the emit of the time by the runtime,
+atm_env_wake, atm_env_fds, a bridge thread for a primary with wake),
+the clock with sleep, finalize, no loop under -t (atm_test_mode).
+Suite ASAN 584 cases, 48 configurations; env-sdl passes. Choices sent
+to atmos-envs: sleep true ends; wake is a native box; the bound also
+for a secondary that only polls (the author: "Sim", accepted as they
+are). env-ray (the author, "Sim"): its sleep is EndDrawing(), dt
+ignored (a timer up to one frame late), no wake. So every primary will
+have sleep: then the old path, atmos.next() and the table atmos go. The
+merge of env-value and env-sleep: asked together as #173 (reworded).
+
+## #175: when to start #156 (2026-12-02)
+
+The scheduled reminder of #156 (two-dimensional traces) fired on
+Wednesday 12h. The author, #175: "2": after the include migration ends.
+#153 was settled the same morning with atmos-envs.
+
+## Note: the flags of an environment's cc.src (2026-12-02)
+
+sdl-snkrx (Box2D as an environment): the tests' ATMOS_CFLAGS -O0 also
+compiles the environment's cc.src at -O0 (the library was -O2): 10 s
+more per warm suite. An env.cfg cc.flags kept for its own cc.src (not
+overridden by the user's flags) would recover it. Not needed now; to
+weigh with atmos-cli#20 (the variables go, --debug/--asan arguments).
+
+## atmos-errors created (2026-12-02)
+
+The author, through atmos-import ("#6. peca pra atmos-lang criar"): a
+session to standardize and improve the error messages of compiler and
+runtime (`invalid <what> : <reason>`; the missing export named, a
+missing field of a module). First step: an inventory and a single
+format proposed to him. Session atmos-errors,
+session_011eECoeaHKyka7RcL6ZMyvv. Also from atmos-import: export tables
+that repeat names stay as they are; only the suggestion `[.Walker, .W]`
+is kept on record (lang 261201-import.md).
+
+## func-val measured on the ports (2026-12-02)
+
+atmos-import's func-val 28f3d66 (#7 there: a top-level func/task is a
+constant; a name declared twice at a file's top is an error), measured
+by atmos-lang with no port session: the front end of main and func-val
+on 421 files of fresh clones of 8 repositories (env-sdl, sdl-pingus,
+sdl-snkrx, sdl-tux, sdl-flare, env-uv, env-iup, env-pico), each with its
+environment. One new error: sdl-flare src/play.atm:37 `val Enemy`
+declared twice (two different Enemy; a real clash). Sent to atmos-import.
+
+## The new atmos-pin (2026-12-02)
+
+A new session, now named `atmos-pin` (session_011eECofuNpbVDLyJkKyxU1G),
+replaces the old one, renamed `atmos-pin-old`, which can no longer
+receive (atmos#60). Pin matters go to the new one; its items stay
+`atmos-pin#N`, from #36. Its branch pin is even with main.
+
+## cli2 merged (2026-12-02)
+
+atmos-cli's new command line, approved by the author (atmos-cli#39a: "a",
+merge now, then the ports): merged e92107e (main a4c48e5), measured
+before (suite, 48 configurations, sdl-pingus). Manual conflict (Pin):
+atmos-pin's corrected text kept with cli2's names. The lines of
+261202-cli2-ports.md and the mapping sent to the 11 ports that moved;
+env-ray, ray-lessmilk, doom, env-web get theirs with their include turn.
+cfg-opt and cli superseded (not deleted: sessions do not delete branches).
+
+## atmos-pin#36 merged (#95, 2026-12-02)
+
+An emit to a task of an unpinned pool, or to the pool, is accepted when
+the event's block is at or outside the pool's ceiling; the pool's floor
+and the receivers' mindepth rise to it (sdl-flare's case). Branch pin
+e8e8f84, merged after the suite and the 48 configurations.
+cli2: env-uv, env-pico, sdl-tux, pico-slides and sdl-snxkx moved
+(261202-cli2-ports.md).
+## no-shadow (#178: 1, 2026-12-02)
+
+The total rule: a name is declared once in a block and in all the blocks
+inside it, before or after; the runtime and the environments are the
+outermost block; only `_` is exempt. Branch no-shadow 06daafa,
+merged into main (#179: 1) after the suite and the 48 configurations. A same-block duplicate is "already declared"
+everywhere; a parameter with a modifier (`var x`, `pin x`) and the name
+of `val e = await P until e...` are the same name (Tk.same). Cross-file:
+only the runtime and the environments are checked. Tests: 23 cases and
+15 golden renamed (0041-block-1 and var-02's hiding became error cases),
+hide-01 and hide-err-01..05 new; manual (Local Variables) rewritten.
+Suite passes. Ports: 155 sites in 11 ports (261202-shadow.md); env-ray,
+ray-lessmilk, env-web and doom measured after their include turn.
+
+## pico-1oom closed (2026-12-02 ~18h20)
+
+pico-1oom on the closed module and cli2 (master cccd766): 670 includes
+to 791 imports (98 modules), 3 cycles broken, no _G; all criteria hold.
+Its notes, not defects: (a) a module's top-level `pin` table cannot be
+exported nor stored in another module's table (invalid escape); (b) an
+exported top-level `val` table is adopted by a `pin` that wraps it in
+another module's function, and dies with it; both solved with a pinned
+module table that holds the module's tables (sent to atmos-pin for the
+manual). (c) --debug=asan with an LD_PRELOAD needs
+ASAN_OPTIONS=verify_asan_link_order=0. Next in the plan: env-ray, then
+ray-lessmilk. Renames of #178 (41 sites) come in its next commit.
+no-shadow renames so far: env-sdl 42ebe19, pico-slides 9bce626, env-iup,
+env-uv bd8da20, env-pico 3ffca867, sdl-snkrx 200b365, sdl-tux 01f08e5,
+sdl-pingus e93cebe; pico-frescogo waits for the author; sdl-flare,
+pico-1oom pending.
+sdl-flare 024ea1d: cli2 (890790c), pin strict again (the author, after
+atmos-pin#36), #178 renames (17 sites, plus the second Enemy removed).
+All 11 measured ports are now on cli2.
+pico-1oom 7f60020: #178 renames (31 declarations in 15 files for the 41
+sites: several sites pointed at one later declaration). 10 of 11 ports
+done; pico-frescogo waits for the author.
+pico-frescogo 944ba2d: #178 rename (1 site, a lambda's parameters). All
+11 measured ports done with #178.
+
+## sleep-ret merged (#181: 1, 2026-12-02)
+
+atmos-envs#19 (the author's idea there, "sleep poderia retornar o
+valor?", then "ok"): the primary's sleep may return the units that
+elapsed, emitted instead of the measure; nil measures as before; any
+other value is `invalid sleep`. Branch sleep-ret 6bcd052, measured
+(suite, 48 configurations; tst/env fx/ and fxbad/), merged with the
+author's #181: 1. Unblocks env-ray's criterion (9) (env-ray#53).
+doom done (228a487, embedding, Makefile kept); env-web asked last.
+
+## Step 3 of #158 merged (2026-12-03)
+
+env-web done (0fe05df; atmos-web kept as the exception; cc.bin="emcc"
+fails: the native runtime is linked as nothing, pkg checked at --emit=c,
+odd side-file names; sent to atmos-cli). no-include merged on main
+a0bfd76 (#162 "pode seguir direto", #169 "até o fim"): `include` is an
+ordinary name, -e and `make env` gone; suite ASAN, 48 configurations.
+Shims to drop: env-ray, env-pico, env-iup, env-uv (asked).
+ray-lessmilk's failure of hello.atm was its old ext/ceu-atmos (8b7ae90,
+before e4d4103); on 087ffba its 36 tests pass.
+cli-cc merged on main 9c2459f (#95, atmos-cli#40): with cc.bin the
+runtime is compiled by it (objects, `main` weak); --emit=lex|ast|c runs
+no pkg-config; --emit=exe links in place; .cfg strings take escapes.
+env-web built text, web and pico with emcc and atmos alone (pico needs
+-O2 or a larger ASYNCIFY stack). Left: where pico's browser environment
+lives (atmos-cli#41, with the author); then env-web drops atmos-web.
+env-uv (2e55da7) and env-iup dropped their shims; env-ray, env-pico left.
+Shims all gone (env-pico faf0e531, env-ray 98e352c): step 3 complete.
+iter2 (atmos-iter#29b, loop over a string) measured: runtime only, no
+port relies on the error; lang suite, env-uv 39, env-pico 75 pass;
+waits on the author.
+iter2 merged on main 88901ab (atmos-iter#29b; the author's "sim, pode
+fazer o merge do #29b", checked in atmos-iter); suite ASAN and 48
+configurations; ports, environments and atmos-docs told.
+
+## #180 reconsidered (2026-12-03)
+
+The author: "A. sobre as tags e cabecalho fixo. nao seria o caso somente
+para valores constantes &? nao vejo problema em mudar a tag para os
+valores que ja sao mutaveis... B. tag(v), tag(v,:T), ok se nao tiver
+problema C. tag vs string.. teria algo como totag, como so outros to?
+D. reconsiderar #180". Facts: a table's tag already changes
+(`set t.tag = :Q`); AObj is 20 bytes, a 4-byte tag index fits the
+padding of most objects (ATab 96 loses its 16-byte AVal tag); the only
+conflict of `tag(v)` was atmos-strings #1b's `tag(s)` (string to tag),
+which C renames to `totag(s)`. Asked again as #180 with: 1. a tag in the
+header of every object, `tag(v)` / `tag(v, :T)`, an error only on
+immediates and on `&` constants, natives born with their C kind,
+`totag(s)` (recommended); 2. tables and natives only, no header change;
+3. nothing. Not relayed to atmos-strings or atmos-const until he decides.
+Also measured today: iter3 (4 sites need vector.of: sdl-snxkx save.atm
+67/71, pico-slides slides.atm 924/1188) and oo-open (the global `raw`
+hides 5 names in env-sdl, sdl-tux, sdl-flare: 240 of 712 files fail;
+tostring +24%); pico-slides tst/theme.slides still had an include
+(asked).
+#180, the author (2026-12-03): "quando entrar função tag, podemos remover
+o t.tag, já que é estranho parecer com um campo". Measured: the ports
+read `.tag` about 140 times, set it 3 times, and give `tag=` in 29
+constructors (env-web 52/24, env-pico 31/2, sdl-tux 24, env-sdl 13/2,
+sdl-pingus 6/1/1, sdl-snxkx 5/2, pico-slides 5, env-iup 4, sdl-flare 2,
+env-uv 1); lang's tst and exs 33. Proposed with #180: `t.tag`,
+`set t.tag`, `t@("tag")` and `tag=` give a compile error pointing to
+`tag(v)` (not a plain field at once, which would read nil silently);
+`:T [...]` stays.
+iter3 merged on main e5f79c7 (atmos-iter#26a; the author's "Sim" to
+"posso pedir o merge do iter3 ... e do next (depois do oo-open)?",
+checked); suite ASAN, 48 configurations. sdl-snxkx (save.atm 67, 71)
+and pico-slides (slides.atm 924, 1188) asked for vector.of; the rest
+told. `next` (bd0aa0c) approved, waits for oo-open's approval in
+atmos-oo (the `raw` names open).
+#180, option 1 revised with the author (2026-12-03, his "Ok" to the
+wording; #180 itself still undecided): a function's tag is given at
+creation (`:T func (x) {...}`, `:T \(x) {...}`, `func :T f (x) {...}`)
+and never changes, so a function needs no `&` for it and closures could
+be shared safely (his point: a function has no fields; Lua 5.2/5.3
+cached closures, 5.4 dropped it; Atmos allocates one AFunc per
+evaluation, coder.c:2375). Tables, tasks, pools: `tag(v)` reads,
+`tag(v, :T)` changes (an error on `&` constants). Natives: born with
+their C kind, read only. Numbers, booleans, nil, tags: no tag,
+`tag(v)` is nil. `totag(s)` converts a string; `t.tag` goes (an error
+pointing to tag(v)). Syntax of `&` waits on atmos-const #11.
+#180 DECIDED (2026-12-03), the author: "1. Só que vai ser to.tag como
+combinado com sessão atmos-libs E outras". Option 1 as revised above,
+with `to.tag(s)` (261203-libs.md, #33d/#39a: the `to` package, with
+the tag type) in place of `totag(s)`. Next: a branch of lang, measured
+on the ports before asking for the merge.
+#180 syntax (the author, 2026-12-03: "Lambda com tag tbm. O resto está
+ok"): the tag right after the name, before `(`, as a parameter's
+`x :T`: `func f :T (x)`, `val/pin func f :T (x)`, `func m.f :T (x)`,
+`task T :K (x)`; anonymous `func :T (x)`, `task :K (x)`; lambdas
+`\:T (x) {}`, `\:T x {}`, `\:T {}`. A task's instances are born with
+its prototype's tag and may change it; only the declaration that
+creates a `var func` may give its tag (a clause with another tag is an
+error). Branch `tag-obj`.
+#180 the key "tag" (the author, 2026-12-03, option "2"): `t.tag`,
+`[tag=...]` and `func m.tag` are the ordinary key "tag", never the tag
+(no compile error for old code, which changes meaning in silence).
+#180 MERGED (2026-12-03, the author: "pode fazer o merge"): tag-obj
+75663be + 28b06e7. Tag in the AObj header (registry index, padding);
+tag(v), tag(v,:T); natives' C kind; `:X (e)` only for tables; X.dump
+errors on a tag not written as `:X`. make test, test-cfgs (48) pass;
+callgrind vs main: call -2.0%, prt -0.6%, lpt/lnx 0, str +0.1%.
+Ports NOT told yet (the author: "não vamos mandar ainda pra ninguém").
+Sites: 157 `.tag`/`tag=` lines in 10 ports (rocks examples use `tag`
+as a plain key and stay right; events read by `e.tag` become nil and
+need tag(e)); names `tag` still fail by #178: ray-lessmilk
+lib/physics.atm:671, sdl-snxkx eng.atm:291, env-web env.atm:549.
+The author (2026-12-03): "nao quero que acorde outras sessoes de ambiente
+e projetos"; "as sessoes atmos-* estao fora da restricao". So no message
+to env-* or port sessions; atmos-* sessions are fine.
+pico-slides found #180 by itself (it pins lang main) and migrated
+(1681553: 5 `n.tag` to `tag(n)`, its local `tag` renamed; 60/60).
+oo-open measured for atmos-oo (2026-12-03): 16e56d1 by the port suites,
+f34c2c1 (super/Super keywords) by scan, C identical to 16e56d1; base
+4d061db. Scan 712 files: no new diagnostic. Suites identical on 13
+ports (doom no WAD, env-web no emcc, pico-1oom no MOO1 data not run).
+callgrind f34c2c1: call/lnx/lpt 0, prt +1.5%, str +1.0%. super/Super as
+names in the ports: 0. oo-open must rebase on #180 before its merge.
+#20 of atmos-envs (the author's "sim", checked in its transcript): a
+pending `await :clock` makes a_clock_next() give 1 unit; branch
+clock-tick 0c088d7, make test passes, case clock-tick-01; port suites
+of the 7 runnable ports that await :clock in progress; then the merge
+is asked of the author (picking the design is not a merge approval).
+X.tostring/X.print crashed on a cycle (atmos-libs): fixed on main
+a7cc716 as `<cycle>` (#95), atmos-libs told.
+oo-open merged on main 35d930e (atmos-oo #13; the author's "#13 sim" to
+the merge question, checked in atmos-oo's transcript). Re-scan of
+f7d0d34 vs main 32d93ce: diagnostics identical, C in 290 files (295
+before), so no suites. No conflicts with a7cc716 (X.tostring cycle);
+make test passes on the merge. atmos-oo told; it tells atmos-iter and
+sdl-tux. `next` (bd0aa0c, approved after oo-open) is now unblocked:
+merge it when atmos-iter asks, after a rebase on main.
+next merged on main 5dc71d1 as the branch next-open (1470cdc, asked by
+atmos-iter): bd0aa0c (the approved next) with main merged in, checked by
+merging bd0aa0c into main here (same files, two declarations in atmos.h
+in another order). make test passes. The branch `next` (#37a tagged
+views, #39a module `to`) is NOT approved and not merged.
+Note: a push of HEAD:main prints "HEAD -> main"; check for "-> main".
+#20 of atmos-envs merged on main 2af266c (the author's "Sim", here):
+clock-tick 4f68a29 (0c088d7 with main merged in). Port suites of the 7
+ports that await :clock measured on the pre-#180 base 4d061db (b54667e,
+the commit cherry-picked there): identical to res-oo/res-base
+(frescogo's 3 timing tests and snxkx's 8 game-* as before). On the base
+75eeac2, #180 alone breaks env-iup/env-pico/env-uv (e.tag), sdl-pingus
+(m.tag == :entrance, the camera stays at 0 0) and sdl-snxkx (`tag` name,
+#178): to tell when the author lets ports know of #180. atmos-envs told.
+lang-next (atmos#71a, #73: the author's "#73 1", checked in atmos's
+transcript): integration branch created from main 5999a74. From now on
+features merge into lang-next only (each session's branch, in plan order
+of 261203-features.md, make test with ATMOS_ASAN=1); main gets one merge
+at the end, when the author decides. Proposed to atmos: #95 fixes keep
+going to main, then main is merged into lang-next. Dry-run: next and
+walk-clear conflict with lang-next in doc/manual.md (next also in
+resolver.c); they merge lang-next in first.
+Flow decided (the author's "3. Ok" in atmos, 2026-12-03, checked in its
+transcript): #95 defect/perf fixes with no language rule change keep
+going to main; then main is merged into lang-next. Also decided in atmos:
+a loop inside a thread walks with raw.next (documented); const#11 is the
+sign `&`; step 8a (tag type) is in. Implementation waits for #74.
+iter-next (atmos-iter 5391e43) merged into lang-next 828b933 (plan steps
+2b-3; walk-clear, #37a, #39a, #52a, #50a, #40c, #45a, #53d/#51a).
+ATMOS_ASAN=1 make test passes (cases 613, golden 443). Port scan, 712
+files, lang-next 5999a74 vs 828b933 (recorded, not sent): first errors
+187 -> 432 (245 new files, 0 fixed), C differs in 207 of the files that
+compile on both. Causes: (1) `to` as a name now hides the runtime
+module (#178): env-sdl/env.atm:1320 `music(path, loops, from, to)` alone
+breaks every SDL port; pico-1oom ui.atm:132; about 26 `to` declarations
+in 6 ports (sdl-pingus 10, sdl-snxkx 9, pico-1oom 4, env-sdl, env-ray,
+doom). (2) tostring/tonumber/vector.of removed: 343 uses in 14 ports
+(ray-lessmilk 151, sdl-snxkx 63). Scan in scratchpad scan-ln-828b933.tsv.
+into (atmos-iter 6d6ea6d, atmos#77: the module `to` renamed `into`)
+merged into lang-next e194847. ATMOS_ASAN=1 make test passes (613, 443).
+Port scan: first errors 187 (5999a74) -> 432 (828b933) -> 291 (e194847);
+the 104 new files vs 5999a74 all stop at tostring (27) or tonumber (77);
+no `into` collision. Scan in scratchpad scan-ln-e194847.tsv.
+libs (atmos-libs 16710f6, plan step 4) merged into lang-next bcc5b24.
+ATMOS_ASAN=1 make test passes (613, 443); make test-cfgs 48 pass. Port
+scan: first errors 291 (e194847) -> 394; 103 new files: X undeclared
+(40), and the new modules hide port names by #178: `data` (61 files;
+pico-1oom lbxgfx.atm:9 and uidefs.atm:41, sdl-tux and sdl-snxkx data.atm:3,
+env-ray gameplay.atm:1578) and `is` (2, sdl-snxkx classes.atm:6); about
+68 `data`/`is` declarations in 6 ports. Raised with atmos (as #77 for
+`to`). C differs in 265 files that compile on both (deep into.string,
+??). Scan in scratchpad scan-ln-bcc5b24.tsv.
+rename (atmos-libs aa3044c, atmos#79: data/is/into -> xval/xis/xto,
+#178 unchanged) merged into lang-next d77b489. ATMOS_ASAN=1 make test
+passes (613, 443); test-cfgs 48. Port scan: first errors 394 -> 342
+(base 5999a74: 187); the 155 new files vs the base stop only at removed
+names: tonumber 74, X 62, tostring 19; no module collision left.
+Scan in scratchpad scan-ln-d77b489.tsv.
+const (atmos-const 100f16b, plan step 5: &[...], A_KONST, closed
+functions, sealed library tables) merged into lang-next 53e1986.
+ATMOS_ASAN=1 make test passes (cases 620, golden 443); test-cfgs 48.
+callgrind vs d77b489: call +0.28%, prtx +0.05%, lpt +0.01%, str/lnx 0,
+wr (field and index writes, new bench) 0. Port scan: first errors
+342 = 342, no new or fixed file; C differs in 124 files that compile on
+both. Its history has old plan commits twice (merge -s ours on its side;
+code is lang-next + the const commits).
+tag (atmos-strings b8b06d5, plan step 8a: A_TAG, names are tag keys)
+merged into lang-next c964498. ATMOS_ASAN=1 make test passes (cases 621,
+golden 443); test-cfgs 48. callgrind vs 53e1986: call +0.14%, lnx
++0.12%, lpt +0.02%, prtx +0.77%, wr +1.48%, str +12.0%: a tag to string
+(%s, print) builds ":name" by malloc + intern + free each time (val.c
+a_tostring case A_TAG, ~530 instr.); suggested a stack buffer or a cached
+":name" in the tag. Port scan: 342 = 342 (the breakage is at run time:
+:x == "x", t@("x") vs t.x, C fields/events need a_tagz; the scan of
+compile errors does not see it). C differs in 368 files.
+tag fix (atmos-strings 6d244af: a tag to string with a 64-byte stack
+buffer) merged into lang-next 1438b2d; ATMOS_ASAN=1 make test passes. str
+bench 99.4M -> 96.7M instr. (vs 88.8M on 53e1986: +12.0% -> +8.9%); the
+rest is the intern of ":name" per conversion; a cached ":name" in the
+tag would remove it.
+no-atmos (atmos-envs b0ce2f9, atmos#83: the global atmos removed,
+environment files register by $env, atm_env_clock) merged into
+lang-next eac6f08. ATMOS_ASAN=1 make test passes (cases 623, golden
+443); test-cfgs 48; callgrind vs 1438b2d within 0.12%. Port scan: 342 ->
+405; the 63 new files stop at the environment files that still use
+`atmos`: env-uv env.atm:1774 (56), env-iup env.atm:1038 (7); they migrate
+at the final merge (recipe in 261202-envs-sleep-wake.md).
+tag 8a+ (atmos-strings e514194: atmos#82a/c/f, #17a `:"a b"`, tags never
+collected, the text of a tag kept with it) merged into lang-next
+c4c3b5f. ATMOS_ASAN=1 make test passes (cases 624, golden 443);
+test-cfgs 48. callgrind vs eac6f08: str -6.0% (90.9M; vs 88.8M before
+the tag type: +2.4%, was +12.0%), call -0.24%, prtx +0.14%, rest 0. Port
+scan 405 = 405.
+Standing rules (atmos#88, #89, 2026-12-04): string table keys compare by
+identity (no content compare in a_setindex/a_index); ports are paused:
+port breakage does not hold a merge into lang-next, the port scan is
+information only; tests, ASAN and performance gate. pin-str 1d61741 held:
+callgrind writes +21.8%, string keys +18%, call +6% (inline memcmp in
+a_tab_place grew a_setindex 67 -> 223 lines); atmos-pin redoes it per #88.
+pin-str (atmos-pin 66cc7c0, #38 + atmos#88: strings under the pin, not
+interned, literals one object per site, string keys by identity, == by
+content) merged into lang-next d155c16. ATMOS_ASAN=1 make test passes
+(cases 626, golden 443); test-cfgs 48. callgrind vs c4c3b5f: wr +1.9%
+(was +21.8% on 1d61741), call +3.1%, lpt +2.9%, prtx +0.8%, str -0.6%,
+lnx -1.4%, sk2 (keys by xto.tag(s, true), == on strings) +10.1%. Where:
+call, the pin walk (pin_kid/adopt_rec/pin_deep ~+30M, strings now
+followed by the pin); sk2, malloc/free of each string (no interning).
+Inherent to #38; hot spots sent to atmos-pin. Port scan 405 = 405.
+const frozen values (atmos-const 2711a20, step 3 of atmos#86: ATab.frozen,
+&[...] per site, run-time frozen follows the pin, &e in place) merged
+into lang-next adaa16a. ATMOS_ASAN=1 make test passes (cases 627, golden
+443); test-cfgs 48. callgrind vs d155c16: wr +1.42% (the fast path tests
+pinned!=A_FIN && !frozen), the rest within 0.07%, same outputs. Port
+scan 405 = 405.
+atmos-const#22a (ATab.slow: one test in the write fast path; set with
+frozen and where clr_deep sets A_FIN, the only place) merged into
+lang-next 41bf43a. ATMOS_ASAN=1 make test passes; test-cfgs 48.
+callgrind: wr -1.40% vs adaa16a, 0.00% vs d155c16; rest within 0.4%.
+strings step b (atmos-strings 2b74c37, #14d: a string is a mutable
+packed byte vector, literals frozen per site, == with a string an error,
+'c' a byte, hash by identity) merged into lang-next d4f523d (its commit
+15e9522 says "work in progress"; open with the author: atmos #91-#93).
+ATMOS_ASAN=1 make test passes (cases 632, golden 443); test-cfgs 48.
+callgrind vs 41bf43a, same outputs: cat (s = s ++ "ab") -68.5%, prtx
+-3.6%, str -1.6%, sk3 -1.0%, lpt +1.1%, lnx +0.4%, call/wr 0. Port scan
+(information, #89): 405 -> 519; new: `== constructor` 62+5 (e.g.
+`type(x) == :table` style), multi-byte single quotes 28+.
+strings-mut (atmos-strings 2691363: #91d `*"..."` a new mutable string
+per evaluation, `*` elsewhere a compile error; #92c xto.string always
+frozen) merged into lang-next 59bc64d. ATMOS_ASAN=1 make test passes
+(ast 103, cases 635, golden 443); test-cfgs 48. callgrind vs d4f523d,
+same outputs: all 8 benches within +0.07%. Port scan unchanged (519).
+pin-perf (atmos-pin dd1d1e2: A_TAG before A_STR so A_DYN is one compare)
+merged into lang-next 5e44b12. ATMOS_ASAN=1 make test passes (cases 635,
+golden 443); test-cfgs 48. callgrind vs 59bc64d, same outputs: call
+-3.8%, lpt -2.8%, wr -2.6%, cat -1.0%, sk3/prtx/opn/str -0.3..-0.6%, lnx 0.
+Port scan unchanged (519).
+oo-follow (atmos-oo bcda98d, clause choice cache) held: ASAN and
+test-cfgs pass; same-type call sites -60..-69%, lnx -42%, but a call site
+whose argument tag alternates (opn: f(a)+f(c)+f(i), 4 clauses) is +12%:
+the one-entry cache misses every call. Asked atmos-oo for a cheap miss.
+oo-follow (atmos-oo 8d949c2: clause cache of 4 entries, off after many
+misses; Super only in await/spawn; Super args once) merged into lang-next
+11c245d. ATMOS_ASAN=1 make test passes (cases 639); test-cfgs 48.
+callgrind vs 5e44b12, same outputs: same-tag call sites -57..-67%, the
+alternating 3-tag site -61% (was +12% with one entry), lnx -39%; worst
+case 5 tags over 6 clauses (cache off) +1.35%; other benches within
++0.4%. Port scan unchanged (519).
+bytes (atmos-strings 6ef3664, #28i: the string type is named bytes,
+type(s) is :bytes, native kind `:bytes e`) merged into lang-next 68ea44f.
+ATMOS_ASAN=1 make test passes (cases 639, golden 443); test-cfgs 48.
+callgrind vs 11c245d: 0.00% on all 10 benches, same outputs. Port scan
+(information, #89): 519 -> 546, the 27 new are one env-ray native
+`:string TextSubtext(...)` reached by 27 files; 26 others now stop at it.
+seqlib (atmos-libs 9ad4ead, #20a-#25a: vector find/slice/repeat/split/
+join on tables and bytes, string = format/lower/upper/words, xto.bytes)
+merged into lang-next 5eb03ba. First head 5cd95cc held: on bytes the new
+split/join/slice were +44/+65/+37% per call vs string.split/join/sub;
+9ad4ead adds a bytes fast path: now split -4.2%, join -15.8%, find
+-37.7%, slice -0.9% (net of the loop). ATMOS_ASAN=1 make test passes
+(cases 640); test-cfgs 48. callgrind vs 68ea44f: other benches within
++0.22%, same outputs. Port scan unchanged (546): removed string.*
+functions fail only at run time, which the scan does not reach.
+#90 lang-next 5eb03ba vs main 5999a74 (callgrind, instructions):
+call -1.0%; lpt (table loop) +3.6%; lnx (next loop) +15.5%; wr (table
+writes) +3.0%; str (string.format) +1.3%; sj (split/join/find/sub ->
+vector.*) -12.9%; cat (s = s ++ "ab") -68.6%; pn (tostring/xto.string of
+numbers and a tag) +2.7%; opn (open function, 3 alternating tags) -60.9%;
+op5 (5 tags over 6 clauses) +1.6%; tg (`v ?? :A`, `?? :A.B` on tagged
+tables) +28.5%; startup (print(1)) +6.9% (+32k instructions).
+Total -13.3%, geometric mean -14.6%. prt/prtx not comparable (old
+tostring of a table printed its address). sk3 has no old form.
+Causes of the slower: tg: `??` goes a_is_sub -> a_dot -> memcmp on the
+tag text (+17M of 103M); lnx: clause_call of the open `next` 16.5M ->
+59.5M. Merge lang-next into main: git merge-tree is clean; main has 183
+commits after 5999a74, all under .claude.
+tag-is (atmos-strings 5325352, atmos#98: each tag keeps its parent's
+index, `??` and xis.dot walk indexes, no memcmp) merged into lang-next
+8481bac. ATMOS_ASAN=1 make test passes (cases 641); test-cfgs 48.
+callgrind vs 5eb03ba, same outputs: tg (`??` on tags) -31.1% (vs main
+5999a74 now -11.5%, was +28.5%); startup +0.9%; the rest within 0.1%.
+oo-next-fast (atmos-oo 8068739, atmos#98: an open function call whose
+arguments can only match the default clause skips the choice; the cache
+keys by type + tag id) merged into lang-next 9d0c409. ATMOS_ASAN=1 make
+test passes (cases 642); test-cfgs 48; port scan unchanged (546).
+callgrind vs 8481bac, same outputs: lnx -12.7% (vs main now +0.9%, was
++15.5%), op0 -17.6%, opn -8.7%, op1 -1.8%, op5 (5 tags over 6 clauses,
+cache off) +2.1%, the rest within 1.2%.
+doc-tags (atmos-strings 9a2d4df, manual only: xis.sub pseudo-code gives
+xis.dot to tags and deep equality otherwise; text dictionaries keyed by
+xto.tag(s, true)) merged into lang-next b9a0580. ATMOS_ASAN=1 make test
+passes (guide 14 examples, 0 differences). No code changed, so no
+callgrind or scan.
+cycle (atmos-libs 514d824, #27a: cyclic tables in ??, xis.deep/sub/in no
+longer segfault; xval.copy of a cycle is an error) merged into lang-next
+61064eb (same tree as my local merge 780ed21: a manual conflict with
+doc-tags resolved to doc-tags' wording, as atmos-libs did). The repro
+`a.me = a; b.me = b; a ?? b` crashed (rc 139) and now prints true.
+ATMOS_ASAN=1 make test passes (cases 644); test-cfgs 48; scan unchanged.
+callgrind vs b9a0580, same outputs: table-pattern ?? +1.5%, xis.deep +
+xis.in + xval.copy +1.9%, tag ?? +1.1%, the rest 0.
+fmttag (atmos-libs c2cdd45, #28a: string.format `%s` of a tag writes its
+name without the colon, `%t` with it) merged into lang-next 805e81f.
+ATMOS_ASAN=1 make test passes (cases 645); test-cfgs 48; scan unchanged.
+callgrind vs 61064eb: str (format "%s %s" with a tag) -3.8% with the
+expected shorter output; the rest 0.
+atmos-slices#11g decided by the author (2026-12-04, "#11g", then "Ok" to
+the revision; verified in atmos-slices): dead data has type
+`:dead.<kind>` (`:dead.table`, `:dead.bytes`, `:dead.function`,
+`:dead.tasks`, `:dead.native`), `v ?? :dead` matches any; task states
+`xtask.running`, `xtask.suspended`, `xtask.done` (terminated, in scope),
+and `:dead.xtask` out of scope (was `xtask.dead.gone`); `await`/`watching`
+of any `:dead.*` returns at once. Not implemented; no branch yet. Ports:
+7 `?? :xtask.dead` (env-ray 4, ray-lessmilk 2, sdl-tux 1) change.
+atmos-slices#14b decided by the author (2026-12-04, verified in
+atmos-slices: "acho que vamos ter que mudar tudo para exclusivo: loop,
+slice, libs, etc", then "#14b"): exclusive ends everywhere. `loop i in
+(a, b)` is a..b-1 (steps and floats too, also in iter.*); vector.slice
+(v, i, j) has #result = j - i, default j = #v; vector.find gives (i,
+i + #sub); math.random(a, b) is a..b-1; `t@#` unchanged. Transition at
+once, with a script over the ports that rewrites (a, b) to (a, b+1) and
+adjusts vector.slice/find and math.random, each port's tests as the net
+(accepted risk: a missed site is off by one silently). Not implemented;
+no branch yet. The port script is for atmos-lang once the language branch
+is merged; ports stay paused (#89) and are not touched before the author
+says so.
+keys-doc (atmos-strings 2b76392, atmos#100b manual: keys by value for
+numbers/booleans/tags, by identity for references; #103a: `++` with a
+number says "use `set s@+ = c`") merged into lang-next ebf65e3.
+ATMOS_ASAN=1 make test passes (cases 646); test-cfgs 48; scan unchanged.
+callgrind vs 805e81f: cat (++) +0.5% (one test more), the rest 0.
+exclusive (atmos-lang cac4c86, atmos-slices#14b: exclusive ends
+everywhere) merged into lang-next (fast-forward). Changed: `loop ... in
+(a, b)` and `(a, b, s)` (integers and floats) stop before b, also in
+iter.* over a range and in a pipe `(a, b) -> iter.*`; vector.slice(v, i,
+j) excludes j, default j = #v, #result = j - i; vector.find's second
+result is the end + 1, so slice(v, find(v, sub)) is the match (find of
+"" gives 0, 0); math.random(a, b) is a..b-1, and random(a, a) is now an
+"empty interval" error; `t@#` and `loop i in n` unchanged. Rewrite: (a,
+b) -> (a, b+1); integer step s>0 -> b+1, s<0 -> b-1, float step by hand;
+slice(v, i, j) -> (v, i, j+1), j = -k -> -(k-1), j = -1 -> omitted;
+find: +1 where the second result is kept; random(a, b) -> (a, b+1).
+Manual (Loop, Iter, Math, Vector), 12 cases and 2 goldens rewritten by
+the rule with the same outputs, find outputs updated, new case
+exclusive-01. ATMOS_ASAN=1 make test passes (cases 647, golden 443);
+test-cfgs 48. callgrind vs ebf65e3: two-number ranges 0, negative step
+-0.5%, float step -0.5%, iter.sum over a range 0, the standard set 0
+(|delta| <= 0.07%). Found on the way (#95, not from #14b): iter.sum over
+a range costs +69% on lang-next vs main 5999a74. Ports (local copies,
+nothing pushed, #89), by 261204-exclusive/rw14.py: 194 ranges, 83
+slice ends (plus 16 string.sub with no j: rename only), 54
+math.random(a, b), 25 find with only the first result kept (rename
+only), 0 step ranges; by port: pico-1oom 90 ranges/30 slices, env-ray
+28, env-pico 24/4/16 random, sdl-flare 15/7, sdl-snxkx 11/5/2, sdl-tux
+5/11, sdl-pingus 5/4/15, env-web 4/0/15, env-uv 4, doom 3/2, env-iup
+2/5, pico-slides 2/8, pico-frescogo 1/3, ray-lessmilk 0/3, env-sdl 0/0/6.
+The rewrite applied to the copies adds no compile error (166 of 712
+files compile on lang-next; 18 of them change C); copies restored. Not
+found by the script: a range held in a variable or returned by a call.
+eq-id (atmos-strings 9f294d6, atmos#105c: `==`/`!=` on strings by
+identity, a_err_eq gone, constructor compile error kept) merged into
+lang-next abc37f6. ATMOS_ASAN=1 make test passes (cases 647); test-cfgs
+48. callgrind vs cac4c86: lnx -0.45%, the rest 0.
+tagtext (atmos-libs 028fcd7, atmos#107a, manual only: a tag into a text
+by string.format %s/%t, `++` refuses a tag, xto.string(t, true))
+merged into lang-next d08bb1c; examples checked on the build.
+ATMOS_ASAN=1 make test passes (cases 647, guide 14); test-cfgs 48.
+bytes-api (atmos-strings 7032a6c over eq-id, atmos#109a: C API
+a_strz/a_str/a_strn renamed a_bytesz/a_bytes/a_bytesn, no alias; `:bytes
+e` emits a_bytesn; tst/rt/tab.c keys by a_tagz) merged into lang-next
+4b5549e. One conflict, in vec_slice (exclusive length vs the rename),
+resolved with both. ATMOS_ASAN=1 make test passes (cases 647); test-cfgs
+48. callgrind vs abc37f6: 0. Scan unchanged at --emit=c; the
+environments' natives stop compiling in C until atmos-envs migrates its
+82 uses.
+iter-fast (atmos-iter 4030b61 over 4b5549e, atmos-lang#95: walk keeps
+the inline step of a_next, a_next_x inline with the slow path only for a
+function or a tagged table; views read collection/function/limit/step by
+position, lim and step at 2 and 3, internal) merged into lang-next
+638e7c8. ATMOS_ASAN=1 make test passes (cases 647); test-cfgs 48.
+callgrind vs 4b5549e: iter.sum over a range -39.5% (now +2.4% vs main
+5999a74), rng -14.9%, the rest 0. The #95 iter.sum regression is closed.
+dead (atmos-lang 997f49e, atmos-slices#11g, the author's go "1" to
+atmos-lang implementing it) merged into lang-next (fast-forward from
+638e7c8). A dead value has the type dead.<kind> under :dead (dead.table,
+dead.bytes, dead.function, dead.task, dead.tasks, dead.native, and
+dead.xtask for a task out of scope, was xtask.dead.gone); a task that
+terminated in scope is xtask.done (was xtask.dead); a dead value is no
+longer of its kind (`x ?? :table` false). await/watching of a dead value
+returns at once: a task with its value as before, a pool (:any/:all) as
+drained, any other value with itself (a dead table or string waited
+forever, a dead function or native was an error). Manual (Dead Values,
+`??`, type), 16 cases and 3 goldens renamed, new case dead-01.
+ATMOS_ASAN=1 make test passes (cases 648, golden 443); test-cfgs 48.
+callgrind vs 638e7c8: the standard set 0, tg -1.1%; `??` with a tag that
+begins with d (`:draw`) or `:dead` over a live value about +5
+instructions (micro +2.6%/+3.0%), with a_is_dead inline. Ports, by
+261204-dead/review11g.py (read-only): 7 `?? :xtask.dead` (env-ray 4,
+ray-lessmilk 2, sdl-tux 1), all "alive" tests that now need
+`!(t ?? :xtask.done) && !(t ?? :dead)`; sdl-pingus's own `:dead` tag on
+11 lines, unaffected between tags.
+slices2 (atmos-slices d6f5c26 over 997f49e: #113a/#114c slices, views of
+tables and bytes with no copy, t@(i, j) and vector.slice, types
+slice.table/slice.bytes, writes to the base, length follows the base;
+#11g dead.slice.<kind>; #115a a_bytes_c for C; #118b readers take a
+slice in place) merged into lang-next 0d12617. ATMOS_ASAN=1 make test
+passes (cases 661, golden 443); test-cfgs 48. callgrind vs 997f49e: cp1
++1.0%, call +1.0%, cat +0.5%, cp2 +0.5%, pn +0.5%, prtx +0.4%, sj -2.4%,
+rng -0.5%, str -0.3%, sk3 -0.3%, the rest 0; all within 2%. Scan
+unchanged (166 of 712 compile, same C).
+iterseq (atmos-libs 7ad2a39 over 0d12617, atmos-libs#29b: lazy
+iter.split (pieces as slices), iter.join and iter.repeat (the elements
+one by one); vector.split/join/repeat kept as the fast forms; view kind
+by tag minus the first) merged into lang-next 461298a. ATMOS_ASAN=1 make
+test passes (cases 662); test-cfgs 48. callgrind vs 0d12617: nop
+(startup) +1.0%, the rest 0. Scan unchanged.
+slices-text (atmos-slices 3d31659 over 461298a, #120a: a_text(v), the
+checked text of bytes in a native expression, and $x:text in embedded
+C) merged into lang-next b56b252. ATMOS_ASAN=1 make test passes (cases
+663, golden 443); test-cfgs 48. callgrind vs 461298a: 0 on all 11
+benchmarks (call cat lnx lpt nop prtx str tg wr sj pn), same outputs.
+Scan unchanged (166 of 712 compile).
+slices-text #121b (atmos-slices c5c54f4 over b56b252: the manual and the
+a_bytes_c error hint name xval.copy(s) as the copy of a slice; xval.copy
+of a bytes slice makes one copy, not two; new case slice-09) merged
+into lang-next cf8807a. ATMOS_ASAN=1 make test passes (cases 664);
+test-cfgs 48. callgrind vs b56b252: 0 on all 11 benchmarks. Scan
+unchanged. reviewslices.py does not match the hint text.
+lit-index (atmos-strings 09a3a0f over 461298a, atmos#122c: no language
+change; `"abc"@1`, `"..."@(i, j)` and `*"abc"@1` give a parse error that
+suggests `("...")@i`; manual Indexing and Slices) merged into lang-next
+e414ef8 over cf8807a. Conflict in the manual's Slices list with #121b,
+resolved by keeping both items. ATMOS_ASAN=1 make test passes (cases
+667); test-cfgs 48. callgrind vs cf8807a: 0 on all 11 benchmarks. Scan
+unchanged.
+eq-hint (atmos-strings 40cf6e7 over e414ef8, atmos#123a: no language
+change; the error of a constructor in == or != ends with "use `??` to
+compare contents"; manual Bytes; strvec-err-03) merged into lang-next
+4ac47b6. ATMOS_ASAN=1 make test passes (cases 668); test-cfgs 48. The
+benchmark executables are byte-identical to e414ef8's. Scan: 166 of 712
+compile as before; the first error of 100 files gains the hint (pico-1oom
+86, sdl-tux 10, sdl-snxkx 2, env-pico 2), no other change.
+tagkey (atmos-libs e85dd72 over 4ac47b6, atmos#125a: manual only; a text
+that names a key is converted to a tag once, where it enters the
+program, at Hierarchical Tags, Tables and xto.tag) merged into lang-next
+45b8a81. ATMOS_ASAN=1 make test passes (cases 668, guide 14); test-cfgs
+48. No code change: no callgrind or scan.
+tagkey #126a (atmos-libs ff23750 over 45b8a81, manual only: xis.in as
+the test of membership in a set, at xis.in and iter.any; the example
+checked by hand) merged into lang-next d869d98. ATMOS_ASAN=1 make test
+passes (cases 668, guide 14); test-cfgs 48.
+slices-hash (atmos-slices 975aab2 over 45b8a81, #127a: in `t@(i, j)` a
+`#` is the last position only when `,` or `)` follows, else the length
+operator, so `s@(#s - #suffix, +)` parses; parser only; slice-10)
+merged into lang-next 95768f5 over d869d98 (manual auto-merged).
+ATMOS_ASAN=1 make test passes (cases 669); test-cfgs 48. The benchmark
+executables are byte-identical. Scan unchanged, file by file.
+iter-pure (atmos-iter 85d9b8c over 95768f5, TODO-iter #58a/#59 revised:
+a pool gives the task as its key, no value, `loop t in ts`; #56a: map
+keeps the key of its collection, also over a number; #55a: each view is
+a pure clause of next) merged into lang-next 7d8a26c. ATMOS_ASAN=1 make
+test passes (cases 672, golden 443, guide 14); test-cfgs 48. callgrind
+vs 95768f5 (full set): nop +3.1% (startup, +16k instructions once), prtx
++1.1%, lnx -0.7%, the rest within 0.1%; same outputs. Scan unchanged:
+the breaks (`loop i, t in pool`, a one-name loop over iter.map) are at
+run time, so the C scan cannot see them.
+iter-kk (atmos-iter 04d5c76 over 7d8a26c, atmos#130b: a pool, a number
+and a range give each member as the key and as the value, `(k, k)`, in
+loops, next/raw.next and the views) merged into lang-next 26027fd.
+ATMOS_ASAN=1 make test passes (cases 673); test-cfgs 48. callgrind vs
+7d8a26c (full set): rng +2.4% (range loops, the second write per step),
+lpt -1.1%, the rest within 0.6%; same outputs. a_put on the key is safe:
+loop names cannot be set. Scan not run (runtime only).
+concat-in (atmos-lang 6fdbaf7 over 26027fd, atmos#131a: `a <++ b` appends
+the members of the iterable `b` to `a`, `a ++> b` puts the members of `a`
+at the start of `b`, in place, giving the side that changes, a mutable
+table or bytes; keys ignored; members read before the first change; in
+bytes a string gives its bytes, an integer 0..255 one byte, and a number
+as the whole other side is an error (`s <++ 65`); level of ++, left
+associative; manual Concatenation in place, precedence, ambiguities)
+merged into lang-next 0fabf6c. ATMOS_ASAN=1 make test passes (cases
+675); plain make test; test-cfgs 48. callgrind vs 26027fd: 0 on the full
+set. 20000 appends of [i, i]: `v <++` 37.9M, `set v ++= ` 37.4M,
+`set v = v ++ ` 2486M; bytes `b <++ "ab"` 5.42M, `set b ++= ` 5.24M.
+Scan unchanged.
+concat-in #131b (atmos-lang 750eea5: a number as the walked side of <++
+and ++> is an error in tables too, with hints `set t@+ = v` and
+`xto.vector(n)`) merged into lang-next 0eb0e03. ATMOS_ASAN=1 make test
+passes (cases 675); test-cfgs 48.
+iter-more (atmos-iter 1482aab over 0eb0e03, TODO-iter: a one-name loop
+calls a_next1 and skips the value over integers; #61b a function is its
+own next, f(k), an iterator with a state answers `true, v`, io.lines
+gives `true, line`; #63a/#68a iter.first (was find), iter.count, take,
+drop, chain, reverse, index, flatten, cycle as clauses of next; #65/#67d
+a composite key is one table per walk, tagged :iter.key, reused; #62a
+iter.random, math.random on xorshift32) merged into lang-next 55e3bff.
+ATMOS_ASAN=1 make test passes (cases 677); test-cfgs 48. callgrind vs
+0eb0e03 (22): nop +7.5% (startup: +39k instructions once, 526k to 565k,
+the new functions and tags of iter), tg -1.8%, cby -1.5%, wr -1.4%, prtx
++1.1%, the rest within 0.8%; same outputs. Ports: iter.find 1 file
+(sdl-pingus), io.lines 10 uses in 4, math.randomseed 23 uses in 5 (other
+sequence); hand-written iterators not countable.
+pin-unpin (atmos-pin ffb0adc over 0eb0e03, atmos-pin#39; the author's
+approval in ISSUES-atmos #129 and his "Sim. E mantém o unpin
+obrigatório, mesmo como último valor" in atmos-pin, 11:08: `unpin
+<place>` over a field or a pin variable, single reference, deep, tasks
+and pools refused; a pin as the last value of a block still raises,
+the warning hints `unpin x`) merged into lang-next ba71a71 over 55e3bff
+(manual, coder.c, atmos.h auto-merged). ATMOS_ASAN=1 make test passes
+(cases 678); test-cfgs 48. callgrind vs 55e3bff: 0 on all 22. Scan vs
+55e3bff identical file by file. (Scan note: iter-more changed the C of
+30 port files that compile, from a_next1; the scan after concat-in did
+not show it because iter-more was not scanned.)
+rng-mix (atmos-iter 4c7ad9c over ba71a71, sdl-snxkx finding 35, a fix
+of #62a: the seed is mixed with the murmur3 finalizer before the first
+xorshift32 step, so small seeds do not start near 0; case rng-seed-01)
+merged into lang-next ff855d8. ATMOS_ASAN=1 make test passes (cases
+679); test-cfgs 48. callgrind vs ba71a71: prtx +0.2%, pn +0.1%, the
+rest 0; same outputs.
+builtin-msg (atmos-lang d264cc2 over ff855d8, sdl-snxkx finding 39, an
+error message, no design change: a set or func over a name of the
+runtime gives "invalid func : 'next' is a builtin and cannot be
+redefined", and for the open next ": a clause is 'var func next (x :T,
+k)'", where it gave "expected mutable variable"; cases builtin-err-01/02)
+merged into lang-next 136a18a. ATMOS_ASAN=1 make test passes (cases
+681); test-cfgs 48. Compiler only. Scan unchanged.
+loop-true (atmos-iter 020c6b1 over 136a18a, atmos#133c: a one-name loop
+over a function whose step answers `true` as its key raises "invalid
+loop : a function iterator gives (true, v) : use `loop _, v in`"; a pure
+function that gives its own key stays valid; case loop-true-01) merged
+into lang-next 6454ac6. ATMOS_ASAN=1 make test passes (cases 682);
+test-cfgs 48. callgrind vs 136a18a (22): rng +1.2%, op0 -1.6%, opn
+-1.2%, op1 -1.2%, the rest within 0.4%; same outputs.
+modules (atmos#134a, atmos-libs#30a + #31a: atmos-libs stdmods-doc
+52e1af9, manual and guide, plus atmos-lang bf35184 compiler and runtime
+and 0483aee tests, over 6454ac6) merged into lang-next cbcb518. `import
+iter` declares a val, `import math, vector` several, `val it = import
+iter` is an expression, an unknown name is a compile error; globals
+print, type, tag, assert, next, raw, _G; each module built at its first
+import (`$import(i)`), owned and frozen; xto/xis/xval are to/is/data,
+raw.xto is raw.to; `t@(i, j)` calls `$slice`, no import. atmos-lang's
+choice, to confirm with the author: a name that already is the same
+module may be imported again (an environment and the program, two
+blocks); any other redeclaration follows #178. Tests: 134 files get
+`import ... ;` on line 1 (1109 uses, 535 renames), new cases stdmod-01/02,
+stdmod-err-01..04. ATMOS_ASAN=1 make test passes (cases 688, golden
+443); test-cfgs 48. callgrind vs 6454ac6 (22): nop -33.1% (565k to 378k;
+all 9 modules imported: 563k), cby -3.5%, sk3 +1.2%, rng +1.2%, prtx
++0.9%, the rest within 0.5%. Scan (not sent): as they are, 44 port files
+stop compiling (166 to 122: env-pico 27, pico-1oom 11, sdl-snxkx 2, one
+each env-sdl, pico-frescogo, sdl-flare, sdl-pingus); after
+261205-modules/stdmods.py (imports on line 1 and renames; 309 files, 3190
+uses) the same 166 compile, file by file.
+stdmods-doc 8736e26 (atmos-libs, manual only: the two error texts of
+import, `t@(i, j)` needs no import) merged into lang-next 9ba6ab1;
+test-guide 14 pass. The "same module again" choice is put to the author
+by atmos-libs as atmos-libs#32 (a allowed, as implemented; b error; c
+environment imports not visible).
+hide-all (atmos-lang eb015c5 over 9ba6ab1, sdl-snxkx finding 40 relayed by
+atmos, diagnostics only: every declaration that hides a name or is
+already declared is reported, one message each, and the compile stops
+with exit 1 after the resolver, where it stopped at the first; case
+hide-all-01) merged into lang-next 32d35da. ATMOS_ASAN=1 make test passes (cases
+689); test-cfgs 48. Compiler error path only: callgrind and scan not run.
+hide-target (atmos-lang cd6204e over 32d35da, sdl-snxkx finding 44 relayed
+by atmos, diagnostics only: a refused declaration is no longer a name,
+so a later hiding points to the declaration that holds, the import at
+line 1 and not the refused `val to` at line 2; case hide-all-02) merged
+into lang-next cc947d6. ATMOS_ASAN=1 make test passes (cases 690); test-cfgs
+48. Compiler error path only.
+261205-modules/stdmods.py (sdl-pingus finding 10, sdl-snxkx 43, relayed
+by atmos; tool only): self-contained (mask inlined, no review14), header
+documents `git ls-files -z '*.atm' | xargs -0 python3 stdmods.py` for
+paths with spaces, and `--after-comment` puts the imports at the start
+of the first line of code after the leading comments (still no new
+line; line 1 stays the default). Same output as before on the tests (134
+files, 1106 uses).
+reimport (atmos-libs d617efb, manual only: the same standard module may
+be imported again, atmos-libs#32a decided by the author, as implemented
+in modules) merged into lang-next 030a77d; test-guide 14.
+importname (atmos-libs f777cf7 + c947f2b, manual only: a module under
+another name on a conflict, `val conv = import to`, and imports first on
+their own lines after the heading comment, with `val data = import
+"data.atm"` beside `val ser = import data`; atmos-libs#33b and #34a
+decided by the author, verified in TODO-libs) merged into lang-next 57b41c9;
+test-guide 14; both examples compiled and ran on it.
+review-fixes (atmos-lang a0086cd + 52d8f8f + 82809b9 over 57b41c9,
+atmos#135 approved by the author, defects of 261205-review.md sections 8
+and 10 relayed by atmos): D-L1 unpin past the first of a hash chain;
+D-L2 pool abort goes on after a throwing defer; D-L3 wide string.format;
+D-L4 to.string writes other keys as `@(k)=v`; D-L5 a_free by queue past
+1000 levels, to.string/data.copy/`&` fail past 5000 ("too deep"), is.deep
+and `??` stop as on a stack overflow; D-L6 nested spawns past 5000 fail
+with "stack overflow"; D-L7 a loop with no name; D-L8 vector.repeat
+length; D-L9 large float literal is inf, hex wraps; D-L10 assert message
+of any length; D-L11 runs of constants from a static array (20000
+elements 118 s to 0.2 s), no line buffer, nesting past 1000 is an error,
+operators read in linear time, NUL byte is an error; D-L12 no false
+undeclared after a hides error. Plus a parked A_JOIN keeps its par :any
+(sdl-pingus, relayed by atmos: an emit from a watching that the same
+event aborts gave an empty error). 19 cases; x-err-01 now prints.
+Merged into lang-next 5bcb36a. ATMOS_ASAN=1 make test passes (cases 707);
+test-cfgs 48; callgrind set B against 57b41c9 at most +1.23% (cp1),
+prtx +1.20%; scan 166 of 712 as before, 35 with other C (constant runs).
+Residual: is.deep and `??` past 5000 levels exit; a table that is its own
+key leaks (as before).
+mandocs (atmos-libs b73682d over 5bcb36a, manual only, atmos#135 review
+section "Manual and guide"): D-M1 iter.first; D-M3 `x<-y` is `x(y)`;
+D-M4 `++=` on a mutable string appends in place, on a frozen one it is
+an error; D-M5 SYNTAX gains import (both forms), unpin, frozen `&`,
+slices with Pos, context, counted pattern; D-M6 is.deep example with
+pinned keys; D-M8 a standard module may be imported in any block, a file
+only at top level. Claims checked on 5bcb36a. Merged into lang-next
+eb9c7f4; test-guide 14. D-M2 (every) and D-M7 (guide) go to the author
+through atmos.
+guidefix (atmos-libs 4adc621 over eb9c7f4, docs only; atmos-libs#35a and
+#36a decided by the author, verified in TODO-libs): manual writes `every`
+as `loop on` and drops it from the waiting forms, and "inside a thread"
+from next; guide loses 4.3 thread with its contents entry and the empty
+Solo/Context sections, and prints with `"off"`/`"on"`. Merged into
+lang-next c778f11; test-guide 14; `loop on 16ms {...}` checked.
+threadback (atmos-libs d7a1ca6 over c778f11, docs only; #36a revised by
+the author, "retorne com thread como estava", verified in TODO-libs):
+guide 4.3 Asynchronous Threads with its contents entry, and "inside a
+thread" in the manual's next, restored as at eb9c7f4 (no thread
+difference left against it); print and no Solo/Context stay. Merged into
+lang-next af4eb65; test-guide 14.
+threadback c4f296d (atmos-libs, docs only; the author, "retorne com as
+secoes vazias solo/context", verified in TODO-libs): the empty Solo and
+Context sections of the guide back; the guide now differs from eb9c7f4
+only by print "off"/"on". Merged into lang-next 084ebb7; test-guide 14.
+tagstr (atmos-lang 83ae22e + 371e0fd over 084ebb7; #139 approved by the
+author, "#139 aprovo", relayed by atmos): `??`, `!?`, `==`, `!=` and the
+cases of a `match` with a tag literal on one side and a string literal on
+the other are a compile error, "invalid comparison : tag and string : use
+:R or "R" on both sides"; a variable on either side stays a run-time
+comparison; a string literal still matches its type (`"x" ?? :bytes`).
+`==`/`!=` with a string literal were already errors (constructor). is.in
+not done (optional). Manual Equivalence updated; tagtype-01 and match-02
+use a string variable; cases tagstr-01, tagstr-err-01 to 05. Merged into
+lang-next 3f694c6. ATMOS_ASAN=1 make test passes (cases 713); test-cfgs
+48; generated C identical to 084ebb7 for set B and the 166 compiling port
+files, so callgrind unchanged. Scan: no port site caught (166 of 712 as
+before; no literal pair found by grep either). The motivating site,
+sdl-snxkx src/shop.atm:819 (`match e.key { "R" => ... }`), has a
+variable subject and is not caught by the rule.
+
+## atmos#143: dead values reached through set :out (deadref, 2026-12-06)
+
+The author decided "Com" (ISSUES-atmos 143, Q6): one manual sentence ties
+the memory rule to Dead Values. Branch deadref (atmos-libs, 3480c6e): after
+the `set :out` exception (manual ~388), "A dead value is reached only
+through such a place: the task or the pool in it, or data that a name read
+through it (as the `pub` of the task) before its block terminated." Manual
+only. Merged into lang-next 4eb4e53 (tree equal to deadref); test-guide 14,
+0 differences.
+Follow-up (branch neither, 17b6437): the next sentence no longer starts
+with "Neither": "A string literal and a literal frozen table, as `&[1, 2]`,
+follow no block either: ...". Merged into lang-next b1d7a7c; test-guide 14.
+
+## atmos#175: a bare string literal is not an operand of a comparison (strlit, 2026-12-06)
+
+The author decided (ISSUES-atmos 175, "sim dos dois lados", no exception):
+a bare string literal is not an operand of `==`, `!=`, `??`, `!?`, nor the
+head or a case of a `match`, on either side; `("x")` is, and compares
+contents (`("x") ?? :bytes` included). Error: "invalid comparison :
+unexpected string literal : use ("x")", reported with err_go so every site
+is listed. `==`/`!=` with `("x")` stay the constructor error (no_ctor is
+skipped for a bare literal, one message per operand). #139 (tagstr) is
+undone: lit_strip/no_tag_str and cases tagstr-* removed. Cases rewritten
+with parentheses, same outputs: cat-01, dump-01, eq-01, is-01, iter-01,
+pin-str-01, slice-03, strvec-01, strvec-02, strvec-err-03, tagtype-01,
+tagtype-03. New: strlit-01, strlit-err-01 (6 messages), strlit-err-02.
+Manual: Bytes, Equivalence (the #139 paragraph replaced), Match; guide had
+no sites. Branch strlit 96bf028, merged into lang-next a204f10.
+ATMOS_ASAN=1 make test passes (cases 710), test-cfgs 48, test-guide 14;
+generated C for set B identical, so callgrind unchanged. Port lang-next
+scan (read-only exports, pingus 7ff3e9a, snxkx 67b898f): 18 sites.
+sdl-pingus 12: engine/engine.atm 49, 50, 301, 302, 309, 329, 352 (twice:
+"" and "none"); game/game.atm 30; game/pingu/pingu.atm 151;
+screens/credits.atm 26, 32. sdl-snxkx 6: src/spawn.atm 150, 155, 163, 173,
+178, 183. Ports not touched.
+
+## atmos#160: $x:int and $x:number in native literals (natint, 2026-12-06)
+
+The author approved #160 with #160b ("B", ISSUES-atmos 160). `$x:int` is
+`a_cint($x, "x")`, the number as AInt (int64_t, or int32_t with
+ATM_INTEGER_32); `$x:number` is `a_cnum($x, "x")`, as AFloat (double, or
+float with ATM_FLOAT_32). Inline fast path on the exact type; slow paths
+a_cint_x/a_cnum_x in val.c. Like `$x:text`, an error goes to `st` (the
+first stays) and the C goes on with 0. Errors: "invalid argument 'x' :
+expected number : got nil"; for :int a float that does not fit (inf, nan,
+1e30) is "invalid argument 'x' : integer out of range : got 1e+30". Float
+to :int is truncated toward zero, as the C cast in sdl_int, pg_int and
+eg_int (raising on 2.5 would force a floor at every coordinate). #160b:
+no default form; the manual shows `val a = alpha || 255` before the
+literal. coder.c: the typed reads are a table (NAT_TYS). Cases native-15,
+native-16. Branch natint 6a26ca4, merged into lang-next 68cedbc.
+ATMOS_ASAN=1 make test passes (cases 712), test-cfgs 48, test-guide 14;
+set B C identical and callgrind 0.000% on all 22. Scan (read-only exports,
+env-sdl 85cde56, pingus 7ff3e9a, snxkx 67b898f): 220 replaceable sites on
+a `$x`: env-sdl 54 sdl_int (default 0: 51, 255: 2, -1: 1), pingus 39
+pg_int (engine/gfx.atm), snxkx 46 eg_int + 81 eg_dbl (eng/eng.atm,
+eng/phys.atm). Not replaceable: env-sdl 2 sdl_int on a C value, 3 sdl_fld
+on table fields. Also 14 inline `a_isnum($x) ? a_dbl($x) : 0.0` (env-sdl
+7, snxkx 7). The helpers give a default for nil; the typed reads raise.
+
+## atmos#140c: a par branch ends with its value (parvalue, 2026-12-06)
+
+The author decided #140c (ISSUES-atmos 140): no language change, a manual
+note next to `par :any`. Branch parvalue (atmos-libs, 1872fd0): a branch
+ends with the value of its last expression; `return` in a branch leaves
+the whole task, so the code after the `par` does not run; D-S1 example
+(`(e.x, e.y)`, not `return`). Checked with a runnable variant on lang-next.
+Manual only. Merged into lang-next 18e6e07 (tree equal); test-guide 14.
+
+## atmos#144a: no cycle collector (cyclemem, 2026-12-06)
+
+The author decided #144a ("A", ISSUES-atmos 144): no language change, a
+manual note. Branch cyclemem (atmos-libs, df5a8a6), Lexical Memory
+Management: no cycle collector; `val a = [1]` then `set a.me = a` is never
+reclaimed; pin a cyclic structure in the smallest block that holds it;
+`--debug=asan` reports a leaked cycle at exit (checked: LeakSanitizer
+reports the example; anchor #execution exists). Manual only. Merged into
+lang-next ce4601c (tree equal); test-guide 14.
+
+## atmos#164c: to.number(x, t) (tonum, 2026-12-06)
+
+The author decided #164c ("Sim", ISSUES-atmos 164, math.trunc part).
+Branch tonum (atmos-libs, c7a0c6a + 9727ca0): `to.number(x, t)` with t
+`:number`, `:number.integer` (the exact integer or nil, as Lua's
+math.tointeger) or `:number.float`; another target raises "invalid
+to.number : expected :number, :number.integer or :number.float". The
+target path is out of line (noinline), `to.number(x)` pays one test.
+Manual: to.number entry and a line in the numbers section with the
+idiom `to.number(x // 1, :number.integer)`. Case to-number-target-01.
+Merged into lang-next 3b3af88. On the merge: ATMOS_ASAN=1 make test passes
+(cases 713), test-cfgs 48, test-guide 14; callgrind set B 0.000% on all
+22 against 68cedbc (atmos-libs: +0.19% on a 400k to.number(x) loop).
+
+## atmos-oo#16a: ++ keeps one tag (oo-concat, 2026-12-07)
+
+The author decided 16a ("A", TODO-oo #16). Branch oo-concat (atmos-oo,
+0f4bcdc + f40320c): `a ++ b` and `set a ++= b` on tables keep the same
+tag, or the tag of the operand that has one; two different tags are an
+error "invalid operation '++' : different tags :A and :B" (before, the
+right one won silently); `++=` raises before any change. Manual
+Concatenation: `++` reads the entries of tables (not "iterations"),
+iterators are joined with iter.chain, the tag rule. Cases concat-tag-01
+new, tag-01 updated. Merged into lang-next c9a3c42 (tree equal). On the
+merge: ATMOS_ASAN=1 make test passes (cases 714), test-cfgs 48,
+test-guide 14; callgrind set B 0.000% on all 22 against 3b3af88. Port
+scan (text, origin/main of 15 ports and lang-next of env-sdl, pingus,
+snxkx): no `++` between two tag literals (2 false hits); a mismatch of
+tags held in variables is only seen at run time.
+
+## atmos-iter#73d, #76, #79a, #74a, #77a: the pull core of iter (iter-pull, 2026-12-09)
+
+Decided by the author (TODO-iter #73d "Sim", #74a, #76, #79a, #77 in
+part). Branch iter-pull (atmos-iter, head d0c02bc): an iterator is F(),
+used once; iter.source / iter.pipe / iter.sink in src/runtime/liter.c; a
+loop over a function calls F(); pool, number and range give one value;
+next, raw.next, the views, the composite keys, the #133c check and
+iter.repeat removed; io.lines gives the line; AFunc `closed` is uint8_t
+with `step` beside it. First head 600a723e was held (the author,
+"Segurar"): callgrind set B rng +20.6%, a sum over a range +73%. With the
+fast path of d0c02bc (sinks step a range or a collection source with no
+call): merged into lang-next a25492f (tree equal). On the merge:
+ATMOS_ASAN=1 make test passes (cases 699), test-cfgs 48, test-guide 14;
+callgrind set B against c9a3c42: rng -8.0% (as iter.sink.sum(
+iter.source.range(0, 1000))), the others +1.7% to -5.2%; lnx uses `next`
+and is out of set B. Port compile scan unchanged (166/712, 150 with other
+C); removed API in ports' main: next( 3, iter.* 20, io.lines 10.
+
+## atmos-iter#86, #87b, #88: vector.slices, vector.reverse (vecslices, 2026-12-09)
+
+Decided by the author (TODO-iter #86, #87, #88). Branch vecslices
+(atmos-libs, 7e956fb + fe7357c + 9189954): vector.split -> vector.slices
+(pieces are slices of v, no copy), vector.reverse(v) in place (table,
+bytes, slice), string.words removed; manual (vector, string, the
+verb/noun rule); cases vector-seq-01, slice-08, string-01, string-join-01
+updated, vector-reverse-01 new. Held twice at callgrind: 7e956fb set B sj
+(vector.slices) +6.06% (join over slices, a_slice_len out of line, slice
+create/free); fe7357c cin +2.11% (vlen out of line). With 9189954, merged
+into lang-next 4569bc5 (tree equal). On the merge: ATMOS_ASAN=1 make test
+passes (cases 700), test-cfgs 48, test-guide 14; callgrind set B against
+a25492f: sj -1.37%, the others within -0.11% to +0.07%. Ports (lang-next,
+untouched): sdl-pingus engine/engine.atm:47, :300, game/game.atm:33, :34,
+screens/options.atm:21; sdl-snxkx eng/text.atm:46, src/info.atm:183; main
+of the 15 ports: none.
+
+## atmos-iter#89-#94: one iter module, nil/:todo, run (iter-run, 2026-12-09)
+
+Decided by the author (TODO-iter #89-#92, #94; #93 was "to confirm" in
+TODO-iter and confirmed to atmos-lang 2026-12-09, "Confirmo"). Branch
+iter-run (atmos-iter, b39918b + a9655ac): one module (iter.v, iter.range,
+iter.map, ...; no iter.source/pipe/sink); `nil, :todo` is "no value yet",
+every pipe passes it on (runtime global atm_tag_todo, a_is_todo); a loop
+over a function calls again after :todo; the old sinks are pipes that
+give one value at the end, iter.run is the one loop; first removed;
+to.vector(F) is F -> iter.vector -> iter.run, to.table(F) requires a key
+and a value. Merged into lang-next 9fc57a9 (tree equal). On the merge:
+ATMOS_ASAN=1 make test passes (cases 701), test-cfgs 48, test-guide 14;
+callgrind set B against 4569bc5: rng -2.57% (as (iter.range(0, 1000) ->
+iter.sum -> iter.run)), lpt +1.73%, nop +0.36%, the others within 0.03%.
+atmos-iter reports micro benchmarks: fold over a range +3%, zip +5%, loop
+over a function +2.5% (the :todo test per call).
+
+## atmos-await: pipes after await, watching and loop on (await-pipes, 2026-12-09)
+
+Decided by the author in atmos-await (TODO-await, 2026-12-09, items 1-10
+"3. Ok", "5 ok, resto todos ok"). Branch await-pipes (atmos-await,
+34c3cef + 147c96a): `await P -> f`, `loop xs on P -> f {...}`,
+`watching P -> f {...}` (a parse-time desugar over a C source of events,
+`nil, :todo` while empty); a bare undeclared name of an iter pipe after
+`->`/`-->` is `iter.<name>`, an iter source a compile error; `until`,
+`while`, the count `(n, P)` and the event name leave patterns (`->
+filter`, `-> drop(n-1)`); an event the pipes reject awaits again with the
+previous await's time (Patt.keep). Behaviour changes: `await true ->
+filter(c)` waits for an event; an event `nil` is not seen by pipes. Dead
+runtime code left: a_pt_pred, a_pt_cnt, a_await_cnt. Cost (atmos-await,
+100000 emits): `-> filter` +25% against `until`, `-> drop(9)` +85%
+against `await(10, :X)`; asked to the author, merge accepted as is ("Merge
+agora"), the cost a follow-up for atmos-await. Merged into lang-next
+c7cf05e (tree equal). On the merge: ATMOS_ASAN=1 make test passes (cases
+705), test-cfgs 48, test-guide 14; callgrind set B against 9fc57a9
+within 0.23%. Ports (lang-next, untouched): about 167 `until`/`while` in
+patterns (sdl-pingus 80, sdl-snkrx 85, env-sdl 2), 6 counts, 1 base-less.
+
+## atmos-iter#85a: bare stage names in the manual and the tests (iter-bare, 2026-12-09)
+
+Decided by the author (TODO-iter #85a). Branch iter-bare (atmos-iter,
+fe193e8): docs and tests only; the manual and 11 cases use bare stage
+names after `->`, only the source keeps `iter.`, a stage inside an
+operand of `<++` keeps its parentheses; two manual examples that hid
+their own name fixed. No src change. Merged into lang-next (tree equal);
+on the merge, cases 705 pass under asan (parallel runner), test-guide 14.
+
+## atmos-await: fast path for pipes after a pattern (await-fast, 2026-12-09)
+
+The follow-ups of 261f4e1. Branch await-fast (atmos-await, fa69aa9): a
+runtime pattern PK_PIPE pulls the pipes when the await starts and at each
+event that P matches, without waking the task while they give `nil,
+:todo`; the await takes the step with `$evget`; Patt.keep and the
+re-await are gone; the predicate `$evstep` is a native step with no
+a_call. Dead code removed: a_pt_pred, a_pt_cnt, a_await_cnt, ARoot.cnt,
+APatt.n0, PK_UNTIL, PK_WHILE (task.c about -130 lines). Cost (atmos-await,
+100000 emits; before pipes 9fc57a9 / c7cf05e / await-fast): no pipes
+224.97M / 224.97M / 222.47M; filter 1 in 100 257.7M / 371.0M / 315.2M;
+filter 1 in 2 328.3M / 409.7M / 407.9M; drop(9) 188.1M / 348.3M /
+309.2M; what remains is the pull per event. Merged onto lang-next f07f5a6
+as 74f21de (clean; differs from the branch only by iter-bare). On the
+merge: ATMOS_ASAN=1 make test passes (cases 705), test-cfgs 48, test-guide
+14; callgrind set B against c7cf05e within 0.12%.
+
+## atmos-iter#73d: next leaves builtin_konst (no-next, 2026-12-09)
+
+Branch no-next (atmos-iter, 65685ef): resolver.c builtin_konst no longer
+lists `next` (removed from the runtime by #73d, iter-pull). One line and
+its comment. The author's "Sim, tire" is relayed by atmos-iter (not in
+TODO-iter). Merged into lang-next; on the merge: ATMOS_ASAN=1 make test
+passes (cases 705), test-cfgs 48, test-guide 14; generated C for set B
+identical to 74f21de, so callgrind unchanged.
+
+## atmos-oo#17a: raw and raw.equal in the manual (oo-raw, 2026-12-09)
+
+The author decided 17a ("a", TODO-oo #17). Branch oo-raw (atmos-oo,
+0afba9b): the manual says `raw` holds the native forms of the open
+`to.*`, and also `raw.equal`, the identity (`==` with no constructor
+check; `==` is not open); checked: `raw.equal([], [])` is false, `[] ==
+[]` is the constructor error. The over-80 comment of a_cat_set (noted on
+#16a) wrapped. No code change. Merged into lang-next 495996e (tree
+equal); test-guide 14.
+
+## TODO atmos#183: the compiler reports every error in one compile (not scheduled, 2026-12-09)
+
+From the author in atmos-await (2026-12-09, on its #21: "b. mas talvez
+adicionar um TODO de o compilador it ate o fim para todos os casos?"),
+relayed by atmos. The compiler goes to the end and reports all errors,
+of every kind, in one compile, as it already does for hidings (#40/#44)
+and bare string literals (#175, err_go). Replaces the pattern-only
+request atmos-await #21b. A TODO only, not scheduled.
+
+## atmos-await: test of a loop's filter named as the loop variable (await-param, 2026-12-09)
+
+Branch await-param (atmos-await, 938b2f8), test only: tst/cases/
+loop-on-param-01 covers `loop e on P -> filter \(e) {...}` (the filter's
+parameter named as the loop variable; no hiding error), kept by the
+author ("ok deixa assim", relayed by atmos-await). Its commit cites
+atmos#183, which in ISSUES.md is the compile-all-errors TODO; told
+atmos-await. No src change. Merged into lang-next 365d84e (tree equal);
+the case passes under asan.
+
+await-ref (atmos-await, dbe77ccd): comment-only; loop-on-param-01 now
+cites atmos#182 and atmos-await#20 instead of atmos#183 (the old commit
+message keeps the old number). Output unchanged; the case passes.
+Merged into lang-next a695eaf (tree equal).
+
+iter-tags (atmos-iter#98, atmos#181.2; decided in atmos-iter, "ok" by the
+author 2026-12-09): every function iter makes is tagged `:iter.source`,
+`:iter.pipe` or `:iter.pipe.sink` (io.lines and `$evsrc` are sources);
+a_typename names a tagged function with its tag in errors, a_typename_raw
+keeps the bare name for type(), ?? and matching. Manual says "sinks";
+new iter-06, io-01 message updated. Gate on the merge: asan test green
+(rt 36, lex 103, cases 707, golden 443, env 1, cli 49, guide 14),
+test-cfgs 48. Callgrind set B vs 365d84e: all within +0.5% except nop
++0.89% (about 3k Ir fixed at start). Merged into lang-next c439ef1.
+
+iter-nth (atmos-iter#100, TODO-iter: created, the author's "desculpe, é
+pra criar sim"): `iter.nth(F, i)`, the step at position i, then the end,
+a pipe tagged `:iter.pipe`; "nth" in ITER_PIPES (no port uses the name).
+Manual line, new iter-07 (also `await :X -> nth(2)`). Gate on the merge:
+asan test green (cases 708, golden 443, rt 36, lex 103, cli 49, guide 14,
+env 1), test-cfgs 48. Callgrind set B: the same as iter-tags (nothing
+added). Merged into lang-next f97d155.
+
+#153 (decided as Lua, "ficamos com lua", after the #153b cost report):
+#153b withdrawn, branch `holes` (4e53011) kept, not merged. Its numbers:
+set B within -1.9%..+0.14%; a middle cut/rejoin O(n - i) (cut at 500 of
+1000 and rewrite, ~680x; free and reuse an id in a table of 200, the
+sdl-snxkx phys `w.objs` pattern, ~18x); stack unchanged. Port sites: 0
+change output (snxkx 4 `set x@i = nil`, 1 costlier; pingus 0). Manual
+sentence in Table: "With holes, the length `#` is any border, as in Lua:
+a sequence has no holes." (branch holes-doc 952b457).
+
+#185 (approved by the author): the manual writes the source of a chain as
+a stage (`es -> iter.v -> ...`, `(0, n) -> iter.range`), in Concatenation,
+an await over a pool, String, Iter, Vector and the reference of is.sub;
+the nested equivalences of vector.slices/join stay (#93). The guide has no
+chains. New iter-08 covers every form used (asan ok). test-guide 14/0.
+Branch holes-doc 15dbc77, merged into lang-next 9e54a64 (tree equal).
+
+#90 final, lang-next 9e54a64 vs main 5999a74 (2026-12-09).
+Callgrind (instructions; main binaries of 2026-12-04, the same programs in
+each dialect; outputs equal except pn and prtx, where to.string of a tag
+and of a table changed format): call +0.4%, lpt (table loop) +2.1%, wr
+(table writes) +2.4%, str (format) -2.9%, sj (split/join/find/sub ->
+vector.*) -15.5%, cat (concatenation) -68.4%, prtx (to.string of a table,
+new format) +23.6%, pn (to.string) +3.1%, op0/op1/opn (oo, tags) -63.9% /
+-67.2% / -64.2%, op5 (5 tags, cache off) +3.6%, tg (tags ??) -12.7%,
+rng (ranges and iter sum) -4.8%, nop (startup) -21.7%; lnx (next loop)
+dropped, `next` is gone. Total -30.0%, geometric mean -26.5%.
+CLBG (user+sys, best of 5, alternating; papers/pin-bench at 92c4776~1,
+argument fixed, adapted to lang-next: imports, exclusive ranges, renamed
+globals, vector.slice/join in fasta; outputs equal): binarytrees -3.2%,
+fannkuch -18.5%, fasta -9.4%, fib -6.4%, mandelbrot -25.4%, nbody -2.0%,
+spectralnorm -11.2%. Total -8.5%, geometric mean -11.2%.
+Merge-tree with main clean; main has no code change since 5999a74.
+
+slices-end (atmos-slices#19a; the author in atmos-slices, 2026-12-09: "pra
+mim o # virava o que é o + . o + some", then "sim"): in `t@(i, j)`, `#`
+alone, only as `j`, is the end (the length): `v@(0, #)` is all of v;
+`+` is no longer a slice position (compile error "invalid slice :
+unexpected '+' : the end is '#'"); `#` alone as `i` is an error. Outside
+slices nothing changes (`v@#`, `v@+`, `#expr`). Parser only; manual
+grammar and Indexing; tests adjusted, new slice-err-06/07. Gate on the
+merge: asan test green (cases 711, golden 443, rt 36, lex 103, cli 49,
+guide 14, env 1); compiler only, no cfgs/callgrind needed. Ports: 26
+`@(i, +)` sites in 16 repos break at compile time (mechanical `+` -> `#`);
+none uses `@(i, #)` with the old meaning (my copies: env-sdl 1, sdl-pingus
+3, sdl-snxkx 3). Merged into lang-next (tree equal with 528a7322).
+
+G1 from atmos-issues (the author, "#G1: sim"; the author approved the
+merge here, "Merge agora"), branch g1 3cd3c34:
+- #154: an abort finalizes the children of a block in the reverse order
+  of their start, as a normal end and as the manual says (trail_abort and
+  the leftovers of trail_end walk the children backwards, a pool aborts
+  its tasks backwards). 9 outputs flip (7 cases, 2 golden); with several
+  throwing defers in a pool, the error caught is now the first spawned.
+  New abort-order-01.
+- #177: a pin of a frozen literal is bound as a val (gen_dcl_chk), the
+  same C. 5M iterations: pin inside 349 -> 182 instructions per iteration
+  (val 182, pin outside 105). New pin-lit-01, outputs as before.
+Gate: asan test green (cases 713, golden 443, rt 36, lex 103, cli 49,
+guide 14, env 1), test-cfgs 48; callgrind set B unchanged.
+Merged into lang-next (tree equal with g1).
+
+#162 (1) (atmos-issues; the author, "#162: sim"): manual, Environments,
+after "Callbacks of a library in C may emit from inside a `step`": a
+primary's `sleep` may also emit (input, a frame event) before the runtime
+emits the time, so a frame-based environment gets input/frame, time, then
+the draw of its `step`. Docs only; test-guide 14/0. Branch env-sleep-162
+44ed8e9, merged into lang-next (tree equal). #162 (2), env-sdl's own
+`main`, stays pending until the environments move to lang-next.
+
+#149 A (atmos-issues; the author, "A"): no new emit target. Manual, Emit:
+the bullet of `n` now says the levels are the named tasks and the pools
+(it said only named tasks), and a paragraph: from a task in a pool, the
+pool is the first level up, as `:parent`, so `emit @2` reaches the owner
+of the pool. New test emit-pool-level-01 (@:parent and @1: nothing; @2:
+the owner; @3: the owner and outside), asan ok; test-guide 14/0. Branch
+emit-pool-149 d0b6f66, merged into lang-next (tree equal).
+
+#196 (atmos; the author, "Sigo as recomendações"): manual warnings that
+the end is excluded, unlike Lua's math.random and former Atmos, in Loop
+(the `(a,b)` range: a loop from 1 to n is `(1, n+1)`) and in Math
+(`math.random(0, 1)` is always 0, a coin is `math.random(0, 2)`); both
+point to the new etc/review-ranges.py [dir ...], which lists with file
+and line each loop over `(a, b [, s])`, `iter.range` with 2-3 arguments
+(call or after `->`), `math.random(a, b)` and `iter.random(seed, a, b)`,
+marking literal `b == a + 1` as "(one value)"; read only, skips comments
+and strings. Port lang-next copies: sdl-pingus 10, sdl-snxkx 13, env-sdl 6.
+Branch ranges-196 fe18cd1, merged into lang-next (tree equal); test-guide
+14/0.
+
+## atmos#205 phase 1: lang-next into main (2026-12-09)
+
+The author, in atmos-envs (checked): "o lang-next ja está decidido.
+gostaria de migrar tudo para ele. os main antigos vao falhar, mas nao
+tem problema", then "quis dizer migrar tudo de lang-next -> main";
+confirmed to atmos-lang ("Sim, merge agora"). main 0d6d32e merges
+lang-next 4c1455d; main had only .claude commits since 5999a74 (726),
+and the code is tree equal to lang-next. Gate on the result: asan make
+test (cases 714/0, golden 443/0, ...), test-cfgs 48 configurations,
+test-guide 14/0. lang-next is kept. From now on language work lands on
+main. The old mains of environments and ports are expected to fail.
+
+## atmos-envs#22: step.pre(dt), the time, step.pos() (env-prepos, 2026-12-09)
+
+Design: 261202-envs-sleep-wake.md, "Proposal: step.pre and step.pos";
+implementation approved by the author in atmos-envs ("Sim, manda").
+envs.c: after the primary's sleep, each environment runs step.pre(dt)
+(the whole units elapsed since the last round), the runtime emits the
+time, each runs step.pos(). A step that is a function is its pre. A true
+from pre ends at once (no time, no pos); a true from pos ends after the
+round; the runtime stops at the first true. The time is measured at
+every round (for pre) and emitted only in a round that began with a
+timer or an await :clock, as before; the fraction is carried. New C
+call atm_env_round(dt, &end): one round with a given time, for -t
+(sdl.test.frame). Manual: the loop, the table, the tests. Tests:
+tst/env pr/, prq/, progpr, progpt. Gate: asan make test, test-cfgs 48,
+test-guide 14/0. Branch env-prepos 448c43e, merged into main 7602b75
+(tree equal).
+
+## atmos#204.1, #204.1b: declared pipe names after ->, spawn blocks as block values (pipe-decl-204, 2026-12-09)
+
+Decided by the author in atmos-204 (checked): #204.1 "a, sim"; #204.1b
+"a, mas como assim 'que pode esperar'? ... nao precisa dessa restricao".
+#204.1: after -> or -->, a declared name (bare, or the head of a call)
+that is also a pipe of iter is a compile error: "invalid pipe : 'max' is
+declared here; write 'iter.max' for the pipe of iter, or '(max)' for
+this one". The escape (max) did not work before (the parser marked a
+name in parentheses as a stage too, and the declared name won anyway);
+now a name in parentheses is never the pipe of iter, so `-> (sum)` with
+no `sum` declared is "undeclared variable". pipe-iter-01 (which said "a
+declared name wins") now uses (filter). Tests pipe-decl-01,
+pipe-decl-err-01..05. The empty error message of pico-frescogo is not
+addressed (still open in ISSUES-atmos #204.1).
+#204.1b: a spawn block (no pool) that is the last statement of a block
+whose value is used (val/pin x = if/do/match ...) is a compile error,
+awaits or not: "invalid spawn : a spawn block has no value and dies with
+its block; use a named task". spawn T() there is unchanged. Tests
+spawn-blk-val-01, spawn-blk-val-err-01..05. Manual: Iter and Tasks.
+Gate on the result with #22: asan make test (cases 726/0, golden 443/0,
+cli 49/0, env 1/0, guide 14/0). Branch pipe-decl-204 6fb5412, merged
+into main 08854a7. Ports may break where a declared name follows ->.
+
+## atmos#204.2: type(e) compared with a tag that is not a type (type-lit-204, 2026-12-10)
+
+Decided by the author in atmos-204 (checked, "a, sim"): no change to ??.
+resolver.c: `type(e) == :x`, `:x != type(e)` and a case `:x` of
+`match type(e)` are compile errors when :x is not a type of type(v): a
+basic type or a listed subtype (number.integer/float, xtask.running/
+suspended/done, slice.table/bytes, dead.<type>). Messages: "invalid
+type : ':foo' is not a type"; for :string "... ; a string is ':bytes'".
+`type` must be the basic function (not shadowed). Manual, Equivalence:
+the type of a string is :bytes; for a tag value both rules of ?? apply
+(ty ?? :tag and ty ?? :number for ty = :number.integer); use is.type or
+is.sub. Tests type-lit-01, type-lit-err-01..03. Gate: asan make test
+(cases 730/0, golden 443/0, cli 49/0, env 1/0, guide 14/0). Branch
+type-lit-204 504dcee, merged into main 995756e (tree equal). Ports:
+lang-next branches 0 sites; old mains 2 (pico-slides main
+src/slides.atm:86, pico-frescogo master frescogo.atm:92, both
+`type(x) == :string`).
+
+## atmos#204.2: the compile error removed (type-lit-revert, 2026-12-10)
+
+The author, asked here after the merge ("#204.2: erro de compilacao???"),
+chose "Tirar o erro": resolver.c is back as before 995756e (type(e) ==
+:x compiles for any tag), type-lit-err-01..03 removed. Kept: the manual
+note in Equivalence (a string is :bytes; a tag value under both rules
+of ??; is.type/is.sub) and type-lit-01. asan cases 727/0, guide 14/0.
+
+## atmos-envs#22 step table: merged into main 6a9118e7 (2026-12-10)
+
+The author: "step = func deveria ser erro. nao tratar como pre". step is
+nil or [pre=func (dt) {...}, pos=func () {...}], both optional. The loop
+with sleep and atm_env_round fail with "invalid environment : step :
+expected a table [...] : got function (use step.pre or step.pos)". The
+loop of a primary with no sleep (main.c run_envs) is unchanged. Branch
+step-table e5e083e + 554aa55b (env-clock-02/05 migrated to step.pre).
+asan make test all 0 fail (cases 727, golden 443, env 1, cli 49, guide
+14), test-cfgs 48.
+
+## atmos-envs#22 step table, the loop with no sleep: merged into main d0d62d34 (2026-12-10)
+
+The author ("1. sim, erro também"): one rule everywhere. main.c run_envs
+runs atm_env_round(0) per round: step.pre(0), step.pos(); a function
+step is the same error. The step no longer receives the mode. Branch
+step-table-2 f8ee4906; tst/cases/env 01a, 01b, 02, 04, 05, c03, e02,
+e03, t1a, t1b migrated (env-01 prints dt 0). asan make test 0 fail
+(cases 727), test-cfgs 48.
+
+## #204.1b uniform rule (#204.1c): merged into main 74a3faf0 (2026-12-10)
+
+The author ("sim, regra uniforme"; "#204.1c sim"): every spawn { ... }
+with no pool as the last statement of a block is "invalid spawn : task
+aborted at end of block", awaiting or not. Branch spawn-blk-uniform-2
+b5d46544. Tests whose point is the task keep it with a `nil` after it
+(native-08, spawn-end-04, spawn-end-07, tra-err-01, golden 0160, 0364,
+0366, 0412); spawn-end-04 and spawn-blk-val-01 drop the old-rule cases;
+new spawn-blk-end-err-01, 02; guide 07-defer outer spawn is a do; manual
+Tasks. 0 sites in ports and exs. asan make test 0 fail (cases 729).
+
+## #204.3 single quotes in data: merged into main 2c01f024 (2026-12-10)
+
+The author ("a, sim"; #204.3b "A"): data.load/loadx read 'x' as the byte,
+as code; '', 'ab', 'é' and '''...''' fail with "invalid load : line N : a
+literal between single quotes holds exactly one byte (a string is between
+double quotes)"; import takes double quotes. Branch data-byte-204
+a57d2174. Ports: only pico-slides (18 '%'/'!' now bytes, accepted by its
+code; 22 '''...''' switched to """ by pico-slides 2f60280). asan make
+test 0 fail (cases 728), test-cfgs 48.
+
+## env-iup#31 the tag with no name: merged into main 0557e401 (2026-12-10)
+
+The author ("Erro", then "Restringir, mas mantenha em todo.md"):
+to.tag("", true) and an empty slice fail with "invalid argument to
+'to.tag' : expected a name". data.load reads `:` (the dump of :"" now
+loads back); a printed table with that key writes @(:)=. to.tag already
+took slices (atmos-slices#118b). The broader option (an error everywhere)
+is in TODO.md with its cost (sdl-pingus 5 levels, env-pico keyboard key).
+Branch to-tag-empty d680ea7d; asan make test 0 fail (cases 731), cfgs 48.
+
+## mute of a pool documented: merged into main 74a4d027 (2026-12-10)
+
+From the mute/solo/context table of atmos-clock; the author ("Sim,
+documenta"). mute ts(b) already worked on a pool: muted as a whole, also
+for tasks spawned afterwards; an emit aimed at a task inside it is not
+silenced (it does not traverse the pool, as with a solo). Manual Mute,
+test mute-06. Also answered atmos-clock: no task form of solo (IDIOMS:
+the task enters solo itself on a request); context binds only at
+creation by design.
+
+## atmos-iter#101 slide with a required step: merged into main 1c0f2c70 (2026-12-10)
+
+The author in atmos-iter ("ok, obrigatório, pode implementar"):
+iter.slide(F, n, s); s < n overlapping full windows, s = n blocks (the
+last shorter), s > n skips; slide(n) is an error ("expected size and
+step"). atmos-iter's 8757b124 (from lang-next) cherry-picked onto main;
+it had replaced the existing iter-08 (atmos#185 chains): restored, the
+slide test is iter-slide-01 (f2a72796). 0 iter.slide sites in the ports.
+asan make test 0 fail (cases 732), test-cfgs 48.
+
+## atmos#174 / sdl-tux: no quoted tags, to.tag with :name and :hash: on main 4d0034a5 (2026-12-10)
+
+The author in atmos-lang: quoted tags forbidden everywhere ("a ideia é
+proibir, sem manter o to.tag"), form A ("A, e to.tag(s) sem modo lê o
+literal"), a 64-bit hash shared with the intern table, a non-string is
+an error, the compile error text approved ("sim, pode fazer o merge").
+Branch tag-hash a2bef9f7, landed as 4d0034a5 (linear: the push retry
+rebased the merge commit after main moved with plans only; tree equal
+to the branch): `:"..."` an error in code and data; to.tag(s, :name) /
+to.tag(s, :hash) (`:h` + 16 hex, FNV-1a 64, a_hash64); to.tag(s) reads
+the literal; to.tag(s, true) kept for one step (name, else hash). New
+case tag-err-06. asan make test 0 fail (cases 733), test-cfgs 48.
+Plan 261210-tag-hash.md; step 2 (true an error, a_tagn refuses
+non-plain names) after env-pico/env-sdl rename their keys and the
+ports migrate.
+
+## env-pico side note (atmos#174): a tag key named like a number in print: merged into main 108ee8a0 (2026-12-10)
+
+`print([@(:0)=10])` showed `[10]`: the table layout of to.string took
+any key that reads as a number (knum) as positional. Now only a number
+is; a tag whose name starts with a digit is written `@(:0)=`. The
+author: "sim, pode fazer o merge". Branch tag-key-num dea560de, case
+tag-key-num-01. asan make test 0 fail (cases 734), test-cfgs 48; the
+combined tree with atmos-vim's etc/vim (main moved) make test 0 fail.
+
+## atmos#174 step 2: to.tag(s, true) an error, a name from C must be plain: merged into main 2d6839a2 (2026-12-10)
+
+The author: "sim, pode começar", "Aborta como Atmos" (a name from C
+that is not plain stops the program with an Atmos error report, as a
+stack overflow), "Pode fazer o merge". Branch tag-hash-2 77a12166:
+`to.tag(s, true)` raises "expected :name or :hash"; a_tagn/a_tagz of a
+name that is not plain print "==> ERROR: / ==> invalid tag : expected a
+name (letters, digits, _ and .) : got '...'" and exit 1; tag_quote gone.
+Cases tag-err-07, tagtype-02. asan make test 0 fail (cases 735),
+test-cfgs 48; tree equal to the branch. At the merge, still pending in
+ports (relayed): env-ray koala_seasons/title.atm:337 `true` -> `:name`;
+env-iup env.atm:335 `a_tagz("?")` for a button out of 1..5.
+ray-lessmilk migrated (3167a12).
+
+## atmos-stmts: aimed emit and its filters, documented: merged into main 52bfcc60 (2026-12-10)
+
+The author in atmos-stmts ("Sim, as duas", verified in its transcript):
+the filters of an emit follow its path, so `emit @t` is not filtered by
+what is above `t` (muted pool or mute block, stage with an active solo,
+enclosing watching); only a mute of `t` silences it; a context follows
+where the task lives and applies to an aimed emit. Manual Emit, Mute
+and Context; cases emit-aim-mute-01, emit-aim-ctx-01 (emitter inside
+and outside the context). Merge approved here ("sim, pode fazer o
+merge"). asan make test 0 fail (cases 737); tree equal to the branch.
+Found while writing the test, open: `pin v = in X, spawn {B}` compiles
+the block as a trail of the enclosing task, so `emit @v` reaches
+nothing (a named task, or `spawn { in X, do {B} }`, works).
+
+## in-spawn-blk: pin t = in X, spawn {...} is a task of its own: merged into main c2fa11ab (2026-12-11)
+
+Found while writing emit-aim-ctx-01. `pin t = spawn {...}` promotes the
+block to an anonymous task only when the right side starts with
+`spawn`; with `in X,` before it, the block stayed a trail of the
+enclosing task, and `emit @t` reached nothing. Now promoted too; `val t
+= in X, spawn {...}` raises the existing "invalid assignment :
+unexpected transparent task" (it compiled to nothing before). The
+author: "Sim". Branch in-spawn-blk 7fb3a6de, cases in-spawn-blk-01 and
+in-spawn-blk-err-01; asan make test 0 fail (cases 739); tree equal.
+
+## hold-top: a top-level value confines no holder: merged into main 9eb43492 (2026-12-11)
+
+sdl-flare (2026-12-10): `func one (ret, v) { set ret@+ = [t = v] }`
+raised `invalid escape` when `v` came from a table pinned at the top
+level. Cause: `a_hold` raises a holder's floor only when `rc==1`, and
+the parameter counts in `rc`. Option A (the author: "A"): a value whose
+floor is the top level of the program or of a module (`p <= MAIN->depth`)
+is accepted by any holder, since it lives until the end. A value pinned
+in an inner block still errors. Option B (count value-holders apart from
+names) is in TODO.md. Branch hold-top 5cbb89ef, cases hold-top-01 and
+hold-top-err-01, manual note in the escape section; asan make test 0
+fail (cases 741), test-cfgs 48; tree equal.
+
+## step-pay: an error of an emit in a step keeps its message: merged into main e3f49e03 (2026-12-11)
+
+sdl-flare (2026-12-11): an uncaught error raised in a reaction to an
+env-sdl event printed the trace and a blank `==>`. Cause: `atm_step_chk`
+sets the payload aside when `atm_emit` fails inside a step, and
+`atm_step_end` dropped it when the step also gave an error status (env-sdl
+gives the status of its emits: `st = sdl_frame()`). Now the first error,
+payload and trace, is always restored. The author: "sim, pode fazer o
+merge". Branch step-pay 8b46cd72, case env-step-err-01 with fixture
+env/e04; asan make test 0 fail (cases 742), test-cfgs 48; tree equal.
+
+## stmts2: context replaces in; solo and stage creation forms: merged into main 3681a0f4 (2026-12-11)
+
+From atmos-stmts; the author there: "sim, sem alias", "sim, sem o do",
+"Sim" (no await form), "Pode implementar então?"; the merge approved
+here. `context [<P>] X {...}` replaces `in X, do {...}`; `context [<P>]
+X, spawn T() / spawn {...} / tasks(n)` replace the `in` forms; `in X,
+await T()` dropped (`context X { await T() }`); `in` only in loops.
+`solo|stage [<P>], spawn T() / spawn {...} / tasks(n)`: the task or the
+pool is the solo or the stage, with its reference; a solo pool captures
+while it exists, even empty; a solo with no stage raises before the task
+exists. AST dump writes `context`. Branch stmts2 (10986336, 66190e30);
+asan make test 0 fail (cases 749, ast 106), test-cfgs 48; tree equal.
+Port files with `in X,` (snapshots of 12-10): env-pico tst/ctx-layer.atm:41,
+sdl-snkrx src/shared.atm:92, env-ray classics/platformer.atm:184.
+Item 4 (defer sections :mute/:unmute/:exit) on branch stmts3 ce4a2916
+(local), gated (cases 754, ast 110, cfgs 48), waiting for the merge.
+
+## stmts3: defer sections :mute, :unmute and :exit: merged into main 6c1dd488 (2026-12-11)
+
+From atmos-stmts; the author there: "Sim, defer :mute unmute", "Qq um",
+"Não" (a solo capture does not fire), "Poderia ter um :exit na B?" /
+"Sim" (the sections); here: "Só na transição", "sim, pode fazer o merge".
+`defer { :mute {...} :unmute {...} :exit {...} }`: sections only or code
+only, each at most once; `defer { B }` is `defer { :exit { B } }`.
+:mute/:unmute fire when any mute (task, pool, with a pattern, mute on
+block) covers or uncovers the scope, only on the changes, in the order
+the scopes started; they run as functions, and emit/spawn/abort/mute
+inside raise `inside :mute or :unmute of a defer`. Branch stmts3
+ce4a2916; asan make test 0 fail (cases 754, ast 110), test-cfgs 48;
+tree equal.
+
+## sdl-tux#44: 64-bit math in a float=32 program: native block (2026-12-11)
+
+sdl-tux asked for a way to compute in double where SuperTux does
+(`check_movement_unisolid` slope, `vy > 0.1` in `rectangle_aatriangle`)
+with `atm=[float=32]`. The author: "sim, mantenha o bloco nativo": no
+`math.f64` nor double literal; the native block is the accepted idiom,
+as `` `:boolean (double) (float) a_dbl($vy) > 0.1` ``. Relayed via atmos.
+
+## cli-cfg: --cfg=<file>, --env replaces the env of x.cfg: merged into main cb67940e (2026-12-11)
+
+From atmos-cli (#42b, #43a; atmos#213 for env-pico). The author there,
+asked "Do you approve atmos-lang merging the cli-cfg branch into main?":
+"Sim". `--cfg=<file>` reads that file in place of x.cfg, paths relative
+to its directory; any `--env` replaces the `env` of x.cfg as a whole.
+Branch cli-cfg b7f1677e (implemented in atmos-cli). Gated here on main
++ cli-cfg: asan make test 0 fail (cases 754, cli 55); tree equal to the
+gated one. Port snapshots of 12-10: no program run with --env has env
+in its own cfg. My draft of --cfg (local cfg-opt 27032745) is dropped.
+
+## iter-fields: test iter-fields-01 closes atmos#37: merged into main 4c5ab51c (2026-12-11)
+
+From atmos-iter (TODO-iter #102). The author there answered "A" to the
+option "close #37 as done by `iter.nv`/`iter.n`, no merge of the old
+branch `fields`". Branch iter-fields 7a49f4fa adds only the test
+tst/cases/iter-fields-01 (fields of a table by iter.nv and iter.n, the
+pico-slides#81 case). No runtime change. Gated: asan make test 0 fail
+(cases 755, cli 55). Merged with approval here ("Sim"). The old branch
+`fields` stays unmerged and is kept.
+
+## rngseed: math.randomseed() and iter.random(nil) seed on their own: merged into main fdd6aaf3 (2026-12-11)
+
+From atmos-libs (#37a, #38a). The author said "sim" in atmos to "Libero a
+implementação da #37a e da #38a?" (go), and "sim, pode fazer o merge" here.
+`math.randomseed()` with no argument, and `iter.random()` or
+`iter.random(nil, a, b)`, take a seed of their own (atm_rng_auto: time,
+CPU clock, address of a local, a count, mixed as atm_rng_seed). With no
+call, math.random starts the same at each run; iter.random keeps its own
+state, same algorithm. New case rng-auto-01; manual updated. Branch
+rngseed 5a2f489d. Gated here on main + rngseed: asan make test 0 fail
+(cases 756), test-cfgs 48; tree equal to the gated one.

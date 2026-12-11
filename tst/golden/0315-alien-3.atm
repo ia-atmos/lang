@@ -2,7 +2,7 @@
             val evt = await(true)
             pin x = [nil]
             set x@0 = evt@(0)
-            X.print(x)
+            print(x)
         }) ()
         do {
             val x

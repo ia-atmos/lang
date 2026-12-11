@@ -1,0 +1,3 @@
+;; `val t = context X, spawn {...}` is a transparent task, as `val t = spawn {...}`
+val panel = :Context [enter=\{ nil }]
+val v = context panel, spawn { await false }

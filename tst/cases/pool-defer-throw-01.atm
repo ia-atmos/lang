@@ -1,0 +1,12 @@
+;; a defer that throws in a pool task does not stop the abort of the
+;; others (review D-L2): every defer runs, in the reverse order (atmos#154),
+;; and the last thrown, the first spawned, is caught
+task T (v) { defer { print("defer", v) ; throw [v] } ; await false }
+val ok, e = catch true {
+    pin ts = tasks()
+    spawn @ts T(1)
+    spawn @ts T(2)
+    spawn @ts T(3)
+    1
+}
+print(ok, e)
