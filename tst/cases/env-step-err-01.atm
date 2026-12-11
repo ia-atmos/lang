@@ -1,0 +1,11 @@
+;; an error that rises from an emit of the step of an environment, which
+;; gives the status of the emit: the message is kept (sdl-flare)
+func f () {
+    val zz = nil
+    print(zz.pub)
+}
+task P () {
+    await :x
+    f()
+}
+await P()
