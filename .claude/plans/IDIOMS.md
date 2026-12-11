@@ -669,6 +669,20 @@ val f = \(tbl) { find(name, tbl) }
 val o = f(A) || (use_cfg && f(B))
 ```
 
+### `print` of one literal goes without parentheses (atmos-review#15)
+
+A `print` of one literal argument goes with no parentheses (the author,
+2026-12-11, in atmos-review: "Prefiro sem parenteses"). With several
+arguments or an expression, it keeps them. Applied in lang 99907e7.
+
+```
+;; not
+print("Bye!")
+;; but
+print "Bye!"
+print("Tick", i)
+```
+
 ## Modules & Libraries
 
 ### The names of a module go by its prefix (sdl-tux#33)
