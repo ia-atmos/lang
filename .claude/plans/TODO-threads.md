@@ -841,3 +841,10 @@ and direct counts, the test in `a_inc` would depend on being inside a
 - #6.5, confirmed by the author 2026-12-11 ("#6.5 sim"): stage 1 of an
   abort is the flag together with a deferred `pthread_cancel`,
   disabled inside a `lock`, one cleanup handler for every way out.
+- #3g, decided by the author 2026-12-11 ("Sim"): one mutex per box
+  (#3g.2), no global mutex. In the program, taking the lock is an
+  await (as agreed on 2026-12-04); in a thread, a blocking mutex. With
+  #3c A nothing else is needed for the counts.
+  Proposed with it and not asked yet: no native literal inside a
+  `lock` in a thread (checked by the compiler).
+  The author asks for short answers (2026-12-11).
