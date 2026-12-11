@@ -23,7 +23,14 @@ Outside lang (not in scope unless asked): examples of the env repos, such as
 
 ## Order
 
-Pending: the author chooses the set and the order.
+The author's next steps (2026-12-11):
+
+1. env-pico examples: birds, storm, rocks.
+2. `pico.open [dim=...]`: question with the env-pico session.
+3. Check the pins (smallest scope of all uses, as in birds 2255951b).
+4. storm: general simplification; it looks more complicated than it needs.
+
+Then the sets of lang: exs, README, guide, manual.
 
 ## Inventory
 
