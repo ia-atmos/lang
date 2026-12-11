@@ -628,3 +628,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#213: the author asked in env-pico for `--cfg=<file>` (verified: "Tem opção de compilação de usar outro cfg?", "--cfg"); routed to atmos-lang; open: x.cfg beside ignored (recommended) or merged.
 - atmos-stmts: the author ("sim, sem alias"): `in C, spawn/tasks/await/do` renamed to `context C, ...`, no alias; sent to atmos-lang (ports will need a rename).
 - atmos-stmts: the author ("sim, sem o do"): `context C { }` replaces `in C, do { }`; sent to atmos-lang.
+- sdl-flare repinned to lang e3f49e03 (main 4815e6f): the blank error now prints its message; suite identical.
