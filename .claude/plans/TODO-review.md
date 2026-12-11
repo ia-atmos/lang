@@ -1,0 +1,31 @@
+# Review of the examples (the author, 2026-12-11)
+
+The author reviews every example, one by one, and marks the reviewed ones
+with comments. Only the changes he asks for are applied, one example at a
+time, with `make test` (ASAN) green.
+
+Status: `todo` (to review), `ok` (reviewed, no change), `changed`.
+
+## Example sets in lang main
+
+| # | Set | Where | Examples | Tested by |
+|---|---|---|---|---|
+| A | exs | `exs/` | 2 (`hello.atm`, `stdin.atm`) | none |
+| B | guide | `doc/guide.md` | 20 blocks (5 chapters) | `tst/guide` (14) |
+| C | manual | `doc/manual.md` | 220 blocks | `tst/golden` (extracted) |
+| D | README | `README.md` | 5 blocks | none |
+
+Manual blocks per chapter: DESIGN 9, EXECUTION 11, LEXICON 15,
+TYPES & VALUES 23, EXPRESSIONS 134, STANDARD LIBRARIES 27, SYNTAX 1.
+
+Outside lang (not in scope unless asked): examples of the env repos, such as
+`env-pico/exs/rocks`.
+
+## Order
+
+Pending: the author chooses the set and the order.
+
+## Inventory
+
+| Example | Status | Comment |
+|---|---|---|
