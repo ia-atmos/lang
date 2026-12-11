@@ -848,3 +848,6 @@ and direct counts, the test in `a_inc` would depend on being inside a
   Proposed with it and not asked yet: no native literal inside a
   `lock` in a thread (checked by the compiler).
   The author asks for short answers (2026-12-11).
+- #3g.a, decided by the author 2026-12-11 ("2"): a native literal is
+  allowed inside a `lock` in a thread, at the programmer's risk (C
+  stuck there keeps the box locked; no cancel inside a `lock`).
