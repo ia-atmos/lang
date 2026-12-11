@@ -630,3 +630,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-stmts: the author ("sim, sem o do"): `context C { }` replaces `in C, do { }`; sent to atmos-lang.
 - sdl-flare repinned to lang e3f49e03 (main 4815e6f): the blank error now prints its message; suite identical.
 - atmos-stmts: the author ("Sim"): creation forms of context/solo/stage keep only `, spawn` and `, tasks`; `, await` removed. Sent to atmos-lang.
+- atmos-stmts: the author approved implementing ("Pode implementar então?"); scope with atmos-lang. Asked atmos-lang for the commit and the port uses of `in X,` to relay the rename.
