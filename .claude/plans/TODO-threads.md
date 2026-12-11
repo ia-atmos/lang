@@ -555,3 +555,32 @@ voltar a falar dos argumentos". Open on the arguments: #4j, #4k, #4l,
   Arguments and result are closed, but for one small case: a value
   frozen at run time inside the thread, as a result. Open: #3g, #3d,
   #3e and the rest of the shared value.
+
+### Why the reasoning of `&` also fits the box (the author, 2026-12-11)
+
+His questions: the `&` arguments do ref++ / ref-- at the borders, so
+no lock is needed (confirmed: frozen is deep, the program holds the
+value until the thread ends, the program is the only writer of the
+header); "entao pq esse mesmo raciocinio nao funciona para shared com
+lock?". Answered: it does. The only difference is when the border is
+crossed: an argument crosses at the start and at the end of the
+thread, which are events of the program; a frozen value enters or
+leaves a box in the middle of the thread. So the thread cannot count
+there, but it can leave a note, and the program counts later:
+- inside a `lock`, a thread that stores a frozen value of the program
+  in the box, removes one, or takes one out, appends a note (hold /
+  release) to a queue, in the order of the locks;
+- the program applies the notes (each reaction, and before its own
+  `lock`); a late ref++ is safe because the thread that stored the
+  value still holds it; a late ref-- only delays a free; a value taken
+  out is held until that thread ends, as an argument by `&`.
+This is #3g.3, undervalued before by the session. It keeps one rule
+everywhere: only the program writes the headers of its values; a
+thread never does, inside or outside a `lock` (with the mutex of Céu
+and direct counts, the test in `a_inc` would depend on being inside a
+`lock`). So #3g splits in two:
+- #3g-count: who counts a frozen value in a box: notes applied by the
+  program (recommended now), atomic counts, or direct counts under a
+  global mutex.
+- #3g-mutex: one mutex per box, or the global one of Céu (the program
+  never sees a box change during a reaction, and never waits). Open.
