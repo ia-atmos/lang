@@ -613,3 +613,18 @@ and direct counts, the test in `a_inc` would depend on being inside a
   With A, #3g (per box or global) is no longer forced by the counts;
   it stays open only for its other effects (the program never waits
   and never sees a box change during a reaction).
+- The author (2026-12-11): "e se pudar destruir a caixa sem a copia pra
+  fora?". Answered: possible, and it completes A. #3h, an operation
+  that consumes the box and gives its contents to the program as an
+  ordinary value, with no copy (placeholder `unshare(s)`):
+  - only in the program, and only when nobody else holds the box (its
+    count is 1: every thread that received it has really ended, #3f.1);
+    otherwise an error, as `invalid freeze : shared table` for `&e`;
+  - the contents existed only in the box, so nobody can tell a move
+    from a copy; the runtime only changes the owner of the objects (one
+    walk, or O(1) if the owner is kept per heap), no allocation;
+  - after it the box is dead: a later `lock s` is an error.
+  Typical use: threads fill a box inside a `par`, the `par` ends, the
+  program takes the result. `*` stays for looking while they run.
+  Not proposed: moving one field out of a live box (the field may be
+  shared inside the box).
