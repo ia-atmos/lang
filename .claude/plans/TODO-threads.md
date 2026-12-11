@@ -778,3 +778,33 @@ and direct counts, the test in `a_inc` would depend on being inside a
   Put to him as #6.6: (1, recommended) stage 2 only when asked: an
   option of the build or of the thread, with the time as its value,
   off by default; (2) always, after 1 s; (3) never (#6.5 alone).
+- #6.6.1, decided by the author ("1"): stage 2 (asynchronous cancel
+  after a time) only when asked, by an option with the time as its
+  value, off by default. Stage 1 always (#6.5).
+- His questions A and B, answered (2026-12-11):
+  A. Points where stage 1 stops a thread.
+  Given by POSIX (deferred cancel): the blocking calls: `read`,
+  `write`, `open`, `close`, `sleep`/`nanosleep`, `poll`/`select`,
+  `accept`/`connect`/`recv`/`send`, `wait`, `sem_wait`,
+  `pthread_cond_wait`, `pthread_join`, `system`, `fsync`, and
+  `pthread_testcancel`; optionally stdio (`printf`, `fread`...),
+  `getaddrinfo`, `dlopen`. Not points: `pthread_mutex_lock`, `malloc`,
+  plain computation.
+  Added by Atmos (the flag): each loop iteration, each call, the entry
+  and the exit of a `lock`.
+  B. Asynchronous mode is abrupt: the thread may be cut between any
+  two instructions; the cleanup handlers still run (the memory of the
+  thread is freed and the end reported), but the C in progress is cut
+  where it is. POSIX names only three functions as safe under it.
+  It is enabled only at stage 2, with the request already pending, so
+  the thread ends at once: it is never switched back off. What exists
+  is the disabled state (`pthread_setcancelstate`), which holds both
+  stages pending. Given by POSIX: only while the cleanup handlers run.
+  Added by Atmos: inside a `lock` (from before taking it until after
+  leaving it); in the sections where the runtime holds a mutex of its
+  own (the table of tags, the queue of events to the program); in the
+  final delivery of the result; and where C asks for it through the
+  C API (a pair protect / unprotect, name to choose).
+  Consequence noted: C that never returns inside a `lock` is never
+  cut and keeps the box locked; who waits for that box waits (the
+  program's wait is abortable).
