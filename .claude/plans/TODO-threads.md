@@ -407,3 +407,58 @@ Shown to the author, 2026-12-04 (his answer: "ack", no decision):
   (a) `shared [..]` (recommended), (b) `lock [..]`, (c) a sign as
   `~[..]`, (d) a library function `thread.box(*t)`, (e) `shared val`,
   (f) a tag `:Shared [..]`. #3d stays open.
+
+## 2026-12-11
+
+The author: "#3b1" (#3b.1 confirmed again); "Confirmo vocabulário com
+congelado" (frozen, `atmos-const#17a`); asked to confirm that a shared
+value may belong to a block with `pin` (answered: yes, it is a dynamic
+value as a table: its header carries the count and the ceiling of the
+pin in the memory of the program, its contents live in the box; with
+#3f.1 a thread still running keeps the box until it ends).
+
+### Threads in Céu (read at ceu-lang/ceu 5e0c8d3, v0.30)
+
+Asked by the author: how Céu forces an abort and waits for the release
+of resources. Files: `src/lua/codes.lua` (`Async_Thread`, `Atomic`),
+`src/c/ceu.c` (`ceu_threads_gc`, `ceu_stop`, `ceu_loop`),
+`env/threads.h`.
+- Form: `await async/thread (v, fat) do ... end`, a restricted block;
+  the listed variables are reached in place (the memory of the
+  enclosing code, no copy), and `atomic do ... end` is one global mutex.
+- The synchronous side holds that mutex during the whole reaction; the
+  loop releases it between reactions (with a `usleep(100)` marked
+  "TODO: remove this"), so an `atomic` of a thread runs only between
+  two reactions.
+- Normal end: the thread takes the mutex, sets `has_terminated`; the
+  loop (`ceu_threads_gc`) emits `CEU_INPUT__THREAD` with the id, the
+  awaiting trail wakes, the thread is joined and its record freed.
+- Abort: the trail has a finalizer that sets `has_aborted = 1` and
+  calls `pthread_cancel`. It does not wait. The thread sees the flag
+  only at the entry of its next `atomic` (then jumps to its end), or
+  dies at a cancellation point of libc. A tight loop with no `atomic`
+  and no system call runs to its end, writing to the variables of a
+  block that is gone.
+- Release: an aborted thread is never joined while the program runs
+  (`CEU_THREADS_JOIN_TRY` is defined as 0); its record stays in the
+  list until `ceu_stop`, which joins every thread ("wait all
+  terminate/free"). `pthread_cancel` inside an `atomic` (a `printf`
+  there is a cancellation point) would leave the mutex held.
+- It holds in Céu because the memory is static (no heap of the thread,
+  nothing to free but the record).
+
+Proposal for Atmos from it (#5, put to the author):
+- Keep from Céu: the abort is immediate for the program and never
+  waits (same as #3f.1); the flag; every thread joined at the end of
+  the program.
+- Do not take `pthread_cancel` (dies holding a lock, leaks, absent on
+  the boards). Instead the thread tests the flag at the entry of each
+  `lock` (as Céu) and also at each loop iteration and call; on the
+  flag it leaves by a jump, frees its whole heap at once (the block
+  has no `pin`/`defer`, nothing to unwind), and does the ref-- of #3f.1.
+  So "abandoned" becomes "asked to stop": the delay is bounded by the
+  longest native call, not by the rest of the computation.
+- #5a (recommended) the program never waits, except at its own end
+  (join of all threads). #5b the aborting block waits for the thread
+  to stop (an abort that is no longer immediate). #5c as Céu: flag
+  only at `lock`.
