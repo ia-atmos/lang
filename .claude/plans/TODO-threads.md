@@ -505,3 +505,16 @@ Decided by the author, 2026-12-11:
   box is held until the thread ends, as a value passed by `&`.
   #3g.1 (recommended) the global mutex of Céu; #3g.2 a mutex per box
   with atomic counts on frozen values; #3g.3 per box with queued holds.
+
+### Arguments again (2026-12-11)
+
+The author: "ainda nao sei" on #3g (open); "antes do shared, vamos
+voltar a falar dos argumentos". Open on the arguments: #4j, #4k, #4l,
+#4m (and #4i.1 to be confirmed).
+- #4j.1, decided by the author ("1"): `&x` in the list of a thread
+  only accepts a value that is already frozen; a mutable value is an
+  error at the start of the thread. It is not the operator `&e` of the
+  language: the list never freezes or changes a value of the program.
+- #4k: `*x` of a frozen value: an error, or a mutable copy of it.
+- #4l: the result of the thread has no sign: what may come back, how.
+- #4m: static values in the list: a sign required, or bare `n`.
