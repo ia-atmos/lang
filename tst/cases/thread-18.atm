@@ -1,0 +1,5 @@
+;; a thread stuck in C does not hold the end of the program (#6.4)
+watching 50ms {
+    print(thread () { `volatile int x = 1; while (x) { }` })
+}
+print("aborted")

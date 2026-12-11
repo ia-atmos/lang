@@ -1,0 +1,9 @@
+;; a name with no sign in the list holds a static value
+val n = 10
+val k = :x
+print(thread (n, k) { n * 2 })
+print(thread (k) { k })
+do {
+    val m = 3.5
+    print(thread (m, n) { m + n })
+}

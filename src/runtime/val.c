@@ -862,6 +862,13 @@ AStatus a_call (AVal f, int base) {
         a_settop(base);
         return a_error("stack overflow");
     }
+#ifdef ATM_THREAD
+    // a thread that was aborted stops at each call (atmos-threads#5.1)
+    if (a_thr_chk() != A_OK) {
+        a_settop(base);
+        return A_ABORT;
+    }
+#endif
 
     // the function must outlive its own call
     a_inc(f);
@@ -1317,7 +1324,12 @@ void atm_init (int argc, char** argv) {
 
 void atm_quit (void) {
 #ifdef ATM_THREAD
-    atm_thr_quit();
+    if (atm_thr_quit()) {
+        // a thread stuck in C may still read the values of the program:
+        // they are left to the system, and only the environments quit
+        atm_env_quit();
+        return;
+    }
 #endif
     a_task_quit();
     // also calls the `quit` of the environments (`atm_env_quit`)

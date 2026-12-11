@@ -344,14 +344,32 @@ AStatus a_err_load (const AErr* e);
 int  a_state_new  (void);
 void a_state_free (void);
 
+// The flag of abort of the running thread (NULL in the program): a
+// thread whose block ended stops at the next step of a loop and at the
+// next call (atmos-threads#5.1), with A_ABORT, which unwinds it.
+#ifdef ATM_THREAD
+#include <stdatomic.h>
+extern A_TLS _Atomic int* a_thr_stop;
+static inline AStatus a_thr_chk (void) {
+    return (a_thr_stop!=NULL &&
+            atomic_load_explicit(a_thr_stop, memory_order_relaxed)) ? A_ABORT : A_OK;
+}
+#else
+static inline AStatus a_thr_chk (void) {
+    return A_OK;
+}
+#endif
+
 // Threads (thread.c), with ATM_THREAD. The loops of the program deliver
 // the ends of threads as events (`atm_thr_drain`); with nothing else to
 // await, they wait for one (`atm_thr_wait`: up to `us` microseconds, or
-// forever with -1; true if one ended). `atm_thr_quit` waits for all.
+// forever with -1; true if one ended). `atm_thr_quit` stops them all:
+// it waits a moment for those that stop, and gives true if one is still
+// running (stuck in C), whose values must not be released.
 int     atm_thr_pending (void);
 int     atm_thr_wait    (double us);
 AStatus atm_thr_drain   (void);
-void    atm_thr_quit    (void);
+int     atm_thr_quit    (void);
 // The handle of a thread, and whether the program saw its end.
 int     a_thr_is    (AVal v);
 int     a_thr_ended (AVal v);

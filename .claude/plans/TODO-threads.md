@@ -965,3 +965,28 @@ session changed to Opus 5.5).
   `protect` / `unprotect` (recommended: Ada's protected objects, a verb
   pair as `pin` / `unpin`), `monitor` / `unmonitor`, `guard` /
   `unguard`, `sync` / `unsync`; `lock s { }` stays for the access.
+- Step 2 done: `thread () {...}`, static result; `make test` and
+  `make test-cfgs` (96) green; TSan clean on a program with four
+  threads, timers and tables in the program.
+- Step 3 done: the list of bare names (static values only, checked at
+  the start, `'t' : expected a static value`); abort stage 1: the flag
+  `a_thr_stop` tested at each step of a loop (`a_thr_chk`, emitted by the
+  coder only with `thread=true`) and at each call (`a_call`), plus a
+  deferred `pthread_cancel` with a cleanup handler; cancel off at the
+  end and in the runtime's own sections; the end of the program asks the
+  running threads to stop and gives them 200 ms (`GRACE_MS`); one still
+  running is stuck in C: the values of the program are then left to the
+  system, and only the environments quit. Tested: an endless loop, a
+  deep recursion, C blocked in `sleep`, C stuck in a loop; 300 aborts
+  with cancels under ASAN. TSan reports races only on the path of
+  `pthread_cancel` (a known limitation of TSan, which loses the locks
+  when a cancel unwinds; the report says a write under MX was made with
+  no lock); Helgrind, which models cancel, reports none there.
+- Found while preparing step 4 (#11, to the author): a value pinned to
+  a block is finalized when the block ends (`clr_deep` empties a table),
+  whoever still refers to it. With #5.1 an abort does not wait for the
+  thread, so a frozen value made at run time and passed by `&` can be
+  emptied while the thread still reads it: #3f.1 ("the thread holds it")
+  does not hold for pinned values. Interim in step 4: `&` takes only
+  values that no block finalizes (frozen literals, library tables,
+  values owned by the runtime).

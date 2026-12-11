@@ -1,0 +1,3 @@
+;; a name with no sign: only a static value
+val t = [1]
+print(thread (t) { 1 })

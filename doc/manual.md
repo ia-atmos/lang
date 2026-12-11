@@ -670,10 +670,15 @@ value is the value of the block, and an error of the block is raised in the
 program.
 The block reaches no variable of the task, and only the global names that
 hold a static or a frozen value (functions included, which may call C).
-Threads are being implemented (atmos-threads): for now the list of the
-thread is empty, the value of the block must be static (nil, a boolean, a
-number, or a tag), and an abort does not stop a thread, whose end the
-program waits for when it terminates.
+The list of the thread names variables of the task that hold static values
+(nil, booleans, numbers, tags), which the block sees under the same names:
+`thread (n, k) { n * k }`.
+An abort of the task does not wait for the thread: the program goes on at
+once, and the thread stops at its next step of a loop or call, or, if it is
+blocked in a call of the system, by a cancel; a thread stuck in C does not
+hold the end of the program.
+Threads are being implemented (atmos-threads): for now only static values
+are in the list, and the value of the block must be static.
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the
 program, so that its `-O` wins (the C compiler takes the last one); and those
