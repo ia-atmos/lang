@@ -96,7 +96,7 @@ val r = unshare s                  ;; the contents, no copy; `s` is nil
 | Its contents are reached only inside `lock s { ... }`: no `await`, `spawn`, or nested `lock` inside | 2026-12-04 |
 | What is in the box exists only in the box; a static value crosses bare, anything else as a copy with `*` | #3c A, #3b.1 |
 | One mutex per box. In the program, taking it is an await; in a thread, a blocking mutex | #3g.2 |
-| A native literal inside a `lock` in a thread is a compile error, allowed by `atm = [thread=[lock=:native]]` (name to confirm) | #3g.a |
+| A native literal inside a `lock` in a thread is a compile error, allowed by `atm = [thread=[lock=:native]]` | #3g.a |
 | `unshare s` gives the contents with no copy, destroys the box, leaves `s` with nil. It awaits while threads still hold the box; another reference in the program is an error | #3h, #3i.1 |
 | Who waits for a box is woken only by an explicit `emit s`, inside its `lock`. `await s` / `loop on s` in the program come after the first version | #3k.1, #3e.1 |
 
@@ -116,7 +116,6 @@ Ideas for later, not decided: `await s` inside a thread (#3j);
 
 ## 5. Open
 
-- The name `lock=:native` (#3g.a).
 - A value frozen at run time inside the thread, as its result.
 - A tag created inside a thread (`xto.tag(s)`) meets the global table
   of tags: a lock in the runtime, or refused.

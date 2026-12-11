@@ -885,3 +885,5 @@ and direct counts, the test in `a_inc` would depend on being inside a
 - 2026-12-11: summary of the design asked by the author, written as
   `261211-threads-design.md`; it replaces `261202-threads-design.md`
   and `261204-threads-shared.md`.
+- Confirmed by the author, 2026-12-11: the name of the option,
+  `atm = [thread=[lock=:native]]` (#3g.a).
