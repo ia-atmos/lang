@@ -645,3 +645,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #205 phase 4 env-web done: main 631caa8 (lang cc6db3f8, env-pico f36a95b7), CI green, site published, 50 steps pass in Chromium; keys char/key/keypad/raw; still --emit=c + emcc (atmos-cli#41 open). Phase 4 left: doom, pico-1oom.
 - iter-fields test merged: lang main 4c5ab51c (755 asan), closes atmos#37.
 - Pending review (2026-12-11): the author "9 sim, 8 17 18 19 pause": atmos-envs #24 closed (raw covers non-ASCII keys); paused: atmos-errors #1 (and #183), paper-web, paper-media, casa-atmos-docs (bridge session, not messaged).
+- TODO 63 closed (the author): the pin-at-end-of-loop case already warns on main.
