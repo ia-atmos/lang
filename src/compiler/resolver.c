@@ -77,6 +77,9 @@ static const char* BUILTINS[][2] = {
     { "$evsrc",   "atm_g_evsrc"    },
     { "$evstep",  "atm_g_evstep"   },
     { "$evget",   "atm_g_evget"    },
+    // `thread () {...}` (atmos-threads)
+    { "$thread",     "atm_g_thread"     },
+    { "$thread_ret", "atm_g_thread_ret" },
     { NULL, NULL }
 };
 
@@ -87,6 +90,7 @@ static const char* SPECIALS[] = {
 
 static void res (Expr* e);
 static void closed_all (void);
+static void thread_all (void);
 
 // The members of `iter` that may follow `->` or `-->` with no prefix
 // (atmos-iter#85a, #90): its pipes and the pipes that end with a value.
@@ -348,10 +352,17 @@ static void gref (Var* v) {
     }
 }
 
-static void capture (Var* v) {
+static void capture (Tk tk, Var* v) {
     if (v->csym!=NULL || v->global) {
         gref(v);
         return;
+    }
+    // a thread reaches no variable of the task (atmos-threads)
+    for (Proto* p=PROTO; p!=v->proto; p=p->up) {
+        if (p->thread) {
+            err(tk, "invalid thread : '%s' is not in the list of the thread",
+                v->tk.str);
+        }
     }
     for (Proto* p=PROTO; p!=v->proto; p=p->up) {
         // the function that the variable names: it is the function
@@ -894,7 +905,7 @@ static void res (Expr* e) {
                 if (v == NULL) {
                     err(e->tk, "undeclared variable");
                 }
-                capture(v);
+                capture(e->tk, v);
                 e->vars[n++] = v;
                 p += len;
             }
@@ -937,7 +948,7 @@ static void res (Expr* e) {
                 }
                 err(e->tk, "undeclared variable");
             }
-            capture(e->var);
+            capture(e->tk, e->var);
             break;
 
         case E_INDEX:
@@ -1465,10 +1476,15 @@ static void res (Expr* e) {
             // a loop does not reach into a function
             int loops  = LOOPS;
             int defers = DEFERS;
+            if (e->u.proto.thread) {
+                chk_susp(e->tk, "thread");
+            }
             if (!e->u.proto.inl) {
                 LOOPS  = 0;
                 DEFERS = 0;
                 e->proto = proto_new(e->u.proto.dots, e->u.proto.task);
+                e->proto->thread = e->u.proto.thread;
+                e->proto->tk     = e->tk;
                 PROTO = e->proto;
             }
             scope_push();
@@ -1529,6 +1545,8 @@ Var** resolver_main (Expr* prog, int* n) {
     err_end();
     chk_spawns();
     closed_all();
+    thread_all();
+    err_end();
 
     *n = NGLOBALS;
     return GLOBALS;
@@ -1553,6 +1571,10 @@ static int builtin_konst (const char* id) {
     return 1;
 }
 
+// For a thread: a function that calls C is frozen if it is otherwise
+// (`tclosed`, atmos-threads#6).
+static int KONST_THR = 0;
+
 // An expression that is known to give a constant.
 static int expr_konst (Expr* e) {
     if (e == NULL) {
@@ -1573,7 +1595,8 @@ static int expr_konst (Expr* e) {
         case E_UNO:
             return !strcmp(e->tk.str, "&");
         case E_PROTO:
-            return e->proto!=NULL && e->proto->closed;
+            return e->proto!=NULL &&
+                   (KONST_THR ? e->proto->tclosed : e->proto->closed);
         case E_CALL: {
             // a standard module: a frozen table, except `to`, whose
             // functions are open (atmos-iter#30a)
@@ -1623,6 +1646,47 @@ static void closed_all (void) {
             }
         }
     }
+}
+
+// A thread reaches only frozen or static globals (atmos-threads#4c.1),
+// and frozen functions, which may call C (#6): the fixpoint of
+// `closed_all` with no rule on native literals.
+static void thread_all (void) {
+    KONST_THR = 1;
+    for (int i=0; i<NPROTOS; i++) {
+        Proto* p = PROTOS[i];
+        p->tclosed = (p!=PROTO_MAIN && !p->module && !p->task && p->ncaps==0);
+    }
+    int chg = 1;
+    while (chg) {
+        chg = 0;
+        for (int i=0; i<NPROTOS; i++) {
+            Proto* p = PROTOS[i];
+            if (!p->tclosed) {
+                continue;
+            }
+            for (int j=0; j<p->ngrefs; j++) {
+                if (!var_konst(p->grefs[j])) {
+                    p->tclosed = 0;
+                    chg = 1;
+                    break;
+                }
+            }
+        }
+    }
+    for (int i=0; i<NPROTOS; i++) {
+        Proto* p = PROTOS[i];
+        if (!p->thread) {
+            continue;
+        }
+        for (int j=0; j<p->ngrefs; j++) {
+            Var* v = p->grefs[j];
+            if (!var_konst(v)) {
+                err(p->tk, "invalid thread : '%s' is not frozen", v->tk.str);
+            }
+        }
+    }
+    KONST_THR = 0;
 }
 
 int resolver_globals (int mod, Var*** vs) {

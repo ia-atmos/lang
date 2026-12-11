@@ -33,6 +33,35 @@
 #endif
 #endif
 
+// The state of an interpreter (the value stack, the line, the pending
+// error...) is one per thread with ATM_THREAD (`A_TLS`), and one for the
+// whole program without it.
+#ifdef ATM_THREAD
+#define A_TLS _Thread_local
+#else
+#define A_TLS
+#endif
+
+// The thread that runs this code (thread.c), or NULL in the program.
+struct AThread;
+#ifdef ATM_THREAD
+extern A_TLS struct AThread* a_thr;
+#endif
+
+// An object made by a thread (atmos-threads#2.3 of 261211-threads-impl):
+// `clin` holds this mark. A thread never names a value for the pin
+// (`a_name` does nothing there), so `clin` has no other use on its
+// objects. In a thread, every other object is of the program, and the
+// thread never writes its header: `a_inc`, `a_dec` and `a_name` skip it.
+#define A_THR_MARK 0xFFFFFFFFu
+#ifdef ATM_THREAD
+#define A_THR_NEW(o) do { if (a_thr != NULL) { (o)->clin = A_THR_MARK; } } while (0)
+#define A_THR_FOREIGN(o) (a_thr!=NULL && (o)->clin!=A_THR_MARK)
+#else
+#define A_THR_NEW(o) do { } while (0)
+#define A_THR_FOREIGN(o) 0
+#endif
+
 // Marks a name of the generated code that its function may not use,
 // such that a build with `-Wall` gives no warning about it.
 #if defined(__GNUC__) || defined(__clang__)
@@ -296,9 +325,44 @@ AStatus a_escape_err (void);
 // First value of the pending error, as a string.
 const char* a_error_msg (void);
 
+// An error of a thread, as text with its trace, raised again in the
+// program (thread.c).
+#define A_ERR_TRACE 32
+typedef struct AErr {
+    // a static value thrown (a tag, a number...) is kept as it is; any
+    // other, as its text
+    int  isval;
+    AVal val;
+    char msg[512];
+    int  thr, n, more;
+    int  calls[A_ERR_TRACE];
+} AErr;
+void    a_err_save (AErr* e);
+AStatus a_err_load (const AErr* e);
+
+// The value stack and the payload of a thread (thread.c).
+int  a_state_new  (void);
+void a_state_free (void);
+
+// Threads (thread.c), with ATM_THREAD. The loops of the program deliver
+// the ends of threads as events (`atm_thr_drain`); with nothing else to
+// await, they wait for one (`atm_thr_wait`: up to `us` microseconds, or
+// forever with -1; true if one ended). `atm_thr_quit` waits for all.
+int     atm_thr_pending (void);
+int     atm_thr_wait    (double us);
+AStatus atm_thr_drain   (void);
+void    atm_thr_quit    (void);
+// The handle of a thread, and whether the program saw its end.
+int     a_thr_is    (AVal v);
+int     a_thr_ended (AVal v);
+// The end of a thread: an emit of its handle to the subtree of the task
+// `own` that started it (task.c).
+struct ATask;
+AStatus a_emit_thread (struct ATask* own, AVal h);
+
 // Source line being executed, set by the generated code. An error
 // records it, and so does every call it propagates through.
-extern int a_lin;
+extern A_TLS int a_lin;
 
 // Source files of the program, set by the generated code. A line in
 // `a_lin` carries the index of its file in the upper bits.
@@ -311,7 +375,7 @@ extern const char* atm_files[];
 //  - the block of the main chunk has depth 1
 //  - a function body is one deeper than the block of its caller
 //  - a task body is one deeper than the block it is attached to
-extern int a_depth;
+extern A_TLS int a_depth;
 
 // Nesting of data that the deep operations walk (to.string, data.copy,
 // is.deep, is.sub, ??, &): bounded to protect the C stack (review D-L5).
@@ -328,8 +392,8 @@ char* a_dump_text (AVal v);
 
 // Payload of the pending exit: the values of a break, escape, return,
 // or throw, kept outside the value stack while blocks unwind.
-extern struct AVal* a_pay;
-extern int          a_pay_n;
+extern A_TLS struct AVal* a_pay;
+extern A_TLS int          a_pay_n;
 
 ///////////////////////////////////////////////////////////////////////////////
 // MEMORY
@@ -344,6 +408,9 @@ void a_free (AObj* o);
 
 static inline void a_inc (AVal v) {
     if (v.type >= A_TAG) {
+        if (A_THR_FOREIGN(v.u.o)) {
+            return;
+        }
         v.u.o->rc++;
     }
 }
@@ -354,6 +421,9 @@ void a_dropped (AObj* o);
 
 static inline void a_dec (AVal v) {
     if (v.type >= A_TAG) {
+        if (A_THR_FOREIGN(v.u.o)) {
+            return;
+        }
         if (--v.u.o->rc == 0) {
             a_free(v.u.o);
         } else if (v.u.o->rc==1 &&
@@ -421,8 +491,8 @@ static inline void a_clrs (AVal* vs, int n) {
 // One global value stack: the caller pushes arguments, the callee
 // pushes results. Every position below `a_top` owns its value.
 
-extern AVal* a_stk;
-extern int   a_top;
+extern A_TLS AVal* a_stk;
+extern A_TLS int   a_top;
 
 void a_stk_overflow (void);
 
@@ -1225,8 +1295,8 @@ typedef struct ATasks {
 
 // Innermost running task (NULL outside the program), and its trail
 // that is running.
-extern struct ATask*  a_cur;
-extern struct ATrail* a_trl;
+extern A_TLS struct ATask*  a_cur;
+extern A_TLS struct ATrail* a_trl;
 
 // The running trail was aborted by what it just did: it must unwind.
 AStatus a_chk_aborted (AStatus st);
@@ -1419,6 +1489,12 @@ static inline void a_name (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return;
 #endif
+#ifdef ATM_THREAD
+    // a thread has no pin
+    if (a_thr != NULL) {
+        return;
+    }
+#endif
     if (A_DYN(v) && !v.u.o->pinned && d>0) {
         if (v.u.o->ceil==0 || d<v.u.o->ceil) {
             a_ceil(v, d, a_lin);
@@ -1435,6 +1511,11 @@ void a_unname_x (AVal* vs, int n, int d);
 static inline void a_unname (AVal* vs, int n, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) vs; (void) n; (void) d; return;
+#endif
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return;
+    }
 #endif
     for (int i=0; i<n; i++) {
         AVal v = vs[i];
@@ -2118,6 +2199,8 @@ extern AVal atm_g_slice;    // $slice, internal: t@(i, j)
 extern AVal atm_g_evsrc;    // $evsrc, internal: await P -> f
 extern AVal atm_g_evstep;   // $evstep, internal: await P -> f
 extern AVal atm_g_evget;    // $evget, internal: await P -> f
+extern AVal atm_g_thread;      // $thread, internal: thread () {...}
+extern AVal atm_g_thread_ret;  // $thread_ret, internal
 extern AVal atm_g_assert;
 extern AVal atm_g_is;
 extern AVal atm_g_data;

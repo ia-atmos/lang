@@ -17,6 +17,7 @@ AVal a_tab (void) {
     ATab* t = calloc(1, sizeof(ATab));
     t->hdr.rc   = 1;
     t->hdr.type = A_TAB;
+    A_THR_NEW(&t->hdr);
     return a_obj(&t->hdr);
 }
 

@@ -352,8 +352,9 @@ struct Expr {
         struct { Expr* cnd; Expr* blk; }                xcatch;
         // inl: lambda of an if/ifs/match, expanded in place
         // tag: `func f :T ()`, `\:T {}` (atmos-lang#180), `str` NULL for none
+        // thread: the function of `thread () {...}` (atmos-threads)
         struct { int task; int dots; int n; Tk* pars; Expr* blk; int inl;
-                 Tk tag; }
+                 Tk tag; int thread; }
                                                         proto;
     } u;
 };
@@ -471,6 +472,13 @@ struct Proto {
     Var**  grefs;
     int    ngrefs;
     int    closed;
+    // the function of `thread () {...}` (atmos-threads): it reaches no
+    // variable of an enclosing function, and only frozen or static
+    // globals; `tk` for the messages; `tclosed`, as `closed`, but a
+    // native literal does not open it (a thread may call C, #6)
+    int    thread;
+    Tk     tk;
+    int    tclosed;
 };
 
 // Binds every access to its declaration and checks assignments.

@@ -1,0 +1,5 @@
+;; --test: the end of a thread comes with no loop
+val r = thread () { 40 + 2 }
+test {
+    print("test", r)
+}

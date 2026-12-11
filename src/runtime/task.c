@@ -6,8 +6,8 @@
 
 #include "atmos.h"
 
-ATask*  a_cur = NULL;
-ATrail* a_trl = NULL;
+A_TLS ATask*  a_cur = NULL;
+A_TLS ATrail* a_trl = NULL;
 void*   a_join_key = NULL;
 
 // Root of the task tree.
@@ -138,6 +138,8 @@ typedef enum {
     PK_ANY, PK_ALL,
     // termination of trails `lo` to `lo+n-1` of the awaiting task
     PK_TRAILS,
+    // end of a thread, by its handle (thread.c)
+    PK_THR,
 
     // from here on, not a leaf
 
@@ -391,6 +393,15 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     return a_error("invalid await : unexpected tasks pool");
                 case A_FUNC:
                     return a_error("invalid await : unexpected function");
+#ifdef ATM_THREAD
+                case A_NAT:
+                    if (a_thr_is(r->v)) {
+                        r->kind = PK_THR;
+                        return leaf_start1(r, done);
+                    }
+                    return a_error("invalid await : unexpected %s",
+                        a_typename(r->v));
+#endif
                 default:
                     return a_error("invalid await : unexpected %s",
                         a_typename(r->v));
@@ -450,6 +461,15 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 a_pay_clear();
             }
             break;
+
+#ifdef ATM_THREAD
+        case PK_THR:
+            if (a_thr_ended(r->v)) {
+                pay1(r->v);
+                *done = 1;
+            }
+            break;
+#endif
 
         default:
             break;
@@ -521,6 +541,16 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
                 }
             }
             break;
+
+#ifdef ATM_THREAD
+        case PK_THR:
+            // the handle itself, emitted by the loop (atm_thr_drain)
+            if (evt.type==A_NAT && evt.u.o==r->v.u.o) {
+                pay1(evt);
+                *done = 1;
+            }
+            break;
+#endif
 
         case PK_TRAILS:
             // a trail of the task terminated (and it was the last one)
@@ -5141,6 +5171,15 @@ AStatus atm_emit (AVal evt) {
     evt_own(evt);
     return atm_step_chk(emit_top(&ROOT.node, evt));
 }
+
+#ifdef ATM_THREAD
+AStatus a_emit_thread (ATask* own, AVal h) {
+    if (atm_step_failed()) {
+        return A_ERROR;
+    }
+    return atm_step_chk(emit_top(&own->node, h));
+}
+#endif
 
 // The task that holds a node, beyond its pool, and the trail of that
 // task which spawned it. NULL for the main chunk.

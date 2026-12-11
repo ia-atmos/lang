@@ -93,7 +93,7 @@ static AVal intern (const char* s, size_t len, uint8_t type) {
 // table does. Its hash is of its identity: it is a key by identity
 // (atmos#88), and its contents change.
 AVal a_bytes (const char* s, size_t len) {
-    static uint32_t ids = 0;
+    static A_TLS uint32_t ids = 0;
     AStr* x = malloc(sizeof(AStr) + len + 1);
     x->hdr.rc     = 1;
     x->hdr.type   = A_STR;
@@ -112,6 +112,7 @@ AVal a_bytes (const char* s, size_t len) {
         memcpy(x->s, s, len);
     }
     x->s[len] = '\0';
+    A_THR_NEW(&x->hdr);
     return a_obj(&x->hdr);
 }
 

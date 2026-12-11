@@ -741,7 +741,7 @@ uint32_t atm_rng_seed (double n) {
 // address randomization), and a count, so that two seeds of the same
 // run differ.
 uint32_t atm_rng_auto (void) {
-    static uint32_t count = 0;
+    static A_TLS uint32_t count = 0;
     int local;
     uint64_t t = (uint64_t) time(NULL);
     uint64_t c = (uint64_t) clock();
@@ -750,7 +750,7 @@ uint32_t atm_rng_auto (void) {
     return rng_mix((uint32_t) (h ^ (h >> 32)));
 }
 
-static uint32_t RNG = 0x9E3779B9u;
+static A_TLS uint32_t RNG = 0x9E3779B9u;
 
 // The number of the state `x`: in [0,1) with no bounds, in [0,b) with
 // one, in [a,b) with two (atmos-slices#14b).
@@ -851,7 +851,7 @@ typedef struct XPath {
     struct XPath* up;
     int           d;    // depth, bounded by A_DEEP_MAX (review D-L5)
 } XPath;
-static XPath* DEEP = NULL;
+static A_TLS XPath* DEEP = NULL;
 
 // A table: its tag, and each field with `to.string`, a string
 // between quotes.
@@ -2047,6 +2047,7 @@ void atm_std_init (void) {
 
     atm_lib_slice_init();
     atm_lib_ev_init();
+    atm_lib_thread_init();
 
     // the values of the runtime are owned by it
     a_own(atm_g_print);
@@ -2106,6 +2107,7 @@ void atm_std_quit (void) {
     for (int i=0; i<MODS_N; i++) {
         a_clr(MODS[i].val);
     }
+    atm_lib_thread_quit();
     atm_lib_ev_quit();
     atm_lib_slice_quit();
 }

@@ -1,0 +1,5 @@
+;; a thread reaches no variable of the task
+do {
+    val k = 10
+    print(thread () { k })
+}

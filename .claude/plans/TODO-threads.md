@@ -957,3 +957,5 @@ session changed to Opus 5.5).
   Tests: tst/cli/run.sh (11 checks), tst/cases/thread-cfg-01.
   `make test` green (5m42s); `make test-cfgs` green, 96 configurations
   (was 48), 4m52s.
+- Confirmed by the author 2026-12-11: an `env.cfg` may not ask for
+  threads; `thread=[]` turns them on. Go for step 2.

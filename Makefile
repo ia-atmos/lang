@@ -8,7 +8,7 @@ CMP := src/compiler
 RT  := src/runtime
 
 RT_SRC := $(addprefix $(RT)/,val.c str.c tab.c ops.c task.c std.c \
-          lstring.c lvector.c liter.c los.c lio.c lload.c clock.c envs.c)
+          lstring.c lvector.c liter.c los.c lio.c lload.c clock.c envs.c thread.c)
 RT_HDR := $(RT)/atmos.h $(RT)/lib.h
 
 CC_SRC := $(addprefix $(CMP)/,aux.c lexer.c parser.c ast.c resolver.c \

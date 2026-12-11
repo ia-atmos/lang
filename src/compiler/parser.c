@@ -1653,6 +1653,43 @@ static Expr* await_pipe (Tk tk, Patt* p) {
     return e;
 }
 
+// thread () {...} (atmos-threads): the block runs as a function on a
+// thread of its own (thread.c), which the task awaits:
+//  do { val $thrN = $thread(func () {...}) ; await($thrN) ; $thread_ret($thrN) }
+static int THRN = 0;
+static Expr* parser_thread (Tk tk) {
+    if (!OPT_THREAD) {
+        err(tk, "invalid thread : expected atm=[thread=true] in the .cfg of the program");
+    }
+    accept_str_err("(");
+    if (!check_str(")")) {
+        err(TK1, "invalid thread : arguments are not supported yet");
+    }
+    accept_str_err(")");
+    if (!check_str("{")) {
+        err(TK1, "expected '{'");
+    }
+    Expr* f = mk(E_PROTO, tk);
+    f->u.proto.thread = 1;
+    f->u.proto.blk = proto_body();
+
+    const char* h = xfmt("$thr%d", ++THRN);
+    Expr* e = mk(E_DO, tk);
+    e->u.xdo.blk = mk(E_BLOCK, tk);
+    List* l = &e->u.xdo.blk->u.block.es;
+    Tk* ids = xalloc(sizeof(Tk));
+    ids[0] = tk_id(tk, h);
+    list_add(l, ab_dcl(tk, "val", 1, ids,
+        ab_call(tk, ab_acc(tk, "$thread"), f, NULL)));
+    Patt* p = mkp(PT_VAL, tk);
+    p->e = ab_acc(tk, h);
+    Expr* awt = mk(E_AWAIT, tk);
+    awt->u.await.p = p;
+    list_add(l, awt);
+    list_add(l, ab_call(tk, ab_acc(tk, "$thread_ret"), ab_acc(tk, h), NULL));
+    return e;
+}
+
 // loop xs on P -> f {...}:
 //  do { head ; var vs ; loop { pull ; until vs[0] == nil ; val xs = vs ; ... } }
 static Expr* loop_pipe (Tk tk, Patt* p, int n, Tk* ids, Expr* blk) {
@@ -2097,6 +2134,10 @@ static Expr* parser_1_prim_ (void) {
     // spawn {...}  spawn T(...)
     } else if (check_str("spawn")) {
         return parser_spawn();
+
+    // thread () {...}
+    } else if (accept_str("thread")) {
+        return parser_thread(TK0);
 
     // tasks(n)
     } else if (accept_str("tasks")) {

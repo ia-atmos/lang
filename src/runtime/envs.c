@@ -337,6 +337,10 @@ AStatus atm_env_loop (AStatus st) {
         double nxt = atm_next();
         double dt = nxt;
         int bound = poller || (NSNAP>0 && WAKE==NULL && !TAKEN);
+#ifdef ATM_THREAD
+        // a thread wakes the primary as input does (atm_env_wake)
+        bound = bound || (atm_thr_pending() && WAKE==NULL && !TAKEN);
+#endif
         if (bound) {
             double b = POLL_US / A_CLOCK_US;
             dt = (dt < 0) ? b : fmin(dt, b);
@@ -345,8 +349,13 @@ AStatus atm_env_loop (AStatus st) {
         (void) TH_ON;
 
         // the clock alone with no timer: nothing can awake the program
+        // (but a thread)
         if (nxt<0 && atm_nenvs==1 && sleep.type==A_FUNC &&
-            A_FUNC_OF(sleep)->fn==clock_sleep)
+            A_FUNC_OF(sleep)->fn==clock_sleep
+#ifdef ATM_THREAD
+            && !atm_thr_pending()
+#endif
+           )
         {
             break;
         }
@@ -368,6 +377,11 @@ AStatus atm_env_loop (AStatus st) {
         }
         a_settop(base);
         pipe_drain();
+#ifdef ATM_THREAD
+        if (st == A_OK) {
+            st = atm_thr_drain();
+        }
+#endif
         if (st!=A_OK || !atm_alive()) {
             break;
         }

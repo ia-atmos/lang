@@ -1,0 +1,12 @@
+;; a timer of the program runs while a thread runs
+spawn {
+    await 1ms
+    print("timer")
+}
+print(thread () {
+    var s = 0
+    loop i in 3000000 {
+        set s = s + i
+    }
+    s
+})

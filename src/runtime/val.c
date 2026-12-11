@@ -9,26 +9,26 @@
 
 #include "atmos.h"
 
-AVal* a_stk = NULL;
-int   a_top = 0;
+A_TLS AVal* a_stk = NULL;
+A_TLS int   a_top = 0;
 
-AVal* a_pay   = NULL;
-int   a_pay_n = 0;
+A_TLS AVal* a_pay   = NULL;
+A_TLS int   a_pay_n = 0;
 
-static int  PAY_CAP = 0;
-static char ERR[512];
+static A_TLS int  PAY_CAP = 0;
+static A_TLS char ERR[512];
 
-int a_lin = 0;
-int a_depth = 0;
+A_TLS int a_lin = 0;
+A_TLS int a_depth = 0;
 
 // Trace of the pending error: the line that raised it, and the lines
 // of the calls and of the awaits it has crossed (innermost first). An
 // await is kept as `-lin-1`.
 #define TRACE_MAX 32
-static int TRACE_THROW = 0;
-static int TRACE_CALLS[TRACE_MAX];
-static int TRACE_N = 0;
-static int TRACE_MORE = 0;
+static A_TLS int TRACE_THROW = 0;
+static A_TLS int TRACE_CALLS[TRACE_MAX];
+static A_TLS int TRACE_N = 0;
+static A_TLS int TRACE_MORE = 0;
 
 // "invalid escape : table pinned at f:10": the type of the value, and
 // the line of the pin that confines it, if known.
@@ -138,6 +138,51 @@ AStatus a_error (const char* fmt, ...) {
     a_pay_clear();
     a_pay_add(a_bytesz(ERR));
     return a_throw();
+}
+
+// The pending error of a thread, kept for the program (thread.c).
+void a_err_save (AErr* e) {
+    e->isval = (a_pay_n>0 && !A_DYN(a_pay[0]));
+    e->val   = e->isval ? a_pay[0] : a_nil();
+    snprintf(e->msg, sizeof(e->msg), "%s", a_error_msg());
+    e->thr  = TRACE_THROW;
+    e->n    = (TRACE_N < A_ERR_TRACE) ? TRACE_N : A_ERR_TRACE;
+    e->more = TRACE_MORE || (TRACE_N > A_ERR_TRACE);
+    memcpy(e->calls, TRACE_CALLS, e->n * sizeof(int));
+}
+
+AStatus a_err_load (const AErr* e) {
+    a_pay_clear();
+    if (e->isval) {
+        a_pay_addc(e->val);
+    } else {
+        a_pay_add(a_bytesz(e->msg));
+    }
+    TRACE_THROW = e->thr;
+    TRACE_N     = e->n;
+    TRACE_MORE  = e->more;
+    memcpy(TRACE_CALLS, e->calls, e->n * sizeof(int));
+    return A_ERROR;
+}
+
+static void fq_free (void);
+
+// The interpreter of a thread: a value stack of its own (thread.c).
+int a_state_new (void) {
+    a_stk = malloc(A_STK_MAX * sizeof(AVal));
+    a_top = 0;
+    return a_stk != NULL;
+}
+
+void a_state_free (void) {
+    a_settop(0);
+    free(a_stk);
+    a_stk = NULL;
+    a_pay_clear();
+    free(a_pay);
+    a_pay = NULL;
+    PAY_CAP = 0;
+    fq_free();
 }
 
 const char* a_error_msg (void) {
@@ -374,10 +419,16 @@ void a_node_free (ANode* n);
 // so that a deep chain of tables (a list of 300k nodes) does not
 // overflow the C stack (review D-L5).
 #define FDEPTH_MAX 1000
-static int    FDEPTH = 0;
-static AObj** FQ    = NULL;
-static int    FQN   = 0;
-static int    FQCAP = 0;
+static A_TLS int    FDEPTH = 0;
+static A_TLS AObj** FQ    = NULL;
+static A_TLS int    FQN   = 0;
+static A_TLS int    FQCAP = 0;
+
+static void fq_free (void) {
+    free(FQ);
+    FQ = NULL;
+    FQCAP = 0;
+}
 
 void a_free (AObj* o) {
     if (FDEPTH>=FDEPTH_MAX && o->type==A_TAB) {
@@ -390,7 +441,11 @@ void a_free (AObj* o) {
     }
     // no place written with `set :out` keeps a freed value
     // what left this holder and is still alive is no longer its
-    if (a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)) {
+    if (a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)
+#ifdef ATM_THREAD
+        && a_thr==NULL
+#endif
+       ) {
         a_ret_forget(o);
     }
     switch (o->type) {
@@ -462,6 +517,7 @@ AVal a_func (AFn fn, int ncap) {
     f->closed = 0;
     f->step   = 0;
     a_nils(f->caps, ncap);
+    A_THR_NEW(&f->hdr);
     return a_obj(&f->hdr);
 }
 
@@ -490,6 +546,7 @@ AVal a_slice (AVal base, int64_t off, int64_t cap) {
     int d = A_DYN(base) ? (int) base.u.o->depth : 0;
     f->hdr.depth = d;
     f->hdr.lin   = (d > 0) ? base.u.o->lin : 0;
+    A_THR_NEW(&f->hdr);
     return a_obj(&f->hdr);
 }
 
@@ -594,6 +651,7 @@ AVal a_box (void) {
     b->hdr.clin   = 0;
     b->hdr.tag    = 0;
     b->v = a_nil();
+    A_THR_NEW(&b->hdr);
     return a_obj(&b->hdr);
 }
 
@@ -615,6 +673,7 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
     n->nheld   = 0;
     n->pending = 0;
     n->closed  = 0;
+    A_THR_NEW(&n->hdr);
     return a_obj(&n->hdr);
 }
 
@@ -787,7 +846,7 @@ void a_nat_close (AVal v) {
 
 // Nested calls in progress: bounded to protect the C stack.
 #define A_CALLS_MAX 5000
-static int CALLS = 0;
+static A_TLS int CALLS = 0;
 
 AStatus a_call (AVal f, int base) {
     if (f.type != A_FUNC) {
@@ -1257,6 +1316,9 @@ void atm_init (int argc, char** argv) {
 }
 
 void atm_quit (void) {
+#ifdef ATM_THREAD
+    atm_thr_quit();
+#endif
     a_task_quit();
     // also calls the `quit` of the environments (`atm_env_quit`)
     atm_free();

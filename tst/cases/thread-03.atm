@@ -1,0 +1,5 @@
+;; a static value thrown by a thread is caught as it is
+catch :X {
+    print(thread () { throw(:X) })
+}
+print("after")

@@ -1,0 +1,3 @@
+;; a thread reaches only frozen or static globals
+var n = 0
+print(thread () { n + 1 })

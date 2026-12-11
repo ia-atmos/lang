@@ -1,0 +1,4 @@
+==> ERROR:
+ |  thread-06.atm:2 (call)
+ v  thread-06.atm:2 (throw)
+==> invalid thread : expected a static result : got table

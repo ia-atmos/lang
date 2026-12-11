@@ -664,8 +664,16 @@ on a POSIX host (not on the boards, in a browser, or on Android); the table
 form also turns them on: `thread=[kill=1000]` (milliseconds, from 1 to
 3600000) and `thread=[lock=:native]`.
 Only the `.cfg` of a program may ask for threads, not an `env.cfg`.
-Threads themselves are not part of the language yet: the option only
-prepares the build.
+With it, `thread () { ... }`, in a task, runs the block as a function on a
+thread of its own, in parallel with the program, and the task awaits it: its
+value is the value of the block, and an error of the block is raised in the
+program.
+The block reaches no variable of the task, and only the global names that
+hold a static or a frozen value (functions included, which may call C).
+Threads are being implemented (atmos-threads): for now the list of the
+thread is empty, the value of the block must be static (nil, a boolean, a
+number, or a tag), and an abort does not stop a thread, whose end the
+program waits for when it terminates.
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the
 program, so that its `-O` wins (the C compiler takes the last one); and those
