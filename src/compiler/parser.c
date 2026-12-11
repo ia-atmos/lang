@@ -1661,9 +1661,25 @@ static Expr* parser_thread (Tk tk) {
     if (!OPT_THREAD) {
         err(tk, "invalid thread : expected atm=[thread=true] in the .cfg of the program");
     }
+    // the list: names, each the name of a parameter of the function
     accept_str_err("(");
-    if (!check_str(")")) {
-        err(TK1, "invalid thread : arguments are not supported yet");
+    Tk* ns = NULL;
+    int n = 0;
+    while (!check_str(")")) {
+        if (check_str("&") || check_str("*")) {
+            err(TK1, "invalid thread : '%s' is not supported yet", TK1.str);
+        }
+        accept_tag_err(TK_ID);
+        for (int i=0; i<n; i++) {
+            if (!strcmp(ns[i].str, TK0.str)) {
+                err(TK0, "invalid thread : '%s' is repeated in the list", TK0.str);
+            }
+        }
+        ns = realloc(ns, (n+1) * sizeof(Tk));
+        ns[n++] = TK0;
+        if (!accept_str(",")) {
+            break;
+        }
     }
     accept_str_err(")");
     if (!check_str("{")) {
@@ -1671,7 +1687,28 @@ static Expr* parser_thread (Tk tk) {
     }
     Expr* f = mk(E_PROTO, tk);
     f->u.proto.thread = 1;
+    for (int i=0; i<n; i++) {
+        // inside, the name is the parameter, not a hiding of the outer one
+        Tk par = ns[i];
+        par.same = 1;
+        proto_par(f, par, 0);
+    }
     f->u.proto.blk = proto_body();
+
+    // $thread(f, "a,b", a, b): the names, for the messages
+    Expr* start = mk(E_CALL, tk);
+    start->u.call.f = ab_acc(tk, "$thread");
+    list_add(&start->u.call.es, f);
+    {
+        char* names = xfmt("%s", "");
+        for (int i=0; i<n; i++) {
+            names = xfmt("%s%s%s", names, (i > 0) ? "," : "", ns[i].str);
+        }
+        list_add(&start->u.call.es, mk(E_STR, tk_id(tk, names)));
+    }
+    for (int i=0; i<n; i++) {
+        list_add(&start->u.call.es, mk(E_ACC, ns[i]));
+    }
 
     const char* h = xfmt("$thr%d", ++THRN);
     Expr* e = mk(E_DO, tk);
@@ -1679,8 +1716,7 @@ static Expr* parser_thread (Tk tk) {
     List* l = &e->u.xdo.blk->u.block.es;
     Tk* ids = xalloc(sizeof(Tk));
     ids[0] = tk_id(tk, h);
-    list_add(l, ab_dcl(tk, "val", 1, ids,
-        ab_call(tk, ab_acc(tk, "$thread"), f, NULL)));
+    list_add(l, ab_dcl(tk, "val", 1, ids, start));
     Patt* p = mkp(PT_VAL, tk);
     p->e = ab_acc(tk, h);
     Expr* awt = mk(E_AWAIT, tk);

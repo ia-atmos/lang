@@ -2231,6 +2231,11 @@ static void gen_loop (Unit* u, Expr* e, Dst d) {
     int nxt = ++u->nlabels;
     out(u, "while (1) {");
     u->ind++;
+    if (OPT_THREAD) {
+        // a thread that was aborted stops at each step of a loop
+        // (atmos-threads#5.1): an abort unwinds it
+        out_try(u, "a_thr_chk()");
+    }
     if (iter) {
         if (e->u.loop.n == 1) {
             // one name: the value is not read (atmos-lang, after #130b)
