@@ -475,3 +475,13 @@ solo pool).
   lives; the solo stack is ordered by activation, a task may leave from
   the middle; a solo pool captures while the pool exists, even empty.
 - Aimed emit rule kept and documented (main 52bfcc60).
+
+## Escape: count holders apart from names (option B, sdl-flare 2026-12-10)
+
+`a_hold` raises a holder's floor only when `rc==1`; a parameter counts in
+`rc`, so `func one (ret, v) { set ret@+ = [t = v] }` fails when `v` is
+pinned deeper than `ret` and the caller also names `ret`. Option A
+(merged, hold-top) exempts values of the top level of the program or of
+a module. Option B, not started: count the values that hold a value
+apart from the names that refer to it, and raise the floor when no other
+value holds it (names do not leave the block). Needs an estimate first.
