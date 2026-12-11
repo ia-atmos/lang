@@ -1636,3 +1636,20 @@ gives the status of its emits: `st = sdl_frame()`). Now the first error,
 payload and trace, is always restored. The author: "sim, pode fazer o
 merge". Branch step-pay 8b46cd72, case env-step-err-01 with fixture
 env/e04; asan make test 0 fail (cases 742), test-cfgs 48; tree equal.
+
+## stmts2: context replaces in; solo and stage creation forms: merged into main 3681a0f4 (2026-12-11)
+
+From atmos-stmts; the author there: "sim, sem alias", "sim, sem o do",
+"Sim" (no await form), "Pode implementar então?"; the merge approved
+here. `context [<P>] X {...}` replaces `in X, do {...}`; `context [<P>]
+X, spawn T() / spawn {...} / tasks(n)` replace the `in` forms; `in X,
+await T()` dropped (`context X { await T() }`); `in` only in loops.
+`solo|stage [<P>], spawn T() / spawn {...} / tasks(n)`: the task or the
+pool is the solo or the stage, with its reference; a solo pool captures
+while it exists, even empty; a solo with no stage raises before the task
+exists. AST dump writes `context`. Branch stmts2 (10986336, 66190e30);
+asan make test 0 fail (cases 749, ast 106), test-cfgs 48; tree equal.
+Port files with `in X,` (snapshots of 12-10): env-pico tst/ctx-layer.atm:41,
+sdl-snkrx src/shared.atm:92, env-ray classics/platformer.atm:184.
+Item 4 (defer sections :mute/:unmute/:exit) on branch stmts3 ce4a2916
+(local), gated (cases 754, ast 110, cfgs 48), waiting for the merge.
