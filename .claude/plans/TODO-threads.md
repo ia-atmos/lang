@@ -527,3 +527,20 @@ voltar a falar dos argumentos". Open on the arguments: #4j, #4k, #4l,
   bare name holding any other type is an error at the start of the
   thread. (`&n` / `*n` on a static stay accepted, by the session, to
   be confirmed.)
+- #4l, the author (2026-12-11): "se for estatico sem nada é possivel.
+  senao, precisa do *". Recorded as his rule: the result of a thread is
+  bare when static; anything else carries a sign, as in the list and at
+  the box (one rule for the three borders). Agreed by the session.
+  Added by the session, to be confirmed: `&e` on the result for a
+  frozen value of the program (received by `&`, or a frozen literal),
+  which returns the same reference; `*e` would give a new mutable copy
+  (#4k.1).
+  His question: is `t` of the example copied. Answered: its contents
+  must leave the memory of the thread, which is freed; done by a copy
+  or by adoption of the objects (both walk the value once), a choice of
+  the implementation that the program cannot tell apart, since the
+  thread has ended and nobody holds the original.
+- #4n (put to him): `*t` on the result: with everything inside (nested
+  tables), recommended, or flat as in the list.
+- Open, small: a value frozen at run time inside the thread (`&e`)
+  lives in its memory; as a result it cannot go by `&`.
