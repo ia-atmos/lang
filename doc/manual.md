@@ -577,10 +577,13 @@ Options:
                        lex or ast (the tokens or the tree).
    --debug=<list>      syms (-O0 -g), asan (the address sanitizer),
                        pin (pin unchecked), separated by commas.
+   --cfg=<file>        The configuration of the build, in place of
+                       x.cfg beside the program.
    --env=<dir>         An environment: <dir>/env.atm first, and what
                        <dir>/env.cfg says the build needs (repeatable:
                        the first is the primary; `clock`, the clock of
-                       Atmos, may only be the first).
+                       Atmos, may only be the first; replaces the env
+                       of the .cfg of the program).
    --verbose           Show the phases of the build, on stderr.
    --help              Show this text.
    --version           Show the version.
@@ -638,7 +641,7 @@ the environments of the program, and `build`, the directory of its build:
 ```
 ;; game.cfg
 [
-    env   = ["../env-sdl/"],        ;; as --env, before those of --env
+    env   = ["../env-sdl/"],        ;; as --env, unless --env is given
     build = "out/",                 ;; instead of build/
     cc    = [inc=["."], flags=["-O2"], bin="clang"],
     ld    = [flags=["-lm"]],
@@ -648,6 +651,10 @@ the environments of the program, and `build`, the directory of its build:
 
 Its paths are relative to the directory of the file, so `atmos ../game/game`
 works from anywhere.
+With `--cfg=<file>`, the compiler reads that file instead, and not the
+`.cfg` beside the program, so that several programs in one directory may share
+one: `atmos --cfg=birds.cfg birds-03`.
+The option may be given only once.
 In `cc`, `bin` is the C compiler (default `cc`).
 In `atm`, a value is a default of the program: `--debug=pin` overrides its
 `pin` for one run, and an environment that requires another value is an
@@ -716,8 +723,9 @@ environment that registers nothing, such as one written in C with a `main` of
 its own (below); any other value is an error.
 A last statement that is not a value (a declaration, a `set`, a `test` block)
 registers nothing.
-The environments are registered in the order of the `env` of a `.cfg`, and then
-of `--env`.
+The environments are registered in the order of `--env`, or, with no `--env`,
+of the `env` of the `.cfg` of the program: any `--env` replaces that `env` as a
+whole (its other fields still hold).
 
 After the main chunk, while it is pending, the runtime loops:
 
