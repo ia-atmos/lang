@@ -920,3 +920,16 @@ and direct counts, the test in `a_inc` would depend on being inside a
   one unsolved point, P1: how the runtime catches a reference to the
   contents of a shared box kept after its `lock` ends; to put to the
   author before the box is written. Threads stay on hold.
+- P1, decided by the author 2026-12-11 ("P1 a"): the runtime refuses,
+  at each place that stores a value (a variable outside the `lock`, a
+  table, a global, a capture, an `emit`, the value of the `lock`), a
+  value of the box going to a destination that is not of the box; the
+  error is at the line that leaks. The audit of the counts at the exit
+  of a `lock` (b) only as a debug option, proposed by the session, to
+  be confirmed. Cost, his question, answered (an estimate, not
+  measured): the checks the compiler places (assignment to a variable
+  of outside, value of the `lock`) exist only inside a `lock`; those in
+  the store paths of the runtime (table, global, capture, emit) run in
+  every store of a dynamic value in builds with threads, as one compare
+  of `pinned`, a byte the pin check already reads there; nothing in
+  builds without threads.

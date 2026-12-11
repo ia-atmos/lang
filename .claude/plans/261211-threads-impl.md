@@ -220,15 +220,20 @@ than a native box, since indexing must be refused outside a `lock`.
 - `emit s` only inside the `lock` of `s`; `await s` / `loop on s` come
   after the first version (#3e.1): parse and refuse them for now.
 
-**The hard part, not solved here (P1): confinement.** Nothing in the
-design yet says how the runtime catches a reference to an object of the
-box that is kept after the `lock` ends (`set x = s.best` with no `*`).
-Candidates: (a) treat the contents as pinned to the block of the `lock`
-and reuse the escape checks of the pin in the program, with explicit
-checks in a thread, where the pin is off; (b) an audit of the counts at
-the exit of each `lock`, O(size), perhaps only under `--debug`; (c) no
-check in the first version, the rule only documented. Study
-`TODO-pin.md` and put the choice to the author before writing the box.
+**Confinement (P1, decided 2026-12-11: option a).** A reference to an
+object of the box must not outlive the `lock` (`set x = s.best` with no
+`*`). The runtime refuses, at each place that stores a value, an `A_SHR`
+value going to a destination that is not of the box: a variable declared
+outside the `lock` and the value of the `lock` (checks placed by the
+compiler, only inside a `lock`); a table, a global, a capture of a
+closure, the payload of an `emit` (in the store paths of the runtime,
+beside what the pin already checks there, e.g. `a_hold`: one compare of
+`pinned`). The error names the line that leaks. Locals declared inside
+the `lock`, and those of a function it calls, need no check: they end
+before it does. In a thread the pin is off, so these checks must not sit
+behind `ATM_PIN_*`. Proposed, to confirm with the author: an audit of
+the counts at the exit of each `lock` under `--debug`, as an oracle for
+the tests. A missed store path is a silent race: list the paths first.
 
 ## 3. Order of the work
 
@@ -245,7 +250,7 @@ and a green `make test`; each could be shown to the author on its own.
    counts at the borders, frozen functions and library tables.
 5. `*` arguments and `*` results: the flat copy, the adoption.
 6. The compile-time restrictions and every error message.
-7. P1 with the author; then `share`, `lock`, `unshare`, `emit s`.
+7. `share`, `lock`, `unshare`, `emit s`, with the checks of P1.
 8. Stage 2 (`kill`), the C API.
 9. The manual; the measurements; the report to `atmos`.
 
