@@ -1021,3 +1021,10 @@ session changed to Opus 5.5).
   session, to be confirmed: `atm_thread_stopped()`,
   `atm_thread_protect()`, `atm_thread_unprotect()` (nested); no-ops in a
   program with no threads.
+- Measured 2026-12-11 (step 9, part): a program with no thread, built
+  with `thread=true` against the default build. Instructions
+  (callgrind): binary trees +5.0%, strings and tables +3.4%, a loop with
+  a call +12.9%. Time (best of 5): -2%, +5%, +6%. The cost is the
+  thread-local state, the test of the foreign header in a_inc / a_dec /
+  a_name, and the checkpoints at loops and calls; only for programs
+  that ask for threads.
