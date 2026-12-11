@@ -690,3 +690,24 @@ and direct counts, the test in `a_inc` would depend on being inside a
   works as "join and take". Only inside a task; abortable; a thread
   that never ends makes it wait forever, as an await of the thread.
   #3i.2 an error whenever the count is not 1.
+- #3i.1, decided by the author ("#3i. 1"): `unshare s` is an await
+  while threads still hold the box; another reference in the program
+  is an error.
+- #6 (2026-12-11, the author: no `pthread_cancel`, "mas e se a thread
+  estiver um I/O eterno? ou um loop eterno?"). Answered: an endless
+  loop written in Atmos stops at its next iteration (the flag of #5.1
+  is tested at each iteration and call). An endless native call (a
+  blocking read, a C loop) never sees the flag: the memory of the
+  thread and what it holds are never released, an `unshare` waits
+  forever, the join at the end of the program hangs. `pthread_cancel`
+  would interrupt a blocking read (a cancellation point) but not a C
+  loop, and has the defects noted in #5. Put to him:
+  #6.1 (recommended) no blocking call inside a thread: the block is
+  for computation (#1); it reaches the pure libraries (`math`,
+  `string`, `vector`, `xto`, `xis`, `xval`, `raw`, `iter`) and `print`;
+  `io`, `os` and the calls of the environments are refused there
+  (they are not frozen functions, or are marked as blocking). I/O
+  stays in the program, by `await`.
+  #6.2 I/O allowed; at the end the program does not join a stuck
+  thread: it exits and the system kills it (not on the boards).
+  #6.3 I/O allowed, interrupted by a signal (POSIX only).
