@@ -596,3 +596,20 @@ and direct counts, the test in `a_inc` would depend on being inside a
   foreign header. A mutex per box does not stop the program, and only
   there the notes or the atomic counts are needed. So #3g-count and
   #3g-mutex are one question again; #3g.1 recommended (as first put).
+- The author (2026-12-11): "mas e se o valor dentro da caixa so existir
+  na caixa? ou seja, nao pode haver outras refs para ele?". Answered:
+  then nothing is needed. A value reached only through the box is
+  reached only by the holder of its lock, who may count it; a mutex
+  per box is enough, no global mutex, no notes, no atomic counts. That
+  was the first proposal (261204: contents owned by the box, the border
+  is a copy). The whole complication since came from #3c.3 alone (a
+  frozen table in the box by reference, so also alive outside it).
+  The choice put to him (#3c again):
+  A (recommended) the contents are exclusive: whatever is not static
+  enters and leaves by `*`, frozen tables too (#3c.2, a new identity);
+  a large frozen table is better passed to the thread by `&` than
+  through the box.
+  B #3c.3 kept: needs the global mutex of Céu (#3g.1).
+  With A, #3g (per box or global) is no longer forced by the counts;
+  it stays open only for its other effects (the program never waits
+  and never sees a box change during a reaction).
