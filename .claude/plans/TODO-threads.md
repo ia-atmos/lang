@@ -861,3 +861,12 @@ and direct counts, the test in `a_inc` would depend on being inside a
   monitor. Answered: closer, on the side of the program only: one
   implicit condition per box, every waiter woken, the wait outside the
   lock (lock again and test). Threads get no wait.
+- #3j (idea, the author 2026-12-11: "em um terceiro passo seria um
+  await s dentro da thread?"): yes, as a third step: in a thread,
+  `await s` blocks it (a condition variable of the box) until another
+  `lock` on the box ends. Not an await of the scheduler: the thread
+  sleeps. `pthread_cond_wait` is a cancellation point, so stage 1
+  aborts it. To avoid a lost wake-up (a change between the test and
+  the wait), the box keeps a version: the wait returns at once if the
+  box changed since the last `lock` of that thread. With it the box is
+  a monitor with one condition. Not decided, not for now.
