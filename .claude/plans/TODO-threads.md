@@ -851,3 +851,7 @@ and direct counts, the test in `a_inc` would depend on being inside a
 - #3g.a, decided by the author 2026-12-11 ("2"): a native literal is
   allowed inside a `lock` in a thread, at the programmer's risk (C
   stuck there keeps the box locked; no cancel inside a `lock`).
+- #3g.a, revised by the author 2026-12-11 ("permitir se flag"): a
+  native literal inside a `lock` in a thread is a compile error by
+  default, and allowed with an option of the `.cfg`. Name suggested by
+  the session, to be confirmed: `atm = [thread=[lock=:native]]`.
