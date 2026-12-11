@@ -20,6 +20,9 @@
 int OPT_TEST = 0;
 int OPT_INT32 = 0;
 int OPT_TIME_MS = 0;
+int OPT_THREAD = 0;
+int OPT_THREAD_KILL = 0;
+int OPT_THREAD_LOCK = 0;
 const char* OPT_ENVS[16];
 int OPT_NENVS = 0;
 

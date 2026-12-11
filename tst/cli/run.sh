@@ -169,5 +169,32 @@ check 1 "atmos : invalid option : --cfg=none.cfg : file not found" --cfg=none.cf
 check 1 "atmos : invalid option : --cfg=b.cfg : given twice" --cfg=sub/sh.cfg --cfg=b.cfg pe
 check 1 "atmos : invalid option : --cfg : expected a file" --cfg pe
 
+# atm.thread (atmos-threads#7): a runtime built for threads, -thr; the
+# errors of the field; only in the .cfg of a program
+cat > th.atm <<'ATM'
+print("th")
+ATM
+echo '[ atm=[thread=true] ]' > th.cfg
+check 0 "th" th
+grep -q -- '-DATM_THREAD -pthread' build/*/cmd && [ -f "$(dirname "$ATMOS")/build/libatmos-thr.a" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: thread=true builds with -thr"; cat build/*/cmd; }
+echo '[ atm=[thread=[kill=1000, lock=:native]] ]' > th.cfg
+check 0 "th" th
+echo '[ atm=[thread=[]] ]' > th.cfg
+check 0 "th" th
+echo '[ atm=[thread=1] ]' > th.cfg
+check 1 "atmos : invalid configuration : th.cfg : atm.thread : expected true or a table" th
+echo '[ atm=[thread=[kill=0]] ]' > th.cfg
+check 1 "atmos : invalid configuration : th.cfg : atm.thread.kill : expected milliseconds, from 1 to 3600000" th
+echo '[ atm=[thread=[kill=1s]] ]' > th.cfg
+check 1 "atmos : invalid configuration : th.cfg : atm.thread.kill : expected milliseconds, from 1 to 3600000" th
+echo '[ atm=[thread=[kill=3600001]] ]' > th.cfg
+check 1 "atmos : invalid configuration : th.cfg : atm.thread.kill : expected milliseconds, from 1 to 3600000" th
+echo '[ atm=[thread=[lock=:c]] ]' > th.cfg
+check 1 "atmos : invalid configuration : th.cfg : atm.thread.lock : expected :native" th
+echo '[ atm=[thread=[x=1]] ]' > th.cfg
+check 1 "atmos : invalid configuration : th.cfg : unknown field of atm.thread : x" th
+mkdir -p et && echo 'pin et = []' > et/env.atm && echo '[ atm=[thread=true] ]' > et/env.cfg
+check 1 "atmos : invalid environment : et/env.cfg : atm.thread : only in the configuration of a program" --env=et/ p
+
 echo "pass=$pass fail=$fail"
 [ $fail -eq 0 ]

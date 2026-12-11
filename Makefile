@@ -16,11 +16,13 @@ CC_SRC := $(addprefix $(CMP)/,aux.c lexer.c parser.c ast.c resolver.c \
 CC_HDR := $(CMP)/atmc.h
 
 # The runtime, once per configuration of the numeric types, and once
-# more with the address sanitizer: `libatmos[-f32][-i32][-ms][-asan].a`
-# (`atm=[float=32, integer=32, clock=:ms]` of a .cfg, and --debug=asan).
+# more with the address sanitizer:
+# `libatmos[-f32][-i32][-ms][-nopin|-unchecked][-thr][-asan].a`
+# (`atm=[float=32, integer=32, clock=:ms, pin=..., thread=true]` of a
+# .cfg, and --debug=asan).
 # `_` stands for an option that is off.
 CFGS := $(foreach r,_ -f32,$(foreach i,_ -i32,$(foreach t,_ -ms,\
-            $(foreach p,_ -nopin -unchecked,$(foreach a,_ -asan,$(subst _,,$(r)$(i)$(t)$(p)$(a))+)))))
+            $(foreach p,_ -nopin -unchecked,$(foreach h,_ -thr,$(foreach a,_ -asan,$(subst _,,$(r)$(i)$(t)$(p)$(h)$(a))+))))))
 CFGS := $(patsubst %+,%,$(CFGS))
 # Only the default configuration is built in advance: the compiler
 # builds another one when a program first asks for it, and those that
@@ -46,6 +48,7 @@ $$(BLD)/rt$(1)/%.o: $(RT)/%.c $$(RT_HDR)
 	    $$(if $$(findstring -ms,$(1)),-DATM_CLOCK_MS) \
 	    $$(if $$(findstring -nopin,$(1)),-DATM_PIN_OFF) \
 	    $$(if $$(findstring -unchecked,$(1)),-DATM_PIN_UNCHECKED) \
+	    $$(if $$(findstring -thr,$(1)),-DATM_THREAD -pthread) \
 	    -I$(RT) -c $$< -o $$@
 
 $$(BLD)/libatmos$(1).a: $$(RT_SRC:$(RT)/%.c=$$(BLD)/rt$(1)/%.o) $$(BLD)/rt$(1)/main.o

@@ -22,6 +22,17 @@
 #endif
 #endif
 
+// ATM_THREAD (`atm=[thread=true]`, atmos-threads#7): the runtime is built
+// for threads. Only on POSIX hosts with `pthread_cancel` (#9.1): not on
+// the boards, in a browser, or on Android.
+#ifdef ATM_THREAD
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__) || defined(ESP_PLATFORM) || \
+    defined(PICO_ON_DEVICE) || defined(PICO_BOARD) || defined(ATM_NO_THREADS) || \
+    !(defined(__unix__) || defined(__APPLE__))
+#error "atm=[thread] : threads need a POSIX host (atmos-threads#9.1)"
+#endif
+#endif
+
 // Marks a name of the generated code that its function may not use,
 // such that a build with `-Wall` gives no warning about it.
 #if defined(__GNUC__) || defined(__clang__)

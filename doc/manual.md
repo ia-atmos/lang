@@ -659,6 +659,13 @@ In `cc`, `bin` is the C compiler (default `cc`).
 In `atm`, a value is a default of the program: `--debug=pin` overrides its
 `pin` for one run, and an environment that requires another value is an
 error.
+In `atm`, `thread=true` builds the program and its runtime for threads, only
+on a POSIX host (not on the boards, in a browser, or on Android); the table
+form also turns them on: `thread=[kill=1000]` (milliseconds, from 1 to
+3600000) and `thread=[lock=:native]`.
+Only the `.cfg` of a program may ask for threads, not an `env.cfg`.
+Threads themselves are not part of the language yet: the option only
+prepares the build.
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the
 program, so that its `-O` wins (the C compiler takes the last one); and those

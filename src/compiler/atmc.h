@@ -373,6 +373,14 @@ extern int OPT_TEST;
 extern int OPT_INT32;
 extern int OPT_TIME_MS;
 
+// Threads (atmos-threads#7, #3g.a, #6.6.1): `atm=[thread=true]` builds
+// with them; `thread=[kill=<ms>]` also cuts a thread that an abort did
+// not stop after that time (0: never); `thread=[lock=:native]` allows a
+// native literal inside a `lock` in a thread.
+extern int OPT_THREAD;
+extern int OPT_THREAD_KILL;
+extern int OPT_THREAD_LOCK;
+
 // File of an environment, included before the program (or NULL).
 // the files of the environments of `--env`, in order
 extern const char* OPT_ENVS[];
