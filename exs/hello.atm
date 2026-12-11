@@ -6,4 +6,4 @@ watching 5s {
         await 1s
     }
 }
-print("Bye!")
+print "Bye!"

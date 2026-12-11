@@ -41,7 +41,11 @@ Then the sets of lang: exs, README, guide, manual.
 | env-pico `exs/birds` 01-11 | changed | done by the author (env-pico 430277bc..98f5887e): fewer parentheses and blank lines (01, then 02-11); title in `pico.open [title=...]`; sine derived from `x` (no `ang` state, wing by `cos`); one `birds.cfg` with `--cfg`; seedless `math.randomseed()`, no `os` import; `watching bird` with no parentheses; then (2255951b, cecf1be8) pins in the smallest scope: `pin pct` next to `up`/`dn` (07-11), `var img` inside the flying phase (08-11), `pin base = &[...]` before the track loop (10, 11), pause values pinned (11); excerpts #52, #53, rule #54 sent to atmos |
 | env-pico `exs/rocks` | changed | by the author (6fabf47f, 2fef0cad): pins in the smallest scope (frozen pinned positions and constants, `pin points`, `pin V = &[...]`, ship `vel`/`acc` pinned, key up zeroes `acc` in place); START/PAUSE: moved out of all loops by #54, then returned to the block of their single draw (locality wins; rebuilt at each iteration); excerpts #57, #58 |
 | env-pico `exs/storm` | changed | a-j by env-pico (81c8953); split of `ts.atm` into physics, car, rain, light, collisions by atmos-review (f2dd117); k: grid kept, built by funcs (#7, env-pico 81769b8); l (`phy` as the pico rect): not now (#8); pins: colors and line points pinned before the draw loops, closures pinned; the remaining vals escape (pub, pool) |
-| lang `exs/hello.atm` | changed | `"Tick " ++ i` failed (`++` refuses a number); now `print("Tick", i)` (#10); `print("Bye!")`, one style of print (#11) |
+| lang `exs/hello.atm` | changed | `"Tick " ++ i` failed (`++` refuses a number); now `print("Tick", i)` (#10); back to `print "Bye!"`: the author prefers no parentheses when possible (#15) |
 | lang `exs/stdin.atm` | ok | runs ok; both exs in `make test-exs`, part of `make test` (#11) |
 | README block 1 (Hello World) | changed | the same bug as `exs/hello.atm`; now the same text, and `make test-exs` checks that README shows `exs/hello.atm` |
 | README blocks 2-5 (install, build, run, vim) | changed | sections Local and Global (`TODO`) removed; run with `./atmos` (#13), also in `exs/README.md` |
+| guide ch. 1 Events (3 blocks) | changed | block 1 now tested (`tst/guide/00-events`); shell `./atmos` (#15) |
+
+Style (the author, #15): `print` with no parentheses when it can (one literal
+argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).

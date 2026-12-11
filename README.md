@@ -68,7 +68,7 @@ watching 5s {
         await 1s
     }
 }
-print("Bye!")
+print "Bye!"
 ```
 
 The program body is a task in Atmos that behaves as follows:
