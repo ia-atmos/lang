@@ -941,3 +941,19 @@ and direct counts, the test in `a_inc` would depend on being inside a
   branch `threads`. It exists; `main` was merged into it (clean, only
   the plan files differ; tests not run, no code of the session). The
   base of the implementation is `main`.
+
+## Implementation (from 2026-12-11)
+
+The author: "pode começar a implementar, passo 1" (the model of the
+session changed to Opus 5.5).
+- Step 1 done (commit "threads, step 1"): `atm.thread` in the `.cfg` of
+  a program: `true`, or a table with `kill` (1 to 3600000 ms) and
+  `lock` (`:native`); `-DATM_THREAD -pthread`, library suffix `-thr`
+  (before `-asan`); `OPT_THREAD`, `OPT_THREAD_KILL`, `OPT_THREAD_LOCK`
+  in the compiler, not used yet; `#error` in `atmos.h` on a host other
+  than POSIX (Emscripten, Android, ESP-IDF, pico-sdk, ATM_NO_THREADS).
+  By the session, to be confirmed: an `env.cfg` may not ask for threads
+  (an error); `thread=[]` turns them on with no field.
+  Tests: tst/cli/run.sh (11 checks), tst/cases/thread-cfg-01.
+  `make test` green (5m42s); `make test-cfgs` green, 96 configurations
+  (was 48), 4m52s.
