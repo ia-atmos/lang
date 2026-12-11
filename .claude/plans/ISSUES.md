@@ -1667,3 +1667,11 @@ the scopes started; they run as functions, and emit/spawn/abort/mute
 inside raise `inside :mute or :unmute of a defer`. Branch stmts3
 ce4a2916; asan make test 0 fail (cases 754, ast 110), test-cfgs 48;
 tree equal.
+
+## sdl-tux#44: 64-bit math in a float=32 program: native block (2026-12-11)
+
+sdl-tux asked for a way to compute in double where SuperTux does
+(`check_movement_unisolid` slope, `vy > 0.1` in `rectangle_aatriangle`)
+with `atm=[float=32]`. The author: "sim, mantenha o bloco nativo": no
+`math.f64` nor double literal; the native block is the accepted idiom,
+as `` `:boolean (double) (float) a_dbl($vy) > 0.1` ``. Relayed via atmos.
