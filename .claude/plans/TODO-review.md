@@ -26,9 +26,9 @@ Outside lang (not in scope unless asked): examples of the env repos, such as
 The author's next steps (2026-12-11):
 
 1. env-pico examples: birds, storm, rocks.
-2. `pico.open [dim=...]`: question with the env-pico session.
+2. `pico.open [dim=...]`: done by env-pico (fcde392, a9d94c6, 180bd62): `open [dim=d]` creates window and world with `d`; `set.app [dim=d]` resizes the window only; examples write `pico.open [ title=..., dim=[...] ]`.
 3. Check the pins (smallest scope of all uses, as in birds 2255951b).
-4. storm: general simplification; it looks more complicated than it needs.
+4. storm: general simplification; it looks more complicated than it needs. Proposed a-l (atmos-review, 2026-12-11), the author: ok; a-j first, k (collision grid) and l (`phy` as the pico rect) as separate questions; split of `ts.atm` in phy, car, rain, light, collisions pending (#6).
 
 Changes in env-pico are applied by the session env-pico; atmos-review reviews the diffs and proposes (the author, #3, 2026-12-11).
 
