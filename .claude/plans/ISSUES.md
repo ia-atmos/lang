@@ -1653,3 +1653,17 @@ Port files with `in X,` (snapshots of 12-10): env-pico tst/ctx-layer.atm:41,
 sdl-snkrx src/shared.atm:92, env-ray classics/platformer.atm:184.
 Item 4 (defer sections :mute/:unmute/:exit) on branch stmts3 ce4a2916
 (local), gated (cases 754, ast 110, cfgs 48), waiting for the merge.
+
+## stmts3: defer sections :mute, :unmute and :exit: merged into main 6c1dd488 (2026-12-11)
+
+From atmos-stmts; the author there: "Sim, defer :mute unmute", "Qq um",
+"Não" (a solo capture does not fire), "Poderia ter um :exit na B?" /
+"Sim" (the sections); here: "Só na transição", "sim, pode fazer o merge".
+`defer { :mute {...} :unmute {...} :exit {...} }`: sections only or code
+only, each at most once; `defer { B }` is `defer { :exit { B } }`.
+:mute/:unmute fire when any mute (task, pool, with a pattern, mute on
+block) covers or uncovers the scope, only on the changes, in the order
+the scopes started; they run as functions, and emit/spawn/abort/mute
+inside raise `inside :mute or :unmute of a defer`. Branch stmts3
+ce4a2916; asan make test 0 fail (cases 754, ast 110), test-cfgs 48;
+tree equal.
