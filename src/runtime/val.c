@@ -174,16 +174,16 @@ AStatus atm_step_end (AStatus st) {
     if (STEP_ST == A_OK) {
         return st;
     }
-    if (st == A_OK) {
-        a_pay_restore(&STEP_PAY);
-        TRACE_THROW = STEP_TRACE.thr;
-        TRACE_N     = STEP_TRACE.n;
-        TRACE_MORE  = STEP_TRACE.more;
-        memcpy(TRACE_CALLS, STEP_TRACE.calls, sizeof(TRACE_CALLS));
-        st = STEP_ST;
-    } else {
-        a_pay_drop(&STEP_PAY);
-    }
+    // The first error is the status of the step, also when the step
+    // gives one: usually the same error, whose payload was set aside
+    // here, and which would otherwise show with no message (sdl-flare,
+    // 2026-12-11).
+    a_pay_restore(&STEP_PAY);
+    TRACE_THROW = STEP_TRACE.thr;
+    TRACE_N     = STEP_TRACE.n;
+    TRACE_MORE  = STEP_TRACE.more;
+    memcpy(TRACE_CALLS, STEP_TRACE.calls, sizeof(TRACE_CALLS));
+    st = STEP_ST;
     STEP_ST = A_OK;
     return st;
 }
