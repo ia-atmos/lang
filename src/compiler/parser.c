@@ -926,8 +926,10 @@ static Expr* parser_spawn (void) {
         return e;
     }
     Expr* e = mk(E_SPAWN, tk);
-    e->u.spawn.ctx  = NULL;
-    e->u.spawn.cpat = NULL;
+    e->u.spawn.ctx   = NULL;
+    e->u.spawn.cpat  = NULL;
+    e->u.spawn.gkind = 0;
+    e->u.spawn.gpat  = NULL;
     if (accept_str("@")) {
         e->u.spawn.pool = parser_at_err();
     }
@@ -2101,15 +2103,38 @@ static Expr* parser_1_prim_ (void) {
         return e;
 
     // stage [P] {...}  |  solo [P] {...}
+    // stage [<P>], spawn T(...) | spawn {...} | tasks(n): the task or the
+    // pool is the stage or the solo, with its reference
     } else if (check_str("stage") || check_str("solo")) {
         int kind = check_str("stage") ? 1 : 2;
-        accept_str(kind == 1 ? "stage" : "solo");
+        const char* name = (kind == 1) ? "stage" : "solo";
+        accept_str(name);
         Expr* e = mk(E_SOLO, TK0);
         e->u.solo.kind = kind;
-        if (!check_str("{")) {
+        Patt* p = NULL;
+        if (!check_str("{") && !check_str(",")) {
+            p = parser_filter();
             e->u.solo.fs    = xalloc(sizeof(Patt*));
-            e->u.solo.fs[0] = parser_filter();
+            e->u.solo.fs[0] = p;
             e->u.solo.nf    = 1;
+        }
+        if (accept_str(",")) {
+            Expr* cmd = parser_1_prim();
+            if (cmd->tag == E_SPAWN) {
+                cmd->u.spawn.gkind = kind;
+                cmd->u.spawn.gpat  = p;
+                return cmd;
+            } else if (cmd->tag == E_TASKS) {
+                cmd->u.tasks.gkind = kind;
+                cmd->u.tasks.gpat  = p;
+                return cmd;
+            } else if (cmd->tag == E_SPAWN_BLK) {
+                // spawn { solo {...} }
+                e->u.solo.blk = cmd->u.sblk.blk;
+                cmd->u.sblk.blk = block1(e);
+                return cmd;
+            }
+            err(e->tk, xfmt("invalid %s : expected spawn or tasks", name));
         }
         e->u.solo.blk = parser_block();
         return e;

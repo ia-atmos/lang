@@ -2835,6 +2835,26 @@ static void gen_bind (Unit* u, Expr* ctx, Opnd x, Patt* cpat) {
     }
 }
 
+// solo|stage [<P>], ...: what the next spawn or pool creates is a solo
+// or a stage.
+static void gen_gbind (Unit* u, int kind, Patt* p) {
+    if (kind == 0) {
+        return;
+    }
+    if (p != NULL) {
+        int n;
+        Opnd* os = gen_filters(u, &p, 1, &n);
+        out(u, "    st = a_solo_bind(%d, fs, 1);", kind);
+        out(u, "}");
+        out(u, "if (st != A_OK) goto CL_%d;", u->cleanup);
+        for (int i=0; i<n; i++) {
+            opnd_rel(u, os[i]);
+        }
+    } else {
+        out_try(u, "a_solo_bind(%d, NULL, 0)", kind);
+    }
+}
+
 static void gen_spawn (Unit* u, Expr* e, Dst d) {
     Expr* ctx = e->u.spawn.ctx;
     Opnd cx = (ctx == NULL) ? opnd_c(NULL) : gen_expr(u, ctx);
@@ -2860,10 +2880,12 @@ static void gen_spawn (Unit* u, Expr* e, Dst d) {
     if (born && holder!=NULL) {
         // the value of a field: pinned from birth with its table
         gen_bind(u, ctx, cx, e->u.spawn.cpat);
+        gen_gbind(u, e->u.spawn.gkind, e->u.spawn.gpat);
         out_try(u, "a_spawn_in(&%s, %s, a_top-%s, %s)", t.c, f.c, m.n,
             holder);
     } else if (stmt || born) {
         gen_bind(u, ctx, cx, e->u.spawn.cpat);
+        gen_gbind(u, e->u.spawn.gkind, e->u.spawn.gpat);
         out_try(u, "a_spawn_pin(&%s, %s, a_top-%s)", t.c, f.c, m.n);
     } else {
         if (e->u.spawn.pool != NULL) {
@@ -2871,6 +2893,7 @@ static void gen_spawn (Unit* u, Expr* e, Dst d) {
             out_try(u, "a_spawn_pool(%s)", pool.c);
         }
         gen_bind(u, ctx, cx, e->u.spawn.cpat);
+        gen_gbind(u, e->u.spawn.gkind, e->u.spawn.gpat);
         out_try(u, "a_spawn(&%s, %s, %s, a_top-%s)", t.c, f.c, pool.c, m.n);
     }
     if (ctx != NULL) {
@@ -3456,6 +3479,7 @@ static Opnd gen_expr (Unit* u, Expr* e) {
                 gen_bind(u, e->u.tasks.ctx, cx, e->u.tasks.cpat);
                 opnd_rel(u, cx);
             }
+            gen_gbind(u, e->u.tasks.gkind, e->u.tasks.gpat);
             out_try(u, "a_tasks(&%s, %s)", t.c, n.c);
             opnd_rel(u, n);
             return t;

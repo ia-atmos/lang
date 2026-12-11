@@ -4713,6 +4713,7 @@ only the block reacts to them, inside the nearest `stage` above it:
 
 ```
 Solo : (`stage´ | `solo´) [Patt] Block
+     | (`stage´ | `solo´) [`<´ Patt `>´] `,´ (Spawn | Tasks)
 ```
 
 The pattern is an [await pattern](#await), bare or between `<` and `>`;
@@ -4743,6 +4744,23 @@ timers outside it, which go on from where they were (the pause of a
 game). A clock event is a number, so a `solo` that leaves the time
 running excludes it, as in `solo <!:draw && !:number>` (a modal over a
 GUI with a clock). A `solo` evaluates to the value of its block.
+
+With a comma, the task or the pool that the command creates is itself the
+`stage` or the `solo`, for its whole life, and its reference is kept, as in
+`pin m = solo <:key>, spawn Modal()`, which a block around the spawn would
+lose:
+
+- `solo, spawn T(...)` and `solo, spawn {...}`: the task takes the events
+  from the nearest `stage` above where it lives, until it ends.
+- `solo, tasks(n)`: the pool takes them as a whole while it exists, even
+  empty, as a `mute` of a pool silences it as a whole.
+- `stage, spawn T(...)` and `stage, tasks(n)`: the task or the pool is the
+  `stage` of the solos below it.
+
+The stack of a `stage` is ordered by activation: a `solo` that ends leaves
+it from wherever it is, and the others keep their order.
+A `solo` with no `stage` above where the task would live raises the error
+before the task is created.
 
 Examples:
 
@@ -5993,6 +6011,8 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `mute´ [Patt] `on´ TAG Block                ;; mute block
       | `stage´ [Patt] Block                        ;; stage block
       | `solo´ [Patt] Block                         ;; solo block
+      | (`stage´ | `solo´) [`<´ Patt `>´] `,´         ;; stage or solo
+            (Spawn | Tasks)                         ;; at creation
 
       | `par´ [ `:all´ | `:any´ ]                   ;; parallel
             Block { `with´ Block }

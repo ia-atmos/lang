@@ -1,0 +1,4 @@
+(pin m = (spawn solo <:key> T 1))
+(spawn { (solo { (await :x) }) })
+(pin ss = (tasks stage 4))
+(pin s = (spawn stage <:key> T 2))

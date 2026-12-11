@@ -326,11 +326,13 @@ struct Expr {
         struct { Expr* head; int n; Case* cases; }      ifs;
         struct { int n; Tk* ids; Expr* itr; Expr* blk; } loop;
         // pool: destination pool, or NULL
-        struct { Expr* pool; Expr* f; List args; Expr* ctx; Patt* cpat; } spawn;
+        // ctx/cpat: `context [<P>] X, spawn`; gkind/gpat: `solo|stage [<P>], spawn`
+        struct { Expr* pool; Expr* f; List args; Expr* ctx; Patt* cpat;
+                 int gkind; Patt* gpat; } spawn;
         struct { Expr* blk; }                           sblk;
         // mod: index in `MODS`
         struct { Expr* blk; int mod; }                  import;
-        struct { Expr* n; Expr* ctx; Patt* cpat; }     tasks;
+        struct { Expr* n; Expr* ctx; Patt* cpat; int gkind; Patt* gpat; } tasks;
         // to: target, or NULL
         struct { Expr* to; Expr* e; }                   emit;
         struct { Patt* p; }                             await;
