@@ -1,0 +1,5 @@
+==> ERROR:
+ |  hold-top-err-01.atm:13 (call)
+ |  hold-top-err-01.atm:10 (call)
+ v  hold-top-err-01.atm:4 (throw)
+==> invalid escape : table pinned at hold-top-err-01.atm:7

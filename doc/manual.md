@@ -2692,6 +2692,21 @@ func get () {
 
 If another value already refers to it, the store is an `invalid escape`:
 that value took the old floor when it was born, and could leave with it.
+A value pinned at the top level of the program or of a module is the
+exception: it lives until the end of the program, so any value may refer
+to it:
+
+```
+pin all = [[type = *"orc"]]     ;; top level
+func add (ret, v) {             ;; `ret` is also held by the caller
+    set ret@+ = [t = v]         ;; OK: `v` lives until the end
+}
+func get () {
+    val ret = []
+    add(ret, all@0.type)
+    ret
+}
+```
 
 A pinned value never leaves its block: not as the final value of the
 block, nor through a `return`, `break`, or `escape`, which raise
