@@ -1,0 +1,7 @@
+;; a defer is plain code or only sections
+defer {
+    print(1)
+    :mute {
+        print(2)
+    }
+}

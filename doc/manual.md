@@ -2288,11 +2288,34 @@ it may cross function calls and reach a block in a caller.
 A `defer` block executes when its enclosing block terminates or aborts:
 
 ```
-Defer : `defer´ Block
+Defer   : `defer´ Block
+        | `defer´ `{´ { Section } `}´
+Section : (`:mute´ | `:unmute´ | `:exit´) Block
 ```
 
 Deferred blocks execute in reverse order in which they appear in the source
 code.
+
+A defer may instead hold sections, each optional and at most once, and
+nothing else (mixing code and sections is an error):
+
+- `:exit`: the plain defer, as `defer { :exit {...} }` is `defer {...}`.
+- `:mute`: executes whenever a [mute](#mute) covers the enclosing block
+  while it is alive.
+- `:unmute`: executes whenever the mute uncovers it.
+
+Any mute counts: of a task or a pool above the block, with or without a
+pattern, and a `mute on` block.
+Only the changes count: a block already covered by a mute does not execute
+`:mute` again for another one, nor `:unmute` when one of them is removed
+while another still covers it.
+A [solo](#solo) that captures the events is not a mute and executes neither.
+The sections of a mute execute in the order the blocks started, from the
+top, and those of one block in the order of their defers.
+`:mute` and `:unmute` run as functions, at once, in the code that mutes:
+they cannot await, and it is an error to `emit`, `spawn`, `abort` or `mute`
+inside them.
+Outside a defer, `:mute`, `:unmute` and `:exit` are plain tags.
 
 Examples:
 
@@ -2309,6 +2332,25 @@ do {
     }
     print(4)
 }                   ;; --> 1, 4, 3, 2
+
+task Music () {
+    defer {
+        :mute {
+            print("pause")      ;; the sound stops while the task is muted
+        }
+        :unmute {
+            print("resume")
+        }
+        :exit {
+            print("stop")
+        }
+    }
+    await(false)
+}
+pin m = spawn Music()
+mute m(true)        ;; --> pause
+mute m(false)       ;; --> resume
+                    ;; --> stop, when the program ends
 ```
 
 ### Test
@@ -5928,6 +5970,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `do´ `(´ Expr `)´                           ;; expression as statement
       | `escape´ Expr+                              ;; escape from block
       | `defer´ Block                               ;; defer statements
+      | `defer´ `{´ { (`:mute´ | `:unmute´ | `:exit´) Block } `}´
       | `test´ Block                                ;; test block
 
       | Mod ID* [`=´ Expr+]                         ;; local declarations

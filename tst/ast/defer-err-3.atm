@@ -1,0 +1,9 @@
+;; each section once
+defer {
+    :exit {
+        print(1)
+    }
+    :exit {
+        print(2)
+    }
+}
