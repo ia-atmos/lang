@@ -103,8 +103,8 @@ task T (i) {
     print("task awakes: " ++ to.string(pub))
 }
 
-val t1 = spawn T 1     ;; starts `t1`
-val t2 = spawn T 2     ;; starts `t2`
+pin t1 = spawn T 1     ;; starts `t1`
+pin t2 = spawn T 2     ;; starts `t2`
 print(t1.pub, t2.pub)  ;; 1  2
 emit :X
     ;; task awakes: 1
@@ -135,7 +135,7 @@ task T (ms) {
     await ms
 }
 
-val ts = tasks()
+pin ts = tasks()
 spawn @ts T 100ms
 spawn @ts T 200ms
 spawn @ts T 300ms

@@ -3,7 +3,7 @@ task T (ms) {
     await ms
 }
 
-val ts = tasks()
+pin ts = tasks()
 spawn @ts T 100ms
 spawn @ts T 200ms
 spawn @ts T 300ms
