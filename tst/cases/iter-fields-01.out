@@ -1,0 +1,7 @@
+:color	:red
+:w	10
+:x
+:y
+:z
+:w
+false	invalid argument to 'n' : expected table : got number
