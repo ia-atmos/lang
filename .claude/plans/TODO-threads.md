@@ -648,3 +648,25 @@ and direct counts, the test in `a_inc` would depend on being inside a
     belongs to the program and is never released, so it could stay in
     a box by reference with no count; only values frozen at run time
     would need `*`. To check in the implementation.
+- Correction (2026-12-11): `unpin` exists (manual "Unpin", lang-next
+  4c1455d and main 19ed2d0, `atmos-pin#39`); the search above ran on
+  stale refs. `unpin place`: the place (a field, or a `pin` variable;
+  a `val`/`var` is a compile error) is left with nil; the value is
+  given with no owner, along with what it holds; the place must be the
+  only reference (`invalid unpin : value with more than one
+  reference`); tasks and pools refused; a field of a frozen table
+  refused; a static value or a literal is taken as it is.
+  `share` / `unshare` on that model (by the session, to be confirmed):
+  - `share e` takes a value with no owner and one reference: a
+    constructor, the result of a call, or `unpin place`. So a name is
+    given as `share (unpin t)`, and `share` itself needs no rule about
+    places. (Alternative: `share place`, leaving nil as `unpin` does.)
+  - `unshare place` is `unpin` for a box: the place (a `pin` variable
+    or a field) is left with nil, the box must have one reference, its
+    shell is destroyed, the contents are given with no owner.
+  - Follows from `unpin`, not asked yet (#4o): inside a `lock`,
+    `unpin s.k` moves one field out of a live box with no copy, and
+    `set s.k = unpin t` moves a value in; `unpin` already refuses what
+    is referenced elsewhere. The border would have three forms: bare
+    (static), `*e` (copy), `unpin place` (move). The same could hold
+    for the list and the result of a thread.
