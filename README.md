@@ -64,11 +64,11 @@ During 5 seconds, counts endless ticks, one per second:
 ```
 watching 5s {
     loop i {
-        print("Tick " ++ i)
+        print("Tick", i)
         await 1s
     }
 }
-print "Bye!"
+print("Bye!")
 ```
 
 The program body is a task in Atmos that behaves as follows:

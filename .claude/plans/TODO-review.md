@@ -43,3 +43,5 @@ Then the sets of lang: exs, README, guide, manual.
 | env-pico `exs/storm` | changed | a-j by env-pico (81c8953); split of `ts.atm` into physics, car, rain, light, collisions by atmos-review (f2dd117); k: grid kept, built by funcs (#7, env-pico 81769b8); l (`phy` as the pico rect): not now (#8); pins: colors and line points pinned before the draw loops, closures pinned; the remaining vals escape (pub, pool) |
 | lang `exs/hello.atm` | changed | `"Tick " ++ i` failed (`++` refuses a number); now `print("Tick", i)` (#10); `print("Bye!")`, one style of print (#11) |
 | lang `exs/stdin.atm` | ok | runs ok; both exs in `make test-exs`, part of `make test` (#11) |
+| README block 1 (Hello World) | changed | the same bug as `exs/hello.atm`; now the same text, and `make test-exs` checks that README shows `exs/hello.atm` |
+| README blocks 2-5 (install, build, run, vim) | todo | shell commands; sections Local and Global are `TODO` |
