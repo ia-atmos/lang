@@ -29,3 +29,4 @@ Pending: the author chooses the set and the order.
 
 | Example | Status | Comment |
 |---|---|---|
+| env-pico `exs/birds` 01-11 | changed | done by the author (env-pico 430277bc..98f5887e): fewer parentheses and blank lines (01, then 02-11); title in `pico.open [title=...]`; sine derived from `x` (no `ang` state, wing by `cos`); one `birds.cfg` with `--cfg`; seedless `math.randomseed()`, no `os` import; `watching bird` with no parentheses |
