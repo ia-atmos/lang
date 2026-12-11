@@ -652,6 +652,23 @@ CFG_ITEM_BOOL("undo", func () { game_opt_undo_enabled }, func (v) { set game_opt
 CFG_ITEM_BOOL("undo", \{ game_opt_undo_enabled }, \{ set game_opt_undo_enabled = it })
 ```
 
+### A search in chain stops at the first hit with `||` (pico-1oom#18)
+
+A search in chain that stops at the first hit is written with `||` (and
+`cond && f(x)` for a guarded step), not with a table of `[cond, x]` pairs
+walked by a loop (the author, 2026-12-11, in pico-1oom: "sim, aplica").
+A false guard gives `false`, so a result that must be nil ends in
+`|| nil`.
+
+```
+;; not
+pin tbls = [ [cond=true, tbl=A], [cond=use_cfg, tbl=B] ]
+loop _, t in tbls { if t.cond { val o = find(name, t.tbl); if o != nil { return o } } }
+;; but
+val f = \(tbl) { find(name, tbl) }
+val o = f(A) || (use_cfg && f(B))
+```
+
 ## Modules & Libraries
 
 ### The names of a module go by its prefix (sdl-tux#33)
