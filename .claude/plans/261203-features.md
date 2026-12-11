@@ -637,3 +637,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-tux#44: the author ("sim, mantenha o bloco nativo"): no math.f64; the native block is the idiom for 64-bit math under float=32; relayed to sdl-tux.
 - context rename: env-sdl nothing to migrate; sdl-snxkx main 71df2f1 (2 sites), 47/47. Left: env-pico, env-ray, pico-frescogo.
 - context rename: env-pico main cb61610 (77/77); pico-frescogo master 4815552 (18 sites in tela.atm, 45/46). Left: env-ray.
+- #213 done: lang main cb67940e (--cfg replaces x.cfg; --env now replaces the env of x.cfg, no port affected in 12-10 snapshots).
