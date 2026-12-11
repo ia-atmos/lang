@@ -1686,3 +1686,13 @@ Branch cli-cfg b7f1677e (implemented in atmos-cli). Gated here on main
 + cli-cfg: asan make test 0 fail (cases 754, cli 55); tree equal to the
 gated one. Port snapshots of 12-10: no program run with --env has env
 in its own cfg. My draft of --cfg (local cfg-opt 27032745) is dropped.
+
+## iter-fields: test iter-fields-01 closes atmos#37: merged into main 4c5ab51c (2026-12-11)
+
+From atmos-iter (TODO-iter #102). The author there answered "A" to the
+option "close #37 as done by `iter.nv`/`iter.n`, no merge of the old
+branch `fields`". Branch iter-fields 7a49f4fa adds only the test
+tst/cases/iter-fields-01 (fields of a table by iter.nv and iter.n, the
+pico-slides#81 case). No runtime change. Gated: asan make test 0 fail
+(cases 755, cli 55). Merged with approval here ("Sim"). The old branch
+`fields` stays unmerged and is kept.
