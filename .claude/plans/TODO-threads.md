@@ -678,3 +678,15 @@ and direct counts, the test in `a_inc` would depend on being inside a
   `unpin` does (one reference, the place left with nil; also takes a
   constructor or the result of a call); `unshare s` leaves `s` with
   nil, destroys the box and gives its contents with no copy.
+- #3i (2026-12-11, the author: "o unshare teria que ser um await
+  talvez?"; before: "tb nao precisa saber se a thread terminou?",
+  answered: the count of the box says it, #3f.1). Put to him:
+  #3i.1 (recommended) `unshare s` waits, as an await, while threads
+  still hold the box, and wakes as an event of the loop when the last
+  one really ends (normal end or after an abort, #5.1); immediate when
+  none holds it; another reference in the program (a name, a field) is
+  still an error, since no wait would end it. So the box keeps the
+  holds of threads apart from the references of the program. It also
+  works as "join and take". Only inside a task; abortable; a thread
+  that never ends makes it wait forever, as an await of the thread.
+  #3i.2 an error whenever the count is not 1.
