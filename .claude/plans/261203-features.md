@@ -626,3 +626,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #205 phase 4 sdl-flare done: main 463a000 (lang 9eb43492, env-sdl dc435b31), 38 runs identical to the original, plain and ASAN; unit goldens changed only in format.
 - Blank `==>` error fixed: lang main e3f49e03 (atm_step_end kept the first error), case env-step-err-01; relayed to sdl-flare.
 - atmos#213: the author asked in env-pico for `--cfg=<file>` (verified: "Tem opção de compilação de usar outro cfg?", "--cfg"); routed to atmos-lang; open: x.cfg beside ignored (recommended) or merged.
+- atmos-stmts: the author ("sim, sem alias"): `in C, spawn/tasks/await/do` renamed to `context C, ...`, no alias; sent to atmos-lang (ports will need a rename).
