@@ -1130,26 +1130,23 @@ static Expr* parser_dcl (void) {
 
     dcl->u.dcl.n = parser_ids(&dcl->u.dcl.ids);
     if (accept_str("=")) {
-        if (check_str("spawn")) {
-            Expr* spw = parser_spawn();
-            if (spw->tag == E_SPAWN_BLK) {
-                // pin t = spawn {...}: the block is promoted to an
-                // anonymous task with its own identity
-                if (strcmp(dcl->tk.str, "pin")) {
-                    err(dcl->tk,
-                        "invalid assignment : unexpected transparent task");
-                }
-                Expr* p = mk(E_PROTO, spw->tk);
-                p->u.proto.task = 1;
-                p->u.proto.blk  = spw->u.sblk.blk;
-                Expr* e = mk(E_SPAWN, spw->tk);
-                e->u.spawn.f = p;
-                spw = e;
+        Expr* spw = check_str("spawn") ? parser_spawn() : parser_exprs();
+        if (spw->tag == E_SPAWN_BLK) {
+            // pin t = spawn {...}, also as `pin t = in X, spawn {...}`:
+            // the block is promoted to an anonymous task with its own
+            // identity
+            if (strcmp(dcl->tk.str, "pin")) {
+                err(dcl->tk,
+                    "invalid assignment : unexpected transparent task");
             }
-            dcl->u.dcl.set = spw;
-        } else {
-            dcl->u.dcl.set = parser_exprs();
+            Expr* p = mk(E_PROTO, spw->tk);
+            p->u.proto.task = 1;
+            p->u.proto.blk  = spw->u.sblk.blk;
+            Expr* e = mk(E_SPAWN, spw->tk);
+            e->u.spawn.f = p;
+            spw = e;
         }
+        dcl->u.dcl.set = spw;
     }
     return dcl;
 }
