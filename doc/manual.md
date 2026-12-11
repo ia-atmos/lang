@@ -5298,8 +5298,11 @@ es -> iter.v -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5
   `math.random(m, n)` and former versions of Atmos, `b` is excluded, as in a
   range: `math.random(0, 1)` is always `0`, and a coin is `math.random(0, 2)`
   (`etc/review-ranges.py` lists the calls of a project to review)
-- `math.randomseed(n)`: sets the seed of the random numbers; `math.random` and
-  [`iter.random`](#iter) use the same generator
+- `math.randomseed(n)`: sets the seed of the random numbers, which then are the
+  same at each run; with no `n`, a seed of its own (from the time, the clock
+  and an address), so that the numbers differ at each run, as in Lua 5.4;
+  with no call, the numbers start the same at each run;
+  [`iter.random`](#iter) uses the same algorithm, each with its own state
 - `math.huge`: the infinity
 - `math.pi`: the value of π
 
@@ -5412,9 +5415,11 @@ Sources:
 - `iter.cycle(x)`: the elements of `x` again and again, with no copy; an empty
   `x` gives none (`cycle([x])` repeats `x`)
 - `iter.orbit(x, f)`: `x`, `f(x)`, `f(f(x))`..., with no end
-- `iter.random(seed [, a, b])`: the numbers of a pseudo-random generator from
+- `iter.random([seed [, a, b]])`: the numbers of a pseudo-random generator from
   `seed`, with no end, as [`math.random`](#math) gives them with the same
-  bounds (`[0,1)`, `[0,a)` or `[a,b)`); the same seed gives the same numbers
+  bounds (`[0,1)`, `[0,a)` or `[a,b)`); the same seed gives the same numbers,
+  and a `nil` seed, or none, is a seed of its own, other at each run, as
+  `math.randomseed()` makes (`iter.random(nil, 1, 7)` is dice)
 - `iter.slices(v, sep)`: the pieces of the [vector](#vector) `v` between the
   occurrences of the subsequence `sep`, each a [slice](#slices) of `v`, with
   no list and no copy

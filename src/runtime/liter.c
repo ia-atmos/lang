@@ -526,7 +526,8 @@ static AStatus src_orbit (AFunc* self, int argc, AVal* argv) {
 }
 
 // random(seed [, a, b]): the numbers of the generator from `seed`, as
-// math.random gives them (atmos-iter#62a); caps: state, a, b, nb
+// math.random gives them (atmos-iter#62a); a nil seed, or none, is a seed
+// of its own, other at each run (atmos-libs#38a); caps: state, a, b, nb
 static AStatus random_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
@@ -543,14 +544,14 @@ static AStatus random_next (AFunc* self, int argc, AVal* argv) {
 
 static AStatus src_random (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    for (int i=0; i<argc && i<3; i++) {
+    for (int i=1; i<argc && i<3; i++) {
         if (!a_isnum(argv[i])) {
             return a_error("invalid argument to 'random' : expected number : got %s",
                 a_typename(argv[i]));
         }
     }
     AVal sd = arg(argc, argv, 0);
-    if (!a_isnum(sd)) {
+    if (sd.type!=A_NIL && !a_isnum(sd)) {
         return a_error("invalid argument to 'random' : expected number : got %s",
             a_typename(sd));
     }
@@ -558,7 +559,7 @@ static AStatus src_random (AFunc* self, int argc, AVal* argv) {
     a_iter_tag(it, A_ITER_SOURCE);
     A_FUNC_OF(it)->step = 1;
     AVal* c = A_FUNC_OF(it)->caps;
-    c[0] = a_int((AInt) atm_rng_seed(a_dbl(sd)));
+    c[0] = a_int((AInt) ((sd.type == A_NIL) ? atm_rng_auto() : atm_rng_seed(a_dbl(sd))));
     c[1] = arg(argc, argv, 1);
     c[2] = arg(argc, argv, 2);
     c[3] = a_int((argc > 1) ? ((argc > 2) ? 2 : 1) : 0);

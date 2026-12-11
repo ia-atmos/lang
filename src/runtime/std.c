@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "atmos.h"
 #include "lib.h"
@@ -720,14 +721,33 @@ uint32_t atm_rng_step (uint32_t x) {
 // the golden ratio), so that small seeds (1, 2, 3...) do not start with
 // states of few bits, whose first numbers are near 0 (sdl-snxkx finding
 // 35)
-uint32_t atm_rng_seed (double n) {
-    uint32_t x = (uint32_t) (int64_t) n + 0x9E3779B9u;
+static uint32_t rng_mix (uint32_t x) {
+    x += 0x9E3779B9u;
     x ^= x >> 16;
     x *= 0x85EBCA6Bu;
     x ^= x >> 13;
     x *= 0xC2B2AE35u;
     x ^= x >> 16;
     return (x == 0) ? 0x9E3779B9u : x;
+}
+
+uint32_t atm_rng_seed (double n) {
+    return rng_mix((uint32_t) (int64_t) n);
+}
+
+// A seed of its own (atmos-libs#37a, #38a), as Lua 5.4 makes one: the
+// time, the CPU clock (a tick counter on a board with no clock), the
+// address of a local (which varies from run to run on a host with
+// address randomization), and a count, so that two seeds of the same
+// run differ.
+uint32_t atm_rng_auto (void) {
+    static uint32_t count = 0;
+    int local;
+    uint64_t t = (uint64_t) time(NULL);
+    uint64_t c = (uint64_t) clock();
+    uint64_t a = (uint64_t) (uintptr_t) &local;
+    uint64_t h = t ^ (c << 20) ^ (a >> 4) ^ ((uint64_t) ++count * 0x9E3779B97F4A7C15ull);
+    return rng_mix((uint32_t) (h ^ (h >> 32)));
 }
 
 static uint32_t RNG = 0x9E3779B9u;
@@ -773,9 +793,15 @@ static AStatus math_random (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// math.randomseed(n)
+// math.randomseed(n): the numbers from `n`, the same at each run
+// math.randomseed(): from a seed of its own, other at each run
+// (atmos-libs#37a); with neither, the numbers start the same at each run
 static AStatus math_randomseed (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    if (arg(argc, argv, 0).type == A_NIL) {
+        RNG = atm_rng_auto();
+        return A_OK;
+    }
     double n = 0;
     if (argn(argc, argv, 0, "randomseed", &n) != A_OK) {
         return A_ERROR;

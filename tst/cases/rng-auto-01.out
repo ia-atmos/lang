@@ -1,0 +1,9 @@
+316	875
+true
+true
+4	false
+true
+true
+false	invalid argument to 'randomseed' : expected number : got bytes
+false	invalid argument to 'random' : expected number : got bytes
+false	invalid argument to 'random' : expected number : got bytes
