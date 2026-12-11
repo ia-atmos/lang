@@ -711,3 +711,28 @@ and direct counts, the test in `a_inc` would depend on being inside a
   #6.2 I/O allowed; at the end the program does not join a stuck
   thread: it exits and the system kills it (not on the boards).
   #6.3 I/O allowed, interrupted by a signal (POSIX only).
+- #6, the author (2026-12-11): what is the signal of #6.3, is it
+  `pthread_cancel`; and "um dos usos de threads sera chamar C direto.
+  nao temos controle sobre o que vai estar la". Answered: the signal
+  is `pthread_kill(t, SIGUSR1)` with a handler and no `SA_RESTART`: a
+  blocking system call returns `EINTR`, and the thread sees the flag
+  only if the C code then returns (many libraries retry on `EINTR`);
+  it does not stop a loop in C; POSIX only. `pthread_cancel` is
+  another thing: it ends the thread at a cancellation point, in the
+  middle of whatever it holds. With arbitrary C in the block, nothing
+  portable guarantees a stop, so #6.1 is withdrawn and the design must
+  tolerate a thread that never stops instead of promising to stop it.
+  Put to him as #6.4 (recommended now):
+  - anything may be called in a thread, C included; the flag of #5.1
+    stops the code written in Atmos; C may cooperate by polling it (a
+    function of the C API, name to choose);
+  - a thread stuck in C stays stuck: the program never waits for it
+    on its own (abort stays immediate); its memory and what it holds
+    stay alive (a bounded leak per stuck thread);
+  - the only wait is the one the program writes, `unshare`, which is
+    abortable (a timeout around it);
+  - the end of the program does not join stuck threads (this changes
+    the "join of all" of #5.1): a short grace for those that see the
+    flag, then the process exits and the system ends the rest; on the
+    boards the port ends the thread by its own means (FreeRTOS
+    `vTaskDelete`, RP2040 reset of the second core), to check.
