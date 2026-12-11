@@ -1,0 +1,21 @@
+import math, iter, to, is ; ;; a seed of its own (atmos-libs#37a, #38a): math.randomseed() and
+;; iter.random with a nil seed, or none, differ at each run; with no call,
+;; math.random starts the same at each run
+print(math.random(1000), math.random(1000))
+math.randomseed(7)
+val a = math.random(1000)
+math.randomseed(7)
+print(a == math.random(1000))
+math.randomseed()
+val r = math.random()
+print(r >= 0 && r < 1)
+;; two seeds of its own in a run differ
+val x = to.vector(iter.random() -> take(4))
+val y = to.vector(iter.random(nil) -> take(4))
+print(#x, is.deep(x, y))
+val ds = iter.random(nil, 1, 7) -> take(100)
+print(ds -> all(\{ it >= 1 && it < 7 }) -> run)
+print(to.vector(iter.random(3) -> take(3)) -> is.deep(to.vector(iter.random(3) -> take(3))))
+print(catch true { math.randomseed("x") })
+print(catch true { iter.random("x") })
+print(catch true { iter.random(nil, "x") })

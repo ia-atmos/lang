@@ -110,6 +110,7 @@ AStatus atm_iter_join_next   (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e);
 // the generator of `math.random` and `iter.random` (std.c)
 uint32_t atm_rng_step (uint32_t x);
 uint32_t atm_rng_seed (double n);
+uint32_t atm_rng_auto (void);
 AStatus  atm_rng_num  (uint32_t x, const char* f, int argc, AVal* argv, AVal* out);
 
 // the functions of `iter` into `iter` (liter.c)
