@@ -909,3 +909,8 @@ and direct counts, the test in `a_inc` would depend on being inside a
   POSIX only; `thread=true` on a board is a build error; the facts
   stay recorded. (2) define now the interface of a port (create, end,
   mutex), with the RP2040 limited to one thread.
+- #9.1, decided by the author 2026-12-11 ("1"): the first version of
+  threads is for POSIX only; `thread=true` on a board is a build
+  error. The facts on ESP32 and RP2040 stay recorded for later.
+  With #4p.1, #8.2 and #9.1 no design question is open; only the costs
+  to measure when implemented. Threads stay on hold.

@@ -118,8 +118,11 @@ Ideas for later, not decided: `await s` inside a thread (#3j);
 
 ## 5. Open
 
-- The boards (ESP32, RP2040): whether `pthread_cancel` exists, how a
-  port ends a thread.
+- The boards come later: the first version is for POSIX only, and
+  `thread=true` on a board is a build error (#9.1). ESP-IDF has a
+  partial pthreads whose `pthread_cancel` returns ENOSYS; the RP2040
+  has one second core and no pthreads. There, stage 1 would be the
+  flag only, and stage 2 the kill of the port.
 - Costs to measure when implemented: the test of the header, the
   checkpoints.
 - No port needs threads today; `pico-1oom` (the AI of a turn) is the
