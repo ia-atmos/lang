@@ -936,3 +936,8 @@ and direct counts, the test in `a_inc` would depend on being inside a
 - Confirmed by the author 2026-12-11 ("1"): the audit of the counts at
   the exit of each `lock` is included, under `--debug` only, as a tool
   for the tests (it proves the list of store paths of P1 complete).
+- 2026-12-11: the author noted that `lang-next` is in `main` (checked:
+  yes, `main` c7edae1 is 968 commits ahead of it) and asked about a
+  branch `threads`. It exists; `main` was merged into it (clean, only
+  the plan files differ; tests not run, no code of the session). The
+  base of the implementation is `main`.

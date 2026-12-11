@@ -22,17 +22,22 @@ to the author instead of bending it.
   enumerable facts, no em-dashes. Items are `#N`, never reused; one
   decision at a time, the recommended option first. Documents, code and
   commits in English.
-- Branch `threads`. It holds plans only and is 657 commits behind
-  `lang-next` (4c1455d): merge `origin/lang-next` into it first (no
-  rebase, no force push). Run `make test` with `ATMOS_ASAN=1` and
-  `make test-cfgs` before saying anything is ready. **Do not merge into
-  `main` or `lang-next`**: when the author approves, tell the session
-  `atmos-lang`, which measures the ports and merges. No pull requests.
+- Branch `threads`, which already exists. On 2026-12-11 `main`
+  (c7edae1, which contains `lang-next`) was merged into it: it differs
+  from `main` only by the plan files, no code. Work there; keep it up to
+  date by merging `origin/main` (no rebase, no force push). Run
+  `make test` with `ATMOS_ASAN=1` and `make test-cfgs` before saying
+  anything is ready. **Do not merge into `main`**: when the author
+  approves, tell the session `atmos-lang`, which measures the ports and
+  merges. No pull requests.
 - The vocabulary is "frozen" (`atmos-const#17a`). In the code the flag of
   a frozen function is still named `closed` (`AFunc.closed`,
   `Proto.closed`).
 
-## 1. The code as it is (lang-next 4c1455d)
+## 1. The code as it is
+
+Read at `lang-next` 4c1455d; the names below were found again on `main`
+c7edae1, which is ahead of it: check each before relying on it.
 
 | What | Where |
 |---|---|
