@@ -838,3 +838,6 @@ and direct counts, the test in `a_inc` would depend on being inside a
   enters and leaves as a copy with `*`, frozen tables too (a new
   identity); `unshare` takes everything out with no copy. This
   replaces #3c.3 (by reference) of earlier the same day.
+- #6.5, confirmed by the author 2026-12-11 ("#6.5 sim"): stage 1 of an
+  abort is the flag together with a deferred `pthread_cancel`,
+  disabled inside a `lock`, one cleanup handler for every way out.
