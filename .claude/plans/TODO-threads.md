@@ -808,3 +808,22 @@ and direct counts, the test in `a_inc` would depend on being inside a
   Consequence noted: C that never returns inside a `lock` is never
   cut and keeps the box locked; who waits for that box waits (the
   program's wait is abortable).
+- His questions (2026-12-11), answered:
+  1. The parameter in the `.cfg` (a proposal, #7): in `atm`, as
+     `float`, `clock`, `pin`: `atm = [thread=true]` builds with threads
+     (the build option agreed on 2026-12-04); `atm = [thread=[kill=1000]]`
+     also turns stage 2 on, the value being the time in milliseconds;
+     no `kill`, no stage 2. Per thread: not proposed now.
+  2. With stage 2 on, could the checkpoints (loop, call) be left out.
+     Answered: possible only if code in Atmos is itself safe to cut
+     anywhere, and today it is not: it allocates through `malloc` all
+     the time (a cut there hangs the program). It would need an
+     allocator of the thread with no lock (an arena), every native
+     call and every runtime section with a libc lock wrapped in
+     disable / enable, and the thread in asynchronous mode from its
+     start (otherwise every abort of a computing thread waits the
+     whole time of the watchdog). Then the unsafe path becomes the
+     normal one and one missed section is a rare hang. Recommended:
+     keep the checkpoints (a load and a branch; cost to measure when
+     implemented, the similar test measured +1.2% to +4.7%); decide on
+     that number whether an option without them is worth it.
