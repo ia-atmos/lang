@@ -654,3 +654,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - rngseed merged: lang main fdd6aaf3 (756 asan, cfgs 48): math.randomseed() and iter.random(nil) seed on their own.
 - #205 phase 4 pico-1oom done: master d2da9f8 on lang cdb27c3e; full suite plain and ASAN (state 2834/0, 109 saves, moo13 109/0, cmdline 31/0). Phase 4 left: doom.
 - IDIOMS: search in chain with || (pico-1oom#18, the author "sim, aplica").
+- atmos-review created (session_011eECogccHqezV1iaPTHPTu): the author reviews all examples and marks them with comments.
