@@ -628,3 +628,23 @@ and direct counts, the test in `a_inc` would depend on being inside a
   program takes the result. `*` stays for looking while they run.
   Not proposed: moving one field out of a live box (the field may be
   shared inside the box).
+- #3d / #3h, the author (2026-12-11): the names are `share` and
+  `unshare`, "assim como pin/unpin"; may `share` take an id whose value
+  has one reference and set it to nil ("assim como o unpin?"); what
+  does `unshare` do to the box. Note: no `unpin` exists in the
+  repository (searched every branch at lang-next 4c1455d); read here as
+  "takes the value out of the name, which becomes nil". Answered:
+  - `share(e)` consumes its operand: a temporary (a constructor, a
+    call), or a name, which becomes nil. The value and every mutable
+    value inside it must have one reference (the conditions of `&e` in
+    lang-next), else an error; no copy, the objects change owner.
+  - `unshare(s)` is the inverse: the count of the box must be 1 (this
+    name; every thread that received it has ended), else an error; the
+    contents change owner to the program and are returned as a fresh
+    unpinned value; the shell of the box (header, mutex) is destroyed;
+    the name becomes nil. So there is no "dead box" state: a later
+    `lock s` meets nil.
+  - Seen while answering, for option A: a frozen literal (`"abc"`)
+    belongs to the program and is never released, so it could stay in
+    a box by reference with no count; only values frozen at run time
+    would need `*`. To check in the implementation.
