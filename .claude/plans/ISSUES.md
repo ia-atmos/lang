@@ -1625,3 +1625,14 @@ in an inner block still errors. Option B (count value-holders apart from
 names) is in TODO.md. Branch hold-top 5cbb89ef, cases hold-top-01 and
 hold-top-err-01, manual note in the escape section; asan make test 0
 fail (cases 741), test-cfgs 48; tree equal.
+
+## step-pay: an error of an emit in a step keeps its message: merged into main e3f49e03 (2026-12-11)
+
+sdl-flare (2026-12-11): an uncaught error raised in a reaction to an
+env-sdl event printed the trace and a blank `==>`. Cause: `atm_step_chk`
+sets the payload aside when `atm_emit` fails inside a step, and
+`atm_step_end` dropped it when the step also gave an error status (env-sdl
+gives the status of its emits: `st = sdl_frame()`). Now the first error,
+payload and trace, is always restored. The author: "sim, pode fazer o
+merge". Branch step-pay 8b46cd72, case env-step-err-01 with fixture
+env/e04; asan make test 0 fail (cases 742), test-cfgs 48; tree equal.
