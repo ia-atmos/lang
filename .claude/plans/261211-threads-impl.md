@@ -231,7 +231,7 @@ beside what the pin already checks there, e.g. `a_hold`: one compare of
 `pinned`). The error names the line that leaks. Locals declared inside
 the `lock`, and those of a function it calls, need no check: they end
 before it does. In a thread the pin is off, so these checks must not sit
-behind `ATM_PIN_*`. Proposed, to confirm with the author: an audit of
+behind `ATM_PIN_*`. Also decided (2026-12-11): an audit of
 the counts at the exit of each `lock` under `--debug`, as an oracle for
 the tests. A missed store path is a silent race: list the paths first.
 

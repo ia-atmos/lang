@@ -933,3 +933,6 @@ and direct counts, the test in `a_inc` would depend on being inside a
   every store of a dynamic value in builds with threads, as one compare
   of `pinned`, a byte the pin check already reads there; nothing in
   builds without threads.
+- Confirmed by the author 2026-12-11 ("1"): the audit of the counts at
+  the exit of each `lock` is included, under `--debug` only, as a tool
+  for the tests (it proves the list of store paths of P1 complete).
