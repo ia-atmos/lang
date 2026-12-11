@@ -488,3 +488,20 @@ Decided by the author, 2026-12-11:
   program would both write it), so inside a table passed by `*` it is
   copied or the table is refused; copied is #4i.1. Recorded as #4i.1
   again, by the session from his sentence, to be confirmed.
+- #3c, the author (2026-12-11): "dentro da thread, os valores precisam
+  de lock, certo? entao qual o problema exatamente?". Answered: the
+  lock of the box excludes the other users of the box, not the program,
+  which counts the same frozen table (`val x = k`) with no lock, since
+  outside the box it is an ordinary value. His intuition holds under
+  one more rule, the one of Céu (#3g, put to him): a `lock` of a thread
+  runs only between two reactions of the program (the program holds one
+  global mutex during each reaction). Then inside a `lock` a thread may
+  write any header; the program never sees a box change in the middle
+  of a reaction; the `lock` of the program needs no wait at all (it
+  replaces the "acquisition is an await" of 261204-threads-shared.md).
+  Price: the locks of all threads are serialized with the reactions and
+  with each other (one mutex, not one per box). Outside a `lock` the
+  thread still never writes a foreign header: what it takes out of the
+  box is held until the thread ends, as a value passed by `&`.
+  #3g.1 (recommended) the global mutex of Céu; #3g.2 a mutex per box
+  with atomic counts on frozen values; #3g.3 per box with queued holds.
