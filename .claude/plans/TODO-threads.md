@@ -522,3 +522,8 @@ voltar a falar dos argumentos". Open on the arguments: #4j, #4k, #4l,
   thread a mutable copy of its own (as `xval.copy`), under the rule of
   every copy: flat; frozen values inside stay by reference; a nested
   mutable table is refused.
+- #4m.2, decided by the author ("2"): a static value (nil, boolean,
+  number, tag) may be listed with no sign, `thread (&k, *t, n)`; a
+  bare name holding any other type is an error at the start of the
+  thread. (`&n` / `*n` on a static stay accepted, by the session, to
+  be confirmed.)
