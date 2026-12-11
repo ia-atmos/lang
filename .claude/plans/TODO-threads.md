@@ -548,3 +548,10 @@ voltar a falar dos argumentos". Open on the arguments: #4j, #4k, #4l,
   carries everything inside it (nested tables, mutable strings); frozen
   values of the program inside stay by reference; an open function or a
   bound value inside is an error.
+- Confirmed by the author, 2026-12-11 ("confirmo os tres itens"):
+  #4i.1 (a mutable string inside a table passed by `*` is copied with
+  it); `&n` / `*n` accepted on static values (#4m); `&e` on the result
+  for a frozen value of the program (#4l).
+  Arguments and result are closed, but for one small case: a value
+  frozen at run time inside the thread, as a result. Open: #3g, #3d,
+  #3e and the rest of the shared value.
