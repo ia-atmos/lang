@@ -758,3 +758,23 @@ and direct counts, the test in `a_inc` would depend on being inside a
   on abort, the flag and `pthread_cancel` together, as Céu, deferred,
   disabled inside `lock`, with the cleanup handler; where it does not
   exist, or for a C loop, the tolerance of #6.4.
+- #6, the author (2026-12-11): try the safe mode; if the thread is
+  still alive, try the unsafe mode, after an arbitrary watchdog, "tipo
+  1s". Answered: feasible. Stage 1: flag + deferred cancel (#6.5).
+  Stage 2, after the time: asynchronous cancel. The type of cancel is
+  set by the thread itself, so the program sends a signal whose
+  handler, in the thread, switches to `PTHREAD_CANCEL_ASYNCHRONOUS`
+  (works on glibc, which cancels this way itself; formally outside
+  what a handler may call). Never while the thread is inside a `lock`.
+  After 1 s a thread is certainly inside foreign C: code in Atmos sees
+  the flag within one iteration, so stage 2 never cuts the runtime.
+  Gain: the memory and the holds of the thread are released, an
+  `unshare` ends, a core stops spinning. Risk, of another size than a
+  leak: C cut inside `malloc` or `printf` dies holding the lock of the
+  allocator or of stdio, and the whole program may hang at its next
+  allocation or print; a library may be left corrupted. Safe only for
+  C that computes without allocating. On the boards stage 2 is the
+  kill of the port (`vTaskDelete`), with the same risk.
+  Put to him as #6.6: (1, recommended) stage 2 only when asked: an
+  option of the build or of the thread, with the time as its value,
+  off by default; (2) always, after 1 s; (3) never (#6.5 alone).
