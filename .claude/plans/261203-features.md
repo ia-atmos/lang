@@ -657,3 +657,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-review created (session_011eECogccHqezV1iaPTHPTu): the author reviews all examples and marks them with comments.
 - atmos-threads (FYI): the author reopened and closed most of the threads design (2026-12-11); on hold, nothing implemented; summary 261211-threads-design.md on branch threads. Open: run-time frozen value as thread result, tag created inside a thread, boards.
 - atmos-review: birds and rocks reviewed by the author (in env-pico); open [dim=] done by env-pico; storm simplifications a-j sent to env-pico (TODO-review 1d5e7d9).
+- atmos-review: env-pico examples done (storm in 5 modules; atmos-review now pushes env-pico itself); lang exs done: hello.atm was broken, fixed; new make test-exs in make test (d4d3885). Next: README.
