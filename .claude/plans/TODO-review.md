@@ -44,4 +44,4 @@ Then the sets of lang: exs, README, guide, manual.
 | lang `exs/hello.atm` | changed | `"Tick " ++ i` failed (`++` refuses a number); now `print("Tick", i)` (#10); `print("Bye!")`, one style of print (#11) |
 | lang `exs/stdin.atm` | ok | runs ok; both exs in `make test-exs`, part of `make test` (#11) |
 | README block 1 (Hello World) | changed | the same bug as `exs/hello.atm`; now the same text, and `make test-exs` checks that README shows `exs/hello.atm` |
-| README blocks 2-5 (install, build, run, vim) | todo | shell commands; sections Local and Global are `TODO` |
+| README blocks 2-5 (install, build, run, vim) | changed | sections Local and Global (`TODO`) removed; run with `./atmos` (#13), also in `exs/README.md` |

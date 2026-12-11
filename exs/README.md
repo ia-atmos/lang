@@ -1,8 +1,8 @@
 # Examples
 
 ```
-atmos --env=clock exs/hello.atm
-printf 'one\ntwo\nquit\nthree\n' | atmos exs/stdin.atm
+./atmos --env=clock exs/hello.atm
+printf 'one\ntwo\nquit\nthree\n' | ./atmos exs/stdin.atm
 ```
 
 - `hello.atm`:
