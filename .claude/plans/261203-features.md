@@ -632,3 +632,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-stmts: the author ("Sim"): creation forms of context/solo/stage keep only `, spawn` and `, tasks`; `, await` removed. Sent to atmos-lang.
 - atmos-stmts: the author approved implementing ("Pode implementar então?"); scope with atmos-lang. Asked atmos-lang for the commit and the port uses of `in X,` to relay the rename.
 - atmos-stmts: the author ("Sim"): one defer with sections `defer { :mute {} :unmute {} :exit {} }`; mixing sections and plain code is an error; `defer :mute {}` forms dropped. Sent to atmos-lang.
+- atmos-stmts 1-3 on lang main 3681a0f4 (`in X,` -> `context X,`, `context X {}`, solo/stage creation forms; 749 asan). Rename relayed to all ports and envs (known uses: env-pico ctx-layer, snkrx shared.atm:92, env-ray platformer:184). Item 4 (defer sections) on branch stmts3, waits for the author's merge. sdl-tux#44 (64-bit math in float=32) with the author.
