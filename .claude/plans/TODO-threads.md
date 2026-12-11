@@ -518,3 +518,7 @@ voltar a falar dos argumentos". Open on the arguments: #4j, #4k, #4l,
 - #4k: `*x` of a frozen value: an error, or a mutable copy of it.
 - #4l: the result of the thread has no sign: what may come back, how.
 - #4m: static values in the list: a sign required, or bare `n`.
+- #4k.1, decided by the author ("1"): `*x` of a frozen value gives the
+  thread a mutable copy of its own (as `xval.copy`), under the rule of
+  every copy: flat; frozen values inside stay by reference; a nested
+  mutable table is refused.
