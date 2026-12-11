@@ -4,10 +4,10 @@ val w = :Context [enter=\{ set n = n + 1 ; print("+") }, leave=\{ print("-") }]
 task Coin () {
     await :take
 }
-pin coins = in w, tasks()
+pin coins = context w, tasks()
 spawn {
-    in w, do {
-        in w, spawn { loop on :draw { print("tiles") } }
+    context w {
+        context w, spawn { loop on :draw { print("tiles") } }
         spawn @coins Coin()
         spawn @coins Coin()
         await false

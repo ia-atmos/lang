@@ -1307,6 +1307,9 @@ static void res (Expr* e) {
             if (e->u.spawn.cpat != NULL) {
                 res_patt(e->u.spawn.cpat);
             }
+            if (e->u.spawn.gpat != NULL) {
+                res_patt(e->u.spawn.gpat);
+            }
             res(e->u.spawn.pool);
             res(e->u.spawn.f);
             res_list(&e->u.spawn.args);
@@ -1319,6 +1322,9 @@ static void res (Expr* e) {
             res(e->u.tasks.ctx);
             if (e->u.tasks.cpat != NULL) {
                 res_patt(e->u.tasks.cpat);
+            }
+            if (e->u.tasks.gpat != NULL) {
+                res_patt(e->u.tasks.gpat);
             }
             res(e->u.tasks.n);
             break;

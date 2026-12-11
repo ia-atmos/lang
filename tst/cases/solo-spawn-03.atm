@@ -1,0 +1,28 @@
+;; the solo stack is ordered by activation, and a solo may leave from
+;; the middle (atmos-stmts, 2026-12-11)
+task Modal (s) {
+    loop e on :key {
+        print(s, e@0)
+    }
+}
+spawn {
+    stage {
+        pin a = solo <:key>, spawn Modal("a")
+        pin b = solo <:key>, spawn Modal("b")
+        await :x
+        abort b
+        await :x
+        abort a
+        await(false)
+    }
+}
+spawn {
+    loop e on :key {
+        print("outside", e@0)
+    }
+}
+emit :key [1]       ;; b, the most recent
+emit :x
+emit :key [2]       ;; a
+emit :x
+emit :key [3]       ;; none: the stage hears again

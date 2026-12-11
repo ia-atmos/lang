@@ -1,0 +1,7 @@
+;; atmos-stmts (2026-12-11): solo|stage [<P>], spawn T() | spawn {...} | tasks(n)
+pin m = solo <:key>, spawn T(1)
+solo, spawn {
+    await :x
+}
+pin ss = stage, tasks(4)
+pin s = stage <:key>, spawn T(2)

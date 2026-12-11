@@ -1,1 +1,1 @@
-context-err-3.atm : line 2 : near 'in' : invalid in : expected spawn, await, tasks or do
+context-err-3.atm : line 2 : near 'context' : invalid context : expected spawn or tasks

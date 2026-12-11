@@ -1,0 +1,2 @@
+;; solo, binds a spawn or a pool
+solo, print(1)

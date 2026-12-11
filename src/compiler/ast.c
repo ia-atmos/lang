@@ -236,8 +236,16 @@ void ast_dump (Expr* e) {
             break;
         case E_SPAWN:
             printf("(spawn ");
+            if (e->u.spawn.gkind != 0) {
+                printf("%s ", (e->u.spawn.gkind == 1) ? "stage" : "solo");
+                if (e->u.spawn.gpat != NULL) {
+                    printf("<");
+                    dump_patt(e->u.spawn.gpat);
+                    printf("> ");
+                }
+            }
             if (e->u.spawn.ctx != NULL) {
-                printf("in ");
+                printf("context ");
                 if (e->u.spawn.cpat != NULL) {
                     printf("<");
                     dump_patt(e->u.spawn.cpat);
@@ -272,8 +280,16 @@ void ast_dump (Expr* e) {
             break;
         case E_TASKS:
             printf("(tasks");
+            if (e->u.tasks.gkind != 0) {
+                printf(" %s", (e->u.tasks.gkind == 1) ? "stage" : "solo");
+                if (e->u.tasks.gpat != NULL) {
+                    printf(" <");
+                    dump_patt(e->u.tasks.gpat);
+                    printf(">");
+                }
+            }
             if (e->u.tasks.ctx != NULL) {
-                printf(" in ");
+                printf(" context ");
                 if (e->u.tasks.cpat != NULL) {
                     printf("<");
                     dump_patt(e->u.tasks.cpat);

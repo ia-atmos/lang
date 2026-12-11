@@ -913,7 +913,7 @@ static int ctx_pass (ATrailX* x) {
 }
 
 // Two trails are the same context if they are the same trail, or if
-// they are bound to the same value (`in X, ...`).
+// they are bound to the same value (`context X, ...`).
 static int ctx_same (ATrail* a, ATrail* b) {
     if (a == b) {
         return 1;
@@ -964,7 +964,7 @@ static int ctx_chain (ATask* t, int i, ATrail** out) {
                 t = (ATask*) nd;
                 break;
             }
-            // a pool bound to a context: `in X, tasks()`
+            // a pool bound to a context: `context X, tasks()`
             if (nd->hdr.type == A_TASKS) {
                 ATrail* tr = ((ATasks*)nd)->ctx;
                 if (tr!=NULL && tr->x!=NULL && tr->x->ctx) {
@@ -1075,7 +1075,7 @@ static AStatus ctx_val (AVal v, AVal tag, AVal ken, AVal klv,
     return A_OK;
 }
 
-// in X, do {...}: trail `i` is bound to the value X.
+// context X {...}: trail `i` is bound to the value X.
 AStatus a_trail_context_val (ATask* t, int i, AVal v, AVal tag, AVal ken,
                              AVal klv)
 {
@@ -1093,7 +1093,7 @@ AStatus a_trail_context_val (ATask* t, int i, AVal v, AVal tag, AVal ken,
     return A_OK;
 }
 
-// in X, spawn T(...)  in X, tasks(): the binding waits for the task
+// context X, spawn T(...)  context X, tasks(): the binding waits for the task
 // or the pool created next.
 static struct {
     int     on;
@@ -2068,8 +2068,24 @@ A_INLINE AStatus emit_node_g (ANode* n, uint32_t time, AVal evt, const int C) {
     a_inc(me);
 
     AStatus st = A_OK;
+    // a pool that is a solo or a stage (`solo, tasks()`), as a trail is
+    ACap save;
+    ATrail* g = NULL;
+    if (C && n->hdr.type==A_TASKS) {
+        g = ((ATasks*)n)->ctx;
+        if (g!=NULL && g->x!=NULL && g->x->gkind!=0) {
+            save = CAP;
+            if (cap_out(time) && g==CAP.g) {
+                CAP.in = 1;
+            } else if (g->x->gkind==A_STAGE && g->x->gn>0 && !cap_out(time)) {
+                st = cap_find(g, evt, time);
+            }
+        } else {
+            g = NULL;
+        }
+    }
     int pass = 1;
-    if (n->muted) {
+    if (st==A_OK && n->muted) {
         st = filt_pass(n->filt, n->nfilt, evt, &pass);
     }
     if (st==A_OK && pass) {
@@ -2089,6 +2105,12 @@ A_INLINE AStatus emit_node_g (ANode* n, uint32_t time, AVal evt, const int C) {
             }
             node_trav(n, -1);
         }
+    }
+    if (C && g!=NULL) {
+        if (CAP.path != save.path) {
+            free(CAP.path);
+        }
+        CAP = save;
     }
 
     a_dec(me);
@@ -2174,54 +2196,76 @@ void a_trail_mute (ATask* t, int i, AVal tag, APatt** fs, int n) {
     x->nfilt = n;
 }
 
-// `stage P {...}` and `solo P {...}`, before the block starts. A solo
-// takes the nearest stage above it, in the tree of tasks.
-AStatus a_trail_solo (ATask* t, int i, int kind, APatt** fs, int n) {
-    ATrail* me = &t->trs[i];
-    ATrailX* x = trail_x(me);
-    x->gkind  = kind;
-    x->gfilt  = malloc((n > 0 ? n : 1) * sizeof(APatt*));
-    memcpy(x->gfilt, fs, n * sizeof(APatt*));
-    x->ngfilt = n;
-    AStatus st = filt_start(x->gfilt, x->ngfilt);
-    if (st!=A_OK || kind==A_STAGE) {
-        return st;
-    }
+// The nearest stage above a solo (`me`, or NULL for a check): from
+// trail `i` of `t`, or from the node `nd` (as a pool), up the tree. A
+// task or a pool may be a stage itself (`stage, spawn`, `stage,
+// tasks()`). With `ppath`, also the path down to the solo. NULL: none.
+static ATrail* stage_find (ATrail* me, ATask* t, int i, ANode* nd,
+                           void*** ppath, int* pk)
+{
     int cap = 0;
     int k   = 0;
     void** path = NULL;
+    #define SOLO_PUSH(p) do {                                   \
+        if (ppath != NULL) {                                    \
+            if (k == cap) {                                     \
+                cap  = (cap == 0) ? 8 : cap*2;                  \
+                path = realloc(path, cap * sizeof(void*));      \
+            }                                                   \
+            path[k++] = (p);                                    \
+        }                                                       \
+    } while (0)
     ATrail* up = NULL;
     while (up == NULL) {
-        ATrail* tr = &t->trs[i];
-        if (tr!=me && tr->x!=NULL && tr->x->gkind==A_STAGE) {
-            up = tr;
-            break;
-        }
-        if (k+2 > cap) {
-            cap  = (cap == 0) ? 8 : cap*2;
-            path = realloc(path, cap * sizeof(void*));
-        }
-        path[k++] = tr;
-        if (i > 0) {
-            i = t->desc->trails[i].up;
-            continue;
-        }
-        ANode* nd = &t->node;
-        do {
-            if (k+1 > cap) {
-                cap  = cap*2;
-                path = realloc(path, cap * sizeof(void*));
+        if (nd == NULL) {
+            ATrail* tr = &t->trs[i];
+            if (tr!=me && tr->x!=NULL && tr->x->gkind==A_STAGE) {
+                up = tr;
+                break;
             }
-            path[k++] = nd;
-            i  = nd->trail;
-            nd = nd->up;
-        } while (nd!=NULL && nd->hdr.type!=A_XTASK);
+            SOLO_PUSH(tr);
+            if (i > 0) {
+                i = t->desc->trails[i].up;
+                continue;
+            }
+            nd = &t->node;
+        }
+        SOLO_PUSH(nd);
+        i  = nd->trail;
+        nd = nd->up;
         if (nd == NULL) {
             free(path);
-            return a_error("invalid solo : expected enclosing stage");
+            return NULL;
         }
-        t = (ATask*) nd;
+        if (nd->hdr.type == A_XTASK) {
+            t  = (ATask*) nd;
+            nd = NULL;
+        } else if (nd->hdr.type == A_TASKS) {
+            ATrail* g = ((ATasks*)nd)->ctx;
+            if (g!=NULL && g!=me && g->x!=NULL && g->x->gkind==A_STAGE) {
+                up = g;
+            }
+        }
     }
+    #undef SOLO_PUSH
+    if (ppath != NULL) {
+        *ppath = path;
+        *pk    = k;
+    }
+    return up;
+}
+
+// A solo registers in the nearest stage above it, with the path down to
+// it: from trail `i` of `t` (`me`), or from the pool `from` (`me` is its
+// trail).
+static AStatus solo_up (ATrail* me, ATask* t, int i, ANode* from) {
+    void** path = NULL;
+    int k = 0;
+    ATrail* up = stage_find(me, t, i, from, &path, &k);
+    if (up == NULL) {
+        return a_error("invalid solo : expected enclosing stage");
+    }
+    ATrailX* x = me->x;
     x->gpath = path;
     x->gpn   = k;
     x->gup   = up;
@@ -2230,6 +2274,86 @@ AStatus a_trail_solo (ATask* t, int i, int kind, APatt** fs, int n) {
     u->gs[u->gn++] = me;
     NSOLO++;
     return A_OK;
+}
+
+// solo, spawn T(...): whether a stage is above the task to be created
+// in `up` (a pool, or the current task).
+static int solo_can (ANode* up) {
+    if (up->hdr.type == A_TASKS) {
+        ATrail* g = ((ATasks*)up)->ctx;
+        if (g!=NULL && g->x!=NULL && g->x->gkind==A_STAGE) {
+            return 1;
+        }
+        return stage_find(NULL, NULL, 0, up, NULL, NULL) != NULL;
+    } else if (up->hdr.type==A_XTASK && a_trl!=NULL) {
+        return stage_find(NULL, (ATask*)up, a_trl->idx, NULL, NULL, NULL) != NULL;
+    }
+    return 0;
+}
+
+// The kind and the filters of a solo or a stage (takes them over).
+static AStatus solo_set (ATrail* me, int kind, APatt** fs, int n) {
+    ATrailX* x = trail_x(me);
+    x->gkind  = kind;
+    x->gfilt  = malloc((n > 0 ? n : 1) * sizeof(APatt*));
+    memcpy(x->gfilt, fs, n * sizeof(APatt*));
+    x->ngfilt = n;
+    return filt_start(x->gfilt, x->ngfilt);
+}
+
+// `stage P {...}` and `solo P {...}`, before the block starts. A solo
+// takes the nearest stage above it, in the tree of tasks.
+AStatus a_trail_solo (ATask* t, int i, int kind, APatt** fs, int n) {
+    ATrail* me = &t->trs[i];
+    AStatus st = solo_set(me, kind, fs, n);
+    if (st!=A_OK || kind==A_STAGE) {
+        return st;
+    }
+    return solo_up(me, t, i, NULL);
+}
+
+// solo [<P>], spawn T(...)  stage [<P>], tasks(): the binding waits for
+// the task or the pool created next.
+static struct {
+    int     kind;           // 0: none
+    APatt** filt;
+    int     nfilt;
+} GPEND;
+
+static void solo_pend_clear (void) {
+    for (int i=0; i<GPEND.nfilt; i++) {
+        patt_free(GPEND.filt[i]);
+    }
+    free(GPEND.filt);
+    GPEND.kind  = 0;
+    GPEND.filt  = NULL;
+    GPEND.nfilt = 0;
+}
+
+AStatus a_solo_bind (int kind, APatt** fs, int n) {
+    solo_pend_clear();
+    GPEND.kind = kind;
+    if (n > 0) {
+        GPEND.filt = malloc(n * sizeof(APatt*));
+        memcpy(GPEND.filt, fs, n * sizeof(APatt*));
+        GPEND.nfilt = n;
+    }
+    return A_OK;
+}
+
+// The task (trail 0 of `t`) or the pool (`from`, whose trail is `me`)
+// takes the pending binding.
+static AStatus solo_take (ATrail* me, ATask* t, ANode* from) {
+    int kind = GPEND.kind;
+    AStatus st = solo_set(me, kind, GPEND.filt, GPEND.nfilt);
+    free(GPEND.filt);       // the filters themselves are taken over
+    GPEND.kind  = 0;
+    GPEND.filt  = NULL;
+    GPEND.nfilt = 0;
+    if (st!=A_OK || kind==A_STAGE) {
+        return st;
+    }
+    return solo_up(me, t, 0, from);
 }
 
 // An emit traverses the tree, and then the code that emitted goes on in
@@ -2676,6 +2800,11 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
         return a_error("invalid spawn : expected tasks pool");
     }
 
+    if (GPEND.kind==A_SOLO && !solo_can(up)) {
+        // checked before the task exists
+        a_settop(base);
+        return a_error("invalid solo : expected enclosing stage");
+    }
     ATask* t = task_new(A_FUNC_OF(proto), up, base);
     if (a_trl!=NULL && t->mindepth>a_trl->conf) {
         a_trl->conf = t->mindepth;
@@ -2719,8 +2848,15 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
     }
     a_cpy(dst, a_obj(&t->node.hdr));
     if (PEND.on) {
-        // in X, spawn T(...): the task lives in the context
+        // context X, spawn T(...): the task lives in the context
         AStatus st = ctx_pend_take(&t->trs[0]);
+        if (st != A_OK) {
+            return st;
+        }
+    }
+    if (GPEND.kind != 0) {
+        // solo, spawn T(...)  stage, spawn T(...): the task itself
+        AStatus st = solo_take(&t->trs[0], t, NULL);
         if (st != A_OK) {
             return st;
         }
@@ -2731,6 +2867,7 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
 AStatus a_spawn (AVal* dst, AVal proto, AVal pool, int base) {
     AStatus st = spawn_(dst, proto, pool, base);
     ctx_pend_clear();
+    solo_pend_clear();
     return st;
 }
 
@@ -2745,6 +2882,7 @@ AStatus a_trail_spawn (ATask* t, int i) {
 AStatus a_tasks (AVal* dst, AVal max) {
     if (max.type!=A_NIL && !a_isnum(max)) {
         ctx_pend_clear();
+        solo_pend_clear();
         return a_error("invalid tasks limit : expected number");
     }
     ATasks* ts = calloc(1, sizeof(ATasks));
@@ -2752,13 +2890,22 @@ AStatus a_tasks (AVal* dst, AVal max) {
     ts->max = a_isnum(max) ? (int)a_dbl(max) : -1;
     node_add((a_cur != NULL) ? &a_cur->node : &ROOT.node, &ts->node);
     a_cpy(dst, a_obj(&ts->node.hdr));
-    if (PEND.on) {
-        // in X, tasks(): a trail that stands for the pool in the chains
+    if (PEND.on || GPEND.kind!=0) {
+        // a trail that stands for the pool in the chains
         ts->ctx = calloc(1, sizeof(ATrail));
         ts->ctx->status = TR_SUSPENDED;
-        return ctx_pend_take(ts->ctx);
     }
-    return A_OK;
+    AStatus st = A_OK;
+    if (PEND.on) {
+        // context X, tasks()
+        st = ctx_pend_take(ts->ctx);
+    }
+    if (st==A_OK && GPEND.kind!=0) {
+        // solo, tasks()  stage, tasks(): the pool as a whole, even empty
+        st = solo_take(ts->ctx, NULL, &ts->node);
+    }
+    solo_pend_clear();
+    return st;
 }
 
 ///////////////////////////////////////////////////////////////////////////////

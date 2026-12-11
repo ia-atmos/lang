@@ -1,6 +1,6 @@
 ;; #4: a leave that is not a function
 spawn {
-    in :Context [enter=\{ nil }, leave=10], do {
+    context :Context [enter=\{ nil }, leave=10] {
         await false
     }
 }

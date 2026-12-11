@@ -1082,7 +1082,7 @@ typedef struct ATrailX {
     AVal     enter;
     AVal     leave;
     AVal     cval;
-    // the value it is bound to (`in X, ...`): its identity
+    // the value it is bound to (`context X, ...`): its identity
     AVal     cobj;
     // `context <P>`: applied only for the emits that match the filter,
     // matched once per emit (`ctime`: the time of the last match)
@@ -1199,7 +1199,8 @@ typedef struct ATasks {
     // its tasks that were not freed yet, alive or not: what they hold
     // in `pub` is released with the pool
     struct ATask* all;
-    // `in X, tasks()`: a trail that holds the context of the pool
+    // `context X, tasks()`, `solo, tasks()`, `stage, tasks()`: a trail
+    // that holds the context of the pool, or makes it a solo or a stage
     struct ATrail* ctx;
 } ATasks;
 
@@ -1238,6 +1239,10 @@ AStatus a_spawn_in (AVal* dst, AVal proto, int base, AVal h);
 // transparent block.
 AStatus a_trail_spawn (struct ATask* t, int i);
 AStatus a_trail_solo  (struct ATask* t, int i, int kind, struct APatt** fs, int n);
+// solo [<P>], spawn T(...)  stage [<P>], tasks(): the task or the pool
+// created by the next `a_spawn` or `a_tasks` is a solo or a stage
+// (`kind`); takes over the `n` filters.
+AStatus a_solo_bind (int kind, struct APatt** fs, int n);
 
 // End of the block that started trail `i`, if it is still active: it
 // is aborted. As `a_pin_end`, the trail `me` that executes the block
@@ -1248,12 +1253,12 @@ void a_trail_doom (struct ATask* t, int i);
 // mute P on :T {...}: events `:T [true]` and `:T [false]` mute and
 // unmute trail `i` from now on. Takes over the filters (`!P`).
 void a_trail_mute (struct ATask* t, int i, AVal tag, APatt** fs, int n);
-// in X, do {...}: binds trail `i` to the context value X, before it
+// context X {...}: binds trail `i` to the context value X, before it
 // starts. X is `:Context [enter=f, leave=g]`: `tag`, `ken` and `klv`
 // are the tag and the two keys.
 AStatus a_trail_context_val (struct ATask* t, int i, AVal v, AVal tag,
                              AVal ken, AVal klv);
-// in X, spawn T(...)  in X, tasks(): binds the task or the pool created
+// context X, spawn T(...)  context X, tasks(): binds the task or the pool created
 // by the next `a_spawn` or `a_tasks`; takes over the `n` filters.
 AStatus a_ctx_bind (AVal v, AVal tag, AVal ken, AVal klv,
                     struct APatt** fs, int n);

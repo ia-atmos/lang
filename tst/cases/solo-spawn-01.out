@@ -1,0 +1,7 @@
+screen	:a
+modal	:b
+modal	:esc
+closed
+screen	:c
+block
+screen	:e

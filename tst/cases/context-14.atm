@@ -1,6 +1,6 @@
 ;; #4: the value must hold functions
 spawn {
-    in :Context [enter=1, leave=2], do {
+    context :Context [enter=1, leave=2] {
         await false
     }
 }
