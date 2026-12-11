@@ -30,6 +30,8 @@ The author's next steps (2026-12-11):
 3. Check the pins (smallest scope of all uses, as in birds 2255951b).
 4. storm: general simplification; it looks more complicated than it needs.
 
+Changes in env-pico are applied by the session env-pico; atmos-review reviews the diffs and proposes (the author, #3, 2026-12-11).
+
 Then the sets of lang: exs, README, guide, manual.
 
 ## Inventory
