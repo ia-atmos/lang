@@ -896,3 +896,16 @@ and direct counts, the test in `a_inc` would depend on being inside a
   time inside a thread (`xto.tag(s)`) is refused, an error; tag
   literals, reading and comparing tags stay allowed. No lock on the
   table of tags.
+- The boards, facts looked up 2026-12-11 (documentation, not tested):
+  - ESP32 (ESP-IDF): a partial pthreads over FreeRTOS;
+    `pthread_cancel()` returns ENOSYS. So stage 1 is the flag only (C
+    blocked in a call is not interrupted); stage 2 would be
+    `vTaskDelete`, abrupt as the asynchronous cancel.
+  - RP2040 (pico-sdk): no pthreads; one second core,
+    `multicore_launch_core1` / `multicore_reset_core1` (abrupt). So one
+    thread at a time, stage 1 the flag only, stage 2 the reset of the
+    core. FreeRTOS exists for it as an alternative.
+  Put to the author as #9: (1, recommended) the first version is for
+  POSIX only; `thread=true` on a board is a build error; the facts
+  stay recorded. (2) define now the interface of a port (create, end,
+  mutex), with the RP2040 limited to one thread.
