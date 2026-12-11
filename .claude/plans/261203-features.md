@@ -643,3 +643,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#37 iter.fields: the author ("#37 passe para atmos-iter para fecharmos lá"); sent to atmos-iter to rebase branch fields (e150abc) on main and ask the author for the merge.
 - atmos#37 closed in atmos-iter (the author "A"): iter.nv/iter.n cover it; fields not merged; test on branch iter-fields with atmos-lang.
 - #205 phase 4 env-web done: main 631caa8 (lang cc6db3f8, env-pico f36a95b7), CI green, site published, 50 steps pass in Chromium; keys char/key/keypad/raw; still --emit=c + emcc (atmos-cli#41 open). Phase 4 left: doom, pico-1oom.
+- iter-fields test merged: lang main 4c5ab51c (755 asan), closes atmos#37.
