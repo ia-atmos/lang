@@ -483,3 +483,8 @@ Decided by the author, 2026-12-11:
   belong to the program and need neither. To study when threads leave
   the hold.
 - #4i stays open (he asked only what #4i.1 was).
+- #4i (2026-12-11, the author: "tem que ser copiada, ne?"): answered
+  yes: a mutable string cannot go by reference (the thread and the
+  program would both write it), so inside a table passed by `*` it is
+  copied or the table is refused; copied is #4i.1. Recorded as #4i.1
+  again, by the session from his sentence, to be confirmed.
