@@ -3479,6 +3479,11 @@ static void ceil_up (AVal v, int d, uint32_t lin) {
 // adoption; when its block ends it is dead, and the reference stays
 // valid.
 AStatus a_out_chk (AVal v) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid set :out : unexpected thread");
+    }
+#endif
     if (v.type!=A_XTASK && v.type!=A_TASKS) {
         return a_error("invalid set :out : expected task or pool : got %s",
             a_typename(v));
@@ -3495,6 +3500,11 @@ AStatus a_out_chk (AVal v) {
 
 // set :out pub = v: the pub of the running task.
 AStatus a_out_pub (AVal v) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid set :out : unexpected thread");
+    }
+#endif
     ATask* t = a_cur;
     if (t == NULL) {
         return a_error("invalid pub : expected enclosing task");
@@ -3850,6 +3860,13 @@ int a_pdepth (AVal v) {
 }
 
 AStatus a_pin (AVal* slot) {
+#ifdef ATM_THREAD
+    // a thread has no pin (atmos-threads#1): also in a function that it
+    // calls
+    if (a_thr != NULL) {
+        return a_error("invalid pin : unexpected thread");
+    }
+#endif
     AVal v = *slot;
     if (!A_DYN(v)) {
         return A_OK;
@@ -4525,6 +4542,13 @@ void a_ret_forget (AObj* o) {
 }
 
 AStatus a_pin_set (AVal* slot, AVal v, int d) {
+#ifdef ATM_THREAD
+    // a thread has no pin (atmos-threads#1): also in a function that it
+    // calls
+    if (a_thr != NULL) {
+        return a_error("invalid pin : unexpected thread");
+    }
+#endif
     // a literal belongs to no block (atmos-const#21): the slot only
     // refers to it
     if (A_DYN(v) && v.u.o->pinned!=A_KONST) {
@@ -4750,6 +4774,11 @@ static void clr_deep (AVal v, uint32_t d) {
 }
 
 void a_pin_clr (AVal* slot) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return;
+    }
+#endif
     if (NRETS > 0) {
         a_ret_end(slot);
     }
@@ -5016,6 +5045,12 @@ void a_orph_doom (ATrail* me) {
 }
 
 int a_pin_end (ATrail* me, AVal* slot, AStatus* st, int base) {
+#ifdef ATM_THREAD
+    // a pin refused in a thread (a_pin) left nothing
+    if (a_thr != NULL) {
+        return 0;
+    }
+#endif
     AVal v = *slot;
     // only what is still pinned in this very block
     if (v.type<A_STR || !v.u.o->pinned || v.u.o->depth!=(uint32_t)a_depth) {

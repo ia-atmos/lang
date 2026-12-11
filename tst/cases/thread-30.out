@@ -1,0 +1,5 @@
+==> ERROR:
+ |  thread-30.atm:6 (call)
+ |  thread-30.atm:6 (call)
+ v  thread-30.atm:3 (throw)
+==> invalid pin : unexpected thread

@@ -511,6 +511,12 @@ static AVal tag_hash (const char* s, size_t n) {
 // (atmos#82c).
 static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
+#ifdef ATM_THREAD
+    // a thread makes no tag (atmos-threads#8.2)
+    if (a_thr != NULL) {
+        return a_error("invalid thread : 'xto.tag' : a thread makes no tag");
+    }
+#endif
     AVal v = arg(argc, argv, 0);
     if (v.type!=A_STR && !(v.type==A_SLICE && A_SLICE_BYTES(v))) {
         return a_error("invalid argument to 'to.tag' : expected bytes : got %s",

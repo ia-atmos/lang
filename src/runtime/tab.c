@@ -533,6 +533,11 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
 static AStatus check (AVal t);
 
 AStatus a_out_tab (AVal t, AVal k, AVal v) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid set :out : unexpected thread");
+    }
+#endif
     if (is_pub(t, k)) {
         return a_error("invalid set :out : unexpected pub");
     }
@@ -661,6 +666,11 @@ AStatus a_setindex_last (AVal t, AVal v) {
 
 // set :out t@+ = v: the place is the next index of `t`, now.
 AStatus a_out_next (AVal* k, AVal t) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid set :out : unexpected thread");
+    }
+#endif
     if (t.type == A_SLICE) {
         return a_error("invalid set : a slice does not grow");
     }

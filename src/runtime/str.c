@@ -13,6 +13,20 @@ static AStr** TAB = NULL;
 static size_t CAP = 0;
 static size_t CNT = 0;
 
+// With threads (atmos-threads#8.2): the table is shared by the program
+// and its threads, under a mutex, and a tag is never released (one more
+// reference, its own), so that a thread finds it with no count of its
+// own (a thread does not write the header of a value of the program).
+#ifdef ATM_THREAD
+#include <pthread.h>
+static pthread_mutex_t TMX = PTHREAD_MUTEX_INITIALIZER;
+#define T_LOCK()   pthread_mutex_lock(&TMX)
+#define T_UNLOCK() pthread_mutex_unlock(&TMX)
+#else
+#define T_LOCK()
+#define T_UNLOCK()
+#endif
+
 // The 64-bit FNV-1a of the bytes: fixed across runs, builds and
 // platforms. `to.tag(s, :hash)` names a tag by all of it; the intern
 // table takes its low 32 bits.
@@ -51,7 +65,16 @@ static void grow (void) {
 
 // An interned string or tag: the two kinds share the table, and equal
 // contents of different kinds are different objects.
+static AVal intern_ (const char* s, size_t len, uint8_t type);
+
 static AVal intern (const char* s, size_t len, uint8_t type) {
+    T_LOCK();
+    AVal v = intern_(s, len, type);
+    T_UNLOCK();
+    return v;
+}
+
+static AVal intern_ (const char* s, size_t len, uint8_t type) {
     if ((CNT+1)*2 > CAP) {
         grow();
     }
@@ -61,7 +84,9 @@ static AVal intern (const char* s, size_t len, uint8_t type) {
         AStr* x = TAB[i];
         if (x->hash==h && x->len==len && x->hdr.type==type &&
             !memcmp(x->s,s,len)) {
-            x->hdr.rc++;
+            if (!A_THR_FOREIGN(&x->hdr)) {
+                x->hdr.rc++;
+            }
             return a_obj(&x->hdr);
         }
         i = (i + 1) & (CAP - 1);
@@ -85,6 +110,11 @@ static AVal intern (const char* s, size_t len, uint8_t type) {
     x->s[len] = '\0';
     TAB[i] = x;
     CNT++;
+#ifdef ATM_THREAD
+    // its own reference: never released (see TMX); a thread does not
+    // count the one that it gets
+    x->hdr.rc = A_THR_FOREIGN(&x->hdr) ? 1 : 2;
+#endif
     return a_obj(&x->hdr);
 }
 
@@ -197,6 +227,7 @@ void a_str_free (AStr* s) {
         }
         return;
     }
+    T_LOCK();
     size_t i = s->hash & (CAP - 1);
     while (TAB[i] != s) {
         i = (i + 1) & (CAP - 1);
@@ -216,6 +247,7 @@ void a_str_free (AStr* s) {
     }
     TAB[i] = NULL;
     CNT--;
+    T_UNLOCK();
 }
 
 void a_str_quit (void) {

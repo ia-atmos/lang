@@ -684,6 +684,8 @@ which becomes the program's (a frozen value of the program comes as a
 mutable copy).
 As `&`, a `*` that starts a line is not a product: `*e` is the copy of the
 result, and `*"..."` a mutable string.
+A thread has no `pin`, also in a function that it calls, and makes no tag
+(`to.tag`).
 For now, `&x` takes no value pinned to a block (`pin`); use `*x`.
 An abort of the task does not wait for the thread: the program goes on at
 once, and the thread stops at its next step of a loop or call, or, if it is

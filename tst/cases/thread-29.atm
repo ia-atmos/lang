@@ -1,0 +1,5 @@
+;; a thread has no pin (atmos-threads#1)
+print(thread () {
+    pin t = [1]
+    1
+})

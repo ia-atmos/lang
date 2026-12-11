@@ -289,6 +289,14 @@ static Var* declare (Tk tk, VarKind kind) {
     } else {
         bad = chk_hide(tk);
     }
+    // a thread has no pin (atmos-threads#1)
+    if (kind == V_PIN) {
+        for (Proto* p=PROTO; p!=NULL; p=p->up) {
+            if (p->thread) {
+                err(tk, "invalid thread : unexpected pin");
+            }
+        }
+    }
     Var* v = xalloc(sizeof(Var));
     v->bad  = bad;
     v->tk   = tk;

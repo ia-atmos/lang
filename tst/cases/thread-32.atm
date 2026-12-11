@@ -1,0 +1,4 @@
+;; `to` is open (its functions are): not in a thread
+import to
+val s = "abc"
+print(thread (*s) { to.tag(s) })

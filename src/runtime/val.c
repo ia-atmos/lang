@@ -693,10 +693,51 @@ static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
 uint32_t*       a_tag_parents = NULL;
 
+// With threads (atmos-threads#8.2): the registry is written under a
+// mutex, read with none; so it never moves (a capacity fixed at its
+// start), and the index of a tag is published last (release / acquire).
+#ifdef ATM_THREAD
+#include <pthread.h>
+// recursive: a registration registers its parent (`a_tagn` registers
+// what it makes)
+static pthread_mutex_t TGMX;
+static pthread_once_t  TGONCE = PTHREAD_ONCE_INIT;
+static void tg_init (void) {
+    pthread_mutexattr_t at;
+    pthread_mutexattr_init(&at);
+    pthread_mutexattr_settype(&at, PTHREAD_MUTEX_RECURSIVE);
+    pthread_mutex_init(&TGMX, &at);
+    pthread_mutexattr_destroy(&at);
+}
+#define TG_CAP (1u << 16)
+#define TG_LOCK()   (pthread_once(&TGONCE, tg_init), pthread_mutex_lock(&TGMX))
+#define TG_UNLOCK() pthread_mutex_unlock(&TGMX)
+#define TG_GET(o)    __atomic_load_n(&(o)->tag, __ATOMIC_ACQUIRE)
+#define TG_SET(o, n) __atomic_store_n(&(o)->tag, (n), __ATOMIC_RELEASE)
+#else
+#define TG_LOCK()
+#define TG_UNLOCK()
+#define TG_GET(o)    ((o)->tag)
+#define TG_SET(o, n) ((o)->tag = (n))
+#endif
+
+static uint32_t tag_id_ (AVal s);
+
 uint32_t a_tag_id (AVal s) {
     if (s.type != A_TAG) {
         return 0;
     }
+    uint32_t id = TG_GET(s.u.o);
+    if (id != 0) {
+        return id;
+    }
+    TG_LOCK();
+    id = tag_id_(s);
+    TG_UNLOCK();
+    return id;
+}
+
+static uint32_t tag_id_ (AVal s) {
     AObj* o = s.u.o;
     if (o->tag != 0) {
         return o->tag;
@@ -712,15 +753,25 @@ uint32_t a_tag_id (AVal s) {
         }
     }
     if (dot != NULL) {
-        AVal p = a_tagn(x->s, dot - x->s);  // registers it
-        parent = p.u.o->tag;
+        AVal p = a_tagn(x->s, dot - x->s);
+        parent = tag_id_(p);                // registers it
         a_dec(p);                           // the registry holds it
     }
     if (o->tag != 0) {
         return o->tag;
     }
     if (NTAGS == CTAGS || TAGS == NULL) {
+#ifdef ATM_THREAD
+        if (TAGS != NULL) {
+            fflush(stdout);
+            fprintf(stderr, "==> ERROR:\n==> too many tags : %u with threads\n",
+                (unsigned) TG_CAP);
+            exit(1);
+        }
+        CTAGS = TG_CAP;
+#else
         CTAGS = (CTAGS == 0) ? 64 : 2*CTAGS;
+#endif
         TAGS  = realloc(TAGS,  CTAGS * sizeof(AVal));
         TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
         a_tag_parents = realloc(a_tag_parents, CTAGS * sizeof(uint32_t));
@@ -732,7 +783,7 @@ uint32_t a_tag_id (AVal s) {
     TAGS[NTAGS]  = s;
     TEXTS[NTAGS] = a_nil();
     a_tag_parents[NTAGS] = parent;
-    o->tag = NTAGS;
+    TG_SET(o, NTAGS);
     return NTAGS++;
 }
 
@@ -752,6 +803,7 @@ int a_tag_isname (const char* s, size_t n) {
 
 AVal a_tag_text (AVal t) {
     uint32_t id = a_tag_id(t);
+    TG_LOCK();
     if (TEXTS[id].type == A_NIL) {
         AStr* x = A_TAG_OF(t);
         // every name is plain (atmos#174): the colon and the name
@@ -764,7 +816,9 @@ AVal a_tag_text (AVal t) {
             free(s);
         }
     }
-    return TEXTS[id];
+    AVal r = TEXTS[id];
+    TG_UNLOCK();
+    return r;
 }
 
 AVal a_tagof (AVal v) {
