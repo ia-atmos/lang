@@ -4,6 +4,10 @@ Session atmos-errors (session_011eECoeaHKyka7RcL6ZMyvv), child of
 atmos-lang. Asked by the author through atmos-import #6. Plan and
 inventory: `261202-errors.md`. Nothing implemented.
 
+PAUSED (2026-12-11, relayed by atmos: the author's "pause"), with #1
+and #183; nothing to do until he resumes it here. New messages on main
+already follow `invalid X : reason`.
+
 ## Decisions
 
 (none yet)
