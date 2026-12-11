@@ -656,3 +656,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - IDIOMS: search in chain with || (pico-1oom#18, the author "sim, aplica").
 - atmos-review created (session_011eECogccHqezV1iaPTHPTu): the author reviews all examples and marks them with comments.
 - atmos-threads (FYI): the author reopened and closed most of the threads design (2026-12-11); on hold, nothing implemented; summary 261211-threads-design.md on branch threads. Open: run-time frozen value as thread result, tag created inside a thread, boards.
+- atmos-review: birds and rocks reviewed by the author (in env-pico); open [dim=] done by env-pico; storm simplifications a-j sent to env-pico (TODO-review 1d5e7d9).
