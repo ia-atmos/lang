@@ -833,3 +833,8 @@ and direct counts, the test in `a_inc` would depend on being inside a
   Still open on the shared value: #3c (A or B; his later questions
   assume A), #3g, #3e. #6.5 (stage 1 with deferred cancel) was taken
   as agreed by his "#6.6 1"; to be confirmed.
+- #3c, decided by the author 2026-12-11 ("A"): what is in a shared box
+  exists only in the box. A static value crosses bare; anything else
+  enters and leaves as a copy with `*`, frozen tables too (a new
+  identity); `unshare` takes everything out with no copy. This
+  replaces #3c.3 (by reference) of earlier the same day.
