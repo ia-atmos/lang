@@ -882,3 +882,6 @@ and direct counts, the test in `a_inc` would depend on being inside a
   `lock await s` is lost; solved by the version of the box (enter at
   once if an emit came since the last `lock` of this one), or by a
   wait written inside the lock. Not decided.
+- 2026-12-11: summary of the design asked by the author, written as
+  `261211-threads-design.md`; it replaces `261202-threads-design.md`
+  and `261204-threads-shared.md`.
