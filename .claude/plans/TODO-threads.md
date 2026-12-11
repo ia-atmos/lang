@@ -462,3 +462,24 @@ Proposal for Atmos from it (#5, put to the author):
   (join of all threads). #5b the aborting block waits for the thread
   to stop (an abort that is no longer immediate). #5c as Céu: flag
   only at `lock`.
+
+Decided by the author, 2026-12-11:
+- #5.1: nobody waits for an aborted thread, except the end of the
+  program (join of all). The abort stays immediate; the thread tests
+  the flag (each `lock`, loop iteration and call), leaves by a jump,
+  frees its heap and does the ref-- of #3f.1. No `pthread_cancel`.
+- #3c (he wrote "#3b.3 ... #3b.2", read as #3c.3 and #3c.2): a frozen
+  table goes into the shared box by reference, identity kept (#3c.3);
+  if a copy turns out to be needed, it must be written with `*`
+  (#3c.2). Never an implicit copy (#3c.1 refused). His question: what
+  has the own memory of the box to do with it. Answered: not the
+  memory, the count. A reference kept in the box must hold the frozen
+  table alive, and that ref++/ref-- is done inside a `lock`, possibly
+  by a thread, while the program counts the same header with no lock.
+  Ways: (i) the count of frozen values atomic in thread builds
+  (simple; a cost on every program of that build, to measure);
+  (ii) holds and releases queued in the box and applied by the loop of
+  the program (no cost outside, more machinery). Frozen literals
+  belong to the program and need neither. To study when threads leave
+  the hold.
+- #4i stays open (he asked only what #4i.1 was).
