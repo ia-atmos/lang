@@ -619,3 +619,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-stmts: the author ("Sim, defer :mute unmute"): new scoped hooks `defer :mute {}` / `defer :unmute {}` (Céu: pause/resume); details open. Solo at creation reason: "a referência pode ser necessária, e usar um bloco em volta não daria certo".
 - atmos-stmts: the author ("Qq um"): defer :mute/:unmute fire on any mute, partial patterns included; sent to atmos-lang.
 - atmos-stmts: the author ("sim"): `stage` creation form (`stage, spawn T()`); sent to atmos-lang.
+- atmos-stmts: the author ("Ok"): a solo pool captures while the pool exists, even empty (as `mute ts`); sent to atmos-lang.
