@@ -639,3 +639,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - context rename: env-pico main cb61610 (77/77); pico-frescogo master 4815552 (18 sites in tela.atm, 45/46). Left: env-ray.
 - #213 done: lang main cb67940e (--cfg replaces x.cfg; --env now replaces the env of x.cfg, no port affected in 12-10 snapshots).
 - context rename done everywhere: env-ray main 48944ab (3 uses), 59/59 plain and ASAN.
+- #205 phase 4: the author chose env-web ("Vamos seguir com env-web"); told to migrate directly on main (lang cc6db3f8); atmos-cli#41 still waits for the author.
