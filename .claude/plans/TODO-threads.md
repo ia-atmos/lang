@@ -887,3 +887,8 @@ and direct counts, the test in `a_inc` would depend on being inside a
   and `261204-threads-shared.md`.
 - Confirmed by the author, 2026-12-11: the name of the option,
   `atm = [thread=[lock=:native]]` (#3g.a).
+- #4p.1, decided by the author 2026-12-11 ("1"): on the result of a
+  thread, `&e` means "arrives frozen", `*e` "arrives mutable". A frozen
+  value of the program comes back as the same reference; one frozen
+  inside the thread moves to the program, with everything inside, and
+  stays frozen.

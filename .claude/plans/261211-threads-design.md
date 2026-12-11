@@ -49,7 +49,7 @@ Per border:
 | Border | `&` | `*` |
 |---|---|---|
 | List of the thread | only a value already frozen; the list never freezes anything (#4j.1) | flat: frozen values inside by reference, a mutable string inside copied with it (#4i.1), a nested mutable table refused |
-| Result of the thread | a frozen value of the program, the same reference (#4l) | with everything inside, nested tables too (#4n.1) |
+| Result of the thread | arrives frozen: a frozen value of the program is the same reference, one frozen inside the thread moves to the program (#4l, #4p.1) | with everything inside, nested tables too (#4n.1) |
 | Shared box | not available: nothing in the box lives outside it (#3c A) | in and out (#3b.1) |
 
 How `&` stays safe with no lock (#3f.1): frozen is deep; the program
@@ -116,7 +116,6 @@ Ideas for later, not decided: `await s` inside a thread (#3j);
 
 ## 5. Open
 
-- A value frozen at run time inside the thread, as its result.
 - A tag created inside a thread (`xto.tag(s)`) meets the global table
   of tags: a lock in the runtime, or refused.
 - The boards (ESP32, RP2040): whether `pthread_cancel` exists, how a
