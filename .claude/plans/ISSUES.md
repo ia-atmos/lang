@@ -1696,3 +1696,15 @@ tst/cases/iter-fields-01 (fields of a table by iter.nv and iter.n, the
 pico-slides#81 case). No runtime change. Gated: asan make test 0 fail
 (cases 755, cli 55). Merged with approval here ("Sim"). The old branch
 `fields` stays unmerged and is kept.
+
+## rngseed: math.randomseed() and iter.random(nil) seed on their own: merged into main fdd6aaf3 (2026-12-11)
+
+From atmos-libs (#37a, #38a). The author said "sim" in atmos to "Libero a
+implementação da #37a e da #38a?" (go), and "sim, pode fazer o merge" here.
+`math.randomseed()` with no argument, and `iter.random()` or
+`iter.random(nil, a, b)`, take a seed of their own (atm_rng_auto: time,
+CPU clock, address of a local, a count, mixed as atm_rng_seed). With no
+call, math.random starts the same at each run; iter.random keeps its own
+state, same algorithm. New case rng-auto-01; manual updated. Branch
+rngseed 5a2f489d. Gated here on main + rngseed: asan make test 0 fail
+(cases 756), test-cfgs 48; tree equal to the gated one.
