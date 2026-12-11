@@ -1675,3 +1675,14 @@ sdl-tux asked for a way to compute in double where SuperTux does
 with `atm=[float=32]`. The author: "sim, mantenha o bloco nativo": no
 `math.f64` nor double literal; the native block is the accepted idiom,
 as `` `:boolean (double) (float) a_dbl($vy) > 0.1` ``. Relayed via atmos.
+
+## cli-cfg: --cfg=<file>, --env replaces the env of x.cfg: merged into main cb67940e (2026-12-11)
+
+From atmos-cli (#42b, #43a; atmos#213 for env-pico). The author there,
+asked "Do you approve atmos-lang merging the cli-cfg branch into main?":
+"Sim". `--cfg=<file>` reads that file in place of x.cfg, paths relative
+to its directory; any `--env` replaces the `env` of x.cfg as a whole.
+Branch cli-cfg b7f1677e (implemented in atmos-cli). Gated here on main
++ cli-cfg: asan make test 0 fail (cases 754, cli 55); tree equal to the
+gated one. Port snapshots of 12-10: no program run with --env has env
+in its own cfg. My draft of --cfg (local cfg-opt 27032745) is dropped.
