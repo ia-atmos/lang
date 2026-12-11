@@ -623,3 +623,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-stmts closed except one detail. Decided, not implemented: solo/stage creation forms (spawn, tasks, await), solo pool captures while it exists, defer :mute/:unmute on any mute. Rejected: solo t(b). Unchanged: mute, context, abort/watching, aimed emit (docs/tests merged lang 52bfcc60).
 - atmos-stmts complete: the author ("Não"): a solo capture does not fire defer :mute, only mutes do. All decisions with atmos-lang.
 - atmos-lang merges: in-spawn-blk (c2fa11ab: `val t = in X, spawn {...}` is an error, pin form is a task); hold-top (9eb43492, option A: top-level pins accepted by any holder) fixes sdl-flare false invalid escape, relayed; blank `==>` error not reproduced, asked flare for a case.
+- #205 phase 4 sdl-flare done: main 463a000 (lang 9eb43492, env-sdl dc435b31), 38 runs identical to the original, plain and ASAN; unit goldens changed only in format.
