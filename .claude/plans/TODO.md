@@ -468,8 +468,8 @@ solo pool).
 | termination | `abort t`, `abort ts` | — | `watching P {}` |
 
 - NEW `defer :mute {}` / `defer :unmute {}`: fired by any mute covering
-  the scope, partial patterns included. Open: whether a solo capture
-  also fires them.
+  the scope, partial patterns included. A solo capture does not fire
+  them (the author: "Não"); only mutes do. Discussion complete.
 - Creation forms exist because the reference is needed and a wrapping
   block would lose it. A solo/stage task uses the nearest stage where it
   lives; the solo stack is ordered by activation, a task may leave from
