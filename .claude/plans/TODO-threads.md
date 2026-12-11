@@ -959,3 +959,9 @@ session changed to Opus 5.5).
   (was 48), 4m52s.
 - Confirmed by the author 2026-12-11: an `env.cfg` may not ask for
   threads; `thread=[]` turns them on. Go for step 2.
+- The author (2026-12-11): `share` / `unshare` do not say much about
+  threads; he thought of something in the line of monitors; asked for
+  suggestions; the current names stay for now. Suggested (#10, open):
+  `protect` / `unprotect` (recommended: Ada's protected objects, a verb
+  pair as `pin` / `unpin`), `monitor` / `unmonitor`, `guard` /
+  `unguard`, `sync` / `unsync`; `lock s { }` stays for the access.
