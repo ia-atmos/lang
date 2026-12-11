@@ -827,3 +827,9 @@ and direct counts, the test in `a_inc` would depend on being inside a
      keep the checkpoints (a load and a branch; cost to measure when
      implemented, the similar test measured +1.2% to +4.7%); decide on
      that number whether an option without them is worth it.
+- #7, decided by the author ("#7 sim"): `atm = [thread=true]` builds
+  with threads (stage 1 only); `atm = [thread=[kill=1000]]` adds stage
+  2 after that time in milliseconds. The checkpoints are kept.
+  Still open on the shared value: #3c (A or B; his later questions
+  assume A), #3g, #3e. #6.5 (stage 1 with deferred cancel) was taken
+  as agreed by his "#6.6 1"; to be confirmed.
