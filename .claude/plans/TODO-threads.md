@@ -544,3 +544,7 @@ voltar a falar dos argumentos". Open on the arguments: #4j, #4k, #4l,
   tables), recommended, or flat as in the list.
 - Open, small: a value frozen at run time inside the thread (`&e`)
   lives in its memory; as a result it cannot go by `&`.
+- #4n.1, decided by the author ("1"): `*t` on the result of a thread
+  carries everything inside it (nested tables, mutable strings); frozen
+  values of the program inside stay by reference; an open function or a
+  bound value inside is an error.
