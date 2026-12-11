@@ -3396,6 +3396,11 @@ AStatus a_hold (AObj* h, AVal v) {
         if (!h->pinned && h->rc==1 && (h->ceil==0 || p<=(int)h->ceil)) {
             h->depth = p;
             h->lin   = v.u.o->lin;
+        } else if (MAIN!=NULL && p<=MAIN->depth) {
+            // A value of the top level of the program or of a module
+            // lives until the end of the program: it confines nothing, and
+            // a holder shared with names (a parameter) may take it
+            // (sdl-flare, 2026-12-10).
         } else {
             return a_err_pinned(v);
         }
