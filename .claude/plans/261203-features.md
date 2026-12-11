@@ -621,3 +621,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-stmts: the author ("sim"): `stage` creation form (`stage, spawn T()`); sent to atmos-lang.
 - atmos-stmts: the author ("Ok"): a solo pool captures while the pool exists, even empty (as `mute ts`); sent to atmos-lang.
 - atmos-stmts closed except one detail. Decided, not implemented: solo/stage creation forms (spawn, tasks, await), solo pool captures while it exists, defer :mute/:unmute on any mute. Rejected: solo t(b). Unchanged: mute, context, abort/watching, aimed emit (docs/tests merged lang 52bfcc60).
+- atmos-stmts complete: the author ("Não"): a solo capture does not fire defer :mute, only mutes do. All decisions with atmos-lang.
