@@ -855,3 +855,9 @@ and direct counts, the test in `a_inc` would depend on being inside a
   native literal inside a `lock` in a thread is a compile error by
   default, and allowed with an option of the `.cfg`. Name suggested by
   the session, to be confirmed: `atm = [thread=[lock=:native]]`.
+- #3e.1, decided by the author 2026-12-11 ("#3e 1"): `await s` /
+  `loop on s` waking the program when a thread leaves a `lock` on the
+  box: yes, after the first version. His question: does it make a
+  monitor. Answered: closer, on the side of the program only: one
+  implicit condition per box, every waiter woken, the wait outside the
+  lock (lock again and test). Threads get no wait.
