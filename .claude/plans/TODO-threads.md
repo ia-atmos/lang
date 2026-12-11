@@ -584,3 +584,15 @@ and direct counts, the test in `a_inc` would depend on being inside a
   global mutex.
 - #3g-mutex: one mutex per box, or the global one of Céu (the program
   never sees a box change during a reaction, and never waits). Open.
+- The author (2026-12-11): "para shareds, o lock nao pode fazer o papel
+  que o inicio/fim da thread fazem para o &?". Answered: yes, under one
+  condition. The start and the end of a thread are safe borders because
+  at those moments the program is the one running. A `lock` is the same
+  kind of border if the program is stopped while a thread is inside it:
+  the global mutex of Céu (#3g.1: held by the program during each
+  reaction, a `lock` of a thread runs between two reactions). Then the
+  store into the box counts directly (ref++ / ref--), no notes and no
+  atomic counts; outside a `lock` the thread still never writes a
+  foreign header. A mutex per box does not stop the program, and only
+  there the notes or the atomic counts are needed. So #3g-count and
+  #3g-mutex are one question again; #3g.1 recommended (as first put).
