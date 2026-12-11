@@ -736,3 +736,25 @@ and direct counts, the test in `a_inc` would depend on being inside a
     flag, then the process exits and the system ends the rest; on the
     boards the port ends the thread by its own means (FreeRTOS
     `vTaskDelete`, RP2040 reset of the second core), to check.
+- #6, the author (2026-12-11): "quero insistir no pthread_cancel. pq
+  ele existe se vc nao quer usa-lo?". Answered: the session ruled it
+  out too broadly. It is made to be used with three tools: deferred
+  mode (the default: it acts only at cancellation points, the blocking
+  calls of libc), cleanup handlers (`pthread_cleanup_push`), and
+  `pthread_setcancelstate` to switch it off in critical parts. The
+  objections of #5 are answered by the design itself:
+  - a lock left held: cancellation disabled while inside a `lock`
+    (the defect of Céu was not doing it);
+  - a leak: the thread has its own memory and no `pin`, so one cleanup
+    handler frees all of it and reports the end to the program (the
+    ref-- of #3f.1), exactly as the exit by the flag.
+  What remains: C that is not written for cancellation may leave its
+  own state leaked or inconsistent (the programmer's concern, as in
+  any C program with threads); a loop in C with no cancellation point
+  is not stopped (asynchronous mode would, but is unsafe for arbitrary
+  C); not available everywhere (Android has none; ESP-IDF and the
+  RP2040 SDK to check).
+  Put to him as #6.5 (recommended, replaces #6.4 as first choice):
+  on abort, the flag and `pthread_cancel` together, as Céu, deferred,
+  disabled inside `lock`, with the cleanup handler; where it does not
+  exist, or for a C loop, the tolerance of #6.4.
