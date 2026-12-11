@@ -49,8 +49,8 @@ out=$(mktemp)
     # and x.cfg; its environments, its flags, its options
     $A cfg/app
     $A cfg/app.atm
-    # the environments of --env come after those of x.cfg
-    $A --env=dir2/ cfg/app
+    # --env replaces the env of x.cfg (atmos-cli#43a): to add one, repeat it
+    $A --env=dir/ --env=dir2/ cfg/app
     # an option of x.cfg against one an environment requires; a field
     # that is not of a .cfg
     $A cfg/clash ; echo "exit $?"
@@ -61,10 +61,10 @@ out=$(mktemp)
     $A --debug=pin cfg/pin 2>&1 | tail -1
     # `clock`, the clock that comes with Atmos (atmos-envs#17d): alone,
     # as with no environment; primary only, so an error after another,
-    # also after one of x.cfg
+    # also with --env in place of the env of x.cfg
     $A --env=clock clock.atm
     $A --env=dir/ --env=clock progd.atm ; echo "exit $?"
-    $A --env=clock cfg/clock ; echo "exit $?"
+    $A --env=dir2/ --env=clock cfg/clock ; echo "exit $?"
     # with a secondary after it, the clock is the primary; a secondary
     # alone has no primary
     $A --env=clock --env=sec/ clocksec.atm ; echo "exit $?"
