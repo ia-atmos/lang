@@ -451,3 +451,27 @@ literal `:`/`:""` in code, `to.tag(":")`, `to.tag(':""')`, data). It would
 break sdl-pingus lang-next (5 level files: `target_id = :""`, `id = :""`)
 and env-pico (`pico.get.keyboard().key` is always `:""`), and lang tests
 tagtype-02, tagtype-03, str-01.
+
+## From atmos-stmts (2026-12-10/11): statements decided, none implemented
+
+Relayed by atmos-stmts (the author's words there: "Sigo as recomendações",
+"Sim", "Sim, as duas", "Sobre o solo, a forma de criação pode existir
+sim", "Sim, defer :mute unmute", "Qq um", "sim" for stage, "Ok" for the
+solo pool).
+
+| | Existing task | At creation | Block |
+|---|---|---|---|
+| mute | `mute [<P>] t(b)`, `mute [<P>] ts(b)` | — | `mute [P] on :T {}` |
+| solo | — (`solo t(b)` rejected) | NEW `solo [<P>], spawn T()` / `tasks(n)` / `await T()` | `solo [P] {}` |
+| stage | — | NEW `stage [<P>], spawn T()` / ... | `stage [P] {}` |
+| context | — | `in [<P>] C, spawn/tasks/await` | `in C, do {}` / `context {}` |
+| termination | `abort t`, `abort ts` | — | `watching P {}` |
+
+- NEW `defer :mute {}` / `defer :unmute {}`: fired by any mute covering
+  the scope, partial patterns included. Open: whether a solo capture
+  also fires them.
+- Creation forms exist because the reference is needed and a wrapping
+  block would lose it. A solo/stage task uses the nearest stage where it
+  lives; the solo stack is ordered by activation, a task may leave from
+  the middle; a solo pool captures while the pool exists, even empty.
+- Aimed emit rule kept and documented (main 52bfcc60).
