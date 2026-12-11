@@ -1004,3 +1004,20 @@ session changed to Opus 5.5).
   that `*e` may start the last line; this changes the language outside
   threads (a product continued on a line that starts with `*` is now an
   error). `make test` green; TSan clean on copies and adoptions.
+- Step 6 done: a `pin` in a thread is a compile error; a pin or a
+  `set :out` in a function that a thread calls, a run-time error;
+  `to.tag` is refused (and `to` is open, so the compiler refuses it in a
+  thread already). Tags across threads: the intern table under a mutex,
+  a tag never released (its own reference); the registry of tags with a
+  fixed capacity of 65536 in thread builds (it never moves; more is an
+  error), written under a recursive mutex, the index of a tag published
+  last (release / acquire). TSan clean with `type()` in threads.
+  `make test` and `make test-cfgs` green.
+- Step 8 done (before step 7, which is larger): `thread=[kill=<ms>]`:
+  the program defines `atm_thr_kill_ms`; a watchdog thread sends a
+  signal to a thread asked to stop that long ago, whose handler makes
+  the cancel asynchronous; after a kill nothing of the thread is
+  released (the allocator may be locked). The C API, names by the
+  session, to be confirmed: `atm_thread_stopped()`,
+  `atm_thread_protect()`, `atm_thread_unprotect()` (nested); no-ops in a
+  program with no threads.

@@ -196,5 +196,21 @@ check 1 "atmos : invalid configuration : th.cfg : unknown field of atm.thread : 
 mkdir -p et && echo 'pin et = []' > et/env.atm && echo '[ atm=[thread=true] ]' > et/env.cfg
 check 1 "atmos : invalid environment : et/env.cfg : atm.thread : only in the configuration of a program" --env=et/ p
 
+# atm.thread.kill (atmos-threads#6.6.1): a thread stuck in C is cut after
+# the time, and the program ends as usual (no address sanitizer: what the
+# cut thread held is left to the system, by design)
+cat > tk.atm <<'ATM'
+watching 20ms {
+    print(thread () { `volatile int x = 1; while (x) { }` })
+}
+print("aborted")
+await 300ms
+print("end")
+ATM
+echo '[ atm=[thread=[kill=100]] ]' > tk.cfg
+check 0 "aborted
+end" tk
+grep -q 'atm_thr_kill_ms = 100' build/*/tk_atm.c && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: kill in the program"; }
+
 echo "pass=$pass fail=$fail"
 [ $fail -eq 0 ]

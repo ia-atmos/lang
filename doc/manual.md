@@ -684,6 +684,14 @@ which becomes the program's (a frozen value of the program comes as a
 mutable copy).
 As `&`, a `*` that starts a line is not a product: `*e` is the copy of the
 result, and `*"..."` a mutable string.
+With `thread=[kill=1000]`, a thread that an abort did not stop after that
+time (in milliseconds) is cut where it is: this is unsafe for C that
+allocates or writes to a file, which may be cut holding a lock of the C
+library, and what the thread held is not released.
+C called by a thread may test `atm_thread_stopped()`, true once the thread
+was asked to stop, and protect a section from a cancel with
+`atm_thread_protect()` and `atm_thread_unprotect()` (nested); outside a
+thread, and in a program built with no threads, they do nothing.
 A thread has no `pin`, also in a function that it calls, and makes no tag
 (`to.tag`).
 For now, `&x` takes no value pinned to a block (`pin`); use `*x`.

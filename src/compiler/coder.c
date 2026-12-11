@@ -3773,6 +3773,10 @@ static char* unit_c (int mod, const char* main) {
         // under -t the generic main runs no loop (atmos-envs#10)
         buf_add(&c, "int atm_test_mode = 1;\n\n");
     }
+    if (OPT_THREAD_KILL > 0) {
+        // atm=[thread=[kill=<ms>]] (atmos-threads#6.6.1)
+        buf_add(&c, xfmt("int atm_thr_kill_ms = %d;\n\n", OPT_THREAD_KILL));
+    }
     buf_add(&c, "AStatus atm_main (void) {\n");
     if (multi) {
         for (int i=0; i<NMODS; i++) {

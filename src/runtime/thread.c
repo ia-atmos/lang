@@ -37,9 +37,18 @@
 #ifdef ATM_THREAD
 
 #include <pthread.h>
+#include <signal.h>
 
 // the moment that the end of the program gives to the threads to stop
 #define GRACE_MS 200
+
+// atm=[thread=[kill=<ms>]] (#6.6.1, #7): a thread that an abort did not
+// stop after that time is cut where it is, by an asynchronous cancel
+// (never inside a `lock` or a section of the runtime, where cancel is
+// off). The program that asks for it defines it (coder.c). Unsafe for C
+// that allocates: it may leave the allocator or the output locked.
+int atm_thr_kill_ms __attribute__((weak)) = 0;
+#define KILL_SIG (SIGRTMIN + 1)
 
 typedef struct AThread {
     pthread_t id;
@@ -60,8 +69,11 @@ typedef struct AThread {
     AObj*   hnd;
     int     lin;
     int     depth;
-    // asked to stop (the handle was released)
+    // asked to stop (the handle was released); when, for the kill; cut
+    // by the kill
     _Atomic int stop;
+    double  stop_at;
+    int     killed;
     // the thread ended (in DONE or delivered), and the program saw it
     int     ended;
     int     delivered;
@@ -404,11 +416,14 @@ static void thr_end (AThread* t) {
 
 // A cancel stopped the thread in a call of the system: what the stack
 // holds is released, as by an abort (a value that only a C function held
-// at that moment is lost).
+// at that moment is lost). After a kill, the runtime may have been cut in
+// the middle of an operation: nothing is released.
 static void thr_cleanup (void* arg) {
     AThread* t = (AThread*) arg;
     t->st = A_ABORT;
-    a_state_free();
+    if (!t->killed) {
+        a_state_free();
+    }
     a_thr = NULL;
     a_thr_stop = NULL;
     thr_end(t);
@@ -533,11 +548,108 @@ static void thr_free (AThread* t) {
     free(t);
 }
 
+static double now_ms (void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec*1e3 + ts.tv_nsec/1e6;
+}
+
+// The kill (stage 2): the signal makes the cancel asynchronous, in the
+// thread itself, which a pending cancel then ends at once (or when
+// cancel is on again).
+static void on_kill (int sig) {
+    (void) sig;
+    int old;
+    pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS, &old);
+}
+
+static pthread_cond_t WCV = PTHREAD_COND_INITIALIZER;
+static int WATCH = 0;
+
+// The watchdog: cuts each thread asked to stop `atm_thr_kill_ms` ago and
+// still running.
+static void* watchdog (void* arg) {
+    (void) arg;
+    pthread_mutex_lock(&MX);
+    while (1) {
+        double nxt = -1;
+        double now = now_ms();
+        for (AThread* t=RUNS; t!=NULL; t=t->rnxt) {
+            if (!atomic_load(&t->stop) || t->killed) {
+                continue;
+            }
+            double at = t->stop_at + atm_thr_kill_ms;
+            if (at <= now) {
+                t->killed = 1;
+                pthread_kill(t->id, KILL_SIG);
+            } else if (nxt<0 || at<nxt) {
+                nxt = at;
+            }
+        }
+        if (nxt < 0) {
+            pthread_cond_wait(&WCV, &MX);
+        } else {
+            struct timespec ts;
+            clock_gettime(CLOCK_REALTIME, &ts);
+            double ns = ts.tv_nsec + (nxt-now)*1e6;
+            time_t sec = (time_t) (ns / 1e9);
+            ts.tv_sec  += sec;
+            ts.tv_nsec  = (long) (ns - (double)sec*1e9);
+            pthread_cond_timedwait(&WCV, &MX, &ts);
+        }
+    }
+    return NULL;
+}
+
 // Asks a running thread to stop. Under MX, so that the thread, which
 // goes to DONE under MX, is still alive for the cancel.
 static void thr_stop (AThread* t) {
+    if (atomic_load(&t->stop)) {
+        return;
+    }
     atomic_store(&t->stop, 1);
     pthread_cancel(t->id);
+    if (atm_thr_kill_ms > 0) {
+        t->stop_at = now_ms();
+        if (!WATCH) {
+            struct sigaction sa;
+            memset(&sa, 0, sizeof(sa));
+            sa.sa_handler = on_kill;
+            sigemptyset(&sa.sa_mask);
+            sigaction(KILL_SIG, &sa, NULL);
+            pthread_t w;
+            pthread_attr_t at;
+            pthread_attr_init(&at);
+            pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
+            WATCH = (pthread_create(&w, &at, watchdog, NULL) == 0);
+            pthread_attr_destroy(&at);
+        }
+        pthread_cond_signal(&WCV);
+    }
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// C API (atmos.h)
+///////////////////////////////////////////////////////////////////////////////
+
+static A_TLS int PROTECT = 0;
+static A_TLS int PROTECT_OLD = 0;
+
+int atm_thread_stopped (void) {
+    return a_thr_stop!=NULL && atomic_load(a_thr_stop);
+}
+
+void atm_thread_protect (void) {
+    if (a_thr!=NULL && PROTECT++==0) {
+        pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &PROTECT_OLD);
+    }
+}
+
+void atm_thread_unprotect (void) {
+    if (a_thr!=NULL && PROTECT>0 && --PROTECT==0) {
+        int old;
+        pthread_setcancelstate(PROTECT_OLD, &old);
+    }
 }
 
 // The handle is released (its block ended, normally or by an abort).

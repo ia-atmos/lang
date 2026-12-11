@@ -344,6 +344,21 @@ AStatus a_err_load (const AErr* e);
 int  a_state_new  (void);
 void a_state_free (void);
 
+// For C called by a thread (atmos-threads#6): whether the thread was
+// asked to stop (an abort; 0 in the program), which C that runs long may
+// test to return early; and a section that no cancel cuts, around C that
+// must not stop in the middle (as one that allocates), nested. Names to
+// be confirmed by the author.
+#ifdef ATM_THREAD
+int  atm_thread_stopped   (void);
+void atm_thread_protect   (void);
+void atm_thread_unprotect (void);
+#else
+static inline int  atm_thread_stopped   (void) { return 0; }
+static inline void atm_thread_protect   (void) { }
+static inline void atm_thread_unprotect (void) { }
+#endif
+
 // The flag of abort of the running thread (NULL in the program): a
 // thread whose block ended stops at the next step of a loop and at the
 // next call (atmos-threads#5.1), with A_ABORT, which unwinds it.
