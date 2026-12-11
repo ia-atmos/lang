@@ -1,0 +1,21 @@
+;; the fields of a table, the keys that are not numbers (atmos#37, pico-slides#81):
+;; iter.nv(t) with their values, iter.n(t) the keys alone (atmos-iter#76, #102)
+import iter
+val n = :Box ["a", "b", color=:red, w=10]
+loop k, v in iter.nv(n) {
+    print(k, v)
+}
+val t = [1, x=2]
+set t@(10) = 3
+set t@(:y) = 4
+loop k in iter.n(t) {
+    print(k)
+}
+loop k in iter.n([1, 2]) { print(:never) }
+loop k in iter.n([]) { print(:never) }
+loop k in iter.n(:T [z=1]) {
+    print(k)
+}
+print(iter.n(n) -> filter \{ it == :w } -> take(1) -> run)
+val ok, e = catch true { iter.n(10) }
+print(ok, e)
