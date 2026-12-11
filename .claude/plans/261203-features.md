@@ -647,3 +647,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - Pending review (2026-12-11): the author "9 sim, 8 17 18 19 pause": atmos-envs #24 closed (raw covers non-ASCII keys); paused: atmos-errors #1 (and #183), paper-web, paper-media, casa-atmos-docs (bridge session, not messaged).
 - TODO 63 closed (the author): the pin-at-end-of-loop case already warns on main.
 - #205 phase 4: the author chose pico-1oom ("o proximo é o 1oom"); told to migrate directly on main (lang cdb27c3e, env-pico f36a95b7); its #18 and excerpts stay with the author. atmos-threads #3d: the author handles it himself.
+- atmos-libs #37a: the author "#37a. o random do iter usa o mesmo, certo?": math.randomseed() with no argument seeds from clock+address; iter.random keeps its own state (same algorithm, not the same generator). atmos-libs ready to implement; atmos asks the author first, since his question assumed the same generator.
