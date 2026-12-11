@@ -90,7 +90,11 @@ test-guide: all
 	tst/run.sh guide
 	tst/guide/check.py
 
-test: test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide
+# The examples of exs/, run as exs/README.md shows.
+test-exs: all
+	tst/exs/run.sh
+
+test: test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide test-exs
 
 # Every configuration of the runtime, from clean and with -Werror, in
 # build/cfgs (the libraries of build/ are not touched). Not part of

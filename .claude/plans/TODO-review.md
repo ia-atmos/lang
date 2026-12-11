@@ -10,7 +10,7 @@ Status: `todo` (to review), `ok` (reviewed, no change), `changed`.
 
 | # | Set | Where | Examples | Tested by |
 |---|---|---|---|---|
-| A | exs | `exs/` | 2 (`hello.atm`, `stdin.atm`) | none |
+| A | exs | `exs/` | 2 (`hello.atm`, `stdin.atm`) | `tst/exs` |
 | B | guide | `doc/guide.md` | 20 blocks (5 chapters) | `tst/guide` (14) |
 | C | manual | `doc/manual.md` | 220 blocks | `tst/golden` (extracted) |
 | D | README | `README.md` | 5 blocks | none |
@@ -41,5 +41,5 @@ Then the sets of lang: exs, README, guide, manual.
 | env-pico `exs/birds` 01-11 | changed | done by the author (env-pico 430277bc..98f5887e): fewer parentheses and blank lines (01, then 02-11); title in `pico.open [title=...]`; sine derived from `x` (no `ang` state, wing by `cos`); one `birds.cfg` with `--cfg`; seedless `math.randomseed()`, no `os` import; `watching bird` with no parentheses; then (2255951b, cecf1be8) pins in the smallest scope: `pin pct` next to `up`/`dn` (07-11), `var img` inside the flying phase (08-11), `pin base = &[...]` before the track loop (10, 11), pause values pinned (11); excerpts #52, #53, rule #54 sent to atmos |
 | env-pico `exs/rocks` | changed | by the author (6fabf47f, 2fef0cad): pins in the smallest scope (frozen pinned positions and constants, `pin points`, `pin V = &[...]`, ship `vel`/`acc` pinned, key up zeroes `acc` in place); START/PAUSE: moved out of all loops by #54, then returned to the block of their single draw (locality wins; rebuilt at each iteration); excerpts #57, #58 |
 | env-pico `exs/storm` | changed | a-j by env-pico (81c8953); split of `ts.atm` into physics, car, rain, light, collisions by atmos-review (f2dd117); k: grid kept, built by funcs (#7, env-pico 81769b8); l (`phy` as the pico rect): not now (#8); pins: colors and line points pinned before the draw loops, closures pinned; the remaining vals escape (pub, pool) |
-| lang `exs/hello.atm` | changed | `"Tick " ++ i` failed (`++` refuses a number); now `print("Tick", i)` (#10) |
-| lang `exs/stdin.atm` | todo | runs ok |
+| lang `exs/hello.atm` | changed | `"Tick " ++ i` failed (`++` refuses a number); now `print("Tick", i)` (#10); `print("Bye!")`, one style of print (#11) |
+| lang `exs/stdin.atm` | ok | runs ok; both exs in `make test-exs`, part of `make test` (#11) |
