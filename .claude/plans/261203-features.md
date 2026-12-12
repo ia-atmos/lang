@@ -662,3 +662,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico#62: window dim '%' (fraction of the display) in pico.open/set.app, '#' an error; go from the author ("sim", 2026-12-12) relayed; pico-frescogo tela.atm to adopt.
 - env-pico#62 adopted in pico-frescogo master b533357 (pico.open dim '%'); 45/46 plain and ASAN, 08-radar-auto skipped.
 - #205 phase 4: the author chose doom ("faz o doom"); told to migrate directly on main (lang fd6385eb). Last of phase 4.
+- #205 phase 4 doom done: main d0bf896 (lang 63e489fc, no env: embedded); make test 21/21, test-c 21/21, test-var 19/19 identical, ASAN 21/21 and 19/19; no compiler defect, no design question. Phase 4 of #205 complete.
