@@ -1,0 +1,14 @@
+;; unshare s awaits the thread that holds `s`; then `s` is left with nil
+;; (the thread gave its references back)
+pin s = share [n=0]
+spawn {
+    val r = thread (&s) {
+        loop i in 1000 {
+            lock s { set s.n = s.n + 1 }
+        }
+        :ok
+    }
+    print(r)
+}
+val v = unshare s
+print(v, s)

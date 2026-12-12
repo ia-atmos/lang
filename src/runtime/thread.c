@@ -121,6 +121,7 @@ static void shr_free (AShr* s);
 A_TLS AThread*     a_thr      = NULL;
 // out of a lock, a mark that no object of the box has (A_THR_MARK)
 A_TLS uint32_t     a_thr_box  = A_THR_MARK;
+AObj*              a_shr_emitting = NULL;
 A_TLS _Atomic int* a_thr_stop = NULL;
 A_TLS int          a_thr_defer = 0;
 
@@ -1204,7 +1205,10 @@ AStatus atm_thr_drain (void) {
         }
         if (h.type != A_NIL) {
             a_inc(h);
+            AObj* old = a_shr_emitting;
+            a_shr_emitting = h.u.o;
             st = a_emit_thread(NULL, h);
+            a_shr_emitting = old;
             a_dec(h);
         }
     }

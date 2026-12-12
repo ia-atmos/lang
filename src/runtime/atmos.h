@@ -61,6 +61,10 @@ extern A_TLS struct AThread* a_thr;
 #define A_SHR_IS(o) (((o)->clin & 0xFF000000u) == A_SHR_BOX)
 #ifdef ATM_THREAD
 extern A_TLS uint32_t a_thr_box;
+// the handle of a box that the loop of the program is emitting (its end of
+// a hold, #3i.1): the loop holds it while the program reacts, and that
+// reference does not count for `unpin` or `unshare`
+extern struct AObj* a_shr_emitting;
 #define A_THR_NEW(o) do { if (a_thr != NULL) { (o)->clin = A_THR_MARK; } } while (0)
 #define A_THR_FOREIGN(o) (a_thr!=NULL && (o)->clin!=A_THR_MARK && (o)->clin!=a_thr_box)
 #else

@@ -3954,7 +3954,14 @@ static AStatus unpin_chk (AVal v, const char* op) {
         return a_error("invalid %s : expected data : got %s", op,
             v.type==A_XTASK ? "task" : "pool");
     }
-    if (v.u.o->rc != 1) {
+    int32_t n = 1;
+#ifdef ATM_THREAD
+    // the reference of the loop that emits the handle (atmos-threads)
+    if (v.u.o == a_shr_emitting) {
+        n++;
+    }
+#endif
+    if (v.u.o->rc != n) {
         return a_error("invalid %s : value with more than one reference", op);
     }
     return A_OK;

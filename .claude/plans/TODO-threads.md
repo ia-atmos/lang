@@ -1103,3 +1103,9 @@ session changed to Opus 5.5).
   refused on a `pin` by the rule of pins, not by the runtime). So `s` is a
   `pin`, is left with nil, and the box has no other reference; the errors
   say "unshare". Tests thread-45..47. The question to atmos-pin is moot.
+- atmos-pin answered (2026-12-12): the refusal of `set` comes from the
+  immutability of a `pin`; `unpin` is a move with the check of a single
+  reference; `unshare` over `unpin` is right; it warned of references
+  that the threads might keep. Found one: the loop holds the handle while
+  it emits the end of a hold, and `unshare` runs inside that emit; that
+  reference (`a_shr_emitting`) does not count. Test thread-48.
