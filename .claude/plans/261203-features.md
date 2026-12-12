@@ -668,3 +668,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #65 ports done: env-pico exs 0b8c346 (atmos-review), sdl-pingus 3bac70f, sdl-snkrx b26cc5d (47/47 identical, plain and ASAN).
 - env-pico (the author, 2026-12-12): mode is a char only ('%'; text "%" an error), pico.get.image takes a layer, birds-07..11 rects with explicit w,h; go relayed; env-pico checks other pico users for text modes.
 - env-pico main 421e07f6: char-only modes, get.image layer, birds rects 0.15x0.15 (images resized); 78/78 plain and ASAN. pico-slides told to drop the "%" text in slides.atm:176; frescogo, 1oom, env-web unaffected.
+- pico-slides main 0fd08b4: kind.rect only '%' char (env-pico 421e07f6, lang 77995ebf), 60/60 plain and ASAN. Char-only modes done everywhere.
