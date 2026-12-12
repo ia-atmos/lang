@@ -77,6 +77,8 @@ longer needed by birds. Do not edit those lines meanwhile.
 rocks (the author to env-pico, 2026-12-12, env-pico 332c54c1): images
 resized (meteor/ship frames 48x48, bg 640x480, pause 192x192); rects
 w=0.075, h=0.1, ship y clamped to 0.05..0.95; bg w=1,h=1, pause w=0.3,h=0.4.
+Then cf2ab72e: rocks sprites back to the 30x30 originals, centered in 48x48
+frames; 5a667fb4: birds images 72x72, rects w=0.1125, h=0.15 in 01..11.
 
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
