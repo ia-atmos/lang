@@ -1155,3 +1155,10 @@ session changed to Opus 5.5).
   locks it in a loop; then `unshare` (100 runs clean under ASAN). TSan
   clean on thread-38 (contention, lock s (i)) and thread-59, with the
   new $lock_call path. Step 7 is done.
+- Step 9, measurements (2026-12-12, after step 7). A program with no
+  thread, built with `thread=true` against the default build,
+  instructions (callgrind): binary trees +8.4% (+6.9% without the check
+  of a_tab_set, which costs 1.4%), tables +5.1% (1.1% of it the check),
+  a loop calling a function +11.7%, a small program +7.4%. Parallel: a
+  loop of arithmetic, 4 times, 0.88 s sequential, 0.46 s in 4 threads
+  (1.9x); this container gives about 2 cores (4 pthreads in C: 2.0x).
