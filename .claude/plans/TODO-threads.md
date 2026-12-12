@@ -1045,3 +1045,12 @@ session changed to Opus 5.5).
   calling a function that no thread reaches +10.3%: the checkpoints are
   about 1%; the rest is the thread-local state and the test of the
   foreign header in a_inc / a_dec.
+- #11 (2026-12-12): the author chose "1" (a general rule: a frozen value
+  pinned to a block is not emptied at its end, its counts release it).
+  Implemented, then reverted before any commit: it changes what a
+  program with no thread sees. A pinned value can be reached after its
+  block (dead values, atmos-slices#11g; case dead-01: a frozen function
+  read from the `pub` of a task stays `:function` instead of
+  `:dead.function`). Put to the author again: (1) defer only while a
+  thread holds the value (recommended), (2) the general rule anyway,
+  (3) keep the refusal.
