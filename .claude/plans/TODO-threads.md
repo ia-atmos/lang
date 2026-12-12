@@ -1028,3 +1028,8 @@ session changed to Opus 5.5).
   thread-local state, the test of the foreign header in a_inc / a_dec /
   a_name, and the checkpoints at loops and calls; only for programs
   that ask for threads.
+- #12, decided by the author 2026-12-12 ("A. não roda no cancel"): a
+  `defer` of a thread does not run when a cancel stops it in C (nor on
+  a kill). To fix (the session): on an abort by the flag, the body of a
+  `defer` runs, but each call and loop in it sees the flag and leaves at
+  once; the checkpoints must be off while a `defer` runs.
