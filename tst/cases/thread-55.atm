@@ -1,0 +1,6 @@
+;; P1: a store of the runtime (here `++`) that takes a value of a box out
+;; of it is an error at the exit of the lock
+var s0 = [l=[*"a"]]
+pin s = share s0
+var t = []
+lock s { set t = t ++ s.l }

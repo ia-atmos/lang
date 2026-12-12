@@ -384,6 +384,7 @@ extern int OPT_TIME_MS;
 // not stop after that time (0: never); `thread=[lock=:native]` allows a
 // native literal inside a `lock` in a thread.
 extern int OPT_THREAD;
+extern int OPT_DEBUG;
 extern int OPT_THREAD_KILL;
 extern int OPT_THREAD_LOCK;
 

@@ -1150,8 +1150,10 @@ static void opt_debug (const char* arg, const char* v) {
     for (char* w=strtok(l,","); w!=NULL; w=strtok(NULL,",")) {
         if (!strcmp(w,"syms")) {
             OPT_SYMS = 1;
+            OPT_DEBUG = 1;
         } else if (!strcmp(w,"asan")) {
             OPT_ASAN = 1;
+            OPT_DEBUG = 1;
         } else if (!strcmp(w,"pin")) {
             OPT_DBG_PIN = 1;
             OPT_PIN_OFF = 2;

@@ -1125,3 +1125,17 @@ session changed to Opus 5.5).
   `data` (data.copy). Tests thread-44, 53, 54.
 - The author 2026-12-12 (#10): keep `share`/`unshare` for now (other
   names considered: protect, monitor, guard).
+- Step 7, audit (decided 2026-12-11): under --debug (syms or asan) the
+  generated code sets `atm_shr_audit`; at the exit of each lock the
+  runtime walks the box and checks that each object has as many
+  references as the box gives it; one more aborts with "AUDIT". It found
+  two gaps of P1:
+  1. stores of the runtime: `t ++ s.l` put an object of the box in a
+     table of the program (a_tab_set, no check). Fixed: while a lock is
+     held (`a_shr_held`, TLS), a_tab_set notes a value of a box that
+     leaves it, or a mutable one that enters it; the error comes at the
+     exit of the lock with the line of the store. Test thread-55.
+  2. a function declared outside the lock and called inside it: its
+     `set g = x` to an outer variable has no check (the compiler checks
+     only what is written inside the lock); `emit`/`spawn` in such a
+     function too. Open: asked the author.

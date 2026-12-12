@@ -122,6 +122,8 @@ A_TLS AThread*     a_thr      = NULL;
 // out of a lock, a mark that no object of the box has (A_THR_MARK)
 A_TLS uint32_t     a_thr_box  = A_THR_MARK;
 AObj*              a_shr_emitting = NULL;
+A_TLS int          a_shr_held = 0;
+A_TLS uint32_t     a_shr_leak = 0;
 A_TLS _Atomic int* a_thr_stop = NULL;
 A_TLS int          a_thr_defer = 0;
 
@@ -995,11 +997,15 @@ static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
         pthread_mutex_lock(&s->mx);
         a_thr->lockd = s;
         a_thr_box = s->mark;
+        a_shr_held = 1;
+        a_shr_leak = 0;
         a_push(a_bool(1));
         return A_OK;
     }
     if (pthread_mutex_trylock(&s->mx) == 0) {
         PROG_BOX = s;
+        a_shr_held = 1;
+        a_shr_leak = 0;
         pthread_mutex_lock(&MX);
         s->contended = 0;
         pthread_mutex_unlock(&MX);
@@ -1023,11 +1029,80 @@ static AStatus lock_get (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
+// The audit of a box at the exit of its lock, under --debug (decided
+// 2026-12-11, an oracle for P1): each object of the box has as many
+// references as the box gives it (its parents in the box, and the box
+// itself for the root). One more is a reference that left the lock, a
+// store path that P1 missed.
+int atm_shr_audit __attribute__((weak)) = 0;
+
+typedef struct { Objs l; int* in; } Audit;
+
+static int audit_at (Audit* a, AObj* o) {
+    for (int i=0; i<a->l.n; i++) {
+        if (a->l.v[i] == o) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void audit_walk (Audit* a, AVal v, uint32_t mark) {
+    if (!A_DYN(v) || v.u.o->clin!=mark) {
+        return;
+    }
+    int i = audit_at(a, v.u.o);
+    if (i >= 0) {
+        a->in[i]++;
+        return;
+    }
+    objs_add(&a->l, v.u.o);
+    a->in = realloc(a->in, a->l.cap * sizeof(int));
+    a->in[a->l.n-1] = 1;
+    if (v.type != A_TAB) {
+        return;
+    }
+    ATab* t = A_TAB_OF(v);
+    for (uint32_t j=0; j<t->an; j++) {
+        audit_walk(a, t->arr[j], mark);
+    }
+    for (uint32_t j=0; j<t->en; j++) {
+        AEnt* e = &t->ents[j];
+        if (e->v.type == A_NIL) {
+            continue;
+        }
+        audit_walk(a, e->k, mark);
+        audit_walk(a, e->v, mark);
+    }
+}
+
+static void audit (AShr* s) {
+    Audit a = { { NULL, 0, 0 }, NULL };
+    audit_walk(&a, s->v, s->mark);
+    for (int i=0; i<a.l.n; i++) {
+        if (a.l.v[i]->rc != a.in[i]) {
+            fprintf(stderr, "==> AUDIT: lock : %s of a shared value with %d "
+                "references outside it (line %u)\n",
+                a_typename(a_obj(a.l.v[i])), a.l.v[i]->rc - a.in[i],
+                (unsigned) a_lin);
+            abort();
+        }
+    }
+    free(a.l.v);
+    free(a.in);
+}
+
 static AStatus unlock (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AShr* s = shr_of(arg(argc, argv, 0));
     if (s==NULL || s!=shr_cur()) {
         return A_OK;
+    }
+    uint32_t leak = a_shr_leak;
+    a_shr_held = 0;
+    a_shr_leak = 0;
+    if (atm_shr_audit && leak==0) {
+        audit(s);
     }
     if (a_thr != NULL) {
         a_thr->lockd = NULL;
@@ -1048,6 +1123,11 @@ static AStatus unlock (AFunc* self, int argc, AVal* argv) {
     } else {
         PROG_BOX = NULL;
         pthread_mutex_unlock(&s->mx);
+    }
+    if (leak != 0) {
+        a_lin = leak;
+        return a_error("invalid lock : a value of a shared box leaves it, "
+            "or enters it, only as a copy '*'");
     }
     return A_OK;
 }

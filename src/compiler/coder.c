@@ -3809,6 +3809,10 @@ static char* unit_c (int mod, const char* main) {
         // under -t the generic main runs no loop (atmos-envs#10)
         buf_add(&c, "int atm_test_mode = 1;\n\n");
     }
+    if (OPT_THREAD && OPT_DEBUG) {
+        // the audit of the boxes at the exit of each lock (atmos-threads)
+        buf_add(&c, "int atm_shr_audit = 1;\n\n");
+    }
     if (OPT_THREAD_KILL > 0) {
         // atm=[thread=[kill=<ms>]] (atmos-threads#6.6.1)
         buf_add(&c, xfmt("int atm_thr_kill_ms = %d;\n\n", OPT_THREAD_KILL));

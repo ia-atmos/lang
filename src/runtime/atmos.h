@@ -65,6 +65,11 @@ extern A_TLS uint32_t a_thr_box;
 // a hold, #3i.1): the loop holds it while the program reacts, and that
 // reference does not count for `unpin` or `unshare`
 extern struct AObj* a_shr_emitting;
+// inside a `lock` (P1): a store of the runtime (`a_tab_set`) that takes a
+// value of a box out of it, or a mutable one into it, keeps its line in
+// `a_shr_leak`, an error at the exit of the lock
+extern A_TLS int      a_shr_held;
+extern A_TLS uint32_t a_shr_leak;
 #define A_THR_NEW(o) do { if (a_thr != NULL) { (o)->clin = A_THR_MARK; } } while (0)
 #define A_THR_FOREIGN(o) (a_thr!=NULL && (o)->clin!=A_THR_MARK && (o)->clin!=a_thr_box)
 #else

@@ -238,7 +238,29 @@ AVal a_tab_get (ATab* t, AVal k) {
     return hget(t, k);
 }
 
+#ifdef ATM_THREAD
+static void shr_leak (ATab* t, AVal k, AVal v) {
+    uint32_t m = A_SHR_IS(&t->hdr) ? t->hdr.clin : 0;
+    AVal xs[2] = { k, v };
+    for (int i=0; i<2; i++) {
+        AVal x = xs[i];
+        if (!A_DYN(x)) {
+            continue;
+        }
+        uint32_t mx = A_SHR_IS(x.u.o) ? x.u.o->clin : 0;
+        if (mx!=m && (mx!=0 || !a_is_frozen(x)) && a_shr_leak==0) {
+            a_shr_leak = a_lin;
+        }
+    }
+}
+#endif
+
 void a_tab_set (ATab* t, AVal k, AVal v) {
+#ifdef ATM_THREAD
+    if (a_shr_held) {
+        shr_leak(t, k, v);
+    }
+#endif
     k = norm(k);
     int64_t i = aidx(k);
     if (i>=0 && i<t->an) {
