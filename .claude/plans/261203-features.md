@@ -659,3 +659,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-review: birds and rocks reviewed by the author (in env-pico); open [dim=] done by env-pico; storm simplifications a-j sent to env-pico (TODO-review 1d5e7d9).
 - atmos-review: env-pico examples done (storm in 5 modules; atmos-review now pushes env-pico itself); lang exs done: hello.atm was broken, fixed; new make test-exs in make test (d4d3885). Next: README.
 - atmos-review#15: idiom `print` of one literal without parentheses added to IDIOMS.md (the author: "Prefiro sem parenteses"; lang 99907e7).
+- env-pico#62: window dim '%' (fraction of the display) in pico.open/set.app, '#' an error; go from the author ("sim", 2026-12-12) relayed; pico-frescogo tela.atm to adopt.
