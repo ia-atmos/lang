@@ -714,6 +714,8 @@ A lock has nothing that awaits, no `emit`, no function, and no other lock.
 A thread receives a shared value by `&s`, and holds it until it ends.
 `unshare s` gives the value of the box, with no copy, once no thread holds
 it (it awaits them), and closes the box.
+As in `unpin s`, `s` is a `pin`, it is left with nil, and the box has no
+other reference.
 `share`, `unshare` and `lock` are keywords, which need `thread=true`.
 Threads are being implemented (atmos-threads).
 The flags of the C compiler come in this order: `-O1`; those of each

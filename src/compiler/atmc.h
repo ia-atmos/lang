@@ -296,7 +296,7 @@ struct Expr {
         // konst: `&[...]`, a constant (atmos-const)
         struct { List ks; List vs; int konst; }         table;
         struct { Expr* e; }                             tagged;
-        struct { Expr* e; }                             uno;
+        struct { Expr* e; int shr; }                    uno;   // shr: unpin of unshare
         struct { Expr* e1; Expr* e2; }                  bin;
         // sp: set by the resolver
         struct { Expr* f; List es; Special sp; }        call;

@@ -3946,16 +3946,16 @@ static int unpin_rec (AVal v, int d) {
 
 // The value of a place that leaves it: the place must be its only
 // reference. A task or a pool stays.
-static AStatus unpin_chk (AVal v) {
+static AStatus unpin_chk (AVal v, const char* op) {
     if (!A_DYN(v) || v.u.o->pinned==A_KONST) {
         return A_OK;
     }
     if (v.type==A_XTASK || v.type==A_TASKS) {
-        return a_error("invalid unpin : expected data : got %s",
+        return a_error("invalid %s : expected data : got %s", op,
             v.type==A_XTASK ? "task" : "pool");
     }
     if (v.u.o->rc != 1) {
-        return a_error("invalid unpin : value with more than one reference");
+        return a_error("invalid %s : value with more than one reference", op);
     }
     return A_OK;
 }
@@ -3987,7 +3987,7 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
         a_set(dst, a_nil());
         return A_OK;
     }
-    if (unpin_chk(v) != A_OK) {
+    if (unpin_chk(v, "unpin") != A_OK) {
         return A_ERROR;
     }
     unpin_do(v);
@@ -4002,9 +4002,10 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
     return A_OK;
 }
 
-AStatus a_unpin_var (AVal* dst, AVal* slot) {
+// `op` names the statement in errors: "unpin", or "unshare" (atmos-threads)
+AStatus a_unpin_var (AVal* dst, AVal* slot, const char* op) {
     AVal v = *slot;
-    if (unpin_chk(v) != A_OK) {
+    if (unpin_chk(v, op) != A_OK) {
         return A_ERROR;
     }
     unpin_do(v);

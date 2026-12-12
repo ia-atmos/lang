@@ -1,0 +1,3 @@
+==> ERROR:
+ v  thread-47.atm:4 (throw)
+==> invalid unshare : value with more than one reference

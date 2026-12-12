@@ -1033,7 +1033,9 @@ static void res (Expr* e) {
             if (!strcmp(e->tk.str,"unpin") && e->u.uno.e->tag==E_ACC) {
                 Var* x = e->u.uno.e->var;
                 if (x==NULL || x->kind!=V_PIN) {
-                    err(e->u.uno.e->tk, "invalid unpin : expected pin variable");
+                    err(e->u.uno.e->tk, e->u.uno.shr ?
+                        "invalid unshare : expected pin variable" :
+                        "invalid unpin : expected pin variable");
                 }
                 if (x->pmut) {
                     x->pset = 1;

@@ -1097,3 +1097,9 @@ session changed to Opus 5.5).
   atmos-pin"): why `set s = nil` is refused on a `pin`, while `unpin s`
   leaves it with nil; whether `unshare s` may leave a `pin` with nil as
   `unpin` does. Waiting for the answer.
+- The author 2026-12-12 ("Se o unpin consegue, pq não o unshare?"):
+  `unshare s` takes the box out of `s` by the path of `unpin s`
+  (`a_unpin_var`, which writes nil in the slot directly; `set s = nil` is
+  refused on a `pin` by the rule of pins, not by the runtime). So `s` is a
+  `pin`, is left with nil, and the box has no other reference; the errors
+  say "unshare". Tests thread-45..47. The question to atmos-pin is moot.

@@ -1829,11 +1829,15 @@ static Expr* parser_unshare (Tk tk) {
     e->u.xdo.blk = mk(E_BLOCK, tk);
     List* l = &e->u.xdo.blk->u.block.es;
     list_add(l, shr_await(tk, "$shr_free", x.str));
+    // the box leaves `x` as in `unpin x`: `x` is left with nil
+    Expr* unp = mk(E_UNO, tk);
+    unp->tk.str = "unpin";
+    unp->u.uno.e = mk(E_ACC, x);
+    unp->u.uno.shr = 1;
     Tk* id = xalloc(sizeof(Tk));
     id[0] = tk_id(tk, xfmt("$shr%d", ++SHRN));
     list_add(l, ab_dcl(tk, "val", 1, id,
-        ab_call(tk, ab_acc(tk, "$unshare"), mk(E_ACC, x), NULL)));
-    // the box is closed: `x` keeps it, and a lock of it is an error
+        ab_call(tk, ab_acc(tk, "$unshare"), unp, NULL)));
     list_add(l, mk(E_ACC, id[0]));
     return e;
 }

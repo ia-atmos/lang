@@ -1,0 +1,5 @@
+;; unshare s: the box leaves `s` as in `unpin s`, which is left with nil
+pin s = share [done=0]
+lock s { set s.done = 5 }
+val r = unshare s
+print(r, s)

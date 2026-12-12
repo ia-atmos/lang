@@ -2,4 +2,4 @@ nil	[1, "x", [2]]
 ==> ERROR:
  |  thread-44.atm:6 (call)
  v  thread-44.atm:6 (throw)
-==> invalid lock : closed shared value
+==> invalid lock : expected shared value

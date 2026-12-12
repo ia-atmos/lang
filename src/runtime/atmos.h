@@ -1511,7 +1511,7 @@ AStatus a_pin (AVal* slot);
 // that is referenced elsewhere stays pinned, and keeps it in the
 // block. Not a task or a pool.
 AStatus a_unpin (AVal* dst, AVal t, AVal k);
-AStatus a_unpin_var (AVal* dst, AVal* slot);
+AStatus a_unpin_var (AVal* dst, AVal* slot, const char* op);
 
 // val x = v: a variable only refers to a value that has an owner. A
 // unpinned value must be declared with `pin`.

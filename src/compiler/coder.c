@@ -771,7 +771,8 @@ static Opnd gen_unpin (Unit* u, Expr* e) {
     Expr* x = e->u.uno.e;
     Opnd d = opnd_tmp(u);
     if (x->tag == E_ACC) {
-        out_try(u, "a_unpin_var(&%s, &%s)", d.c, var_c(u, x->var));
+        out_try(u, "a_unpin_var(&%s, &%s, \"%s\")", d.c, var_c(u, x->var),
+            e->u.uno.shr ? "unshare" : "unpin");
     } else {
         Opnd t = gen_expr(u, x->u.index.t);
         Opnd k = gen_expr(u, x->u.index.idx);
