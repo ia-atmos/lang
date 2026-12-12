@@ -193,6 +193,8 @@ outside, or emitted out. A constant table is a frozen literal,
 that uses it (a module only when several functions use it): the `&`
 makes any write an error (atmos#176; the author, 2026-12-06: "deve usar
 pin caso seja possivel e determine o menor escopo para aquele valor").
+With computed entries, the table is frozen with `&([...])`: `&[...]`
+takes only literal entries (#65, lang 77995ebf).
 
 To make a scope smaller, move the declaration into the innermost block
 that uses it (an iteration, a branch, a `do`), not the other way round.
