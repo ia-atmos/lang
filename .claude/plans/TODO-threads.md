@@ -1064,3 +1064,6 @@ session changed to Opus 5.5).
   program writes. `&x` takes a frozen value pinned to a block (the
   interim refusal is gone). Manual: frozen values, and threads. TSan
   clean on 30 block ends during reads of the thread.
+- Confirmed by the author 2026-12-12 ("confirmo os dois"): a `*` that
+  starts a line is unary, as `&`; the C API names `atm_thread_stopped`,
+  `atm_thread_protect`, `atm_thread_unprotect`. Go for step 7.
