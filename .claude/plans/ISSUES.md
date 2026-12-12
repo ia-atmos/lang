@@ -1708,3 +1708,27 @@ call, math.random starts the same at each run; iter.random keeps its own
 state, same algorithm. New case rng-auto-01; manual updated. Branch
 rngseed 5a2f489d. Gated here on main + rngseed: asan make test 0 fail
 (cases 756), test-cfgs 48; tree equal to the gated one.
+
+## #65 amp-pipe: &[...] only literals, &(e) freezes, &e checks; prefix with a single pipe needs parentheses: merged into main 77995ebf (2026-12-12)
+
+From casa-env-pico #65 (`<-` rejects unary; `f(a) <- &[...]`), via atmos
+and atmos-review. Decided by the author here, step by step: reject the
+ambiguity of a prefix and a single pipe; `&[...]` stays a separate
+literal form; `&x` only checks; `&(x)` freezes (he kept the parentheses
+over a data.freeze); "sim, pode implementar"; "sim, pode fazer o merge".
+- `-x->f`, `!t->f`, `&x->f`, `f <- -x`, `f <- &x`: compile errors asking
+  for parentheses; `-x --> f` stays `(-x) --> f`.
+- `&[...]` / `:T &[...]`: only literals, negative numbers included (on
+  main `&[1, -1]` was rebuilt at each evaluation); other entries: compile
+  error `invalid frozen literal : expected literal : use &([...])`.
+- `&[...]` is a primary: `&[1] -> f` and `f <- &[1]` are `f(&[1])` (on
+  main the first was `&(f([1]))`).
+- `&(e)` freezes in place or raises; `&e` raises
+  `invalid '&' : expected frozen value : got ...` unless static/frozen.
+Branch amp-pipe bf3928c8 + acf98354; the first try, pipe-unary 8e926dcb
+(f <- -x as f(-x)), is dropped and kept unmerged. Gate: clean build,
+asan make test 0 fail (ast 116, cases 757), test-cfgs 48; merged tree
+equal to the branch. Fresh port clones (2414 files): 0 uses of a prefix
+with a single pipe or of bare `&e`; 5 lines need `&([...])`: env-pico
+exs/storm/light.atm:106-107, sdl-pingus engine/engine.atm:278,
+sdl-snkrx eng/text.atm:22 and src/seeker.atm:70.
