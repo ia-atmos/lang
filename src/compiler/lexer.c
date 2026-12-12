@@ -44,11 +44,12 @@ static const char* OPS[] = {
 static const char* KEYS[] = {
     "abort", "await", "break", "catch", "context", "defer", "do", "else",
     "emit", "escape", "false", "func", "if", "ifs", "import", "in",
-    "loop",
-    "match", "mute", "nil", "on", "par", "pin", "return", "set", "skip",
-    "solo", "spawn", "stage", "super", "Super", "task", "tasks", "test",
-    "thread", "throw",
-    "true", "unpin", "until", "val", "var", "watching", "where", "with",
+    "lock", "loop",
+    "match", "mute", "nil", "on", "par", "pin", "return", "set", "share",
+    "skip", "solo", "spawn", "stage", "super", "Super", "task", "tasks",
+    "test", "thread", "throw",
+    "true", "unpin", "unshare", "until", "val", "var", "watching", "where",
+    "with",
     "while",
     NULL
 };

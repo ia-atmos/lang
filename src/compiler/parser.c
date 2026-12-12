@@ -1762,13 +1762,19 @@ static Expr* parser_thread (Tk tk) {
     return e;
 }
 
-// Shared values (atmos-threads#3), with `atm=[thread=true]` only:
-// `share`, `unshare` and `lock` are keywords there.
+// Shared values (atmos-threads#3): `share`, `unshare` and `lock` are
+// keywords, which need `atm=[thread=true]`.
 static int LOCK_BODY = 0;
 static int SHRN = 0;
 
 static int shr_kw (const char* kw) {
-    return OPT_THREAD && check_tag(TK_ID) && !strcmp(TK1.str, kw);
+    if (!(check_tag(TK_KEY) && !strcmp(TK1.str, kw))) {
+        return 0;
+    }
+    if (!OPT_THREAD) {
+        err(TK1, "invalid %s : expected atm=[thread=true] in the .cfg of the program", kw);
+    }
+    return 1;
 }
 
 // share e: a new shared box with the value of `e`, with no copy; a

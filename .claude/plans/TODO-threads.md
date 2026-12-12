@@ -1089,3 +1089,11 @@ session changed to Opus 5.5).
   with nil; a frozen value inside `share e` is copied into the box.
   `a_join_key` is per thread (a defer in a lock of a thread saves it).
   TSan clean on the program and two threads in one box.
+- The author 2026-12-12 ("Deveria ser reservado sempre"): `share`,
+  `unshare` and `lock` are keywords in every program; without
+  `thread=true` they are a compile error that names the option. The
+  list of keywords of the manual has them (and `thread`, missing).
+- Asked to atmos-pin (the author: "Pq unpin não aceita nil? Pergunte a
+  atmos-pin"): why `set s = nil` is refused on a `pin`, while `unpin s`
+  leaves it with nil; whether `unshare s` may leave a `pin` with nil as
+  `unpin` does. Waiting for the answer.

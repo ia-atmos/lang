@@ -714,7 +714,7 @@ A lock has nothing that awaits, no `emit`, no function, and no other lock.
 A thread receives a shared value by `&s`, and holds it until it ends.
 `unshare s` gives the value of the box, with no copy, once no thread holds
 it (it awaits them), and closes the box.
-With threads, `share`, `unshare` and `lock` are keywords.
+`share`, `unshare` and `lock` are keywords, which need `thread=true`.
 Threads are being implemented (atmos-threads).
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the
@@ -1019,9 +1019,10 @@ The following keywords are reserved in Atmos:
     in                  ;; in iterator, in context
     import              ;; import module
     it                  ;; implicit parameter
+    lock                ;; lock a shared value
     loop                ;; loop block
-    match               ;; match block
-    mute                ;; mute task or block               (20)
+    match               ;; match block                      (20)
+    mute                ;; mute task or block
     nil                 ;; nil value
     on                  ;; on event clause
     par                 ;; par block
@@ -1029,25 +1030,28 @@ The following keywords are reserved in Atmos:
     pub                 ;; public variable
     return              ;; escape prototype
     set                 ;; assign expression
-    skip                ;; loop skip
+    share               ;; shared value
+    skip                ;; loop skip                        (30)
     solo                ;; solo block
-    spawn               ;; spawn task                       (30)
+    spawn               ;; spawn task
     stage               ;; stage block
     super               ;; parent clause of a function
     Super               ;; parent clause of a task
     task                ;; task prototype
     tasks               ;; task pool
     test                ;; test block
-    throw               ;; throw error
+    thread              ;; thread block
+    throw               ;; throw error                      (40)
     true                ;; true value
     unpin               ;; unpin place
-    until               ;; until loop condition             (40)
+    unshare             ;; unshare a value
+    until               ;; until loop condition
     val                 ;; constant declaration
     var                 ;; variable declaration
     watching            ;; watching block
     where               ;; where block
     while               ;; while loop condition
-    with                ;; with block
+    with                ;; with block                       (50)
 ```
 
 ## Symbols
