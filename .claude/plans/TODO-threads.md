@@ -1123,3 +1123,5 @@ session changed to Opus 5.5).
   explicit (`*"..."`, `data.copy(e)`). Frozen string keys stay as they
   are (no copy, immutable). Messages said xval.copy: the module is
   `data` (data.copy). Tests thread-44, 53, 54.
+- The author 2026-12-12 (#10): keep `share`/`unshare` for now (other
+  names considered: protect, monitor, guard).
