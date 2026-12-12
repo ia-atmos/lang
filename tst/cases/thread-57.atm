@@ -1,0 +1,6 @@
+;; a lock reaches only its list (the author, 2026-12-12): a function that
+;; it calls is frozen, so it keeps no value of the box
+pin s = share [best=[1]]
+var g = nil
+val guarda = func (x) { set g = x }
+lock s () { guarda(s.best) }

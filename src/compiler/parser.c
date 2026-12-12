@@ -1658,19 +1658,13 @@ static Expr* await_pipe (Tk tk, Patt* p) {
 // inside the body of a thread: `*e` parses (its result)
 static int THR_BODY = 0;
 
-// thread () {...} (atmos-threads): the block runs as a function on a
-// thread of its own (thread.c), which the task awaits:
-//  do { val $thrN = $thread(func () {...}) ; await($thrN) ; $thread_ret($thrN) }
-static int THRN = 0;
-static Expr* parser_thread (Tk tk) {
-    if (!OPT_THREAD) {
-        err(tk, "invalid thread : expected atm=[thread=true] in the .cfg of the program");
-    }
-    // the list: names, each the name of a parameter of the function
+// The list of a thread or a lock: `(&x, *y, z)`, the names of the
+// parameters of its function, each with its sign: `&x` by reference,
+// `*x` by copy, `x` a static value (#4)
+static int parser_tlist (const char* what, Tk** pns, char** psg) {
     accept_str_err("(");
     Tk* ns = NULL;
     int n = 0;
-    // `&x` by reference, `*x` by copy, `x` a static value (#4)
     char* sg = NULL;
     while (!check_str(")")) {
         char sign = ' ';
@@ -1682,7 +1676,7 @@ static Expr* parser_thread (Tk tk) {
         accept_tag_err(TK_ID);
         for (int i=0; i<n; i++) {
             if (!strcmp(ns[i].str, TK0.str)) {
-                err(TK0, "invalid thread : '%s' is repeated in the list", TK0.str);
+                err(TK0, "invalid %s : '%s' is repeated in the list", what, TK0.str);
             }
         }
         ns = realloc(ns, (n+1) * sizeof(Tk));
@@ -1697,6 +1691,32 @@ static Expr* parser_thread (Tk tk) {
     if (!check_str("{")) {
         err(TK1, "expected '{'");
     }
+    *pns = ns;
+    *psg = sg;
+    return n;
+}
+
+// "&a,*b,c": the signs and the names of a list, for the runtime
+static Expr* list_names (Tk tk, int n, Tk* ns, char* sg) {
+    char* names = xfmt("%s", "");
+    for (int i=0; i<n; i++) {
+        names = xfmt("%s%s%s%s", names, (i > 0) ? "," : "",
+            (sg[i] == ' ') ? "" : ((sg[i] == '&') ? "&" : "*"), ns[i].str);
+    }
+    return mk(E_STR, tk_id(tk, names));
+}
+
+// thread () {...} (atmos-threads): the block runs as a function on a
+// thread of its own (thread.c), which the task awaits:
+//  do { val $thrN = $thread(func () {...}) ; await($thrN) ; $thread_ret($thrN) }
+static int THRN = 0;
+static Expr* parser_thread (Tk tk) {
+    if (!OPT_THREAD) {
+        err(tk, "invalid thread : expected atm=[thread=true] in the .cfg of the program");
+    }
+    Tk* ns = NULL;
+    char* sg = NULL;
+    int n = parser_tlist("thread", &ns, &sg);
     Expr* f = mk(E_PROTO, tk);
     f->u.proto.thread = 1;
     for (int i=0; i<n; i++) {
@@ -1735,12 +1755,7 @@ static Expr* parser_thread (Tk tk) {
     start->u.call.f = ab_acc(tk, "$thread");
     list_add(&start->u.call.es, f);
     {
-        char* names = xfmt("%s", "");
-        for (int i=0; i<n; i++) {
-            names = xfmt("%s%s%s%s", names, (i > 0) ? "," : "",
-                (sg[i] == ' ') ? "" : ((sg[i] == '&') ? "&" : "*"), ns[i].str);
-        }
-        list_add(&start->u.call.es, mk(E_STR, tk_id(tk, names)));
+        list_add(&start->u.call.es, list_names(tk, n, ns, sg));
         list_add(&start->u.call.es, mk(E_STR, tk_id(tk,
             (res == ' ') ? "" : ((res == '&') ? "&" : "*"))));
     }
@@ -1846,34 +1861,53 @@ static Expr* parser_unshare (Tk tk) {
     return e;
 }
 
-// lock x {...}: the value of the box `x` is reached only here, under its
-// mutex (#3, #3g.2); in a task the program awaits the mutex, in a thread
-// it blocks. Inside, `x` is the value of the box, and a value enters it
-// only as a copy `*e`; the value of the block is static, or `*e`, a copy
-// that leaves it (#3b.1).
+// lock x (...) {...}: the value of the box `x` is reached only here,
+// under its mutex (#3, #3g.2); in a task the program awaits the mutex,
+// in a thread it blocks. The body is a function with the rules of the
+// body of a thread (the author, 2026-12-12): it reaches only `x`, the
+// value of the box, and the names of the list, with the same signs (a
+// copy `*y` enters the box); the value of the block is static, or `*e`,
+// a copy that leaves it (#3b.1).
 //  do { val $shrN = x ; <acquire> ; defer { $unlock($shrN) } ;
-//       do { val x = $lock_get($shrN) ; $lock_out(do {...}, "*"|"") } }
+//       $lock_out($lock_call(func (x, ...) {...}, "x,...", $shrN, ...), "*"|"") }
 static Expr* parser_lock (Tk tk) {
     accept_tag_err(TK_ID);
     Tk x = TK0;
-    if (!check_str("{")) {
-        err(TK1, "expected '{'");
+    if (!check_str("(")) {
+        err(TK1, "expected '('");
+    }
+    Tk* ns = NULL;
+    char* sg = NULL;
+    int n = parser_tlist("lock", &ns, &sg);
+    for (int i=0; i<n; i++) {
+        if (!strcmp(ns[i].str, x.str)) {
+            err(ns[i], "invalid lock : '%s' is repeated in the list", x.str);
+        }
+    }
+    Expr* f = mk(E_PROTO, tk);
+    f->u.proto.thread = 2;
+    {
+        Tk par = x;
+        par.same = 1;
+        proto_par(f, par, 0);
+    }
+    for (int i=0; i<n; i++) {
+        Tk par = ns[i];
+        par.same = 1;
+        proto_par(f, par, 0);
     }
     LOCK_BODY++;
-    Expr* blk = parser_block();
+    f->u.proto.blk = proto_body();
     LOCK_BODY--;
     const char* sign = "";
     {
-        List* es = &blk->u.block.es;
+        List* es = &f->u.proto.blk->u.block.es;
         Expr* last = (es->n > 0) ? es->v[es->n-1] : NULL;
         if (last!=NULL && last->tag==E_UNO && !strcmp(last->tk.str,"*")) {
             sign = "*";
             es->v[es->n-1] = last->u.uno.e;
         }
     }
-    Expr* body = mk(E_DO, tk);
-    body->u.xdo.blk  = blk;
-    body->u.xdo.lock = 1;
 
     const char* h = xfmt("$shr%d", ++SHRN);
     Expr* e = mk(E_DO, tk);
@@ -1890,19 +1924,16 @@ static Expr* parser_lock (Tk tk) {
     Expr* dfr = mk(E_DEFER, tk);
     dfr->u.defer.blk = block1(ab_call(tk, ab_acc(tk, "$unlock"), ab_acc(tk, h), NULL));
     list_add(l, dfr);
-    // inside a block of its own, so that `x` is released before the
-    // unlock (a thread counts the values of the box only under its lock)
-    Expr* inner = mk(E_DO, tk);
-    inner->u.xdo.blk = mk(E_BLOCK, tk);
-    List* il = &inner->u.xdo.blk->u.block.es;
-    Tk* in = xalloc(sizeof(Tk));
-    in[0] = x;
-    in[0].same = 1;
-    list_add(il, ab_dcl(tk, "val", 1, in,
-        ab_call(tk, ab_acc(tk, "$lock_get"), ab_acc(tk, h), NULL)));
-    list_add(il, ab_call(tk, ab_acc(tk, "$lock_out"), body,
+    Expr* call = mk(E_CALL, tk);
+    call->u.call.f = ab_acc(tk, "$lock_call");
+    list_add(&call->u.call.es, f);
+    list_add(&call->u.call.es, list_names(tk, n, ns, sg));
+    list_add(&call->u.call.es, ab_acc(tk, h));
+    for (int i=0; i<n; i++) {
+        list_add(&call->u.call.es, mk(E_ACC, ns[i]));
+    }
+    list_add(l, ab_call(tk, ab_acc(tk, "$lock_out"), call,
         mk(E_STR, tk_id(tk, sign))));
-    list_add(l, inner);
     return e;
 }
 

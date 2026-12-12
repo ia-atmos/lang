@@ -954,13 +954,6 @@ AStatus a_shr_in (AVal* dst, AVal v) {
     return A_OK;
 }
 
-AStatus a_shr_out (AVal v) {
-    if (A_DYN(v) && A_SHR_IS(v.u.o)) {
-        return a_error("invalid set : a value of a shared box leaves it only as a copy '*'");
-    }
-    return A_OK;
-}
-
 AStatus a_shr_set (AVal t, AVal k, AVal v) {
     uint32_t m = (A_DYN(t) && A_SHR_IS(t.u.o)) ? t.u.o->clin : 0;
     AVal xs[2] = { k, v };
@@ -1019,14 +1012,64 @@ static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-static AStatus lock_get (AFunc* self, int argc, AVal* argv) {
+static const char* list_name (AVal names, int i, char* buf, size_t n);
+
+// $lock_call(f, "&a,*b,c", h, a, b, c): calls the body of the lock with
+// the value of the box and the names of its list, with the signs of the
+// list of a thread (#4): `&x` a frozen value, `*x` a copy that enters
+// the box, `x` a static value.
+static AStatus lock_call (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AShr* s = shr_of(arg(argc, argv, 0));
+    AVal f = arg(argc, argv, 0);
+    AVal names = arg(argc, argv, 1);
+    AShr* s = shr_of(arg(argc, argv, 2));
     if (s==NULL || s!=shr_cur()) {
         return a_error("invalid lock : expected shared value");
     }
+    int nargs = (argc > 3) ? argc-3 : 0;
+    for (int i=0; i<nargs; i++) {
+        AVal v = argv[3+i];
+        char buf[64];
+        const char* x = list_name(names, i, buf, sizeof(buf));
+        if (x[0] == '&') {
+            if (!is_frozen(v)) {
+                return a_error("invalid lock : '%s' : expected a frozen value : got %s",
+                    x+1, what(v));
+            }
+        } else if (x[0] == '*') {
+            if (a_shr_is(v)) {
+                return a_error("invalid lock : '%s' : unexpected shared value", x+1);
+            }
+            if (v.type==A_FUNC || v.type==A_SLICE) {
+                return a_error("invalid lock : '%s' : a function goes by '&'", x+1);
+            }
+            if (A_DYN(v) && v.type!=A_TAB && v.type!=A_STR) {
+                return a_error("invalid lock : '%s' : unexpected %s", x+1, what(v));
+            }
+        } else if (A_DYN(v)) {
+            return a_error("invalid lock : '%s' : expected a static value : got %s",
+                x, what(v));
+        }
+    }
+    int base = a_top;
     a_pushc(s->v);
-    return A_OK;
+    for (int i=0; i<nargs; i++) {
+        AVal v = argv[3+i];
+        char buf[64];
+        const char* x = list_name(names, i, buf, sizeof(buf));
+        if (x[0] == '*') {
+            AVal c = a_nil();
+            AStatus st = a_shr_in(&c, v);
+            if (st != A_OK) {
+                a_settop(base);
+                return st;
+            }
+            a_push(c);
+        } else {
+            a_pushc(v);
+        }
+    }
+    return a_call(f, base);
 }
 
 // The audit of a box at the exit of its lock, under --debug (decided
@@ -1547,7 +1590,7 @@ static AStatus thr_ret (AFunc* self, int argc, AVal* argv) {
 AVal atm_g_thread;
 AVal atm_g_thread_ret;
 
-AVal atm_g_lock_try, atm_g_lock_get, atm_g_lock_out, atm_g_unlock;
+AVal atm_g_lock_try, atm_g_lock_call, atm_g_lock_out, atm_g_unlock;
 AVal atm_g_shr_free, atm_g_unshare;
 
 static void fn (AVal* g, AFn f) {
@@ -1559,7 +1602,7 @@ void atm_lib_thread_init (void) {
     fn(&atm_g_thread,     thr_start);
     fn(&atm_g_thread_ret, thr_ret);
     fn(&atm_g_lock_try,   lock_try);
-    fn(&atm_g_lock_get,   lock_get);
+    fn(&atm_g_lock_call,  lock_call);
     fn(&atm_g_lock_out,   lock_out);
     fn(&atm_g_unlock,     unlock);
     fn(&atm_g_shr_free,   shr_free_);
@@ -1570,7 +1613,7 @@ void atm_lib_thread_quit (void) {
     a_clr(&atm_g_thread);
     a_clr(&atm_g_thread_ret);
     a_clr(&atm_g_lock_try);
-    a_clr(&atm_g_lock_get);
+    a_clr(&atm_g_lock_call);
     a_clr(&atm_g_lock_out);
     a_clr(&atm_g_unlock);
     a_clr(&atm_g_shr_free);

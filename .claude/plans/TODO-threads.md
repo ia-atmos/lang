@@ -1139,3 +1139,15 @@ session changed to Opus 5.5).
      `set g = x` to an outer variable has no check (the compiler checks
      only what is written inside the lock); `emit`/`spawn` in such a
      function too. Open: asked the author.
+- The author 2026-12-12 ("lock com lista igual à thread", syntax
+  `lock s (...) {}`): the body of a lock is a function (proto thread=2)
+  with the rules of the body of a thread: only `s` (the value of the box)
+  and the names of its list, signs as in a thread (`*x` copies into the
+  box, by $lock_call), frozen functions only (thread_all), no pin. Gap 2
+  (a function that stores in an outer variable) is now a compile error;
+  `emit` while a lock is held is a runtime error (a frozen function may
+  emit; found by the audit). Functions inside a lock are allowed. `()` is
+  required, as in `thread () {}`. The compile checks of P1 on `set` to
+  outer variables (E_SET shr, a_shr_out, Var.locks) are gone (dead).
+  The a_tab_set check stays as a net. Tests thread-56..58; the others
+  moved to `lock s () {`.

@@ -1,3 +1,1 @@
-==> ERROR:
- v  thread-39.atm:4 (throw)
-==> invalid set : a value of a shared box leaves it only as a copy '*'
+thread-39.atm : line 4 : near 'lock' : invalid lock : 'x' is not frozen

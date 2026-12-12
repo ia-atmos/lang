@@ -84,7 +84,7 @@ static const char* BUILTINS[][2] = {
     { "$thread_ret", "atm_g_thread_ret" },
     // shared values (atmos-threads#3)
     { "$lock_try",   "atm_g_lock_try"   },
-    { "$lock_get",   "atm_g_lock_get"   },
+    { "$lock_call",  "atm_g_lock_call"  },
     { "$lock_out",   "atm_g_lock_out"   },
     { "$unlock",     "atm_g_unlock"     },
     { "$shr_free",   "atm_g_shr_free"   },
@@ -302,7 +302,8 @@ static Var* declare (Tk tk, VarKind kind) {
     if (kind == V_PIN) {
         for (Proto* p=PROTO; p!=NULL; p=p->up) {
             if (p->thread) {
-                err(tk, "invalid thread : unexpected pin");
+                err(tk, "invalid %s : unexpected pin",
+                    (p->thread == 2) ? "lock" : "thread");
             }
         }
     }
@@ -313,7 +314,6 @@ static Var* declare (Tk tk, VarKind kind) {
     v->id    = ++N;
     v->slot  = -1;
     v->proto = PROTO;
-    v->locks = LOCKS;
     SCOPE->vars = realloc(SCOPE->vars, (SCOPE->n+1) * sizeof(Var*));
     SCOPE->vars[SCOPE->n++] = v;
 
@@ -378,8 +378,9 @@ static void capture (Tk tk, Var* v) {
     // a thread reaches no variable of the task (atmos-threads)
     for (Proto* p=PROTO; p!=v->proto; p=p->up) {
         if (p->thread) {
-            err(tk, "invalid thread : '%s' is not in the list of the thread",
-                v->tk.str);
+            const char* w = (p->thread == 2) ? "lock" : "thread";
+            err(tk, "invalid %s : '%s' is not in the list of the %s",
+                w, v->tk.str, w);
         }
     }
     for (Proto* p=PROTO; p!=v->proto; p=p->up) {
@@ -850,7 +851,7 @@ static void no_bare_str (Expr* e) {
 }
 
 // Inside a lock (atmos-threads#3): nothing that awaits, no emit, no
-// function (it could keep a value of the box), no task.
+// thread, no task (a function inside reaches only what the lock reaches).
 static void chk_lock (Expr* e) {
     const char* no = NULL;
     switch (e->tag) {
@@ -864,8 +865,9 @@ static void chk_lock (Expr* e) {
         case E_CONTEXT:   no = "context"; break;
         case E_TASKS:     no = "tasks";  break;
         case E_PROTO:
-            if (!e->u.proto.inl) {
-                no = e->u.proto.thread ? "thread" : "function";
+            // a function inside reaches only what the lock reaches
+            if (e->u.proto.thread == 1) {
+                no = "thread";
             }
             break;
         default:
@@ -1244,12 +1246,6 @@ static void res (Expr* e) {
                     }
                     continue;
                 }
-                // inside a lock, to a variable from outside it (P1)
-                if (LOCKS>0 && dst->tag==E_ACC && dst->var!=NULL &&
-                    dst->var->locks<LOCKS)
-                {
-                    e->u.set.shr = 1;
-                }
                 // a `pin var` may be assigned: it owns the new value,
                 // and releases the old one
                 if (dst->tag==E_ACC && dst->var->kind==V_PIN &&
@@ -1317,16 +1313,6 @@ static void res (Expr* e) {
             break;
 
         case E_DO:
-            if (e->u.xdo.lock) {
-                // the body of a lock: no await, no other lock (#3)
-                if (LOCKS > 0) {
-                    err(e->tk, "invalid lock : unexpected enclosing lock");
-                }
-                LOCKS++;
-                res_block(e->u.xdo.blk, isvoid);
-                LOCKS--;
-                break;
-            }
             if (e->u.xdo.esc) {
                 // the scope of the block, for an `escape` that reaches it
                 DoEsc x = { e->tk.str, NULL, DOS };
@@ -1565,8 +1551,17 @@ static void res (Expr* e) {
             // a loop does not reach into a function
             int loops  = LOOPS;
             int defers = DEFERS;
-            if (e->u.proto.thread) {
+            if (e->u.proto.thread == 1) {
                 chk_susp(e->tk, "thread");
+            }
+            // the body of a lock (#3): a function with the rules of the
+            // body of a thread, no await, no other lock
+            int lock = (e->u.proto.thread == 2);
+            if (lock) {
+                if (LOCKS > 0) {
+                    err(e->tk, "invalid lock : unexpected enclosing lock");
+                }
+                LOCKS++;
             }
             if (!e->u.proto.inl) {
                 LOOPS  = 0;
@@ -1597,6 +1592,9 @@ static void res (Expr* e) {
                 FUN_SCOPE  = fs;
                 LOOP_SCOPE = ls;
                 DOS        = ds;
+            }
+            if (lock) {
+                LOCKS--;
             }
             scope_pop();
             if (!e->u.proto.inl) {
@@ -1771,7 +1769,8 @@ static void thread_all (void) {
         for (int j=0; j<p->ngrefs; j++) {
             Var* v = p->grefs[j];
             if (!var_konst(v)) {
-                err(p->tk, "invalid thread : '%s' is not frozen", v->tk.str);
+                err(p->tk, "invalid %s : '%s' is not frozen",
+                    (p->thread == 2) ? "lock" : "thread", v->tk.str);
             }
         }
     }

@@ -317,15 +317,13 @@ struct Expr {
         // block ends
         // fixed: `set x ++= e` on a name that cannot be reassigned
         // (extends a table in place only)
-        // shr: inside a `lock`, to a variable declared outside it: the
-        // value must not be of the shared box (atmos-threads P1)
         struct { List dsts; Expr* src; int proto; const char* op; int out;
-                 int fixed; int shr; }
+                 int fixed; }
                                                         set;
         struct { List es; }                             block;
         // esc: has an escape tag (in tk)
         // lock: the body of `lock x {...}` (atmos-threads#3)
-        struct { int esc; Expr* blk; int lock; }        xdo;
+        struct { int esc; Expr* blk; }                  xdo;
         // blk: the plain defer, or the section `:exit` (or NULL);
         // fm, fu: the functions of the sections `:mute` and `:unmute`
         struct { Expr* blk; Expr* fm; Expr* fu; }       defer;
@@ -420,8 +418,6 @@ struct Var {
     // the module have its name before it
     int     mod;
     int     nth;
-    // the `lock` blocks around its declaration (atmos-threads P1)
-    int     locks;
     // top-level variable of an environment: seen by every module
     int     env;
     // declared ahead by `func f` at the top level: a constant that its

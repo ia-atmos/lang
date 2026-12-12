@@ -2063,7 +2063,7 @@ static void gen_set (Unit* u, Expr* e) {
         return;
     }
     int k = e->u.set.dsts.n;
-    if (k==1 && !e->u.set.shr && is_place(e->u.set.dsts.v[0]) &&
+    if (k==1 && is_place(e->u.set.dsts.v[0]) &&
         gen_scalar_to(u, e->u.set.src, var_c(u,e->u.set.dsts.v[0]->var)))
     {
         return;
@@ -2079,10 +2079,6 @@ static void gen_set (Unit* u, Expr* e) {
         }
         Opnd v = gen_expr(u, e->u.set.src);
         out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
-        if (e->u.set.shr) {
-            // a value of the shared box does not leave its lock (P1)
-            out_try(u, "a_shr_out(%s)", v.c);
-        }
         u->scalar = expr_scalar(e->u.set.src);
         gen_assign_x(u, ls[0], v);
         u->scalar = 0;
@@ -2220,7 +2216,7 @@ static void gen_ifs (Unit* u, Expr* e, Dst d) {
 // for a thread), or inside one. A task never runs in a thread.
 static int thr_reach (Proto* p) {
     for (Proto* q=p; q!=NULL; q=q->up) {
-        if (q->thread || q->tclosed) {
+        if (q->thread==1 || q->tclosed) {
             return 1;
         }
     }

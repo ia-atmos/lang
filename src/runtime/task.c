@@ -2770,6 +2770,13 @@ static AStatus emit_chk (ANode* n, AVal evt, int anc) {
 AStatus a_emit (AVal to, AVal evt) {
     ANode* n = NULL;
     int anc = 0;
+#ifdef ATM_THREAD
+    // a function that a lock calls: tasks would run inside the lock, and
+    // the event could take a value of the box out of it (atmos-threads#3)
+    if (a_shr_held) {
+        return a_error("invalid lock : unexpected emit");
+    }
+#endif
     AStatus st = ctx_chk("emit");
     if (st != A_OK) {
         return st;

@@ -1,0 +1,12 @@
+;; lock s (list): the signs of a thread: a static value, `*x` a copy that
+;; enters the box, `&x` a frozen value; a function inside is allowed
+pin s = share [n=0, l=[]]
+val k = 10
+val item = [*"a", 2]
+val cfg = &[step=2]
+lock s (k, *item, &cfg) {
+    val inc = func (v) { v + cfg.step }
+    set s.n = inc(s.n + k)
+    set s.l@+ = item
+}
+print(item, lock s () { *s })

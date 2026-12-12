@@ -415,7 +415,6 @@ AStatus a_emit_thread (struct ATask* own, AVal h);
 // it (P1), and the handle of a box.
 AStatus a_share   (AVal* dst, AVal v);
 AStatus a_shr_in  (AVal* dst, AVal v);
-AStatus a_shr_out (AVal v);
 AStatus a_shr_set (AVal t, AVal k, AVal v);
 int     a_shr_is  (AVal v);
 
@@ -2272,7 +2271,7 @@ extern AVal atm_g_evstep;   // $evstep, internal: await P -> f
 extern AVal atm_g_evget;    // $evget, internal: await P -> f
 extern AVal atm_g_thread;      // $thread, internal: thread () {...}
 extern AVal atm_g_thread_ret;  // $thread_ret, internal
-extern AVal atm_g_lock_try, atm_g_lock_get, atm_g_lock_out, atm_g_unlock;
+extern AVal atm_g_lock_try, atm_g_lock_call, atm_g_lock_out, atm_g_unlock;
 extern AVal atm_g_shr_free, atm_g_unshare;
 extern AVal atm_g_assert;
 extern AVal atm_g_is;

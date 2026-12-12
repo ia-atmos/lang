@@ -706,13 +706,18 @@ together: `share e` makes one from a table (or any value), with no copy
 (a `var` `e` is left with nil, a `pin` gives its value by `share unpin e`,
 and a frozen value inside it is an error: a copy is explicit, as `*"..."`
 or `data.copy(e)`),
-and its value is reached only inside `lock s { ... }`, which takes its
-mutex: in a task the program awaits it, in a thread it blocks.
-Inside a lock, `s` names the value of the box; a value enters it only as a
-copy, `*e` (`set s.best = *t`), and leaves it only as a copy or as a static
-value, the value of the lock (`lock s { *s.best }`, `lock s { s.done }`);
+and its value is reached only inside `lock s (...) { ... }`, which takes
+its mutex: in a task the program awaits it, in a thread it blocks.
+The body of a lock follows the rules of the body of a thread: it reaches
+`s`, the value of the box, and the names of its list, with the same signs
+(`lock s (k, *item, &cfg) { ... }`: a static value, a copy that enters
+the box, a frozen value), and it calls only frozen functions.
+Inside a lock, a value enters the box only as a copy, `*e`
+(`set s.best = *t`), and leaves it only as a copy or as a static value,
+the value of the lock (`lock s () { *s.best }`, `lock s () { s.done }`);
 the other ways out are errors.
-A lock has nothing that awaits, no `emit`, no function, and no other lock.
+A lock has nothing that awaits, no `emit` (also in a function that it
+calls), no task, and no other lock.
 A thread receives a shared value by `&s`, and holds it until it ends.
 `unshare s` gives the value of the box, with no copy, once no thread holds
 it (it awaits them), and closes the box.

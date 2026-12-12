@@ -1,4 +1,1 @@
-==> ERROR:
- |  thread-55.atm:6 (call)
- v  thread-55.atm:6 (throw)
-==> invalid lock : a value of a shared box leaves it, or enters it, only as a copy '*'
+thread-55.atm : line 6 : near 'lock' : invalid lock : 't' is not frozen
