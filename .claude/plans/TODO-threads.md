@@ -1118,3 +1118,8 @@ session changed to Opus 5.5).
   rule of pins (atmos-pin#39); `share t` of a `pin` is an error that
   points to it. `unshare s` stays implicit (it is itself the taking).
   Tests thread-49..52.
+- The author 2026-12-12 ("Cópia precisa ser explícita"): a frozen value
+  inside `share e` (a literal string included) is an error; the copy is
+  explicit (`*"..."`, `data.copy(e)`). Frozen string keys stay as they
+  are (no copy, immutable). Messages said xval.copy: the module is
+  `data` (data.copy). Tests thread-44, 53, 54.

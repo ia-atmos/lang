@@ -704,7 +704,8 @@ hold the end of the program.
 A shared value holds data that the program and its threads change
 together: `share e` makes one from a table (or any value), with no copy
 (a `var` `e` is left with nil, a `pin` gives its value by `share unpin e`,
-and a frozen value inside it is copied),
+and a frozen value inside it is an error: a copy is explicit, as `*"..."`
+or `data.copy(e)`),
 and its value is reached only inside `lock s { ... }`, which takes its
 mutex: in a task the program awaits it, in a thread it blocks.
 Inside a lock, `s` names the value of the box; a value enters it only as a

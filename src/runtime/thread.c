@@ -255,7 +255,10 @@ static const char* what (AVal v) {
     if (v.type == A_FUNC) {
         return "open function";
     }
-    if (v.type==A_TAB || v.type==A_STR) {
+    if (v.type == A_STR) {
+        return a_is_frozen(v) ? "frozen string" : "mutable string";
+    }
+    if (v.type == A_TAB) {
         return a_is_frozen(v) ? "frozen table" : "mutable table";
     }
     return a_typename(v);
@@ -810,7 +813,8 @@ static void marks (Objs* fresh, uint32_t mark) {
 }
 
 // share e: the tree of `v` moves into a new box, with no copy; a frozen
-// value inside it is copied (a box holds nothing of outside it, #3c A).
+// value inside it is an error, since a copy is explicit (`*"..."`,
+// data.copy), and a box holds nothing of outside it (#3c A).
 // The tree has one reference (its place), as each mutable value in it.
 static AStatus share_chk (AVal v, Objs* l, int depth) {
     if (!A_DYN(v)) {
@@ -818,6 +822,10 @@ static AStatus share_chk (AVal v, Objs* l, int depth) {
     }
     if (depth > A_DEEP_MAX) {
         return a_error("invalid share : too deep");
+    }
+    if (is_frozen(v)) {
+        return a_error("invalid share : unexpected %s (a copy is explicit)",
+            (v.type==A_FUNC) ? "function" : what(v));
     }
     if (v.u.o->rc != 1) {
         return a_error("invalid share : %s with more than one reference",
@@ -836,18 +844,7 @@ static AStatus share_chk (AVal v, Objs* l, int depth) {
     objs_add(l, v.u.o);
     ATab* t = A_TAB_OF(v);
     for (uint32_t i=0; i<t->an; i++) {
-        AStatus st = A_OK;
-        AVal* x = &t->arr[i];
-        if (A_DYN(*x) && is_frozen(*x)) {
-            AVal c;
-            st = copy_deep(*x, &c, l, depth+1);
-            if (st == A_OK) {
-                a_dec(*x);
-                *x = c;
-            }
-        } else {
-            st = share_chk(*x, l, depth+1);
-        }
+        AStatus st = share_chk(t->arr[i], l, depth+1);
         if (st != A_OK) {
             return st;
         }
@@ -863,17 +860,7 @@ static AStatus share_chk (AVal v, Objs* l, int depth) {
                 return st;
             }
         }
-        AStatus st = A_OK;
-        if (A_DYN(e->v) && is_frozen(e->v)) {
-            AVal c;
-            st = copy_deep(e->v, &c, l, depth+1);
-            if (st == A_OK) {
-                a_dec(e->v);
-                e->v = c;
-            }
-        } else {
-            st = share_chk(e->v, l, depth+1);
-        }
+        AStatus st = share_chk(e->v, l, depth+1);
         if (st != A_OK) {
             return st;
         }

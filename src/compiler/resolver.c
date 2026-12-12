@@ -1026,7 +1026,7 @@ static void res (Expr* e) {
             // or a copy inside a lock
             if (!strcmp(e->tk.str,"*") && LOCKS==0) {
                 err(e->tk, "invalid '*' : expected a string literal, or the "
-                    "result of a thread (a copy is xval.copy(e))");
+                    "result of a thread (a copy is data.copy(e))");
             }
             res(e->u.uno.e);
             // share x: a `var` is left with nil; a `pin` gives its value
@@ -1039,7 +1039,7 @@ static void res (Expr* e) {
                 }
                 if (x->var==NULL || x->var->kind!=V_VAR) {
                     err(x->tk, "invalid share : expected 'var' variable "
-                        "(a copy is xval.copy(%s))", x->tk.str);
+                        "(a copy is data.copy(%s))", x->tk.str);
                 }
                 e->u.uno.mv = NULL;
             }

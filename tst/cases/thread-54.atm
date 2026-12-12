@@ -1,0 +1,3 @@
+;; share e: a frozen table inside it is not copied (a copy is explicit)
+var t = [n=0, c=&[1]]
+pin s = share t

@@ -1,5 +1,5 @@
-;; share x: x is left with nil; a frozen value inside is copied
-var t = [1, "x", &[2]]
+import data ; ;; share x: x is left with nil; a copy inside it is explicit
+var t = [1, *"x", data.copy(&[2])]
 pin s = share t
 print(t, lock s { *s })
 val r = unshare s
