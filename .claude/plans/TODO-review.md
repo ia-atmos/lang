@@ -61,5 +61,13 @@ module level: rejected). Values shared by every instance of a task stay in the
 module. The storm pins (f2dd117..1610b3e) follow it: colors and points are
 pinned at the top of their draw branch.
 
+Static arguments inline (the author, 2026-12-11/12, env-pico 6f547f5,
+received late from casa-env-pico): a constant argument goes on the call
+itself, not in a `pin` declared away from its use: the last argument with
+`f(a) <-- &[...]` (rocks), another one with `,` (birds `draw.line(&[...],
+rect)`), never swapping arguments to use the arrow. `f(a) <- &[...]` does not
+parse (env-pico#65, with atmos-lang). Also env-pico 5fb5863, 1c9a9e7:
+`pico.open` one field per line, W/H only inline in `dim=`.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
