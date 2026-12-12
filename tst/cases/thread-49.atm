@@ -1,0 +1,10 @@
+;; share t of a `pin`: the value leaves `t` as in `unpin t`
+pin t = [n=1, l=[2]]
+pin s = share t
+print(t, lock s { *s })
+val r = unshare s
+print(r)
+pin var w = [n=1]
+pin s2 = share w
+set w = [2]
+print(w, lock s2 { *s2 })

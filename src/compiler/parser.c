@@ -1778,7 +1778,8 @@ static int shr_kw (const char* kw) {
 }
 
 // share e: a new shared box with the value of `e`, with no copy; a
-// variable is left with nil (#3d)
+// variable is left with nil (#3d): a `var` by `set`, a `pin` as in
+// `unpin x` (the resolver drops the `set`)
 //  share x  ->  do { val $shrN = (share x) ; set x = nil ; $shrN }
 static Expr* parser_share (Tk tk, Expr* x) {
     Expr* sh = mk(E_UNO, tk);
@@ -1796,6 +1797,7 @@ static Expr* parser_share (Tk tk, Expr* x) {
     list_add(&set->u.set.dsts, mk(E_ACC, x->tk));
     set->u.set.src = ab_nil(tk);
     list_add(l, set);
+    sh->u.uno.mv = set;
     list_add(l, mk(E_ACC, id[0]));
     return e;
 }

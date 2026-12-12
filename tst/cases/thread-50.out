@@ -1,0 +1,1 @@
+thread-50.atm : line 3 : near 'v' : invalid share : expected 'var' or 'pin' variable (a copy is xval.copy(v))

@@ -703,7 +703,8 @@ blocked in a call of the system, by a cancel; a thread stuck in C does not
 hold the end of the program.
 A shared value holds data that the program and its threads change
 together: `share e` makes one from a table (or any value), with no copy
-(a variable `e` is left with nil, and a frozen value inside it is copied),
+(a variable `e`, a `var` or a `pin` as in `unpin e`, is left with nil, and
+a frozen value inside it is copied),
 and its value is reached only inside `lock s { ... }`, which takes its
 mutex: in a task the program awaits it, in a thread it blocks.
 Inside a lock, `s` names the value of the box; a value enters it only as a

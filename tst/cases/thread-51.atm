@@ -1,0 +1,4 @@
+;; share t of a `pin`: as unpin, the value has no other reference
+pin t = [n=1]
+val u = t
+pin s = share t

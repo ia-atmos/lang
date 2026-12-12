@@ -1109,3 +1109,7 @@ session changed to Opus 5.5).
   that the threads might keep. Found one: the loop holds the handle while
   it emits the end of a hold, and `unshare` runs inside that emit; that
   reference (`a_shr_emitting`) does not count. Test thread-48.
+- The author 2026-12-12 ("1"): `share x` takes a `var` (by `set x = nil`)
+  or a `pin` (as `unpin x`: nil, single reference; symmetric with
+  `unshare`); a `val` is an error that points to xval.copy. Tests
+  thread-49..51.
