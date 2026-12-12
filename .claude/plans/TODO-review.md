@@ -48,6 +48,9 @@ Then the sets of lang: exs, README, guide, manual.
 | guide ch. 1 Events (3 blocks) | changed | block 1 now tested (`tst/guide/00-events`); shell `./atmos` (#15) |
 | guide ch. 2 Tasks, Pools (2 blocks) | changed | `pin t1`, `pin t2`, `pin ts = tasks()` (#16); also `pin ts` in the hidden 5.1 (its trace text is stale: the runtime prints only the throw line, with val or pin) |
 | guide ch. 3 Lexical Structure (6 blocks) | ok | 3.3 `var t` outside the loop is right: `t` may be used after the loop (#18) |
+| guide ch. 4.1, 4.2.1 (loop on, watching, par, mute) | ok | all tested, pass |
+| guide 4.3 Threads | skipped | the example does not compile (`thread` is only reserved in main); the author: skip (#20) |
+| guide 4.2.2 Solo, 4.2.3 Context | todo | only `TODO:`; the manual documents both |
 
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
