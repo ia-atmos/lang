@@ -1,6 +1,6 @@
-false	invalid freeze : mutable table at @1
+false	invalid freeze : shared table
 true	[x=[1]]
-false	invalid freeze : mutable table at a key of type table
+false	invalid freeze : shared table
 false	invalid freeze : open function at @f
 2
 20

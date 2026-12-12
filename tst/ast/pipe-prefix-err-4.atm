@@ -1,0 +1,2 @@
+;; a check or a freeze on the right of <- goes in parentheses (#65): f <- (&x)
+val y = f <- &x

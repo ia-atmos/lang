@@ -1,0 +1,2 @@
+;; &[...] holds only literals (#65): a value of run time goes in &([...])
+val y = &[1, x]

@@ -41,6 +41,7 @@ static const char* BINS[] = {
 
 static Expr* parser (void);
 static Expr* parser_1_prim (void);
+static void konst_lit_chk (Expr* e);
 static Expr* parser_7_out (Expr* pre);
 static Patt* parser_await (void);
 static Patt* parser_await_blk (int blk);
@@ -1944,6 +1945,7 @@ static Expr* parser_1_prim_ (void) {
             e->u.tagged.e = parser_table();
             ANGLE = angle;
             konst_mark(e);
+            konst_lit_chk(e);
             return e;
         } else {
             return mk(E_TAG, tag);
@@ -2578,16 +2580,40 @@ static Expr* pipe (Tk tk, Expr* f, Expr* e, int first) {
     }
 }
 
+// Whether the last expression of parser_3_met took a single pipe, for a
+// prefix operator over it (#65).
+static int PIPED = 0;
+
 static Expr* parser_3_met (Expr* pre) {
     Expr* e = pre ? pre : parser_2_suf(NULL);
+    int piped = 0;
     while (accept_str("->")) {
         Tk tk = TK0;
         e = pipe(tk, parser_2_suf(NULL), e, 1);
+        piped = 1;
     }
     if (accept_str("<-")) {
         Tk tk = TK0;
-        return pipe(tk, e, parser_3_met(NULL), 0);
+        // `f <- -x`: the prefix goes in parentheses; a literal `&[...]` is
+        // a primary, `f <- &[1]` (#65)
+        Expr* x;
+        if (check_op(UNOS)) {
+            Tk op = TK1;
+            if (strcmp(op.str, "&")) {
+                err(op, "invalid pipe : expected parentheses : f <- (%sx)",
+                    op.str);
+            }
+            x = parser_4_pre(NULL);
+            if (x->tag == E_UNO) {
+                err(op, "invalid pipe : expected parentheses : f <- (&x)");
+            }
+        } else {
+            x = parser_3_met(NULL);
+        }
+        PIPED = 1;
+        return pipe(tk, e, x, 0);
     }
+    PIPED = piped;
     return e;
 }
 
@@ -2613,6 +2639,44 @@ static void konst_mark (Expr* e) {
 static int is_konst_ctor (Expr* e) {
     return e->tag==E_TABLE ||
            (e->tag==E_TAGGED && e->u.tagged.e->tag==E_TABLE);
+}
+
+// &[...] holds only literals (#65): nil, booleans, numbers (also
+// negative), clocks, tags, string literals, and such constructors
+// inside; any other value is frozen with &([...]).
+static int konst_lit_ok (Expr* e) {
+    switch (e->tag) {
+        case E_STR:
+            return !e->mut;
+        case E_NIL: case E_BOOL: case E_NUM: case E_TAG: case E_CLK:
+            return 1;
+        case E_UNO:
+            return !strcmp(e->tk.str,"-") && e->u.uno.e->tag==E_NUM;
+        case E_PARENS:
+            return konst_lit_ok(e->u.parens.e);
+        case E_TAGGED:
+        case E_TABLE:
+            konst_lit_chk(e);
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+static void konst_lit_chk (Expr* e) {
+    if (e->tag == E_TAGGED) {
+        e = e->u.tagged.e;
+    }
+    for (int i=0; i<e->u.table.vs.n; i++) {
+        Expr* k = e->u.table.ks.v[i];
+        Expr* v = e->u.table.vs.v[i];
+        if (k!=NULL && !konst_lit_ok(k)) {
+            err(k->tk, "invalid frozen literal : expected literal : use &([...])");
+        }
+        if (v!=NULL && !konst_lit_ok(v)) {
+            err(v->tk, "invalid frozen literal : expected literal : use &([...])");
+        }
+    }
 }
 
 static Expr* parser_4_pre_ (Expr* pre);
@@ -2660,14 +2724,36 @@ static Expr* parser_4_pre_ (Expr* pre) {
     }
     next();
     Tk tk = TK0;
-    Expr* x = parser_4_pre(NULL);
-    // &[...]  &:X [...]: a constant constructor; &e: a check
-    if (!strcmp(tk.str,"&") && is_konst_ctor(x)) {
-        konst_mark(x);
-        return x;
+    // &[...]  &:X [...]: a literal, a primary, so `&[1] -> f` is f(&[1])
+    // (#65)
+    if (!strcmp(tk.str,"&") && TK0.sep==TK1.sep &&
+        (check_str("[") || check_tag(TK_TAG)))
+    {
+        Expr* x = parser_1_prim();
+        if (is_konst_ctor(x)) {
+            konst_mark(x);
+            konst_lit_chk(x);
+            return parser_3_met(parser_2_suf(x));
+        }
+        x = parser_3_met(parser_2_suf(x));
+        if (PIPED) {
+            err(tk, "invalid '&' : expected parentheses : (&x)->f or &(x->f)");
+        }
+        Expr* e = mk(E_UNO, tk);
+        e->u.uno.e = x;
+        return e;
     }
+    PIPED = 0;
+    Expr* x = parser_4_pre(NULL);
+    // -x->f: the prefix and the pipe go in parentheses (#65)
+    if (PIPED) {
+        err(tk, "invalid '%s' : expected parentheses : (%sx)->f or %s(x->f)",
+            tk.str, tk.str, tk.str);
+    }
+    // &x: a check; &(x): a freeze (#65)
     Expr* e = mk(E_UNO, tk);
     e->u.uno.e = x;
+    PIPED = 0;
     return e;
 }
 

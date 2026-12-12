@@ -1,0 +1,31 @@
+;; the forms of & and a prefix with a pipe (#65)
+val g = \(v) { v * 10 }
+;; a prefix with a single pipe goes in parentheses; a double pipe is lower
+print((-2) -> g, -(2 -> g), -2 --> g)
+print <- (-1)
+;; &[...] is a literal, one table per site, also with negative numbers
+var p = nil
+loop i in 2 {
+    val a = &[1, -1, [0, -1]]
+    print(i, a == p)
+    set p = a
+}
+print(:P &[x=1, y=-2])
+;; &[...] is a primary: `&[1, 2] -> f` is f(&[1, 2])
+print(&[1, 2] -> \(t) { catch true { set t@0 = 9 } })
+;; &(e) freezes: a table each time, frozen in place
+val x = 3
+func mk (v) { &([v, [v]]) }
+print(mk(x), mk(x) == mk(x), catch true { set mk(x)@1@0 = 0 })
+;; &e checks: static or frozen, else an error; nothing changes
+val b = mk(x)
+print(&b == b, &10, &:X, &"abc", &(&b) == b)
+val m = [1]
+print(catch true { &m })
+print(m)
+print(catch true { & &([2]) })
+print(catch true { &(\{ m }) })
+;; a literal is a primary also on the right of `<-` (env-pico#65)
+val pr = \(a, t) { print(a, t) }
+pr(1) <- &[2, x=3]
+pr(4) <- :P &[x=-5]

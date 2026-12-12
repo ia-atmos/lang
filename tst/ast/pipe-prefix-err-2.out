@@ -1,0 +1,1 @@
+pipe-prefix-err-2.atm : line 2 : near '-' : invalid pipe : expected parentheses : f <- (-x)
