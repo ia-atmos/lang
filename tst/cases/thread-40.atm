@@ -1,0 +1,4 @@
+;; nor into a table of outside
+pin s = share [t=[1]]
+val u = []
+lock s { set u.x = s.t }

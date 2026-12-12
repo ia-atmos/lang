@@ -1,0 +1,3 @@
+;; the value of a lock: static, or a copy
+pin s = share [t=[1]]
+print(lock s { s.t })

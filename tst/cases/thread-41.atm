@@ -1,0 +1,3 @@
+;; a value enters the box only as a copy
+pin s = share [t=[1]]
+lock s { set s.u = [2] }

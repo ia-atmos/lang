@@ -701,6 +701,20 @@ An abort of the task does not wait for the thread: the program goes on at
 once, and the thread stops at its next step of a loop or call, or, if it is
 blocked in a call of the system, by a cancel; a thread stuck in C does not
 hold the end of the program.
+A shared value holds data that the program and its threads change
+together: `share e` makes one from a table (or any value), with no copy
+(a variable `e` is left with nil, and a frozen value inside it is copied),
+and its value is reached only inside `lock s { ... }`, which takes its
+mutex: in a task the program awaits it, in a thread it blocks.
+Inside a lock, `s` names the value of the box; a value enters it only as a
+copy, `*e` (`set s.best = *t`), and leaves it only as a copy or as a static
+value, the value of the lock (`lock s { *s.best }`, `lock s { s.done }`);
+the other ways out are errors.
+A lock has nothing that awaits, no `emit`, no function, and no other lock.
+A thread receives a shared value by `&s`, and holds it until it ends.
+`unshare s` gives the value of the box, with no copy, once no thread holds
+it (it awaits them), and closes the box.
+With threads, `share`, `unshare` and `lock` are keywords.
 Threads are being implemented (atmos-threads).
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the

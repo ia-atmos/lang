@@ -33,6 +33,8 @@ static int    N     = 0;
 
 // Number of enclosing loops in the current function.
 static int LOOPS = 0;
+// the `lock` blocks around the code being resolved (atmos-threads#3)
+static int LOCKS = 0;
 
 // Number of enclosing defers.
 static int DEFERS = 0;
@@ -80,6 +82,13 @@ static const char* BUILTINS[][2] = {
     // `thread () {...}` (atmos-threads)
     { "$thread",     "atm_g_thread"     },
     { "$thread_ret", "atm_g_thread_ret" },
+    // shared values (atmos-threads#3)
+    { "$lock_try",   "atm_g_lock_try"   },
+    { "$lock_get",   "atm_g_lock_get"   },
+    { "$lock_out",   "atm_g_lock_out"   },
+    { "$unlock",     "atm_g_unlock"     },
+    { "$shr_free",   "atm_g_shr_free"   },
+    { "$unshare",    "atm_g_unshare"    },
     { NULL, NULL }
 };
 
@@ -304,6 +313,7 @@ static Var* declare (Tk tk, VarKind kind) {
     v->id    = ++N;
     v->slot  = -1;
     v->proto = PROTO;
+    v->locks = LOCKS;
     SCOPE->vars = realloc(SCOPE->vars, (SCOPE->n+1) * sizeof(Var*));
     SCOPE->vars[SCOPE->n++] = v;
 
@@ -839,7 +849,37 @@ static void no_bare_str (Expr* e) {
         "use (%s\"%s\")", (e->mut ? "*" : ""), (short_ ? x : "..."));
 }
 
+// Inside a lock (atmos-threads#3): nothing that awaits, no emit, no
+// function (it could keep a value of the box), no task.
+static void chk_lock (Expr* e) {
+    const char* no = NULL;
+    switch (e->tag) {
+        case E_AWAIT:     no = "await";  break;
+        case E_PAR:       no = "par";    break;
+        case E_SPAWN:
+        case E_SPAWN_BLK: no = "spawn";  break;
+        case E_EMIT:      no = "emit";   break;
+        case E_MUTE_ON:   no = "mute";   break;
+        case E_SOLO:      no = "solo";   break;
+        case E_CONTEXT:   no = "context"; break;
+        case E_TASKS:     no = "tasks";  break;
+        case E_PROTO:
+            if (!e->u.proto.inl) {
+                no = e->u.proto.thread ? "thread" : "function";
+            }
+            break;
+        default:
+            break;
+    }
+    if (no != NULL) {
+        err(e->tk, "invalid lock : unexpected %s", no);
+    }
+}
+
 static void res (Expr* e) {
+    if (e!=NULL && LOCKS>0) {
+        chk_lock(e);
+    }
     int stmt = STMT;
     int isvoid = VOID;
     int tail   = TAIL;
@@ -982,8 +1022,9 @@ static void res (Expr* e) {
             break;
 
         case E_UNO:
-            // `*e` is only the last expression of a thread (atmos-threads)
-            if (!strcmp(e->tk.str,"*")) {
+            // `*e` is only the last expression of a thread (atmos-threads),
+            // or a copy inside a lock
+            if (!strcmp(e->tk.str,"*") && LOCKS==0) {
                 err(e->tk, "invalid '*' : expected a string literal, or the "
                     "result of a thread (a copy is xval.copy(e))");
             }
@@ -1182,7 +1223,16 @@ static void res (Expr* e) {
                 Expr* dst = e->u.set.dsts.v[i];
                 res(dst);
                 if (dst->tag == E_PUB) {
+                    if (LOCKS > 0) {
+                        err(e->tk, "invalid lock : unexpected set pub");
+                    }
                     continue;
+                }
+                // inside a lock, to a variable from outside it (P1)
+                if (LOCKS>0 && dst->tag==E_ACC && dst->var!=NULL &&
+                    dst->var->locks<LOCKS)
+                {
+                    e->u.set.shr = 1;
                 }
                 // a `pin var` may be assigned: it owns the new value,
                 // and releases the old one
@@ -1251,6 +1301,16 @@ static void res (Expr* e) {
             break;
 
         case E_DO:
+            if (e->u.xdo.lock) {
+                // the body of a lock: no await, no other lock (#3)
+                if (LOCKS > 0) {
+                    err(e->tk, "invalid lock : unexpected enclosing lock");
+                }
+                LOCKS++;
+                res_block(e->u.xdo.blk, isvoid);
+                LOCKS--;
+                break;
+            }
             if (e->u.xdo.esc) {
                 // the scope of the block, for an `escape` that reaches it
                 DoEsc x = { e->tk.str, NULL, DOS };

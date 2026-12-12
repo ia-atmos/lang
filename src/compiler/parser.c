@@ -1762,6 +1762,136 @@ static Expr* parser_thread (Tk tk) {
     return e;
 }
 
+// Shared values (atmos-threads#3), with `atm=[thread=true]` only:
+// `share`, `unshare` and `lock` are keywords there.
+static int LOCK_BODY = 0;
+static int SHRN = 0;
+
+static int shr_kw (const char* kw) {
+    return OPT_THREAD && check_tag(TK_ID) && !strcmp(TK1.str, kw);
+}
+
+// share e: a new shared box with the value of `e`, with no copy; a
+// variable is left with nil (#3d)
+//  share x  ->  do { val $shrN = (share x) ; set x = nil ; $shrN }
+static Expr* parser_share (Tk tk, Expr* x) {
+    Expr* sh = mk(E_UNO, tk);
+    sh->u.uno.e = x;
+    if (x->tag != E_ACC) {
+        return sh;
+    }
+    Expr* e = mk(E_DO, tk);
+    e->u.xdo.blk = mk(E_BLOCK, tk);
+    List* l = &e->u.xdo.blk->u.block.es;
+    Tk* id = xalloc(sizeof(Tk));
+    id[0] = tk_id(tk, xfmt("$shr%d", ++SHRN));
+    list_add(l, ab_dcl(tk, "val", 1, id, sh));
+    Expr* set = mk(E_SET, tk);
+    list_add(&set->u.set.dsts, mk(E_ACC, x->tk));
+    set->u.set.src = ab_nil(tk);
+    list_add(l, set);
+    list_add(l, mk(E_ACC, id[0]));
+    return e;
+}
+
+// `loop { until $shr_try(h) ; await(h) }`: in a task, the program awaits
+// what the box waits for (`what` "$lock_try" or "$shr_free", #3g.2, #3i.1)
+static Expr* shr_await (Tk tk, const char* what, const char* h) {
+    Expr* loop = mk(E_LOOP, tk);
+    loop->u.loop.blk = mk(E_BLOCK, tk);
+    List* b = &loop->u.loop.blk->u.block.es;
+    list_add(b, ab_until(tk, ab_call(tk, ab_acc(tk, what), ab_acc(tk, h), NULL)));
+    Patt* p = mkp(PT_VAL, tk);
+    p->e = ab_acc(tk, h);
+    Expr* awt = mk(E_AWAIT, tk);
+    awt->u.await.p = p;
+    list_add(b, awt);
+    return loop;
+}
+
+// unshare x: the value of the box, with no copy, once no thread holds it
+// (an await); the box is closed (#3h, #3i.1)
+//  do { loop { until $shr_free(x) ; await(x) } ;
+//       val $shrN = $unshare(x) ; $shrN }
+static Expr* parser_unshare (Tk tk) {
+    if (THR_BODY > 0) {
+        err(tk, "invalid unshare : unexpected thread");
+    }
+    accept_tag_err(TK_ID);
+    Tk x = TK0;
+    Expr* e = mk(E_DO, tk);
+    e->u.xdo.blk = mk(E_BLOCK, tk);
+    List* l = &e->u.xdo.blk->u.block.es;
+    list_add(l, shr_await(tk, "$shr_free", x.str));
+    Tk* id = xalloc(sizeof(Tk));
+    id[0] = tk_id(tk, xfmt("$shr%d", ++SHRN));
+    list_add(l, ab_dcl(tk, "val", 1, id,
+        ab_call(tk, ab_acc(tk, "$unshare"), mk(E_ACC, x), NULL)));
+    // the box is closed: `x` keeps it, and a lock of it is an error
+    list_add(l, mk(E_ACC, id[0]));
+    return e;
+}
+
+// lock x {...}: the value of the box `x` is reached only here, under its
+// mutex (#3, #3g.2); in a task the program awaits the mutex, in a thread
+// it blocks. Inside, `x` is the value of the box, and a value enters it
+// only as a copy `*e`; the value of the block is static, or `*e`, a copy
+// that leaves it (#3b.1).
+//  do { val $shrN = x ; <acquire> ; defer { $unlock($shrN) } ;
+//       do { val x = $lock_get($shrN) ; $lock_out(do {...}, "*"|"") } }
+static Expr* parser_lock (Tk tk) {
+    accept_tag_err(TK_ID);
+    Tk x = TK0;
+    if (!check_str("{")) {
+        err(TK1, "expected '{'");
+    }
+    LOCK_BODY++;
+    Expr* blk = parser_block();
+    LOCK_BODY--;
+    const char* sign = "";
+    {
+        List* es = &blk->u.block.es;
+        Expr* last = (es->n > 0) ? es->v[es->n-1] : NULL;
+        if (last!=NULL && last->tag==E_UNO && !strcmp(last->tk.str,"*")) {
+            sign = "*";
+            es->v[es->n-1] = last->u.uno.e;
+        }
+    }
+    Expr* body = mk(E_DO, tk);
+    body->u.xdo.blk  = blk;
+    body->u.xdo.lock = 1;
+
+    const char* h = xfmt("$shr%d", ++SHRN);
+    Expr* e = mk(E_DO, tk);
+    e->u.xdo.blk = mk(E_BLOCK, tk);
+    List* l = &e->u.xdo.blk->u.block.es;
+    Tk* id = xalloc(sizeof(Tk));
+    id[0] = tk_id(tk, h);
+    list_add(l, ab_dcl(tk, "val", 1, id, mk(E_ACC, x)));
+    if (THR_BODY > 0) {
+        list_add(l, ab_call(tk, ab_acc(tk, "$lock_try"), ab_acc(tk, h), NULL));
+    } else {
+        list_add(l, shr_await(tk, "$lock_try", h));
+    }
+    Expr* dfr = mk(E_DEFER, tk);
+    dfr->u.defer.blk = block1(ab_call(tk, ab_acc(tk, "$unlock"), ab_acc(tk, h), NULL));
+    list_add(l, dfr);
+    // inside a block of its own, so that `x` is released before the
+    // unlock (a thread counts the values of the box only under its lock)
+    Expr* inner = mk(E_DO, tk);
+    inner->u.xdo.blk = mk(E_BLOCK, tk);
+    List* il = &inner->u.xdo.blk->u.block.es;
+    Tk* in = xalloc(sizeof(Tk));
+    in[0] = x;
+    in[0].same = 1;
+    list_add(il, ab_dcl(tk, "val", 1, in,
+        ab_call(tk, ab_acc(tk, "$lock_get"), ab_acc(tk, h), NULL)));
+    list_add(il, ab_call(tk, ab_acc(tk, "$lock_out"), body,
+        mk(E_STR, tk_id(tk, sign))));
+    list_add(l, inner);
+    return e;
+}
+
 // loop xs on P -> f {...}:
 //  do { head ; var vs ; loop { pull ; until vs[0] == nil ; val xs = vs ; ... } }
 static Expr* loop_pipe (Tk tk, Patt* p, int n, Tk* ids, Expr* blk) {
@@ -1963,6 +2093,11 @@ static Expr* parser_1_prim (void) {
 }
 
 static Expr* parser_1_prim_ (void) {
+    // lock x {...} (atmos-threads#3), a keyword with threads only
+    if (shr_kw("lock")) {
+        next();
+        return parser_lock(TK0);
+    }
     // literals: nil, true, false, ..., num, str, nat, clk
     if (accept_str("nil")) {
         return mk(E_NIL, TK0);
@@ -2210,6 +2345,7 @@ static Expr* parser_1_prim_ (void) {
     // thread () {...}
     } else if (accept_str("thread")) {
         return parser_thread(TK0);
+
 
     // tasks(n)
     } else if (accept_str("tasks")) {
@@ -2751,8 +2887,9 @@ static Expr* parser_4_pre_ (Expr* pre) {
         Tk tk = TK0;
         // `*e`, the copy of the result of a thread, its last expression
         // (atmos-threads#4l): the parser of the thread takes it off, and
-        // the resolver refuses any other
-        if (THR_BODY>0 && !check_tag(TK_STR)) {
+        // the resolver refuses any other; inside a `lock`, also a copy
+        // that enters the shared box (#3b.1)
+        if ((THR_BODY>0 || LOCK_BODY>0) && !check_tag(TK_STR)) {
             Expr* e = mk(E_UNO, tk);
             e->u.uno.e = parser_4_pre(NULL);
             return e;
@@ -2767,6 +2904,16 @@ static Expr* parser_4_pre_ (Expr* pre) {
             err(TK1, "a literal is indexed in parentheses : (*\"...\")@i");
         }
         return e;
+    }
+    // share e, unshare x (atmos-threads#3)
+    if (pre==NULL && shr_kw("share")) {
+        next();
+        Tk tk = TK0;
+        return parser_share(tk, parser_4_pre(NULL));
+    }
+    if (pre==NULL && shr_kw("unshare")) {
+        next();
+        return parser_unshare(TK0);
     }
     // unpin x, unpin t.k: the value leaves its place (atmos-pin#39)
     if (pre==NULL && accept_str("unpin")) {

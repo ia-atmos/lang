@@ -1,0 +1,4 @@
+;; a value of the box does not leave its lock (P1)
+pin s = share [t=[1]]
+var x
+lock s { set x = s.t }

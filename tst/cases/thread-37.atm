@@ -1,0 +1,13 @@
+;; a shared value (atmos-threads#3): reached only in `lock`; a value
+;; enters it and leaves it as a copy `*e`; `unshare` takes it, with no copy
+pin s = share [done=0, best=[]]
+lock s {
+    set s.done = 5
+    set s.best@+ = *[1, "a"]
+    val x = s.best
+    set s.best@+ = *x
+}
+print(lock s { s.done })
+print(lock s { *s.best })
+val r = unshare s
+print(r)

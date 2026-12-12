@@ -54,9 +54,15 @@ extern A_TLS struct AThread* a_thr;
 // objects. In a thread, every other object is of the program, and the
 // thread never writes its header: `a_inc`, `a_dec` and `a_name` skip it.
 #define A_THR_MARK 0xFFFFFFFFu
+// An object of a shared box (atmos-threads#3) holds the mark of its box
+// in `clin` (A_SHR_BOX, the box in the low bits): a thread inside the
+// `lock` of the box counts it (`a_thr_box`), as one of its own.
+#define A_SHR_BOX 0xFE000000u
+#define A_SHR_IS(o) (((o)->clin & 0xFF000000u) == A_SHR_BOX)
 #ifdef ATM_THREAD
+extern A_TLS uint32_t a_thr_box;
 #define A_THR_NEW(o) do { if (a_thr != NULL) { (o)->clin = A_THR_MARK; } } while (0)
-#define A_THR_FOREIGN(o) (a_thr!=NULL && (o)->clin!=A_THR_MARK)
+#define A_THR_FOREIGN(o) (a_thr!=NULL && (o)->clin!=A_THR_MARK && (o)->clin!=a_thr_box)
 #else
 #define A_THR_NEW(o) do { } while (0)
 #define A_THR_FOREIGN(o) 0
@@ -395,6 +401,15 @@ int     a_thr_ended (AVal v);
 struct ATask;
 AStatus a_emit_thread (struct ATask* own, AVal h);
 
+// Shared values (atmos-threads#3, thread.c): `share e`, `*e` inside a
+// lock (a copy that enters the box), the check of a value that leaves
+// it (P1), and the handle of a box.
+AStatus a_share   (AVal* dst, AVal v);
+AStatus a_shr_in  (AVal* dst, AVal v);
+AStatus a_shr_out (AVal v);
+AStatus a_shr_set (AVal t, AVal k, AVal v);
+int     a_shr_is  (AVal v);
+
 // Source line being executed, set by the generated code. An error
 // records it, and so does every call it propagates through.
 extern A_TLS int a_lin;
@@ -441,8 +456,16 @@ extern A_TLS int          a_pay_n;
 
 void a_free (AObj* o);
 
+// With threads, a tag is never released (str.c): it is not counted, so
+// that the program and its threads share it with no race.
+#ifdef ATM_THREAD
+#define A_COUNTED A_STR
+#else
+#define A_COUNTED A_TAG
+#endif
+
 static inline void a_inc (AVal v) {
-    if (v.type >= A_TAG) {
+    if (v.type >= A_COUNTED) {
         if (A_THR_FOREIGN(v.u.o)) {
             return;
         }
@@ -455,7 +478,7 @@ static inline void a_inc (AVal v) {
 void a_dropped (AObj* o);
 
 static inline void a_dec (AVal v) {
-    if (v.type >= A_TAG) {
+    if (v.type >= A_COUNTED) {
         if (A_THR_FOREIGN(v.u.o)) {
             return;
         }
@@ -1398,7 +1421,7 @@ AStatus a_ctx_leave (struct ATask* t, int i, AVal f);
 AStatus a_ctx_end   (struct ATask* t, int i);
 
 // Identity of the `par :any` whose branch raised the pending A_JOIN.
-extern void* a_join_key;
+extern A_TLS void* a_join_key;
 
 // tasks(n)
 AStatus a_tasks (AVal* dst, AVal max);
@@ -2240,6 +2263,8 @@ extern AVal atm_g_evstep;   // $evstep, internal: await P -> f
 extern AVal atm_g_evget;    // $evget, internal: await P -> f
 extern AVal atm_g_thread;      // $thread, internal: thread () {...}
 extern AVal atm_g_thread_ret;  // $thread_ret, internal
+extern AVal atm_g_lock_try, atm_g_lock_get, atm_g_lock_out, atm_g_unlock;
+extern AVal atm_g_shr_free, atm_g_unshare;
 extern AVal atm_g_assert;
 extern AVal atm_g_is;
 extern AVal atm_g_data;

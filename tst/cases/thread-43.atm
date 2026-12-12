@@ -1,0 +1,3 @@
+;; nothing that awaits inside a lock
+pin s = share [t=[1]]
+lock s { await 1ms }

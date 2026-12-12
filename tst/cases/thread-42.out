@@ -1,0 +1,4 @@
+==> ERROR:
+ |  thread-42.atm:3 (call)
+ v  thread-42.atm:3 (throw)
+==> invalid lock : expected a static value (or '*' on the last expression) : got mutable table

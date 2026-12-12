@@ -1,0 +1,6 @@
+;; share x: x is left with nil; a frozen value inside is copied
+var t = [1, "x", &[2]]
+pin s = share t
+print(t, lock s { *s })
+val r = unshare s
+lock s { }

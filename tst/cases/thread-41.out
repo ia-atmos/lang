@@ -1,0 +1,3 @@
+==> ERROR:
+ v  thread-41.atm:3 (throw)
+==> invalid set : a value enters a shared box only as a copy '*'

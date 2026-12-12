@@ -8,7 +8,7 @@
 
 A_TLS ATask*  a_cur = NULL;
 A_TLS ATrail* a_trl = NULL;
-void*   a_join_key = NULL;
+A_TLS void*   a_join_key = NULL;
 
 // Root of the task tree.
 static ATasks ROOT;
@@ -395,7 +395,7 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     return a_error("invalid await : unexpected function");
 #ifdef ATM_THREAD
                 case A_NAT:
-                    if (a_thr_is(r->v)) {
+                    if (a_thr_is(r->v) || a_shr_is(r->v)) {
                         r->kind = PK_THR;
                         return leaf_start1(r, done);
                     }
@@ -5231,7 +5231,8 @@ AStatus a_emit_thread (ATask* own, AVal h) {
     if (atm_step_failed()) {
         return A_ERROR;
     }
-    return atm_step_chk(emit_top(&own->node, h));
+    // a shared box: to the whole program (who awaits it is not known)
+    return atm_step_chk(emit_top((own != NULL) ? &own->node : &ROOT.node, h));
 }
 #endif
 

@@ -1,0 +1,28 @@
+;; the program and two threads in the lock of one box
+pin s = share [n=0]
+val N = 20000
+var a
+var b
+par :all {
+    set a = thread (&s, N) {
+        loop i in N {
+            lock s { set s.n = s.n + 1 }
+        }
+        :ok
+    }
+} with {
+    set b = thread (&s, N) {
+        loop i in N {
+            lock s {
+                set s.n = s.n + 1
+                set s.l = *[i]
+            }
+        }
+        :ok
+    }
+} with {
+    loop i in N {
+        lock s { set s.n = s.n + 1 }
+    }
+}
+print(a, b, lock s { s.n })

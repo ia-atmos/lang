@@ -795,6 +795,12 @@ static Opnd gen_uno (Unit* u, Expr* e) {
         out_try(u, "a_len(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "~")) {
         out_try(u, "a_bnot(&%s, %s)", d.c, x.c);
+    } else if (!strcmp(e->tk.str, "share")) {
+        // share e: a new shared box, with no copy (atmos-threads#3)
+        out_try(u, "a_share(&%s, %s)", d.c, x.c);
+    } else if (!strcmp(e->tk.str, "*")) {
+        // *e inside a lock: a copy that enters the shared box (#3b.1)
+        out_try(u, "a_shr_in(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "&")) {
         // &e: the value must be a constant (atmos-const#10a)
         out_try(u, "a_freeze(%s)", x.c);
@@ -2056,7 +2062,7 @@ static void gen_set (Unit* u, Expr* e) {
         return;
     }
     int k = e->u.set.dsts.n;
-    if (k==1 && is_place(e->u.set.dsts.v[0]) &&
+    if (k==1 && !e->u.set.shr && is_place(e->u.set.dsts.v[0]) &&
         gen_scalar_to(u, e->u.set.src, var_c(u,e->u.set.dsts.v[0]->var)))
     {
         return;
@@ -2072,6 +2078,10 @@ static void gen_set (Unit* u, Expr* e) {
         }
         Opnd v = gen_expr(u, e->u.set.src);
         out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+        if (e->u.set.shr) {
+            // a value of the shared box does not leave its lock (P1)
+            out_try(u, "a_shr_out(%s)", v.c);
+        }
         u->scalar = expr_scalar(e->u.set.src);
         gen_assign_x(u, ls[0], v);
         u->scalar = 0;

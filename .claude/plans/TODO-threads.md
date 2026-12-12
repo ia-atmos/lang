@@ -1067,3 +1067,25 @@ session changed to Opus 5.5).
 - Confirmed by the author 2026-12-12 ("confirmo os dois"): a `*` that
   starts a line is unary, as `&`; the C API names `atm_thread_stopped`,
   `atm_thread_protect`, `atm_thread_unprotect`. Go for step 7.
+- Step 7, first version (2026-12-12): `share e`, `lock s {...}`,
+  `unshare s`, `*e` inside a lock, `&s` to a thread. A box: a native
+  (kind "shared") with a mutex; its objects hold its mark in `clin`
+  (A_SHR_BOX | id) and are pinned at depth 0 for the pin (owned by the
+  runtime), so that the pin never names them (it would overwrite the
+  mark) nor retires them. A thread in the lock of a box counts its
+  objects (`a_thr_box`); the program counts them inside its lock. Tags
+  are no longer counted in thread builds (A_COUNTED). The program awaits
+  a mutex that a thread holds (the unlock of the thread notes the box,
+  the loop emits its handle to the whole program); a thread blocks, with
+  cancel off. P1 (option a): `a_setindex_x` refuses a value of a box
+  into a table of outside, and a value of outside (not a copy `*e`) into
+  the box; the compiler checks an assignment inside a lock to a variable
+  from outside it; the value of a lock is static or `*e`. Not yet: the
+  audit under --debug; `emit s`, `await s` (later, #3e.1).
+  By the session, to be confirmed: `share`, `unshare`, `lock` are
+  keywords only in a program with threads; `unshare s` closes the box
+  and leaves `s` as it is (a `pin` cannot be assigned nil), and a lock
+  of a closed box is an error; `share x` takes a variable (`var`), left
+  with nil; a frozen value inside `share e` is copied into the box.
+  `a_join_key` is per thread (a defer in a lock of a thread saves it).
+  TSan clean on the program and two threads in one box.
