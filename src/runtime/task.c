@@ -4697,9 +4697,28 @@ static void clr_deep (AVal v, uint32_t d) {
     } else {
         o->pinned = A_FIN;
         o->depth  = 0;
-        if (v.type == A_TAB) {
+        if (v.type==A_TAB && !A_TAB_OF(v)->frozen) {
             A_TAB_OF(v)->slow = 1;
         }
+    }
+    // a frozen value is dead, but not emptied (atmos-threads#11): its
+    // contents go with its counts, so that a thread that holds it reads
+    // them until it ends. It holds no resource and forms no cycle. What
+    // it holds in this block dies with it, as with any value.
+    if (a_is_frozen(v) || (v.type==A_FUNC && A_FUNC_OF(v)->closed)) {
+        if (v.type == A_TAB) {
+            uint32_t pos = 0;
+            AVal k, x;
+            while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+                if (clr_held(k, d)) {
+                    clr_deep(k, d);
+                }
+                if (clr_held(x, d)) {
+                    clr_deep(x, d);
+                }
+            }
+        }
+        return;
     }
     switch (v.type) {
         case A_TAB: {

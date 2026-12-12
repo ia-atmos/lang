@@ -1,0 +1,19 @@
+;; a frozen value pinned to a block goes by `&`: it is not emptied at
+;; the end of the block, and a thread that an abort left reads it (#11.1)
+func f () { 1 }
+do {
+    pin k = &[1, [2, 3], f]
+    watching 10ms {
+        print(thread (&k) {
+            var s = 0
+            loop { set s = s + k@1@0 }
+        })
+    }
+    print("saiu")
+}
+await 50ms
+do {
+    pin j = &[4, 5]
+    print(thread (&j) { j@1 })
+}
+print("end")

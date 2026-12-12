@@ -694,7 +694,9 @@ was asked to stop, and protect a section from a cancel with
 thread, and in a program built with no threads, they do nothing.
 A thread has no `pin`, also in a function that it calls, and makes no tag
 (`to.tag`).
-For now, `&x` takes no value pinned to a block (`pin`); use `*x`.
+A frozen value pinned to a block may go by `&x`: if the block ends while
+the thread still runs (an abort), the value is dead for the program, but
+the thread reads it until it ends.
 An abort of the task does not wait for the thread: the program goes on at
 once, and the thread stops at its next step of a loop or call, or, if it is
 blocked in a call of the system, by a cancel; a thread stuck in C does not
@@ -1670,7 +1672,12 @@ A literal belongs to the program, as a tag or a string literal: it follows
 no block, and a `pin` only refers to it, as a `val`.
 Any other frozen table, as `&[f()]`, is a new table at each evaluation,
 which follows the `pin` as any table: unpinned, it is released by its
-counts; pinned, or held by a pinned table, it belongs to that block.
+counts; pinned, or held by a pinned table, it belongs to that block, and is
+dead when the block ends.
+Unlike a mutable value, a dead frozen value is not emptied at once: its
+contents go with its last reference. It holds no resource and forms no
+cycle, so this shows only to a [thread](#execution) that still reads it
+(atmos-threads#11).
 Like any table, a frozen table is compared by identity: `&[1] == &[1]` is
 `false` for two constructors.
 

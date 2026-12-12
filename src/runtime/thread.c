@@ -845,14 +845,6 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
                 return a_error("invalid thread : '%s' : expected a frozen value : got %s",
                     x+1, what(v));
             }
-            // a value pinned to a block is emptied at its end, also while
-            // a thread that an abort left still reads it (#11, open)
-            if (A_DYN(v) && v.u.o->pinned!=0 && v.u.o->pinned!=A_KONST &&
-                v.u.o->depth>0)
-            {
-                return a_error("invalid thread : '%s' : a pinned value goes "
-                    "by '&' only later (atmos-threads#11) : use '*'", x+1);
-            }
         } else if (x[0] == '*') {
             if (v.type==A_FUNC || v.type==A_SLICE) {
                 return a_error("invalid thread : '%s' : a function goes by '&'", x+1);

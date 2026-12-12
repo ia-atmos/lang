@@ -1694,7 +1694,10 @@ static inline int a_is_fin (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return 0;
 #endif
-    return A_DYN(v) && v.u.o->pinned==A_FIN;
+    // in a thread, a value of the program is never dead: its block may
+    // end while the thread reads it (a frozen value, not emptied), and
+    // the thread does not read what the program writes (atmos-threads#11)
+    return A_DYN(v) && !A_THR_FOREIGN(v.u.o) && v.u.o->pinned==A_FIN;
 }
 
 // The length of a slice now: its positions that the base still has (#3).
@@ -2198,7 +2201,8 @@ int a_is_dead (AVal v);
 
 // The test of a_is_dead, inline for `??` (atmos-slices#11g).
 static inline int a_is_dead_i (AVal v) {
-    if (!A_DYN(v)) {
+    // in a thread, a value of the program is never dead (a_is_fin)
+    if (!A_DYN(v) || A_THR_FOREIGN(v.u.o)) {
         return 0;
     }
     switch (v.type) {

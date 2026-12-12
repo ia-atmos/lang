@@ -1054,3 +1054,13 @@ session changed to Opus 5.5).
   `:dead.function`). Put to the author again: (1) defer only while a
   thread holds the value (recommended), (2) the general rule anyway,
   (3) keep the refusal.
+- #11, decided by the author 2026-12-12 ("#11 sim, morto sem esvaziar e
+  anotar na documentação"): at the end of its block, a frozen value is
+  dead (the program sees `:dead.*`, as before; dead-01 unchanged) but
+  not emptied: its contents go with its last reference. The values that
+  it holds in its block die with it, also not emptied. In a thread, a
+  value of the program is never dead (`a_is_fin`, `a_is_dead_i` skip a
+  foreign object), so the thread does not read the mark that the
+  program writes. `&x` takes a frozen value pinned to a block (the
+  interim refusal is gone). Manual: frozen values, and threads. TSan
+  clean on 30 block ends during reads of the thread.
