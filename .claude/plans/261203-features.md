@@ -661,3 +661,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-review#15: idiom `print` of one literal without parentheses added to IDIOMS.md (the author: "Prefiro sem parenteses"; lang 99907e7).
 - env-pico#62: window dim '%' (fraction of the display) in pico.open/set.app, '#' an error; go from the author ("sim", 2026-12-12) relayed; pico-frescogo tela.atm to adopt.
 - env-pico#62 adopted in pico-frescogo master b533357 (pico.open dim '%'); 45/46 plain and ASAN, 08-radar-auto skipped.
+- #205 phase 4: the author chose doom ("faz o doom"); told to migrate directly on main (lang fd6385eb). Last of phase 4.
