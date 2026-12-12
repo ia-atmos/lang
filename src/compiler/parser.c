@@ -2584,9 +2584,11 @@ static Expr* parser_3_met (Expr* pre) {
         Tk tk = TK0;
         e = pipe(tk, parser_2_suf(NULL), e, 1);
     }
+    // the argument of `<-` may start with a prefix operator:
+    // `f <- -x` is `f(-x)`, and `f <- -x -> g` is `f(-(g(x)))` (#65)
     if (accept_str("<-")) {
         Tk tk = TK0;
-        return pipe(tk, e, parser_3_met(NULL), 0);
+        return pipe(tk, e, parser_4_pre(NULL), 0);
     }
     return e;
 }

@@ -3760,6 +3760,10 @@ If the receiving function is already a call, then the pipe operator inserts
 the extra argument into the call either as first (`->` and `-->`) or last (`<-`
 and `<--`).
 
+The argument of `<-` may start with a [prefix](#precedence-and-associativity)
+operator, which then applies to the rest of the argument: `f <- -x` is
+`f(-x)`, and `f <- -x -> g` is `f(-(g(x)))`.
+
 
 Examples:
 

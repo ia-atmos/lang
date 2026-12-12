@@ -1,0 +1,9 @@
+;; the argument of `<-` may start with a prefix operator (casa-env-pico#65)
+val g = \(x) { x * 10 }
+print <- -1
+print <- !true
+print <- #[1, 2]
+print <- -2 -> g         ;; print(-(g(2)))
+print <- -g <- 3         ;; print(-(g(3)))
+print <- (-1)
+print <-- -1
