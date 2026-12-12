@@ -1,0 +1,12 @@
+-20	-20	-20
+-1
+0	false
+1	true
+:P [x=1, y=-2]
+false	invalid set : frozen table
+[3, [3]]	false	false	invalid set : frozen table
+true	10	:X	abc	true
+false	invalid '&' : expected frozen value : got mutable table
+[1]
+true	[2]
+false	invalid freeze : open function

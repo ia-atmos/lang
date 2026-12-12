@@ -1558,6 +1558,10 @@ AStatus a_freeze_new (AVal t, int lit);
 // (#15a). Otherwise an error.
 AStatus a_freeze (AVal v);
 
+// &e (#65): `v` is static or already frozen, else an error; nothing
+// changes.
+AStatus a_frozen_chk (AVal v);
+
 // The tables of the libraries, sealed with no check (atmos-const#3a).
 void a_freeze_lib (AVal t);
 

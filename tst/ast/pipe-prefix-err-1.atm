@@ -1,0 +1,2 @@
+;; a prefix over a single pipe needs parentheses (#65): (-x)->f or -(x->f)
+val y = -x->f

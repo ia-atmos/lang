@@ -9,7 +9,7 @@ val a = f()
 val b = f()
 set a@0 = 'A'
 print(a, b, raw.equal(a, b))
-pin t = &[*"x", """y"""]
+pin t = &([*"x", """y"""])
 print(t, catch true { set t@0@0 = 'z' })
 val l = "lit"
 print(catch true { set l@0 = 97 })

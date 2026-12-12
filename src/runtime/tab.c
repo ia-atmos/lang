@@ -862,6 +862,14 @@ AStatus a_freeze (AVal v) {
     return A_OK;
 }
 
+AStatus a_frozen_chk (AVal v) {
+    const char* bad = frozen_bad(v);
+    if (bad != NULL) {
+        return a_error("invalid '&' : expected frozen value : got %s", bad);
+    }
+    return A_OK;
+}
+
 void a_freeze_lib (AVal t) {
     uint32_t pos = 0;
     AVal k, x;

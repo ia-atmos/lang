@@ -1,0 +1,2 @@
+;; also a key, also inside, also with a tag (#65)
+val y = :T &[[1, -2], k=[f()]]

@@ -796,8 +796,13 @@ static Opnd gen_uno (Unit* u, Expr* e) {
     } else if (!strcmp(e->tk.str, "~")) {
         out_try(u, "a_bnot(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "&")) {
-        // &e: the value must be a constant (atmos-const#10a)
-        out_try(u, "a_freeze(%s)", x.c);
+        // &(e) freezes the value (atmos-const#10a); &e only checks that it
+        // is static or frozen (#65)
+        if (e->u.uno.e->tag == E_PARENS) {
+            out_try(u, "a_freeze(%s)", x.c);
+        } else {
+            out_try(u, "a_frozen_chk(%s)", x.c);
+        }
         out(u, "a_cpy(&%s, %s);", d.c, x.c);
     } else {
         out(u, "a_not(&%s, %s);", d.c, x.c);
@@ -942,6 +947,9 @@ static int konst_lit (Expr* e) {
         case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
         case E_CLK:
             return 1;
+        case E_UNO:
+            // a negative number (#65)
+            return !strcmp(e->tk.str, "-") && e->u.uno.e->tag==E_NUM;
         case E_PARENS:
             return konst_lit(e->u.parens.e);
         case E_TAGGED:

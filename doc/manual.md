@@ -1589,28 +1589,32 @@ See [Ambiguities](#ambiguities):
 
 ### Frozen Values
 
-The prefix `&` makes a *frozen value*, which nothing may write into.
-Prefixed to a table constructor, it creates a *frozen table*:
+A *frozen value* is a value that nothing may write into.
+The prefix `&` has three forms:
 
 ```
-Frozen : `&´ Table
+Frozen : `&´ Table              ;; a literal frozen table
        | TAG `&´ Table
+       | `&´ `(´ Expr `)´       ;; freezes the value of Expr
+       | `&´ Expr               ;; checks that the value is frozen
 ```
 
-A frozen table is deep: each key and each value is `nil`, a boolean, a
-number, a tag, a frozen string, a frozen table, or a frozen function.
-A mutable string held only by the constructor, as in `&[a ++ b]`, is frozen
-with it.
-A constructor written directly as an entry of `&[...]` is frozen too,
-as in `&[[0,1], [1,0]]`.
-A *frozen function* has no captures and no [native code](#native-literals),
-and every global name that it reaches holds a frozen value: a literal, a
-frozen table, a frozen function, or the value of an `&` expression.
-The functions of the libraries are frozen, except those of
-`to`, which are open (see [Clauses](#clauses)).
-A constructor that gets any other value raises an error, with the key of
-the entry: `invalid freeze : mutable table at @1`, or
-`invalid freeze : open function at @f`.
+#### Frozen Literals
+
+A table constructor prefixed with `&` is a *literal frozen table*, which
+holds only literals: `nil`, booleans, numbers (also negative, as `-1`),
+clocks, tags, string literals, and such constructors written directly as
+its entries, as in `&[[0,1], [1,0]]`.
+Any other entry is an error of compilation,
+`invalid frozen literal : expected literal : use &([...])`: a table with
+values of run time is frozen with `&([...])` (see below).
+
+A literal is one table per place in the code, built the first time it is
+evaluated, and each evaluation gives that same table.
+It belongs to the program, as a tag or a string literal: it follows no
+block, and a `pin` only refers to it, as a `val`.
+Like any table, a frozen table is compared by identity: `&[1] == &[1]` is
+`false` for two constructors.
 
 A frozen table gets its tag only in its constructor, `:Pos &[x=1]`: a
 `tag(k, :T)` raises `invalid tag : frozen table`.
@@ -1620,27 +1624,14 @@ The one write accepted is of the function a key already holds, which changes
 nothing: a [clause](#clauses) of a function of a library, as
 `var func to.string (v :T)`, extends that function in place.
 
-A frozen table is dynamic, as any table (see
-[Lexical Memory Management](#lexical-memory-management)), with one
-exception, the *literal*: a constructor with only literals, as
-`&[1, [2, "a"], x=:X]`, is one table per place in the code, built the
-first time it is evaluated, and each evaluation gives that same table.
-A literal belongs to the program, as a tag or a string literal: it follows
-no block, and a `pin` only refers to it, as a `val`.
-Any other frozen table, as `&[f()]`, is a new table at each evaluation,
-which follows the `pin` as any table: unpinned, it is released by its
-counts; pinned, or held by a pinned table, it belongs to that block.
-Like any table, a frozen table is compared by identity: `&[1] == &[1]` is
-`false` for two constructors.
+A literal is a primary expression: `&[1, 2] -> f` is `f(&[1, 2])`.
 
-The tables of the standard modules are frozen (`math`, `string`, `vector`,
-`os`, `io`, `iter`, `to`, `is`, `data`), as is `raw`, and `_G` is not.
+#### Freezing
 
-The prefix `&` also applies to any other expression, `&e`, whose value is
-then frozen, and is the value of `&e`:
+The form `&(e)` freezes the value of `e`, in place, and is that value:
 
 - a static value, a frozen string, a frozen table, and a frozen function
-  are already frozen;
+  are already frozen, and nothing changes;
 - a mutable string with a single reference is frozen in place;
 - a mutable table is frozen in place, along with the tables and the strings
   inside it, if each of them has a single reference (the table that holds
@@ -1648,10 +1639,36 @@ then frozen, and is the value of `&e`:
   inside are frozen; the table keeps its tag, its block, and its `pin`;
 - any other value raises an error: `invalid freeze : shared table`,
   `invalid freeze : shared bytes`, `invalid freeze : open function`, or
-  `invalid freeze : mutable table at @0`, as for a constructor.
+  `invalid freeze : mutable table at @0`.
 
+A frozen value is deep: each key and each value is `nil`, a boolean, a
+number, a tag, a frozen string, a frozen table, or a frozen function.
+A *frozen function* has no captures and no [native code](#native-literals),
+and every global name that it reaches holds a frozen value: a literal, a
+frozen table, a frozen function, or the value of an `&` expression.
+The functions of the libraries are frozen, except those of
+`to`, which are open (see [Clauses](#clauses)).
+
+A table frozen with `&(...)`, as `&([f()])`, is dynamic, as any table (see
+[Lexical Memory Management](#lexical-memory-management)): a constructor in
+it is a new table at each evaluation, which follows the `pin` as any table:
+unpinned, it is released by its counts; pinned, or held by a pinned table,
+it belongs to that block.
+
+The tables of the standard modules are frozen (`math`, `string`, `vector`,
+`os`, `io`, `iter`, `to`, `is`, `data`), as is `raw`, and `_G` is not.
+
+#### Checking
+
+The form `&e`, with no parentheses, only checks that the value of `e` is
+static or frozen, and is that value; nothing changes.
+Any other value raises an error, as
+`invalid '&' : expected frozen value : got mutable table`
+(or `mutable bytes`, `open function`, and the like).
 A global name declared with `&` holds a frozen value for the frozen
 functions that use it, as in `val geo = &import "geo.atm"`.
+To check the result of a pipe, use a call or a name:
+`&f(x)`, not `&x->f` (see [Pipes](#pipes)).
 
 A `&` that starts a line is always this prefix, never the binary `&` of the
 line above: the binary `&` stays on the line of its left operand.
@@ -1663,16 +1680,19 @@ val dirs = &[[0,1], [1,0], [0,-1], [-1,0]]
 print(dirs@1@0)                 ;; --> 1
 val p = :Pos &[x=1, y=2]
 set p.x = 10                    ;; ERROR: invalid set : frozen table
-pin t = [1]
-val k = &[10, t]                ;; ERROR: invalid freeze : mutable table at @1
+val x = 10
+val k = &[x]                    ;; ERROR: invalid frozen literal (compilation)
+val kx = &([x])                 ;; a new frozen table at each evaluation
 
 func origin () {
     [x=0, y=0]
 }
-val o = &origin()               ;; frozen in place
+val o = &(origin())             ;; frozen in place
+val c = &o                      ;; checked: `o` is frozen
 val s = [1]
 val ss = [s]
-val fs = &s                     ;; ERROR: invalid freeze : shared table
+val fs = &(s)                   ;; ERROR: invalid freeze : shared table
+val cs = &s                     ;; ERROR: invalid '&' : expected frozen value ...
 ```
 
 ## Function
@@ -3760,6 +3780,13 @@ If the receiving function is already a call, then the pipe operator inserts
 the extra argument into the call either as first (`->` and `-->`) or last (`<-`
 and `<--`).
 
+A [prefix](#precedence-and-associativity) operation and a single pipe
+go in parentheses, which say what the prefix applies to: `-x->f` is an
+error, written as `(-x)->f` or as `-(x->f)`, and so is `f <- -x`, written as
+`f <- (-x)`.
+A double pipe has lower precedence than a prefix, so `-x --> f` is
+`(-x) --> f`.
+
 
 Examples:
 
@@ -3817,7 +3844,7 @@ precedence priority (from higher to lower):
 3. inner pipe:
     - single pipe:  `v->f` `f<-v`
 4. prefix:
-    - unary:        `-x` `!v` `#t` `~n` `&e`
+    - unary:        `-x` `!v` `#t` `~n` `&e` (not with a single pipe)
 5. infix:
     - binary        `x*y` `r++s` `a || b`
 6. outer pipe:

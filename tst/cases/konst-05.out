@@ -1,6 +1,6 @@
 true
 1	s	nil	:T	true
 6
-true	[1]
-false	invalid freeze : open function
+false	invalid '&' : expected frozen value : got mutable table
+false	invalid '&' : expected frozen value : got open function
 1
