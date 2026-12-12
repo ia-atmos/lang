@@ -1,0 +1,3 @@
+==> ERROR:
+ v  thread-52.atm:4 (throw)
+==> invalid unpin : value with more than one reference

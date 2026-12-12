@@ -1113,3 +1113,8 @@ session changed to Opus 5.5).
   or a `pin` (as `unpin x`: nil, single reference; symmetric with
   `unshare`); a `val` is an error that points to xval.copy. Tests
   thread-49..51.
+- The author 2026-12-12 ("o unpin nao deveria ser explicito?" / "ok"):
+  a `pin` gives its value to `share` only by `share unpin t`, the general
+  rule of pins (atmos-pin#39); `share t` of a `pin` is an error that
+  points to it. `unshare s` stays implicit (it is itself the taking).
+  Tests thread-49..52.

@@ -1029,30 +1029,17 @@ static void res (Expr* e) {
                     "result of a thread (a copy is xval.copy(e))");
             }
             res(e->u.uno.e);
-            // share x: a `pin` leaves its value as in `unpin x`, and the
-            // `set x = nil` goes; any other than a `var` is an error
+            // share x: a `var` is left with nil; a `pin` gives its value
+            // only by `share unpin x` (atmos-pin#39); a `val` keeps it
             if (!strcmp(e->tk.str,"share") && e->u.uno.mv!=NULL) {
                 Expr* x = e->u.uno.e;
-                if (x->var==NULL || (x->var->kind!=V_VAR && x->var->kind!=V_PIN)) {
-                    err(x->tk, "invalid share : expected 'var' or 'pin' variable "
-                        "(a copy is xval.copy(%s))", x->tk.str);
+                if (x->var!=NULL && x->var->kind==V_PIN) {
+                    err(x->tk, "invalid share : expected 'share unpin %s'",
+                        x->tk.str);
                 }
-                if (x->var->kind == V_PIN) {
-                    Expr* unp = xalloc(sizeof(Expr));
-                    *unp = *e;
-                    unp->tk.str = "unpin";
-                    unp->u.uno.e = x;
-                    unp->u.uno.shr = 2;
-                    unp->u.uno.mv = NULL;
-                    e->u.uno.e = unp;
-                    Expr* mv = e->u.uno.mv;
-                    mv->tag = E_NIL;
-                    mv->tk.str = "nil";
-                    mv->tk.tag = TK_KEY;
-                    if (x->var->pmut) {
-                        x->var->pset = 1;
-                        x->var->boxed = x->var->boxed || x->var->pcap;
-                    }
+                if (x->var==NULL || x->var->kind!=V_VAR) {
+                    err(x->tk, "invalid share : expected 'var' variable "
+                        "(a copy is xval.copy(%s))", x->tk.str);
                 }
                 e->u.uno.mv = NULL;
             }

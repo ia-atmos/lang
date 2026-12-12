@@ -1,4 +1,3 @@
-;; share t of a `pin`: as unpin, the value has no other reference
+;; share of a `pin`: the unpin is explicit
 pin t = [n=1]
-val u = t
 pin s = share t

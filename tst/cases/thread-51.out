@@ -1,3 +1,1 @@
-==> ERROR:
- v  thread-51.atm:4 (throw)
-==> invalid share : value with more than one reference
+thread-51.atm : line 3 : near 't' : invalid share : expected 'share unpin t'
