@@ -1,0 +1,17 @@
+;; an abort of a thread that holds `&s` (and takes its lock in a loop):
+;; the lock is released, the hold ends, and `unshare` takes the value
+pin s = share [n=0]
+par :any {
+    thread (&s) {
+        loop {
+            lock s () { set s.n = s.n + 1 }
+        }
+    }
+} with {
+    loop {
+        until lock s () { s.n > 100 }
+        await 1ms
+    }
+}
+val v = unshare s
+print(v.n > 100, s)

@@ -1151,3 +1151,7 @@ session changed to Opus 5.5).
   outer variables (E_SET shr, a_shr_out, Var.locks) are gone (dead).
   The a_tab_set check stays as a net. Tests thread-56..58; the others
   moved to `lock s () {`.
+- Step 7, tests: thread-59, an abort of a thread that holds `&s` and
+  locks it in a loop; then `unshare` (100 runs clean under ASAN). TSan
+  clean on thread-38 (contention, lock s (i)) and thread-59, with the
+  new $lock_call path. Step 7 is done.
