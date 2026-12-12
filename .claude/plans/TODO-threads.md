@@ -1033,3 +1033,15 @@ session changed to Opus 5.5).
   a kill). To fix (the session): on an abort by the flag, the body of a
   `defer` runs, but each call and loop in it sees the flag and leaves at
   once; the checkpoints must be off while a `defer` runs.
+- 2026-12-12, asked by the author ("faça a redução e corrija o defer na
+  marca"): the checkpoints only in code that a thread may run (the
+  function of a thread, a function inside it, a function frozen for a
+  thread, `tclosed`, or inside one): at each step of a loop and at the
+  entry of such a function (no longer in `a_call`); a task never runs
+  in a thread. A `defer` runs to its end in a thread aborted by its flag
+  (`a_thr_defer`, the checkpoints off inside it). Instructions, a
+  program with no thread, built with `thread=true`: binary trees +5.2%,
+  strings +3.1%, a loop calling a frozen function +11.4% (was +12.9%),
+  calling a function that no thread reaches +10.3%: the checkpoints are
+  about 1%; the rest is the thread-local state and the test of the
+  foreign header in a_inc / a_dec.

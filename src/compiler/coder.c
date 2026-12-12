@@ -1394,6 +1394,11 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
         out(u, "APay pay_%d;", id);
         out(u, "a_pay_save(&pay_%d);", id);
         out(u, "st = A_OK;");
+        if (OPT_THREAD) {
+            // a defer runs to its end, also in a thread that was aborted
+            // (atmos-threads#12)
+            out(u, "a_thr_defer++;");
+        }
         out(u, "{");
         u->ind++;
         // values of the block may be pending on the stack
@@ -1405,6 +1410,9 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
         u->ind--;
         out0(u, "CL_%d: A_UNUSED;", id);
         out(u, "}");
+        if (OPT_THREAD) {
+            out(u, "a_thr_defer--;");
+        }
         out(u, "if (st == A_OK) {");
         out(u, "    st = st_%d;", id);
         out(u, "    a_pay_restore(&pay_%d);", id);
@@ -2196,6 +2204,18 @@ static void gen_ifs (Unit* u, Expr* e, Dst d) {
 
 // loop {...}  |  loop i {...}  |  loop k,v in e {...}
 // Its value is nothing, or the values of a break.
+// Code that a thread may run (atmos-threads): the function of a thread,
+// a function inside it, and a function that a thread may call (frozen
+// for a thread), or inside one. A task never runs in a thread.
+static int thr_reach (Proto* p) {
+    for (Proto* q=p; q!=NULL; q=q->up) {
+        if (q->thread || q->tclosed) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void gen_loop (Unit* u, Expr* e, Dst d) {
     int iter = (e->u.loop.n > 0) || (e->u.loop.itr != NULL);
 
@@ -2231,7 +2251,7 @@ static void gen_loop (Unit* u, Expr* e, Dst d) {
     int nxt = ++u->nlabels;
     out(u, "while (1) {");
     u->ind++;
-    if (OPT_THREAD) {
+    if (OPT_THREAD && thr_reach(u->proto)) {
         // a thread that was aborted stops at each step of a loop
         // (atmos-threads#5.1): an abort unwinds it
         out_try(u, "a_thr_chk()");
@@ -2543,6 +2563,11 @@ static void unit_emit (Unit* u, Buf* c) {
     buf_add(c, "    int base = a_top;\n");
     for (int i=0; i<u->ncnts; i++) {
         buf_add(c, xfmt("    int n%d A_UNUSED = 0;\n", i));
+    }
+    if (!u->task && OPT_THREAD && thr_reach(u->proto)) {
+        // a thread that was aborted stops at each call of a function that
+        // a thread may run (atmos-threads#5.1)
+        buf_add(c, "    if ((st = a_thr_chk()) != A_OK) goto CL_0;\n");
     }
     if (u->task) {
         buf_add(c, "    switch (tr->pc) {\n");

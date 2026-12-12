@@ -91,6 +91,7 @@ typedef struct AThread {
 
 A_TLS AThread*     a_thr      = NULL;
 A_TLS _Atomic int* a_thr_stop = NULL;
+A_TLS int          a_thr_defer = 0;
 
 static pthread_mutex_t MX = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  CV = PTHREAD_COND_INITIALIZER;

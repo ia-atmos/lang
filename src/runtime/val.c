@@ -916,13 +916,6 @@ AStatus a_call (AVal f, int base) {
         a_settop(base);
         return a_error("stack overflow");
     }
-#ifdef ATM_THREAD
-    // a thread that was aborted stops at each call (atmos-threads#5.1)
-    if (a_thr_chk() != A_OK) {
-        a_settop(base);
-        return A_ABORT;
-    }
-#endif
 
     // the function must outlive its own call
     a_inc(f);

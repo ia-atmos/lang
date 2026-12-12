@@ -365,8 +365,10 @@ static inline void atm_thread_unprotect (void) { }
 #ifdef ATM_THREAD
 #include <stdatomic.h>
 extern A_TLS _Atomic int* a_thr_stop;
+// inside a defer, which runs to its end (#12)
+extern A_TLS int a_thr_defer;
 static inline AStatus a_thr_chk (void) {
-    return (a_thr_stop!=NULL &&
+    return (a_thr_stop!=NULL && a_thr_defer==0 &&
             atomic_load_explicit(a_thr_stop, memory_order_relaxed)) ? A_ABORT : A_OK;
 }
 #else
