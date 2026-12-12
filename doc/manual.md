@@ -1624,7 +1624,8 @@ The one write accepted is of the function a key already holds, which changes
 nothing: a [clause](#clauses) of a function of a library, as
 `var func to.string (v :T)`, extends that function in place.
 
-A literal is a primary expression: `&[1, 2] -> f` is `f(&[1, 2])`.
+A literal is a primary expression: `&[1, 2] -> f` is `f(&[1, 2])`, and
+`f <- &[1, 2]` is `f(&[1, 2])`.
 
 #### Freezing
 

@@ -2594,12 +2594,22 @@ static Expr* parser_3_met (Expr* pre) {
     }
     if (accept_str("<-")) {
         Tk tk = TK0;
-        // `f <- -x`: the prefix goes in parentheses (#65)
+        // `f <- -x`: the prefix goes in parentheses; a literal `&[...]` is
+        // a primary, `f <- &[1]` (#65)
+        Expr* x;
         if (check_op(UNOS)) {
-            err(TK1, "invalid pipe : expected parentheses : f <- (%sx)",
-                TK1.str);
+            Tk op = TK1;
+            if (strcmp(op.str, "&")) {
+                err(op, "invalid pipe : expected parentheses : f <- (%sx)",
+                    op.str);
+            }
+            x = parser_4_pre(NULL);
+            if (x->tag == E_UNO) {
+                err(op, "invalid pipe : expected parentheses : f <- (&x)");
+            }
+        } else {
+            x = parser_3_met(NULL);
         }
-        Expr* x = parser_3_met(NULL);
         PIPED = 1;
         return pipe(tk, e, x, 0);
     }

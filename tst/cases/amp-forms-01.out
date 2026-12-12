@@ -10,3 +10,5 @@ false	invalid '&' : expected frozen value : got mutable table
 [1]
 true	[2]
 false	invalid freeze : open function
+1	[2, x=3]
+4	:P [x=-5]

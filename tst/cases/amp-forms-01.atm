@@ -25,3 +25,7 @@ print(catch true { &m })
 print(m)
 print(catch true { & &([2]) })
 print(catch true { &(\{ m }) })
+;; a literal is a primary also on the right of `<-` (env-pico#65)
+val pr = \(a, t) { print(a, t) }
+pr(1) <- &[2, x=3]
+pr(4) <- :P &[x=-5]
