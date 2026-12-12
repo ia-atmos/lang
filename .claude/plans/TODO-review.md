@@ -52,5 +52,14 @@ Then the sets of lang: exs, README, guide, manual.
 | guide 4.3 Threads | skipped | the example does not compile (`thread` is only reserved in main); the author: skip (#20) |
 | guide 4.2.2 Solo, 4.2.3 Context | todo | only `TODO:`; the manual documents both |
 
+Hoisting pinned constants (the author, 2026-12-11, via the session "Unidades
+de tamanho no @storm/", refines env-pico #54): a constant used inside a loop
+may be declared before that loop while it stays inside its own trail (the
+`par` branch or block about that one thing), never hoisted to where it becomes
+a global with no context (birds pause/track branches: ok; rocks START/PAUSE at
+module level: rejected). Values shared by every instance of a task stay in the
+module. The storm pins (f2dd117..1610b3e) follow it: colors and points are
+pinned at the top of their draw branch.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
