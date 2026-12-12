@@ -69,5 +69,10 @@ rect)`), never swapping arguments to use the arrow. `f(a) <- &[...]` does not
 parse (env-pico#65, with atmos-lang). Also env-pico 5fb5863, 1c9a9e7:
 `pico.open` one field per line, W/H only inline in `dim=`.
 
+birds-07..11 (the author to env-pico, 2026-12-12): the rect takes w=0.15,
+h=0.16 and the pause w=0.3, h=0.41, with no `pico.get.image` (env-pico
+bd274bc4, pushed after atmos's go). So #64 (`get.image` of a layer) is no
+longer needed by birds. Do not edit those lines meanwhile.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
