@@ -74,5 +74,9 @@ h=0.16 and the pause w=0.3, h=0.41, with no `pico.get.image` (env-pico
 bd274bc4, pushed after atmos's go). So #64 (`get.image` of a layer) is no
 longer needed by birds. Do not edit those lines meanwhile.
 
+rocks (the author to env-pico, 2026-12-12, env-pico 332c54c1): images
+resized (meteor/ship frames 48x48, bg 640x480, pause 192x192); rects
+w=0.075, h=0.1, ship y clamped to 0.05..0.95; bg w=1,h=1, pause w=0.3,h=0.4.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
