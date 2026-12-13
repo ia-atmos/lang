@@ -238,7 +238,7 @@ AVal a_tab_get (ATab* t, AVal k) {
     return hget(t, k);
 }
 
-#ifdef ATM_THREAD
+#if defined(ATM_THREAD) && defined(ATM_DEBUG)
 static void shr_leak (ATab* t, AVal k, AVal v) {
     uint32_t m = A_SHR_IS(&t->hdr) ? t->hdr.clin : 0;
     AVal xs[2] = { k, v };
@@ -256,7 +256,9 @@ static void shr_leak (ATab* t, AVal k, AVal v) {
 #endif
 
 void a_tab_set (ATab* t, AVal k, AVal v) {
-#ifdef ATM_THREAD
+#if defined(ATM_THREAD) && defined(ATM_DEBUG)
+    // only in the library of --debug=asan (the author, 2026-12-13): the
+    // compiler and the lock already close the ways out of a box
     if (a_shr_held) {
         shr_leak(t, k, v);
     }

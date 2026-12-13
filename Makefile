@@ -42,7 +42,7 @@ define RT_RULES
 $$(BLD)/rt$(1)/%.o: $(RT)/%.c $$(RT_HDR)
 	@mkdir -p $$(BLD)/rt$(1)
 	$$(CC) $$(CFLAGS) \
-	    $$(if $$(findstring -asan,$(1)),$$(ASAN)) \
+	    $$(if $$(findstring -asan,$(1)),$$(ASAN) -DATM_DEBUG) \
 	    $$(if $$(findstring -f32,$(1)),-DATM_FLOAT_32) \
 	    $$(if $$(findstring -i32,$(1)),-DATM_INTEGER_32) \
 	    $$(if $$(findstring -ms,$(1)),-DATM_CLOCK_MS) \

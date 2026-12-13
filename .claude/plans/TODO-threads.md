@@ -1171,3 +1171,8 @@ session changed to Opus 5.5).
   (frozen, compile), the value of the lock ($lock_out), emit (runtime),
   throw ($lock_call). Left to the check of a_tab_set only: a native that
   keeps a value in its C state.
+- The author 2026-12-13 ("só sob --debug"): the check of a_tab_set is
+  compiled only in the library of --debug=asan (-DATM_DEBUG in the
+  Makefile for the -asan variants); a test of a flag at run time cost
+  the same 1.4%. The audit stays under --debug=syms or asan. Binary
+  trees with `thread=true`, no thread: +6.9% again.
