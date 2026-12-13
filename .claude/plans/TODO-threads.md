@@ -1373,3 +1373,10 @@ session changed to Opus 5.5).
   parentheses; the lists; the result of a thread, a move today; what is
   made inside a lock; `data.copy`; the ports with a product at the start
   of a line; the details of the copy). One at a time.
+- `&`/`*`, the author 2026-12-13 ("1"): `*e` with no parentheses is the
+  move: the same value, no copy, mutable and with one reference; its
+  place is left empty. The pair of `&e` (the same value, checked frozen).
+  So: `&[..]`/`*".."` literals; `&(e)` freezes, `*(e)` copies (deep);
+  `&e` shares, `*e` moves. To settle next: the lists; the relation of the
+  move with `unpin x` and with `share x`, which already leave a place
+  with nil.
