@@ -418,6 +418,10 @@ struct Var {
     Expr*   def;
     // the initialization of a declaration of one name (atmos-const#8a)
     Expr*   init;
+    // the bodies of the clauses added to it after its declaration, `var
+    // func f (x :T) {...}`: what a reference to it may run
+    Expr**  clauses;
+    int     nclauses;
     // `val m = import m`: the standard module (atmos-libs#30a)
     const char* std;
     // its declaration was reported as a hiding (sdl-snxkx finding 40)

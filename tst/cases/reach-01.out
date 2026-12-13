@@ -1,0 +1,1 @@
+reach-01.atm : line 4 : near 'a' : invalid access : 'a' reaches 'b', declared after (line 5)

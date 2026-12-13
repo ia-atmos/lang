@@ -1,0 +1,4 @@
+;; a clause runs when its function is called: used after what it reaches
+var func f (v :V) { h(v) }
+func h (v) { "V" }
+print(f(:V []))

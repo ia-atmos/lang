@@ -1,0 +1,1 @@
+reach-09.atm : line 3 : near 'T' : invalid access : 'T' reaches 'h', declared after (line 4)

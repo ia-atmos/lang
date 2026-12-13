@@ -1,0 +1,5 @@
+;; a function bound to a name counts where the name is used: declared
+;; before what it calls, used after
+val f = func () { g() }
+func g () { 7 }
+print(f())
