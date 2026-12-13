@@ -682,3 +682,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - C survey: plan written, .claude/plans/261213-c-survey.md (13 of 15 answers; suggestions for lang, envs and alternatives for the apps; a proposal, nothing decided).
 - pico-frescogo (the author "Sim", 2026-12-13): all its C goes into libraries: os.date, os.mkdir, os.dir in lang (atmos-libs, branch os-more, not merged), serial binding in an environment (open, to ask the author). Matches L1 of 261213-c-survey.md.
 - pico-slides #114 (the author "A", 2026-12-13): png2pdf.c moves to Atmos; needs pico.get.pixels (env-pico asked to propose) and a deflate over bytes (where it lives: open, to the author).
+- sdl-tux -> env-sdl (the author approved sending, 2026-12-13): fractional coordinates, batched tile draw, texture filter; env-sdl asked to propose an API (E4 of 261213-c-survey.md), to the author as design questions.
