@@ -1,9 +1,9 @@
-import math, string, to ; ;; floats of 32 bits (ATMOS_FLOAT=32): each operation rounds to float
+import math, to ; ;; floats of 32 bits (ATMOS_FLOAT=32): each operation rounds to float
 var vy = 0.0
 val dt = 1.0/(1000.0/15.0)
 loop _ in 3 {
     set vy = vy + (10*100)*dt
-    print(vy, string.format("%.9g", vy))
+    print(vy, to.stringf("%.9g", vy))
 }
 print(0.1, 0.1+0.2, 1/3, 2.5, 1e10, 16777217.0, 3 + 0.5, 7 // 2.0, 7.5 % 2)
 print(math.sqrt(2), math.pi, math.floor(2.7), math.abs(-0.1), math.huge)

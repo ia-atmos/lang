@@ -1539,10 +1539,11 @@ Var** resolver_main (Expr* prog, int* n) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // The names of the runtime that are not constants: `_G` and `atmos` are
-// mutable tables.
+// mutable tables; `print` is open: it calls the clauses of `to.string`
+// (atmos-threads, 2026-12-13), so a function that calls it is not frozen.
 static int builtin_konst (const char* id) {
     static const char* NO[] = {
-        "_G", "atmos", "$open", "$super", "$super_task",
+        "_G", "atmos", "print", "$open", "$super", "$super_task",
         NULL
     };
     for (int i=0; NO[i]!=NULL; i++) {

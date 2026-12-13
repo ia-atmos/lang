@@ -266,9 +266,9 @@ A tag is immutable and compared by identity.
 It always shows with its colon: `print(:x)` shows `:x`, and
 [`to.string(:x)`](#to) is `":x"`; `to.string(:x, true)` is its name with
 no colon, `"x"`.
-A tag goes into a text with [`string.format`](#string), whose `%s` writes its
+A tag goes into a text with [`to.stringf`](#to), whose `%s` writes its
 name and `%t` writes it with its colon
-(`string.format("%s has %d hp", :thief, 10)` is `"thief has 10 hp"`); the
+(`to.stringf("%s has %d hp", :thief, 10)` is `"thief has 10 hp"`); the
 concatenation `++` refuses a tag.
 The name of a tag is made of letters, digits, `_` and `.` only, in code and
 in data: `:"a b"` is an error (`invalid tag : expected a name`).
@@ -1648,7 +1648,9 @@ A *frozen function* has no captures and no [native code](#native-literals),
 and every global name that it reaches holds a frozen value: a literal, a
 frozen table, a frozen function, or the value of an `&` expression.
 The functions of the libraries are frozen, except those of
-`to`, which are open (see [Clauses](#clauses)).
+`to` and `print`, which are open (see [Clauses](#clauses)): `print` writes
+each value by the open `to.string`, so a function that calls it is not
+frozen; `raw.print` and the functions of `raw.to` are their frozen forms.
 
 A table frozen with `&(...)`, as `&([f()])`, is dynamic, as any table (see
 [Lexical Memory Management](#lexical-memory-management)): a constructor in
@@ -3173,10 +3175,12 @@ The value is still a function (`type(area)` is `'function'`), and the same one
 after each clause.
 
 `to.string` is born open, with its native form as the default clause, which
-`print` and `string.format` also use.
-The table `raw` holds the native form of each function that is born open:
-`raw.to.string`, and the others of `to` (and also `raw.equal`, the identity,
-which is not the form of an open function).
+`print` and `to.stringf` also use.
+The table `raw` holds the native form of each function that is open:
+`raw.to.string`, the others of `to` (`raw.to.stringf` among them), and
+`raw.print`; a native form applies no clause of the program, at any depth
+(and `raw` also has `raw.equal`, the identity, which is not the form of an
+open function).
 
 ```
 var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
@@ -3507,8 +3511,8 @@ One byte is appended to a mutable string in place with `set s@+ = c`, as
 `set s@+ = 'c'`, which the error of `++` with a number points to: "invalid
 operation '++' : unexpected number : use `set s@+ = c` to append a byte".
 A tag is refused too ("invalid operation '++' : unexpected tag"): a tag goes
-into a text with `string.format("%s", t)`, its name, or `%t`, with its colon
-(`string.format("hp of %s: %d", :thief, 10)`), and `to.string(t, true)` is
+into a text with `to.stringf("%s", t)`, its name, or `%t`, with its colon
+(`to.stringf("hp of %s: %d", :thief, 10)`), and `to.string(t, true)` is
 its name alone.
 
 Otherwise, `a ++ b` is a new table with the entries of the tables `a` and
@@ -5190,7 +5194,8 @@ The examples of this manual assume that the modules they use are imported.
 - `_G`: a table of the program, seen by every file and
   [module](#import) with no declaration
 - `print(...)`: prints its arguments, separated by tabs, each with
-  [`to.string`](#to) (a table with its contents)
+  [`to.string`](#to) (a table with its contents); it is open, since the
+  clauses of `to.string` apply, and `raw.print` is its native form
 - `type(v)`: the type of `v` as a tag: `:nil`, `:boolean`, `:number`,
   `:bytes`, `:tag`, `:table`, `function`, `task`, `xtask`, `tasks`, `native`, or
   `slice`.
@@ -5209,8 +5214,10 @@ The examples of this manual assume that the modules they use are imported.
   `t`, a tag or `nil`, and evaluates to `v`; any other value raises an
   error (`invalid tag : a function keeps the tag of its creation`)
 - `raw`: the native form of each open function of the runtime,
-  `raw.to.string`, `raw.to.number`, `raw.to.vector`, `raw.to.table`,
-  `raw.to.tag` and `raw.to.bytes`;
+  `raw.print`, `raw.to.string`, `raw.to.number`, `raw.to.vector`,
+  `raw.to.table`, `raw.to.tag`, `raw.to.bytes` and `raw.to.stringf`, which
+  apply no clause of the program at any depth (`raw.to.string` writes the
+  elements of a table natively too), and so are frozen;
   and also `raw.equal(a, b)`, the identity of `a` and `b`: the `==` with no
   check of a constructor (`raw.equal([], [])` is false, where `[] == []` is
   a compile error); `==` itself is not open
@@ -5223,7 +5230,7 @@ The library `to` converts values.
 Each function is open: [clauses](#clauses) may extend it for a tag, and its
 native form is in `raw.to`.
 
-- `to.string(v)`: converts `v` to a string; `print` and `string.format`
+- `to.string(v)`: converts `v` to a string; `print` and `to.stringf`
   (`%s`, but for a tag, and `%t`) use it.
   The result is always a [frozen](#frozen-values) string: a frozen string
   is itself, a mutable one gives a frozen copy, and any other value a new
@@ -5258,7 +5265,17 @@ native form is in `raw.to`.
   `to.number(x // 1, :number.integer)` is the `(int)x` of C
 - `to.string(t, true)`: the name of the tag `t`, with no colon
   (`to.string(:x, true)` is `"x"`); a tag inside a text is written with
-  `string.format("%s", t)`
+  `to.stringf("%s", t)`
+- `to.stringf(fmt, ...)`: formats its arguments as `printf` in C, with the
+  conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
+  (numbers), `%s` (any value, as `to.string`, but a tag by its name, with
+  no colon, as `to.string(t, true)`), `%t` (a tag, with its colon, as
+  `to.string`; an error on any other value), and `%%`.
+  Only a tag at the top is written by its name: `%s` of a table writes the
+  tags inside with their colons.
+  This is the way to put a tag inside a text, since `++` refuses a tag:
+  `to.stringf("%s %.1f", u.character, u.hp)`.
+  `%s` applies the clauses of `to.string`; `raw.to.stringf` applies none
 - `to.tag(s)`: the [tag](#hierarchical-tags) written in the string `s`, with
   its colon, as `to.string` writes it: `to.tag(":x")` is `:x`
 - `to.tag(s, :name)`: the tag whose name is the string `s`, made of letters,
@@ -5340,15 +5357,8 @@ The library `string` reads [bytes](#bytes) as text.
 The operations on sequences, for bytes and tables alike, are in
 [`vector`](#vector).
 
-- `string.format(fmt, ...)`: formats its arguments as `printf` in C, with the
-  conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
-  (numbers), `%s` (any value, as `to.string`, but a tag by its name, with
-  no colon, as `to.string(t, true)`), `%t` (a tag, with its colon, as
-  `to.string`; an error on any other value), and `%%`.
-  Only a tag at the top is written by its name: `%s` of a table writes the
-  tags inside with their colons.
-  This is the way to put a tag inside a text, since `++` refuses a tag:
-  `string.format("%s %.1f", u.character, u.hp)`.
+A text is formatted by [`to.stringf`](#to), as `string.format` of Lua.
+
 - `string.upper(s)`, `string.lower(s)`: converts the letters in `s`, as new
   bytes
 
@@ -5358,8 +5368,8 @@ empty pieces.
 Examples:
 
 ```
-string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
-string.format("%s|%t", :class.ranger, :x)   ;; "class.ranger|:x"
+to.stringf("%5.2f|%s", 3.14159, :ok)        ;; " 3.14|ok"
+to.stringf("%s|%t", :class.ranger, :x)      ;; "class.ranger|:x"
 string.upper("ok")                          ;; OK
 (" one  two ", " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
                                             ;; ["one", "two"]

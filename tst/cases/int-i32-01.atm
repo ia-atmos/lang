@@ -1,4 +1,4 @@
-import math, string, to ; ;; integers of 32 bits (ATMOS_INTEGER=32): arithmetic wraps at 32 bits, a
+import math, to ; ;; integers of 32 bits (ATMOS_INTEGER=32): arithmetic wraps at 32 bits, a
 ;; decimal that does not fit is a float, a hexadecimal wraps
 print(2147483647 + 1, 65536 * 65536, 100000 * 100000, -(-2147483647 - 1))
 print(2147483648, 3000000000, 0xFFFFFFFF, 0x1FFFFFFFF)
@@ -9,5 +9,5 @@ print(7 / 2, 10 // 3, 2147483647 + 0.5)
 val t = []
 set t@(2.0) = "b"
 set t@(3e9) = "c"
-print(t@2, t@(3e9), string.format("%d %x", -1, 255))
+print(t@2, t@(3e9), to.stringf("%d %x", -1, 255))
 print(1s, 30min, 1us)
