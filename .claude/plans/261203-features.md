@@ -671,3 +671,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-slides main 0fd08b4: kind.rect only '%' char (env-pico 421e07f6, lang 77995ebf), 60/60 plain and ASAN. Char-only modes done everywhere.
 - atmos-threads (the author, 2026-12-13): print open, string.format removed (to.stringf / raw.to.stringf), raw.print, raw.to.string raw in elements. The author "Sim": atmos-libs implements on branch print-open from main, merged independently, threads rebases; atmos-lang measures port impact before the merge.
 - print-open ready: branch 40f5fa6 (atmos-libs), gate green; sent to atmos-lang to measure port impact.
+- print-open impact (atmos-lang): string.format 1063 sites in 170 files of 15 ports (run-time error), 5 files with a local 'to'; print open and outputs no impact. The author "sim": (1) string.format a compile error with hint first, (2) ports migrate by script, merge after (1).
