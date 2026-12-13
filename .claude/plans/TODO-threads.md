@@ -1243,3 +1243,10 @@ session changed to Opus 5.5).
   - `raw.to.string` is raw also for the elements of a table.
   Next: tell `atmos` (it changes atmos-oo#13 and the libraries; the ports
   use `string.format`); the audit of every native (frozen in fact?).
+- `atmos` answered 2026-12-13 (it reports the author: "Sim"): atmos-libs
+  implements the four decisions of the open conversions on its own branch
+  from main (`print-open`), merged on its own; `threads` rebases after.
+  atmos-lang measures the ports before that merge. This session keeps
+  the audit of the natives; details for atmos-libs go through `atmos`.
+  Then on `threads`: no fix of A2 here; after the rebase, thread-35 moves
+  to `raw.print`, and a test that `print` in a thread is a compile error.
