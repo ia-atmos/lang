@@ -2,9 +2,8 @@
 
 Status: a proposal by the manager. Nothing here is decided.
 
-Source: the answers of 14 of the 15 projects asked on 2026-12-13 (the
-author: "sim, pergunte aos projetos sobre o código C"). pico-1oom has
-not answered yet; env-esp32 was not asked (other owner).
+Source: the answers of the 15 projects asked on 2026-12-13 (the
+author: "sim, pergunte aos projetos sobre o código C"); env-esp32 was not asked (other owner).
 All line counts and "movable today" estimates are the sessions' own, not
 checked by the manager.
 
@@ -25,7 +24,7 @@ checked by the manager.
 | ray-lessmilk | 391 | 6967 | ~150 | float32, raylib parts not in env-ray |
 | pico-frescogo | ~117 | 1974 | none | POSIX serial, date, mkdir |
 | pico-slides | 131 (one tool) | 1524 | none | image pixels, zlib |
-| pico-1oom | pending | | | |
+| pico-1oom | 3 inline expressions (+2120 test oracles, by design) | 36899 src, 3800 tests | none | clock for the RNG seed, `access` and `mkdir` |
 | sdl-pingus | 474 (engine/pingus.h 457, 17 natives) | 3776 | fonts (~118) | ground and images need pixels and byte buffers in env-sdl |
 
 The game logic of every port is already Atmos. What stays C falls into
@@ -51,7 +50,9 @@ L6 are design questions.
 
 **L1. Additions to `os`.** `os.date` (local time, fields or a format),
 `os.now` (monotonic wall clock), `os.mkdir`, `os.dir` (list a
-directory), `os.execute` (run a command). Removes the C of frescogo
+directory), `os.exists` (pico-1oom's `access`), `os.execute` (run a
+command). `os.date`, `os.mkdir` and `os.dir` are implemented on branch
+`os-more` 7ab2fd6 (atmos-libs, not merged). Removes the C of frescogo
 (date, mkdir, port listing), koala's date and the launcher in env-ray,
 the test clock of env-iup, `open_url` of snkrx. Small, one branch by
 atmos-libs.
@@ -159,7 +160,7 @@ For each app: what can be done now, what waits, and a recommendation.
 | env-ray games | transmission by string operations (the original's quirk emulated) | koala after L1; lmr, wave, retro after E5; launcher after L1 | raylife (250k cells per frame) | B as the env grows; raylife as a benchmark |
 | env-iup apps, Rocks | already no C | | | nothing to do |
 | sdl-pingus | bitmap fonts in Atmos (~118), glyphs by `sdl.draw_ex` | images, ground, minimap after E4 pixels (~330) | | A now, B after E4 |
-| pico-1oom | pending its answer | | | |
+| pico-1oom | | `mkdir` after L1 (`os.mkdir`, branch `os-more`); `access` needs an `os.exists`; the seed needs a sub-second clock (`os.now`) | test oracles in `tst/c` (by design) | B after L1; the 1993 graphical UI (~24.7k lines of the original) is planned over pico, not started |
 
 ## 5. Proposed order
 
