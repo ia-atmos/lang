@@ -1326,3 +1326,11 @@ session changed to Opus 5.5).
   gone: the rule saw only a native literal written in the lock, not a
   function that holds one, nor a native that blocks. `lock` is now an
   unknown field of `atm.thread` (tst/cli). M1 of the review is done.
+- `atmos` 2026-12-13 (it reports the author: "sim, branch próprio para a
+  regra U"): rule U implemented on the new branch `reach` from main
+  (worktree /home/user/lang-reach), commit d9b5bf37, pushed, not merged;
+  plan in `.claude/plans/TODO-reach.md` there; tests reach-01..11;
+  `make test` (ASAN) and `make test-cfgs` (48) green; reported to
+  `atmos` for atmos-lang to measure the ports again. `threads` rebases
+  on it later and drops "declared after the thread" (thread-70 moves to
+  the message of the rule).
