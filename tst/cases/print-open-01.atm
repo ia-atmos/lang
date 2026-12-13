@@ -1,0 +1,15 @@
+import to ; ;; print is open, raw.print native; to.stringf in the place of string.format, and
+;; raw.to.stringf; raw.to.string native at every depth (atmos-threads, 2026-12-13)
+var func to.string (v :Vec) { "(" ++ to.string(v.x) ++ "," ++ to.string(v.y) ++ ")" }
+val p = :Vec [x=1, y=2]
+val t = [p, [k=p]]
+print(p, t)
+raw.print(p, t)
+print(to.string(t))
+print(raw.to.string(t))
+print(to.stringf("<%s|%s>", p, t))
+print(raw.to.stringf("<%s|%s>", p, t))
+print(to.stringf("%d %t %s", 7, :a.b, :a.b), raw.to.stringf("%5.1f|", 2.5))
+print(type(to.stringf), type(raw.to.stringf), type(raw.print))
+print(catch true { to.stringf(10) })
+print(catch true { raw.to.stringf("%d", "x") })

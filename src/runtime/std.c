@@ -21,6 +21,7 @@ AVal atm_g_type;
 AVal atm_g_tag;
 AVal atm_g_tostring;
 AVal atm_g_tonumber;
+AVal atm_g_tostringf;
 AVal atm_g_assert;
 AVal atm_g_iter;
 AVal atm_g_open;
@@ -67,9 +68,9 @@ AStatus a_tostring_open (AVal v, AVal* out) {
     return A_OK;
 }
 
-static AStatus print1 (AVal v) {
+static AStatus print1 (int raw, AVal v) {
     AVal s;
-    AStatus st = a_tostring_open(v, &s);
+    AStatus st = raw ? a_tostring_raw(v, &s) : a_tostring_open(v, &s);
     if (st != A_OK) {
         return st;
     }
@@ -78,20 +79,33 @@ static AStatus print1 (AVal v) {
     return A_OK;
 }
 
-// print(...): shows the arguments separated by tabs.
-static AStatus std_print (AFunc* self, int argc, AVal* argv) {
-    (void) self;
+static AStatus print_x (int raw, int argc, AVal* argv) {
     for (int i=0; i<argc; i++) {
         if (i > 0) {
             fputc('\t', stdout);
         }
-        AStatus st = print1(argv[i]);
+        AStatus st = print1(raw, argv[i]);
         if (st != A_OK) {
             return st;
         }
     }
     fputc('\n', stdout);
     return A_OK;
+}
+
+// print(...): shows the arguments separated by tabs, each by the open
+// `to.string`, so that the clauses of the program apply: `print` is open
+// (atmos-threads, 2026-12-13), and a function that calls it is not frozen.
+static AStatus std_print (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return print_x(0, argc, argv);
+}
+
+// raw.print(...): the same, by the native `raw.to.string`, with no clause
+// of the program: frozen, it may be called from a frozen function.
+static AStatus raw_print (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return print_x(1, argc, argv);
 }
 
 // type(v): the name of the type as a tag.
@@ -124,9 +138,10 @@ static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
 // tostring(v)
 // to.string(v) always gives a frozen string (atmos#92c): a string itself
 // if it is frozen, else a frozen copy; a tag its frozen text; any other
-// value a new frozen string.
-static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
-    (void) self;
+// value a new frozen string. The default clause of the open `to.string`
+// writes the elements of a table by the open `to.string` (raw 0); the
+// native `raw.to.string` writes them natively too (raw 1).
+static AStatus tostring_x (int raw, int argc, AVal* argv) {
     AVal v = arg(argc,argv,0);
     AVal s;
     if (v.type==A_TAG && a_truthy(arg(argc,argv,1))) {
@@ -139,7 +154,7 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
         }
         s = a_bytes(A_STR_OF(v)->s, A_STR_OF(v)->len);
     } else {
-        AStatus st = a_deepstring(v, &s);
+        AStatus st = raw ? a_deepstring_raw(v, &s) : a_deepstring(v, &s);
         if (st != A_OK) {
             return st;
         }
@@ -147,6 +162,25 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
     A_STR_OF(s)->frozen = 1;
     a_push(s);
     return A_OK;
+}
+
+static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return tostring_x(0, argc, argv);
+}
+
+static AStatus raw_tostring (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return tostring_x(1, argc, argv);
+}
+
+// `v` as a string by the native `raw.to.string`, with no clause of the
+// program at any depth (owned).
+AStatus a_tostring_raw (AVal v, AVal* out) {
+    if (v.type==A_STR && a_is_fin(v)) {
+        return a_err_fin(v);
+    }
+    return a_deepstring_raw(v, out);
 }
 
 static AStatus std_tonumber (AFunc* self, int argc, AVal* argv);
@@ -855,7 +889,13 @@ static XPath* DEEP = NULL;
 
 // A table: its tag, and each field with `to.string`, a string
 // between quotes.
-static AStatus deep_table (Buf* b, AVal v) {
+// An element of a table as a string: by the open `to.string`, or, raw,
+// by the native one.
+static inline AStatus deep_elem (int raw, AVal v, AVal* s) {
+    return raw ? a_tostring_raw(v, s) : a_tostring_open(v, s);
+}
+
+static AStatus deep_table (int raw, Buf* b, AVal v) {
     for (XPath* p=DEEP; p!=NULL; p=p->up) {
         if (p->t == A_TAB_OF(v)) {
             buf_add(b, "<cycle>", 7);
@@ -944,7 +984,7 @@ static AStatus deep_table (Buf* b, AVal v) {
             } else if (j >= nt) {
                 // any other key: `@(true)=`, `@([1])=`
                 AVal s;
-                st = a_tostring_open(es[j].k, &s);
+                st = deep_elem(raw, es[j].k, &s);
                 if (st != A_OK) {
                     break;
                 }
@@ -971,7 +1011,7 @@ static AStatus deep_table (Buf* b, AVal v) {
                 free(q);
             } else {
                 AVal s;
-                st = a_tostring_open(es[j].v, &s);
+                st = deep_elem(raw, es[j].v, &s);
                 if (st == A_OK) {
                     buf_str(b, s);
                     a_dec(s);
@@ -985,9 +1025,10 @@ static AStatus deep_table (Buf* b, AVal v) {
     return st;
 }
 
-// The native `to.string` (`raw.to.string`), deep: a table with its
-// fields, any other value as itself (owned).
-AStatus a_deepstring (AVal v, AVal* out) {
+// The native `to.string`, deep: a table with its fields, any other value
+// as itself (owned); raw, the fields natively too (`raw.to.string`),
+// else by the open `to.string` (the default clause of `to.string`).
+static AStatus deep_x (int raw, AVal v, AVal* out) {
     // a slice shows as its elements, as the vector of its base
     // (atmos-slices)
     if (v.type == A_SLICE) {
@@ -995,7 +1036,7 @@ AStatus a_deepstring (AVal v, AVal* out) {
             return A_ERROR;
         }
         AVal c = a_slice_copy(v);
-        AStatus st = a_deepstring(c, out);
+        AStatus st = deep_x(raw, c, out);
         a_dec(c);
         return st;
     }
@@ -1004,13 +1045,21 @@ AStatus a_deepstring (AVal v, AVal* out) {
         return A_OK;
     }
     Buf b = { NULL, 0, 0 };
-    AStatus st = deep_table(&b, v);
+    AStatus st = deep_table(raw, &b, v);
     if (st == A_OK) {
         *out = buf_val(&b);
     } else {
         free(b.s);
     }
     return st;
+}
+
+AStatus a_deepstring (AVal v, AVal* out) {
+    return deep_x(0, v, out);
+}
+
+AStatus a_deepstring_raw (AVal v, AVal* out) {
+    return deep_x(1, v, out);
 }
 
 // The tables being copied, on the current path: a table met again on its
@@ -1867,8 +1916,8 @@ static AStatus std_open (AFunc* self, int argc, AVal* argv) {
 
 // The open functions of `to` (atmos-iter#33d, #39a, atmos-libs#31a),
 // each with its native form in `raw.to`.
-static const char* TO_NAMES[6] = {
-    "string", "number", "vector", "table", "tag", "bytes"
+static const char* TO_NAMES[7] = {
+    "string", "number", "vector", "table", "tag", "bytes", "stringf"
 };
 
 // A new open function `to.<name>`, with the native form of `raw.to` as
@@ -1931,7 +1980,7 @@ static void mod_to (void) {
     AVal rawto = a_tab_get(A_TAB_OF(atm_g_raw), k);
     a_dec(k);
     atm_g_to = a_tab();
-    for (int i=0; i<6; i++) {
+    for (int i=0; i<7; i++) {
         AVal key = a_tagz(TO_NAMES[i]);
         AVal g;
         if (i == 0) {
@@ -1939,6 +1988,9 @@ static void mod_to (void) {
             a_inc(g);
         } else if (i == 1) {
             g = atm_g_tonumber;
+            a_inc(g);
+        } else if (i == 6) {
+            g = atm_g_tostringf;
             a_inc(g);
         } else {
             g = to_open(rawto, TO_NAMES[i]);
@@ -2020,6 +2072,7 @@ void atm_std_init (void) {
     // #39a, atmos-oo#13)
     atm_g_raw = a_tab();
     field(atm_g_raw, "equal", raw_equal);
+    field(atm_g_raw, "print", raw_print);
     {
         AVal rawto = a_tab();
         field(rawto, "string", std_tostring);
@@ -2033,6 +2086,15 @@ void atm_std_init (void) {
         a_dec(k);
         atm_g_tostring = to_open(rawto, "string");
         atm_g_tonumber = to_open(rawto, "number");
+        // the default clause of the open `to.string` writes the elements
+        // by it; `raw.to.string` is native at every depth (atmos-threads,
+        // 2026-12-13)
+        field(rawto, "string",  raw_tostring);
+        // `to.stringf` and `raw.to.stringf`: the format, in the place of
+        // `string.format` (atmos-threads, 2026-12-13)
+        field(rawto, "stringf", atm_tostringf);
+        atm_g_tostringf = to_open(rawto, "stringf");
+        field(rawto, "stringf", atm_raw_tostringf);
         a_freeze_lib(rawto);
         a_dec(rawto);
     }
@@ -2055,6 +2117,7 @@ void atm_std_init (void) {
     a_own(atm_g_import);
     a_own(atm_g_tostring);
     a_own(atm_g_tonumber);
+    a_own(atm_g_tostringf);
     a_own(atm_g_assert);
     a_own(atm_g_open);
     a_own(atm_g_raw);
@@ -2068,8 +2131,8 @@ void atm_std_init (void) {
     }
 
     // the functions of the runtime that reach no mutable global are
-    // closed (atmos-const#8a); `next`, `to.*`, and the clauses are open
-    A_FUNC_OF(atm_g_print)->closed  = 1;
+    // closed (atmos-const#8a); `next`, `to.*`, `print` (which calls the
+    // open `to.string`, atmos-threads 2026-12-13) and the clauses are open
     A_FUNC_OF(atm_g_type)->closed   = 1;
     A_FUNC_OF(atm_g_tag)->closed    = 1;
     A_FUNC_OF(atm_g_assert)->closed = 1;
@@ -2087,6 +2150,7 @@ void atm_std_quit (void) {
     a_clr(&atm_g_import);
     a_clr(&atm_g_tostring);
     a_clr(&atm_g_tonumber);
+    a_clr(&atm_g_tostringf);
     a_clr(&atm_g_assert);
     a_clr(&atm_g_open);
     a_clr(&atm_g_raw);

@@ -1,0 +1,2 @@
+import string ; ;; string.format is removed (atmos-threads, 2026-12-13): a compile error, not nil
+print(string.format("%d", 1))

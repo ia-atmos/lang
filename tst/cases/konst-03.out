@@ -10,3 +10,6 @@ false	invalid freeze : open function at @f
 true
 false	invalid freeze : open function at @f
 1
+false	invalid freeze : open function at @g
+false	invalid freeze : open function at @f
+:ok

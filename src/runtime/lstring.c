@@ -36,17 +36,17 @@ static AStatus str_lower (AFunc* self, int argc, AVal* argv) {
 }
 
 
-// string.format(fmt, ...): as `printf`, with the conversions
+// to.stringf(fmt, ...): as `printf`, with the conversions
 // `%d %i %x %X %o %c` (integers), `%f %e %g` (numbers), `%s` (any
 // value, as `to.string`, but a tag by its name), `%t` (a tag, with its
-// colon), and `%%`. Flags, width, and precision are accepted.
-static AStatus str_format (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    // the format: bytes or a slice of bytes, in place; an argument of `%s`
-    // is read by a_tostring
+// colon), and `%%`. Flags, width, and precision are accepted. It was
+// `string.format` (atmos-threads, 2026-12-13): `to.stringf` is open (the
+// clauses of `to.string` apply to `%s`), `raw.to.stringf` is native.
+static AStatus stringf_x (int raw, int argc, AVal* argv) {
+    // the format: bytes or a slice of bytes, in place
     const char* f;
     int64_t fn;
-    if (arg_text(argc, argv, 0, "format", &f, &fn) != A_OK) {
+    if (arg_text(argc, argv, 0, "stringf", &f, &fn) != A_OK) {
         return A_ERROR;
     }
     Buf b = { NULL, 0, 0 };
@@ -133,7 +133,7 @@ static AStatus str_format (AFunc* self, int argc, AVal* argv) {
             spec[k++] = 's';
             spec[k] = '\0';
             AVal s;
-            st = a_tostring_open(v, &s);
+            st = raw ? a_tostring_raw(v, &s) : a_tostring_open(v, &s);
             if (st != A_OK) {
                 break;
             }
@@ -166,10 +166,18 @@ static AStatus str_format (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
+AStatus atm_tostringf (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return stringf_x(0, argc, argv);
+}
+
+AStatus atm_raw_tostringf (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    return stringf_x(1, argc, argv);
+}
 
 void atm_lib_string_init (void) {
     atm_g_string = a_tab();
-    field(atm_g_string, "format", str_format);
     field(atm_g_string, "lower",  str_lower);
     field(atm_g_string, "upper",  str_upper);
 }

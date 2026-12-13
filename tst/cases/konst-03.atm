@@ -29,4 +29,10 @@ print((&([e=ev])).e(4))
 func nx (q) { to.string(q) }
 print(catch true { &([f=nx]) })
 ;; the functions of the libraries are closed
-print((&([f=math.floor, g=print])).f(1.5))
+print((&([f=math.floor, g=raw.print])).f(1.5))
+;; `print` is open (it calls the clauses of to.string), `raw.print` frozen
+print(catch true { &([g=print]) })
+func pr (x) { print(x) }
+print(catch true { &([f=pr]) })
+func rpr (x) { raw.print(x) }
+(&([f=rpr])).f(:ok)

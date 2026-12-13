@@ -16,7 +16,7 @@ print(vector.join([a, e, s@(0, 3)], "|"), vector.join([z, n, [9]], t@(0, 1)))
 print(vector.join(vector.slices(a, ","), a@(1, 2)), vector.join([e, e]), vector.join([n]))
 print(vector.repeat(a@(0, 3), 2, s@(3, 5)), vector.repeat(z@(0, 2), 3), vector.repeat(e, 3, "x"))
 print(string.upper(a), string.lower(s@(0, 3) ++ "X"))
-print(string.format(s@(0, 4) ++ " %s/%d", a, 7), string.format(a@(0, 1)), string.format(e))
+print(to.stringf(s@(0, 4) ++ " %s/%d", a, 7), to.stringf(a@(0, 1)), to.stringf(e))
 val x = *"x42y:ok!"
 print(to.number(x@(1, 3)), to.number(e), to.tag(x@(4, 7)), to.tag(s@(0, 3), :name))
 print(catch true { vector.find(a, z) })

@@ -946,6 +946,16 @@ static void res (Expr* e) {
             if (e->u.index.idx != NULL) {
                 no_ctor(e->u.index.idx, "index");
             }
+            // `string.format` is removed (atmos-threads, 2026-12-13): an
+            // error at compile time, not `nil` at run time
+            if (e->u.index.t->tag==E_ACC && e->u.index.t->var!=NULL &&
+                e->u.index.t->var->std!=NULL &&
+                !strcmp(e->u.index.t->var->std, "string") &&
+                e->u.index.idx!=NULL && e->u.index.idx->tag==E_TAG &&
+                !strcmp(e->u.index.idx->tk.str, ":format"))
+            {
+                err(e->u.index.idx->tk, "invalid field : string.format is removed : use to.stringf");
+            }
             break;
 
         case E_TABLE:
@@ -1539,10 +1549,11 @@ Var** resolver_main (Expr* prog, int* n) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // The names of the runtime that are not constants: `_G` and `atmos` are
-// mutable tables.
+// mutable tables; `print` is open: it calls the clauses of `to.string`
+// (atmos-threads, 2026-12-13), so a function that calls it is not frozen.
 static int builtin_konst (const char* id) {
     static const char* NO[] = {
-        "_G", "atmos", "$open", "$super", "$super_task",
+        "_G", "atmos", "print", "$open", "$super", "$super_task",
         NULL
     };
     for (int i=0; NO[i]!=NULL; i++) {
