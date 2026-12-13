@@ -91,5 +91,10 @@ draw.*: `get.image(path|layer [, dim|mode])`, `get.text(text, dim)`,
 `get.video(video [, rect|mode])`; done by env-pico b202c987 (binding, doc,
 HISTORY, tests, birds-07..11), reviewed by atmos-review: ok, birds run.
 
+Dead birds in their own pool (the author, #25, 2026-12-13, env-pico
+6ceb624): in birds-08..11 a colliding bird spawns `Dead(rect)` in the pool
+`deads` and terminates; `pub` keeps only `rect`, no `alive` flag. 08-10:
+`deads` at the top; 11: inside `mute on :Pause`, passed to `Bird`.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
