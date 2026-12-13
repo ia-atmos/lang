@@ -18,6 +18,8 @@
 #include "atmc.h"
 
 int OPT_TEST = 0;
+// --debug=on: the program starts with _G.DEBUG = true
+int OPT_DEBUG = 0;
 int OPT_INT32 = 0;
 int OPT_TIME_MS = 0;
 const char* OPT_ENVS[16];

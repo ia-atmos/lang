@@ -575,8 +575,9 @@ Options:
                        exe (default path ./x), c (one .c per module in
                        the directory <path>, or the standard output),
                        lex or ast (the tokens or the tree).
-   --debug=<list>      syms (-O0 -g), asan (the address sanitizer),
-                       pin (pin unchecked), separated by commas.
+   --debug=<list>      on (_G.DEBUG is true), syms (-O0 -g), asan
+                       (the address sanitizer), pin (pin unchecked),
+                       separated by commas.
    --cfg=<file>        The configuration of the build, in place of
                        x.cfg beside the program.
    --env=<dir>         An environment: <dir>/env.atm first, and what
@@ -621,7 +622,10 @@ $ atmos --emit=c:gen game            ;; one .c per module in gen/, their paths p
 $ atmos --emit=lex game              ;; the tokens (or ast, the tree)
 ```
 
-With `--debug`, the program is built to find a problem: `syms` builds it with
+With `--debug`, the program is built to find a problem: `on` makes
+`_G.DEBUG` true before the first module executes, an environment included,
+so that the program and its environments may check more in this mode (see
+[Import](#import)); `syms` builds it with
 no optimization and with the symbols of a debugger (`-O0 -g`, after every
 other flag); `asan` builds it with the address sanitizer, which also reports
 memory leaks when the program terminates; and `pin` builds it with no checks
@@ -2168,7 +2172,15 @@ The fields of a module are not checked when the program compiles:
 `_G` is a table of the program, which every file sees without a
 declaration, and which lives until the program terminates.
 It is the place for a value that the modules share with no `import`, as in
-`set _G.debug = true`.
+`set _G.score = 0`.
+`_G.DEBUG` is `true` in a program built with `--debug=on` (see
+[Execution](#execution)), and `nil` otherwise:
+
+```
+if _G.DEBUG {
+    print("debug mode")
+}
+```
 
 The body of a module executes once, at its first `import`, as a task of its
 own, which remains until the program terminates.

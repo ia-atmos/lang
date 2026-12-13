@@ -3777,6 +3777,13 @@ static char* unit_c (int mod, const char* main) {
         buf_add(&c, "int atm_test_mode = 1;\n\n");
     }
     buf_add(&c, "AStatus atm_main (void) {\n");
+    if (OPT_DEBUG) {
+        // --debug=on: set before the first module, the environments
+        // included, executes
+        buf_add(&c, "    { AVal k = a_tagz(\"DEBUG\");\n");
+        buf_add(&c, "      a_tab_set(A_TAB_OF(atm_g_G), k, a_bool(1));\n");
+        buf_add(&c, "      a_dec(k); }\n");
+    }
     if (multi) {
         for (int i=0; i<NMODS; i++) {
             buf_add(&c, xfmt("    atm_U_%s_init();\n", MODS[i].name));

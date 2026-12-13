@@ -102,9 +102,28 @@ check 0 "args" p
 # --debug (atmos-cli#35)
 check 0 "args" --debug=syms,asan p
 check 0 "args" --debug=pin p
-check 1 "atmos : invalid option : --debug : expected syms, asan, or pin" --debug p
-check 1 "atmos : invalid option : --debug= : expected syms, asan, or pin" --debug= p
-check 1 "atmos : invalid option : --debug=gdb : unknown 'gdb' : expected syms, asan, or pin" --debug=gdb p
+check 1 "atmos : invalid option : --debug : expected on, syms, asan, or pin" --debug p
+check 1 "atmos : invalid option : --debug= : expected on, syms, asan, or pin" --debug= p
+check 1 "atmos : invalid option : --debug=gdb : unknown 'gdb' : expected on, syms, asan, or pin" --debug=gdb p
+
+# --debug=on: _G.DEBUG is true before the first module executes, and
+# nil otherwise, also with the other values
+cat > dm.atm <<'ATM'
+print("dm", _G.DEBUG)
+[]
+ATM
+cat > d.atm <<'ATM'
+val dm = import "dm.atm"
+print("d", _G.DEBUG)
+ATM
+check 0 "dm${TAB}nil
+d${TAB}nil" d
+check 0 "dm${TAB}nil
+d${TAB}nil" --debug=asan,pin d
+check 0 "dm${TAB}true
+d${TAB}true" --debug=on d
+check 0 "dm${TAB}true
+d${TAB}true" --debug=asan,on d
 
 # --verbose (atmos-cli#36): the phases, in columns
 "$ATMOS" --verbose p > out 2>&1
