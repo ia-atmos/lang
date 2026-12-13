@@ -1189,3 +1189,9 @@ session changed to Opus 5.5).
      `unshare s` awaited for ever. Test thread-62.
   3. an `emit` in a thread was ignored in silence: now an error. Test
      thread-63.
+- Review 2026-12-13: the report is `.claude/plans/261213-threads-review.md`.
+  Not sound yet: A (state of the runtime shared with a thread: a_ndrop,
+  the clauses of to.string, the caches of tag texts and literals), B (the
+  ways out of a lock other than its value: throw of a slice/closure/
+  iterator, escape). Minimality M1..M8 and the table of runtime checks
+  there. The branch is NOT ready; nothing said to `atmos`.
