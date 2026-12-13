@@ -1338,3 +1338,11 @@ session changed to Opus 5.5).
   ports) is decided together with the discussion of the symmetry of `&`
   and `*`, at the end. Until then `threads` keeps it unary everywhere
   (env-pico exs/storm/physics.atm:81 does not compile on it).
+- The author 2026-12-13 ("1"): `share`, `unshare` and `lock` stay
+  keywords in every program; pico-1oom renames its `func share`
+  (game/game_tech.atm:230). Told to `atmos`.
+- `reach`: rebased on main 00a6fd28 (print-open, debug-on, mig-stringf
+  are in), gate green (cases 771, golden 443, guide 15, cli 59, cfgs
+  48), pushed with the force authorized by the author ("autorizo o push
+  forçado da reach"), head 225ebfe5; reported to `atmos`; atmos-lang
+  merges. Then `threads` rebases on main.
