@@ -1,0 +1,13 @@
+2001_09	%|2001
+[]	400
+true
+false	invalid argument to 'date' : expected bytes : got number
+false	invalid argument to 'date' : expected integer : got bytes
+true
+nil	/tmp/atmos-tst-os-more-01 : File exists
+["a.txt", "b.txt"]
+["a.txt", "b.txt", "c"]	[]
+nil	/tmp/atmos-tst-os-more-01/none : No such file or directory
+false	invalid argument to 'dir' : expected bytes : got number
+false	invalid argument to 'mkdir' : expected bytes : got nil
+true
