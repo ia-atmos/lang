@@ -440,8 +440,10 @@ dedicated error for `continue`); 36 (the check of spawns, done on
 > projetos ainda tem código C embarcado. Não agora. Aguarde.
 
 The pause is over (2026-11-25, `atmos#7`): the sessions were awakened
-(`atmos#4`) and told to resume. Still to ask, when he says: which C code
-each project still embeds.
+(`atmos#4`) and told to resume. Asked on 2026-12-13 (the author: "sim,
+pergunte aos projetos sobre o código C"): which C code each project still
+embeds. Answers and a plan with suggestions in `261213-c-survey.md`
+(pico-1oom and sdl-pingus pending).
 
 ## The tag with no name (env-iup#31, 2026-12-10)
 
