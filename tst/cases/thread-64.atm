@@ -1,0 +1,19 @@
+;; the drops of the program are not of a thread: a thread that runs while
+;; the program drops running tasks does not flush them (it was a
+;; use-after-free: every statement tests the pending drops)
+task T () { defer { } ; await 1h }
+val N = 20000
+par :any {
+    thread (N) {
+        var n = 0
+        loop i in N*100 { set n = n + 1 }
+        n
+    }
+} with {
+    loop i in N {
+        var t = spawn T()
+        set t = nil
+    }
+    await 1h
+}
+print("end")

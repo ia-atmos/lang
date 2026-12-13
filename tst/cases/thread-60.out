@@ -1,2 +1,2 @@
-false	invalid lock : a value of a shared box leaves it only as a copy '*'
+false	invalid lock : only a static value or a string leaves it by a throw or an escape
 false	7

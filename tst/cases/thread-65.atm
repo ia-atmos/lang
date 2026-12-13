@@ -1,0 +1,11 @@
+;; the gate of a lock (the author, 2026-12-13): by a throw or an escape,
+;; only a static value or a string that is not of the box leaves it; a
+;; slice, a closure, a table could reach a value of the box
+pin s = share [l=[1,2,3,4], name=*"box"]
+print(catch true { lock s () { throw(s.l@(1,2)) } })
+print(catch true { lock s () { val x = s.l ; throw(func () { x }) } })
+print(catch true { lock s () { throw([1]) } })
+print(catch true { lock s () { throw(s.name) } })
+print(catch true { lock s () { throw(:X, 10, "text") } })
+print(catch true { do :X { lock s () { escape(:X, s.l) } } })
+print(do :X { lock s () { escape(:X, #s.l) } })

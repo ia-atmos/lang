@@ -1933,7 +1933,7 @@ int a_conf_end (ATrail* me, AStatus* st, int base);
 // pinned and that no value refers to any longer. The generated code
 // calls it at the end of a statement and of a block, with the pending
 // exit of the block, if any. Returns the status to go on with.
-extern int a_ndrop;
+extern A_TLS int a_ndrop;
 AStatus a_drop_flush (AStatus st);
 
 // Sets the pub of a task, or of the running task if NULL.

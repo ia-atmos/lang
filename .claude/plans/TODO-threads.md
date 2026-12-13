@@ -1195,3 +1195,26 @@ session changed to Opus 5.5).
   ways out of a lock other than its value: throw of a slice/closure/
   iterator, escape). Minimality M1..M8 and the table of runtime checks
   there. The branch is NOT ready; nothing said to `atmos`.
+- Review, fixes (2026-12-13), each with its reproducer as a test:
+  - B, decided by the author ("só estáticos e strings, o resto dá erro"):
+    one gate in $lock_call for every way out that is not the value: the
+    values of the pending exit (throw, escape) are static, or strings not
+    of the box. No walk. Tests thread-60, 65.
+  - A1: `a_ndrop`, `DROPS` thread-local. Test thread-64.
+  - A3: the text of a tag made by a thread is the program's (no mark);
+    the table of a literal site: only the program fills the cache, and
+    says so with an atomic; a thread that comes before builds its own
+    (not a literal of the site, released as any table). Two writes of
+    `frozen = 1` on strings already frozen are gone (TSan). Test
+    thread-66; TSan clean.
+  - C2: the program keeps `contended` when another of its tasks set it;
+    the thread clears it when it notes.
+  - C4: a box empties its tables when it goes (a cycle). Test thread-67.
+  - M3: `share` in a thread is an error. Test thread-68.
+  - M1 NOT done: `lock=:native` is the option of #3g.a (a native literal
+    inside a lock in a thread is a compile error without it), whose rule
+    was never implemented. To ask: implement the rule, or drop both.
+  Open from the review: A2 (the clauses of to.string from C), A4, the
+  inventory of the globals, M1, M2, M4, M7, C6. The author: the symmetry
+  of `&` and `*` (`&` exists without threads, so some asymmetry is
+  expected) goes to the end of the discussion.

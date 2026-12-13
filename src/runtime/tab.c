@@ -797,7 +797,8 @@ static const char* freeze_str_chk (AVal v) {
 }
 
 static void freeze_str (AVal v) {
-    if (v.type == A_STR) {
+    // a frozen string may be one that a thread shares: it is not written
+    if (v.type==A_STR && !A_STR_OF(v)->frozen) {
         A_STR_OF(v)->frozen = 1;
     }
 }

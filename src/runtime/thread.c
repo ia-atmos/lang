@@ -870,9 +870,52 @@ static AStatus share_chk (AVal v, Objs* l, int depth) {
     return A_OK;
 }
 
+// The objects of the box `mark` that `v` reaches.
+static void shr_objs (AVal v, uint32_t mark, Objs* l) {
+    if (!A_DYN(v) || v.u.o->clin!=mark) {
+        return;
+    }
+    for (int i=0; i<l->n; i++) {
+        if (l->v[i] == v.u.o) {
+            return;
+        }
+    }
+    objs_add(l, v.u.o);
+    if (v.type == A_TAB) {
+        ATab* t = A_TAB_OF(v);
+        for (uint32_t j=0; j<t->an; j++) {
+            shr_objs(t->arr[j], mark, l);
+        }
+        for (uint32_t j=0; j<t->en; j++) {
+            if (t->ents[j].v.type != A_NIL) {
+                shr_objs(t->ents[j].k, mark, l);
+                shr_objs(t->ents[j].v, mark, l);
+            }
+        }
+    }
+}
+
 static void shr_free (AShr* s) {
     AVal v = s->v;
     s->v = a_nil();
+    // a cycle inside the box: nobody else breaks it (the pin does not
+    // own these objects), so its tables are emptied here
+    if (A_DYN(v)) {
+        Objs l = { NULL, 0, 0 };
+        shr_objs(v, s->mark, &l);
+        for (int i=0; i<l.n; i++) {
+            l.v[i]->rc++;
+        }
+        for (int i=0; i<l.n; i++) {
+            if (l.v[i]->type == A_TAB) {
+                a_tab_clear((ATab*) l.v[i]);
+            }
+        }
+        for (int i=0; i<l.n; i++) {
+            a_dec(a_obj(l.v[i]));
+        }
+        free(l.v);
+    }
     a_dec(v);
     pthread_mutex_destroy(&s->mx);
     free(s);
@@ -910,8 +953,9 @@ static void shr_note (AShr* s) {
 }
 
 AStatus a_share (AVal* dst, AVal v) {
-    if (A_DYN(v) && v.u.o->clin==A_THR_MARK && a_thr==NULL) {
-        return a_error("invalid share : unexpected value of a thread");
+    // a box is of the program: a thread makes none (nor takes one apart)
+    if (a_thr != NULL) {
+        return a_error("invalid share : unexpected thread");
     }
     Objs l = { NULL, 0, 0 };
     AStatus st = share_chk(v, &l, 0);
@@ -999,16 +1043,21 @@ static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
     // releases the mutex after the try sees it, and notes the box (set
     // after a failed try, the release could come in between, with no
     // note: the program would await for ever)
+    // If another task of the program already waits, the mark stays when
+    // this one takes the lock: the release of the thread is for it.
     pthread_mutex_lock(&MX);
+    int waits = s->contended;
     s->contended = 1;
     pthread_mutex_unlock(&MX);
     if (pthread_mutex_trylock(&s->mx) == 0) {
         PROG_BOX = s;
         a_shr_held = 1;
         a_shr_leak = 0;
-        pthread_mutex_lock(&MX);
-        s->contended = 0;
-        pthread_mutex_unlock(&MX);
+        if (!waits) {
+            pthread_mutex_lock(&MX);
+            s->contended = 0;
+            pthread_mutex_unlock(&MX);
+        }
         a_push(a_bool(1));
     } else {
         a_push(a_bool(0));
@@ -1018,43 +1067,19 @@ static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
 
 static const char* list_name (AVal names, int i, char* buf, size_t n);
 
-// A value of the box `mark` in `v`, or in the tables of outside that it
-// holds (the values of a throw from a lock).
-static int has_shr (AVal v, uint32_t mark, int depth) {
-    if (!A_DYN(v)) {
-        return 0;
-    }
-    if (v.u.o->clin == mark) {
-        return 1;
-    }
-    if (v.type!=A_TAB || depth>A_DEEP_MAX || A_SHR_IS(v.u.o)) {
-        return 0;
-    }
-    ATab* t = A_TAB_OF(v);
-    for (uint32_t i=0; i<t->an; i++) {
-        if (has_shr(t->arr[i], mark, depth+1)) {
-            return 1;
-        }
-    }
-    for (uint32_t i=0; i<t->en; i++) {
-        AEnt* e = &t->ents[i];
-        if (e->v.type!=A_NIL && (has_shr(e->k, mark, depth+1) ||
-                                 has_shr(e->v, mark, depth+1))) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-static int pay_shr (uint32_t mark) {
+// The gate of a lock (the author, 2026-12-13): what leaves it other than
+// by its value (a throw, an escape: the values of the pending exit) is a
+// static value, or a string that is not of the box. No walk: a table, a
+// slice, a function, a native could reach a value of the box.
+static int pay_ok (uint32_t mark) {
     for (int i=0; i<a_pay_n; i++) {
-        if (has_shr(a_pay[i], mark, 0)) {
-            return 1;
+        AVal v = a_pay[i];
+        if (A_DYN(v) && !(v.type==A_STR && v.u.o->clin!=mark)) {
+            return 0;
         }
     }
-    return 0;
+    return 1;
 }
-
 
 // $lock_call(f, "&a,*b,c", h, a, b, c): calls the body of the lock with
 // the value of the box and the names of its list, with the signs of the
@@ -1112,10 +1137,10 @@ static AStatus lock_call (AFunc* self, int argc, AVal* argv) {
         }
     }
     AStatus st = a_call(f, base);
-    if (st==A_ERROR && pay_shr(s->mark)) {
-        // a throw from the lock takes a value of the box out of it
+    if (st!=A_OK && st!=A_ABORT && !pay_ok(s->mark)) {
         a_pay_clear();
-        return a_error("invalid lock : a value of a shared box leaves it only as a copy '*'");
+        return a_error("invalid lock : only a static value or a string "
+            "leaves it by a throw or an escape");
     }
     return st;
 }
@@ -1204,6 +1229,7 @@ static AStatus unlock (AFunc* self, int argc, AVal* argv) {
         pthread_mutex_lock(&MX);
         int note = s->contended;
         if (note) {
+            s->contended = 0;
             shr_note(s);
             pthread_cond_broadcast(&CV);
         }

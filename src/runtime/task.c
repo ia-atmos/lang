@@ -4268,9 +4268,11 @@ AStatus a_blk_xfer (AStatus st, AVal* vs, int n) {
 
 // DROP
 
-int a_ndrop = 0;
-static ANode** DROPS = NULL;
-static int     CDROPS = 0;
+// of each interpreter (atmos-threads): a thread, which has no task, never
+// sees the drops of the program (every statement tests `a_ndrop`)
+A_TLS int a_ndrop = 0;
+static A_TLS ANode** DROPS = NULL;
+static A_TLS int     CDROPS = 0;
 
 // The tree has the only reference left to the node.
 static int node_dropped (ANode* n) {

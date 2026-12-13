@@ -715,7 +715,8 @@ the box, a frozen value), and it calls only frozen functions.
 Inside a lock, a value enters the box only as a copy, `*e`
 (`set s.best = *t`), and leaves it only as a copy or as a static value,
 the value of the lock (`lock s () { *s.best }`, `lock s () { s.done }`);
-the other ways out are errors.
+a `throw` or an `escape` out of a lock carries only static values and
+strings that are not of the box.
 A lock has nothing that awaits, no `emit` (also in a function that it
 calls), no task, and no other lock.
 A thread receives a shared value by `&s`, and holds it until it ends.

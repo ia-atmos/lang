@@ -812,6 +812,9 @@ AVal a_tag_text (AVal t) {
         s[0] = ':';
         memcpy(s+1, x->s, x->len);
         TEXTS[id] = a_str_lit(s, x->len + 1);
+        // of the program, also when a thread makes it: no thread counts
+        // it (a mark of a thread would make it "its own" for every thread)
+        TEXTS[id].u.o->clin = 0;
         if (s != small) {
             free(s);
         }

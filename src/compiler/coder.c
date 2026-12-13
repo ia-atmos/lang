@@ -1044,7 +1044,14 @@ static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
     if (once) {
         kt = NKTABS++;
         out(u, "static AVal atm_KT%d;", kt);
-        out(u, "if (atm_KT%d.type != A_NIL) {", kt);
+        if (OPT_THREAD) {
+            // only the program fills the cache, and says so with an
+            // atomic; a thread that comes before builds its own table
+            out(u, "static _Atomic int atm_KT%d_ok;", kt);
+            out(u, "if (atomic_load(&atm_KT%d_ok)) {", kt);
+        } else {
+            out(u, "if (atm_KT%d.type != A_NIL) {", kt);
+        }
         out(u, "    a_cpy(&%s, atm_KT%d);", d.c, kt);
         out(u, "} else {");
         u->ind++;
@@ -1128,10 +1135,23 @@ static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
             konst_tag(tag->tk.str+1,tag->tk.len-1));
     }
     if (konst_) {
-        out_try(u, "a_freeze_new(%s, %d)", d.c, once);
+        if (once && OPT_THREAD) {
+            // the table that a thread builds for itself is not the one
+            // of the site: it is released as any other
+            out_try(u, "a_freeze_new(%s, a_thr==NULL)", d.c);
+        } else {
+            out_try(u, "a_freeze_new(%s, %d)", d.c, once);
+        }
     }
     if (once) {
-        out(u, "a_cpy(&atm_KT%d, %s);", kt, d.c);
+        if (OPT_THREAD) {
+            out(u, "if (a_thr == NULL) {");
+            out(u, "    a_cpy(&atm_KT%d, %s);", kt, d.c);
+            out(u, "    atomic_store(&atm_KT%d_ok, 1);", kt);
+            out(u, "}");
+        } else {
+            out(u, "a_cpy(&atm_KT%d, %s);", kt, d.c);
+        }
         u->ind--;
         out(u, "}");
     }

@@ -144,7 +144,10 @@ static AStatus std_tostring (AFunc* self, int argc, AVal* argv) {
             return st;
         }
     }
-    A_STR_OF(s)->frozen = 1;
+    // the text of a tag is frozen already, and shared with the threads
+    if (!A_STR_OF(s)->frozen) {
+        A_STR_OF(s)->frozen = 1;
+    }
     a_push(s);
     return A_OK;
 }
