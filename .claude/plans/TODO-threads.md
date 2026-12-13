@@ -1282,3 +1282,22 @@ session changed to Opus 5.5).
   value, a race in form); `os.exit` and the fatal `exit(1)` in a thread;
   `atm_step_*`/`atm_emit*` if C called by a thread calls them; A2 (the
   open conversions, with atmos-libs).
+- U5, the author 2026-12-13: wants a rule that works with or without
+  threads ("prefiro uma regra que funcione com ou sem threads"). Today a
+  top-level `func f` is a constant declared ahead and set when its line
+  runs (nil before: `a()` before `func b` that `a` calls is a runtime
+  error). Proposed, rule U: code that runs at a position of the file
+  reaches only globals declared before that position, also through the
+  functions that it refers to (the body of a function bound to a global
+  name is checked where the name is referred to by code that runs; an
+  anonymous function, a spawn block, a thread count where they are
+  written). It turns the runtime "got nil" into a compile error, keeps
+  mutual recursion, and a thread needs no rule of its own (the rule of
+  U5 goes). Conservative for code written before the definitions that
+  runs after them (`spawn { await 1s ; h() }` above `func h`).
+  Measured ("meça primeiro o impacto nos testes"): a prototype that only
+  counts (`261213-reach-prototype.patch`, env ATMOS_REACH=1, lines
+  "REACH:" on stderr; not in the branch): cases 658 programs that
+  compile (of 829; the rest are tests of compile errors), golden 438 of
+  443, guide 14: none is flagged. The ports are to be measured by
+  atmos-lang with the patch.

@@ -1,0 +1,141 @@
+diff --git a/src/compiler/resolver.c b/src/compiler/resolver.c
+index b06d8900..95437213 100644
+--- a/src/compiler/resolver.c
++++ b/src/compiler/resolver.c
+@@ -370,9 +370,23 @@ static void gref (Var* v) {
+     }
+ }
+ 
++// PROTOTYPE (measurement only, ATMOS_REACH): the references to globals
++// made by code that runs where it is written.
++#include <stdio.h>
++static void reach_all (void);
++typedef struct { Var* v; Tk tk; } ReachEv;
++static ReachEv* REACH = NULL;
++static int NREACH = 0;
++static int REACH_DEFER = 0;
++static int REACH_OFF = 0;
++
+ static void capture (Tk tk, Var* v) {
+     if (v->csym!=NULL || v->global) {
+         gref(v);
++        if (v->csym==NULL && REACH_DEFER==0 && REACH_OFF==0) {
++            REACH = realloc(REACH, (NREACH+1) * sizeof(ReachEv));
++            REACH[NREACH++] = (ReachEv) { v, tk };
++        }
+         return;
+     }
+     // a thread reaches no variable of the task (atmos-threads)
+@@ -1196,11 +1210,23 @@ static void res (Expr* e) {
+                 e->vars[0]->pmut = e->u.dcl.mut;
+                 e->vars[0]->def = e->u.dcl.set;
+                 SELF = e->vars[0];
+-                res(e->u.dcl.set);
++                {
++                    int defer = (e->u.dcl.set!=NULL && e->u.dcl.set->tag==E_PROTO &&
++                                 PROTO==PROTO_MAIN && SCOPE->top);
++                    REACH_DEFER += defer;
++                    res(e->u.dcl.set);
++                    REACH_DEFER -= defer;
++                }
+                 break;
+             }
+             // the initialization does not see the new variables
+-            res(e->u.dcl.set);
++            {
++                int defer = (e->u.dcl.set!=NULL && e->u.dcl.set->tag==E_PROTO &&
++                             PROTO==PROTO_MAIN && SCOPE->top && e->u.dcl.n==1);
++                REACH_DEFER += defer;
++                res(e->u.dcl.set);
++                REACH_DEFER -= defer;
++            }
+             VarKind kind = !strcmp(e->tk.str,"var") ? V_VAR :
+                            !strcmp(e->tk.str,"pin") ? V_PIN : V_VAL;
+             e->vars = xalloc(e->u.dcl.n * sizeof(Var*));
+@@ -1236,10 +1262,18 @@ static void res (Expr* e) {
+                 err(e->tk, "invalid %s : expected 'val %s' inside a block",
+                     e->tk.str, e->tk.str);
+             }
+-            res(e->u.set.src);
++            {
++                int defer = (e->u.set.proto && e->u.set.src!=NULL &&
++                             e->u.set.src->tag==E_PROTO && PROTO==PROTO_MAIN);
++                REACH_DEFER += defer;
++                res(e->u.set.src);
++                REACH_DEFER -= defer;
++            }
+             for (int i=0; i<e->u.set.dsts.n; i++) {
+                 Expr* dst = e->u.set.dsts.v[i];
++                REACH_OFF++;
+                 res(dst);
++                REACH_OFF--;
+                 if (dst->tag == E_PUB) {
+                     if (LOCKS > 0) {
+                         err(e->tk, "invalid lock : unexpected set pub");
+@@ -1633,6 +1667,9 @@ Var** resolver_main (Expr* prog, int* n) {
+     chk_spawns();
+     closed_all();
+     thread_all();
++    if (getenv("ATMOS_REACH") != NULL) {
++        reach_all();
++    }
+     err_end();
+ 
+     *n = NGLOBALS;
+@@ -1735,6 +1772,56 @@ static void closed_all (void) {
+     }
+ }
+ 
++static int reach_after (Tk a, Tk at) {
++    return a.file==at.file && (a.lin>at.lin || (a.lin==at.lin && a.sep>at.sep));
++}
++
++static Var* reach_bad (Var* v, Tk at, Var** seen, int* n) {
++    for (int i=0; i<*n; i++) {
++        if (seen[i] == v) {
++            return NULL;
++        }
++    }
++    seen[(*n)++] = v;
++    if (reach_after(v->tk, at)) {
++        return v;
++    }
++    Expr* d = (v->def != NULL) ? v->def : v->init;
++    if (d!=NULL && d->tag==E_SET) {
++        d = d->u.set.src;
++    }
++    if (d!=NULL && d->tag==E_PROTO && d->proto!=NULL) {
++        Proto* p = d->proto;
++        for (int j=0; j<p->ngrefs; j++) {
++            Var* w = p->grefs[j];
++            if (w->csym != NULL) {
++                continue;
++            }
++            Var* b = reach_bad(w, at, seen, n);
++            if (b != NULL) {
++                return b;
++            }
++        }
++    }
++    return NULL;
++}
++
++static void reach_all (void) {
++    Var** seen = xalloc((NGLOBALS+NREACH+8) * sizeof(Var*));
++    int bad = 0;
++    for (int i=0; i<NREACH; i++) {
++        int n = 0;
++        Var* b = reach_bad(REACH[i].v, REACH[i].tk, seen, &n);
++        if (b != NULL) {
++            fprintf(stderr, "REACH: line %d : '%s' reaches '%s', declared after (line %d)%s\n",
++                REACH[i].tk.lin, REACH[i].v->tk.str, b->tk.str, b->tk.lin,
++                (b == REACH[i].v) ? " [direct]" : "");
++            bad++;
++        }
++    }
++    fprintf(stderr, "REACH-TOTAL: %d\n", bad);
++}
++
+ // A thread reaches only globals declared before it, also through the
+ // functions that it calls: a global declared after it (a function
+ // declared ahead, or what such a function reaches) may still be unset, or
