@@ -1732,3 +1732,18 @@ equal to the branch. Fresh port clones (2414 files): 0 uses of a prefix
 with a single pipe or of bare `&e`; 5 lines need `&([...])`: env-pico
 exs/storm/light.atm:106-107, sdl-pingus engine/engine.atm:278,
 sdl-snkrx eng/text.atm:22 and src/seeker.atm:70.
+
+## --debug=on sets _G.DEBUG: merged into main af7219e2 (2026-12-13)
+
+From env-pico B.19 (a warning for scaled sprites only while debugging),
+via atmos. The author proposed `_G.DEBUG` over a new `debug { }` block,
+chose option A (only `--debug=on` sets it; the other `--debug` values
+do not), and "ok, pode fazer o merge do debug-on depois do gate".
+- `--debug=on` (combinable, `--debug=on,asan`): the generated `atm_main`
+  sets `_G.DEBUG = true` before the first module, environments
+  included, executes; otherwise `_G.DEBUG` is `nil`.
+- No new syntax, no runtime change (the generated C only). The manual
+  example of `_G` became `_G.score`.
+Branch debug-on 011f98cf. Gate: clean build, asan make test 0 fail
+(18 fsanitize; lex 36, ast 116, cases 757, golden 443, env 1, cli 59,
+guide 15); merged tree equal to the branch. No `DEBUG` in the ports.
