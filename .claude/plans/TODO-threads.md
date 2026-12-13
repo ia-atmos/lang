@@ -1334,3 +1334,7 @@ session changed to Opus 5.5).
   `atmos` for atmos-lang to measure the ports again. `threads` rebases
   on it later and drops "declared after the thread" (thread-70 moves to
   the message of the rule).
+- The author 2026-12-13: the `*` that starts a line (finding (b) of the
+  ports) is decided together with the discussion of the symmetry of `&`
+  and `*`, at the end. Until then `threads` keeps it unary everywhere
+  (env-pico exs/storm/physics.atm:81 does not compile on it).
