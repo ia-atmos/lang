@@ -102,5 +102,8 @@ the rect itself (`set pub = ['%', ...]`, `Dead(pub)`); pools on top in
 collision test inline in the `if`; `draw.line(bird.pub, &[...])`. Also
 d056b95: storm `string.format` -> `to.stringf` (lang 7a60287b).
 
+storm Car and Boom (the author, #26, env-pico 501f49f): `pub` is the
+physics state itself (`G.car.pub`, `boom.pub`); Cloud, Drop keep tables.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
