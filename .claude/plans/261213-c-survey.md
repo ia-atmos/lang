@@ -2,9 +2,9 @@
 
 Status: a proposal by the manager. Nothing here is decided.
 
-Source: the answers of 13 of the 15 projects asked on 2026-12-13 (the
-author: "sim, pergunte aos projetos sobre o código C"). pico-1oom and
-sdl-pingus have not answered yet; env-esp32 was not asked (other owner).
+Source: the answers of 14 of the 15 projects asked on 2026-12-13 (the
+author: "sim, pergunte aos projetos sobre o código C"). pico-1oom has
+not answered yet; env-esp32 was not asked (other owner).
 All line counts and "movable today" estimates are the sessions' own, not
 checked by the manager.
 
@@ -26,7 +26,7 @@ checked by the manager.
 | pico-frescogo | ~117 | 1974 | none | POSIX serial, date, mkdir |
 | pico-slides | 131 (one tool) | 1524 | none | image pixels, zlib |
 | pico-1oom | pending | | | |
-| sdl-pingus | pending | | | |
+| sdl-pingus | 474 (engine/pingus.h 457, 17 natives) | 3776 | fonts (~118) | ground and images need pixels and byte buffers in env-sdl |
 
 The game logic of every port is already Atmos. What stays C falls into
 seven classes:
@@ -119,7 +119,8 @@ tables to Atmos. Same for the time accounting of env-sdl and env-iup
 **E4. env-sdl: a richer drawing API.** The largest payoff: three ports
 keep ~2500 lines of C because env-sdl only has fill, part and text.
 Asked for, in order of how many ports need it:
-- pixels of an image or of the screen (flare, tux, slides, test tools);
+- pixels of an image or of the screen, and byte buffers (flare, tux,
+  pingus ground and masks, slides, test tools);
 - a batched draw of tiles and sprites, with rotate, scale, flip, tint
   and alpha (tux, snkrx, flare);
 - software surfaces with blits (alpha, color mod, blend) (flare);
@@ -157,7 +158,8 @@ For each app: what can be done now, what waits, and a recommendation.
 | pico-slides | | PDF in Atmos after pixels (E6) and a zlib binding | `tools/png2pdf.c` as a separate tool | C: keep the tool |
 | env-ray games | transmission by string operations (the original's quirk emulated) | koala after L1; lmr, wave, retro after E5; launcher after L1 | raylife (250k cells per frame) | B as the env grows; raylife as a benchmark |
 | env-iup apps, Rocks | already no C | | | nothing to do |
-| pico-1oom, sdl-pingus | pending their answers | | | |
+| sdl-pingus | bitmap fonts in Atmos (~118), glyphs by `sdl.draw_ex` | images, ground, minimap after E4 pixels (~330) | | A now, B after E4 |
+| pico-1oom | pending its answer | | | |
 
 ## 5. Proposed order
 
