@@ -1233,3 +1233,13 @@ session changed to Opus 5.5).
   files. To settle, one at a time: what becomes of `string.format`; how
   a thread prints; the audit of every native; then to `atmos` (it
   changes atmos-oo#13 and the libraries).
+- The author 2026-12-13, the open conversions, decided:
+  - `string.format` is removed ("1. Remove"); `to.stringf` (open, the
+    clauses apply) and `raw.to.stringf` (raw) take its place.
+  - `raw.print` is included ("sim, inclui raw.print"): every open
+    function has its raw form in `raw`.
+  - `print` is open: not a constant of the runtime; a function that
+    calls it is not frozen.
+  - `raw.to.string` is raw also for the elements of a table.
+  Next: tell `atmos` (it changes atmos-oo#13 and the libraries; the ports
+  use `string.format`); the audit of every native (frozen in fact?).
