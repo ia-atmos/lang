@@ -2088,6 +2088,14 @@ void atm_std_init (void) {
     // `raw` is frozen (atmos-const#3a), as the standard modules; `_G` is
     // the table of the program
     a_freeze_lib(atm_g_raw);
+#ifdef ATM_THREAD
+    // with threads, every module is built here, by the program, before
+    // any thread: built at its first `import`, it could be built by a
+    // thread, as its own (atmos-threads)
+    for (int i=0; i<MODS_N; i++) {
+        (void) atm_std_mod(i);
+    }
+#endif
 }
 
 void atm_std_quit (void) {

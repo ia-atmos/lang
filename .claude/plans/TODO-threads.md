@@ -1250,3 +1250,35 @@ session changed to Opus 5.5).
   the audit of the natives; details for atmos-libs go through `atmos`.
   Then on `threads`: no fix of A2 here; after the rebase, thread-35 moves
   to `raw.print`, and a test that `print` in a thread is a compile error.
+- Inventory of the globals and of the natives (an agent, by the symbol
+  tables of the runtime; the report is `261213-threads-inventory.md`),
+  2026-12-13. Confirmed by the session and fixed, each with a test or a
+  TSan run of its reproducer:
+  - U1: `spawn` of a task declared in a thread, `tasks()`: the whole task
+    machinery ran on the thread. Guards at the entries (a_spawn*,
+    a_tasks), before any state is touched; also inside a lock.
+    thread-69.
+  - U2: `a_blk_xfer` (a block with a captured variable) wrote XFER_*:
+    a thread returns at once (no pin).
+  - U3: `a_hold` on a box used ADOPT_*: `a_chk_tab` is now the one gate
+    of a table that receives a dynamic value: the rule of the box there
+    (so also for the natives: `vector.insert` stored in a box with no
+    check, thread-71), no pin for a box nor for a thread. The check left
+    `a_setindex_x` (no test at all for a static value).
+  - U4: a standard module built at its first `import`, maybe by a
+    thread: with threads, all are built at the start. thread-72.
+  - U5: a global declared after the thread (a function declared ahead,
+    or what it reaches) read while the program sets it: compile error,
+    "'g' is declared after the thread", through the functions that the
+    thread calls. Conservative (by the text). thread-70. TO CONFIRM with
+    the author.
+  - U6: the cache of `a_typename`: a thread uses a buffer of its own.
+  - U7: `a_free` tests the thread before `a_nrets`.
+  - U8: `unpin` in a thread is an error. thread-69.
+  - `s->closed` read under MX.
+  Left: U9 (`WAKE`, `PIPE` of envs.c, read by a thread at an unlock);
+  the header of a frozen value that the program still names (`ceil`,
+  `clin` written by `a_ceil` while a thread reads `clin`: benign in
+  value, a race in form); `os.exit` and the fatal `exit(1)` in a thread;
+  `atm_step_*`/`atm_emit*` if C called by a thread calls them; A2 (the
+  open conversions, with atmos-libs).

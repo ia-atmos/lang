@@ -2927,7 +2927,21 @@ static int SPAWN_PIN = 0;
 
 static int SPAWN_DEPTH = 0;
 
+// A thread has no tasks (#1), and a lock runs none: also in a function
+// that they call. Tested before any state of the program is touched.
+#ifdef ATM_THREAD
+#define SPAWN_NO(base)                                              \
+    if (a_thr!=NULL || a_shr_held) {                                \
+        a_settop(base);                                             \
+        return a_error("invalid spawn : unexpected %s",             \
+            (a_thr != NULL) ? "thread" : "lock");                   \
+    }
+#else
+#define SPAWN_NO(base)
+#endif
+
 AStatus a_spawn_pin (AVal* dst, AVal proto, int base) {
+    SPAWN_NO(base)
     SPAWN_PIN = 1;
     AStatus st = a_spawn(dst, proto, a_nil(), base);
     SPAWN_PIN = 0;
@@ -2940,6 +2954,7 @@ AStatus a_spawn_pin (AVal* dst, AVal proto, int base) {
 static int SPAWN_MOD = 0;
 
 AStatus a_spawn_mod (AVal* dst, AVal proto, int base) {
+    SPAWN_NO(base)
     SPAWN_PIN = 1;
     SPAWN_MOD = 1;
     AStatus st = a_spawn(dst, proto, a_nil(), base);
@@ -2949,6 +2964,7 @@ AStatus a_spawn_mod (AVal* dst, AVal proto, int base) {
 }
 
 AStatus a_spawn_in (AVal* dst, AVal proto, int base, AVal h) {
+    SPAWN_NO(base)
     if (h.type==A_TAB && h.u.o->pinned) {
         SPAWN_PIN   = 2;
         SPAWN_DEPTH = h.u.o->depth;
@@ -3111,6 +3127,7 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
 }
 
 AStatus a_spawn (AVal* dst, AVal proto, AVal pool, int base) {
+    SPAWN_NO(base)
     AStatus st = spawn_(dst, proto, pool, base);
     ctx_pend_clear();
     solo_pend_clear();
@@ -3126,6 +3143,12 @@ AStatus a_trail_spawn (ATask* t, int i) {
 }
 
 AStatus a_tasks (AVal* dst, AVal max) {
+#ifdef ATM_THREAD
+    if (a_thr!=NULL || a_shr_held) {
+        return a_error("invalid tasks : unexpected %s",
+            (a_thr != NULL) ? "thread" : "lock");
+    }
+#endif
     if (max.type!=A_NIL && !a_isnum(max)) {
         ctx_pend_clear();
         solo_pend_clear();
@@ -3988,6 +4011,11 @@ static void unpin_do (AVal v) {
 }
 
 AStatus a_unpin (AVal* dst, AVal t, AVal k) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid unpin : unexpected thread");
+    }
+#endif
     if (t.type != A_TAB) {
         return a_error("invalid unpin : expected table : got %s",
                        a_typename(t));
@@ -4022,6 +4050,11 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
 
 // `op` names the statement in errors: "unpin", or "unshare" (atmos-threads)
 AStatus a_unpin_var (AVal* dst, AVal* slot, const char* op) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid %s : unexpected thread", op);
+    }
+#endif
     AVal v = *slot;
     if (unpin_chk(v, op) != A_OK) {
         return A_ERROR;
@@ -4237,6 +4270,12 @@ static AStatus blk_abort (ANode* n, AStatus st) {
 }
 
 AStatus a_blk_xfer (AStatus st, AVal* vs, int n) {
+#ifdef ATM_THREAD
+    // a thread has no pin: nothing of its blocks is pinned in them
+    if (a_thr != NULL) {
+        return st;
+    }
+#endif
     int d = a_depth - 1;
     if (st != A_OK) {
         vs = a_pay;

@@ -513,14 +513,6 @@ AStatus a_index_x (AVal* dst, AVal t, AVal k) {
 }
 
 AStatus a_setindex_x (AVal t, AVal k, AVal v) {
-#ifdef ATM_THREAD
-    // a value of a shared box stays in it, and enters it as a copy (P1)
-    if (((A_DYN(t) && A_SHR_IS(t.u.o)) || (A_DYN(k) && A_SHR_IS(k.u.o)) ||
-         (A_DYN(v) && A_SHR_IS(v.u.o))) && a_shr_set(t, k, v) != A_OK)
-    {
-        return A_ERROR;
-    }
-#endif
     if (is_pub(t, k)) {
         if (a_is_dead(t)) {
             return a_err_fin(t);

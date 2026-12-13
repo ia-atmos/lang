@@ -416,7 +416,7 @@ AStatus a_emit_thread (struct ATask* own, AVal h);
 // it (P1), and the handle of a box.
 AStatus a_share   (AVal* dst, AVal v);
 AStatus a_shr_in  (AVal* dst, AVal v);
-AStatus a_shr_set (AVal t, AVal k, AVal v);
+AStatus a_shr_chk (AObj* h, AVal v);
 int     a_shr_is  (AVal v);
 
 // Source line being executed, set by the generated code. An error
@@ -1821,10 +1821,25 @@ static inline AStatus a_chk_store (AVal v, int d) {
 AStatus a_hold (AObj* h, AVal v);
 
 static inline AStatus a_chk_tab (ATab* t, AVal v) {
-#ifdef ATM_PIN_OFF
-    (void) t; (void) v; return A_OK;
+    if (!A_DYN(v)) {
+        return A_OK;
+    }
+#ifdef ATM_THREAD
+    // a value of a shared box stays in it, and one enters it as a copy
+    // (P1): for every store of a dynamic value in a table, also those of
+    // the natives. The objects of a box follow no pin.
+    if (A_SHR_IS(&t->hdr) || A_SHR_IS(v.u.o)) {
+        return a_shr_chk(&t->hdr, v);
+    }
+    // a thread has no pin
+    if (a_thr != NULL) {
+        return A_OK;
+    }
 #endif
-    return (!A_DYN(v)) ? A_OK : a_hold(&t->hdr, v);
+#ifdef ATM_PIN_OFF
+    return A_OK;
+#endif
+    return a_hold(&t->hdr, v);
 }
 
 // The place of a key that exists in a table, found with no search: an

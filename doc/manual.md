@@ -669,7 +669,10 @@ thread of its own, in parallel with the program, and the task awaits it: its
 value is the value of the block, and an error of the block is raised in the
 program.
 The block reaches no variable of the task, and only the global names that
-hold a static or a frozen value (functions included, which may call C).
+hold a static or a frozen value (functions included, which may call C),
+declared before the thread, also for what those functions reach.
+A thread has no task, pool, `emit`, `pin`, `unpin` or `share`, also in a
+function that it calls.
 The list of the thread names variables of the task, which the block sees
 under the same names: a name with no sign holds a static value (nil, a
 boolean, a number, a tag); `&x` holds a frozen value (a frozen table or

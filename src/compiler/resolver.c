@@ -1735,6 +1735,35 @@ static void closed_all (void) {
     }
 }
 
+// A thread reaches only globals declared before it, also through the
+// functions that it calls: a global declared after it (a function
+// declared ahead, or what such a function reaches) may still be unset, or
+// be set by the program while the thread reads it.
+static void thr_before (Proto* thr, Proto* p, Proto** seen, int* n) {
+    for (int i=0; i<*n; i++) {
+        if (seen[i] == p) {
+            return;
+        }
+    }
+    seen[(*n)++] = p;
+    for (int j=0; j<p->ngrefs; j++) {
+        Var* v = p->grefs[j];
+        if (v->csym != NULL) {
+            continue;
+        }
+        if (v->tk.file==thr->tk.file && (v->tk.lin>thr->tk.lin ||
+            (v->tk.lin==thr->tk.lin && v->tk.sep>thr->tk.sep)))
+        {
+            err(thr->tk, "invalid thread : '%s' is declared after the thread",
+                v->tk.str);
+        }
+        Expr* d = (v->def != NULL) ? v->def : v->init;
+        if (d!=NULL && d->tag==E_PROTO && d->proto!=NULL) {
+            thr_before(thr, d->proto, seen, n);
+        }
+    }
+}
+
 // A thread reaches only frozen or static globals (atmos-threads#4c.1),
 // and frozen functions, which may call C (#6): the fixpoint of
 // `closed_all` with no rule on native literals.
@@ -1772,6 +1801,11 @@ static void thread_all (void) {
                 err(p->tk, "invalid %s : '%s' is not frozen",
                     (p->thread == 2) ? "lock" : "thread", v->tk.str);
             }
+        }
+        if (p->thread == 1) {
+            Proto** seen = xalloc((NPROTOS+1) * sizeof(Proto*));
+            int n = 0;
+            thr_before(p, p, seen, &n);
         }
     }
     KONST_THR = 0;

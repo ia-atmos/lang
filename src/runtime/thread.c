@@ -998,21 +998,16 @@ AStatus a_shr_in (AVal* dst, AVal v) {
     return A_OK;
 }
 
-AStatus a_shr_set (AVal t, AVal k, AVal v) {
-    uint32_t m = (A_DYN(t) && A_SHR_IS(t.u.o)) ? t.u.o->clin : 0;
-    AVal xs[2] = { k, v };
-    for (int i=0; i<2; i++) {
-        AVal x = xs[i];
-        if (!A_DYN(x)) {
-            continue;
-        }
-        uint32_t mx = A_SHR_IS(x.u.o) ? x.u.o->clin : 0;
-        if (mx!=0 && mx!=m) {
-            return a_error("invalid set : a value of a shared box leaves it only as a copy '*'");
-        }
-        if (m!=0 && mx!=m) {
-            return a_error("invalid set : a value enters a shared box only as a copy '*'");
-        }
+// A table `h` receives the dynamic value `v`, and one of them is of a
+// box (a_chk_tab): both are of the same box, or it is an error.
+AStatus a_shr_chk (AObj* h, AVal v) {
+    uint32_t m  = A_SHR_IS(h) ? h->clin : 0;
+    uint32_t mx = A_SHR_IS(v.u.o) ? v.u.o->clin : 0;
+    if (mx!=0 && mx!=m) {
+        return a_error("invalid set : a value of a shared box leaves it only as a copy '*'");
+    }
+    if (mx != m) {
+        return a_error("invalid set : a value enters a shared box only as a copy '*'");
     }
     return A_OK;
 }
@@ -1026,7 +1021,10 @@ static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
     if (s == NULL) {
         return a_error("invalid lock : expected shared value");
     }
-    if (s->closed) {
+    pthread_mutex_lock(&MX);
+    int closed = s->closed;
+    pthread_mutex_unlock(&MX);
+    if (closed) {
         return a_error("invalid lock : closed shared value");
     }
     if (a_thr != NULL) {

@@ -1,0 +1,5 @@
+import vector ; ;; a native that stores in a table passes by the gate of the box
+pin s = share [l=[]]
+print(catch true { lock s () { vector.insert(s.l, 0, [2]) ; nil } })
+lock s () { vector.insert(s.l, 0, *[2]) ; nil }
+print(lock s () { *s.l })

@@ -441,11 +441,12 @@ void a_free (AObj* o) {
     }
     // no place written with `set :out` keeps a freed value
     // what left this holder and is still alive is no longer its
-    if (a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)
+    // (a thread first: `a_nrets` is the program's)
+    if (
 #ifdef ATM_THREAD
-        && a_thr==NULL
+        a_thr==NULL &&
 #endif
-       ) {
+        a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)) {
         a_ret_forget(o);
     }
     switch (o->type) {
@@ -1005,6 +1006,16 @@ const char* a_typename (AVal v) {
         return a_typename_raw(v);
     }
     uint32_t id = v.u.o->tag;
+#ifdef ATM_THREAD
+    // the cache is the program's: a thread writes the name in a buffer of
+    // its own
+    if (a_thr != NULL) {
+        static A_TLS char buf[96];
+        AVal t = a_tag_str(id);
+        snprintf(buf, sizeof(buf), "function :%s", A_TAG_OF(t)->s);
+        return buf;
+    }
+#endif
     for (int i=0; i<FUNC_NAMES; i++) {
         if (FUNC_NAME[i].id == id) {
             return FUNC_NAME[i].s;
