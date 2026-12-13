@@ -1162,3 +1162,12 @@ session changed to Opus 5.5).
   a loop calling a function +11.7%, a small program +7.4%. Parallel: a
   loop of arithmetic, 4 times, 0.88 s sequential, 0.46 s in 4 threads
   (1.9x); this container gives about 2 cores (4 pthreads in C: 2.0x).
+- The author asked "Quase todos?" (which leaks the list does not stop).
+  Probed: `throw(s.best)` inside a lock took the value out by the
+  exception (the audit found it; the check of a_tab_set does not see
+  it). Fixed in $lock_call: an error whose values hold a value of the
+  box (also inside tables of outside) becomes "invalid lock : ...".
+  Test thread-60. Paths now closed: names (the list, compile), functions
+  (frozen, compile), the value of the lock ($lock_out), emit (runtime),
+  throw ($lock_call). Left to the check of a_tab_set only: a native that
+  keeps a value in its C state.

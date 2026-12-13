@@ -1,0 +1,2 @@
+false	invalid lock : a value of a shared box leaves it only as a copy '*'
+false	7

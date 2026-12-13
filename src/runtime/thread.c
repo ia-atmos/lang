@@ -1014,6 +1014,44 @@ static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
 
 static const char* list_name (AVal names, int i, char* buf, size_t n);
 
+// A value of the box `mark` in `v`, or in the tables of outside that it
+// holds (the values of a throw from a lock).
+static int has_shr (AVal v, uint32_t mark, int depth) {
+    if (!A_DYN(v)) {
+        return 0;
+    }
+    if (v.u.o->clin == mark) {
+        return 1;
+    }
+    if (v.type!=A_TAB || depth>A_DEEP_MAX || A_SHR_IS(v.u.o)) {
+        return 0;
+    }
+    ATab* t = A_TAB_OF(v);
+    for (uint32_t i=0; i<t->an; i++) {
+        if (has_shr(t->arr[i], mark, depth+1)) {
+            return 1;
+        }
+    }
+    for (uint32_t i=0; i<t->en; i++) {
+        AEnt* e = &t->ents[i];
+        if (e->v.type!=A_NIL && (has_shr(e->k, mark, depth+1) ||
+                                 has_shr(e->v, mark, depth+1))) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int pay_shr (uint32_t mark) {
+    for (int i=0; i<a_pay_n; i++) {
+        if (has_shr(a_pay[i], mark, 0)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+
 // $lock_call(f, "&a,*b,c", h, a, b, c): calls the body of the lock with
 // the value of the box and the names of its list, with the signs of the
 // list of a thread (#4): `&x` a frozen value, `*x` a copy that enters
@@ -1069,7 +1107,13 @@ static AStatus lock_call (AFunc* self, int argc, AVal* argv) {
             a_pushc(v);
         }
     }
-    return a_call(f, base);
+    AStatus st = a_call(f, base);
+    if (st==A_ERROR && pay_shr(s->mark)) {
+        // a throw from the lock takes a value of the box out of it
+        a_pay_clear();
+        return a_error("invalid lock : a value of a shared box leaves it only as a copy '*'");
+    }
+    return st;
 }
 
 // The audit of a box at the exit of its lock, under --debug (decided
