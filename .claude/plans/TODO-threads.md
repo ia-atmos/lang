@@ -1380,3 +1380,9 @@ session changed to Opus 5.5).
   `&e` shares, `*e` moves. To settle next: the lists; the relation of the
   move with `unpin x` and with `share x`, which already leave a place
   with nil.
+- `&`/`*`, the author 2026-12-13, restart ("Vamos recomeçar"): two new
+  keywords; `&` only for the static form (the literal) and the check,
+  with or without parentheses. The earlier answers of this discussion
+  (direction A, `*(e)` the copy, `*e` the move) are superseded. To
+  confirm with him: which two keywords (the session reads: the freeze in
+  place and the deep copy), what `*` keeps, how the move is written.
