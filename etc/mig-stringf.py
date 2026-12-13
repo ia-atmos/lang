@@ -4,8 +4,11 @@
 Usage, from the root of a port:
     python3 -I mig-stringf.py [--apply] [dir ...]
 
-With no --apply it only reports. For each .atm file (outside .git and
-build directories) that uses `string.format`:
+With no --apply it only reports. Below each given directory (default
+`.`), it does not walk `.git`, `build`, vendored code (`deps`, `ext`), nor
+another repository (a submodule: a directory with a `.git`, or a path of
+`.gitmodules`); these are listed as not walked, and a directory given as an
+argument is always walked. For each .atm file that uses `string.format`:
   - replaces `string.format` with `to.stringf`;
   - adds `to` to the imports when the file does not import it: to the first
     line that imports standard modules (`import math, string`), or as a new
@@ -76,14 +79,42 @@ def add_import(lines):
     lines.insert(i, "import to")
 
 
+VENDOR = {"deps", "ext"}
+
+
+# The paths of the submodules of `.gitmodules` in the root, if any.
+def gitmodules(root):
+    r = set()
+    try:
+        with open(os.path.join(root, ".gitmodules"), encoding="utf-8") as h:
+            for l in h:
+                m = re.match(r"\s*path\s*=\s*(.+?)\s*$", l)
+                if m:
+                    r.add(os.path.normpath(os.path.join(root, m.group(1))))
+    except OSError:
+        pass
+    return r
+
+
 def main():
     args = [a for a in sys.argv[1:] if a != "--apply"]
     apply = "--apply" in sys.argv[1:]
     roots = args or ["."]
     done, skipped = [], []
     for root in roots:
+        subs = gitmodules(root)
         for d, ds, fs in os.walk(root):
-            ds[:] = sorted(x for x in ds if x not in (".git", "build"))
+            keep = []
+            for x in sorted(ds):
+                q = os.path.join(d, x)
+                if x in (".git", "build"):
+                    continue
+                if (x in VENDOR or os.path.exists(os.path.join(q, ".git"))
+                        or os.path.normpath(q) in subs):
+                    print("not walked: %s (vendored or a submodule)" % q)
+                    continue
+                keep.append(x)
+            ds[:] = keep
             for f in sorted(fs):
                 if not f.endswith(".atm"):
                     continue
