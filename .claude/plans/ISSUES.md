@@ -1764,3 +1764,19 @@ skips 5 files with a local `to`, to rename by hand: sdl-snkrx
 src/attack.atm, env-ray koala_seasons/main.atm, just_do/main.atm,
 retro_maze_3d/main.atm, sdl-tux game/object.atm. The ports are not
 touched by lang; each port session migrates when it updates.
+
+## Rule U (reach): code reaches a global only after its declaration: merged into main 25166829 (2026-12-13)
+
+From the review of threads, via atmos; implemented by atmos-threads on
+branch `reach` (225ebfe5, rebased on main 00a6fd28). Author approval
+verified in the atmos transcript (18:07 "sim, aprova o merge da regra
+U"). Rule, errors, the clause-by-index limit: .claude/plans/TODO-reach.md.
+Gate on main + reach: clean build, asan make test 0 fail (18
+fsanitize; lex 36, ast 116, cases 771, golden 443, env 1, cli 59, guide
+15), test-cfgs 48; merged tree equal to the gated one.
+Ports (fresh clones, 48 programs, --emit=c, measured on d9b5bf37): 47
+compile; pico-1oom src/options.atm:64 is refused (`show_usage` reaches
+`options_show_usage`, line 298, through the top-level table
+`cmdline_options_early`; a cycle, so reordering fails). Fix, for
+pico-1oom: `var options_show_usage` before `func show_usage`, `set
+options_show_usage = func () {` at 298 (verified on a scratch copy).
