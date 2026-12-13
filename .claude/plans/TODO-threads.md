@@ -1301,3 +1301,7 @@ session changed to Opus 5.5).
   compile (of 829; the rest are tests of compile errors), golden 438 of
   443, guide 14: none is flagged. The ports are to be measured by
   atmos-lang with the patch.
+- The author 2026-12-13 ("sim, leva à atmos com o patch"): rule U sent
+  to `atmos`, with the patch, for atmos-lang to measure the ports. If
+  they pass, it is implemented on `threads` in place of the rule of
+  threads only. Waiting.
