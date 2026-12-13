@@ -1,0 +1,12 @@
+;; the program and a thread want the lock at the same time: the release of
+;; the thread is never lost (the program said that it waits before its
+;; try; it was a silent end of the program, with the task awaiting)
+pin s = share [n=0]
+loop i in 3000 {
+    par :all {
+        thread (&s) { lock s () { set s.n = s.n + 1 } ; 1 }
+    } with {
+        lock s () { set s.n = s.n + 1 }
+    }
+}
+print(:ok, lock s () { s.n })

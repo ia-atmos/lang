@@ -995,6 +995,13 @@ static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
         a_push(a_bool(1));
         return A_OK;
     }
+    // the program says that it waits before it tries: a thread that
+    // releases the mutex after the try sees it, and notes the box (set
+    // after a failed try, the release could come in between, with no
+    // note: the program would await for ever)
+    pthread_mutex_lock(&MX);
+    s->contended = 1;
+    pthread_mutex_unlock(&MX);
     if (pthread_mutex_trylock(&s->mx) == 0) {
         PROG_BOX = s;
         a_shr_held = 1;
@@ -1004,9 +1011,6 @@ static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
         pthread_mutex_unlock(&MX);
         a_push(a_bool(1));
     } else {
-        pthread_mutex_lock(&MX);
-        s->contended = 1;
-        pthread_mutex_unlock(&MX);
         a_push(a_bool(0));
     }
     return A_OK;
@@ -1502,6 +1506,9 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
                 return a_error("invalid thread : '%s' : expected a frozen value : got %s",
                     x+1, what(v));
             }
+            if (a_shr_is(v) && shr_of(v)->closed) {
+                return a_error("invalid thread : '%s' : closed shared value", x+1);
+            }
         } else if (x[0] == '*') {
             if (a_shr_is(v)) {
                 return a_error("invalid thread : '%s' : a shared value goes by '&'", x+1);
@@ -1534,16 +1541,9 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
             AStatus st = copy_flat(v, &c, &fresh);
             if (st != A_OK) {
                 free(fresh.v);
-                for (int j=0; j<i; j++) {
-                    a_dec(t->args[j]);
-                }
-                for (int j=0; j<t->nkeep; j++) {
-                    a_dec(t->keep[j]);
-                }
-                free(t->keep);
-                free(t->args);
-                a_dec(f);
-                free(t);
+                // what the arguments before it took: the copies, the
+                // values kept, the holds of the boxes
+                thr_free(t);
                 char msg[256];
                 snprintf(msg, sizeof(msg), "%s", a_error_msg());
                 return a_error("invalid thread : '%s' : %s", x+1, msg);
@@ -1555,9 +1555,6 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
             // a box: the thread gets a handle of its own, and the box
             // waits for the thread to end (#3f.1)
             AShr* sh = shr_of(v);
-            if (sh==NULL || sh->closed) {
-                return a_error("invalid thread : '%s' : closed shared value", x+1);
-            }
             pthread_mutex_lock(&MX);
             sh->holds++;
             pthread_mutex_unlock(&MX);

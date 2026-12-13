@@ -1176,3 +1176,16 @@ session changed to Opus 5.5).
   Makefile for the -asan variants); a test of a flag at run time cost
   the same 1.4%. The audit stays under --debug=syms or asan. Binary
   trees with `thread=true`, no thread: +6.9% again.
+- Review asked by the author 2026-12-13 (sound? minimal? minimal runtime
+  checks?), the session reading all of thread.c and the hooks, and an
+  agent probing with adversarial programs. Fixed while reading:
+  1. a lost wake of the lock: the program set `contended` after its
+     failed try; a thread that released the mutex in between noted
+     nothing, and the task awaited for ever (the program ended in
+     silence; 3 of 6 runs of 30000 rounds). Now it says that it waits
+     before the try. Test thread-61.
+  2. an error at the start of a thread (a `*x` that cannot be copied, a
+     closed box) after a `&s`: the hold of `s` was never released, and
+     `unshare s` awaited for ever. Test thread-62.
+  3. an `emit` in a thread was ignored in silence: now an error. Test
+     thread-63.

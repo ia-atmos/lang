@@ -2776,6 +2776,10 @@ AStatus a_emit (AVal to, AVal evt) {
     if (a_shr_held) {
         return a_error("invalid lock : unexpected emit");
     }
+    // a thread has no tasks: an emit there would reach nobody (#1)
+    if (a_thr != NULL) {
+        return a_error("invalid emit : unexpected thread");
+    }
 #endif
     AStatus st = ctx_chk("emit");
     if (st != A_OK) {
