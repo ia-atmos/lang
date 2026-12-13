@@ -1365,3 +1365,11 @@ session changed to Opus 5.5).
   review is closed by print-open. main's `&[...]` takes only literals:
   thread-21 and 36 use `&(e)`. `OPT_DEBUG` is main's `--debug=on`
   (`_G.DEBUG`); the audit of the locks is `OPT_AUDIT` (on, syms, asan).
+- `&` and `*`, the author 2026-12-13: direction A. Decided: `*` is always
+  a deep copy; the same with or without threads; `*` is always a prefix
+  (also at the start of a line, as `&`); the copy takes parentheses,
+  `*(e)`, symmetric to `&(e)` for the freeze. He asks what stays
+  questionable after that: listed to him (the meaning of `*e` with no
+  parentheses; the lists; the result of a thread, a move today; what is
+  made inside a lock; `data.copy`; the ports with a product at the start
+  of a line; the details of the copy). One at a time.
