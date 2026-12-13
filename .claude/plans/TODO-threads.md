@@ -1218,3 +1218,18 @@ session changed to Opus 5.5).
   inventory of the globals, M1, M2, M4, M7, C6. The author: the symmetry
   of `&` and `*` (`&` exists without threads, so some asymmetry is
   expected) goes to the end of the discussion.
+- A2 of the review, the author 2026-12-13: no special treatment, no
+  behaviour by context. The inconsistencies (they exist with no thread):
+  (1) `string` is called frozen and holds `format`, which reaches the open
+  `to.string`; (2) `raw.to.string` is not raw for the elements of a table;
+  (3) frozen for a native is trust in its name (`builtin_konst`: all but
+  five). Direction accepted ("sim, segue pela proposta, mas ainda precisa
+  discutir"): each name has one kind. `print` is open: a function that
+  calls it is not frozen, anywhere ("Print é aberta, não pode ser chamada
+  de congelada"). His names for the format: `to.stringf` (open) and
+  `raw.to.stringf` (raw). Measured: with `print` not a constant, the
+  tests of the repository lose one case (thread-35, a print in a thread;
+  cases 824/825, golden 443, guide 14); `string.format` is in 10 test
+  files. To settle, one at a time: what becomes of `string.format`; how
+  a thread prints; the audit of every native; then to `atmos` (it
+  changes atmos-oo#13 and the libraries).
