@@ -106,8 +106,7 @@ typedef struct AShr {
     int      holds;
     // its handle was released, or `unshare` took its value
     int      closed;
-    // the program awaits its mutex, or the end of the threads that hold it
-    int      contended;
+    // the program awaits the end of the threads that hold it (`unshare`)
     int      waiting;
     // in NOTES, to be emitted by the loop
     int      noted;
@@ -736,8 +735,8 @@ static void thr_fin (void* p) {
 
 static const char* KIND_SHR = "shared";
 static uint32_t SHR_IDS = 0;
-// the boxes whose handle the loop emits: their mutex was released while
-// the program waited for it
+// the boxes whose handle the loop emits: the last thread that held one
+// ended while the program waited for it (`unshare`)
 static AShr* NOTES = NULL;
 // the box that the program holds (a lock has no other lock inside)
 static AShr* PROG_BOX = NULL;
@@ -1012,14 +1011,19 @@ AStatus a_shr_chk (AObj* h, AVal v) {
     return A_OK;
 }
 
-// $lock_try(h): in the program, true if it took the mutex; else the
-// program awaits the handle, emitted when a thread releases it (#3g.2).
-// In a thread, it waits for the mutex, with cancel off (#6.5).
-static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
+// $lock(h): takes the mutex of the box, in the program as in a thread:
+// it blocks until the mutex is free (the author, 2026-12-13: the body of
+// a lock never awaits, so the wait is the time of a lock of a thread; a
+// thread stuck in C inside a lock holds the program too). In a thread,
+// cancel is off until the unlock (#6.5).
+static AStatus lock_ (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AShr* s = shr_of(arg(argc, argv, 0));
     if (s == NULL) {
         return a_error("invalid lock : expected shared value");
+    }
+    if (shr_cur() != NULL) {
+        return a_error("invalid lock : unexpected enclosing lock");
     }
     pthread_mutex_lock(&MX);
     int closed = s->closed;
@@ -1032,34 +1036,12 @@ static AStatus lock_try (AFunc* self, int argc, AVal* argv) {
         pthread_mutex_lock(&s->mx);
         a_thr->lockd = s;
         a_thr_box = s->mark;
-        a_shr_held = 1;
-        a_shr_leak = 0;
-        a_push(a_bool(1));
-        return A_OK;
-    }
-    // the program says that it waits before it tries: a thread that
-    // releases the mutex after the try sees it, and notes the box (set
-    // after a failed try, the release could come in between, with no
-    // note: the program would await for ever)
-    // If another task of the program already waits, the mark stays when
-    // this one takes the lock: the release of the thread is for it.
-    pthread_mutex_lock(&MX);
-    int waits = s->contended;
-    s->contended = 1;
-    pthread_mutex_unlock(&MX);
-    if (pthread_mutex_trylock(&s->mx) == 0) {
-        PROG_BOX = s;
-        a_shr_held = 1;
-        a_shr_leak = 0;
-        if (!waits) {
-            pthread_mutex_lock(&MX);
-            s->contended = 0;
-            pthread_mutex_unlock(&MX);
-        }
-        a_push(a_bool(1));
     } else {
-        a_push(a_bool(0));
+        pthread_mutex_lock(&s->mx);
+        PROG_BOX = s;
     }
+    a_shr_held = 1;
+    a_shr_leak = 0;
     return A_OK;
 }
 
@@ -1224,17 +1206,6 @@ static AStatus unlock (AFunc* self, int argc, AVal* argv) {
         pthread_mutex_unlock(&s->mx);
         int old;
         pthread_setcancelstate(LOCK_OLD, &old);
-        pthread_mutex_lock(&MX);
-        int note = s->contended;
-        if (note) {
-            s->contended = 0;
-            shr_note(s);
-            pthread_cond_broadcast(&CV);
-        }
-        pthread_mutex_unlock(&MX);
-        if (note) {
-            atm_env_wake();
-        }
     } else {
         PROG_BOX = NULL;
         pthread_mutex_unlock(&s->mx);
@@ -1655,7 +1626,7 @@ static AStatus thr_ret (AFunc* self, int argc, AVal* argv) {
 AVal atm_g_thread;
 AVal atm_g_thread_ret;
 
-AVal atm_g_lock_try, atm_g_lock_call, atm_g_lock_out, atm_g_unlock;
+AVal atm_g_lock, atm_g_lock_call, atm_g_lock_out, atm_g_unlock;
 AVal atm_g_shr_free, atm_g_unshare;
 
 static void fn (AVal* g, AFn f) {
@@ -1666,7 +1637,7 @@ static void fn (AVal* g, AFn f) {
 void atm_lib_thread_init (void) {
     fn(&atm_g_thread,     thr_start);
     fn(&atm_g_thread_ret, thr_ret);
-    fn(&atm_g_lock_try,   lock_try);
+    fn(&atm_g_lock,       lock_);
     fn(&atm_g_lock_call,  lock_call);
     fn(&atm_g_lock_out,   lock_out);
     fn(&atm_g_unlock,     unlock);
@@ -1677,7 +1648,7 @@ void atm_lib_thread_init (void) {
 void atm_lib_thread_quit (void) {
     a_clr(&atm_g_thread);
     a_clr(&atm_g_thread_ret);
-    a_clr(&atm_g_lock_try);
+    a_clr(&atm_g_lock);
     a_clr(&atm_g_lock_call);
     a_clr(&atm_g_lock_out);
     a_clr(&atm_g_unlock);

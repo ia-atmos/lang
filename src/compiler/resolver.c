@@ -83,7 +83,7 @@ static const char* BUILTINS[][2] = {
     { "$thread",     "atm_g_thread"     },
     { "$thread_ret", "atm_g_thread_ret" },
     // shared values (atmos-threads#3)
-    { "$lock_try",   "atm_g_lock_try"   },
+    { "$lock",       "atm_g_lock"       },
     { "$lock_call",  "atm_g_lock_call"  },
     { "$lock_out",   "atm_g_lock_out"   },
     { "$unlock",     "atm_g_unlock"     },

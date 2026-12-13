@@ -1818,8 +1818,8 @@ static Expr* parser_share (Tk tk, Expr* x) {
     return e;
 }
 
-// `loop { until $shr_try(h) ; await(h) }`: in a task, the program awaits
-// what the box waits for (`what` "$lock_try" or "$shr_free", #3g.2, #3i.1)
+// `loop { until $shr_free(h) ; await(h) }`: the program awaits the end of
+// the threads that hold the box (`unshare`, #3i.1)
 static Expr* shr_await (Tk tk, const char* what, const char* h) {
     Expr* loop = mk(E_LOOP, tk);
     loop->u.loop.blk = mk(E_BLOCK, tk);
@@ -1861,13 +1861,13 @@ static Expr* parser_unshare (Tk tk) {
 }
 
 // lock x (...) {...}: the value of the box `x` is reached only here,
-// under its mutex (#3, #3g.2); in a task the program awaits the mutex,
-// in a thread it blocks. The body is a function with the rules of the
+// under its mutex (#3), which the program and a thread block for (the
+// author, 2026-12-13). The body is a function with the rules of the
 // body of a thread (the author, 2026-12-12): it reaches only `x`, the
 // value of the box, and the names of the list, with the same signs (a
 // copy `*y` enters the box); the value of the block is static, or `*e`,
 // a copy that leaves it (#3b.1).
-//  do { val $shrN = x ; <acquire> ; defer { $unlock($shrN) } ;
+//  do { val $shrN = x ; $lock($shrN) ; defer { $unlock($shrN) } ;
 //       $lock_out($lock_call(func (x, ...) {...}, "x,...", $shrN, ...), "*"|"") }
 static Expr* parser_lock (Tk tk) {
     accept_tag_err(TK_ID);
@@ -1915,11 +1915,7 @@ static Expr* parser_lock (Tk tk) {
     Tk* id = xalloc(sizeof(Tk));
     id[0] = tk_id(tk, h);
     list_add(l, ab_dcl(tk, "val", 1, id, mk(E_ACC, x)));
-    if (THR_BODY > 0) {
-        list_add(l, ab_call(tk, ab_acc(tk, "$lock_try"), ab_acc(tk, h), NULL));
-    } else {
-        list_add(l, shr_await(tk, "$lock_try", h));
-    }
+    list_add(l, ab_call(tk, ab_acc(tk, "$lock"), ab_acc(tk, h), NULL));
     Expr* dfr = mk(E_DEFER, tk);
     dfr->u.defer.blk = block1(ab_call(tk, ab_acc(tk, "$unlock"), ab_acc(tk, h), NULL));
     list_add(l, dfr);

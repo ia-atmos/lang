@@ -1346,3 +1346,13 @@ session changed to Opus 5.5).
   48), pushed with the force authorized by the author ("autorizo o push
   forçado da reach"), head 225ebfe5; reported to `atmos`; atmos-lang
   merges. Then `threads` rebases on main.
+- M4 of the review, the author 2026-12-13 ("2"): a lock blocks for its
+  mutex in the program too (it changes #3g.2, where the program awaited
+  it). `$lock(h)` in place of the loop of `$lock_try` and `await`; gone:
+  `contended`, the note of a release by a thread, its wake of the loop
+  (the two lost wakes came from there). A lock needs no task, and may be
+  in a function. The program stops for the time of a lock of a thread; a
+  thread stuck in C inside a lock holds the program. NOTES, the emit of
+  the handle and `a_shr_emitting` stay only for `unshare`, which awaits
+  the threads. A lock inside a lock is also a runtime error ($lock).
+  Test thread-73; TSan clean on thread-38, 59, 61, 73.

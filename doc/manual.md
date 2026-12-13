@@ -710,7 +710,9 @@ together: `share e` makes one from a table (or any value), with no copy
 and a frozen value inside it is an error: a copy is explicit, as `*"..."`
 or `data.copy(e)`),
 and its value is reached only inside `lock s (...) { ... }`, which takes
-its mutex: in a task the program awaits it, in a thread it blocks.
+its mutex: the program and a thread block until it is free (the body of a
+lock never awaits, so the wait is short; a thread stuck in C inside a lock
+holds the program too).
 The body of a lock follows the rules of the body of a thread: it reaches
 `s`, the value of the box, and the names of its list, with the same signs
 (`lock s (k, *item, &cfg) { ... }`: a static value, a copy that enters
