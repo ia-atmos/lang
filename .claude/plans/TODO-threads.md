@@ -1305,3 +1305,19 @@ session changed to Opus 5.5).
   to `atmos`, with the patch, for atmos-lang to measure the ports. If
   they pass, it is implemented on `threads` in place of the rule of
   threads only. Waiting.
+- `atmos` 2026-12-13: rule U on the ports (atmos-lang, 45 of 48
+  programs): no real finding, after two fixes of the prototype, to keep
+  in the implementation: (1) a `func` at the top of an IMPORTED module
+  is deferred too: `(PROTO==PROTO_MAIN || PROTO->module)` in the three
+  defer conditions; (2) the body of a clause (`var func f (v :T) {...}`)
+  runs when called, not where it is written: deferred (repro: `var func
+  to.string (v :V) { h(v) }` / `func h (v) { "V" }` / `print(:V [])`).
+  The branch for U: `atmos` asks the author; hold.
+  Two findings about `threads` itself, from the ports:
+  (a) `share` is a keyword: pico-1oom game/game_tech.atm:230 has
+      `func share (...)`, which stops compiling.
+  (b) a line that starts with `*` and continues a product (env-pico
+      exs/storm/physics.atm:81, `* (1 - ...)`): on `threads` a `*` that
+      starts a line is unary (decided 2026-12-11 with the author, for the
+      result `*e` of a thread), so it is "invalid '*'"; main reads a
+      product. To decide.
