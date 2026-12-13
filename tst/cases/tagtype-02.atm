@@ -1,4 +1,4 @@
-import string, to, is, data ; ;; a tag has a plain name (atmos#174): `to.tag(s, :name)` and
+import to, is, data ; ;; a tag has a plain name (atmos#174): `to.tag(s, :name)` and
 ;; `to.tag(s, :hash)`; xto.string and xto.tag (atmos#82a, #82c); a native kind for tags (atmos#82f)
 print(:a.b ?? :a, :)
 print(to.string(:x), to.string(:x, true), to.string(:a.b, true))
@@ -23,7 +23,7 @@ val d = data.dump([h, :x, k=h, :T.A [1]])
 print(d)
 print(is.deep(data.load(d), [h, :x, k=h, :T.A [1]]))
 print(catch true { data.load(":\"a b\"") })
-print(string.format("%s|%t", :tag, :a.b))
+print(to.stringf("%s|%t", :tag, :a.b))
 ;; a cache by path
 pin imgs = []
 set imgs@(to.tag("img/a.png", :hash)) = 1

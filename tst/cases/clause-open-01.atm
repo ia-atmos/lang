@@ -1,4 +1,4 @@
-import string, to ; ;; an open function: a clause from another file enters the same function,
+import to ; ;; an open function: a clause from another file enters the same function,
 ;; which the module itself also calls
 val shapes = import "imp/shapes.atm"
 var func shapes.area (s :Sq) { s.w * s.w }
@@ -18,4 +18,4 @@ var func name (x :Dog) { "dog" }
 print(keep(:Dog []), keep == name)
 
 ;; `print` and `%s` go through `xto.string`
-print(:Vec [x=5,y=6], string.format("<%s>", :Vec.Z [x=7,y=8]))
+print(:Vec [x=5,y=6], to.stringf("<%s>", :Vec.Z [x=7,y=8]))

@@ -1,0 +1,4 @@
+;; functions that refer to each other, in any order, called after both
+func a (n) { if n == 0 { :done } else { b(n-1) } }
+func b (n) { a(n) }
+print(a(3))

@@ -371,6 +371,7 @@ void list_ins (List* l, int i, Expr* e);
 
 // Enables `test` blocks (-t).
 extern int OPT_TEST;
+extern int OPT_DEBUG;
 
 // The numeric types of the build: integers of 32 bits (`ATMOS_INTEGER=32`)
 // and time in milliseconds (`ATMOS_CLOCK=ms`). They bound the literals.
@@ -381,7 +382,7 @@ extern int OPT_TIME_MS;
 // with them; `thread=[kill=<ms>]` also cuts a thread that an abort did
 // not stop after that time (0: never).
 extern int OPT_THREAD;
-extern int OPT_DEBUG;
+extern int OPT_AUDIT;
 extern int OPT_THREAD_KILL;
 
 // File of an environment, included before the program (or NULL).
@@ -428,6 +429,10 @@ struct Var {
     Expr*   def;
     // the initialization of a declaration of one name (atmos-const#8a)
     Expr*   init;
+    // the bodies of the clauses added to it after its declaration, `var
+    // func f (x :T) {...}`: what a reference to it may run
+    Expr**  clauses;
+    int     nclauses;
     // `val m = import m`: the standard module (atmos-libs#30a)
     const char* std;
     // its declaration was reported as a hiding (sdl-snxkx finding 40)

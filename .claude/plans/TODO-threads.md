@@ -1356,3 +1356,12 @@ session changed to Opus 5.5).
   the handle and `a_shr_emitting` stay only for `unshare`, which awaits
   the threads. A lock inside a lock is also a runtime error ($lock).
   Test thread-73; TSan clean on thread-38, 59, 61, 73.
+- 2026-12-13: main merged into `threads` (a merge, no rewrite of the
+  history; main 5264503d has rule U, print-open, debug-on, mig-stringf).
+  The rule of threads only ("declared after the thread") is gone: rule U
+  covers it (thread-70 has its message). `print` is open on main: a
+  thread uses `raw.print` (thread-35), and `print` in a thread, or in a
+  function that it calls, is a compile error (thread-74): A2 of the
+  review is closed by print-open. main's `&[...]` takes only literals:
+  thread-21 and 36 use `&(e)`. `OPT_DEBUG` is main's `--debug=on`
+  (`_G.DEBUG`); the audit of the locks is `OPT_AUDIT` (on, syms, asan).

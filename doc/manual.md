@@ -266,9 +266,9 @@ A tag is immutable and compared by identity.
 It always shows with its colon: `print(:x)` shows `:x`, and
 [`to.string(:x)`](#to) is `":x"`; `to.string(:x, true)` is its name with
 no colon, `"x"`.
-A tag goes into a text with [`string.format`](#string), whose `%s` writes its
+A tag goes into a text with [`to.stringf`](#to), whose `%s` writes its
 name and `%t` writes it with its colon
-(`string.format("%s has %d hp", :thief, 10)` is `"thief has 10 hp"`); the
+(`to.stringf("%s has %d hp", :thief, 10)` is `"thief has 10 hp"`); the
 concatenation `++` refuses a tag.
 The name of a tag is made of letters, digits, `_` and `.` only, in code and
 in data: `:"a b"` is an error (`invalid tag : expected a name`).
@@ -575,8 +575,9 @@ Options:
                        exe (default path ./x), c (one .c per module in
                        the directory <path>, or the standard output),
                        lex or ast (the tokens or the tree).
-   --debug=<list>      syms (-O0 -g), asan (the address sanitizer),
-                       pin (pin unchecked), separated by commas.
+   --debug=<list>      on (_G.DEBUG is true), syms (-O0 -g), asan
+                       (the address sanitizer), pin (pin unchecked),
+                       separated by commas.
    --cfg=<file>        The configuration of the build, in place of
                        x.cfg beside the program.
    --env=<dir>         An environment: <dir>/env.atm first, and what
@@ -621,7 +622,10 @@ $ atmos --emit=c:gen game            ;; one .c per module in gen/, their paths p
 $ atmos --emit=lex game              ;; the tokens (or ast, the tree)
 ```
 
-With `--debug`, the program is built to find a problem: `syms` builds it with
+With `--debug`, the program is built to find a problem: `on` makes
+`_G.DEBUG` true before the first module executes, an environment included,
+so that the program and its environments may check more in this mode (see
+[Import](#import)); `syms` builds it with
 no optimization and with the symbols of a debugger (`-O0 -g`, after every
 other flag); `asan` builds it with the address sanitizer, which also reports
 memory leaks when the program terminates; and `pin` builds it with no checks
@@ -1665,28 +1669,32 @@ See [Ambiguities](#ambiguities):
 
 ### Frozen Values
 
-The prefix `&` makes a *frozen value*, which nothing may write into.
-Prefixed to a table constructor, it creates a *frozen table*:
+A *frozen value* is a value that nothing may write into.
+The prefix `&` has three forms:
 
 ```
-Frozen : `&´ Table
+Frozen : `&´ Table              ;; a literal frozen table
        | TAG `&´ Table
+       | `&´ `(´ Expr `)´       ;; freezes the value of Expr
+       | `&´ Expr               ;; checks that the value is frozen
 ```
 
-A frozen table is deep: each key and each value is `nil`, a boolean, a
-number, a tag, a frozen string, a frozen table, or a frozen function.
-A mutable string held only by the constructor, as in `&[a ++ b]`, is frozen
-with it.
-A constructor written directly as an entry of `&[...]` is frozen too,
-as in `&[[0,1], [1,0]]`.
-A *frozen function* has no captures and no [native code](#native-literals),
-and every global name that it reaches holds a frozen value: a literal, a
-frozen table, a frozen function, or the value of an `&` expression.
-The functions of the libraries are frozen, except those of
-`to`, which are open (see [Clauses](#clauses)).
-A constructor that gets any other value raises an error, with the key of
-the entry: `invalid freeze : mutable table at @1`, or
-`invalid freeze : open function at @f`.
+#### Frozen Literals
+
+A table constructor prefixed with `&` is a *literal frozen table*, which
+holds only literals: `nil`, booleans, numbers (also negative, as `-1`),
+clocks, tags, string literals, and such constructors written directly as
+its entries, as in `&[[0,1], [1,0]]`.
+Any other entry is an error of compilation,
+`invalid frozen literal : expected literal : use &([...])`: a table with
+values of run time is frozen with `&([...])` (see below).
+
+A literal is one table per place in the code, built the first time it is
+evaluated, and each evaluation gives that same table.
+It belongs to the program, as a tag or a string literal: it follows no
+block, and a `pin` only refers to it, as a `val`.
+Like any table, a frozen table is compared by identity: `&[1] == &[1]` is
+`false` for two constructors.
 
 A frozen table gets its tag only in its constructor, `:Pos &[x=1]`: a
 `tag(k, :T)` raises `invalid tag : frozen table`.
@@ -1696,32 +1704,15 @@ The one write accepted is of the function a key already holds, which changes
 nothing: a [clause](#clauses) of a function of a library, as
 `var func to.string (v :T)`, extends that function in place.
 
-A frozen table is dynamic, as any table (see
-[Lexical Memory Management](#lexical-memory-management)), with one
-exception, the *literal*: a constructor with only literals, as
-`&[1, [2, "a"], x=:X]`, is one table per place in the code, built the
-first time it is evaluated, and each evaluation gives that same table.
-A literal belongs to the program, as a tag or a string literal: it follows
-no block, and a `pin` only refers to it, as a `val`.
-Any other frozen table, as `&[f()]`, is a new table at each evaluation,
-which follows the `pin` as any table: unpinned, it is released by its
-counts; pinned, or held by a pinned table, it belongs to that block, and is
-dead when the block ends.
-Unlike a mutable value, a dead frozen value is not emptied at once: its
-contents go with its last reference. It holds no resource and forms no
-cycle, so this shows only to a [thread](#execution) that still reads it
-(atmos-threads#11).
-Like any table, a frozen table is compared by identity: `&[1] == &[1]` is
-`false` for two constructors.
+A literal is a primary expression: `&[1, 2] -> f` is `f(&[1, 2])`, and
+`f <- &[1, 2]` is `f(&[1, 2])`.
 
-The tables of the standard modules are frozen (`math`, `string`, `vector`,
-`os`, `io`, `iter`, `to`, `is`, `data`), as is `raw`, and `_G` is not.
+#### Freezing
 
-The prefix `&` also applies to any other expression, `&e`, whose value is
-then frozen, and is the value of `&e`:
+The form `&(e)` freezes the value of `e`, in place, and is that value:
 
 - a static value, a frozen string, a frozen table, and a frozen function
-  are already frozen;
+  are already frozen, and nothing changes;
 - a mutable string with a single reference is frozen in place;
 - a mutable table is frozen in place, along with the tables and the strings
   inside it, if each of them has a single reference (the table that holds
@@ -1729,10 +1720,42 @@ then frozen, and is the value of `&e`:
   inside are frozen; the table keeps its tag, its block, and its `pin`;
 - any other value raises an error: `invalid freeze : shared table`,
   `invalid freeze : shared bytes`, `invalid freeze : open function`, or
-  `invalid freeze : mutable table at @0`, as for a constructor.
+  `invalid freeze : mutable table at @0`.
 
+A frozen value is deep: each key and each value is `nil`, a boolean, a
+number, a tag, a frozen string, a frozen table, or a frozen function.
+A *frozen function* has no captures and no [native code](#native-literals),
+and every global name that it reaches holds a frozen value: a literal, a
+frozen table, a frozen function, or the value of an `&` expression.
+The functions of the libraries are frozen, except those of
+`to` and `print`, which are open (see [Clauses](#clauses)): `print` writes
+each value by the open `to.string`, so a function that calls it is not
+frozen; `raw.print` and the functions of `raw.to` are their frozen forms.
+
+A table frozen with `&(...)`, as `&([f()])`, is dynamic, as any table (see
+[Lexical Memory Management](#lexical-memory-management)): a constructor in
+it is a new table at each evaluation, which follows the `pin` as any table:
+unpinned, it is released by its counts; pinned, or held by a pinned table,
+it belongs to that block, and is dead when the block ends.
+Unlike a mutable value, a dead frozen value is not emptied at once: its
+contents go with its last reference. It holds no resource and forms no
+cycle, so this shows only to a [thread](#execution) that still reads it
+(atmos-threads#11).
+
+The tables of the standard modules are frozen (`math`, `string`, `vector`,
+`os`, `io`, `iter`, `to`, `is`, `data`), as is `raw`, and `_G` is not.
+
+#### Checking
+
+The form `&e`, with no parentheses, only checks that the value of `e` is
+static or frozen, and is that value; nothing changes.
+Any other value raises an error, as
+`invalid '&' : expected frozen value : got mutable table`
+(or `mutable bytes`, `open function`, and the like).
 A global name declared with `&` holds a frozen value for the frozen
 functions that use it, as in `val geo = &import "geo.atm"`.
+To check the result of a pipe, use a call or a name:
+`&f(x)`, not `&x->f` (see [Pipes](#pipes)).
 
 A `&` that starts a line is always this prefix, never the binary `&` of the
 line above: the binary `&` stays on the line of its left operand.
@@ -1744,16 +1767,19 @@ val dirs = &[[0,1], [1,0], [0,-1], [-1,0]]
 print(dirs@1@0)                 ;; --> 1
 val p = :Pos &[x=1, y=2]
 set p.x = 10                    ;; ERROR: invalid set : frozen table
-pin t = [1]
-val k = &[10, t]                ;; ERROR: invalid freeze : mutable table at @1
+val x = 10
+val k = &[x]                    ;; ERROR: invalid frozen literal (compilation)
+val kx = &([x])                 ;; a new frozen table at each evaluation
 
 func origin () {
     [x=0, y=0]
 }
-val o = &origin()               ;; frozen in place
+val o = &(origin())             ;; frozen in place
+val c = &o                      ;; checked: `o` is frozen
 val s = [1]
 val ss = [s]
-val fs = &s                     ;; ERROR: invalid freeze : shared table
+val fs = &(s)                   ;; ERROR: invalid freeze : shared table
+val cs = &s                     ;; ERROR: invalid '&' : expected frozen value ...
 ```
 
 ## Function
@@ -2228,7 +2254,15 @@ The fields of a module are not checked when the program compiles:
 `_G` is a table of the program, which every file sees without a
 declaration, and which lives until the program terminates.
 It is the place for a value that the modules share with no `import`, as in
-`set _G.debug = true`.
+`set _G.score = 0`.
+`_G.DEBUG` is `true` in a program built with `--debug=on` (see
+[Execution](#execution)), and `nil` otherwise:
+
+```
+if _G.DEBUG {
+    print("debug mode")
+}
+```
 
 The body of a module executes once, at its first `import`, as a task of its
 own, which remains until the program terminates.
@@ -3122,6 +3156,21 @@ Inside the body, `f` is the function itself, not a captured copy.
 
 In the outermost block, the form without a modifier declares `f` ahead,
 such that functions may refer to each other regardless of their order.
+The function exists from when its declaration executes: code that runs at
+a point of the file reaches only names declared before that point, also
+through the functions that it refers to, and anything else is a compile
+error:
+
+```
+func a () { b() }
+a()                 ;; error: 'a' reaches 'b', declared after
+func b () { 7 }
+```
+
+The body of a function bound to a name (`func f`, `task T`, `val f = func`,
+a clause) counts where the name is referred to by code that runs; an
+anonymous function and a `spawn` block count where they are written, also
+for what they do after an `await`.
 A second `func f` of the same name is an error, unless it adds a
 [clause](#clauses) to `f`.
 Inside a function, a declaration takes `val`, which is local to each call:
@@ -3233,10 +3282,12 @@ The value is still a function (`type(area)` is `'function'`), and the same one
 after each clause.
 
 `to.string` is born open, with its native form as the default clause, which
-`print` and `string.format` also use.
-The table `raw` holds the native form of each function that is born open:
-`raw.to.string`, and the others of `to` (and also `raw.equal`, the identity,
-which is not the form of an open function).
+`print` and `to.stringf` also use.
+The table `raw` holds the native form of each function that is open:
+`raw.to.string`, the others of `to` (`raw.to.stringf` among them), and
+`raw.print`; a native form applies no clause of the program, at any depth
+(and `raw` also has `raw.equal`, the identity, which is not the form of an
+open function).
 
 ```
 var func to.string (v :Vec) { "(" ++ v.x ++ "," ++ v.y ++ ")" }
@@ -3567,8 +3618,8 @@ One byte is appended to a mutable string in place with `set s@+ = c`, as
 `set s@+ = 'c'`, which the error of `++` with a number points to: "invalid
 operation '++' : unexpected number : use `set s@+ = c` to append a byte".
 A tag is refused too ("invalid operation '++' : unexpected tag"): a tag goes
-into a text with `string.format("%s", t)`, its name, or `%t`, with its colon
-(`string.format("hp of %s: %d", :thief, 10)`), and `to.string(t, true)` is
+into a text with `to.stringf("%s", t)`, its name, or `%t`, with its colon
+(`to.stringf("hp of %s: %d", :thief, 10)`), and `to.string(t, true)` is
 its name alone.
 
 Otherwise, `a ++ b` is a new table with the entries of the tables `a` and
@@ -3841,6 +3892,13 @@ If the receiving function is already a call, then the pipe operator inserts
 the extra argument into the call either as first (`->` and `-->`) or last (`<-`
 and `<--`).
 
+A [prefix](#precedence-and-associativity) operation and a single pipe
+go in parentheses, which say what the prefix applies to: `-x->f` is an
+error, written as `(-x)->f` or as `-(x->f)`, and so is `f <- -x`, written as
+`f <- (-x)`.
+A double pipe has lower precedence than a prefix, so `-x --> f` is
+`(-x) --> f`.
+
 
 Examples:
 
@@ -3898,7 +3956,7 @@ precedence priority (from higher to lower):
 3. inner pipe:
     - single pipe:  `v->f` `f<-v`
 4. prefix:
-    - unary:        `-x` `!v` `#t` `~n` `&e`
+    - unary:        `-x` `!v` `#t` `~n` `&e` (not with a single pipe)
 5. infix:
     - binary        `x*y` `r++s` `a || b`
 6. outer pipe:
@@ -5243,7 +5301,8 @@ The examples of this manual assume that the modules they use are imported.
 - `_G`: a table of the program, seen by every file and
   [module](#import) with no declaration
 - `print(...)`: prints its arguments, separated by tabs, each with
-  [`to.string`](#to) (a table with its contents)
+  [`to.string`](#to) (a table with its contents); it is open, since the
+  clauses of `to.string` apply, and `raw.print` is its native form
 - `type(v)`: the type of `v` as a tag: `:nil`, `:boolean`, `:number`,
   `:bytes`, `:tag`, `:table`, `function`, `task`, `xtask`, `tasks`, `native`, or
   `slice`.
@@ -5262,8 +5321,10 @@ The examples of this manual assume that the modules they use are imported.
   `t`, a tag or `nil`, and evaluates to `v`; any other value raises an
   error (`invalid tag : a function keeps the tag of its creation`)
 - `raw`: the native form of each open function of the runtime,
-  `raw.to.string`, `raw.to.number`, `raw.to.vector`, `raw.to.table`,
-  `raw.to.tag` and `raw.to.bytes`;
+  `raw.print`, `raw.to.string`, `raw.to.number`, `raw.to.vector`,
+  `raw.to.table`, `raw.to.tag`, `raw.to.bytes` and `raw.to.stringf`, which
+  apply no clause of the program at any depth (`raw.to.string` writes the
+  elements of a table natively too), and so are frozen;
   and also `raw.equal(a, b)`, the identity of `a` and `b`: the `==` with no
   check of a constructor (`raw.equal([], [])` is false, where `[] == []` is
   a compile error); `==` itself is not open
@@ -5276,7 +5337,7 @@ The library `to` converts values.
 Each function is open: [clauses](#clauses) may extend it for a tag, and its
 native form is in `raw.to`.
 
-- `to.string(v)`: converts `v` to a string; `print` and `string.format`
+- `to.string(v)`: converts `v` to a string; `print` and `to.stringf`
   (`%s`, but for a tag, and `%t`) use it.
   The result is always a [frozen](#frozen-values) string: a frozen string
   is itself, a mutable one gives a frozen copy, and any other value a new
@@ -5311,7 +5372,17 @@ native form is in `raw.to`.
   `to.number(x // 1, :number.integer)` is the `(int)x` of C
 - `to.string(t, true)`: the name of the tag `t`, with no colon
   (`to.string(:x, true)` is `"x"`); a tag inside a text is written with
-  `string.format("%s", t)`
+  `to.stringf("%s", t)`
+- `to.stringf(fmt, ...)`: formats its arguments as `printf` in C, with the
+  conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
+  (numbers), `%s` (any value, as `to.string`, but a tag by its name, with
+  no colon, as `to.string(t, true)`), `%t` (a tag, with its colon, as
+  `to.string`; an error on any other value), and `%%`.
+  Only a tag at the top is written by its name: `%s` of a table writes the
+  tags inside with their colons.
+  This is the way to put a tag inside a text, since `++` refuses a tag:
+  `to.stringf("%s %.1f", u.character, u.hp)`.
+  `%s` applies the clauses of `to.string`; `raw.to.stringf` applies none
 - `to.tag(s)`: the [tag](#hierarchical-tags) written in the string `s`, with
   its colon, as `to.string` writes it: `to.tag(":x")` is `:x`
 - `to.tag(s, :name)`: the tag whose name is the string `s`, made of letters,
@@ -5393,15 +5464,8 @@ The library `string` reads [bytes](#bytes) as text.
 The operations on sequences, for bytes and tables alike, are in
 [`vector`](#vector).
 
-- `string.format(fmt, ...)`: formats its arguments as `printf` in C, with the
-  conversions `%d` `%i` `%u` `%x` `%X` `%o` `%c` (integers), `%f` `%e` `%g`
-  (numbers), `%s` (any value, as `to.string`, but a tag by its name, with
-  no colon, as `to.string(t, true)`), `%t` (a tag, with its colon, as
-  `to.string`; an error on any other value), and `%%`.
-  Only a tag at the top is written by its name: `%s` of a table writes the
-  tags inside with their colons.
-  This is the way to put a tag inside a text, since `++` refuses a tag:
-  `string.format("%s %.1f", u.character, u.hp)`.
+A text is formatted by [`to.stringf`](#to), as `string.format` of Lua.
+
 - `string.upper(s)`, `string.lower(s)`: converts the letters in `s`, as new
   bytes
 
@@ -5411,8 +5475,8 @@ empty pieces.
 Examples:
 
 ```
-string.format("%5.2f|%s", 3.14159, :ok)     ;; " 3.14|ok"
-string.format("%s|%t", :class.ranger, :x)   ;; "class.ranger|:x"
+to.stringf("%5.2f|%s", 3.14159, :ok)        ;; " 3.14|ok"
+to.stringf("%s|%t", :class.ranger, :x)      ;; "class.ranger|:x"
 string.upper("ok")                          ;; OK
 (" one  two ", " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
                                             ;; ["one", "two"]

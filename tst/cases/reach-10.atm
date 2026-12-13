@@ -1,0 +1,5 @@
+;; through two functions
+func a () { b() }
+func b () { c() }
+print(a())
+func c () { 7 }

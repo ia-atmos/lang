@@ -1,0 +1,4 @@
+;; a spawn block counts where it is written, also after its await
+spawn { await 1ms ; h() }
+func h () { print(1) }
+await 5ms

@@ -1,7 +1,7 @@
 ;; a frozen table made at run time is counted, as a table (#14)
 func orig () { &[x=0, y=0] }
 print(orig())
-func mk (v) { &[v, [v]] }
+func mk (v) { &([v, [v]]) }
 do {
     val c = mk(5)
     set _G.c = c

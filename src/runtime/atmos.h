@@ -1717,6 +1717,10 @@ AStatus a_freeze_new (AVal t, int lit);
 // (#15a). Otherwise an error.
 AStatus a_freeze (AVal v);
 
+// &e (#65): `v` is static or already frozen, else an error; nothing
+// changes.
+AStatus a_frozen_chk (AVal v);
+
 // The tables of the libraries, sealed with no check (atmos-const#3a).
 void a_freeze_lib (AVal t);
 
@@ -2278,6 +2282,7 @@ extern AVal atm_g_print;
 extern AVal atm_g_type;
 extern AVal atm_g_tag;
 extern AVal atm_g_tostring;
+extern AVal atm_g_tostringf;
 extern AVal atm_g_tonumber;
 extern AVal atm_g_to;
 extern AVal atm_g_import;   // $import, internal (atmos-libs#30a)
@@ -2307,6 +2312,8 @@ AVal atm_std_mod (int i);
 
 // `v` as a string through the open function `tostring` (owned).
 AStatus a_tostring_open (AVal v, AVal* out);
+// `v` as a string by the native `raw.to.string`, no clause at any depth.
+AStatus a_tostring_raw (AVal v, AVal* out);
 extern AVal atm_g_raw;
 extern AVal atm_g_super;
 extern AVal atm_g_super_task;
@@ -2323,6 +2330,7 @@ int a_clause_is (AVal f);
 // Deep string representation: tables as `:Tag [v, k=v]`, with sorted
 // keys (owned). Fails on keys that are neither numbers nor strings.
 AStatus a_deepstring (AVal v, AVal* out);
+AStatus a_deepstring_raw (AVal v, AVal* out);
 
 // Deep copy of tables. Fails on a pinned value that is not a table.
 AStatus a_xcopy (AVal* dst, AVal v);

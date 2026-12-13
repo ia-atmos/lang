@@ -5,7 +5,7 @@
 //   atmos --emit=exe[:out] x   builds only (default ./x)
 //   atmos --emit=c[:dir] x     the C only (stdout, or one file per module)
 //   atmos --emit=lex|ast x     the tokens or the tree (compiler debugging)
-//   atmos --debug=syms,asan,pin x
+//   atmos --debug=on,syms,asan,pin x
 //                              -O0 -g; the address sanitizer; pin unchecked
 //   atmos --env=A/ x           the environment of the directory A
 //   atmos --verbose x          the phases of the build, on stderr
@@ -98,7 +98,7 @@ static int OPT_F32 = 0;
 // pin: 0 on, 1 off, 2 unchecked
 static int OPT_PIN_OFF = 0;
 
-// --debug=<syms,asan,pin> (atmos-cli#35)
+// --debug=<on,syms,asan,pin> (atmos-cli#35); on: OPT_DEBUG, of the coder
 static int OPT_SYMS = 0;
 static int OPT_ASAN = 0;
 static int OPT_DBG_PIN = 0;     // pin unchecked, the user's choice for the run
@@ -1109,8 +1109,9 @@ static const char* USAGE =
     "                       exe (default path ./x), c (one .c per module in\n"
     "                       the directory <path>, or the standard output),\n"
     "                       lex or ast (the tokens or the tree).\n"
-    "   --debug=<list>      syms (-O0 -g), asan (the address sanitizer),\n"
-    "                       pin (pin unchecked), separated by commas.\n"
+    "   --debug=<list>      on (_G.DEBUG is true), syms (-O0 -g), asan\n"
+    "                       (the address sanitizer), pin (pin unchecked),\n"
+    "                       separated by commas.\n"
     "   --cfg=<file>        The configuration of the build, in place of\n"
     "                       x.cfg beside the program.\n"
     "   --env=<dir>         An environment: <dir>/env.atm first, and what\n"
@@ -1133,24 +1134,27 @@ static void bad_opt (const char* opt, const char* msg) {
     exit(1);
 }
 
-// --debug=<syms,asan,pin>: a value is required (atmos-cli#35c)
+// --debug=<on,syms,asan,pin>: a value is required (atmos-cli#35c)
 static void opt_debug (const char* arg, const char* v) {
     if (*v == '\0') {
-        bad_opt(arg, "expected syms, asan, or pin");
+        bad_opt(arg, "expected on, syms, asan, or pin");
     }
     char* l = xfmt("%s", v);
     for (char* w=strtok(l,","); w!=NULL; w=strtok(NULL,",")) {
-        if (!strcmp(w,"syms")) {
-            OPT_SYMS = 1;
+        if (!strcmp(w,"on")) {
             OPT_DEBUG = 1;
+            OPT_AUDIT = 1;
+        } else if (!strcmp(w,"syms")) {
+            OPT_SYMS = 1;
+            OPT_AUDIT = 1;
         } else if (!strcmp(w,"asan")) {
             OPT_ASAN = 1;
-            OPT_DEBUG = 1;
+            OPT_AUDIT = 1;
         } else if (!strcmp(w,"pin")) {
             OPT_DBG_PIN = 1;
             OPT_PIN_OFF = 2;
         } else {
-            bad_opt(arg, xfmt("unknown '%s' : expected syms, asan, or pin", w));
+            bad_opt(arg, xfmt("unknown '%s' : expected on, syms, asan, or pin", w));
         }
     }
 }

@@ -2,7 +2,7 @@
 
 watching 5s {
     loop i {
-        print("Tick " ++ i)
+        print("Tick", i)
         await 1s
     }
 }

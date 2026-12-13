@@ -1,0 +1,2 @@
+;; the argument of <- takes a prefix in parentheses (#65): f <- (-x)
+val y = f <- -x

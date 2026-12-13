@@ -1,16 +1,16 @@
 ;; a defer runs to its end in a thread that was aborted by its flag,
 ;; but not after a cancel in C (atmos-threads#12)
 `:prelude.c #include <unistd.h>`
-print(thread () { defer { print("defer normal") } ; 1 })
+print(thread () { defer { raw.print("defer normal") } ; 1 })
 watching 20ms {
     print(thread () {
-        defer { print("defer flag") }
+        defer { raw.print("defer flag") }
         loop { }
     })
 }
 watching 20ms {
     print(thread () {
-        defer { print("defer cancel") }
+        defer { raw.print("defer cancel") }
         `sleep(5);`
     })
 }

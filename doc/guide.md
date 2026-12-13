@@ -23,6 +23,8 @@ A tour of Atmos in short sections:
 
 An `await` suspends a trail until a matching event occurs:
 
+<!-- tst/guide/00-events.atm -->
+
 ```
 spawn {
     await :X
@@ -30,6 +32,10 @@ spawn {
 }
 emit :X
 ```
+
+<!-- tst/guide/00-events.out
+trail awakes after the emit
+-->
 
 The `spawn` starts a trail, which executes until the `await`, suspending and
 returning control.
@@ -71,7 +77,7 @@ A program specifies its environment at compile time, and Atmos provides a
 standard `clock` environment to run the example above (`count.atm`):
 
 ```
-$ atmos --env=clock count.atm
+$ ./atmos --env=clock count.atm
 Counts 5 seconds:
 1 second...
 1 second...
@@ -97,8 +103,8 @@ task T (i) {
     print("task awakes: " ++ to.string(pub))
 }
 
-val t1 = spawn T 1     ;; starts `t1`
-val t2 = spawn T 2     ;; starts `t2`
+pin t1 = spawn T 1     ;; starts `t1`
+pin t2 = spawn T 2     ;; starts `t2`
 print(t1.pub, t2.pub)  ;; 1  2
 emit :X
     ;; task awakes: 1
@@ -129,7 +135,7 @@ task T (ms) {
     await ms
 }
 
-val ts = tasks()
+pin ts = tasks()
 spawn @ts T 100ms
 spawn @ts T 200ms
 spawn @ts T 300ms

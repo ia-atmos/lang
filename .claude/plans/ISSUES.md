@@ -1708,3 +1708,75 @@ call, math.random starts the same at each run; iter.random keeps its own
 state, same algorithm. New case rng-auto-01; manual updated. Branch
 rngseed 5a2f489d. Gated here on main + rngseed: asan make test 0 fail
 (cases 756), test-cfgs 48; tree equal to the gated one.
+
+## #65 amp-pipe: &[...] only literals, &(e) freezes, &e checks; prefix with a single pipe needs parentheses: merged into main 77995ebf (2026-12-12)
+
+From casa-env-pico #65 (`<-` rejects unary; `f(a) <- &[...]`), via atmos
+and atmos-review. Decided by the author here, step by step: reject the
+ambiguity of a prefix and a single pipe; `&[...]` stays a separate
+literal form; `&x` only checks; `&(x)` freezes (he kept the parentheses
+over a data.freeze); "sim, pode implementar"; "sim, pode fazer o merge".
+- `-x->f`, `!t->f`, `&x->f`, `f <- -x`, `f <- &x`: compile errors asking
+  for parentheses; `-x --> f` stays `(-x) --> f`.
+- `&[...]` / `:T &[...]`: only literals, negative numbers included (on
+  main `&[1, -1]` was rebuilt at each evaluation); other entries: compile
+  error `invalid frozen literal : expected literal : use &([...])`.
+- `&[...]` is a primary: `&[1] -> f` and `f <- &[1]` are `f(&[1])` (on
+  main the first was `&(f([1]))`).
+- `&(e)` freezes in place or raises; `&e` raises
+  `invalid '&' : expected frozen value : got ...` unless static/frozen.
+Branch amp-pipe bf3928c8 + acf98354; the first try, pipe-unary 8e926dcb
+(f <- -x as f(-x)), is dropped and kept unmerged. Gate: clean build,
+asan make test 0 fail (ast 116, cases 757), test-cfgs 48; merged tree
+equal to the branch. Fresh port clones (2414 files): 0 uses of a prefix
+with a single pipe or of bare `&e`; 5 lines need `&([...])`: env-pico
+exs/storm/light.atm:106-107, sdl-pingus engine/engine.atm:278,
+sdl-snkrx eng/text.atm:22 and src/seeker.atm:70.
+
+## --debug=on sets _G.DEBUG: merged into main af7219e2 (2026-12-13)
+
+From env-pico B.19 (a warning for scaled sprites only while debugging),
+via atmos. The author proposed `_G.DEBUG` over a new `debug { }` block,
+chose option A (only `--debug=on` sets it; the other `--debug` values
+do not), and "ok, pode fazer o merge do debug-on depois do gate".
+- `--debug=on` (combinable, `--debug=on,asan`): the generated `atm_main`
+  sets `_G.DEBUG = true` before the first module, environments
+  included, executes; otherwise `_G.DEBUG` is `nil`.
+- No new syntax, no runtime change (the generated C only). The manual
+  example of `_G` became `_G.score`.
+Branch debug-on 011f98cf. Gate: clean build, asan make test 0 fail
+(18 fsanitize; lex 36, ast 116, cases 757, golden 443, env 1, cli 59,
+guide 15); merged tree equal to the branch. No `DEBUG` in the ports.
+
+## print-open: string.format is a compile error (to.stringf), print open: merged into main 7a60287b (2026-12-13)
+
+From atmos-libs, via atmos. Author approval verified in the atmos
+transcript ("sim" to 1, compile error for `string.format`; 2, migration
+of the ports by script; and the merge after 1), then here: "sim, pode
+fazer o merge do print-open".
+Branch print-open 72ce72a1. Gate on main (with debug-on) + print-open:
+clean build, asan make test 0 fail (18 fsanitize; lex 36, ast 116,
+cases 760, golden 443, env 1, cli 59, guide 15), test-cfgs 48; merged
+tree equal to the gated one.
+Migration: etc/mig-stringf.py (1e0c9747), report by default, `--apply`
+rewrites; on fresh port clones it changes 1042 calls in 166 files and
+skips 5 files with a local `to`, to rename by hand: sdl-snkrx
+src/attack.atm, env-ray koala_seasons/main.atm, just_do/main.atm,
+retro_maze_3d/main.atm, sdl-tux game/object.atm. The ports are not
+touched by lang; each port session migrates when it updates.
+
+## Rule U (reach): code reaches a global only after its declaration: merged into main 25166829 (2026-12-13)
+
+From the review of threads, via atmos; implemented by atmos-threads on
+branch `reach` (225ebfe5, rebased on main 00a6fd28). Author approval
+verified in the atmos transcript (18:07 "sim, aprova o merge da regra
+U"). Rule, errors, the clause-by-index limit: .claude/plans/TODO-reach.md.
+Gate on main + reach: clean build, asan make test 0 fail (18
+fsanitize; lex 36, ast 116, cases 771, golden 443, env 1, cli 59, guide
+15), test-cfgs 48; merged tree equal to the gated one.
+Ports (fresh clones, 48 programs, --emit=c, measured on d9b5bf37): 47
+compile; pico-1oom src/options.atm:64 is refused (`show_usage` reaches
+`options_show_usage`, line 298, through the top-level table
+`cmdline_options_early`; a cycle, so reordering fails). Fix, for
+pico-1oom: `var options_show_usage` before `func show_usage`, `set
+options_show_usage = func () {` at 298 (verified on a scratch copy).

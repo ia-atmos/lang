@@ -803,8 +803,13 @@ static Opnd gen_uno (Unit* u, Expr* e) {
         // *e inside a lock: a copy that enters the shared box (#3b.1)
         out_try(u, "a_shr_in(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "&")) {
-        // &e: the value must be a constant (atmos-const#10a)
-        out_try(u, "a_freeze(%s)", x.c);
+        // &(e) freezes the value (atmos-const#10a); &e only checks that it
+        // is static or frozen (#65)
+        if (e->u.uno.e->tag == E_PARENS) {
+            out_try(u, "a_freeze(%s)", x.c);
+        } else {
+            out_try(u, "a_frozen_chk(%s)", x.c);
+        }
         out(u, "a_cpy(&%s, %s);", d.c, x.c);
     } else {
         out(u, "a_not(&%s, %s);", d.c, x.c);
@@ -949,6 +954,9 @@ static int konst_lit (Expr* e) {
         case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
         case E_CLK:
             return 1;
+        case E_UNO:
+            // a negative number (#65)
+            return !strcmp(e->tk.str, "-") && e->u.uno.e->tag==E_NUM;
         case E_PARENS:
             return konst_lit(e->u.parens.e);
         case E_TAGGED:
@@ -3825,7 +3833,7 @@ static char* unit_c (int mod, const char* main) {
         // under -t the generic main runs no loop (atmos-envs#10)
         buf_add(&c, "int atm_test_mode = 1;\n\n");
     }
-    if (OPT_THREAD && OPT_DEBUG) {
+    if (OPT_THREAD && OPT_AUDIT) {
         // the audit of the boxes at the exit of each lock (atmos-threads)
         buf_add(&c, "int atm_shr_audit = 1;\n\n");
     }
@@ -3834,6 +3842,13 @@ static char* unit_c (int mod, const char* main) {
         buf_add(&c, xfmt("int atm_thr_kill_ms = %d;\n\n", OPT_THREAD_KILL));
     }
     buf_add(&c, "AStatus atm_main (void) {\n");
+    if (OPT_DEBUG) {
+        // --debug=on: set before the first module, the environments
+        // included, executes
+        buf_add(&c, "    { AVal k = a_tagz(\"DEBUG\");\n");
+        buf_add(&c, "      a_tab_set(A_TAB_OF(atm_g_G), k, a_bool(1));\n");
+        buf_add(&c, "      a_dec(k); }\n");
+    }
     if (multi) {
         for (int i=0; i<NMODS; i++) {
             buf_add(&c, xfmt("    atm_U_%s_init();\n", MODS[i].name));

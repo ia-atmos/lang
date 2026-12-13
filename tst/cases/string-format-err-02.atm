@@ -1,0 +1,3 @@
+;; string.format is an error under another name of the module too
+val s = import string
+print(s.format("%d", 1))

@@ -1,0 +1,4 @@
+;; a clause, used before what it reaches
+var func f (v :V) { h(v) }
+print(f(:V []))
+func h (v) { "V" }

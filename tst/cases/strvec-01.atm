@@ -46,14 +46,14 @@ loop i, b in "hi" { print(i, b) }
 val c = "ab" ++ "cd"
 set c@0 = 'A'
 print(c)
-;; &: freezes in place a string held by one reference
+;; &(...): freezes in place a string held by one reference
 val f = &("x" ++ "y")
 print(f, catch true { set f@0 = 'a' })
 pin g = data.copy("g")
 pin h = [g]
-print(catch true { &g })
-print(catch true { &[g] })
-pin k = &[data.copy("k"), "lit", x="y" ++ "z"]
+print(catch true { &(g) })
+print(catch true { &([g]) })
+pin k = &([data.copy("k"), "lit", x="y" ++ "z"])
 print(k)
 print(catch true { set k@0@0 = 'a' })
 print(catch true { set k.x@0 = 'a' })

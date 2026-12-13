@@ -64,7 +64,7 @@ During 5 seconds, counts endless ticks, one per second:
 ```
 watching 5s {
     loop i {
-        print("Tick " ++ i)
+        print("Tick", i)
         await 1s
     }
 }
@@ -96,18 +96,10 @@ make
 make test # runs all tests
 ```
 
-## Local
-
-TODO
-
-## Global
-
-TODO
-
 ## Run
 
 ```
-atmos --env=clock exs/hello.atm
+./atmos --env=clock exs/hello.atm
 ```
 
 Runs "Hello World!" with the `clock` environment, which provides timers.

@@ -1,0 +1,6 @@
+;; `print` is open (it converts by `to.string`): a thread does not reach
+;; it, nor a function that calls it; `raw.print` is its frozen form
+val r = thread () { raw.print("in the thread", :V [1]) ; 1 }
+print(r)
+val f = func () { print("x") }
+print(thread () { f() ; 2 })

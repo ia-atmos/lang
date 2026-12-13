@@ -1,0 +1,1 @@
+pipe-prefix-err-1.atm : line 2 : near '-' : invalid '-' : expected parentheses : (-x)->f or -(x->f)

@@ -1,1 +1,1 @@
-thread-70.atm : line 3 : near 'thread' : invalid thread : 'f' is declared after the thread
+thread-70.atm : line 3 : near 'f' : invalid access : 'f' is declared after (line 5)

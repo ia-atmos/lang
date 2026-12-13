@@ -1,0 +1,5 @@
+spawn {
+    await :X
+    print "trail awakes after the emit"
+}
+emit :X

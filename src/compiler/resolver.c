@@ -100,6 +100,8 @@ static const char* SPECIALS[] = {
 static void res (Expr* e);
 static void closed_all (void);
 static void thread_all (void);
+static void reach_all (void);
+static int  reach_top (void);
 
 // The members of `iter` that may follow `->` or `-->` with no prefix
 // (atmos-iter#85a, #90): its pipes and the pipes that end with a value.
@@ -370,9 +372,30 @@ static void gref (Var* v) {
     }
 }
 
+// Code reaches a global only after its declaration (the author,
+// 2026-12-13): a reference to a global made by code that runs where it is
+// written (the top level of a file, an anonymous function, a spawn
+// block) is kept here with its place, and checked at the end
+// (`reach_all`), when the globals that each function reaches are known.
+// The body of a function bound to a global name, and of a clause, runs
+// when the name is called: it is not kept (REACH_DEFER), and counts
+// where the name is referred to. The destination of an assignment is
+// not a use (REACH_OFF).
+typedef struct { Var* v; Tk tk; } ReachEv;
+static ReachEv* REACH = NULL;
+static int NREACH = 0;
+static int REACH_DEFER = 0;
+static int REACH_OFF = 0;
+static Tk  REACH_TK;
+
 static void capture (Tk tk, Var* v) {
+    REACH_TK = tk;
     if (v->csym!=NULL || v->global) {
         gref(v);
+        if (v->csym==NULL && REACH_DEFER==0 && REACH_OFF==0) {
+            REACH = realloc(REACH, (NREACH+1) * sizeof(ReachEv));
+            REACH[NREACH++] = (ReachEv) { v, REACH_TK };
+        }
         return;
     }
     // a thread reaches no variable of the task (atmos-threads)
@@ -1007,6 +1030,16 @@ static void res (Expr* e) {
             if (e->u.index.idx != NULL) {
                 no_ctor(e->u.index.idx, "index");
             }
+            // `string.format` is removed (atmos-threads, 2026-12-13): an
+            // error at compile time, not `nil` at run time
+            if (e->u.index.t->tag==E_ACC && e->u.index.t->var!=NULL &&
+                e->u.index.t->var->std!=NULL &&
+                !strcmp(e->u.index.t->var->std, "string") &&
+                e->u.index.idx!=NULL && e->u.index.idx->tag==E_TAG &&
+                !strcmp(e->u.index.idx->tk.str, ":format"))
+            {
+                err(e->u.index.idx->tk, "invalid field : string.format is removed : use to.stringf");
+            }
             break;
 
         case E_TABLE:
@@ -1102,7 +1135,30 @@ static void res (Expr* e) {
             if (e->u.call.sp==SP_SKIP && e->u.call.es.n>0) {
                 err(e->u.call.f->tk, "invalid skip : unexpected argument");
             }
-            res_list(&e->u.call.es);
+            if (e->u.call.f->tag==E_ACC && !strcmp(e->u.call.f->tk.str,"$open")) {
+                // a clause, `var func f (x :T) {...}`: its body runs when
+                // `f` is called, and counts for the references to `f`
+                // made after it
+                List* es = &e->u.call.es;
+                for (int i=0; i<es->n; i++) {
+                    int defer = (es->v[i]->tag == E_PROTO);
+                    // the function that gets the clause is not called
+                    int off = (i == 0);
+                    REACH_DEFER += defer;
+                    REACH_OFF   += off;
+                    res(es->v[i]);
+                    REACH_OFF   -= off;
+                    REACH_DEFER -= defer;
+                    if (defer && es->v[0]->tag==E_ACC && es->v[0]->var!=NULL) {
+                        Var* f = es->v[0]->var;
+                        f->clauses = realloc(f->clauses,
+                            (f->nclauses+1) * sizeof(Expr*));
+                        f->clauses[f->nclauses++] = es->v[i];
+                    }
+                }
+            } else {
+                res_list(&e->u.call.es);
+            }
             // an exit gives its values away, as the value of a block
             if (PROTO != NULL) {
                 List* as = &e->u.call.es;
@@ -1196,11 +1252,23 @@ static void res (Expr* e) {
                 e->vars[0]->pmut = e->u.dcl.mut;
                 e->vars[0]->def = e->u.dcl.set;
                 SELF = e->vars[0];
-                res(e->u.dcl.set);
+                {
+                    int defer = (e->u.dcl.set->tag==E_PROTO && reach_top());
+                    REACH_DEFER += defer;
+                    res(e->u.dcl.set);
+                    REACH_DEFER -= defer;
+                }
                 break;
             }
             // the initialization does not see the new variables
-            res(e->u.dcl.set);
+            {
+                // `val f = func ...` at the top of a file
+                int defer = (e->u.dcl.set!=NULL && e->u.dcl.set->tag==E_PROTO &&
+                             e->u.dcl.n==1 && reach_top());
+                REACH_DEFER += defer;
+                res(e->u.dcl.set);
+                REACH_DEFER -= defer;
+            }
             VarKind kind = !strcmp(e->tk.str,"var") ? V_VAR :
                            !strcmp(e->tk.str,"pin") ? V_PIN : V_VAL;
             e->vars = xalloc(e->u.dcl.n * sizeof(Var*));
@@ -1236,10 +1304,20 @@ static void res (Expr* e) {
                 err(e->tk, "invalid %s : expected 'val %s' inside a block",
                     e->tk.str, e->tk.str);
             }
-            res(e->u.set.src);
+            {
+                // `func f`, `task T` at the top of a file: the body runs
+                // when `f` is called
+                int defer = (e->u.set.proto && e->u.set.src!=NULL &&
+                             e->u.set.src->tag==E_PROTO && reach_top());
+                REACH_DEFER += defer;
+                res(e->u.set.src);
+                REACH_DEFER -= defer;
+            }
             for (int i=0; i<e->u.set.dsts.n; i++) {
                 Expr* dst = e->u.set.dsts.v[i];
+                REACH_OFF++;
                 res(dst);
+                REACH_OFF--;
                 if (dst->tag == E_PUB) {
                     if (LOCKS > 0) {
                         err(e->tk, "invalid lock : unexpected set pub");
@@ -1633,6 +1711,7 @@ Var** resolver_main (Expr* prog, int* n) {
     chk_spawns();
     closed_all();
     thread_all();
+    reach_all();
     err_end();
 
     *n = NGLOBALS;
@@ -1644,10 +1723,11 @@ Var** resolver_main (Expr* prog, int* n) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // The names of the runtime that are not constants: `_G` and `atmos` are
-// mutable tables.
+// mutable tables; `print` is open: it calls the clauses of `to.string`
+// (atmos-threads, 2026-12-13), so a function that calls it is not frozen.
 static int builtin_konst (const char* id) {
     static const char* NO[] = {
-        "_G", "atmos", "$open", "$super", "$super_task",
+        "_G", "atmos", "print", "$open", "$super", "$super_task",
         NULL
     };
     for (int i=0; NO[i]!=NULL; i++) {
@@ -1709,6 +1789,84 @@ static int var_konst (Var* v) {
     return expr_konst(v->init);
 }
 
+// At the top of a file: the main one, or an imported module.
+static int reach_top (void) {
+    return (PROTO==PROTO_MAIN || PROTO->module) && SCOPE->top;
+}
+
+static int reach_after (Tk a, Tk at) {
+    return a.file==at.file &&
+           (a.lin>at.lin || (a.lin==at.lin && a.sep>at.sep));
+}
+
+static Var* reach_var (Var* v, Tk at, Var** seen, int* n);
+
+static Var* reach_proto (Expr* d, Tk at, Var** seen, int* n) {
+    if (d==NULL || d->tag!=E_PROTO || d->proto==NULL) {
+        return NULL;
+    }
+    Proto* p = d->proto;
+    for (int j=0; j<p->ngrefs; j++) {
+        Var* w = p->grefs[j];
+        if (w->csym != NULL) {
+            continue;
+        }
+        Var* b = reach_var(w, at, seen, n);
+        if (b != NULL) {
+            return b;
+        }
+    }
+    return NULL;
+}
+
+// The first global declared after `at` that a use of `v` at `at` may
+// reach: `v` itself, or one that the function that it names reaches.
+static Var* reach_var (Var* v, Tk at, Var** seen, int* n) {
+    for (int i=0; i<*n; i++) {
+        if (seen[i] == v) {
+            return NULL;
+        }
+    }
+    seen[(*n)++] = v;
+    if (reach_after(v->tk, at)) {
+        return v;
+    }
+    Expr* d = (v->def != NULL) ? v->def : v->init;
+    if (d!=NULL && d->tag==E_SET) {
+        d = d->u.set.src;
+    }
+    if (d!=NULL && d->tag==E_CALL && d->u.call.f->tag==E_ACC &&
+        !strcmp(d->u.call.f->tk.str,"$open") && d->u.call.es.n>3)
+    {
+        // the first clause of an open function
+        d = d->u.call.es.v[3];
+    }
+    Var* b = reach_proto(d, at, seen, n);
+    // the clauses that it had got by then
+    for (int i=0; b==NULL && i<v->nclauses; i++) {
+        if (!reach_after(v->clauses[i]->tk, at)) {
+            b = reach_proto(v->clauses[i], at, seen, n);
+        }
+    }
+    return b;
+}
+
+static void reach_all (void) {
+    Var** seen = xalloc((NGLOBALS+8) * sizeof(Var*));
+    for (int i=0; i<NREACH; i++) {
+        int n = 0;
+        Var* v = REACH[i].v;
+        Var* b = reach_var(v, REACH[i].tk, seen, &n);
+        if (b == v) {
+            err(REACH[i].tk, "invalid access : '%s' is declared after "
+                "(line %d)", v->tk.str, v->tk.lin);
+        } else if (b != NULL) {
+            err(REACH[i].tk, "invalid access : '%s' reaches '%s', declared "
+                "after (line %d)", v->tk.str, b->tk.str, b->tk.lin);
+        }
+    }
+}
+
 static void closed_all (void) {
     for (int i=0; i<NPROTOS; i++) {
         Proto* p = PROTOS[i];
@@ -1731,35 +1889,6 @@ static void closed_all (void) {
                     break;
                 }
             }
-        }
-    }
-}
-
-// A thread reaches only globals declared before it, also through the
-// functions that it calls: a global declared after it (a function
-// declared ahead, or what such a function reaches) may still be unset, or
-// be set by the program while the thread reads it.
-static void thr_before (Proto* thr, Proto* p, Proto** seen, int* n) {
-    for (int i=0; i<*n; i++) {
-        if (seen[i] == p) {
-            return;
-        }
-    }
-    seen[(*n)++] = p;
-    for (int j=0; j<p->ngrefs; j++) {
-        Var* v = p->grefs[j];
-        if (v->csym != NULL) {
-            continue;
-        }
-        if (v->tk.file==thr->tk.file && (v->tk.lin>thr->tk.lin ||
-            (v->tk.lin==thr->tk.lin && v->tk.sep>thr->tk.sep)))
-        {
-            err(thr->tk, "invalid thread : '%s' is declared after the thread",
-                v->tk.str);
-        }
-        Expr* d = (v->def != NULL) ? v->def : v->init;
-        if (d!=NULL && d->tag==E_PROTO && d->proto!=NULL) {
-            thr_before(thr, d->proto, seen, n);
         }
     }
 }
@@ -1802,11 +1931,7 @@ static void thread_all (void) {
                     (p->thread == 2) ? "lock" : "thread", v->tk.str);
             }
         }
-        if (p->thread == 1) {
-            Proto** seen = xalloc((NPROTOS+1) * sizeof(Proto*));
-            int n = 0;
-            thr_before(p, p, seen, &n);
-        }
+
     }
     KONST_THR = 0;
 }

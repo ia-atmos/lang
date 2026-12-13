@@ -193,6 +193,8 @@ outside, or emitted out. A constant table is a frozen literal,
 that uses it (a module only when several functions use it): the `&`
 makes any write an error (atmos#176; the author, 2026-12-06: "deve usar
 pin caso seja possivel e determine o menor escopo para aquele valor").
+With computed entries, the table is frozen with `&([...])`: `&[...]`
+takes only literal entries (#65, lang 77995ebf).
 
 To make a scope smaller, move the declaration into the innermost block
 that uses it (an iteration, a branch, a `do`), not the other way round.
@@ -667,6 +669,20 @@ loop _, t in tbls { if t.cond { val o = find(name, t.tbl); if o != nil { return 
 ;; but
 val f = \(tbl) { find(name, tbl) }
 val o = f(A) || (use_cfg && f(B))
+```
+
+### `print` of one literal goes without parentheses (atmos-review#15)
+
+A `print` of one literal argument goes with no parentheses (the author,
+2026-12-11, in atmos-review: "Prefiro sem parenteses"). With several
+arguments or an expression, it keeps them. Applied in lang 99907e7.
+
+```
+;; not
+print("Bye!")
+;; but
+print "Bye!"
+print("Tick", i)
 ```
 
 ## Modules & Libraries
