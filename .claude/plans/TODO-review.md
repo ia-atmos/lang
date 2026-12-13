@@ -108,5 +108,9 @@ physics state itself (`G.car.pub`, `boom.pub`); Cloud, Drop keep tables.
 birds-11 pause (the author, #27): `draw.image("res/pause.png") <-- &[...]`,
 no `pin img`/`pin r` (a string literal and a frozen literal are static).
 
+birds-11 Main (the author, env-pico 0623e5c, #72 there): a `task Main` holds
+the pools and the `par`; the pause stays outside it, `pin main = spawn
+Main()` and `mute main(true/false)` as in rocks; no `:Pause`, no `mute on`.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
