@@ -1,0 +1,3 @@
+;; a function at the top of an imported module runs when it is called
+val m = import "imp/reach.atm"
+print(m.first(10))

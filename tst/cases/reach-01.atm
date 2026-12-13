@@ -1,0 +1,5 @@
+;; code reaches a global only after its declaration: a call of a function
+;; that calls one declared after (it was "got nil" when it ran)
+func a () { b() }
+a()
+func b () { 7 }

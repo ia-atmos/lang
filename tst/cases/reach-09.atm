@@ -1,0 +1,4 @@
+;; a task counts where it is spawned
+task T () { h() }
+spawn T()
+func h () { 1 }

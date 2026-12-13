@@ -1,0 +1,4 @@
+;; a module for reach-11: its functions refer to each other in any order
+func first (n) { second(n) + 1 }
+func second (n) { n * 2 }
+[first=first, second=second]

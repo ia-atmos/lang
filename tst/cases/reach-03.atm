@@ -1,0 +1,3 @@
+;; a direct use before the declaration
+print(g())
+func g () { 7 }

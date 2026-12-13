@@ -3076,6 +3076,21 @@ Inside the body, `f` is the function itself, not a captured copy.
 
 In the outermost block, the form without a modifier declares `f` ahead,
 such that functions may refer to each other regardless of their order.
+The function exists from when its declaration executes: code that runs at
+a point of the file reaches only names declared before that point, also
+through the functions that it refers to, and anything else is a compile
+error:
+
+```
+func a () { b() }
+a()                 ;; error: 'a' reaches 'b', declared after
+func b () { 7 }
+```
+
+The body of a function bound to a name (`func f`, `task T`, `val f = func`,
+a clause) counts where the name is referred to by code that runs; an
+anonymous function and a `spawn` block count where they are written, also
+for what they do after an `await`.
 A second `func f` of the same name is an error, unless it adds a
 [clause](#clauses) to `f`.
 Inside a function, a declaration takes `val`, which is local to each call:
