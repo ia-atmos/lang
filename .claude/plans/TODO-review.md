@@ -86,5 +86,10 @@ Sizes by height (the author, #23, 2026-12-13): an image size gives only `h`
 `pico.get.image(['%', h=0.15], up)` (env-pico, birds and rocks). Rocks sprite
 frames stay fixed. #64 (`get.image` of a layer) was already done in env-pico.
 
+get.* argument order (the author, #24, 2026-12-13): the object first, as in
+draw.*: `get.image(path|layer [, dim|mode])`, `get.text(text, dim)`,
+`get.video(video [, rect|mode])`; asked of the session env-pico (binding,
+doc, tests and the uses in exs); atmos-review reviews the commit.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
