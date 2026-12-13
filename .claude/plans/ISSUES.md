@@ -1747,3 +1747,20 @@ do not), and "ok, pode fazer o merge do debug-on depois do gate".
 Branch debug-on 011f98cf. Gate: clean build, asan make test 0 fail
 (18 fsanitize; lex 36, ast 116, cases 757, golden 443, env 1, cli 59,
 guide 15); merged tree equal to the branch. No `DEBUG` in the ports.
+
+## print-open: string.format is a compile error (to.stringf), print open: merged into main 7a60287b (2026-12-13)
+
+From atmos-libs, via atmos. Author approval verified in the atmos
+transcript ("sim" to 1, compile error for `string.format`; 2, migration
+of the ports by script; and the merge after 1), then here: "sim, pode
+fazer o merge do print-open".
+Branch print-open 72ce72a1. Gate on main (with debug-on) + print-open:
+clean build, asan make test 0 fail (18 fsanitize; lex 36, ast 116,
+cases 760, golden 443, env 1, cli 59, guide 15), test-cfgs 48; merged
+tree equal to the gated one.
+Migration: etc/mig-stringf.py (1e0c9747), report by default, `--apply`
+rewrites; on fresh port clones it changes 1042 calls in 166 files and
+skips 5 files with a local `to`, to rename by hand: sdl-snkrx
+src/attack.atm, env-ray koala_seasons/main.atm, just_do/main.atm,
+retro_maze_3d/main.atm, sdl-tux game/object.atm. The ports are not
+touched by lang; each port session migrates when it updates.
