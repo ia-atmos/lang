@@ -96,5 +96,11 @@ Dead birds in their own pool (the author, #25, 2026-12-13, env-pico
 `deads` and terminates; `pub` keeps only `rect`, no `alive` flag. 08-10:
 `deads` at the top; 11: inside `mute on :Pause`, passed to `Bird`.
 
+Then the author (env-pico 11bb8e6, f75f0ee, 2026-12-13): in birds `pub` is
+the rect itself (`set pub = ['%', ...]`, `Dead(pub)`); pools on top in
+04..11 (11: inside the mute); `math.randomseed()` next to the spawn loop;
+collision test inline in the `if`; `draw.line(bird.pub, &[...])`. Also
+d056b95: storm `string.format` -> `to.stringf` (lang 7a60287b).
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
