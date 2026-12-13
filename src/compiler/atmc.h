@@ -367,6 +367,7 @@ void list_ins (List* l, int i, Expr* e);
 
 // Enables `test` blocks (-t).
 extern int OPT_TEST;
+extern int OPT_DEBUG;
 
 // The numeric types of the build: integers of 32 bits (`ATMOS_INTEGER=32`)
 // and time in milliseconds (`ATMOS_CLOCK=ms`). They bound the literals.
