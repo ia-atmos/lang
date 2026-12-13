@@ -24,7 +24,6 @@ int OPT_THREAD = 0;
 // --debug=syms or asan: the audits of the runtime (atmos-threads)
 int OPT_DEBUG = 0;
 int OPT_THREAD_KILL = 0;
-int OPT_THREAD_LOCK = 0;
 const char* OPT_ENVS[16];
 int OPT_NENVS = 0;
 

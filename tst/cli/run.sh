@@ -177,7 +177,7 @@ ATM
 echo '[ atm=[thread=true] ]' > th.cfg
 check 0 "th" th
 grep -q -- '-DATM_THREAD -pthread' build/*/cmd && [ -f "$(dirname "$ATMOS")/build/libatmos-thr.a" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: thread=true builds with -thr"; cat build/*/cmd; }
-echo '[ atm=[thread=[kill=1000, lock=:native]] ]' > th.cfg
+echo '[ atm=[thread=[kill=1000]] ]' > th.cfg
 check 0 "th" th
 echo '[ atm=[thread=[]] ]' > th.cfg
 check 0 "th" th
@@ -189,8 +189,8 @@ echo '[ atm=[thread=[kill=1s]] ]' > th.cfg
 check 1 "atmos : invalid configuration : th.cfg : atm.thread.kill : expected milliseconds, from 1 to 3600000" th
 echo '[ atm=[thread=[kill=3600001]] ]' > th.cfg
 check 1 "atmos : invalid configuration : th.cfg : atm.thread.kill : expected milliseconds, from 1 to 3600000" th
-echo '[ atm=[thread=[lock=:c]] ]' > th.cfg
-check 1 "atmos : invalid configuration : th.cfg : atm.thread.lock : expected :native" th
+echo '[ atm=[thread=[lock=:native]] ]' > th.cfg
+check 1 "atmos : invalid configuration : th.cfg : unknown field of atm.thread : lock" th
 echo '[ atm=[thread=[x=1]] ]' > th.cfg
 check 1 "atmos : invalid configuration : th.cfg : unknown field of atm.thread : x" th
 mkdir -p et && echo 'pin et = []' > et/env.atm && echo '[ atm=[thread=true] ]' > et/env.cfg

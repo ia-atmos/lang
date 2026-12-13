@@ -1321,3 +1321,8 @@ session changed to Opus 5.5).
       starts a line is unary (decided 2026-12-11 with the author, for the
       result `*e` of a thread), so it is "invalid '*'"; main reads a
       product. To decide.
+- The author 2026-12-13 ("remove a opção lock=:native e a regra"): the
+  option `atm.thread.lock` and the rule of #3g.a (never implemented) are
+  gone: the rule saw only a native literal written in the lock, not a
+  function that holds one, nor a native that blocks. `lock` is now an
+  unknown field of `atm.thread` (tst/cli). M1 of the review is done.

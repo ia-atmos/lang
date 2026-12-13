@@ -432,11 +432,10 @@ static CfgV* cfg_read (const char* path, const char* shown, const char* kind) {
 }
 
 // `atm.thread` (atmos-threads#7): `true`, or a table with `kill` (a
-// positive number of milliseconds, #6.6.1) and `lock` (`:native`,
-// #3g.a), which also turns threads on. Only in the `.cfg` of a program:
+// positive number of milliseconds, #6.6.1), which also turns threads on. Only in the `.cfg` of a program:
 // an environment does not require threads.
 static void cfg_thread (CfgV* v, int prog) {
-    static const char* THR[] = { "kill", "lock", NULL };
+    static const char* THR[] = { "kill", NULL };
     if (!prog) {
         cfg_err("atm.thread : only in the configuration of a program");
     }
@@ -461,13 +460,6 @@ static void cfg_thread (CfgV* v, int prog) {
             cfg_err("atm.thread.kill : expected milliseconds, from 1 to 3600000");
         }
         OPT_THREAD_KILL = (int) n;
-    }
-    CfgV* l = cfg_get(v, "lock");
-    if (l != NULL) {
-        if (l->tab || strcmp(l->s, "native")) {
-            cfg_err("atm.thread.lock : expected :native");
-        }
-        OPT_THREAD_LOCK = 1;
     }
 }
 

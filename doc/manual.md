@@ -662,7 +662,7 @@ error.
 In `atm`, `thread=true` builds the program and its runtime for threads, only
 on a POSIX host (not on the boards, in a browser, or on Android); the table
 form also turns them on: `thread=[kill=1000]` (milliseconds, from 1 to
-3600000) and `thread=[lock=:native]`.
+3600000).
 Only the `.cfg` of a program may ask for threads, not an `env.cfg`.
 With it, `thread () { ... }`, in a task, runs the block as a function on a
 thread of its own, in parallel with the program, and the task awaits it: its
