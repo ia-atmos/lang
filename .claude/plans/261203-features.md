@@ -718,3 +718,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-ray main 953a115 (lang 6de11851): key rule 7b364b9; koala ks_date in C replaced by os.date("!*t"), 8 runs identical; 59/59 plain and ASAN. Key rule (#23 extension) done in all five environments.
 - threads: the author authorized the merge in atmos-threads (2026-12-14, "Sim"); head 5d7dfc50; atmos-lang asked to gate and merge; then 3 ports rename 'move'.
 - threads merged: lang main 75bc29a1 (merge of 45964dde; ASAN cases 855, test-cfgs 96); atmos-threads told; ray-lessmilk, sdl-pingus, sdl-tux told to rename 'move' (5 files).
+- pico-frescogo master afdb689: mkdir and the port listing by posix.fs (env-posix a2a579b), 45/46 plain and ASAN; C left: serial.atm ~57 lines (termios), waiting for the serial binding. ray-lessmilk e3367ae: 'move' renamed, 36/36 identical on lang with threads.
