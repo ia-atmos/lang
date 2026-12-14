@@ -753,3 +753,5 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - rng: the author "Sim" (atmos-threads, 22:15) to merge rng 1f5fb06e; atmos-lang asked to merge.
 - env-sdl: the author "sim, aprova o merge do draw-tux" (atmos); env-sdl asked to merge 5ba3f9c.
 - env-sdl: draw-tux merged (ff 5ba3f9c; main e2fb8b6); sdl-tux told.
+- rng merged into lang main 928bd29c (atmos-lang); pico-astar told.
+- atmos#214: branch bit-mod 844bdb51 (on amp-arg): module bit, operators removed with errors naming bit.*, etc/mig-bit.py 792 sites in 87 files, C of 50 programs equivalent, ASAN green; merge asked to the author.
