@@ -477,6 +477,14 @@ this page.
   into a thread (it owns and writes; back by the result), and the lend
   as freeze, `&x`, unfreeze (read only), with no mechanism of its own.
 
+- **data#10** DECIDED (the author, 2026-12-14): a closure whose
+  captures are all `val`s with a known frozen value is a frozen
+  function; a global read by name and a captured local follow one rule
+  (it changes atmos-const#8a and atmos-threads#4c.1). Found on the way:
+  a capture refers to the box of the variable, not to its value, so it
+  does not show in the count of the value; with frozen closures, any
+  `val` may have a reader that the count does not see (data#7).
+
 Not a decision of the author, for the implementation: one walk in the
 runtime for "exclusive tree" in place of `freeze_chk` and `share_chk`,
 with the list of what is accepted inside as its parameter.

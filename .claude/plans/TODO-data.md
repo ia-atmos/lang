@@ -57,6 +57,19 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   value (`&(big)` passes with `big` captured). The unfreeze of a
   captured local is safe today only because a closure is never frozen.
 
+- data#10, the author 2026-12-14 ("sim, closure com val congelado é
+  congelada"): a closure whose captures are all `val`s with a known
+  frozen value (the same syntactic rule as for a global: a literal,
+  `&[...]`, a frozen function, an `&` expression) is a frozen function.
+  No difference between a global read by name and a captured local. It
+  changes atmos-const#8a and atmos-threads#4c.1: told to `atmos`. To
+  solve in the implementation: a frozen closure that a thread still
+  runs after the block of its captures ended (as a dead frozen table:
+  its contents go with its last reference). Nothing implemented.
+  Consequence for data#7, as presented to him with the option, to
+  confirm: every `val` may have an uncounted reader, so option 2 is no
+  longer safe; option 1 (a `val` is never unfrozen).
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
@@ -65,9 +78,3 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
 - data#6 the names.
 - data#7 unfreeze takes its value from a place, or is refused on globals.
 - data#8 one deep copy; sharing inside a copy.
-- data#10 a frozen function: no difference between a global read by name
-  and a captured local (a closure that captures only `val`s with a known
-  frozen value is frozen). It changes atmos-const#8a and
-  atmos-threads#4c.1: goes through `atmos` if he decides it. It ties to
-  data#7: then every `val` may have an uncounted reader, and option 1
-  (a `val` is never unfrozen) is the consistent one.
