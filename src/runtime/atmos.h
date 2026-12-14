@@ -1767,6 +1767,15 @@ AStatus a_freeze (AVal v, int extra);
 // constant is refused.
 AStatus a_unfreeze (AVal v, int extra);
 
+// The exclusive tree of a value (tab.c): one walk for data.freeze,
+// data.unfreeze, `move` and `share`.
+#define A_TREE_FREEZE   0
+#define A_TREE_UNFREEZE 1
+#define A_TREE_LEND     2
+#define A_TREE_OWN      3
+AStatus a_tree_chk (const char* op, AVal v, int rc, int mode,
+                    void (*add)(AObj*, void*), void* ctx);
+
 // &e (#65, data#11): `v` is static or a constant, else an error; nothing
 // changes.
 AStatus a_frozen_chk (AVal v);
