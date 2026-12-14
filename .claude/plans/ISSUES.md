@@ -1893,7 +1893,7 @@ Gate on main a860d16f + rng: clean, asan make test 0 fail (19 fsanitize;
 cases 858, golden 443, cli 72, guide 15), test-cfgs 96, TSan 0 warnings
 and expected output on thread-59, 81, 82, 83.
 
-## bit: bitwise operators as the module bit (atmos#214): branch bit-mod 844bdb51, not merged
+## bit: bitwise operators as the module bit (atmos#214): branch bit-mod 844bdb51, merged into main bbd3fa98 (2026-12-14)
 
 On top of amp-arg 53069731. Names by the author (atmos, 21:51 "sim,
 bit.and, or, xor, not, shl, shr").
@@ -1910,4 +1910,9 @@ bit.and, or, xor, not, shl, shr").
   doom and env-ray by hand also equal; env-sdl/pingus/tux/flare test
   runs identical before and after.
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 867, golden
-443, cli 72, guide 15), test-cfgs 96. Merge waits for the author.
+443, cli 72, guide 15), test-cfgs 96.
+Merge (with amp-arg 53069731): author approval "Sim" here, 2026-12-14.
+Gate on main af872732 + bit-mod: clean, asan make test 0 fail (19
+fsanitize; cases 868, golden 443, cli 72, guide 15), test-cfgs 96;
+main moved by plans only, merged again as bbd3fa98, tree equal to the
+gated one outside .claude. Ports migrate now (pico-1oom in its session).
