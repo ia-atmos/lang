@@ -1,0 +1,12 @@
+;; `until c, v...` breaks with the values as given, a false or nil too;
+;; `until c` alone breaks with `c`
+print(loop { until true, false })
+print(loop { until true, nil })
+print(loop { until 5 })
+print(loop { until 5, false, 7 })
+val a, b = loop { until true, false, 2 }
+print(a, b)
+func none () { }
+print(loop { until 5, none() })
+var i = 0
+print(loop { set i = i + 1 ; until i == 3, i > 5 })

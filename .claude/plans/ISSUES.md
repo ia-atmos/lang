@@ -1840,3 +1840,16 @@ Gate on main + threads 5d7dfc50: clean build, asan make test 0 fail (19
 fsanitize, thread.c is one more file; ast 116, cases 855, golden 443,
 cli 72, guide 15), test-cfgs 96. Merged with 45964dde: the tree differs
 from the gated one outside .claude by one manual line (prose).
+
+## until-vals: `until c, v...` breaks with the values as given: merged into main acf929ae (2026-12-14)
+
+Reported by atmos-threads (pico-astar): `until c, false` broke with
+`true` (manual: `break (... || c)`, coder did so, loop-04 pinned it).
+The author, in this session (2026-12-14): "Correção".
+- `until c, v...` = `if c { break v... }` (false/nil kept, as `while`);
+  `until c` alone breaks with `c`. Manual "Loops" updated; loop-04.out
+  line 2 is `:ok false`; new case until-vals-01.
+- Ports: 26 `until c, v` sites, none with a false/nil value: no change.
+Gate on branch c14bed85 (from main 4314dd4c): clean, asan make test 0
+fail (19 fsanitize; cases 856, golden 443, cli 72, guide 15); main
+moved only in .claude since; merged tree equal to the gated one.

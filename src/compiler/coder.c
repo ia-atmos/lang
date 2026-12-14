@@ -2394,15 +2394,15 @@ static void gen_break (Unit* u, Expr* e) {
     gen_args(u, &vals, m.n);
 
     if (sp == SP_UNTIL) {
-        // until(c, v, ...) breaks with `v, ...` if `v` holds, else `c`
+        // until(c, v, ...) breaks with `v, ...` as given (a false or nil
+        // too); `until(c)` alone breaks with `c`
         out(u, "if (a_truthy(%s)) {", c.c);
-        out(u, "    if (%s>0 && a_truthy(a_stk[a_top-%s])) {", m.n, m.n);
-        out(u, "        a_pay_pull(%s);", m.n);
-        out(u, "    } else {");
-        out(u, "        a_settop(a_top - %s);", m.n);
-        out(u, "        a_pay_clear();");
-        out(u, "        a_pay_addc(%s);", c.c);
-        out(u, "    }");
+        if (vals.n > 0) {
+            out(u, "    a_pay_pull(%s);", m.n);
+        } else {
+            out(u, "    a_pay_clear();");
+            out(u, "    a_pay_addc(%s);", c.c);
+        }
     } else if (sp == SP_WHILE) {
         out(u, "if (!a_truthy(%s)) {", c.c);
         out(u, "    a_pay_pull(%s);", m.n);

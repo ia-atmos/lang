@@ -4335,7 +4335,8 @@ In addition to `break`, Atmos provides `until` and `while` clauses to escape
 loops on specific conditions:
 
 1. A `break ...` escapes the loop with the values `...`.
-2. An `until <cnd>, ...` is equivalent to `if <cnd> { break (... || <cnd>) }`.
+2. An `until <cnd>, ...` is equivalent to `if <cnd> { break ... }`, and an
+   `until <cnd>` alone to `if <cnd> { break <cnd> }`.
 3. A `while <cnd>, ...` is equivalent to `if not <cnd> { break ... }`.
 
 The values follow the rules for [statement arguments](#statement-arguments).
