@@ -1823,3 +1823,20 @@ transcript (14:00 "sim, aprova o merge do os-more").
 Gate on main + os-more: clean build, asan make test 0 fail (18
 fsanitize; ast 116, cases 773, golden 443, cli 59, guide 15),
 test-cfgs 48; merged tree equal to the gated one.
+
+## threads: thread, share, unshare, lock, move: merged into main 75bc29a1 (2026-12-14)
+
+From atmos-threads, branch threads at 45964dde (code at 26a26a5a, main
+6de11851 merged in). Author approval verified in the atmos-threads
+transcript (14:57 "Sim" to "autorizar o merge de threads na main").
+- Threads under atm=[thread=true]; `move`, `share`, `unshare`, `lock`
+  are keywords for every program.
+- Ports (measured at f7498ca7): 9 of 48 programs use `move` as a bare
+  identifier, in 5 files (ray-lessmilk crazy_snake/play.atm:110,
+  the_three_hearts/play.atm:224; sdl-pingus game/pingu/body.atm:77;
+  sdl-tux game/rect.atm:56, game/session.atm:227); a local rename gives
+  48/48, emitted C identical to main. atmos tells the ports.
+Gate on main + threads 5d7dfc50: clean build, asan make test 0 fail (19
+fsanitize, thread.c is one more file; ast 116, cases 855, golden 443,
+cli 72, guide 15), test-cfgs 96. Merged with 45964dde: the tree differs
+from the gated one outside .claude by one manual line (prose).
