@@ -1481,3 +1481,6 @@ session changed to Opus 5.5).
   is refused (a box holds nothing of outside), so it is
   `data.copy("ana")`; (b) a `move x` whose tree check fails has already
   left `x` with nil.
+- The author, 2026-12-14, on (a): "1". A string literal stored in a box
+  inside a lock stays an error; it is `data.copy("ana")`. One rule, no
+  exception for a literal.
