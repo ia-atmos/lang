@@ -1420,3 +1420,23 @@ session changed to Opus 5.5).
   constant is a frozen function. It asks the author who implements and
   where. On `threads`: wait for that answer; read the record on `data`
   before any change.
+- The small items of the inventory, asked by the author 2026-12-14
+  ("faça os itens menores do inventário agora"):
+  - `os.exit` in a thread is an error (it ended the process under the
+    program). Test thread-75.
+  - U9: a thread reads `WAKE` and the pipe of envs.c (to wake the loop
+    at its end) only after the loop set them (an atomic `WAKE_OK`); a
+    wake before it is not needed, the loop looks at the threads before
+    its first wait.
+  - the header of a frozen value: `clin`, which the program writes (the
+    line of a name, `a_ceil`; the adoption) and a thread reads (its test
+    of a foreign header, `A_SHR_IS`), goes by a relaxed atomic on both
+    sides (`A_CLIN`, `A_CLIN_SET`; the same instruction). `a_born`
+    returns at once in a thread (it read the depth of a value of the
+    program). TSan clean on the reproducer R1.
+  - `a_tagof` of a native of the program does not write its tag from a
+    thread.
+  Left, known and small: the fatal `exit(1)` paths of the runtime from a
+  thread (stack overflow, too many tags); the mark of a box wraps after
+  16M boxes; C called by a thread must not call `atm_emit*`/`atm_step_*`
+  (to say in the manual of the C API).

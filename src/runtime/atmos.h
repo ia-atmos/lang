@@ -58,7 +58,18 @@ extern A_TLS struct AThread* a_thr;
 // in `clin` (A_SHR_BOX, the box in the low bits): a thread inside the
 // `lock` of the box counts it (`a_thr_box`), as one of its own.
 #define A_SHR_BOX 0xFE000000u
-#define A_SHR_IS(o) (((o)->clin & 0xFF000000u) == A_SHR_BOX)
+#define A_SHR_IS(o) ((A_CLIN(o) & 0xFF000000u) == A_SHR_BOX)
+// `clin` of a value of the program that a thread may read (its test of a
+// foreign header) while the program writes it (the line of a name): both
+// sides go by a relaxed atomic, the same instruction, with no race in
+// form. Without threads, the plain field.
+#ifdef ATM_THREAD
+#define A_CLIN(o)       __atomic_load_n(&(o)->clin, __ATOMIC_RELAXED)
+#define A_CLIN_SET(o,x) __atomic_store_n(&(o)->clin, (x), __ATOMIC_RELAXED)
+#else
+#define A_CLIN(o)       ((o)->clin)
+#define A_CLIN_SET(o,x) ((o)->clin = (x))
+#endif
 #ifdef ATM_THREAD
 extern A_TLS uint32_t a_thr_box;
 // the handle of a box that the loop of the program is emitting (its end of
@@ -72,7 +83,7 @@ extern struct AObj* a_shr_emitting;
 extern A_TLS int      a_shr_held;
 extern A_TLS uint32_t a_shr_leak;
 #define A_THR_NEW(o) do { if (a_thr != NULL) { (o)->clin = A_THR_MARK; } } while (0)
-#define A_THR_FOREIGN(o) (a_thr!=NULL && (o)->clin!=A_THR_MARK && (o)->clin!=a_thr_box)
+#define A_THR_FOREIGN(o) (a_thr!=NULL && a_thr_foreign(o))
 #else
 #define A_THR_NEW(o) do { } while (0)
 #define A_THR_FOREIGN(o) 0
@@ -123,6 +134,15 @@ typedef struct AObj {
     // before the first 8-byte field of each object
     uint32_t tag;
 } AObj;
+
+#ifdef ATM_THREAD
+// In a thread: an object that it did not make, nor of the box that it
+// holds (it never writes its header).
+static inline int a_thr_foreign (const AObj* o) {
+    uint32_t c = A_CLIN(o);
+    return c!=A_THR_MARK && c!=a_thr_box;
+}
+#endif
 
 // The former names of the options of the build are refused, so that a
 // program or an environment built with one does not get the defaults in
@@ -1903,6 +1923,13 @@ static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
 static inline void a_born (AVal x, AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) x; (void) v; return;
+#endif
+#ifdef ATM_THREAD
+    // a thread has no pin: it does not read the depth of a value of the
+    // program
+    if (a_thr != NULL) {
+        return;
+    }
 #endif
     if (A_DYN(v) && !x.u.o->pinned) {
         int p = a_pdepth(v);

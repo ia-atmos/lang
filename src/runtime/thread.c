@@ -209,7 +209,7 @@ static void objs_add (Objs* l, AObj* o) {
 #define A_THR_SEEN 0xFFFFFFFEu
 
 static void seen_add (AVal* x, void* ctx) {
-    if (x->type>=A_COUNTED && x->u.o->clin==A_THR_MARK) {
+    if (x->type>=A_COUNTED && A_CLIN(x->u.o)==A_THR_MARK) {
         x->u.o->clin = A_THR_SEEN;
         objs_add((Objs*) ctx, x->u.o);
     }
@@ -217,7 +217,7 @@ static void seen_add (AVal* x, void* ctx) {
 
 static void foreign_inc (AVal* x, void* ctx) {
     (void) ctx;
-    if (x->type>=A_COUNTED && x->u.o->clin!=A_THR_SEEN) {
+    if (x->type>=A_COUNTED && A_CLIN(x->u.o)!=A_THR_SEEN) {
         a_inc(*x);
     }
 }
@@ -228,7 +228,7 @@ static void foreign_inc (AVal* x, void* ctx) {
 // not count. Its first pass marks them, so that the second one tells
 // them from the values of the program.
 static void adopt (AVal v) {
-    if (v.type<A_TAG || v.u.o->clin!=A_THR_MARK) {
+    if (v.type<A_TAG || A_CLIN(v.u.o)!=A_THR_MARK) {
         return;
     }
     Objs l = { NULL, 0, 0 };
@@ -327,7 +327,7 @@ static AStatus copy_flat (AVal v, AVal* out, Objs* fresh) {
 
 static void keep_add (AVal* x, void* ctx) {
     AThread* t = (AThread*) ctx;
-    if (x->type>=A_COUNTED && x->u.o->clin!=A_THR_MARK) {
+    if (x->type>=A_COUNTED && A_CLIN(x->u.o)!=A_THR_MARK) {
         t->keep = realloc(t->keep, (t->nkeep+1) * sizeof(AVal));
         t->keep[t->nkeep++] = *x;
         a_inc(*x);
@@ -354,7 +354,7 @@ static void res_chk (AVal* x, void* ctx) {
     if (*st!=A_OK || x->type<A_TAG) {
         return;
     }
-    if (x->u.o->clin != A_THR_MARK) {
+    if (A_CLIN(x->u.o) != A_THR_MARK) {
         if (!is_frozen(*x)) {
             *st = a_error("invalid thread : result : unexpected %s", what(*x));
         }
@@ -370,7 +370,7 @@ static void res_chk (AVal* x, void* ctx) {
 static AStatus res_deep (AVal v) {
     AStatus st = A_OK;
     res_chk(&v, &st);
-    if (st!=A_OK || v.type<A_TAG || v.u.o->clin!=A_THR_MARK) {
+    if (st!=A_OK || v.type<A_TAG || A_CLIN(v.u.o)!=A_THR_MARK) {
         return st;
     }
     Objs l = { NULL, 0, 0 };
@@ -401,7 +401,7 @@ static AStatus res_of (AThread* t, AVal* ret) {
             if (!A_DYN(v)) {
                 return A_OK;
             }
-            if (v.u.o->clin != A_THR_MARK) {
+            if (A_CLIN(v.u.o) != A_THR_MARK) {
                 // a frozen value of the program: a mutable copy of it, the
                 // thread's own
                 Objs fresh = { NULL, 0, 0 };
@@ -494,7 +494,7 @@ static void* thr_run (void* arg) {
     // the program already, as the call of $thread_ret
     for (int i=0; i<t->nargs; i++) {
         a_push(t->args[i]);
-        if (t->args[i].type>=A_COUNTED && t->args[i].u.o->clin==A_THR_MARK) {
+        if (t->args[i].type>=A_COUNTED && A_CLIN(t->args[i].u.o)==A_THR_MARK) {
             // a copy of `*x`: its reference passes to the thread
             t->args[i] = a_nil();
         }
@@ -592,7 +592,7 @@ static void thr_free (AThread* t) {
     free(t->boxes);
     if (t->hold) {
         a_dec(t->ret);
-    } else if (t->st==A_OK && t->ret.type>=A_COUNTED && t->ret.u.o->clin==A_THR_MARK) {
+    } else if (t->st==A_OK && t->ret.type>=A_COUNTED && A_CLIN(t->ret.u.o)==A_THR_MARK) {
         // a result that nobody took: the thread's reference goes
         adopt(t->ret);
         a_dec(t->ret);
@@ -871,7 +871,7 @@ static AStatus share_chk (AVal v, Objs* l, int depth) {
 
 // The objects of the box `mark` that `v` reaches.
 static void shr_objs (AVal v, uint32_t mark, Objs* l) {
-    if (!A_DYN(v) || v.u.o->clin!=mark) {
+    if (!A_DYN(v) || A_CLIN(v.u.o)!=mark) {
         return;
     }
     for (int i=0; i<l->n; i++) {
@@ -1000,8 +1000,8 @@ AStatus a_shr_in (AVal* dst, AVal v) {
 // A table `h` receives the dynamic value `v`, and one of them is of a
 // box (a_chk_tab): both are of the same box, or it is an error.
 AStatus a_shr_chk (AObj* h, AVal v) {
-    uint32_t m  = A_SHR_IS(h) ? h->clin : 0;
-    uint32_t mx = A_SHR_IS(v.u.o) ? v.u.o->clin : 0;
+    uint32_t m  = A_SHR_IS(h) ? A_CLIN(h) : 0;
+    uint32_t mx = A_SHR_IS(v.u.o) ? A_CLIN(v.u.o) : 0;
     if (mx!=0 && mx!=m) {
         return a_error("invalid set : a value of a shared box leaves it only as a copy '*'");
     }
@@ -1054,7 +1054,7 @@ static const char* list_name (AVal names, int i, char* buf, size_t n);
 static int pay_ok (uint32_t mark) {
     for (int i=0; i<a_pay_n; i++) {
         AVal v = a_pay[i];
-        if (A_DYN(v) && !(v.type==A_STR && v.u.o->clin!=mark)) {
+        if (A_DYN(v) && !(v.type==A_STR && A_CLIN(v.u.o)!=mark)) {
             return 0;
         }
     }
@@ -1144,7 +1144,7 @@ static int audit_at (Audit* a, AObj* o) {
 }
 
 static void audit_walk (Audit* a, AVal v, uint32_t mark) {
-    if (!A_DYN(v) || v.u.o->clin!=mark) {
+    if (!A_DYN(v) || A_CLIN(v.u.o)!=mark) {
         return;
     }
     int i = audit_at(a, v.u.o);
@@ -1290,7 +1290,7 @@ static AStatus unshare (AFunc* self, int argc, AVal* argv) {
                     AVal xs[2] = { t->ents[j].k, t->ents[j].v };
                     for (int q=0; q<2; q++) {
                         if (A_DYN(xs[q]) && A_SHR_IS(xs[q].u.o) &&
-                            xs[q].u.o->clin==s->mark)
+                            A_CLIN(xs[q].u.o)==s->mark)
                         {
                             objs_add(&l, xs[q].u.o);
                         }
@@ -1388,7 +1388,7 @@ AStatus atm_thr_drain (void) {
             continue;
         }
         if (t->st == A_OK) {
-            if (t->ret.type>=A_COUNTED && t->ret.u.o->clin==A_THR_MARK) {
+            if (t->ret.type>=A_COUNTED && A_CLIN(t->ret.u.o)==A_THR_MARK) {
                 // the thread's: adopted with the reference that it had
                 adopt(t->ret);
             } else {

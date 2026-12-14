@@ -1,0 +1,3 @@
+;; a thread does not end the program
+import os
+raw.print(catch true { thread () { os.exit(3) ; 1 } })

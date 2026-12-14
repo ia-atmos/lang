@@ -95,7 +95,21 @@ static int SNAP[FDS_MAX];
 static int NSNAP = 0;
 static int TAKEN = 0;
 
+#ifdef ATM_THREAD
+// A thread wakes the loop (the end of a thread): `WAKE` and the pipe are
+// set by the program when its loop starts, maybe with threads running
+// already; a thread reads them only after that. A wake before it is not
+// needed: the loop looks at the threads before its first wait.
+#include <stdatomic.h>
+static _Atomic int WAKE_OK = 0;
+#endif
+
 void atm_env_wake (void) {
+#ifdef ATM_THREAD
+    if (!atomic_load(&WAKE_OK)) {
+        return;
+    }
+#endif
     void (*w) (void) = WAKE;
     if (w != NULL) {
         w();
@@ -324,6 +338,9 @@ AStatus atm_env_loop (AStatus st) {
     AVal wake  = env_get(0, "wake");
     WAKE = (wake.type == A_NAT) ? (void (*)(void)) a_nat_ptr(wake) : NULL;
     pipe_init();
+#ifdef ATM_THREAD
+    atomic_store(&WAKE_OK, 1);
+#endif
     if (st == A_OK) {
         st = env_steps_chk();
     }

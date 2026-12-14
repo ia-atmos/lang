@@ -834,8 +834,15 @@ AVal a_tagof (AVal v) {
             ANat* n = A_NAT_OF(v);
             if (n->hdr.tag==0 && n->kind!=NULL) {
                 AVal k = a_tagz(n->kind);
-                n->hdr.tag = a_tag_id(k);
+                uint32_t id = a_tag_id(k);
                 a_dec(k);
+#ifdef ATM_THREAD
+                // a native of the program: a thread does not write it
+                if (A_THR_FOREIGN(&n->hdr)) {
+                    return a_tag_str(id);
+                }
+#endif
+                n->hdr.tag = id;
             }
             return a_tag_str(n->hdr.tag);
         }

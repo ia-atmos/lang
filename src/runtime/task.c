@@ -3487,7 +3487,7 @@ void a_ceil (AVal v, int d, uint32_t lin) {
         return;
     }
     o->ceil = (d < 0xFFFF) ? d : 0xFFFF;
-    o->clin = lin;
+    A_CLIN_SET(o, lin);
     // Only the value itself: what it holds is protected by its count.
     // A value held by others than its holder (rc > 1) is not adopted
     // with it (`adopt_rec`, `pin_kid`), and one held only by it goes
@@ -3699,7 +3699,7 @@ static int adopt_ok (AVal v, int d, int root) {
     ADOPT_NEXT = 0;
     for (int i=0; i<n; i++) {
         AdoptV* x = &ADOPT_VIS[i];
-        x->o->clin = x->clin;
+        A_CLIN_SET(x->o, x->clin);
         if (ok && x->ext) {
             x->o->pinned = ADOPT_OUT;
             if (ADOPT_NEXT == ADOPT_CEXT) {
@@ -3752,7 +3752,7 @@ static int adopt_rec (AVal v, int d, int top) {
     }
     // the first one is the value that goes to its owner
     ADOPT_VIS[ADOPT_N] = (AdoptV) { o, o->clin, (ADOPT_N==0) ? 0 : 1, 0 };
-    o->clin   = ADOPT_N++;
+    A_CLIN_SET(o, ADOPT_N++);
     o->pinned = ADOPT_SEEN;
     switch (v.type) {
         case A_TAB: {
