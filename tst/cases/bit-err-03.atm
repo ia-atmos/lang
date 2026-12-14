@@ -1,1 +1,2 @@
-print(~nil)
+import bit
+print(bit.not(nil))

@@ -881,7 +881,8 @@ static Opnd gen_binop_to (Unit* u, Tk tk, const char* op, Opnd x, Opnd y,
         { "??",  "a_is",  ""  }, { "!?",  "a_is",  "!" },
         { NULL, NULL, NULL }
     };
-    // operator, bitwise operation
+    // operator of the compiler, bitwise operation: `bit.and(a, b)` and
+    // the other direct calls of `bit` (resolver.c, bit_call)
     static const char* BITS[][2] = {
         { "&",  "A_BAND" }, { "|",  "A_BOR" }, { "^", "A_BXOR" },
         { "<<", "A_SHL"  }, { ">>", "A_SHR" },

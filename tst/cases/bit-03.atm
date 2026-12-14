@@ -1,0 +1,7 @@
+;; a name `bit` that is not the module: its calls are calls (atmos#214)
+func g (bit) { bit.and(1, 2) }
+print(g([and=\(a, b) { a + b }]))
+do {
+    val bit = [shl=\(a, b) { a ++ b }]
+    print(bit.shl("a", "b"))
+}

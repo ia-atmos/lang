@@ -11,7 +11,7 @@ print(t)
 task T () {
     set pub = 1
     set pub += 1
-    set pub <<= 3
+    set pub *= 8
     print(pub)
 }
 spawn T()

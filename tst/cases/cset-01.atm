@@ -13,9 +13,9 @@ set s ++= to.string(1)
 print(s)
 print(catch true { set s ++= 1 })
 var b = 1
-set b <<= 4
-set b |= 1
-set b &= ~16
-set b ^= 3
-set b >>= 1
+set b *= 16
+set b += 1
+set b -= 16
+set b += 2
+set b //= 2
 print(b)

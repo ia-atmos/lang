@@ -1,1 +1,2 @@
-print(1.5 & 1)
+import bit
+print(bit.and(1.5, 1))

@@ -1,0 +1,2 @@
+import bit
+print(bit.shl(1))

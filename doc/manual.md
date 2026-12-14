@@ -16,7 +16,6 @@
         - `>` `<` `>=` `<=`
         - `+` `-` `*` `/` `//` `%`
         - `!` `||` `&&`
-        - `&` `|` `^` `~` `<<` `>>`
         - `#` `++` `<++` `++>`
     * Identifiers
         - `[A-Za-z_][A-Za-z0-9_]*`
@@ -58,7 +57,7 @@
         - `spawn` `await` `emit` `mute`
         - `par` `watching`
 * STANDARD LIBRARIES
-    - `math` `string` `iter` `vector` `io` `os` `to` `data` `is`
+    - `math` `bit` `string` `iter` `vector` `io` `os` `to` `data` `is`
 * SYNTAX
     * Ambiguities
 
@@ -1113,13 +1112,14 @@ The following operators are supported in Atmos:
     >    <    >=   <=               ;; relational
     +    -    *    /    //   %      ;; arithmetic
     !    ||   &&                    ;; logical
-    &    |    ^    ~    <<   >>     ;; bitwise
     #                               ;; length
     ++                              ;; concatenation
     &                               ;; constant (prefix)
 ```
 
 Operators are used in [operation](#operations) expressions.
+The bitwise operations are functions of the standard module [`bit`](#bit):
+`bit.and(a, b)`, not `a & b`.
 
 The binary operators, except the equivalence and relational ones, also
 combine with `=` to form the compound assignments of the
@@ -1740,7 +1740,8 @@ A constant table is a primary expression: `&[1, 2] -> f` is `f(&[1, 2])`,
 and `f <- &[1, 2]` is `f(&[1, 2])`.
 It is also a call argument with no parentheses, as a table is:
 `f &[1, 2]` is `f(&[1, 2])`, and `f :Pos &[x=1]` is `f(:Pos &[x=1])`.
-Only the constructor is: `f &x` and `f &(e)` are binary, as `f -x` is.
+Only the constructor is: `f &x` and `f &(e)` are errors, as a binary `&`
+(the bitwise and is [`bit.and`](#bit)).
 
 A *frozen function* has no [native code](#native-literals), and every name
 that it reaches, a global read by name or a local that it captures, is a
@@ -1761,8 +1762,8 @@ The functions of the libraries are frozen, except those of
 each value by the open `to.string`, so a function that calls it is not
 frozen; `raw.print` and the functions of `raw.to` are their frozen forms.
 The tables of the standard modules are constants (`math`, `string`,
-`vector`, `os`, `io`, `iter`, `to`, `is`, `data`), as is `raw`, and `_G` is
-not.
+`vector`, `os`, `io`, `iter`, `to`, `is`, `data`, `bit`), as is `raw`, and
+`_G` is not.
 
 #### Checking
 
@@ -1776,8 +1777,9 @@ that use it, as in `val geo = &import "geo.atm"`.
 To check the result of a pipe, use a call or a name:
 `&f(x)`, not `&x->f` (see [Pipes](#pipes)).
 
-A `&` that starts a line is always this prefix, never the binary `&` of the
-line above: the binary `&` stays on the line of its left operand.
+A `&` is always this prefix: there is no binary `&` (the bitwise and is
+[`bit.and`](#bit)), and a `&` that starts a line starts an expression, as
+`&[2]` in `val k = 1` ⏎ `&[2]`.
 
 #### Freezing
 
@@ -3465,8 +3467,7 @@ The only valid locations are
 The second format is a compound assignment, which updates a single location
 with a binary [operation](#operations): `set x OP= e` is equivalent to
 `set x = x OP (e)`, but evaluates the location only once.
-The valid operators are `+` `-` `*` `/` `//` `%` `++` `&` `|` `^` `<<` `>>`
-`&&` `||`.
+The valid operators are `+` `-` `*` `/` `//` `%` `++` `&&` `||`.
 The exception is `++=` on a table or a string, which changes the value of `x`
 in place: on a table, `set x ++= e` puts the entries of `e` into the table of
 `x` itself, as `x ++ e` would put them in a new one, each entry stored as by
@@ -3508,13 +3509,12 @@ Atmos provides the [operators](#operators) as follows:
 - relational: `>` `<` `>=` `<=`
 - arithmetic: `+` `-` `*` `/` `//` `%`
 - logical: `!` `||` `&&`
-- bitwise: `&` `|` `^` `~` `<<` `>>`
 - length: `#`
 - concatenation: `++` `<++` `++>`
 
-Unary operators (`-`, `!`, `~`, `#`, and `&` of a
+Unary operators (`-`, `!`, `#`, and `&` of a
 [constant](#constants-and-frozen-values)) use prefix notation, while binary
-operators (all others, including binary `-` and `&`) use infix notation:
+operators (all others, including binary `-`) use infix notation:
 
 ```
 Expr : OP Expr          ;; unary operation
@@ -3536,18 +3536,17 @@ Atmos mimics the semantics of standard [Lua operators][lua-operators] for
 Note that some operators have a [different syntax](#lua-vs-atmos-subtleties) in
 Lua.
 
-The other arithmetic operators and the bitwise operators follow C:
+The other arithmetic operators follow C:
 
 - `/` is the float division, and always results in a float (`7 / 2` is `3.5`).
 - `//` is the integer division, and truncates towards zero (`-7 // 2` is
   `-3`).
 - `%` is the remainder of `//`, and has the sign of the dividend (`-7 % 3` is
   `-1`).
-- `&` `|` `^` `~` `<<` `>>` operate on integers.
-  The operator `^` is the exclusive or, and `>>` preserves the sign.
 
 A division of integers by zero raises an error.
-The exponentiation is the function [`math.pow`](#math).
+The exponentiation is the function [`math.pow`](#math), and the bitwise
+operations are the functions of [`bit`](#bit), as `bit.and(6, 3)`.
 
 Next, we decribe the operations that Atmos modifies or introduces:
     (`??` `!?`), (`#`), and (`++` `<++` `++>`).
@@ -3563,7 +3562,6 @@ Examples:
 !(true && false)    ;; --> true
 #([1,2,3])          ;; --> 3
 7 // 2              ;; --> 3
-6 & 3               ;; --> 2
 ```
 
 [lua-operators]: https://www.lua.org/manual/5.4/manual.html#3.4
@@ -4015,7 +4013,7 @@ precedence priority (from higher to lower):
 3. inner pipe:
     - single pipe:  `v->f` `f<-v`
 4. prefix:
-    - unary:        `-x` `!v` `#t` `~n` `&e` (not with a single pipe)
+    - unary:        `-x` `!v` `#t` `&e` (not with a single pipe)
 5. infix:
     - binary        `x*y` `r++s` `a || b`
 6. outer pipe:
@@ -4030,18 +4028,10 @@ The binary operators follow the precedences of C, from higher to lower:
 1. `*` `/` `//` `%`
 2. `+` `-`
 3. `++` `<++` `++>`
-4. `<<` `>>`
-5. `&`
-6. `^`
-7. `|`
-8. `<` `<=` `>` `>=`
-9. `==` `!=` `??` `!?`
-10. `&&`
-11. `||`
-
-The only difference to C is that the bitwise operators `&` `^` `|` have
-higher precedence than comparisons, such that `x & 1 == 0` reads as
-`(x & 1) == 0`.
+4. `<` `<=` `>` `>=`
+5. `==` `!=` `??` `!?`
+6. `&&`
+7. `||`
 
 Examples:
 
@@ -5342,8 +5332,8 @@ import math, vector             ;; declares `math` and `vector`
 val it = import iter            ;; the same module, under another name
 ```
 
-The standard modules are `math`, `string`, `vector`, `iter`, `io`, `os`, `to`,
-`is` and `data`.
+The standard modules are `math`, `bit`, `string`, `vector`, `iter`, `io`,
+`os`, `to`, `is` and `data`.
 A standard module is a table with functions, the same table at each `import`
 in any file, built at its first `import`: a program pays only for the
 modules it imports.
@@ -5518,6 +5508,37 @@ es -> iter.v -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5
   [`iter.random`](#iter) uses the same algorithm, each with its own state
 - `math.huge`: the infinity
 - `math.pi`: the value of π
+
+## Bit
+
+The bitwise operations, on integers (a float with an integer value counts as
+that integer; any other value raises an error, as
+`invalid argument to 'bit.and' : expected integer`):
+
+- `bit.and(a, b)`, `bit.or(a, b)`, `bit.xor(a, b)`: the and, the or, and the
+  exclusive or of the bits of `a` and `b`
+- `bit.not(a)`: the complement of the bits of `a` (`bit.not(0)` is `-1`)
+- `bit.shl(a, n)`, `bit.shr(a, n)`: `a` shifted `n` bits to the left or to the
+  right; `bit.shr` preserves the sign (`bit.shr(-8, 1)` is `-4`), a negative
+  `n` shifts to the other side, and a shift of the size of an integer or more
+  gives `0` (or `-1`, for `bit.shr` of a negative `a`)
+
+A direct call, as `bit.and(x, 0xFF)`, is compiled to the operation itself,
+with no call; `bit.and` as a value, as in `iter.fold(s, 0, bit.or)`, is a
+function of the library.
+The functions of `bit` take no [clauses](#clauses)
+(`invalid clause : bit.and takes no clauses`).
+They replace the operators `&` `|` `^` `~` `<<` `>>` and their compound
+assignments, which are errors that name their function
+(`invalid operator '&' : use bit.and(a, b)`);
+`etc/mig-bit.py` rewrites a project.
+
+```
+bit.and(0xF0, 0x3C)             ;; --> 48
+bit.or(bit.shl(1, 4), 1)        ;; --> 17
+bit.and(x, 1) == 0              ;; x is even
+set flags = bit.or(flags, F)    ;; not `set flags |= F`
+```
 
 ## String
 
@@ -6334,8 +6355,8 @@ may surprise a naive reading:
 | [calls](#calls)   | `1 + f x`             | error: use parenthesis  | `1 + (f x)`              |
 | [calls](#calls)   | `f t.x`               | `f(t.x)`                | `f(t).x`                 |
 | [calls](#calls)   | `f -x`                | `f - x`                 | `f(-x)`                  |
-| [calls](#calls)   | `f &[1]`              | `f(&[1])`               | `f & [1]`                |
-| [calls](#calls)   | `f &x`                | `f & x`                 | `f(&x)`                  |
+| [calls](#calls)   | `f &[1]`              | `f(&[1])`               | `bit.and(f, [1])`        |
+| [calls](#calls)   | `f &x`                | error: no binary `&`    | `f(&x)`, `bit.and(f, x)` |
 | [calls](#calls)   | `f x, y`              | `f(x), y`               | `f(x, y)`                |
 | [calls](#calls)   | `f g x`               | error: use parenthesis  | `f(g(x))`, `f(g)(x)`     |
 | [operations](#operations) | `x` ⏎ `-1`    | `x - 1`                 | `x ; -1`                 |

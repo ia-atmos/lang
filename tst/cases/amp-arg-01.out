@@ -4,5 +4,3 @@
 false	invalid set : constant table
 [1, 2]
 false	invalid set : constant table
-2	2
-false	invalid operation '&' : expected number : got function
