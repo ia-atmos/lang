@@ -125,10 +125,24 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   none fits `&[f=f]`. data#10: `atmos` asked the author whether to hold
   it until this discussion closes, then implement on `threads`.
 
+- data#4, the author 2026-12-14. He asked whether `*""` copies outside
+  threads and why (yes: `a_str_mut(atm_K[n])`, a new mutable string
+  with the bytes of the literal at each evaluation, as `[1, 2]` builds
+  a new table), then: "Então não precisa do *. O usuário pode usar
+  copy". Decided: the sign `*` goes completely, the constructor
+  `*"..."` included: a mutable string is `data.copy("abc")`; `*` is
+  only the product, also at the start of a line (env-pico compiles
+  again). No copy by a sign at the borders of threads and locks. It
+  changes atmos-strings (the mutable literal) on main: to tell `atmos`.
+  Measured here: `*"` is in 20 test files (30 uses, 7 of them `*""`),
+  in no example of `exs`, 12 times in the manual; 18 of the 20 files
+  have no `import data`. Open from it: how a value enters a thread as a
+  copy (data#14), and whether `data.copy` of a string needs the import.
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
-- data#4 `*`: the start of a line, and what the sign keeps at the borders
-  (the author: to discuss again).
 - data#6 the names.
 - data#8 one deep copy; sharing inside a copy.
+- data#14 how a copy enters a thread or a lock with no sign: `move c =
+  data.copy(t)` in the list, or a declaration before.

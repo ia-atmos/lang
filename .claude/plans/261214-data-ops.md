@@ -455,10 +455,9 @@ this page.
   `move x`, in the list of a thread and on its last expression.
 - **data#3** Whether what is made inside a lock belongs to the box with
   no copy (today `set s.x = *[1]` is required).
-- **data#4** `*` at the start of a line: a prefix on this branch, in
-  every program, with or without threads (a product on main; env-pico
-  `exs/storm/physics.atm:81` does not compile here). If `*` is only
-  the constructor of a string, it is a prefix only before `"`.
+- **data#4** DECIDED (the author, 2026-12-14): the sign `*` goes
+  completely, the constructor `*"..."` included (a mutable string is
+  `data.copy("abc")`); `*` is only the product.
 - **data#5** DECIDED (the author, 2026-12-14, "1"): the copy is only
   the function `data.copy(v)`, no keyword. The sign `*` is to be
   discussed again (with data#4).
