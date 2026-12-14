@@ -30,6 +30,9 @@ static const char* OPS[] = {
     "+", "-", "*", "/", "//", "%",
     "!",
     "++", "<++", "++>",
+    // `&` is the constant prefix; the others are not operators of the
+    // language (atmos#214), and the parser refuses them with the name of
+    // their function in `bit`; `<<` and `>>` also nest await patterns
     "&", "|", "^", "~", "<<", ">>",
     "+=", "-=", "*=", "/=", "//=", "%=", "++=",
     "&=", "|=", "^=", "<<=", ">>=", "&&=", "||=",

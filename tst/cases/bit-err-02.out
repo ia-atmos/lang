@@ -1,3 +1,4 @@
 ==> ERROR:
- v  bit-err-02.atm:1 (throw)
-==> invalid operation '|' : expected number : got bytes
+ |  bit-err-02.atm:3 (call)
+ v  bit-err-02.atm:3 (throw)
+==> invalid argument to 'bit.or' : expected number : got bytes

@@ -1,0 +1,1 @@
+bit-err-09.atm : line 1 : near '<<' : lambda error : invalid operator '<<' : use bit.shl

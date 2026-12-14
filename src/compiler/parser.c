@@ -34,6 +34,33 @@ static Tk TK1;
 
 static const char* UNOS[] = { "-", "#", "!", "~", "&", NULL };
 
+// The bitwise operators are functions of the standard module `bit`
+// (atmos#214): `a & b` is `bit.and(a, b)`. Each removed operator, and its
+// compound assignment, is an error that names its function.
+static const char* BITOPS[][2] = {
+    { "&",   "bit.and" }, { "|",   "bit.or"  }, { "^",   "bit.xor" },
+    { "<<",  "bit.shl" }, { ">>",  "bit.shr" }, { "~",   "bit.not" },
+    { "&=",  "bit.and" }, { "|=",  "bit.or"  }, { "^=",  "bit.xor" },
+    { "<<=", "bit.shl" }, { ">>=", "bit.shr" },
+    { NULL, NULL }
+};
+
+static void bitop_err (Tk tk) {
+    for (int i=0; BITOPS[i][0]!=NULL; i++) {
+        if (!strcmp(BITOPS[i][0], tk.str)) {
+            if (tk.str[strlen(tk.str)-1] == '=') {
+                err(tk, "invalid operator '%s' : use set x = %s(x, e)",
+                    tk.str, BITOPS[i][1]);
+            } else if (!strcmp(tk.str, "~")) {
+                err(tk, "invalid operator '~' : use bit.not(e)");
+            } else {
+                err(tk, "invalid operator '%s' : use %s(a, b)",
+                    tk.str, BITOPS[i][1]);
+            }
+        }
+    }
+}
+
 static const char* BINS[] = {
     "==", "!=",
     "??", "!?",
@@ -41,7 +68,6 @@ static const char* BINS[] = {
     ">", "<", ">=", "<=",
     "||", "&&",
     "++", "<++", "++>",
-    "&", "|", "^", "<<", ">>",
     NULL
 };
 
@@ -56,6 +82,7 @@ static Expr* parser_2_suf (Expr* pre);
 static Expr* parser_3_met (Expr* pre);
 static Expr* parser_4_pre (Expr* pre);
 static void konst_mark (Expr* e);
+static int  is_konst_ctor (Expr* e);
 static Expr* parser_5_bin (Expr* pre);
 static Expr* parser_6_pip (Expr* pre);
 static Expr* loop_pipe (Tk tk, Patt* p, int n, Tk* ids, Expr* blk);
@@ -203,7 +230,8 @@ static int PTOP = 0;
 // The standard modules (atmos-libs#30a), in the order of the runtime
 // (std.c, MODS).
 const char* STDS[] = {
-    "math", "string", "vector", "iter", "io", "os", "to", "is", "data", NULL
+    "math", "string", "vector", "iter", "io", "os", "to", "is", "data", "bit",
+    NULL
 };
 
 // The first token of the statement being parsed, and its list: `import
@@ -815,6 +843,13 @@ static Expr* parser_lambda (void) {
     // operator lambda: \- is \(a,b){ a - b }
     if (p->u.proto.tag.str==NULL && accept_tag(TK_OP)) {
         Tk op = TK0;
+        // \& is bit.and, a function (atmos#214)
+        for (int i=0; i<6; i++) {
+            if (!strcmp(BITOPS[i][0], op.str)) {
+                err(op, "lambda error : invalid operator '%s' : use %s",
+                    op.str, BITOPS[i][1]);
+            }
+        }
         Tk a = tk_id(op, "a");
         Tk b = tk_id(op, "b");
         Expr* e = NULL;
@@ -1202,6 +1237,7 @@ static Expr* parser_set (void) {
             err(TK1, "invalid assignment : expected single destination");
         }
         next();
+        bitop_err(TK0);
         set->u.set.op = xstrndup(TK0.str, TK0.len-1);
     } else {
         accept_str_err("=");
@@ -2044,10 +2080,28 @@ static Patt* parser_await_blk (int blk) {
 //  - a name, a number, nil, true, false:  f x, f 10, f nil
 // A name may carry fields and indexes, but not a call: f t.x is f(t.x).
 // The argument binds tighter than any operator: f x + 1 is f(x) + 1.
+// `&[` with no space: a constant table is an atom as `[` is (atmos#214);
+// `f &x`, `f &(e)` stay binary, as `f -x` does.
+static int check_amp_tab (void) {
+    if (!check_str("&")) {
+        return 0;
+    }
+    Lex lex = lexer_save();
+    Tk t1 = TK1;
+    Tk t0 = TK0;
+    next();
+    int ret = check_str("[") && TK0.sep==TK1.sep;
+    lexer_restore(lex);
+    TK1 = t1;
+    TK0 = t0;
+    return ret;
+}
+
 static int check_call_cons (void) {
     return check_str("[") || check_str("\\") ||
            check_tag(TK_STR) || check_tag(TK_TAG) ||
-           check_tag(TK_NAT) || check_tag(TK_CLK);
+           check_tag(TK_NAT) || check_tag(TK_CLK) ||
+           check_amp_tab();
 }
 
 static int check_call_name (void) {
@@ -2839,6 +2893,22 @@ static Expr* parser_2_suf (Expr* pre) {
             ret->u.call.es = parser_list(")");
             accept_str_err(")");
             jux = 0;
+        } else if (check_amp_tab()) {
+            // f &[t]  :T &[t]: as `&[t] -> f` (#65)
+            ret = mk(E_CALL, TK1);
+            ret->u.call.f = e;
+            accept_str_err("&");
+            Tk tk = TK0;
+            Expr* x = parser_1_prim();
+            if (is_konst_ctor(x)) {
+                konst_mark(x);
+            } else {
+                Expr* u = mk(E_UNO, tk);
+                u->u.uno.e = x;
+                x = u;
+            }
+            list_add(&ret->u.call.es, x);
+            jux = 1;
         } else if (check_call_cons()) {
             // f "s"  f [t]  f :X
             ret = mk(E_CALL, TK1);
@@ -3012,6 +3082,10 @@ static Expr* parser_4_pre_ (Expr* pre) {
     }
     next();
     Tk tk = TK0;
+    // ~x is bit.not(x) (atmos#214)
+    if (!strcmp(tk.str, "~")) {
+        bitop_err(tk);
+    }
     // &[...]  &:X [...]: a literal, a primary, so `&[1] -> f` is f(&[1])
     // (#65)
     if (!strcmp(tk.str,"&") && TK0.sep==TK1.sep &&
@@ -3045,17 +3119,13 @@ static Expr* parser_4_pre_ (Expr* pre) {
 }
 
 // Binary operators follow the precedence of C, from the weakest
-// level, and associate to the left. Unlike C, the bitwise operators
-// bind stronger than the comparisons.
+// level, and associate to the left. The bitwise operators are
+// functions of `bit` (atmos#214).
 static const char* LEVELS[][8] = {
     { "||", NULL },
     { "&&", NULL },
     { "==", "!=", "??", "!?", NULL },
     { "<", "<=", ">", ">=", NULL },
-    { "|", NULL },
-    { "^", NULL },
-    { "&", NULL },
-    { "<<", ">>", NULL },
     { "++", "<++", "++>", NULL },
     { "+", "-", NULL },
     { "*", "/", "//", "%", NULL },
@@ -3082,6 +3152,8 @@ static int check_level (int lvl) {
     if (!strcmp(TK1.str,"&") && TK0.sep!=TK1.sep) {
         return 0;
     }
+    // a binary `&`, `|`, `^`, `<<`, `>>` (atmos#214)
+    bitop_err(TK1);
     for (int i=0; i<8 && LEVELS[lvl][i]!=NULL; i++) {
         if (!strcmp(LEVELS[lvl][i], TK1.str)) {
             return 1;

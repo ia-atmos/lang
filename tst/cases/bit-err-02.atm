@@ -1,1 +1,3 @@
-print(1 | "x")
+import bit
+val f = bit.or
+print(f(1, "x"))

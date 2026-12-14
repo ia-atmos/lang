@@ -1,0 +1,1 @@
+bit-err-04.atm : line 1 : near '&' : invalid operator '&' : use bit.and(a, b)

@@ -1,0 +1,9 @@
+18	52	-6
+[16, 32, 48]
+4	function: 0x?	true
+7
+[8, m=-1]
+15
+2
+false	invalid argument to 'bit.and' : expected number : got nil
+false	invalid argument to 'bit.shl' : expected integer

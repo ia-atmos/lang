@@ -1220,16 +1220,16 @@ AStatus a_neg (AVal* dst, AVal a) {
     return A_OK;
 }
 
-static const char* BITS[] = { "&", "|", "^", "<<", ">>" };
+static const char* BITS[] = { "bit.and", "bit.or", "bit.xor", "bit.shl", "bit.shr" };
 
-// Operand of a bitwise operation as an integer.
+// Argument of a bitwise operation, `bit.and` (atmos#214), as an integer.
 static AStatus bit_int (const char* op, AVal v, int64_t* i) {
     if (!a_isnum(v)) {
-        return a_error("invalid operation '%s' : expected number : got %s",
+        return a_error("invalid argument to '%s' : expected number : got %s",
             op, a_typename(v));
     }
     if (!a_toint(v, i)) {
-        return a_error("invalid operation '%s' : expected integer", op);
+        return a_error("invalid argument to '%s' : expected integer", op);
     }
     return A_OK;
 }
@@ -1279,7 +1279,7 @@ AStatus a_bit (ABit op, AVal* dst, AVal a, AVal b) {
 
 AStatus a_bnot (AVal* dst, AVal a) {
     int64_t x = 0;
-    if (bit_int("~", a, &x) != A_OK) {
+    if (bit_int("bit.not", a, &x) != A_OK) {
         return A_ERROR;
     }
     a_set(dst, a_int((AInt)~x));

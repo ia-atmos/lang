@@ -38,6 +38,8 @@ AVal atm_g_is;
 AVal atm_g_data;
 AVal atm_g_env;
 AVal atm_g_math;
+// `bit`: the bitwise operations (atmos#214)
+AVal atm_g_bit;
 // `_G`: the table of the program, seen by every module
 AVal atm_g_G;
 
@@ -750,6 +752,37 @@ static AStatus math_min (AFunc* self, int argc, AVal* argv) {
 static AStatus math_max (AFunc* self, int argc, AVal* argv) {
     (void) self;
     return math_minmax(1, argc, argv);
+}
+
+// bit.and(a, b), bit.or, bit.xor, bit.shl(a, n), bit.shr(a, n),
+// bit.not(a) (atmos#214): the bitwise operations, on integers. A direct
+// call `bit.and(a, b)` is compiled to the operation itself; these
+// functions are its value, `f(bit.and)`.
+#define BIT2(name, op)                                                  \
+    static AStatus bit_##name (AFunc* self, int argc, AVal* argv) {     \
+        (void) self;                                                    \
+        AVal d = a_nil();                                               \
+        if (a_bit(op, &d, arg(argc,argv,0), arg(argc,argv,1)) != A_OK) { \
+            return A_ERROR;                                             \
+        }                                                               \
+        a_push(d);                                                      \
+        return A_OK;                                                    \
+    }
+
+BIT2(and, A_BAND)
+BIT2(or,  A_BOR)
+BIT2(xor, A_BXOR)
+BIT2(shl, A_SHL)
+BIT2(shr, A_SHR)
+
+static AStatus bit_not (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal d = a_nil();
+    if (a_bnot(&d, arg(argc,argv,0)) != A_OK) {
+        return A_ERROR;
+    }
+    a_push(d);
+    return A_OK;
 }
 
 // The generator of `math.random` and `iter.random` (atmos-iter#62a):
@@ -2015,6 +2048,16 @@ static void mod_math (void) {
     konst(atm_g_math, "pi",   a_num(3.14159265358979323846));
 }
 
+static void mod_bit (void) {
+    atm_g_bit = a_tab();
+    field(atm_g_bit, "and", bit_and);
+    field(atm_g_bit, "or",  bit_or);
+    field(atm_g_bit, "xor", bit_xor);
+    field(atm_g_bit, "not", bit_not);
+    field(atm_g_bit, "shl", bit_shl);
+    field(atm_g_bit, "shr", bit_shr);
+}
+
 // `iter` (atmos-iter#76, #90): one module, in
 // liter.c.
 static void mod_iter (void) {
@@ -2084,6 +2127,7 @@ static const struct {
     { "to",     &atm_g_to,     mod_to                },
     { "is",     &atm_g_is,     mod_is                },
     { "data",   &atm_g_data,   mod_data              },
+    { "bit",    &atm_g_bit,    mod_bit               },
 };
 #define MODS_N ((int) (sizeof(MODS) / sizeof(MODS[0])))
 

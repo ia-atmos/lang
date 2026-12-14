@@ -2371,6 +2371,7 @@ extern AVal atm_g_assert;
 extern AVal atm_g_is;
 extern AVal atm_g_data;
 extern AVal atm_g_math;
+extern AVal atm_g_bit;
 extern AVal atm_g_env;      // $env, internal (atmos-envs#18)
 extern AVal atm_g_string;
 extern AVal atm_g_vector;

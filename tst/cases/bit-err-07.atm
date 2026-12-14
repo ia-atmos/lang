@@ -1,0 +1,2 @@
+import bit
+var func bit.and (v :T) { 0 }

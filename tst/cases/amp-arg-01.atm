@@ -1,0 +1,10 @@
+;; `&[` is a call argument with no parentheses, as `[` (atmos#214);
+;; `f &x` is an error, as `f -x` (a binary operator, atmos#214)
+func f (t) { t }
+print(f &[1, 2])
+print(f &[x=1]@:x)
+print(f :Pos &[x=1])
+print(catch true { set (f &[1])@0 = 9 })
+val a = 1
+print(f &[a, 2])
+print(catch true { set (f &[a])@0 = 9 })

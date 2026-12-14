@@ -203,6 +203,68 @@ static void scope_pop (void) {
 
 static Var* lookup (const char* id);
 
+// `bit.and(a, b)` and the other direct calls of the standard module
+// `bit` (atmos#214): the operation itself, as the operators `&`, `|`,
+// `^`, `<<`, `>>`, `~` were, with no call. The name `bit` is the module
+// here (a local that hides it is not), and the module is a constant, so
+// the call is always that function. The field of the call, or NULL.
+static const char* bit_field (Expr* f) {
+    if (f->tag!=E_INDEX || f->u.index.kind!=IDX_EXPR ||
+        f->u.index.t->tag!=E_ACC || f->u.index.idx==NULL ||
+        f->u.index.idx->tag!=E_TAG)
+    {
+        return NULL;
+    }
+    Var* v = (f->u.index.t->var != NULL) ? f->u.index.t->var :
+             lookup(f->u.index.t->tk.str);
+    if (v==NULL || v->std==NULL || strcmp(v->std, "bit")) {
+        return NULL;
+    }
+    return f->u.index.idx->tk.str;
+}
+
+static int bit_call (Expr* e) {
+    // field, operator of the compiler, arity
+    static const struct { const char* f; const char* op; int n; } BITS[] = {
+        { ":and", "&",  2 }, { ":or",  "|",  2 }, { ":xor", "^", 2 },
+        { ":shl", "<<", 2 }, { ":shr", ">>", 2 }, { ":not", "~", 1 },
+    };
+    const char* fld = bit_field(e->u.call.f);
+    if (fld == NULL) {
+        return 0;
+    }
+    List* es = &e->u.call.es;
+    for (int i=0; i<es->n; i++) {
+        if (es->v[i]->tag == E_DOTS) {
+            return 0;
+        }
+    }
+    for (int i=0; i<6; i++) {
+        if (strcmp(BITS[i].f, fld)) {
+            continue;
+        }
+        if (es->n != BITS[i].n) {
+            err(e->u.call.f->u.index.idx->tk, "invalid call : bit.%s : expected %d argument%s",
+                fld+1, BITS[i].n, (BITS[i].n == 1) ? "" : "s");
+        }
+        Expr* a = es->v[0];
+        Expr* b = (BITS[i].n == 2) ? es->v[1] : NULL;
+        e->tk.str = BITS[i].op;
+        if (b == NULL) {
+            e->tag = E_UNO;
+            memset(&e->u, 0, sizeof(e->u));
+            e->u.uno.e = a;
+        } else {
+            e->tag = E_BIN;
+            memset(&e->u, 0, sizeof(e->u));
+            e->u.bin.e1 = a;
+            e->u.bin.e2 = b;
+        }
+        return 1;
+    }
+    return 0;
+}
+
 // `$import(i)`, of `import iter` (atmos-libs#30a): the name of the
 // standard module, or NULL for any other expression.
 static const char* std_of (Expr* e) {
@@ -1126,6 +1188,10 @@ static void res (Expr* e) {
             break;
 
         case E_CALL:
+            if (bit_call(e)) {
+                res(e);
+                break;
+            }
             e->u.call.sp = special(e->u.call.f);
             switch (e->u.call.sp) {
                 case SP_NONE:
@@ -1161,6 +1227,11 @@ static void res (Expr* e) {
                     res(es->v[i]);
                     REACH_OFF   -= off;
                     REACH_DEFER -= defer;
+                    // the direct calls of `bit` are the operation itself
+                    if (off && bit_field(es->v[0])!=NULL) {
+                        err(es->v[0]->u.index.idx->tk, "invalid clause : bit.%s takes no clauses",
+                            bit_field(es->v[0])+1);
+                    }
                     if (defer && es->v[0]->tag==E_ACC && es->v[0]->var!=NULL) {
                         Var* f = es->v[0]->var;
                         f->clauses = realloc(f->clauses,
