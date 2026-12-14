@@ -1516,3 +1516,6 @@ session changed to Opus 5.5).
   test` (cases 855, no failure), `make test-cfgs` 96, TSan 0 warnings on
   8 tests. Ports (atmos-lang): 9 of 48 programs use `move` as an
   identifier, in 5 files; a rename gives 48/48.
+- The author, 2026-12-14, to "authorize the merge of `threads` into
+  `main`" (head f04c2fde, gate green at 26a26a5a): "Sim". atmos-lang
+  merges; this session does not.
