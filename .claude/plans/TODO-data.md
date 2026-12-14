@@ -177,6 +177,17 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   today. The flat copy of the list of a thread and the deep copy of a
   lock go with the sign `*` (data#4).
 
+- data#16, the author 2026-12-14 ("1: sim, freeze e unfreeze viram
+  data.freeze e data.unfreeze"), after his question "Quais precisam ser
+  keywords, quais podem ser data.*?": `data.freeze(x)` and
+  `data.unfreeze(x)` are functions, as `data.copy`. It revises data#1
+  for these two: they do not empty a place, and after data#7 the
+  compiler does not need to see them. The only new keyword is `move`.
+  Keywords because they empty a place, have a body or await: `pin`,
+  `unpin`, `move`, `share`, `unshare`, `lock`, `thread`. For the
+  implementation: the function must discount the reference of its own
+  call in the check of one reference (not tested).
+
 ## Open
 
 - data#6 the names.

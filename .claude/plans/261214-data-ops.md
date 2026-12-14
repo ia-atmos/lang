@@ -508,6 +508,10 @@ this page.
   data#11: a constant is born, never made; a table filled by writes
   needs `freeze` and is not a constant.
 
+- **data#16** DECIDED (the author, 2026-12-14, "1"): freeze and
+  unfreeze are the functions `data.freeze(x)` and `data.unfreeze(x)`
+  (it revises data#1 for these two); the only new keyword is `move`.
+
 Not a decision of the author, for the implementation: one walk in the
 runtime for "exclusive tree" in place of `freeze_chk` and `share_chk`,
 with the list of what is accepted inside as its parameter.
