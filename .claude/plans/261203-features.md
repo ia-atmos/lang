@@ -717,3 +717,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-posix main a2a579b: posix.fs (mkdir, dir, exists) as a plain module by import, gate plain and ASAN; go given after checking the author's words; pico-frescogo and pico-1oom told to replace their fs C. Next there, with the author: clock or serial.
 - env-ray main 953a115 (lang 6de11851): key rule 7b364b9; koala ks_date in C replaced by os.date("!*t"), 8 runs identical; 59/59 plain and ASAN. Key rule (#23 extension) done in all five environments.
 - threads: the author authorized the merge in atmos-threads (2026-12-14, "Sim"); head 5d7dfc50; atmos-lang asked to gate and merge; then 3 ports rename 'move'.
+- threads merged: lang main 75bc29a1 (merge of 45964dde; ASAN cases 855, test-cfgs 96); atmos-threads told; ray-lessmilk, sdl-pingus, sdl-tux told to rename 'move' (5 files).
