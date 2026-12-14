@@ -70,11 +70,27 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   confirm: every `val` may have an uncounted reader, so option 2 is no
   longer safe; option 1 (a `val` is never unfrozen).
 
+- data#7, the author 2026-12-14 ("dois estados, constante e
+  congelado"), after his question "se valor & fosse diferente de um
+  freeze, então não teria esse problema extra?": mutability has three
+  states. Constant: a literal (`&[...]`, `"abc"`), or a value declared
+  with `&`; never unfrozen; what a frozen function may read by name.
+  Frozen: by `freeze x`; `unfreeze x` gives the writing back, in place,
+  in any place (a `val` included); a frozen function does not read it
+  by name. The promise "for ever" is a bit of the value, not the word
+  `val`. Not chosen: one frozen state with `val` never unfrozen; the
+  unfreeze that takes the value from its place. It opens data#11 and
+  data#12.
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
 - data#4 `*`: the start of a line, and what the sign keeps at the borders
   (the author: to discuss again).
 - data#6 the names.
-- data#7 unfreeze takes its value from a place, or is refused on globals.
 - data#8 one deep copy; sharing inside a copy.
+- data#11 how a value of run time becomes a constant (`val geo = &import`,
+  `&([x])` today): `&e` seals, `&(e)` stays as "freeze for ever", or a
+  keyword.
+- data#12 what `&x` accepts in the list of a thread or of a lock (the lend
+  needs a frozen value that is not sealed).

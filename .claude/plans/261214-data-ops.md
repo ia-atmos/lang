@@ -463,12 +463,13 @@ this page.
   the function `data.copy(v)`, no keyword. The sign `*` is to be
   discussed again (with data#4).
 - **data#6** The names (freeze, unfreeze, share, unshare, the taker).
-- **data#7** Unfreeze is not an operation "on the value only", as
-  freeze is: the place that keeps the value may be a global that a
-  frozen function or a running thread reads, with no counted
-  reference. Either it takes its value from a place, as a move
-  (`unfreeze(unpin f)`: a `val` cannot be emptied, so a constant can
-  never be unfrozen), or it is refused for a value that a global holds.
+- **data#7** DECIDED (the author, 2026-12-14): two states, constant
+  and frozen. A constant (a literal, or a value declared with `&`) is
+  never unfrozen, and is what a frozen function reads by name; a frozen
+  value (by `freeze x`) is unfrozen in place, in any place. So the
+  property "Mutability" of section 4 has three values: mutable, frozen,
+  constant, with one more bit in the object. Sections 2.2, 2.3 and 4
+  describe the code of today, with one frozen state.
 - **data#8** The copies: one deep copy everywhere, or keep the flat
   copy of the list of a thread (M2 of the review); and whether a copy
   keeps the sharing inside the value (today it never does, while a
@@ -484,6 +485,9 @@ this page.
   a capture refers to the box of the variable, not to its value, so it
   does not show in the count of the value; with frozen closures, any
   `val` may have a reader that the count does not see (data#7).
+
+- **data#11** How a value of run time becomes a constant.
+- **data#12** What `&x` accepts in the list of a thread or of a lock.
 
 Not a decision of the author, for the implementation: one walk in the
 runtime for "exclusive tree" in place of `freeze_chk` and `share_chk`,
