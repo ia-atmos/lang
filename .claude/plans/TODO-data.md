@@ -139,6 +139,12 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   have no `import data`. Open from it: how a value enters a thread as a
   copy (data#14), and whether `data.copy` of a string needs the import.
 
+- `atmos` 2026-12-14, the measure of `*"..."` in the 16 repos (by
+  atmos-lang, with the lexer of main): 16 sites in 9 files, 15 of them
+  `*""` (the other: ray-lessmilk lib/engine.atm:84, `*"0."`); 3 of the 9
+  files import `data`. pico-1oom 5, pico-slides 5, ray-lessmilk 4,
+  sdl-flare 1, sdl-snkrx 1. Two sites are `*"" ++ x` (a copy of `x`).
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
