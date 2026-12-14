@@ -724,3 +724,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - until-vals merged: lang main acf929ae (the author in atmos-lang: "Correção"): 'until c, v' breaks with the values as given; no port change. sdl-tux 2d447ec: 'move' renamed, 73/73. atmos-threads told.
 - walk: the author "sim, aprova o merge do walk" (2026-12-14); atmos-lang gates and merges head 1922f46b.
 - walk merged: lang main 2ea57d07 (--no-ff of 1922f46b; ASAN cases 856, test-cfgs 96, TSan clean on 8 thread tests); atmos-threads told.
+- env-sdl drawing proposal (fractions, batch/tiles, filter): the author decides there ("pergunte lá. Respondo lá"); env-sdl asked to put the items to him one at a time.
