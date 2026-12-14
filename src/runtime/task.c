@@ -3931,7 +3931,7 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
         return a_err_fin(t);
     }
     if (a_is_frozen(t)) {
-        return a_error("invalid unpin : frozen table");
+        return a_error("invalid unpin : %s table", a_frozen_name(t));
     }
     // the general read: a_tab_place gives NULL also for a key that is
     // not the first of its chain (review D-L1)

@@ -1,5 +1,5 @@
-;; a pin of a frozen literal only refers to it, as a val (atmos#177): the
-;; same table at each evaluation, it may leave its block, and it is frozen
+;; a pin of a constant literal only refers to it, as a val (atmos#177): the
+;; same table at each evaluation, it may leave its block, and it is a constant
 var s = 0
 var prev = nil
 var same = true

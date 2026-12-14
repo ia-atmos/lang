@@ -1,5 +1,5 @@
-;; &e: the value of any expression is checked: static or frozen, else an
-;; error; nothing changes (#65)
+;; &e: the value of any expression is checked: static or a constant, else
+;; an error; nothing changes (#65, data#11)
 val k = &[1]
 func f () { k }
 print(&f() == k)
@@ -11,7 +11,7 @@ print(catch true { &t })
 var c = 0
 val h = func () { c }
 print(catch true { &h })
-;; a name of a frozen expression is frozen for the closed functions
+;; a name of a constant expression is a constant for the frozen functions
 val kf = &f()
 func usekf () { kf@0 }
-print((&([u=usekf])).u())
+print((&[u=usekf]).u())

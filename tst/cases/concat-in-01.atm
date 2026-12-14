@@ -1,4 +1,4 @@
-import iter, to ; ;; concatenation in place (atmos#131a): `a <++ b` appends the members of `b`
+import iter, to, data ; ;; concatenation in place (atmos#131a): `a <++ b` appends the members of `b`
 ;; to `a` and gives `a`; `a ++> b` puts the members of `a` at the start of
 ;; `b` and gives `b`; the other side is any iterable, keys ignored
 val v = [1]
@@ -28,17 +28,17 @@ print([] <++ f)                                 ;; [1, 2, 3]
 print([] <++ to.vector(3))                     ;; [0, 1, 2]
 
 ;; bytes: a string gives its bytes, an integer one byte
-val s = *"ab"
+val s = data.copy("ab")
 print(s <++ "cd", s)                            ;; abcd abcd
 print("xy" ++> s)                               ;; xyabcd
-print(s <++ ["!", 63, *"."])                    ;; xyabcd!?.
+print(s <++ ["!", 63, data.copy(".")])                    ;; xyabcd!?.
 print(s <++ s@(0, 2))                           ;; xyabcd!?.xy
 
 ;; the same value on both sides: read before the first store
 val u = [1, 2]
 print(u <++ u)                                  ;; [1, 2, 1, 2]
 print(u ++> u)                                  ;; [1, 2, 1, 2, 1, 2, 1, 2]
-val z = *"ab"
+val z = data.copy("ab")
 print(z <++ z)                                  ;; abab
 print(z ++> z)                                  ;; abababab
 

@@ -70,7 +70,7 @@ static AVal intern (const char* s, size_t len, uint8_t type) {
     AStr* x = malloc(sizeof(AStr) + len + 1);
     x->s      = x->buf;
     x->cap    = len;
-    x->frozen = 1;
+    x->frozen = A_CONST;
     x->hdr.rc     = 1;
     x->hdr.type   = type;
     x->hdr.pinned = 0;
@@ -120,7 +120,7 @@ AVal a_bytes (const char* s, size_t len) {
 AVal a_str_lit (const char* s, size_t len) {
     AVal v = a_bytes(s, len);
     v.u.o->pinned = A_KONST;
-    A_STR_OF(v)->frozen = 1;
+    A_STR_OF(v)->frozen = A_CONST;
     return v;
 }
 

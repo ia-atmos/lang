@@ -1,7 +1,8 @@
 ;; a value of the top level of the program or of a module lives until the end:
 ;; a table that came as a parameter may take it (sdl-flare, 2026-12-10)
+import data
 val cache = import "imp/cache.atm"
-pin q = [all = [[type = *"x"]]]
+pin q = [all = [[type = data.copy("x")]]]
 func one (ret, v) {
     set ret@+ = [t = v]
 }

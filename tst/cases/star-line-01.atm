@@ -1,0 +1,4 @@
+;; `*` is only the product, also at the start of a line (data#4)
+val x = 2
+    * 3
+print(x)

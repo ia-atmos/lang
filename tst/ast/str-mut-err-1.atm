@@ -1,0 +1,2 @@
+;; the sign * goes: a mutable string is data.copy("a") (data#4)
+print(*"a", *"""b""")

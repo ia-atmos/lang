@@ -136,9 +136,10 @@ static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
 }
 
 // tostring(v)
-// to.string(v) always gives a frozen string (atmos#92c): a string itself
-// if it is frozen, else a frozen copy; a tag its frozen text; any other
-// value a new frozen string. The default clause of the open `to.string`
+// to.string(v) always gives a constant string (atmos#92c, data#7): a
+// string itself if it is a constant, else a constant copy (also of a
+// frozen one, which data.unfreeze may give back); a tag its constant
+// text; any other value a new constant string. The default clause of the open `to.string`
 // writes the elements of a table by the open `to.string` (raw 0); the
 // native `raw.to.string` writes them natively too (raw 1).
 static AStatus tostring_x (int raw, int argc, AVal* argv) {
@@ -148,7 +149,7 @@ static AStatus tostring_x (int raw, int argc, AVal* argv) {
         // to.string(t, true): the name of the tag `t`, with no colon
         // (atmos#82a)
         s = a_bytes(A_TAG_OF(v)->s, A_TAG_OF(v)->len);
-    } else if (v.type==A_STR && !a_str_frozen(v)) {
+    } else if (v.type==A_STR && A_STR_OF(v)->frozen!=A_CONST) {
         if (a_is_fin(v)) {
             return a_err_fin(v);
         }
@@ -159,7 +160,7 @@ static AStatus tostring_x (int raw, int argc, AVal* argv) {
             return st;
         }
     }
-    A_STR_OF(s)->frozen = 1;
+    A_STR_OF(s)->frozen = A_CONST;
     a_push(s);
     return A_OK;
 }
@@ -1152,6 +1153,31 @@ static AStatus data_copy (AFunc* self, int argc, AVal* argv) {
     return st;
 }
 
+// data.freeze(v) / data.unfreeze(v) (data#7, data#13, data#16): in place,
+// on an exclusive tree; the argument of the call holds one more reference
+// to the root, besides its holder, if any. They give `v`.
+#define DATA_ARG_RC 1
+
+static AStatus data_freeze (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v = arg(argc, argv, 0);
+    AStatus st = a_freeze(v, DATA_ARG_RC);
+    if (st == A_OK) {
+        a_pushc(v);
+    }
+    return st;
+}
+
+static AStatus data_unfreeze (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v = arg(argc, argv, 0);
+    AStatus st = a_unfreeze(v, DATA_ARG_RC);
+    if (st == A_OK) {
+        a_pushc(v);
+    }
+    return st;
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 // XIS (atmos-libs#14a): the value first, as in `a ?? b`
 ///////////////////////////////////////////////////////////////////////////////
@@ -2015,6 +2041,8 @@ static void mod_is (void) {
 static void mod_data (void) {
     atm_g_data = a_tab();
     field(atm_g_data, "copy", data_copy);
+    field(atm_g_data, "freeze", data_freeze);
+    field(atm_g_data, "unfreeze", data_unfreeze);
     atm_lib_load_init();
 }
 
