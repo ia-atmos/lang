@@ -764,3 +764,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#214 migration: sdl-pingus 657c47e (22 sites, 4 files); tests plain+ASAN pass; demos pending.
 - atmos#214 migration: sdl-snkrx 13078f9 (42 sites, 5 files); 47/47 plain+ASAN.
 - atmos#214 migration: ray-lessmilk e444bb6 (22 sites); 36/36 plain+ASAN.
+- atmos#214 migration: env-pico pin ad7b5987 (495b2507), 6 <-- &[ -> <- &[ (e647d6ed), mig-bit 0 sites; 79/79 plain+ASAN.
