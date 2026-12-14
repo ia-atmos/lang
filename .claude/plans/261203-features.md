@@ -723,3 +723,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - 'until c, v' (atmos-lang): today breaks with (v || c), as the manual says (loop-04 pins it); proposed fix on branch until-vals c14bed85 (not merged): breaks with v as given (false/nil included), 'until c' alone with c; gate green (cases 856); ports: 26 sites, none changes. Decision for the author.
 - until-vals merged: lang main acf929ae (the author in atmos-lang: "Correção"): 'until c, v' breaks with the values as given; no port change. sdl-tux 2d447ec: 'move' renamed, 73/73. atmos-threads told.
 - walk: the author "sim, aprova o merge do walk" (2026-12-14); atmos-lang gates and merges head 1922f46b.
+- walk merged: lang main 2ea57d07 (--no-ff of 1922f46b; ASAN cases 856, test-cfgs 96, TSan clean on 8 thread tests); atmos-threads told.
