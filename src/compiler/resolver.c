@@ -1946,7 +1946,9 @@ static void thread_all (void) {
         for (int j=0; j<p->ngrefs; j++) {
             Var* v = p->grefs[j];
             if (!var_konst(v)) {
-                err(p->tk, "invalid %s : '%s' is not frozen",
+                err(p->tk, "invalid %s : '%s' is not a constant "
+                    "(expected a 'val' of '&[...]', '&import ...' or a "
+                    "frozen function)",
                     (p->thread == 2) ? "lock" : "thread", v->tk.str);
             }
         }

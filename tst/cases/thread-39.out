@@ -1,1 +1,1 @@
-thread-39.atm : line 4 : near 'lock' : invalid lock : 'x' is not frozen
+thread-39.atm : line 4 : near 'lock' : invalid lock : 'x' is not a constant (expected a 'val' of '&[...]', '&import ...' or a frozen function)
