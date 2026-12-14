@@ -255,6 +255,12 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   So data#20 stays a no-op, as merged, unless he says otherwise here.
   The ports are being migrated; atmos-threads rebases next.
 
+- data#20, the author here 2026-12-14 ("acho que no-op. faz sentido,
+  nao?"): the no-ops stay, as merged: `data.unfreeze` of a mutable or
+  static value, and `data.freeze` of a frozen, constant or static
+  value, do nothing and give the value. Errors stay for what is unsafe:
+  a constant or a part given to `data.unfreeze`, an alias.
+
 ## Open
 
 (none)
