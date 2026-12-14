@@ -1810,3 +1810,16 @@ then 5 hand changes give 48/48: `&([...])` -> `&[...]` at sdl-pingus
 engine/engine.atm:278 and sdl-snkrx eng/text.atm:22, src/seeker.atm:70;
 a param `data` to rename in pico-1oom src/lbx.atm (71, 244, 427, 444)
 and ray-lessmilk lib/engine.atm:139 before the script.
+
+## os-more: os.date as in Lua; os.* only standard C: merged into main 6de11851 (2026-12-14)
+
+From atmos-libs (atmos-libs#39a, #40; pico-frescogo L1), branch os-more
+ec11ad7d, cut from an older main and merged onto current main (rule U,
+data-main) with no conflict. Author approval verified in the atmos
+transcript (14:00 "sim, aprova o merge do os-more").
+- os.date([fmt [, t]]) as in Lua: default "%c", a leading `!` for UTC,
+  "*t" / "!*t" a table; os.exit by _Exit; no os.mkdir / os.dir (they
+  went to env-posix).
+Gate on main + os-more: clean build, asan make test 0 fail (18
+fsanitize; ast 116, cases 773, golden 443, cli 59, guide 15),
+test-cfgs 48; merged tree equal to the gated one.
