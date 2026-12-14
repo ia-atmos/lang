@@ -502,6 +502,12 @@ this page.
   thread by a declaration before (`val c = data.copy(t)`, then
   `thread (move c) {...}`); the list holds only names.
 
+- **data#15** DECIDED (the author, 2026-12-14): the constructor
+  `&[...]` accepts entries computed at run time, each checked to be
+  static or a constant; the table is born a constant. It refines
+  data#11: a constant is born, never made; a table filled by writes
+  needs `freeze` and is not a constant.
+
 Not a decision of the author, for the implementation: one walk in the
 runtime for "exclusive tree" in place of `freeze_chk` and `share_chk`,
 with the list of what is accepted inside as its parameter.

@@ -149,6 +149,20 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   a declaration before: `val c = data.copy(t)` then `thread (move c)
   {...}`. The list keeps only names (no name with an initial value).
 
+- data#15, the author 2026-12-14 ("sim, &[...] aceita entradas
+  calculadas em execução"), after his questions on the three uses of
+  `&(` in the ports ("existem casos elegantes de &()?", "O & apenas
+  verifica os valores internos? Pq a tabela de seno não funcionaria?"):
+  the constructor `&[e1, e2]` evaluates its entries and checks that
+  each one is static or a constant; the table is BORN a constant (no
+  object changes state, no walk of counts). With literals only it is
+  one object per site; with computed entries it is a new table at each
+  evaluation (dynamic: it follows the pin, as `&([...])` today). It
+  refines data#11: a constant is born, never made. A table filled by a
+  loop (`&(sins())` today) still needs `freeze`, and is not a constant.
+  It covers `TAG_COLORS` of sdl-snkrx; the rule of paths into a
+  constant is not needed.
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
