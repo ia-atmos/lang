@@ -82,6 +82,22 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   unfreeze that takes the value from its place. It opens data#11 and
   data#12.
 
+- data#13 (is the freeze needed at all?), the author 2026-12-14. His
+  questions: was it made for threads (yes, in origin: atmos-const was
+  opened by atmos-threads on 2026-12-02), is it useful with no threads
+  (the constant state yes; the reversible freeze almost not), does the
+  move replace it (not for several threads reading one value at the
+  same time). "Minha vontade é tirar o freeze completamente"; shown
+  what is lost; then: "O exemplo de mapa compartilhado, eg para cálculo
+  de a-star é interessante. Vamos manter freeze e unfreeze com ressalva
+  de que só existe para esse caso específico." Decided: `freeze` and
+  `unfreeze` stay, documented as existing for that one case: data built
+  at run time that several threads read at the same time with no copy,
+  and that is written again afterwards. data#7 stands (he asked again
+  "podemos então diferenciar constante de freezed e recusar unfreeze
+  para constantes?": yes, it is data#7).
+  Measured here: `&(` is in 13 test files and in no example of `exs`.
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.

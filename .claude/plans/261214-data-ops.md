@@ -489,6 +489,13 @@ this page.
 - **data#11** How a value of run time becomes a constant.
 - **data#12** What `&x` accepts in the list of a thread or of a lock.
 
+- **data#13** DECIDED (the author, 2026-12-14): `freeze` and
+  `unfreeze` stay, with the note that they exist for one case only:
+  data built at run time (a map for A*) that several threads read at
+  the same time with no copy, and that the program writes again
+  afterwards. Considered and not done: to remove the freeze of values
+  of run time completely.
+
 Not a decision of the author, for the implementation: one walk in the
 runtime for "exclusive tree" in place of `freeze_chk` and `share_chk`,
 with the list of what is accepted inside as its parameter.
