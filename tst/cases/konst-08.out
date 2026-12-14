@@ -12,3 +12,8 @@ false	invalid freeze : shared table at @0
 false	invalid set : frozen table
 [1, [3]]	false	invalid unfreeze : constant table
 false	invalid unfreeze : shared table
+false	invalid unfreeze : part of a frozen value
+false	false	invalid set : frozen table
+true	true
+false	invalid unfreeze : part of a frozen value
+[[4]]

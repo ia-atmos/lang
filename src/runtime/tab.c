@@ -711,14 +711,14 @@ static const char* frozen_bad (AVal v) {
         case A_STR:
             switch (A_STR_OF(v)->frozen) {
                 case A_CONST:  return NULL;
-                case A_FROZEN: return "frozen bytes";
-                default:       return "mutable bytes";
+                case 0:        return "mutable bytes";
+                default:       return "frozen bytes";
             }
         case A_TAB:
             switch (A_TAB_OF(v)->frozen) {
                 case A_CONST:  return NULL;
-                case A_FROZEN: return "frozen table";
-                default:       return "mutable table";
+                case 0:        return "mutable table";
+                default:       return "frozen table";
             }
         case A_FUNC:
             return A_FUNC_OF(v)->closed ? NULL : "open function";
@@ -772,24 +772,28 @@ AStatus a_freeze_new (AVal t, int lit) {
 }
 
 // data.freeze and data.unfreeze walk the same exclusive tree: the tables
-// and strings in the state `from` (0 to freeze, A_FROZEN to unfreeze),
-// each held by one reference (at most `rc` for the root), down to the leaves,
-// which are static, constants or frozen functions; to freeze, a frozen
-// table or string inside is part of the tree too (so that an unfreeze
-// gives it back).
+// and strings in it, each held by one reference (at most `rc` for the
+// root), down to the leaves, which are static, constants or frozen
+// functions. To freeze (`unf` 0), the tables and strings are mutable or
+// frozen (an earlier frozen value inside is taken into the tree, so that
+// an unfreeze gives it back); to unfreeze (`unf` 1), they are frozen.
+static int frozen_of (AVal v) {
+    return (v.type == A_TAB) ? A_TAB_OF(v)->frozen : A_STR_OF(v)->frozen;
+}
+
 static AStatus exclusive_chk (const char* op, AVal v, AVal k, int rc,
-                              int from, int d)
+                              int unf, int d)
 {
     if (v.type!=A_TAB && v.type!=A_STR) {
         const char* bad = frozen_bad(v);
         return (bad == NULL) ? A_OK : frozen_err(op, bad, k);
     }
-    int f = (v.type == A_TAB) ? A_TAB_OF(v)->frozen : A_STR_OF(v)->frozen;
+    int f = frozen_of(v);
     if (f == A_CONST) {
         return A_OK;
     }
-    if (f!=from && !(from==0 && f==A_FROZEN)) {
-        // to unfreeze: a mutable value inside, which no freeze made
+    if (unf && f==0) {
+        // a mutable value inside, which no freeze made
         return frozen_err(op, (v.type==A_TAB) ? "mutable table"
                                               : "mutable bytes", k);
     }
@@ -811,8 +815,8 @@ static AStatus exclusive_chk (const char* op, AVal v, AVal k, int rc,
         uint32_t pos = 0;
         AVal kk, x;
         while (a_tab_next(A_TAB_OF(v), &pos, &kk, &x)) {
-            if (exclusive_chk(op, kk, kk, 1, from, d+1) != A_OK ||
-                exclusive_chk(op, x,  kk, 1, from, d+1) != A_OK)
+            if (exclusive_chk(op, kk, kk, 1, unf, d+1) != A_OK ||
+                exclusive_chk(op, x,  kk, 1, unf, d+1) != A_OK)
             {
                 return A_ERROR;
             }
@@ -821,8 +825,9 @@ static AStatus exclusive_chk (const char* op, AVal v, AVal k, int rc,
     return A_OK;
 }
 
-// The pin, the block and the tag stay as they are (#15a).
-static void exclusive_set (AVal v, int to) {
+// `to` for the root, `in` for the values inside (the pin, the block and
+// the tag stay as they are, #15a).
+static void exclusive_set (AVal v, int to, int in) {
     if (v.type == A_STR) {
         if (A_STR_OF(v)->frozen != A_CONST) {
             A_STR_OF(v)->frozen = to;
@@ -838,8 +843,8 @@ static void exclusive_set (AVal v, int to) {
     uint32_t pos = 0;
     AVal k, x;
     while (a_tab_next(tab, &pos, &k, &x)) {
-        exclusive_set(k, to);
-        exclusive_set(x, to);
+        exclusive_set(k, in, in);
+        exclusive_set(x, in, in);
     }
 }
 
@@ -851,10 +856,14 @@ AStatus a_freeze (AVal v, int extra) {
         }
         return A_OK;
     }
+    // a constant, and a frozen value (its root or a part), stay as they are
+    if (frozen_of(v) != 0) {
+        return A_OK;
+    }
     if (exclusive_chk("freeze", v, a_nil(), 1+extra, 0, 0) != A_OK) {
         return A_ERROR;
     }
-    exclusive_set(v, A_FROZEN);
+    exclusive_set(v, A_FROZEN_ROOT, A_FROZEN);
     return A_OK;
 }
 
@@ -862,20 +871,21 @@ AStatus a_unfreeze (AVal v, int extra) {
     if (v.type!=A_TAB && v.type!=A_STR) {
         return A_OK;
     }
-    int f = (v.type == A_TAB) ? A_TAB_OF(v)->frozen : A_STR_OF(v)->frozen;
-    if (f == A_CONST) {
-        return a_error("invalid unfreeze : constant %s",
-            (v.type==A_TAB) ? "table" : "bytes");
+    const char* what = (v.type==A_TAB) ? "table" : "bytes";
+    switch (frozen_of(v)) {
+        case 0:
+            return A_OK;
+        case A_CONST:
+            return a_error("invalid unfreeze : constant %s", what);
+        case A_FROZEN:
+            // only the root of a freeze gives the writing back: a part of
+            // a frozen value stays frozen while its root is
+            return a_error("invalid unfreeze : part of a frozen value");
     }
-    if (f == 0) {
-        return A_OK;
-    }
-    if (exclusive_chk("unfreeze", v, a_nil(), 1+extra, A_FROZEN, 0)
-        != A_OK)
-    {
+    if (exclusive_chk("unfreeze", v, a_nil(), 1+extra, 1, 0) != A_OK) {
         return A_ERROR;
     }
-    exclusive_set(v, 0);
+    exclusive_set(v, 0, 0);
     return A_OK;
 }
 

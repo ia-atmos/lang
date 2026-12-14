@@ -47,3 +47,19 @@ set w@1@0 = 3
 print(w, catch true { data.unfreeze(&[1]) })
 ;; `t` has two names, `t` and `ft`: not an exclusive tree
 print(catch true { data.unfreeze(t) })
+;; only the root of a freeze gives the writing back: a part is refused
+var fr = [1, [2]]
+data.freeze(fr)
+print(catch true { data.unfreeze(fr@1) })
+val fp2 = fr@1
+print(catch true { data.unfreeze(fp2) }, catch true { set fp2@0 = 7 })
+;; a frozen value is left as it is, the root or a part, with other names
+val fa = fr
+print(data.freeze(fr) == fr, data.freeze(fp2) == fp2)
+;; an earlier frozen value inside is taken into the tree
+var fo = [data.freeze([3])]
+data.freeze(fo)
+print(catch true { data.unfreeze(fo@0) })
+data.unfreeze(fo)
+set fo@0@0 = 4
+print(fo)

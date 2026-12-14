@@ -690,11 +690,13 @@ typedef struct ATab {
 
 #define A_TAB_OF(v) ((ATab*)(v).u.o)
 
-// The states of `frozen` (data#7): 0 mutable; A_FROZEN, by data.freeze,
-// written again after data.unfreeze; A_CONST, born so (a literal,
-// `&[...]`, a library, a string of to.string), never written.
-#define A_FROZEN 1
-#define A_CONST  2
+// The states of `frozen` (data#7): 0 mutable; frozen by data.freeze,
+// written again after data.unfreeze of its root (A_FROZEN_ROOT, the value
+// given to data.freeze; A_FROZEN, a value inside it); A_CONST, born so (a
+// literal, `&[...]`, a library, a string of to.string), never written.
+#define A_FROZEN      1
+#define A_CONST       2
+#define A_FROZEN_ROOT 3
 
 // Nothing writes into it: frozen or a constant.
 static inline int a_is_frozen (AVal v) {
@@ -1567,11 +1569,13 @@ AStatus a_freeze_new (AVal t, int lit);
 // becomes frozen in place, with what it holds, if it is an exclusive tree
 // (each table or string in it held by one reference; `extra` more for the
 // root, the references of the call); constants inside stay constants.
-// Static values, constants and frozen values are left as they are.
+// Static values, constants and frozen values (a root or a part) are left
+// as they are.
 AStatus a_freeze (AVal v, int extra);
 
-// data.unfreeze(v): the inverse, on the same exclusive tree; a constant is
-// refused.
+// data.unfreeze(v): the inverse, on the same exclusive tree; only the root
+// of a freeze is accepted (a part of a frozen value is refused), and a
+// constant is refused.
 AStatus a_unfreeze (AVal v, int extra);
 
 // &e (#65, data#11): `v` is static or a constant, else an error; nothing

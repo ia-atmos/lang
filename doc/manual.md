@@ -1699,14 +1699,20 @@ strings inside it, if they form an *exclusive tree*: each of them has a
 single reference (the table that holds it, or, for `x`, the name or the call
 that gives it), and the other values inside are static, constants, or frozen
 functions.
+A frozen value inside, as one that an earlier `data.freeze` gave, is taken
+into the tree.
 The table keeps its tag, its block, and its `pin`.
-A static value, a constant, and a frozen value are left as they are.
+A static value, a constant, and a frozen value (also a part of one) are left
+as they are.
 Any other value raises an error: `invalid freeze : shared table`,
 `invalid freeze : shared bytes at @0`, `invalid freeze : open function at
 @f`, and the like.
 
 The function `data.unfreeze(x)` gives the writing back, in place, on the
 same exclusive tree; the constants inside stay constants.
+It takes only the value that `data.freeze` froze: a part of a frozen value
+stays frozen while the value is (`invalid unfreeze : part of a frozen
+value`).
 A constant is refused (`invalid unfreeze : constant table`), and a static or
 mutable value is left as it is.
 
