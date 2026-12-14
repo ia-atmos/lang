@@ -1542,3 +1542,7 @@ session changed to Opus 5.5).
   (`thread (&map, from=a.at)`), asked by pico-astar: "1". The list
   takes only names, as the list of a lock; a value is declared before
   the thread.
+- The author, 2026-12-14, on several values from a thread (asked by
+  pico-astar: `return(7, 8)` dropped the 8 silently): "1". A thread
+  gives one value; more is an error ("expected one result : got 2
+  (several go as 'move [a, b]')"). Branch `multi`, test thread-82.

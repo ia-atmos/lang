@@ -693,6 +693,8 @@ A copy is explicit: `var c = data.copy(x)`, then `move c`.
 The value of the block comes back in the same way, on its last expression:
 a static value with no sign; `&e`, a constant or a frozen value; and `move e`, a value
 that the thread made, an exclusive tree, which becomes the program's.
+A thread gives one value: more, as by `return(a, b)`, is an error, and
+several go in a table that the thread makes (`move [flag, path]`).
 `move` is a keyword, valid only in these lists and on these last
 expressions; a `move` that fails its check leaves the value in its place.
 With `thread=[kill=1000]`, a thread that an abort did not stop after that
