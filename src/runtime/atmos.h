@@ -404,6 +404,13 @@ static inline void atm_thread_protect   (void) { }
 static inline void atm_thread_unprotect (void) { }
 #endif
 
+#ifdef ATM_THREAD
+// The seed of math.random of a new thread, drawn by the program; and
+// its setting in the thread (std.c).
+uint32_t atm_rng_fork (void);
+void     atm_rng_set  (uint32_t x);
+#endif
+
 // The flag of abort of the running thread (NULL in the program): a
 // thread whose block ended stops at the next step of a loop and at the
 // next call (atmos-threads#5.1), with A_ABORT, which unwinds it.

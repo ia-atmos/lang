@@ -60,6 +60,8 @@ typedef struct AThread {
     // the values of the program that the copies of `*x` refer to: a
     // thread does not count them, the program releases them at the end
     int     nkeep;
+    // the seed of math.random in the thread, drawn by the program
+    uint32_t rng;
     AVal*   keep;
     // the sign of the result: ' ', '&' or '*'
     char    res;
@@ -421,6 +423,7 @@ static void* thr_run (void* arg) {
     pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old);
     a_thr      = t;
     a_thr_stop = &t->stop;
+    atm_rng_set(t->rng);
     a_lin      = t->lin;
     a_depth    = t->depth;
     if (!a_state_new()) {
@@ -1474,6 +1477,7 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
         }
     }
     t->own   = a_cur;
+    t->rng   = atm_rng_fork();
     t->lin   = a_lin;
     t->depth = a_depth + 1;
     t->ret   = a_nil();

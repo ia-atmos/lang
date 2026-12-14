@@ -796,6 +796,20 @@ uint32_t atm_rng_auto (void) {
 
 static A_TLS uint32_t RNG = 0x9E3779B9u;
 
+#ifdef ATM_THREAD
+// A thread starts from a seed that the program draws from its own state
+// when it starts the thread (the author, 2026-12-14): threads draw other
+// numbers, and `math.randomseed(n)` in the program repeats them all.
+uint32_t atm_rng_fork (void) {
+    RNG = atm_rng_step(RNG);
+    return rng_mix(RNG);
+}
+
+void atm_rng_set (uint32_t x) {
+    RNG = x;
+}
+#endif
+
 // The number of the state `x`: in [0,1) with no bounds, in [0,b) with
 // one, in [a,b) with two (atmos-slices#14b).
 AStatus atm_rng_num (uint32_t x, const char* f, int argc, AVal* argv, AVal* out) {
