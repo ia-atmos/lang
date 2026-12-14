@@ -745,3 +745,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#214: atmos-lang branch amp-arg 53069731 (&[ as a call atom); ports: 0 sites change, ASAN make test green, emitted C of 50 programs identical; <-- &[ sites: env-pico 6, env-web 16. Author asked about extending to #, !, ~ (pending).
 - atmos#214 on hold: the author rethinks binary bitwise ops (keep & only as the prefix); atmos-lang measures & | ^ ~ << >> use.
 - atmos#214: atmos-lang measured bitwise ops (lexer, 16 ports + lang tests): binary & 379, | 160, ^ 43, << 186, >> 80, unary ~ 24, compound 13 (lang tests only); pico-1oom 508 of 872, sdl-tux 112; masks, flags, colors, hashing.
+- atmos#214: the author chose B, bitwise ops as functions of a standard module; atmos-lang asked whether the compiler can emit the C operator. Names open.
