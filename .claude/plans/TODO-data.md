@@ -202,6 +202,13 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   dúvida se deveria precisar" (whether `thread () {...}` should need an
   `await` too): data#18.
 
+- data#18, the author 2026-12-14 ("1"): `thread () {...}` needs no
+  `await`: it is a block, as `par` and `watching`. The rule: an
+  expression that suspends is written with `await` (`await unshare s`);
+  a block that suspends is not.
+- 2026-12-14: every item is decided (data#1 to data#18). The result is
+  section 6 of `261214-data-ops.md`. Nothing implemented.
+
 ## Open
 
-- data#18 whether `thread () {...}` needs `await` (a doubt of the author).
+(none)

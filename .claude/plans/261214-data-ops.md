@@ -515,9 +515,99 @@ this page.
 
 - **data#17** DECIDED (the author, 2026-12-14, "2"): `await unshare s`
   is required: the wait for the threads that hold the value is written.
-- **data#18** Whether `thread () {...}` needs an `await` (a doubt of
-  the author).
+- **data#18** DECIDED (the author, 2026-12-14, "1"): `thread () {...}`
+  needs no `await`: a block that suspends is not written with `await`;
+  an expression that suspends is.
 
 Not a decision of the author, for the implementation: one walk in the
 runtime for "exclusive tree" in place of `freeze_chk` and `share_chk`,
 with the list of what is accepted inside as its parameter.
+
+## 6. The design after the decisions (2026-12-14)
+
+Sections 0 to 4 describe the code of today. This is what the decisions
+data#1 to data#18 add up to. Nothing of it is implemented.
+
+### Mutability: three states
+
+| State | How it is born | Written again? | A frozen function reads it by name | In a list, `&x` |
+|---|---|---|---|---|
+| mutable | `[...]`, `data.copy(v)`, operations | (it is) | no | no |
+| frozen | `data.freeze(x)`, in place, exclusive tree | yes: `data.unfreeze(x)`, in place, exclusive tree | no | yes |
+| constant | `&[...]`, `"abc"`, the libraries, frozen functions | never | yes | yes |
+
+- A constant is born, never made. `&[e1, e2]` evaluates its entries and
+  checks that each is static or a constant: with literals only, one
+  object per site; with computed entries, a new table at each
+  evaluation. `&e` (with or without parentheses) only checks a constant.
+  The freeze `&(e)` of today goes.
+- `data.freeze` / `data.unfreeze` exist for one case: data built at run
+  time that several threads read at the same time with no copy, and
+  that is written again afterwards (a map for A*). During the lend the
+  count protects: the program holds a reference for each thread.
+- A frozen function: no native code, calls no open function, and every
+  name that it reaches, a global read by name or a captured local, is a
+  `val` declared with a known constant.
+
+### The operations
+
+| Operation | Form | Kind |
+|---|---|---|
+| lexical memory | `pin x = e` / `unpin x` | keywords (as today) |
+| copy | `data.copy(v)`: deep, all mutable, a tree, a cycle is an error | function, the only copy |
+| freeze / unfreeze | `data.freeze(x)` / `data.unfreeze(x)` | functions |
+| move | `move x` | keyword, new |
+| shared value | `share x` / `await unshare s` / `lock s (...) {...}` | keywords |
+| thread | `thread (...) {...}`, no `await` | keyword |
+
+The sign `*` goes completely: no `*"..."` (a mutable string is
+`data.copy("abc")`), no copy by a sign; `*` is only the product, also at
+the start of a line.
+
+### The borders
+
+| Border | In | Out |
+|---|---|---|
+| a thread | the list: `n` static; `&x` a constant or a frozen value; `move x` (exclusive tree, `x` left with nil). A copy: `val c = data.copy(t)` before, then `move c` | the last expression: static; `&e`; `move e` |
+| a lock | the list, as a thread: `k`, `&cfg`, `move item`. What is made inside the lock is the shared value's (`set s.l@+ = [1, 2]`) | the last expression: static, or `move e` (`move s.best` empties the field; `move data.copy(s.best)` gives a copy) |
+| a shared value | `share x` | `await unshare s` |
+| a block | `pin`, a store into a pinned place | `unpin x` |
+
+```
+var map = load()
+data.freeze(map)
+par {
+    val a = thread (&map) { astar(map, 1) }
+} with {
+    val b = thread (&map) { astar(map, 2) }
+}
+data.unfreeze(map)
+set map@0 = 1
+```
+
+### What it changes in existing code
+
+| Change | In this repository | In the 16 ports (atmos-lang) |
+|---|---|---|
+| `&(e)` goes | 13 test files, the manual | 3 sites (sdl-pingus 1, sdl-snkrx 2) |
+| `*"..."` goes | 20 test files (30 uses), 12 in the manual | 16 sites in 9 files, 15 of them `*""` |
+| `*` at the start of a line is the product again | | env-pico `exs/storm/physics.atm:81` compiles again |
+| `move` is a keyword | 3 test files use the word | not measured (the author: no measure) |
+| `*t`, `*e` at the borders go; `await unshare` | the tests `thread-*` | none (threads are not on main) |
+
+Other sessions: atmos-const (#8a, #10, #20a: the frozen function, `&e`,
+the freeze in place), atmos-strings (the mutable literal),
+atmos-threads (#4c.1, the lists, the lock, the results).
+
+### Notes for the implementation (not decisions)
+
+- One walk for "exclusive tree" (`data.freeze`, `data.unfreeze`,
+  `share`, `move` in), with what is accepted inside as a parameter.
+- A function (`data.freeze`) must discount the reference of its own
+  call; `&(g@0)` fails today for a similar reason.
+- An object made inside a lock gets the mark of the shared value at its
+  allocation.
+- A frozen closure that a thread still runs after the block of its
+  captures ended.
+- `data.copy("")` needs `import data`: 18 of the 20 test files and 6 of
+  the 9 files of the ports that use `*"..."` do not import it.
