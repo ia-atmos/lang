@@ -1501,3 +1501,10 @@ session changed to Opus 5.5).
     count of a foreign value): `data.freeze` / `data.unfreeze` of a
     foreign value is an error in a thread.
   Full test run pending at the time of this entry.
+- 2026-12-14, checks at 2f1a87c8 (the merge of main): `ATMOS_ASAN=1
+  make test` (cases 854, golden 443, cli 72, no failure); `make
+  test-cfgs`, 96 configurations; TSan, 0 warnings on thread-19, 36, 38,
+  59, 73, 76, 79, 81. Left (section 7 of `261214-data-ops.md`): one walk
+  for the exclusive tree (`tree_chk` here, `exclusive_chk` of main); a
+  frozen closure that a thread still runs after the block of its
+  captures ended; rewrite `261211-threads-design.md`.
