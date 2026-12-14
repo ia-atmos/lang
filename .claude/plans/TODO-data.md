@@ -188,6 +188,12 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   implementation: the function must discount the reference of its own
   call in the check of one reference (not tested).
 
+- data#6, the author 2026-12-14 ("2"): the name is `move`, now, with
+  no measure of the ports; a port renames what collides, as pico-1oom
+  did with `share`. The other names stay: `pin`/`unpin`,
+  `share`/`unshare`, `lock`, `data.copy`, `data.freeze`,
+  `data.unfreeze`.
+
 ## Open
 
-- data#6 the names.
+(none)

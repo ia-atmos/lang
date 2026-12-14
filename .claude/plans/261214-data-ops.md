@@ -462,7 +462,8 @@ this page.
 - **data#5** DECIDED (the author, 2026-12-14, "1"): the copy is only
   the function `data.copy(v)`, no keyword. The sign `*` is to be
   discussed again (with data#4).
-- **data#6** The names (freeze, unfreeze, share, unshare, the taker).
+- **data#6** DECIDED (the author, 2026-12-14, "2"): the new keyword is
+  `move`, with no measure of the ports.
 - **data#7** DECIDED (the author, 2026-12-14): two states, constant
   and frozen. A constant (a literal, or a value declared with `&`) is
   never unfrozen, and is what a frozen function reads by name; a frozen
