@@ -1530,3 +1530,11 @@ session changed to Opus 5.5).
   regenerated. A move now also refuses a dead value (`a_is_fin`), as
   freeze did. Checks: ASAN `make test` (cases 855), `make test-cfgs` 96,
   TSan 0 on thread-19, 38, 76, 79, 81.
+- 2026-12-14, pico-astar (env-pico branch `astar`, ac1bff3, exs/astar/):
+  A* with threads on a frozen map, checked on main. Its points: (1) the
+  list takes only names, so `val from = a.at` before the thread; a
+  binding in the list (`thread (&map, from=a.at)`) is a question for the
+  author; (2) the message "'astar' is not frozen" for a module imported
+  with no `&`: now "is not a constant (expected a 'val' of '&[...]',
+  '&import ...' or a frozen function)", on `walk` 7856bc20; (3) `until
+  c, false` gives `false || c`, not a thread matter (to `atmos`).
