@@ -566,6 +566,11 @@ static void args_free (AThread* t) {
         a_dec(t->args[i]);
         t->args[i] = a_nil();
     }
+    // and the frozen values that a moved tree held (keep_take)
+    for (int i=0; i<t->nkeep; i++) {
+        a_dec(t->keep[i]);
+    }
+    t->nkeep = 0;
 }
 
 // The program releases what a thread kept of it. Out of MX.
@@ -573,9 +578,6 @@ static void thr_free (AThread* t) {
     a_dec(t->fn);
     args_free(t);
     free(t->args);
-    for (int i=0; i<t->nkeep; i++) {
-        a_dec(t->keep[i]);
-    }
     free(t->keep);
     for (int i=0; i<t->nboxes; i++) {
         AShr* sh = t->boxes[i];

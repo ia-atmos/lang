@@ -961,8 +961,8 @@ typedef struct AFunc {
     AFn  fn;
     const struct AProto* task;
     int  ncap;
-    // closed (atmos-const#8a, atmos-threads#4c.1): no captures, and every
-    // global it reaches is a constant; set by the compiler and by the
+    // closed (atmos-const#8a, atmos-threads#4c.1): every capture and every
+    // global it reaches is a `val` with a constant (data#16); set by the compiler and by the
     // libraries. Only a closed function enters a constant table. It
     // takes the padding before `caps`, with `step`.
     uint8_t closed;
