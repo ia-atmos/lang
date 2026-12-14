@@ -1,0 +1,8 @@
+2001_09	%|2001
+2001-09-09 01:46:40	Thu Jan  1 00:00:00 1970
+[day=9, hour=1, isdst=false, min=46, month=9, sec=40, wday=1, yday=252, year=2001]
+2001	:bytes
+[]	400
+true
+false	invalid argument to 'date' : expected bytes : got number
+false	invalid argument to 'date' : expected integer : got bytes
