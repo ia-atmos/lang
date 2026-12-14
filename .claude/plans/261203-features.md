@@ -750,3 +750,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#214 names decided: bit.and/or/xor/not/shl/shr; atmos-lang implements on top of amp-arg with etc/mig-bit.py.
 - env-sdl: drawing for sdl-tux decided there (fractional destinations; sdl.geometry + sdl.tiles replace sdl.batch; filter= on window/image, sdl.image(path,[keep=])); branch draw-tux 5ba3f9c, 46 tests plain+asan; merge asked to the author.
 - atmos-threads: branch rng (the author "1", 21:54): math.random in a thread seeded from the program's own state; thread-83; ASAN make test green, cfgs 96, TSan 0. Merge asked to the author.
+- rng: the author "Sim" (atmos-threads, 22:15) to merge rng 1f5fb06e; atmos-lang asked to merge.
