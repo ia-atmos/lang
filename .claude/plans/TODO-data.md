@@ -41,6 +41,22 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   decided for `*`. He also asked what `clin = A_THR_MARK` is: answered
   in the chat.
 
+- data#7 in discussion (2026-12-14). Three options shown: (1) in place,
+  only a `var` or a field (a `val` never); (2) in place, only a global
+  `val` refused; (3) takes the value from its place. The author asked
+  where the property "a global `val` is read with no counted reference"
+  comes from (atmos-threads#4c.1, 2026-12-02; atmos-const#8a), and then
+  questioned it: "questiono essa decisão de diferenciar capturas locais
+  e globais". Facts given to him: the frozen flag of a function is
+  computed at compile time only (`closed_all`, `expr_konst` in
+  resolver.c), not at run time; the same static rule could cover a
+  closure whose captures are all `val`s with a known frozen value. New
+  item data#10.
+- Correction by the session: a capture is a reference to the BOX of the
+  variable, not to its value, so it does not show in the count of the
+  value (`&(big)` passes with `big` captured). The unfreeze of a
+  captured local is safe today only because a closure is never frozen.
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
@@ -49,3 +65,9 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
 - data#6 the names.
 - data#7 unfreeze takes its value from a place, or is refused on globals.
 - data#8 one deep copy; sharing inside a copy.
+- data#10 a frozen function: no difference between a global read by name
+  and a captured local (a closure that captures only `val`s with a known
+  frozen value is frozen). It changes atmos-const#8a and
+  atmos-threads#4c.1: goes through `atmos` if he decides it. It ties to
+  data#7: then every `val` may have an uncounted reader, and option 1
+  (a `val` is never unfrozen) is the consistent one.
