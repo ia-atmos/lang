@@ -761,3 +761,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico: astar af7a838 merged as 307defe6; CI pin moved to lang 928bd29c (f6d26463), 79/79 plain and ASAN.
 - atmos#214 migration: the author "Sim"; sent to 11 ports (mig-bit.py, <- &[...], f &[...]).
 - atmos#214 migration: doom done, main 4b20037 (3 sites, 2 files); tests 21/21, 21/21, 19/19, ASAN ok.
+- atmos#214 migration: sdl-pingus 657c47e (22 sites, 4 files); tests plain+ASAN pass; demos pending.
