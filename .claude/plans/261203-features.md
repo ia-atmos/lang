@@ -762,3 +762,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#214 migration: the author "Sim"; sent to 11 ports (mig-bit.py, <- &[...], f &[...]).
 - atmos#214 migration: doom done, main 4b20037 (3 sites, 2 files); tests 21/21, 21/21, 19/19, ASAN ok.
 - atmos#214 migration: sdl-pingus 657c47e (22 sites, 4 files); tests plain+ASAN pass; demos pending.
+- atmos#214 migration: sdl-snkrx 13078f9 (42 sites, 5 files); 47/47 plain+ASAN.
