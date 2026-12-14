@@ -734,3 +734,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - multi merged: lang main 4b3b6f97 (--no-ff of 6530e65d; ASAN cases 857, test-cfgs 96, TSan clean on 9 thread tests); atmos-threads told.
 - pico-astar: the author approved the merge of env-pico astar (head cc2e9df, fast-forward of 60a0776) in that session ("Sim"); env-pico asked to fast-forward its main.
 - env-pico main fast-forwarded to astar cc2e9dfb (only exs/astar, exs/README.md, TODO; suite not rerun, tst/ unchanged since the green run on 60a07764). Note: env-pico CI still pins lang 7a60287b.
+- env-pico: the author "Sim": update CI lang pin to current main and rerun the suite; asked.
