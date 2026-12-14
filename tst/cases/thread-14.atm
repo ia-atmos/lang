@@ -1,3 +1,4 @@
-;; `&x` and `*x` of a static value: the value
+;; `&x` and `move x` of a static value: the value (`x` is left with nil)
 val n = 1
-print(thread (&n) { n + 1 }, thread (*n) { n + 2 })
+var m = 1
+print(thread (&n) { n + 1 }, thread (move m) { m + 2 }, m)

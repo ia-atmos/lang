@@ -1,4 +1,4 @@
-;; unshare s awaits the thread that holds `s`; then `s` is left with nil
+;; await unshare s awaits the thread that holds `s`; then `s` is left with nil
 ;; (the thread gave its references back)
 pin s = share [n=0]
 spawn {
@@ -10,5 +10,5 @@ spawn {
     }
     print(r)
 }
-val v = unshare s
+val v = await unshare s
 print(v, s)

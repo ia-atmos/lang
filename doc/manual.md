@@ -681,16 +681,16 @@ The list of the thread names variables of the task, which the block sees
 under the same names: a name with no sign holds a static value (nil, a
 boolean, a number, a tag); `&x` holds a frozen value (a frozen table or
 string, or a frozen function), which the thread reads with no copy; and
-`*x` gives the thread a copy of its own of a table or a string, flat: the
-frozen values inside it go by reference, and a mutable table inside it is
-an error.
-The value of the block comes back with the same signs, on its last
-expression: a static value with no sign; `&e`, a frozen value (the same one,
-if it is of the program); and `*e`, a value with everything inside it,
-which becomes the program's (a frozen value of the program comes as a
-mutable copy).
-As `&`, a `*` that starts a line is not a product: `*e` is the copy of the
-result, and `*"..."` a mutable string.
+`move x` gives the thread the table or string of `x`, with no copy: `x` is
+a `var`, which is left with nil, and the value is an exclusive tree (each
+mutable table or string inside it has one reference, from inside it; a
+frozen value inside it goes by reference).
+A copy is explicit: `var c = data.copy(x)`, then `move c`.
+The value of the block comes back in the same way, on its last expression:
+a static value with no sign; `&e`, a frozen value; and `move e`, a value
+that the thread made, an exclusive tree, which becomes the program's.
+`move` is a keyword, valid only in these lists and on these last
+expressions.
 With `thread=[kill=1000]`, a thread that an abort did not stop after that
 time (in milliseconds) is cut where it is: this is unsafe for C that
 allocates or writes to a file, which may be cut holding a lock of the C
@@ -711,29 +711,34 @@ hold the end of the program.
 A shared value holds data that the program and its threads change
 together: `share e` makes one from a table (or any value), with no copy
 (a `var` `e` is left with nil, a `pin` gives its value by `share unpin e`,
-and a frozen value inside it is an error: a copy is explicit, as `*"..."`
-or `data.copy(e)`),
+and a frozen value inside it is an error: a copy is explicit, as
+`data.copy(e)`),
 and its value is reached only inside `lock s (...) { ... }`, which takes
 its mutex: the program and a thread block until it is free (the body of a
 lock never awaits, so the wait is short; a thread stuck in C inside a lock
 holds the program too).
 The body of a lock follows the rules of the body of a thread: it reaches
-`s`, the value of the box, and the names of its list, with the same signs
-(`lock s (k, *item, &cfg) { ... }`: a static value, a copy that enters
-the box, a frozen value), and it calls only frozen functions.
-Inside a lock, a value enters the box only as a copy, `*e`
-(`set s.best = *t`), and leaves it only as a copy or as a static value,
-the value of the lock (`lock s () { *s.best }`, `lock s () { s.done }`);
-a `throw` or an `escape` out of a lock carries only static values and
-strings that are not of the box.
+`s`, the value of the box, and the names of its list, in the same way
+(`lock s (k, move item, &cfg) { ... }`: a static value, a value that
+enters the box and leaves `item` with nil, a frozen value that the body
+reads), and it calls only frozen functions.
+A table or a string made inside a lock is of the box
+(`set s.best = [k, data.copy(cfg.name)]`), and a box holds no value of
+outside it, frozen or not.
+A value leaves the box as the value of the lock: a static value
+(`lock s () { s.done }`), or `move e`, an exclusive tree, which the place
+it came from no longer holds (`lock s () { move s.best }` leaves `s.best`
+with nil; a copy is `lock s () { move data.copy(s.best) }`).
+A `throw` or an `escape` out of a lock carries only static values and
+strings that are not held by the box.
 A lock has nothing that awaits, no `emit` (also in a function that it
 calls), no task, and no other lock.
 A thread receives a shared value by `&s`, and holds it until it ends.
-`unshare s` gives the value of the box, with no copy, once no thread holds
-it (it awaits them), and closes the box.
+`await unshare s` gives the value of the box, with no copy, once no thread
+holds it (it awaits them, hence the `await`), and closes the box.
 As in `unpin s`, `s` is a `pin`, it is left with nil, and the box has no
 other reference.
-`share`, `unshare` and `lock` are keywords, which need `thread=true`.
+`share`, `unshare`, `lock` and `move` are keywords, which need `thread=true`.
 Threads are being implemented (atmos-threads).
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the

@@ -1,4 +1,1 @@
-==> ERROR:
- |  thread-25.atm:3 (call)
- v  thread-25.atm:3 (throw)
-==> invalid thread : 'f' : a function goes by '&'
+thread-25.atm : line 3 : near 'f' : invalid move : expected 'var' variable (a copy is data.copy(f))

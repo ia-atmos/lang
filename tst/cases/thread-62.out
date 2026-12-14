@@ -1,2 +1,2 @@
-false	invalid thread : 't' : unexpected mutable table inside
+false	invalid thread : 't' : invalid move : mutable table with more than one reference
 [n=0]

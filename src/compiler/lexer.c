@@ -45,7 +45,7 @@ static const char* KEYS[] = {
     "abort", "await", "break", "catch", "context", "defer", "do", "else",
     "emit", "escape", "false", "func", "if", "ifs", "import", "in",
     "lock", "loop",
-    "match", "mute", "nil", "on", "par", "pin", "return", "set", "share",
+    "match", "move", "mute", "nil", "on", "par", "pin", "return", "set", "share",
     "skip", "solo", "spawn", "stage", "super", "Super", "task", "tasks",
     "test", "thread", "throw",
     "true", "unpin", "unshare", "until", "val", "var", "watching", "where",

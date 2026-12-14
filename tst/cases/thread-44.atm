@@ -1,6 +1,6 @@
 import data ; ;; share x: x is left with nil; a copy inside it is explicit
-var t = [1, *"x", data.copy(&[2])]
+var t = [1, data.copy("x"), data.copy(&[2])]
 pin s = share t
-print(t, lock s () { *s })
-val r = unshare s
+print(t, lock s () { move data.copy(s) })
+val r = await unshare s
 lock s () { }

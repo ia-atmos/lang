@@ -1,0 +1,13 @@
+import data ; ;; `move x` in the list of a thread (data#2): the value
+;; itself goes to the thread, which writes in place and gives it back; a
+;; copy is `data.copy` before, then `move`
+var big = [1, [2, 3], "k"]
+val r = thread (move big) {
+    set big@+ = 4
+    set big@1@+ = 5
+    move big
+}
+print(r, big)
+val t = [x=10]
+var c = data.copy(t)
+print(thread (move c) { set c.x = c.x + 1 ; move c }, t)

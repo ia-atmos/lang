@@ -1,2 +1,3 @@
 [7, 2]	[1, 2]
-Abc	abc
+Abc	nil
+false	invalid thread : result : 'move' expects a value of the thread : got frozen table (a frozen value goes by '&')

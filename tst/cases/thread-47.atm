@@ -1,5 +1,5 @@
-;; unshare s: as unpin, the box has no other reference
+;; await unshare s: as unpin, the box has no other reference
 pin s = share [done=0]
 val s2 = s
-val r = unshare s
+val r = await unshare s
 print(r)

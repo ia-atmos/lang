@@ -1,4 +1,2 @@
-==> ERROR:
- |  thread-23.atm:3 (call)
- v  thread-23.atm:3 (throw)
-==> invalid thread : 't' : unexpected mutable table inside
+false	invalid thread : 't' : invalid move : mutable table with more than one reference
+2	nil

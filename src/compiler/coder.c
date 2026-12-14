@@ -741,8 +741,9 @@ static int is_quiet (Expr* e) {
         case E_PARENS:
             return is_quiet(e->u.parens.e);
         case E_UNO:
-            // unpin changes its place
-            return strcmp(e->tk.str,"unpin") && is_quiet(e->u.uno.e);
+            // unpin and move change their place
+            return strcmp(e->tk.str,"unpin") && strcmp(e->tk.str,"move") &&
+                   is_quiet(e->u.uno.e);
         case E_BIN:
             // `<++` and `++>` walk an iterable, which may run code of
             // the program (a function, a view), and change a side
@@ -784,9 +785,34 @@ static Opnd gen_unpin (Unit* u, Expr* e) {
     return d;
 }
 
+// move x, move t.k: the value leaves its place (atmos-threads, data#2);
+// any other expression gives its value, which no place holds.
+static Opnd gen_move (Unit* u, Expr* e) {
+    Expr* x = e->u.uno.e;
+    if (x->tag == E_ACC) {
+        Opnd d = opnd_tmp(u);
+        out_try(u, "a_move_var(&%s, &%s)", d.c, var_c(u, x->var));
+        return d;
+    }
+    if (x->tag==E_INDEX && x->u.index.kind==IDX_EXPR) {
+        Opnd d = opnd_tmp(u);
+        Opnd t = gen_expr(u, x->u.index.t);
+        Opnd k = gen_expr(u, x->u.index.idx);
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+        out_try(u, "a_move_idx(&%s, %s, %s)", d.c, t.c, k.c);
+        opnd_rel(u, k);
+        opnd_rel(u, t);
+        return d;
+    }
+    return gen_expr(u, x);
+}
+
 static Opnd gen_uno (Unit* u, Expr* e) {
     if (!strcmp(e->tk.str, "unpin")) {
         return gen_unpin(u, e);
+    }
+    if (!strcmp(e->tk.str, "move")) {
+        return gen_move(u, e);
     }
     Opnd x = gen_now(u, e->u.uno.e);
     Opnd d = opnd_tmp(u);
@@ -799,9 +825,6 @@ static Opnd gen_uno (Unit* u, Expr* e) {
     } else if (!strcmp(e->tk.str, "share")) {
         // share e: a new shared box, with no copy (atmos-threads#3)
         out_try(u, "a_share(&%s, %s)", d.c, x.c);
-    } else if (!strcmp(e->tk.str, "*")) {
-        // *e inside a lock: a copy that enters the shared box (#3b.1)
-        out_try(u, "a_shr_in(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "&")) {
         // &(e) freezes the value (atmos-const#10a); &e only checks that it
         // is static or frozen (#65)

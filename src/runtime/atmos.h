@@ -82,7 +82,16 @@ extern struct AObj* a_shr_emitting;
 // line in `a_shr_leak`, an error at the exit of the lock
 extern A_TLS int      a_shr_held;
 extern A_TLS uint32_t a_shr_leak;
-#define A_THR_NEW(o) do { if (a_thr != NULL) { (o)->clin = A_THR_MARK; } } while (0)
+// A new object: of the thread that makes it; inside a lock, of the
+// shared value (the author, 2026-12-14, data#3: what is made inside a
+// lock is the shared value's), with its mark and no pin.
+#define A_THR_NEW(o) do {                                           \
+        if (a_shr_held) {                                           \
+            (o)->clin = a_thr_box; (o)->pinned = 2;                 \
+        } else if (a_thr != NULL) {                                 \
+            (o)->clin = A_THR_MARK;                                 \
+        }                                                           \
+    } while (0)
 #define A_THR_FOREIGN(o) (a_thr!=NULL && a_thr_foreign(o))
 #else
 #define A_THR_NEW(o) do { } while (0)
@@ -435,7 +444,8 @@ AStatus a_emit_thread (struct ATask* own, AVal h);
 // lock (a copy that enters the box), the check of a value that leaves
 // it (P1), and the handle of a box.
 AStatus a_share   (AVal* dst, AVal v);
-AStatus a_shr_in  (AVal* dst, AVal v);
+AStatus a_move_var (AVal* dst, AVal* slot);
+AStatus a_move_idx (AVal* dst, AVal t, AVal k);
 AStatus a_shr_chk (AObj* h, AVal v);
 int     a_shr_is  (AVal v);
 

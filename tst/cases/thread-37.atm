@@ -1,13 +1,15 @@
-;; a shared value (atmos-threads#3): reached only in `lock`; a value
-;; enters it and leaves it as a copy `*e`; `unshare` takes it, with no copy
+import data ; ;; a shared value (atmos-threads#3): reached only in `lock`
+;; what is made inside a lock is the shared value's (data#3); a value of
+;; outside enters by `move` or as a copy made inside; out: a static value
+;; or `move e`; `await unshare` takes it, with no copy
 pin s = share [done=0, best=[]]
 lock s () {
     set s.done = 5
-    set s.best@+ = *[1, "a"]
+    set s.best@+ = [1, data.copy("a")]
     val x = s.best
-    set s.best@+ = *x
+    set s.best@+ = data.copy(x)
 }
 print(lock s () { s.done })
-print(lock s () { *s.best })
-val r = unshare s
+print(lock s () { move data.copy(s.best) })
+val r = await unshare s
 print(r)

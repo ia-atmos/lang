@@ -1660,9 +1660,10 @@ static Expr* await_pipe (Tk tk, Patt* p) {
 // inside the body of a thread: `*e` parses (its result)
 static int THR_BODY = 0;
 
-// The list of a thread or a lock: `(&x, *y, z)`, the names of the
-// parameters of its function, each with its sign: `&x` by reference,
-// `*x` by copy, `x` a static value (#4)
+// The list of a thread or a lock: `(&x, move y, z)`, the names of the
+// parameters of its function: `&x` a frozen value, by reference; `move
+// y` a mutable one, which leaves `y` (data#2); `z` a static value (#4).
+// `*` stands for the move in what the runtime gets.
 static int parser_tlist (const char* what, Tk** pns, char** psg) {
     accept_str_err("(");
     Tk* ns = NULL;
@@ -1672,7 +1673,8 @@ static int parser_tlist (const char* what, Tk** pns, char** psg) {
         char sign = ' ';
         if (accept_str("&")) {
             sign = '&';
-        } else if (accept_str("*")) {
+        } else if (check_tag(TK_KEY) && !strcmp(TK1.str,"move")) {
+            next();
             sign = '*';
         }
         accept_tag_err(TK_ID);
@@ -1696,6 +1698,20 @@ static int parser_tlist (const char* what, Tk** pns, char** psg) {
     *pns = ns;
     *psg = sg;
     return n;
+}
+
+// The argument of a name of a list: `move x` takes the value out of
+// `x`, which is left with nil.
+static Expr* list_arg (Tk tk, Tk name, char sign) {
+    if (sign != '*') {
+        return mk(E_ACC, name);
+    }
+    Tk mt = tk;
+    mt.str = "move";
+    Expr* m = mk(E_UNO, mt);
+    m->u.uno.e   = mk(E_ACC, name);
+    m->u.uno.shr = 3;
+    return m;
 }
 
 // "&a,*b,c": the signs and the names of a list, for the runtime
@@ -1732,15 +1748,16 @@ static Expr* parser_thread (Tk tk) {
     THR_BODY--;
 
     // the sign of the result, on its last expression (#4l, #4n.1,
-    // #4p.1): `*e` a copy (taken off here: the runtime makes it), `&e`
-    // frozen (the operator `&` runs in the thread), none a static value
+    // #4p.1, data#2): `move e` a value of the thread, `&e` frozen (the
+    // operator `&` runs in the thread), none a static value
     char res = ' ';
     {
         List* es = &f->u.proto.blk->u.block.es;
         Expr* last = (es->n > 0) ? es->v[es->n-1] : NULL;
-        if (last!=NULL && last->tag==E_UNO && !strcmp(last->tk.str,"*")) {
+        if (last!=NULL && last->tag==E_UNO && !strcmp(last->tk.str,"move")) {
+            // `move e`: the value leaves its place, and the thread
             res = '*';
-            es->v[es->n-1] = last->u.uno.e;
+            last->u.uno.shr = 4;
         } else if (last!=NULL && ((last->tag==E_UNO && !strcmp(last->tk.str,"&")) ||
                    (last->tag==E_TABLE && last->u.table.konst) ||
                    (last->tag==E_TAGGED && last->u.tagged.e->tag==E_TABLE &&
@@ -1762,7 +1779,7 @@ static Expr* parser_thread (Tk tk) {
             (res == ' ') ? "" : ((res == '&') ? "&" : "*"))));
     }
     for (int i=0; i<n; i++) {
-        list_add(&start->u.call.es, mk(E_ACC, ns[i]));
+        list_add(&start->u.call.es, list_arg(tk, ns[i], sg[i]));
     }
 
     const char* h = xfmt("$thr%d", ++THRN);
@@ -1905,9 +1922,9 @@ static Expr* parser_lock (Tk tk) {
     {
         List* es = &f->u.proto.blk->u.block.es;
         Expr* last = (es->n > 0) ? es->v[es->n-1] : NULL;
-        if (last!=NULL && last->tag==E_UNO && !strcmp(last->tk.str,"*")) {
+        if (last!=NULL && last->tag==E_UNO && !strcmp(last->tk.str,"move")) {
             sign = "*";
-            es->v[es->n-1] = last->u.uno.e;
+            last->u.uno.shr = 4;
         }
     }
 
@@ -1928,7 +1945,7 @@ static Expr* parser_lock (Tk tk) {
     list_add(&call->u.call.es, list_names(tk, n, ns, sg));
     list_add(&call->u.call.es, ab_acc(tk, h));
     for (int i=0; i<n; i++) {
-        list_add(&call->u.call.es, mk(E_ACC, ns[i]));
+        list_add(&call->u.call.es, list_arg(tk, ns[i], sg[i]));
     }
     list_add(l, ab_call(tk, ab_acc(tk, "$lock_out"), call,
         mk(E_STR, tk_id(tk, sign))));
@@ -2435,6 +2452,10 @@ static Expr* parser_1_prim_ (void) {
 
     // await P
     } else if (accept_str("await")) {
+        if (shr_kw("unshare")) {
+            next();
+            return parser_7_out(parser_unshare(TK0));
+        }
         Expr* e = mk(E_AWAIT, TK0);
         int bare = !check_str("(") && !check_str("<") && !check_str("<<");
         e->u.await.p = parser_await();
@@ -2991,15 +3012,6 @@ static Expr* parser_4_pre_ (Expr* pre) {
     if (pre==NULL && check_tag(TK_OP) && !strcmp(TK1.str,"*")) {
         next();
         Tk tk = TK0;
-        // `*e`, the copy of the result of a thread, its last expression
-        // (atmos-threads#4l): the parser of the thread takes it off, and
-        // the resolver refuses any other; inside a `lock`, also a copy
-        // that enters the shared box (#3b.1)
-        if ((THR_BODY>0 || LOCK_BODY>0) && !check_tag(TK_STR)) {
-            Expr* e = mk(E_UNO, tk);
-            e->u.uno.e = parser_4_pre(NULL);
-            return e;
-        }
         if (!accept_tag(TK_STR)) {
             err(tk, "invalid '*' : expected a string literal "
                     "(a copy is data.copy(e))");
@@ -3011,15 +3023,24 @@ static Expr* parser_4_pre_ (Expr* pre) {
         }
         return e;
     }
-    // share e, unshare x (atmos-threads#3)
+    // share e (atmos-threads#3)
     if (pre==NULL && shr_kw("share")) {
         next();
         Tk tk = TK0;
         return parser_share(tk, parser_4_pre(NULL));
     }
+    // the wait of `unshare` is written: `await unshare s` (data#17)
     if (pre==NULL && shr_kw("unshare")) {
+        err(TK1, "invalid unshare : expected 'await unshare'");
+    }
+    // move e: the value leaves its place; only in a list, and as the last
+    // expression of a thread or of a lock (data#2, data#3)
+    if (pre==NULL && shr_kw("move")) {
         next();
-        return parser_unshare(TK0);
+        Tk tk = TK0;
+        Expr* e = mk(E_UNO, tk);
+        e->u.uno.e = parser_4_pre(NULL);
+        return e;
     }
     // unpin x, unpin t.k: the value leaves its place (atmos-pin#39)
     if (pre==NULL && accept_str("unpin")) {
@@ -3104,10 +3125,8 @@ static int check_level (int lvl) {
         }
     }
     // a `&` that starts a line is unary, a constant (atmos-const#11b):
-    // the binary `&` stays on the line of its left operand; so does `*`,
-    // which starts a line as `*"..."` or as the copy of the result of a
-    // thread (atmos-threads#4l)
-    if ((!strcmp(TK1.str,"&") || !strcmp(TK1.str,"*")) && TK0.sep!=TK1.sep) {
+    // the binary `&` stays on the line of its left operand
+    if (!strcmp(TK1.str,"&") && TK0.sep!=TK1.sep) {
         return 0;
     }
     for (int i=0; i<8 && LEVELS[lvl][i]!=NULL; i++) {

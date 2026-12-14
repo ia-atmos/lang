@@ -1,4 +1,4 @@
-;; unshare s: `s` must be a `pin` (it is left with nil)
+;; await unshare s: `s` must be a `pin` (it is left with nil)
 val s = share [done=0]
-val r = unshare s
+val r = await unshare s
 print(r, s)

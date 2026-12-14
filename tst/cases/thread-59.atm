@@ -13,5 +13,5 @@ par :any {
         await 1ms
     }
 }
-val v = unshare s
+val v = await unshare s
 print(v.n > 100, s)

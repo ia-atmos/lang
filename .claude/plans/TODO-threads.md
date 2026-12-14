@@ -1458,3 +1458,26 @@ session changed to Opus 5.5).
   4. `await unshare s` is required;
   5. `thread () {...}` needs no `await`.
   What does not depend on main may be prepared now; no merge.
+- 2026-12-14, done on `threads` (items 1, 3, 4 above; 2 and the end of
+  `*"..."` wait for main; 5 already held):
+  - `move` is a keyword (lexer); `move x` in a list and `move e` as the
+    last expression of a thread and of a lock (parser, `uno.shr` 3 and
+    4); anywhere else it is a compile error; in a list the variable is a
+    `var` (resolver). The runtime sign stays `*` in the names string.
+  - Runtime: one walk, `tree_chk` (exclusive tree; frozen leaves pass by
+    reference for a thread, and are an error for a box), replaces
+    `copy_in`, `copy_flat`, `copy_deep`, `share_chk`, `a_shr_in`.
+    `a_move_var` / `a_move_idx` empty the place. A moved argument takes
+    the reference of the call with it (TSan found the program and the
+    thread on the same count, thread-76).
+  - What is made inside a lock is the box's (`A_THR_NEW` marks it at the
+    allocation, in the program and in a thread); it leaves by a static
+    value or `move e`; by a throw or an escape, only static values and
+    strings not held by the box.
+  - `await unshare s`; a bare `unshare` is a compile error.
+  - Tests: 26 rewritten (no `*t`, `*e`, bare `unshare`), thread-76..80
+    new. Manual updated.
+  To ask the author: (a) a string literal stored in a box inside a lock
+  is refused (a box holds nothing of outside), so it is
+  `data.copy("ana")`; (b) a `move x` whose tree check fails has already
+  left `x` with nil.

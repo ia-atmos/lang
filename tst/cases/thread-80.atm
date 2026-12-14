@@ -1,0 +1,3 @@
+;; `move x` in a list needs a `var`: a `pin` is not moved
+pin p = [1]
+print(thread (move p) { 1 })

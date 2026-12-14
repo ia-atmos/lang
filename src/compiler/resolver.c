@@ -1057,13 +1057,25 @@ static void res (Expr* e) {
             break;
 
         case E_UNO:
-            // `*e` is only the last expression of a thread (atmos-threads),
-            // or a copy inside a lock
-            if (!strcmp(e->tk.str,"*") && LOCKS==0) {
-                err(e->tk, "invalid '*' : expected a string literal, or the "
-                    "result of a thread (a copy is data.copy(e))");
+            // `move e` is only a name of a list, or the last expression of
+            // a thread or of a lock (the parser marks them)
+            if (!strcmp(e->tk.str,"move") && e->u.uno.shr!=3 && e->u.uno.shr!=4) {
+                err(e->tk, "invalid move : expected the list or the last "
+                    "expression of a thread or of a lock");
             }
             res(e->u.uno.e);
+            // move x in a list: the variable goes on, with nil: a `var`
+            if (!strcmp(e->tk.str,"move") && e->u.uno.shr==3) {
+                Var* x = e->u.uno.e->var;
+                if (x!=NULL && x->kind==V_PIN) {
+                    err(e->u.uno.e->tk, "invalid move : pinned variable "
+                        "(expected 'var')");
+                }
+                if (x==NULL || x->kind!=V_VAR) {
+                    err(e->u.uno.e->tk, "invalid move : expected 'var' variable "
+                        "(a copy is data.copy(%s))", e->u.uno.e->tk.str);
+                }
+            }
             // share x: a `var` is left with nil; a `pin` gives its value
             // only by `share unpin x` (atmos-pin#39); a `val` keeps it
             if (!strcmp(e->tk.str,"share") && e->u.uno.mv!=NULL) {

@@ -265,85 +265,88 @@ static const char* what (AVal v) {
     return a_typename(v);
 }
 
-// A value inside a copy: static or frozen, as it is; a mutable string,
-// copied; anything else is an error.
-static AStatus copy_in (AVal x, AVal* out, Objs* fresh) {
-    if (is_frozen(x)) {
-        *out = x;
-        a_inc(x);
-        return A_OK;
-    }
-    if (x.type == A_STR) {
-        *out = a_bytes(A_STR_OF(x)->s, A_STR_OF(x)->len);
-        objs_add(fresh, out->u.o);
-        return A_OK;
-    }
-    return a_error("unexpected %s inside", (x.type == A_TAB) ?
-        "mutable table" : what(x));
-}
-
-// `*x` (#4i.1, #4k.1): a mutable copy of a table, flat (its frozen
-// values by reference, its mutable strings copied, a mutable table
-// inside an error), or of a string. `fresh` gets the new objects. In a
-// thread, the new objects are its own.
-static AStatus copy_flat (AVal v, AVal* out, Objs* fresh) {
+// The exclusive tree of a move (the author, 2026-12-14, data#2): the
+// value has one reference, its place, and each mutable table or string in
+// it has one, from inside it; nothing outside reaches a mutable part of
+// it. A static or a frozen value inside stays as it is (`frozen`), or is
+// an error (a shared box holds nothing of outside it). `l` gets the
+// mutable objects. `who` names the operation in the message.
+static AStatus tree_chk (AVal v, Objs* l, int frozen, const char* who, int depth) {
     if (!A_DYN(v)) {
-        *out = v;
         return A_OK;
     }
+    if (depth > A_DEEP_MAX) {
+        return a_error("invalid %s : too deep", who);
+    }
+    if (is_frozen(v)) {
+        if (frozen) {
+            return A_OK;
+        }
+        return a_error("invalid %s : unexpected %s (a copy is data.copy)",
+            who, (v.type==A_FUNC) ? "function" : what(v));
+    }
+    if (v.type!=A_TAB && v.type!=A_STR) {
+        return a_error("invalid %s : unexpected %s", who, what(v));
+    }
+    if (v.u.o->rc != 1) {
+        return a_error("invalid %s : %s with more than one reference",
+            who, what(v));
+    }
+    if (v.u.o->pinned==1 || (v.u.o->pinned==2 && !A_SHR_IS(v.u.o))) {
+        return a_error("invalid %s : pinned %s", who, what(v));
+    }
+    objs_add(l, v.u.o);
     if (v.type == A_STR) {
-        *out = a_bytes(A_STR_OF(v)->s, A_STR_OF(v)->len);
-        objs_add(fresh, out->u.o);
         return A_OK;
     }
-    if (v.type != A_TAB) {
-        return a_error("expected a table or a string : got %s", what(v));
-    }
-    AVal t = a_tab();
-    t.u.o->tag = v.u.o->tag;
-    objs_add(fresh, t.u.o);
-    uint32_t pos = 0;
-    AVal k, x;
-    while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
-        AVal k2, x2;
-        AStatus st = copy_in(k, &k2, fresh);
+    ATab* t = A_TAB_OF(v);
+    for (uint32_t i=0; i<t->an; i++) {
+        AStatus st = tree_chk(t->arr[i], l, frozen, who, depth+1);
         if (st != A_OK) {
-            a_dec(t);
             return st;
         }
-        st = copy_in(x, &x2, fresh);
+    }
+    for (uint32_t i=0; i<t->en; i++) {
+        AEnt* e = &t->ents[i];
+        if (e->v.type == A_NIL) {
+            continue;
+        }
+        // a frozen string is a key as a tag is (a field)
+        if (!(e->k.type==A_STR && a_is_frozen(e->k))) {
+            AStatus st = tree_chk(e->k, l, frozen, who, depth+1);
+            if (st != A_OK) {
+                return st;
+            }
+        }
+        AStatus st = tree_chk(e->v, l, frozen, who, depth+1);
         if (st != A_OK) {
-            a_dec(k2);
-            a_dec(t);
             return st;
         }
-        a_tab_set(A_TAB_OF(t), k2, x2);
-        a_dec(k2);
-        a_dec(x2);
     }
-    *out = t;
     return A_OK;
 }
 
-static void keep_add (AVal* x, void* ctx) {
+static void keep_take (AVal* x, void* ctx) {
     AThread* t = (AThread*) ctx;
     if (x->type>=A_COUNTED && A_CLIN(x->u.o)!=A_THR_MARK) {
+        // the reference that the moved object held, counted by the
+        // program, is now kept by `t`: the thread does not count it
         t->keep = realloc(t->keep, (t->nkeep+1) * sizeof(AVal));
         t->keep[t->nkeep++] = *x;
-        a_inc(*x);
     }
 }
 
-// In the program: a copy for `*x` becomes the thread's, and the values
-// of the program that it holds are kept by `t` (the thread does not
-// count them).
-static void hand (AThread* t, AVal c, Objs* fresh) {
-    (void) c;
-    for (int i=0; i<fresh->n; i++) {
-        fresh->v[i]->clin = A_THR_MARK;
+// In the program: the objects of a value moved to a thread (`move x` in
+// its list) become the thread's, and the frozen values of the program
+// that they hold are kept by `t`, with the references that they held.
+static void hand (AThread* t, Objs* l) {
+    for (int i=0; i<l->n; i++) {
+        l->v[i]->clin   = A_THR_MARK;
+        l->v[i]->ceil   = 0;
+        l->v[i]->depth  = 0;
     }
-    for (int i=0; i<fresh->n; i++) {
-        each(fresh->v[i], keep_add, t);
+    for (int i=0; i<l->n; i++) {
+        each(l->v[i], keep_take, t);
     }
 }
 
@@ -398,29 +401,20 @@ static AStatus res_of (AThread* t, AVal* ret) {
             }
             return A_OK;
         case '*':
+            // `move e`: a value of the thread, which becomes the program's
             if (!A_DYN(v)) {
                 return A_OK;
             }
             if (A_CLIN(v.u.o) != A_THR_MARK) {
-                // a frozen value of the program: a mutable copy of it, the
-                // thread's own
-                Objs fresh = { NULL, 0, 0 };
-                AVal c;
-                AStatus st = copy_flat(v, &c, &fresh);
-                free(fresh.v);
-                if (st != A_OK) {
-                    char msg[256];
-                    snprintf(msg, sizeof(msg), "%s", a_error_msg());
-                    return a_error("invalid thread : result : %s", msg);
-                }
-                *ret = c;
-                return A_OK;
+                return a_error("invalid thread : result : 'move' expects a "
+                    "value of the thread : got %s (a frozen value goes by '&')",
+                    what(v));
             }
             return res_deep(v);
         default:
             if (A_DYN(v)) {
                 return a_error("invalid thread : expected a static result "
-                    "(or '&' or '*' on the last expression) : got %s", what(v));
+                    "(or '&e' or 'move e' as the last expression) : got %s", what(v));
             }
             return A_OK;
     }
@@ -756,51 +750,6 @@ static AShr* shr_cur (void) {
     return (a_thr != NULL) ? a_thr->lockd : PROG_BOX;
 }
 
-// A deep copy of `v` for a box (`*e` inside a lock, #3b.1; frozen values
-// inside `share e`): its tables and strings as new mutable ones, its
-// static values as they are; `fresh` gets the new objects.
-static AStatus copy_deep (AVal v, AVal* out, Objs* fresh, int depth) {
-    if (!A_DYN(v)) {
-        *out = v;
-        return A_OK;
-    }
-    if (depth > A_DEEP_MAX) {
-        return a_error("too deep");
-    }
-    if (v.type == A_STR) {
-        *out = a_bytes(A_STR_OF(v)->s, A_STR_OF(v)->len);
-        objs_add(fresh, out->u.o);
-        return A_OK;
-    }
-    if (v.type != A_TAB) {
-        return a_error("unexpected %s", what(v));
-    }
-    AVal t = a_tab();
-    t.u.o->tag = v.u.o->tag;
-    objs_add(fresh, t.u.o);
-    uint32_t pos = 0;
-    AVal k, x;
-    while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
-        AVal k2, x2;
-        AStatus st = copy_deep(k, &k2, fresh, depth+1);
-        if (st == A_OK) {
-            st = copy_deep(x, &x2, fresh, depth+1);
-            if (st != A_OK) {
-                a_dec(k2);
-            }
-        }
-        if (st != A_OK) {
-            a_dec(t);
-            return st;
-        }
-        a_tab_set(A_TAB_OF(t), k2, x2);
-        a_dec(k2);
-        a_dec(x2);
-    }
-    *out = t;
-    return A_OK;
-}
-
 // The objects of a box hold its mark, and are owned by the runtime for
 // the pin (pinned at depth 0, as the values of the libraries): the pin
 // names no one of them, and so keeps the mark (`clin`).
@@ -811,62 +760,6 @@ static void marks (Objs* fresh, uint32_t mark) {
         fresh->v[i]->pinned = 2;
         fresh->v[i]->depth  = 0;
     }
-}
-
-// share e: the tree of `v` moves into a new box, with no copy; a frozen
-// value inside it is an error, since a copy is explicit (`*"..."`,
-// data.copy), and a box holds nothing of outside it (#3c A).
-// The tree has one reference (its place), as each mutable value in it.
-static AStatus share_chk (AVal v, Objs* l, int depth) {
-    if (!A_DYN(v)) {
-        return A_OK;
-    }
-    if (depth > A_DEEP_MAX) {
-        return a_error("invalid share : too deep");
-    }
-    if (is_frozen(v)) {
-        return a_error("invalid share : unexpected %s (a copy is explicit)",
-            (v.type==A_FUNC) ? "function" : what(v));
-    }
-    if (v.u.o->rc != 1) {
-        return a_error("invalid share : %s with more than one reference",
-            what(v));
-    }
-    if (v.u.o->pinned!=0 || A_SHR_IS(v.u.o)) {
-        return a_error("invalid share : pinned %s", what(v));
-    }
-    if (v.type == A_STR) {
-        objs_add(l, v.u.o);
-        return A_OK;
-    }
-    if (v.type != A_TAB) {
-        return a_error("invalid share : unexpected %s", what(v));
-    }
-    objs_add(l, v.u.o);
-    ATab* t = A_TAB_OF(v);
-    for (uint32_t i=0; i<t->an; i++) {
-        AStatus st = share_chk(t->arr[i], l, depth+1);
-        if (st != A_OK) {
-            return st;
-        }
-    }
-    for (uint32_t i=0; i<t->en; i++) {
-        AEnt* e = &t->ents[i];
-        if (e->v.type == A_NIL) {
-            continue;
-        }
-        if (A_DYN(e->k) && !(e->k.type==A_STR && a_is_frozen(e->k))) {
-            AStatus st = share_chk(e->k, l, depth+1);
-            if (st != A_OK) {
-                return st;
-            }
-        }
-        AStatus st = share_chk(e->v, l, depth+1);
-        if (st != A_OK) {
-            return st;
-        }
-    }
-    return A_OK;
 }
 
 // The objects of the box `mark` that `v` reaches.
@@ -956,8 +849,14 @@ AStatus a_share (AVal* dst, AVal v) {
     if (a_thr != NULL) {
         return a_error("invalid share : unexpected thread");
     }
+    if (a_shr_held) {
+        return a_error("invalid share : unexpected lock");
+    }
+    // share e: the tree of `v` moves into a new box, with no copy; a
+    // frozen value inside it is an error (a box holds nothing of outside
+    // it, #3c A)
     Objs l = { NULL, 0, 0 };
-    AStatus st = share_chk(v, &l, 0);
+    AStatus st = tree_chk(v, &l, 0, "share", 0);
     if (st != A_OK) {
         free(l.v);
         return st;
@@ -977,24 +876,23 @@ AStatus a_share (AVal* dst, AVal v) {
     return A_OK;
 }
 
-AStatus a_shr_in (AVal* dst, AVal v) {
-    AShr* s = shr_cur();
-    if (s == NULL) {
-        return a_error("invalid '*' : expected enclosing lock");
-    }
-    Objs l = { NULL, 0, 0 };
-    AVal c;
-    AStatus st = copy_deep(v, &c, &l, 0);
-    if (st != A_OK) {
-        free(l.v);
-        char msg[256];
-        snprintf(msg, sizeof(msg), "%s", a_error_msg());
-        return a_error("invalid '*' : %s", msg);
-    }
-    marks(&l, s->mark);
-    free(l.v);
-    a_set(dst, c);
+// move x, move t.k (the author, 2026-12-14, data#2): the value leaves its
+// place, which is left with nil; the border that receives it checks its
+// tree.
+AStatus a_move_var (AVal* dst, AVal* slot) {
+    AVal old = *dst;
+    *dst  = *slot;
+    *slot = a_nil();
+    a_dec(old);
     return A_OK;
+}
+
+AStatus a_move_idx (AVal* dst, AVal t, AVal k) {
+    AStatus st = a_index(dst, t, k);
+    if (st != A_OK) {
+        return st;
+    }
+    return a_setindex(t, k, a_nil());
 }
 
 // A table `h` receives the dynamic value `v`, and one of them is of a
@@ -1003,10 +901,11 @@ AStatus a_shr_chk (AObj* h, AVal v) {
     uint32_t m  = A_SHR_IS(h) ? A_CLIN(h) : 0;
     uint32_t mx = A_SHR_IS(v.u.o) ? A_CLIN(v.u.o) : 0;
     if (mx!=0 && mx!=m) {
-        return a_error("invalid set : a value of a shared box leaves it only as a copy '*'");
+        return a_error("invalid set : a value of a shared box leaves it only by 'move'");
     }
     if (mx != m) {
-        return a_error("invalid set : a value enters a shared box only as a copy '*'");
+        return a_error("invalid set : a value enters a shared box by 'move', "
+            "or as a copy made inside its lock");
     }
     return A_OK;
 }
@@ -1039,6 +938,7 @@ static AStatus lock_ (AFunc* self, int argc, AVal* argv) {
     } else {
         pthread_mutex_lock(&s->mx);
         PROG_BOX = s;
+        a_thr_box = s->mark;
     }
     a_shr_held = 1;
     a_shr_leak = 0;
@@ -1049,22 +949,39 @@ static const char* list_name (AVal names, int i, char* buf, size_t n);
 
 // The gate of a lock (the author, 2026-12-13): what leaves it other than
 // by its value (a throw, an escape: the values of the pending exit) is a
-// static value, or a string that is not of the box. No walk: a table, a
-// slice, a function, a native could reach a value of the box.
+// static value, or a string that the box does not keep. No walk: a table,
+// a slice, a function, a native could reach a value of the box.
+static void own (AObj* o) {
+    o->clin   = (a_thr != NULL) ? A_THR_MARK : 0;
+    o->pinned = 0;
+    o->depth  = 0;
+}
+
 static int pay_ok (uint32_t mark) {
     for (int i=0; i<a_pay_n; i++) {
         AVal v = a_pay[i];
-        if (A_DYN(v) && !(v.type==A_STR && A_CLIN(v.u.o)!=mark)) {
+        if (!A_DYN(v)) {
+            continue;
+        }
+        if (v.type != A_STR) {
             return 0;
+        }
+        if (A_CLIN(v.u.o) == mark) {
+            // made inside the lock (what is made there is the box's): it
+            // leaves if only the exit holds it, as the message of an error
+            if (v.u.o->rc != 1) {
+                return 0;
+            }
+            own(v.u.o);
         }
     }
     return 1;
 }
 
 // $lock_call(f, "&a,*b,c", h, a, b, c): calls the body of the lock with
-// the value of the box and the names of its list, with the signs of the
-// list of a thread (#4): `&x` a frozen value, `*x` a copy that enters
-// the box, `x` a static value.
+// the value of the box and the names of its list, as the list of a
+// thread: `x` a static value, `&x` a frozen value, `move x` (`*` here) a
+// value that enters the box, with no copy.
 static AStatus lock_call (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal f = arg(argc, argv, 0);
@@ -1084,15 +1001,14 @@ static AStatus lock_call (AFunc* self, int argc, AVal* argv) {
                     x+1, what(v));
             }
         } else if (x[0] == '*') {
-            if (a_shr_is(v)) {
-                return a_error("invalid lock : '%s' : unexpected shared value", x+1);
+            Objs l = { NULL, 0, 0 };
+            if (tree_chk(v, &l, 0, "move", 0) != A_OK) {
+                free(l.v);
+                char msg[256];
+                snprintf(msg, sizeof(msg), "%s", a_error_msg());
+                return a_error("invalid lock : '%s' : %s", x+1, msg);
             }
-            if (v.type==A_FUNC || v.type==A_SLICE) {
-                return a_error("invalid lock : '%s' : a function goes by '&'", x+1);
-            }
-            if (A_DYN(v) && v.type!=A_TAB && v.type!=A_STR) {
-                return a_error("invalid lock : '%s' : unexpected %s", x+1, what(v));
-            }
+            free(l.v);
         } else if (A_DYN(v)) {
             return a_error("invalid lock : '%s' : expected a static value : got %s",
                 x, what(v));
@@ -1104,17 +1020,14 @@ static AStatus lock_call (AFunc* self, int argc, AVal* argv) {
         AVal v = argv[3+i];
         char buf[64];
         const char* x = list_name(names, i, buf, sizeof(buf));
-        if (x[0] == '*') {
-            AVal c = a_nil();
-            AStatus st = a_shr_in(&c, v);
-            if (st != A_OK) {
-                a_settop(base);
-                return st;
-            }
-            a_push(c);
-        } else {
-            a_pushc(v);
+        if (x[0]=='*' && A_DYN(v)) {
+            // checked above: its objects become the box's
+            Objs l = { NULL, 0, 0 };
+            (void) tree_chk(v, &l, 0, "move", 0);
+            marks(&l, s->mark);
+            free(l.v);
         }
+        a_pushc(v);
     }
     AStatus st = a_call(f, base);
     if (st!=A_OK && st!=A_ABORT && !pay_ok(s->mark)) {
@@ -1208,41 +1121,46 @@ static AStatus unlock (AFunc* self, int argc, AVal* argv) {
         pthread_setcancelstate(LOCK_OLD, &old);
     } else {
         PROG_BOX = NULL;
+        a_thr_box = A_THR_MARK;
         pthread_mutex_unlock(&s->mx);
     }
     if (leak != 0) {
         a_lin = leak;
         return a_error("invalid lock : a value of a shared box leaves it, "
-            "or enters it, only as a copy '*'");
+            "or enters it, only by 'move'");
     }
     return A_OK;
 }
 
-// $lock_out(v, sign): the value of a lock: static, or a copy `*e` that
-// leaves the box (#3b.1).
+// $lock_out(v, sign): the value of a lock: static, or `move e` (`*`
+// here), a value of the box that leaves it with no copy (the author,
+// 2026-12-14, data#3): an exclusive tree, which becomes the program's or
+// the thread's.
 static AStatus lock_out (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
     AVal sg = arg(argc, argv, 1);
-    int copy = (sg.type==A_STR && A_STR_OF(sg)->len>0);
+    int move = (sg.type==A_STR && A_STR_OF(sg)->len>0);
     if (!A_DYN(v)) {
         a_pushc(v);
         return A_OK;
     }
-    if (!copy) {
-        return a_error("invalid lock : expected a static value (or '*' on "
-            "the last expression) : got %s", what(v));
+    if (!move) {
+        return a_error("invalid lock : expected a static value (or 'move e' "
+            "as the last expression) : got %s", what(v));
     }
     Objs l = { NULL, 0, 0 };
-    AVal c;
-    AStatus st = copy_deep(v, &c, &l, 0);
-    free(l.v);
-    if (st != A_OK) {
+    if (tree_chk(v, &l, 0, "move", 0) != A_OK) {
+        free(l.v);
         char msg[256];
         snprintf(msg, sizeof(msg), "%s", a_error_msg());
-        return a_error("invalid lock : '*' : %s", msg);
+        return a_error("invalid lock : %s", msg);
     }
-    a_push(c);
+    for (int i=0; i<l.n; i++) {
+        own(l.v[i]);
+    }
+    free(l.v);
+    a_pushc(v);
     return A_OK;
 }
 
@@ -1491,7 +1409,7 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
     AVal res = arg(argc, argv, 2);
     int nargs = (argc > 3) ? argc-3 : 0;
     // a name with no sign holds a static value (#4m.2); `&x` a frozen
-    // one (#4j.1); `*x` is copied (#4i.1, #4k.1)
+    // one (#4j.1); `move x` (`*` here) moves a mutable one (data#2)
     for (int i=0; i<nargs; i++) {
         AVal v = argv[3+i];
         char buf[64];
@@ -1508,12 +1426,14 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
             if (a_shr_is(v)) {
                 return a_error("invalid thread : '%s' : a shared value goes by '&'", x+1);
             }
-            if (v.type==A_FUNC || v.type==A_SLICE) {
-                return a_error("invalid thread : '%s' : a function goes by '&'", x+1);
+            Objs l = { NULL, 0, 0 };
+            if (tree_chk(v, &l, 1, "move", 0) != A_OK) {
+                free(l.v);
+                char msg[256];
+                snprintf(msg, sizeof(msg), "%s", a_error_msg());
+                return a_error("invalid thread : '%s' : %s", x+1, msg);
             }
-            if (A_DYN(v) && v.type!=A_TAB && v.type!=A_STR) {
-                return a_error("invalid thread : '%s' : unexpected %s", x+1, what(v));
-            }
+            free(l.v);
         } else if (A_DYN(v)) {
             return a_error("invalid thread : '%s' : expected a static value : got %s",
                 x, what(v));
@@ -1530,22 +1450,15 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
         char buf[64];
         const char* x = list_name(names, i, buf, sizeof(buf));
         if (x[0]=='*' && A_DYN(v)) {
-            // the copy is made here, by the program, and handed over
-            Objs fresh = { NULL, 0, 0 };
-            AVal c;
-            AStatus st = copy_flat(v, &c, &fresh);
-            if (st != A_OK) {
-                free(fresh.v);
-                // what the arguments before it took: the copies, the
-                // values kept, the holds of the boxes
-                thr_free(t);
-                char msg[256];
-                snprintf(msg, sizeof(msg), "%s", a_error_msg());
-                return a_error("invalid thread : '%s' : %s", x+1, msg);
-            }
-            hand(t, c, &fresh);
-            free(fresh.v);
-            t->args[i] = c;
+            // `move x`, checked above: its objects become the thread's
+            Objs l = { NULL, 0, 0 };
+            (void) tree_chk(v, &l, 1, "move", 0);
+            hand(t, &l);
+            free(l.v);
+            // the reference of the call goes with it: the program does
+            // not touch the count of an object that a thread now owns
+            t->args[i] = v;
+            argv[3+i] = a_nil();
         } else if (a_shr_is(v)) {
             // a box: the thread gets a handle of its own, and the box
             // waits for the thread to end (#3f.1)

@@ -1,3 +1,5 @@
-;; a value enters the box only as a copy
+;; a value of outside does not enter the box by a store: a frozen value of
+;; the list stays outside (a copy is made inside, by data.copy)
 pin s = share [t=[1]]
-lock s () { set s.u = [2] }
+val k = &[2]
+lock s (&k) { set s.u = k }

@@ -1,4 +1,4 @@
-;; a `*` that starts a line is not a product (as `&`)
+;; a `*` that starts a line is the product (only `&` is always a prefix)
 val x = 2
 val y = 3
 val z = x

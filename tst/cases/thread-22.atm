@@ -1,11 +1,12 @@
-;; `*x` of a frozen value: a mutable copy (#4k.1)
+import data ; ;; a copy is explicit: `data.copy`, then `move` (data#14)
 val k = &[1, 2]
-val r = thread (&k) { *k }
+val r = thread (&k) { move data.copy(k) }
 set r@0 = 7
 print(r, k)
-val s = "abc"
-val r2 = thread (*s) {
+var s = data.copy("abc")
+val r2 = thread (move s) {
     set s@0 = 65
-    *s
+    move s
 }
 print(r2, s)
+print(catch true { thread (&k) { move k } })

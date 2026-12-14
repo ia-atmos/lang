@@ -1,0 +1,1 @@
+thread-80.atm : line 3 : near 'p' : invalid move : pinned variable (expected 'var')
