@@ -116,5 +116,8 @@ rocks keys (env-pico 60a07764, atmos-envs#23 key rule): a key with a char
 and no tag has its char as `key`, so ts.atm uses `it.key` alone (was
 `it.key || it.char`).
 
+Pipe of a frozen literal (env-pico e647d6ed): `f(a) <-- &[...]` is now
+`f(a) <- &[...]` in rocks (5) and birds-11 (1), since lang #65 parses it.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
