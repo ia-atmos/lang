@@ -35,9 +35,14 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   only threads? a keyword? what it does? its meaning? an example):
   answered in the chat; the spelling is data#2.
 
+- data#2, the author 2026-12-14 ("1"): the move in a thread is the
+  keyword `move x`, in the list and on the last expression:
+  `thread (move big) { ... ; move big }`. It does not depend on what is
+  decided for `*`. He also asked what `clin = A_THR_MARK` is: answered
+  in the chat.
+
 ## Open
 
-- data#2 how the move is written in the list and the result of a thread.
 - data#3 what is made inside a lock belongs to the box with no copy.
 - data#4 `*`: the start of a line, and what the sign keeps at the borders
   (the author: to discuss again).

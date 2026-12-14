@@ -451,8 +451,8 @@ this page.
 - **data#1** DECIDED (the author, 2026-12-14, "2"): a keyword per
   operation, as `share x` today. Not chosen: one syntactic taker
   (`unpin`, extended to `var`) feeding functions of `data`.
-- **data#2** How the move is written in the list and in the result of a
-  thread (today: no move in; `*e` moves out). Depends on data#1.
+- **data#2** DECIDED (the author, 2026-12-14, "1"): the keyword
+  `move x`, in the list of a thread and on its last expression.
 - **data#3** Whether what is made inside a lock belongs to the box with
   no copy (today `set s.x = *[1]` is required).
 - **data#4** `*` at the start of a line: a prefix on this branch, in
