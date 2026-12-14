@@ -397,7 +397,7 @@ AStatus a_cat_set (AVal a, AVal b) {
             return a_err_fin(b);
         }
         if (a_str_frozen(a)) {
-            return a_err_frozen_str();
+            return a_err_frozen_str(a);
         }
         a_str_add(A_STR_OF(a), A_STR_OF(b)->s, A_STR_OF(b)->len);
         return A_OK;
@@ -497,9 +497,9 @@ static AStatus cat_dst (const char* op, AVal x) {
         return a_err_fin(x);
     }
     if (x.type == A_STR) {
-        return a_str_frozen(x) ? a_err_frozen_str() : A_OK;
+        return a_str_frozen(x) ? a_err_frozen_str(x) : A_OK;
     }
-    return A_TAB_OF(x)->frozen ? a_err_frozen() : A_OK;
+    return A_TAB_OF(x)->frozen ? a_err_frozen(x) : A_OK;
 }
 
 // The bytes of the members, for bytes that change: a string gives its

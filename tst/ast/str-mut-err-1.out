@@ -1,0 +1,1 @@
+str-mut-err-1.atm : line 2 : near '*' : invalid '*' : a mutable string or a copy is data.copy(e)

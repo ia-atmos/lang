@@ -1,8 +1,8 @@
-;; a frozen table made at run time follows the pin (#14, #15a)
+import data ; ;; a constant made at run time follows the pin (#14, #15a, data#15)
 func one () { 1 }
 print(catch true {
     val r1 = do {
-        pin p = &([one()])
+        pin p = &[one()]
         p
     }
     r1
@@ -13,27 +13,37 @@ val r = do {
     p
 }
 print(r)
-;; &(t) freezes `t` in place, when `t` is its only reference (#18b, #20a)
+;; data.freeze(t) freezes `t` in place, an exclusive tree (data#7, data#16)
 var t = [1, [2]]
-val ft = &(t)
+val ft = data.freeze(t)
 print(ft, t == ft)
 print(catch true { set t@1@0 = 3 })
 ;; a pinned tree keeps its pin (#15a)
 print(catch true {
     val r2 = do {
         pin pt = [1]
-        val fp = &(pt)
+        val fp = data.freeze(pt)
         fp
     }
     r2
 })
-;; a shared table is not frozen
+;; a shared table is not frozen, nor is a mutable one a constant
 val s = [1]
 val ss = [s]
-print(catch true { &(s) })
-print(catch true { &([s]) })
+print(catch true { data.freeze(s) })
+print(catch true { &[s] })
 set s@0 = 2
 print(s)
 ;; nor a tree with a shared table inside
 val u = [s]
-print(catch true { &(u) })
+print(catch true { data.freeze(u) })
+;; data.unfreeze(x) gives the writing back, on the same tree; a constant
+;; is refused (data#7)
+var w = [1, [2]]
+data.freeze(w)
+print(catch true { set w@1@0 = 3 })
+data.unfreeze(w)
+set w@1@0 = 3
+print(w, catch true { data.unfreeze(&[1]) })
+;; `t` has two names, `t` and `ft`: not an exclusive tree
+print(catch true { data.unfreeze(t) })

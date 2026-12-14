@@ -43,7 +43,6 @@ static const char* BINS[] = {
 
 static Expr* parser (void);
 static Expr* parser_1_prim (void);
-static void konst_lit_chk (Expr* e);
 static Expr* parser_7_out (Expr* pre);
 static Patt* parser_await (void);
 static Patt* parser_await_blk (int blk);
@@ -965,7 +964,7 @@ static int starts_expr (void) {
         "{", "}", ")", "]", ",", "=", "=>", ">", "else", "in", "on",
         "where", "with", NULL
     };
-    static const char* PRE[] = { "-", "!", "#", "~", "&", "*", NULL };
+    static const char* PRE[] = { "-", "!", "#", "~", "&", NULL };
     if (TK0.sep!=TK1.sep || check_tag(TK_EOF)) {
         return 0;
     }
@@ -1947,7 +1946,6 @@ static Expr* parser_1_prim_ (void) {
             e->u.tagged.e = parser_table();
             ANGLE = angle;
             konst_mark(e);
-            konst_lit_chk(e);
             return e;
         } else {
             return mk(E_TAG, tag);
@@ -2643,44 +2641,6 @@ static int is_konst_ctor (Expr* e) {
            (e->tag==E_TAGGED && e->u.tagged.e->tag==E_TABLE);
 }
 
-// &[...] holds only literals (#65): nil, booleans, numbers (also
-// negative), clocks, tags, string literals, and such constructors
-// inside; any other value is frozen with &([...]).
-static int konst_lit_ok (Expr* e) {
-    switch (e->tag) {
-        case E_STR:
-            return !e->mut;
-        case E_NIL: case E_BOOL: case E_NUM: case E_TAG: case E_CLK:
-            return 1;
-        case E_UNO:
-            return !strcmp(e->tk.str,"-") && e->u.uno.e->tag==E_NUM;
-        case E_PARENS:
-            return konst_lit_ok(e->u.parens.e);
-        case E_TAGGED:
-        case E_TABLE:
-            konst_lit_chk(e);
-            return 1;
-        default:
-            return 0;
-    }
-}
-
-static void konst_lit_chk (Expr* e) {
-    if (e->tag == E_TAGGED) {
-        e = e->u.tagged.e;
-    }
-    for (int i=0; i<e->u.table.vs.n; i++) {
-        Expr* k = e->u.table.ks.v[i];
-        Expr* v = e->u.table.vs.v[i];
-        if (k!=NULL && !konst_lit_ok(k)) {
-            err(k->tk, "invalid frozen literal : expected literal : use &([...])");
-        }
-        if (v!=NULL && !konst_lit_ok(v)) {
-            err(v->tk, "invalid frozen literal : expected literal : use &([...])");
-        }
-    }
-}
-
 static Expr* parser_4_pre_ (Expr* pre);
 
 // a prefix operator nests as a primary (review D-L11)
@@ -2695,20 +2655,9 @@ static Expr* parser_4_pre (Expr* pre) {
 }
 
 static Expr* parser_4_pre_ (Expr* pre) {
-    // *"...": a modifier of a string literal, not an operator (atmos#91d)
+    // `*` is only the product (data#4): no `*"..."`, no copy by a sign
     if (pre==NULL && check_tag(TK_OP) && !strcmp(TK1.str,"*")) {
-        next();
-        Tk tk = TK0;
-        if (!accept_tag(TK_STR)) {
-            err(tk, "invalid '*' : expected a string literal "
-                    "(a copy is data.copy(e))");
-        }
-        Expr* e = mk(E_STR, TK0);
-        e->mut = 1;
-        if (check_str("@")) {
-            err(TK1, "a literal is indexed in parentheses : (*\"...\")@i");
-        }
-        return e;
+        err(TK1, "invalid '*' : a mutable string or a copy is data.copy(e)");
     }
     // unpin x, unpin t.k: the value leaves its place (atmos-pin#39)
     if (pre==NULL && accept_str("unpin")) {
@@ -2734,7 +2683,6 @@ static Expr* parser_4_pre_ (Expr* pre) {
         Expr* x = parser_1_prim();
         if (is_konst_ctor(x)) {
             konst_mark(x);
-            konst_lit_chk(x);
             return parser_3_met(parser_2_suf(x));
         }
         x = parser_3_met(parser_2_suf(x));
@@ -2752,7 +2700,7 @@ static Expr* parser_4_pre_ (Expr* pre) {
         err(tk, "invalid '%s' : expected parentheses : (%sx)->f or %s(x->f)",
             tk.str, tk.str, tk.str);
     }
-    // &x: a check; &(x): a freeze (#65)
+    // &x, &(x): a check that the value is a constant (#65, data#11)
     Expr* e = mk(E_UNO, tk);
     e->u.uno.e = x;
     PIPED = 0;

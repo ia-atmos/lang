@@ -1,8 +1,8 @@
 3	97	99	nil	nil	99
-false	invalid set : frozen bytes
-false	invalid set : frozen bytes
-false	invalid set : frozen bytes
-false	invalid set : frozen bytes
+false	invalid set : constant bytes
+false	invalid set : constant bytes
+false	invalid set : constant bytes
+false	invalid set : constant bytes
 AbcD!	5	abc
 AbcD	68
 AbcDAbcD
@@ -25,7 +25,7 @@ cba
 Abcd
 xy	false	invalid set : frozen bytes
 false	invalid freeze : shared bytes
-false	invalid freeze : shared bytes at @0
+false	invalid constant : mutable bytes at @0
 ["k", "lit", x="yz"]
 false	invalid set : frozen bytes
 false	invalid set : frozen bytes

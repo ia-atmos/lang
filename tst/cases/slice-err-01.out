@@ -7,4 +7,4 @@ false	invalid set : a slice does not grow
 false	invalid freeze : slice
 false	invalid set : expected table or mutable variable : got slice
 false	invalid index : expected integer : got tag
-false	invalid set : frozen table
+false	invalid set : constant table

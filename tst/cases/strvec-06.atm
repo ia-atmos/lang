@@ -1,19 +1,20 @@
-import to ; ;; *"..." is a new mutable string at each evaluation (atmos#91d); `++=`
-;; on a frozen string is an error, as on a frozen table (atmos#93, #27b)
-var s = *""
+import to, data ; ;; data.copy("...") is a new mutable string at each evaluation
+;; (atmos#91d, data#4); `++=`
+;; on a constant string is an error, as on a constant table (atmos#93, #27b)
+var s = data.copy("")
 loop i in 3 { set s ++= to.string(i) }
 set s@+ = '!'
 print(s)
-func f () { *"ab" }
+func f () { data.copy("ab") }
 val a = f()
 val b = f()
 set a@0 = 'A'
 print(a, b, raw.equal(a, b))
-pin t = &([*"x", """y"""])
+pin t = data.freeze([data.copy("x"), """y"""])
 print(t, catch true { set t@0@0 = 'z' })
 val l = "lit"
 print(catch true { set l@0 = 97 })
-val c = *"""multi
-line"""
+val c = data.copy("""multi
+line""")
 print(c)
 print(catch true { var z = "" ; set z ++= "a" })

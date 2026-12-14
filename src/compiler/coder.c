@@ -796,13 +796,9 @@ static Opnd gen_uno (Unit* u, Expr* e) {
     } else if (!strcmp(e->tk.str, "~")) {
         out_try(u, "a_bnot(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "&")) {
-        // &(e) freezes the value (atmos-const#10a); &e only checks that it
-        // is static or frozen (#65)
-        if (e->u.uno.e->tag == E_PARENS) {
-            out_try(u, "a_freeze(%s)", x.c);
-        } else {
-            out_try(u, "a_frozen_chk(%s)", x.c);
-        }
+        // &e, &(e): only a check that the value is static or a constant
+        // (#65, data#11); a freeze is data.freeze(x)
+        out_try(u, "a_frozen_chk(%s)", x.c);
         out(u, "a_cpy(&%s, %s);", d.c, x.c);
     } else {
         out(u, "a_not(&%s, %s);", d.c, x.c);
@@ -943,7 +939,7 @@ static int konst_lit (Expr* e) {
     }
     switch (e->tag) {
         case E_STR:
-            return !e->mut;
+            return 1;
         case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
         case E_CLK:
             return 1;
@@ -987,7 +983,7 @@ static int scalar_run (Expr* e, int i) {
             break;
         }
         int ok = v->tag==E_NIL || v->tag==E_BOOL || v->tag==E_NUM ||
-                 v->tag==E_TAG || (v->tag==E_STR && !v->mut);
+                 v->tag==E_TAG || v->tag==E_STR;
         if (!ok) {
             break;
         }
@@ -1693,7 +1689,7 @@ static int op_scalar (const char* op) {
 static int expr_scalar (Expr* e) {
     switch (e->tag) {
         case E_STR:
-            return !e->mut;
+            return 1;
         case E_NIL:
         case E_BOOL:
         case E_NUM:
@@ -3469,12 +3465,6 @@ static Opnd gen_expr (Unit* u, Expr* e) {
             const char* str = e->tk.str;
             if (e->tk.tag==TK_STR && !e->tk.multi) {
                 str = str_decode(e->tk, &len);
-            }
-            if (e->mut) {
-                // *"...": a new mutable copy of the frozen literal
-                Opnd d = opnd_tmp(u);
-                out(u, "a_set(&%s, a_str_mut(atm_K[%d]));", d.c, konst(str,len));
-                return d;
             }
             return opnd_c(xfmt("atm_K[%d]", konst(str,len)));
         }

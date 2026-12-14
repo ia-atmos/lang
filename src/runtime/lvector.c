@@ -20,7 +20,7 @@ static AStatus arg_vec (int argc, AVal* argv, const char* f, int64_t* n) {
     }
     // every function of `vector` writes into its table
     if (a_is_frozen(t)) {
-        return (t.type == A_STR) ? a_err_frozen_str() : a_err_frozen();
+        return (t.type == A_STR) ? a_err_frozen_str(t) : a_err_frozen(t);
     }
     AVal len = a_nil();
     if (a_len(&len, t) != A_OK) {

@@ -1,3 +1,4 @@
 ;; a module cache: data pinned at the top level of the module (hold-top-01)
-pin all = [[type = *"orc"]]
+import data
+pin all = [[type = data.copy("orc")]]
 [all = all]

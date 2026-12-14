@@ -1,7 +1,8 @@
 ;; ++ of a string and a number is an error, which points to `set s@+ = c` (atmos#103a)
+import data
 print(catch true { "n=" ++ 1 })
 print(catch true { 1 ++ "x" })
-var s = *""
+var s = data.copy("")
 print(catch true { set s ++= 65 })
 set s@+ = 'c'
 print(s)

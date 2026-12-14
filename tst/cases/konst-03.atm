@@ -1,38 +1,50 @@
-import math, to ; ;; a frozen table holds only frozen values (#2a, #8a); its entries
-;; computed at run time go in &([...]) (#65)
+import math, to ; ;; a constant holds only static values and constants (#2a, #8a,
+;; data#15); its entries may be computed at run time
 val t = [1]
-print(catch true { &([10, t]) })
+print(catch true { &[10, t] })
 print(catch true { val k = &[x=[1]] ; k })
-print(catch true { &([@(t)=1]) })
-;; a function enters only if it is closed: no captures, no native code,
-;; and the globals it names are frozen
+print(catch true { &[@(t)=1] })
+;; a function enters only if it is frozen: no native code, and each name
+;; that it reaches, a global or a capture, is a `val` with a known constant
+;; (data#10)
 var n = 0
 func get_n () { n }
-print(catch true { &([f=get_n]) })
+print(catch true { &[f=get_n] })
 func add1 (x) { x + 1 }
-print((&([f=add1])).f(1))
+print((&[f=add1]).f(1))
 val ks = &[10, 20]
 func at (i) { ks@(i) }
-print((&([f=at])).f(1))
+print((&[f=at]).f(1))
 val ms = [10, 20]
 func mat (i) { ms@(i) }
-print(catch true { &([f=mat]) })
+print(catch true { &[f=mat] })
 func mk (v) { \{ v } }
-print(catch true { &([f=mk(1)]) })
+print(catch true { &[f=mk(1)] })
+func mkc () {
+    val c = &[5]
+    val d = 6
+    \{ c@0 + d }
+}
+print((&[f=mkc()]).f())
+func mkv () {
+    var c = 5
+    \{ c }
+}
+print(catch true { &[f=mkv()] })
 func nat () { `:number 1` }
-print(catch true { &([f=nat]) })
+print(catch true { &[f=nat] })
 ;; functions that call each other are closed together
 func ev (i) { if i == 0 => true => od(i - 1) }
 func od (i) { if i == 0 => false => ev(i - 1) }
-print((&([e=ev])).e(4))
+print((&[e=ev]).e(4))
 ;; `to` is open: a function that names it is not closed
 func nx (q) { to.string(q) }
-print(catch true { &([f=nx]) })
+print(catch true { &[f=nx] })
 ;; the functions of the libraries are closed
-print((&([f=math.floor, g=raw.print])).f(1.5))
+print((&[f=math.floor, g=raw.print]).f(1.5))
 ;; `print` is open (it calls the clauses of to.string), `raw.print` frozen
-print(catch true { &([g=print]) })
+print(catch true { &[g=print] })
 func pr (x) { print(x) }
-print(catch true { &([f=pr]) })
+print(catch true { &[f=pr] })
 func rpr (x) { raw.print(x) }
-(&([f=rpr])).f(:ok)
+(&[f=rpr]).f(:ok)

@@ -6,6 +6,9 @@ false	invalid escape : table pinned at konst-08.atm:5
 false	invalid set : frozen table
 false	invalid escape : table pinned at konst-08.atm:24
 false	invalid freeze : shared table
-false	invalid freeze : shared table
+false	invalid constant : mutable table at @0
 [2]
-false	invalid freeze : shared table
+false	invalid freeze : shared table at @0
+false	invalid set : frozen table
+[1, [3]]	false	invalid unfreeze : constant table
+false	invalid unfreeze : shared table
