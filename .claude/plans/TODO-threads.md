@@ -1386,3 +1386,12 @@ session changed to Opus 5.5).
   (direction A, `*(e)` the copy, `*e` the move) are superseded. To
   confirm with him: which two keywords (the session reads: the freeze in
   place and the deep copy), what `*` keeps, how the move is written.
+- `&`/`*`, the author 2026-12-14: "precisamos desses todos": freeze,
+  unfreeze (by symmetry), copy, move, share; and the "constructor" `&`.
+  The session's organization, to confirm: four of the five (freeze,
+  unfreeze, move, share, and unshare with it) need the same check (the
+  tree is held only by its place) and act on a place: one form, a keyword
+  and a place, as `share x` and `unpin x` today; copy acts on a value
+  only: the function `data.copy`. `&` and `*` stay the constructors
+  (`&[...]`, `*"..."`), and `&e` the check. Then `*` is never a move: a
+  `*` that starts a line is a prefix only before a string.
