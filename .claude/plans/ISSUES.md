@@ -1853,3 +1853,18 @@ The author, in this session (2026-12-14): "Correção".
 Gate on branch c14bed85 (from main 4314dd4c): clean, asan make test 0
 fail (19 fsanitize; cases 856, golden 443, cli 72, guide 15); main
 moved only in .claude since; merged tree equal to the gated one.
+
+## walk: one tree walk for freeze, unfreeze, move, share: merged into main 2ea57d07 (2026-12-14)
+
+From atmos-threads, branch walk 1922f46b (main acf929ae merged in).
+Author approval verified in the atmos transcript (16:25 "sim, aprova o
+merge do walk").
+- a_tree_chk in tab.c (modes FREEZE / UNFREEZE / LEND / OWN) replaces
+  exclusive_chk and thread.c's tree_chk; move/share messages take the
+  form of freeze ("invalid move : shared table at @1"); a move refuses
+  a dead value; the resolver message for a global that a thread reaches
+  suggests the constant forms; 10 thread .out files regenerated.
+Gate on main + walk: clean, asan make test 0 fail (19 fsanitize; cases
+856, golden 443, cli 72, guide 15), test-cfgs 96, TSan 0 warnings and
+expected output on thread-19, 36, 38, 59, 73, 76, 79, 81; merged tree
+equal to the gated one outside .claude.
