@@ -51,8 +51,11 @@ L6 are design questions.
 **L1. Additions to `os`.** `os.date` (local time, fields or a format),
 `os.now` (monotonic wall clock), `os.mkdir`, `os.dir` (list a
 directory), `os.exists` (pico-1oom's `access`), `os.execute` (run a
-command). `os.date`, `os.mkdir` and `os.dir` are implemented on branch
-`os-more` 7ab2fd6 (atmos-libs, not merged). Removes the C of frescogo
+command). Revised by the author on 2026-12-14 (atmos-libs #39a, #40, #41a): `os.*`
+is only standard C, so `os-more` (head ec11ad7, not merged) keeps only
+`os.date([fmt [, t]])` as in Lua; `mkdir`, the directory listing and the
+other POSIX functions go to the `posix` side (`env-posix`, with the
+serial binding), and stay in the ports until it exists. Removes the C of frescogo
 (date, mkdir, port listing), koala's date and the launcher in env-ray,
 the test clock of env-iup, `open_url` of snkrx. Small, one branch by
 atmos-libs.
