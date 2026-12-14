@@ -1440,3 +1440,21 @@ session changed to Opus 5.5).
   thread (stack overflow, too many tags); the mark of a box wraps after
   16M boxes; C called by a thread must not call `atm_emit*`/`atm_step_*`
   (to say in the manual of the C API).
+- `atmos` 2026-12-14 (it reports the author: "sim, confirma a
+  distribuição"; source: branch `data`, section 6 of
+  `261214-data-ops.md`, TODO-data.md data#1..#19). atmos-lang implements
+  the part of main on its own branch (three states with `data.freeze` /
+  `data.unfreeze`; `&[...]` checks constants; `&e` only checks; `&(e)`
+  goes; frozen closures over constant `val`s; the sign `*` goes). The
+  part of `threads`, after that branch is on main and merged here:
+  1. the keyword `move x`: in the list and on the last expression of a
+     thread and of a lock; an exclusive tree on the way in; the place is
+     left with nil; no `*t` / `*e` at the borders (a copy is `val c =
+     data.copy(t)` then `move c`);
+  2. `&x` in a list takes a constant or a frozen value;
+  3. what is made inside a lock is the shared value's (the mark at the
+     allocation); out: static, or `move e` (`move s.best` empties the
+     field, `move data.copy(s.best)` gives a copy);
+  4. `await unshare s` is required;
+  5. `thread () {...}` needs no `await`.
+  What does not depend on main may be prepared now; no merge.
