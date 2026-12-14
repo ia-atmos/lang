@@ -743,7 +743,6 @@ holds it (it awaits them, hence the `await`), and closes the box.
 As in `unpin s`, `s` is a `pin`, it is left with nil, and the box has no
 other reference.
 `share`, `unshare`, `lock` and `move` are keywords, which need `thread=true`.
-Threads are being implemented (atmos-threads).
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the
 program, so that its `-O` wins (the C compiler takes the last one); and those

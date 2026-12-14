@@ -1,129 +1,117 @@
-# Threads in Atmos: summary of the design (2026-12-11)
+# Threads in Atmos: the design as implemented (2026-12-14)
 
-Session `atmos-threads`. Replaces `261202-threads-design.md` and
-`261204-threads-shared.md`, which describe the strings of before
-`lang-next` and the rules of before 2026-12-11. Nothing is implemented:
-threads are on hold (the author, 2026-12-03). Each line names the item
-of `TODO-threads.md` that decided it.
+Session `atmos-threads`, branch `threads`. Rewritten on 2026-12-14 from
+the version of 2026-12-11, which predated the review, print-open, rule
+U and the data design. The manual (section "Execution", the paragraphs
+on `thread=true`) is the reference for users; this file says why, and
+names the item of `TODO-threads.md` (`#N`) or of `TODO-data.md`
+(`data#N`) that decided each rule.
 
 ## 1. What a thread is
 
-- A block of computation that runs in parallel with the program, in
-  its own memory (#1, #2).
-- Restricted: no `spawn`, `await`, `par`, `pin`; no `emit`, but for
-  `emit s` on a shared box (#1, #3k.1).
-- Written inside a task; the task awaits its result, which arrives as
-  an event of the loop.
-- It may call anything, C included (#6).
-- It cannot create a tag at run time (`xto.tag(s)` is an error
-  there); tag literals are fine (#8.2).
-- A build option: `atm = [thread=true]` in the `.cfg` (#7). A build
-  without it has no threads and pays nothing.
+- `thread (list) { ... }`, inside a task: the block runs as a function
+  on a thread of its own, in parallel with the program; the task waits
+  for its value, which arrives as an event of the loop. No `await` is
+  written (data#17).
+- A build option: `atm = [thread=true]` in the `.cfg` of the program
+  (#7), POSIX only (#9.1). A build without it has no threads; the
+  keywords `share`, `unshare`, `lock`, `move` stay reserved.
+- Restricted, also in the functions that it calls: no task, pool,
+  `await`, `emit`, `pin`, `unpin`, `share`, no new tag (#1, #8.2).
+- Its own interpreter state (`A_TLS`). It never writes the header of an
+  object it did not make (`A_THR_FOREIGN`); what it makes carries
+  `clin = A_THR_MARK`, and the program adopts it at the delivery.
+- It reaches only its list, the globals that hold a static value or a
+  constant, declared before it (rule U), and frozen functions.
 
 ```
-val k = &[1, 2, 3]                 ;; frozen
-val t = [x=10, y=20]               ;; mutable
-val n = 1000000
-
-val r = thread (&k, *t, n) {       ;; by reference, by copy, static
-    var acc = []
-    loop i in n {
-        <...>
-    }
-    *acc                           ;; a new value in the program
+val k = &[1, 2, 3]
+var t = data.copy(src)
+val r = thread (&k, move t, n) {
+    loop i in n { set t@i = t@i + k@0 }
+    move t
 }
 ```
 
-## 2. What crosses the borders
+## 2. The borders
 
-One rule for the three borders (the list of the thread, its result, the
-shared box): a static value crosses bare; anything else carries a sign.
-
-| Value | bare | `&` (same value) | `*` (copy) |
-|---|---|---|---|
-| static: `nil`, boolean, number, tag | yes (#4m.2) | accepted | accepted |
-| frozen: string literal, `&[...]`, frozen function, library tables | no | yes | a mutable copy (#4k.1) |
-| mutable: table, mutable string | no | error (#4j.1) | yes |
-| open function; task, pool, native value | no | error | error |
-
-Per border:
-
-| Border | `&` | `*` |
+| Border | In | Out |
 |---|---|---|
-| List of the thread | only a value already frozen; the list never freezes anything (#4j.1) | flat: frozen values inside by reference, a mutable string inside copied with it (#4i.1), a nested mutable table refused |
-| Result of the thread | arrives frozen: a frozen value of the program is the same reference, one frozen inside the thread moves to the program (#4l, #4p.1) | with everything inside, nested tables too (#4n.1) |
-| Shared box | not available: nothing in the box lives outside it (#3c A) | in and out (#3b.1) |
+| thread | `n` static; `&x` a constant or a frozen value; `move x` | static; `&e`; `move e` |
+| lock | `k` static; `&cfg`; `move item`; what is made inside | static; `move e` |
+| shared value | `share x` | `await unshare s` |
 
-How `&` stays safe with no lock (#3f.1): frozen is deep; the program
-does ref++ at the entry and ref-- when the thread really ends; the
-thread reads the contents and never writes the header of a value of
-the program. The cost is that test, in builds with threads only
-(measured +1.2% to +4.7% with the old strings; to measure again).
-
-A function passed by `&` must be frozen: it reaches only global `val`s
-whose values are frozen or static (#4c.1); a function with a native
-literal is always open (#4g).
+- `move x` (data#2): no copy; the value is an exclusive tree (each
+  mutable object in it has one reference, from inside it); the tree is
+  checked in its place, and only then the place is left with nil (the
+  author, 2026-12-14). A frozen value inside goes by reference to a
+  thread, and is an error for a box. A copy is explicit: `var c =
+  data.copy(t)`, then `move c` (data#14).
+- `&x` lends: the program holds a reference for the thread, which only
+  reads. A value frozen by `data.freeze` is written again after its
+  threads (`data.unfreeze`): the references go back at the delivery of
+  the result (`args_free`), and a thread cannot freeze or unfreeze a
+  value of the program (data#15).
+- One walk, `tree_chk` in thread.c, for `move` and `share`.
 
 ## 3. The shared value
 
-Data that the program and the threads change together. A monitor with
-no conditions: the data owns its lock.
-
 ```
-pin s = share [best=[], done=0]    ;; or `share t`: `t` is left with nil
-
-par :any {
-    thread (&s, n) {
-        loop i in n {
-            <...>
-            lock s {
-                set s.done = i
-                emit s                     ;; wakes who waits for `s`
-            }
-        }
-    }
+pin s = share [best=nil, n=0]
+par :all {
+    thread (&s) { lock s () { set s.n = s.n + 1 } ; 1 }
 } with {
-    loop on 100ms {
-        print(lock s { s.done })           ;; a number leaves bare
-    }
+    lock s (move item) { set s.best = item }
 }
-
-val r = unshare s                  ;; the contents, no copy; `s` is nil
+val v = await unshare s
 ```
 
-| Rule | Item |
-|---|---|
-| `share e` moves a value into a new box with no copy: a constructor, or a place holding the only reference, left with nil (as `unpin`) | #3d |
-| The box is a dynamic value: it follows the `pin` and belongs to a block; it goes to a thread by `&` | #3f |
-| Its contents are reached only inside `lock s { ... }`: no `await`, `spawn`, or nested `lock` inside | 2026-12-04 |
-| What is in the box exists only in the box; a static value crosses bare, anything else as a copy with `*` | #3c A, #3b.1 |
-| One mutex per box. In the program, taking it is an await; in a thread, a blocking mutex | #3g.2 |
-| A native literal inside a `lock` in a thread is a compile error, allowed by `atm = [thread=[lock=:native]]` | #3g.a |
-| `unshare s` gives the contents with no copy, destroys the box, leaves `s` with nil. It awaits while threads still hold the box; another reference in the program is an error | #3h, #3i.1 |
-| Who waits for a box is woken only by an explicit `emit s`, inside its `lock`. `await s` / `loop on s` in the program come after the first version | #3k.1, #3e.1 |
-
-Ideas for later, not decided: `await s` inside a thread (#3j);
-`lock await s { ... }`, which waits and wakes inside the lock (#3l).
+- `share x` moves a value into a box, with no copy (#3d); the box is a
+  dynamic value that follows the `pin`, and goes to a thread by `&s`
+  (#3f).
+- One mutex per box, no global lock for data. `lock` blocks for it in
+  the program as in a thread (the author, 2026-12-13): its body never
+  awaits, so the wait is short.
+- The body of a lock is a function of the same kind as a thread
+  (`thread=2`): its list, `s`, frozen functions. No await, `emit`, task
+  or other lock inside.
+- What is made inside a lock is the box's (`A_THR_NEW` puts the mark of
+  the box at the allocation). A box holds nothing of outside it: a
+  string literal stored in it is an error, `data.copy("ana")` (the
+  author, 2026-12-14).
+- Out by a `throw` or an `escape`: only static values and strings that
+  the box does not hold (the author, 2026-12-13).
+- `await unshare s` waits for the threads that hold the box, gives its
+  value and closes it; a bare `unshare` is a compile error (data#17).
+- Cycles inside a box are broken when the box is freed (`shr_free`).
 
 ## 4. Abort and end
 
-| Moment | What happens | Item |
-|---|---|---|
-| The task of the thread is aborted | The program goes on at once; it never waits for the thread | #5.1 |
-| Stage 1, always | The flag and a deferred `pthread_cancel` together. Code in Atmos sees the flag at each loop iteration, each call, and at the entry and exit of a `lock`; C stopped in a blocking call is cancelled there. Cancel is disabled inside a `lock`. One cleanup handler for every way out: the memory of the thread is freed whole and the end reported | #6.5 |
-| Stage 2, only with `atm = [thread=[kill=1000]]` | After that time in milliseconds, an asynchronous cancel cuts the thread where it is (never inside a `lock`). Unsafe for C that allocates: it may hang the whole program | #6.6.1, #7 |
-| A thread stuck in C | It stays stuck; its memory and what it holds stay alive; nobody waits for it but an `unshare` (abortable) | #6.4 |
-| A value passed by `&`, whose block ended | For the program it died with the block; the thread holds the memory until it really ends | #3f.1 |
-| The end of the program | A short grace for the threads that see the flag; then the process exits | #6.4 |
+| Moment | What happens |
+|---|---|
+| The task of the thread is aborted | The program goes on at once (#5.1). The thread stops at its next loop step or call, or by a deferred cancel if blocked in the system (#6.5); cancel is off inside a lock |
+| `thread=[kill=1000]` | After that time, an asynchronous cancel cuts it where it is; unsafe for C that allocates (#6.6.1) |
+| A thread stuck in C | It stays stuck and holds what it holds; the end of the program does not wait for it (#6.4) |
+| A value lent by `&`, whose block ended | Dead for the program; the thread reads it until it ends (#11.1) |
+| C called by a thread | `atm_thread_stopped()`, `atm_thread_protect()` / `unprotect()` |
 
-## 5. Open
+## 5. Costs
 
-- The boards come later: the first version is for POSIX only, and
-  `thread=true` on a board is a build error (#9.1). ESP-IDF has a
-  partial pthreads whose `pthread_cancel` returns ENOSYS; the RP2040
-  has one second core and no pthreads. There, stage 1 would be the
-  flag only, and stage 2 the kill of the port.
-- Costs to measure when implemented: the test of the header, the
-  checkpoints.
-- No port needs threads today; `pico-1oom` (the AI of a turn) is the
-  only clear candidate (an estimate, no port code read).
+- `thread=true` with no thread running: +6.9% (binary trees), +5.1%
+  (tables), +11.7% (a loop that calls a function), against a build
+  without it.
+- Four threads: 1.9x on a container with about two cores.
+- The store check of `a_tab_set` exists only in the `-asan` libraries
+  (`ATM_DEBUG`).
+
+## 6. Left
+
+- One walk for the exclusive tree, shared with `exclusive_chk` of main
+  (duplication, not a hole).
+- Fatal `exit(1)` paths of the runtime reached from a thread (stack
+  overflow, too many tags).
+- The mark of a box wraps after 16M boxes.
+- The manual of the C API: C called by a thread must not call
+  `atm_emit*` / `atm_step_*`.
+- The boards: ESP-IDF has a partial pthreads (no `pthread_cancel`), the
+  RP2040 has no pthreads (#9.1).
