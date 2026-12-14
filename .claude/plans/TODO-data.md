@@ -109,6 +109,12 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   not read it by name. It changes atmos-const (#10 `&e`, #20a): told to
   `atmos`.
 
+- data#12, the author 2026-12-14 ("constante ou congelado, com o mesmo
+  sinal &x"): in the list of a thread or of a lock, `&x` accepts a
+  constant or a frozen value: "read with no copy". The lend is
+  `freeze m ; thread (&m) {...} ; unfreeze m`. In an expression
+  (`val k = &e`) `&` accepts a constant only (data#11).
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
@@ -116,5 +122,3 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   (the author: to discuss again).
 - data#6 the names.
 - data#8 one deep copy; sharing inside a copy.
-- data#12 what `&x` accepts in the list of a thread or of a lock (the lend
-  needs a frozen value that is not sealed).

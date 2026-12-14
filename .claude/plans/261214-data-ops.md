@@ -490,8 +490,8 @@ this page.
   time becomes a constant; a constant is only what the compiler sees.
   `&(e)` goes, `&e` checks a constant, and the literal `&[...]` accepts
   names of global constants.
-- **data#12** What `&x` accepts in the list of a thread or of a lock.
-
+- **data#12** DECIDED (the author, 2026-12-14, "1"): `&x` in the list
+  of a thread or of a lock accepts a constant or a frozen value.
 - **data#13** DECIDED (the author, 2026-12-14): `freeze` and
   `unfreeze` stay, with the note that they exist for one case only:
   data built at run time (a map for A*) that several threads read at
