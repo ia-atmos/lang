@@ -1508,3 +1508,11 @@ session changed to Opus 5.5).
   for the exclusive tree (`tree_chk` here, `exclusive_chk` of main); a
   frozen closure that a thread still runs after the block of its
   captures ended; rewrite `261211-threads-design.md`.
+- 2026-12-14, after the report of atmos-lang (relayed by `atmos`): main
+  6de11851 merged in (no conflict); thread-81 made deterministic (the
+  results are printed after the par); the frozen values kept for a
+  moved tree are released at the delivery too (`args_free`), tested in
+  thread-81; comment of `AFunc.closed`. Checks at 26a26a5a: ASAN `make
+  test` (cases 855, no failure), `make test-cfgs` 96, TSan 0 warnings on
+  8 tests. Ports (atmos-lang): 9 of 48 programs use `move` as an
+  identifier, in 5 files; a rename gives 48/48.
