@@ -1,0 +1,10 @@
+;; a thread gives one value (the author, 2026-12-14): more is an error,
+;; not a value dropped; several go in a table that the thread made
+func g () { return(7, 8) }
+print(catch true { thread () { return(7, 8) } })
+print(catch true { thread () { g() } })
+val r = thread () {
+    val path = [1, 2, 3]
+    move [:flag, path]
+}
+print(r)

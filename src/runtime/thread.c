@@ -456,6 +456,15 @@ static void* thr_run (void* arg) {
     // the result leaves the stack with its reference (if it is the
     // thread's)
     AVal ret = a_nil();
+    if (st==A_OK && a_top>base+1) {
+        // a thread gives one value (the author, 2026-12-14): several go
+        // in a table made by the thread
+        int n = a_top - base;
+        a_settop(base);
+        a_lin = t->lin;
+        st = a_error("invalid thread : expected one result : got %d "
+            "(several go as 'move [a, b]')", n);
+    }
     if (st==A_OK && a_top>base) {
         ret = a_stk[base];
         a_stk[base] = a_nil();
