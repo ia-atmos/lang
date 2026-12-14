@@ -1395,3 +1395,13 @@ session changed to Opus 5.5).
   only: the function `data.copy`. `&` and `*` stay the constructors
   (`&[...]`, `*"..."`), and `&e` the check. Then `*` is never a move: a
   `*` that starts a line is a prefix only before a string.
+- The author 2026-12-14: a new session `atmos-data`
+  (session_011eECofqxS2tt9iS1FKR8cK, from `threads`, pushes to the branch
+  `data`) writes the picture of the operations on data: every pair
+  (pin/unpin, freeze/unfreeze, share/unshare, copy, move, the `&`
+  constructor), its meaning, whether it must be syntax, whether it needs
+  an exclusive tree, its effect, what it touches inside, a minimal
+  example, whether it exists only because of threads, and the properties
+  of the data in the end; document `.claude/plans/261214-data-ops.md`
+  there. The discussion of `&`/`*` continues there; on `threads` nothing
+  of it is implemented until it is decided.
