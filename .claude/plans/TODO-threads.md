@@ -1552,3 +1552,5 @@ session changed to Opus 5.5).
   own state when it starts a thread (`atm_rng_fork`), and the thread
   starts from it (`atm_rng_set`). Starting a thread consumes one number
   of the program. Branch `rng`, test thread-83.
+- The author, 2026-12-14, to "Autoriza o merge da `rng` na main da
+  linguagem?" (head 89625d46): "Sim". atmos-lang merges.
