@@ -453,8 +453,9 @@ this page.
   (`unpin`, extended to `var`) feeding functions of `data`.
 - **data#2** DECIDED (the author, 2026-12-14, "1"): the keyword
   `move x`, in the list of a thread and on its last expression.
-- **data#3** Whether what is made inside a lock belongs to the box with
-  no copy (today `set s.x = *[1]` is required).
+- **data#3** DECIDED (the author, 2026-12-14, "1"): what is made
+  inside a lock belongs to the shared value; the borders of a lock use
+  `move` (in the list; `move e` on the last expression).
 - **data#4** DECIDED (the author, 2026-12-14): the sign `*` goes
   completely, the constructor `*"..."` included (a mutable string is
   `data.copy("abc")`); `*` is only the product.

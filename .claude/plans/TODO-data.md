@@ -163,8 +163,14 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   It covers `TAG_COLORS` of sdl-snkrx; the rule of paths into a
   constant is not needed.
 
+- data#3, the author 2026-12-14 ("1"): what is made inside a lock
+  belongs to the shared value (`set s.l@+ = [1, 2]`, no mark), and the
+  borders of a lock use `move`: in, `lock s (move item, &cfg, k)
+  {...}` (`item` is left with nil); out, the last expression is static
+  or `move e` (`move s.best` empties the field; `move
+  data.copy(s.best)` gives a copy). Design only, nothing run.
+
 ## Open
 
-- data#3 what is made inside a lock belongs to the box with no copy.
 - data#6 the names.
 - data#8 one deep copy; sharing inside a copy.
