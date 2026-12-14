@@ -4,4 +4,4 @@ true
 true
 1	[1, 2]
 :x	:table
-false	invalid set : frozen table
+false	invalid set : constant table

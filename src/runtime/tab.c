@@ -350,8 +350,8 @@ int a_tab_after (ATab* t, AVal k, uint32_t* pos) {
 // STRINGS AS VECTORS OF BYTES (atmos-strings #2b, #4)
 ///////////////////////////////////////////////////////////////////////////////
 
-AStatus a_err_frozen_str (void) {
-    return a_error("invalid set : frozen bytes");
+AStatus a_err_frozen_str (AVal s) {
+    return a_error("invalid set : %s bytes", a_frozen_name(s));
 }
 
 // The position `k` in the string `s`.
@@ -389,7 +389,7 @@ static AStatus str_setindex (AVal s, AVal k, AVal v) {
         return A_ERROR;
     }
     if (a_str_frozen(s)) {
-        return a_err_frozen_str();
+        return a_err_frozen_str(s);
     }
     AStr* x = A_STR_OF(s);
     int64_t n = x->len;
@@ -541,7 +541,7 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
         {
             return A_OK;
         }
-        return a_err_frozen();
+        return a_err_frozen(t);
     }
     if (k.type==A_NIL || (k.type==A_NUM && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
@@ -576,7 +576,7 @@ AStatus a_out_tab (AVal t, AVal k, AVal v) {
         return str_setindex(t, k, v);
     }
     if (a_is_frozen(t)) {
-        return a_err_frozen();
+        return a_err_frozen(t);
     }
     if (k.type==A_NIL || (k.type==A_NUM && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
@@ -725,7 +725,7 @@ AStatus a_tag (AVal t, AVal tag) {
     // a frozen table gets its tag in its constructor, `:X &[...]`
     // (atmos-const#13a)
     if (a_is_frozen(t)) {
-        return a_error("invalid tag : frozen table");
+        return a_error("invalid tag : %s table", a_frozen_name(t));
     }
     A_TAB_OF(t)->hdr.tag = a_tag_id(tag);
     return A_OK;
@@ -735,20 +735,28 @@ AStatus a_tag (AVal t, AVal tag) {
 // FROZEN VALUES (atmos-const)
 ///////////////////////////////////////////////////////////////////////////////
 
-AStatus a_err_frozen (void) {
-    return a_error("invalid set : frozen table");
+AStatus a_err_frozen (AVal t) {
+    return a_error("invalid set : %s table", a_frozen_name(t));
 }
 
-// What a frozen table may hold: NULL if `v` may be an entry, or the name
-// of what it is not.
+// What a constant may hold (data#15): NULL if `v` is static or a constant,
+// or the name of what it is not.
 static const char* frozen_bad (AVal v) {
     switch (v.type) {
         case A_NIL: case A_BOOL: case A_INT: case A_NUM: case A_TAG:
             return NULL;
         case A_STR:
-            return A_STR_OF(v)->frozen ? NULL : "mutable bytes";
+            switch (A_STR_OF(v)->frozen) {
+                case A_CONST:  return NULL;
+                case 0:        return "mutable bytes";
+                default:       return "frozen bytes";
+            }
         case A_TAB:
-            return A_TAB_OF(v)->frozen ? NULL : "mutable table";
+            switch (A_TAB_OF(v)->frozen) {
+                case A_CONST:  return NULL;
+                case 0:        return "mutable table";
+                default:       return "frozen table";
+            }
         case A_FUNC:
             return A_FUNC_OF(v)->closed ? NULL : "open function";
         default:
@@ -757,15 +765,15 @@ static const char* frozen_bad (AVal v) {
 }
 
 // The key of an entry in an error: `@0`, `@x`, or the type of the key.
-static AStatus frozen_err (const char* what, AVal k) {
+static AStatus frozen_err (const char* op, const char* what, AVal k) {
     if (k.type == A_INT) {
-        return a_error("invalid freeze : %s at @%lld", what,
+        return a_error("invalid %s : %s at @%lld", op, what,
             (long long) k.u.i);
     } else if (k.type == A_TAG) {
-        return a_error("invalid freeze : %s at @%s", what,
+        return a_error("invalid %s : %s at @%s", op, what,
             A_STR_OF(k)->s);
     } else {
-        return a_error("invalid freeze : %s at a key of type %s", what,
+        return a_error("invalid %s : %s at a key of type %s", op, what,
             a_typename(k));
     }
 }
@@ -778,42 +786,21 @@ static void frozen_lit (AObj* o) {
     o->clin   = 0;
 }
 
-// A mutable string that the frozen table is the only one to refer to is
-// frozen with it, in place (#18b): `&[a ++ b]`. NULL if it may be, or the
-// name of what it is not.
-static const char* freeze_str_chk (AVal v) {
-    if (v.type!=A_STR || A_STR_OF(v)->frozen) {
-        return frozen_bad(v);
-    }
-    return (v.u.o->rc == 1) ? NULL : "shared bytes";
-}
-
-static void freeze_str (AVal v) {
-    // a frozen string may be one that a thread shares: it is not written
-    if (v.type==A_STR && !A_STR_OF(v)->frozen) {
-        A_STR_OF(v)->frozen = 1;
-    }
-}
-
+// The table is born a constant (data#15): nothing in it changes state.
 AStatus a_freeze_new (AVal t, int lit) {
     ATab* tab = A_TAB_OF(t);
     uint32_t pos = 0;
     AVal k, x;
     while (a_tab_next(tab, &pos, &k, &x)) {
-        const char* bad = freeze_str_chk(k);
+        const char* bad = frozen_bad(k);
         if (bad == NULL) {
-            bad = freeze_str_chk(x);
+            bad = frozen_bad(x);
         }
         if (bad != NULL) {
-            return frozen_err(bad, k);
+            return frozen_err("constant", bad, k);
         }
     }
-    pos = 0;
-    while (a_tab_next(tab, &pos, &k, &x)) {
-        freeze_str(k);
-        freeze_str(x);
-    }
-    tab->frozen = 1;
+    tab->frozen = A_CONST;
     tab->slow   = 1;
     if (lit) {
         frozen_lit(&tab->hdr);
@@ -821,89 +808,135 @@ AStatus a_freeze_new (AVal t, int lit) {
     return A_OK;
 }
 
-// &t: `t` may be frozen in place if it is a tree of tables, each held by
-// one reference, with leaves that may be frozen (#18b, #20a).
-static AStatus freeze_chk (AVal t, int d) {
-    if (t.u.o->rc != 1) {
-        return a_error("invalid freeze : shared table");
+// data.freeze and data.unfreeze walk the same exclusive tree: the tables
+// and strings in it, each held by one reference (at most `rc` for the
+// root), down to the leaves, which are static, constants or frozen
+// functions. To freeze (`unf` 0), the tables and strings are mutable or
+// frozen (an earlier frozen value inside is taken into the tree, so that
+// an unfreeze gives it back); to unfreeze (`unf` 1), they are frozen.
+static int frozen_of (AVal v) {
+    return (v.type == A_TAB) ? A_TAB_OF(v)->frozen : A_STR_OF(v)->frozen;
+}
+
+static AStatus exclusive_chk (const char* op, AVal v, AVal k, int rc,
+                              int unf, int d)
+{
+    if (v.type!=A_TAB && v.type!=A_STR) {
+        const char* bad = frozen_bad(v);
+        return (bad == NULL) ? A_OK : frozen_err(op, bad, k);
+    }
+    int f = frozen_of(v);
+    if (f == A_CONST) {
+        return A_OK;
+    }
+    if (unf && f==0) {
+        // a mutable value inside, which no freeze made
+        return frozen_err(op, (v.type==A_TAB) ? "mutable table"
+                                              : "mutable bytes", k);
+    }
+    if (a_is_fin(v)) {
+        return a_err_fin(v);
+    }
+    if (v.u.o->rc > rc) {
+        if (d == 0) {
+            return a_error("invalid %s : shared %s", op,
+                (v.type==A_TAB) ? "table" : "bytes");
+        }
+        return frozen_err(op, (v.type==A_TAB) ? "shared table"
+                                              : "shared bytes", k);
     }
     if (d > A_DEEP_MAX) {
-        return a_error("invalid freeze : too deep");
+        return a_error("invalid %s : too deep", op);
     }
-    ATab* tab = A_TAB_OF(t);
-    uint32_t pos = 0;
-    AVal k, x;
-    while (a_tab_next(tab, &pos, &k, &x)) {
-        AVal vs[2] = { k, x };
-        for (int i=0; i<2; i++) {
-            AVal v = vs[i];
-            if (v.type==A_TAB && !A_TAB_OF(v)->frozen) {
-                if (freeze_chk(v, d+1) != A_OK) {
-                    return A_ERROR;
-                }
-                continue;
-            }
-            const char* bad = freeze_str_chk(v);
-            if (bad != NULL) {
-                return frozen_err(bad, k);
+    if (v.type == A_TAB) {
+        uint32_t pos = 0;
+        AVal kk, x;
+        while (a_tab_next(A_TAB_OF(v), &pos, &kk, &x)) {
+            if (exclusive_chk(op, kk, kk, 1, unf, d+1) != A_OK ||
+                exclusive_chk(op, x,  kk, 1, unf, d+1) != A_OK)
+            {
+                return A_ERROR;
             }
         }
     }
     return A_OK;
 }
 
-// The pin, the block and the tag stay as they are (#15a).
-static void freeze_set (AVal t) {
-    ATab* tab = A_TAB_OF(t);
-    tab->frozen = 1;
-    tab->slow   = 1;
+// `to` for the root, `in` for the values inside (the pin, the block and
+// the tag stay as they are, #15a).
+static void exclusive_set (AVal v, int to, int in) {
+    if (v.type == A_STR) {
+        if (A_STR_OF(v)->frozen != A_CONST) {
+            A_STR_OF(v)->frozen = to;
+        }
+        return;
+    }
+    if (v.type!=A_TAB || A_TAB_OF(v)->frozen==A_CONST) {
+        return;
+    }
+    ATab* tab = A_TAB_OF(v);
+    tab->frozen = to;
+    tab->slow   = (to != 0);
     uint32_t pos = 0;
     AVal k, x;
     while (a_tab_next(tab, &pos, &k, &x)) {
-        if (k.type==A_TAB && !A_TAB_OF(k)->frozen) {
-            freeze_set(k);
-        }
-        if (x.type==A_TAB && !A_TAB_OF(x)->frozen) {
-            freeze_set(x);
-        }
-        freeze_str(k);
-        freeze_str(x);
+        exclusive_set(k, in, in);
+        exclusive_set(x, in, in);
     }
 }
 
-AStatus a_freeze (AVal v) {
-    // a string held by one reference is frozen in place (#18b)
-    if (v.type==A_STR && !A_STR_OF(v)->frozen) {
-        if (a_is_fin(v)) {
-            return a_err_fin(v);
+AStatus a_freeze (AVal v, int extra) {
+    if (v.type!=A_TAB && v.type!=A_STR) {
+        const char* bad = frozen_bad(v);
+        if (bad != NULL) {
+            return a_error("invalid freeze : %s", bad);
         }
-        if (v.u.o->rc != 1) {
-            return a_error("invalid freeze : shared bytes");
-        }
-        A_STR_OF(v)->frozen = 1;
         return A_OK;
     }
-    if (v.type==A_TAB && !A_TAB_OF(v)->frozen) {
-        if (a_is_fin(v)) {
-            return a_err_fin(v);
-        }
-        if (freeze_chk(v, 0) != A_OK) {
-            return A_ERROR;
-        }
-        freeze_set(v);
+    // a constant, and a frozen value (its root or a part), stay as they are
+    if (frozen_of(v) != 0) {
         return A_OK;
     }
-    const char* bad = frozen_bad(v);
-    if (bad != NULL) {
-        return a_error("invalid freeze : %s", bad);
+    if (A_THR_FOREIGN(v.u.o)) {
+        return a_error("invalid freeze : value of outside the thread");
     }
+    if (exclusive_chk("freeze", v, a_nil(), 1+extra, 0, 0) != A_OK) {
+        return A_ERROR;
+    }
+    exclusive_set(v, A_FROZEN_ROOT, A_FROZEN);
+    return A_OK;
+}
+
+AStatus a_unfreeze (AVal v, int extra) {
+    if (v.type!=A_TAB && v.type!=A_STR) {
+        return A_OK;
+    }
+    const char* what = (v.type==A_TAB) ? "table" : "bytes";
+    switch (frozen_of(v)) {
+        case 0:
+            return A_OK;
+        case A_CONST:
+            return a_error("invalid unfreeze : constant %s", what);
+        case A_FROZEN:
+            // only the root of a freeze gives the writing back: a part of
+            // a frozen value stays frozen while its root is
+            return a_error("invalid unfreeze : part of a frozen value");
+    }
+    // a thread does not write a value that the program lent to it
+    if (A_THR_FOREIGN(v.u.o)) {
+        return a_error("invalid unfreeze : value of outside the thread");
+    }
+    if (exclusive_chk("unfreeze", v, a_nil(), 1+extra, 1, 0) != A_OK) {
+        return A_ERROR;
+    }
+    exclusive_set(v, 0, 0);
     return A_OK;
 }
 
 AStatus a_frozen_chk (AVal v) {
     const char* bad = frozen_bad(v);
     if (bad != NULL) {
-        return a_error("invalid '&' : expected frozen value : got %s", bad);
+        return a_error("invalid '&' : expected constant : got %s", bad);
     }
     return A_OK;
 }
@@ -912,9 +945,11 @@ void a_freeze_lib (AVal t) {
     uint32_t pos = 0;
     AVal k, x;
     while (a_tab_next(A_TAB_OF(t), &pos, &k, &x)) {
-        freeze_str(x);
+        if (x.type == A_STR) {
+            A_STR_OF(x)->frozen = A_CONST;
+        }
     }
-    A_TAB_OF(t)->frozen = 1;
+    A_TAB_OF(t)->frozen = A_CONST;
     A_TAB_OF(t)->slow   = 1;
     frozen_lit(t.u.o);
 }

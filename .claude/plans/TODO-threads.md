@@ -1484,3 +1484,20 @@ session changed to Opus 5.5).
 - The author, 2026-12-14, on (a): "1". A string literal stored in a box
   inside a lock stays an error; it is `data.copy("ana")`. One rule, no
   exception for a literal.
+- The author, 2026-12-14, on (b): "1". A `move` checks its tree in the
+  place, and only then leaves it with nil (`a_move_var`, `a_move_idx`
+  take the kind of border; the result of a thread is checked by
+  `res_of`, its places end with it).
+- 2026-12-14: main 15a2b867 (the main part of the data design) merged
+  into `threads`. Conflicts: manual, std.c, tab.c. Migrated: `&(e)` to
+  `data.freeze` (thread-21, 36), `*"..."` to `data.copy` (thread-55,
+  65). `&x` in a list and `&e` as the result of a thread take a constant
+  or a frozen value (the result skips the constant check of `&`).
+  Found with the lend (thread-81, the map of A*):
+  - the reference of a thread to its arguments was released only with
+    its handle, so `data.unfreeze` right after the threads failed: it is
+    released when the result is delivered (`args_free`);
+  - a thread could unfreeze a value of the program (its call holds no
+    count of a foreign value): `data.freeze` / `data.unfreeze` of a
+    foreign value is an error in a thread.
+  Full test run pending at the time of this entry.

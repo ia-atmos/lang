@@ -870,7 +870,7 @@ static void no_bare_str (Expr* e) {
     int short_ = (strlen(x) <= 16) && strchr(x,'\n')==NULL &&
                  strchr(x,'"')==NULL;
     err_go(e->tk, "invalid comparison : unexpected string literal : "
-        "use (%s\"%s\")", (e->mut ? "*" : ""), (short_ ? x : "..."));
+        "use (\"%s\")", (short_ ? x : "..."));
 }
 
 // Inside a lock (atmos-threads#3): nothing that awaits, no emit, no
@@ -1059,13 +1059,13 @@ static void res (Expr* e) {
         case E_UNO:
             // `move e` is only a name of a list, or the last expression of
             // a thread or of a lock (the parser marks them)
-            if (!strcmp(e->tk.str,"move") && e->u.uno.shr!=3 && e->u.uno.shr!=4) {
+            if (!strcmp(e->tk.str,"move") && (e->u.uno.shr<3 || e->u.uno.shr>6)) {
                 err(e->tk, "invalid move : expected the list or the last "
                     "expression of a thread or of a lock");
             }
             res(e->u.uno.e);
             // move x in a list: the variable goes on, with nil: a `var`
-            if (!strcmp(e->tk.str,"move") && e->u.uno.shr==3) {
+            if (!strcmp(e->tk.str,"move") && (e->u.uno.shr==3 || e->u.uno.shr==5)) {
                 Var* x = e->u.uno.e->var;
                 if (x!=NULL && x->kind==V_PIN) {
                     err(e->u.uno.e->tk, "invalid move : pinned variable "
@@ -1761,7 +1761,7 @@ static int expr_konst (Expr* e) {
     }
     switch (e->tag) {
         case E_STR:
-            return !e->mut;
+            return 1;
         case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
         case E_CLK:
             return 1;
@@ -1882,8 +1882,7 @@ static void reach_all (void) {
 static void closed_all (void) {
     for (int i=0; i<NPROTOS; i++) {
         Proto* p = PROTOS[i];
-        p->closed = (p!=PROTO_MAIN && !p->module && !p->task &&
-                     p->ncaps==0 && !p->nat);
+        p->closed = (p!=PROTO_MAIN && !p->module && !p->task && !p->nat);
     }
     // the largest set: functions that call each other may all be closed
     int chg = 1;
@@ -1899,6 +1898,14 @@ static void closed_all (void) {
                     p->closed = 0;
                     chg = 1;
                     break;
+                }
+            }
+            // a closure: each capture is a `val` declared with a known
+            // constant, as a global read by name (data#10)
+            for (int j=0; p->closed && j<p->ncaps; j++) {
+                if (!var_konst(p->caps[j])) {
+                    p->closed = 0;
+                    chg = 1;
                 }
             }
         }

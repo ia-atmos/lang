@@ -789,9 +789,14 @@ static Opnd gen_unpin (Unit* u, Expr* e) {
 // any other expression gives its value, which no place holds.
 static Opnd gen_move (Unit* u, Expr* e) {
     Expr* x = e->u.uno.e;
+    // a frozen value inside goes by reference to a thread, not to a box
+    // (2: the result of a thread, whose places end with it: no check
+    // here, res_of makes it)
+    int fz = (e->u.uno.shr==3) ? 1 : ((e->u.uno.shr==4) ? 2 : 0);
     if (x->tag == E_ACC) {
         Opnd d = opnd_tmp(u);
-        out_try(u, "a_move_var(&%s, &%s)", d.c, var_c(u, x->var));
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+        out_try(u, "a_move_var(&%s, &%s, %d)", d.c, var_c(u, x->var), fz);
         return d;
     }
     if (x->tag==E_INDEX && x->u.index.kind==IDX_EXPR) {
@@ -799,7 +804,7 @@ static Opnd gen_move (Unit* u, Expr* e) {
         Opnd t = gen_expr(u, x->u.index.t);
         Opnd k = gen_expr(u, x->u.index.idx);
         out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
-        out_try(u, "a_move_idx(&%s, %s, %s)", d.c, t.c, k.c);
+        out_try(u, "a_move_idx(&%s, %s, %s, %d)", d.c, t.c, k.c, fz);
         opnd_rel(u, k);
         opnd_rel(u, t);
         return d;
@@ -826,11 +831,11 @@ static Opnd gen_uno (Unit* u, Expr* e) {
         // share e: a new shared box, with no copy (atmos-threads#3)
         out_try(u, "a_share(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "&")) {
-        // &(e) freezes the value (atmos-const#10a); &e only checks that it
-        // is static or frozen (#65)
-        if (e->u.uno.e->tag == E_PARENS) {
-            out_try(u, "a_freeze(%s)", x.c);
-        } else {
+        // &e, &(e): only a check that the value is static or a constant
+        // (#65, data#11); a freeze is data.freeze(x)
+        // (as the result of a thread, the thread checks: a constant or
+        // a frozen value)
+        if (e->u.uno.shr != 4) {
             out_try(u, "a_frozen_chk(%s)", x.c);
         }
         out(u, "a_cpy(&%s, %s);", d.c, x.c);
@@ -973,7 +978,7 @@ static int konst_lit (Expr* e) {
     }
     switch (e->tag) {
         case E_STR:
-            return !e->mut;
+            return 1;
         case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
         case E_CLK:
             return 1;
@@ -1017,7 +1022,7 @@ static int scalar_run (Expr* e, int i) {
             break;
         }
         int ok = v->tag==E_NIL || v->tag==E_BOOL || v->tag==E_NUM ||
-                 v->tag==E_TAG || (v->tag==E_STR && !v->mut);
+                 v->tag==E_TAG || v->tag==E_STR;
         if (!ok) {
             break;
         }
@@ -1751,7 +1756,7 @@ static int op_scalar (const char* op) {
 static int expr_scalar (Expr* e) {
     switch (e->tag) {
         case E_STR:
-            return !e->mut;
+            return 1;
         case E_NIL:
         case E_BOOL:
         case E_NUM:
@@ -3549,12 +3554,6 @@ static Opnd gen_expr (Unit* u, Expr* e) {
             const char* str = e->tk.str;
             if (e->tk.tag==TK_STR && !e->tk.multi) {
                 str = str_decode(e->tk, &len);
-            }
-            if (e->mut) {
-                // *"...": a new mutable copy of the frozen literal
-                Opnd d = opnd_tmp(u);
-                out(u, "a_set(&%s, a_str_mut(atm_K[%d]));", d.c, konst(str,len));
-                return d;
             }
             return opnd_c(xfmt("atm_K[%d]", konst(str,len)));
         }

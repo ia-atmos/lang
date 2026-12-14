@@ -1,1 +1,1 @@
-thread-27.atm : line 3 : near '*' : invalid '*' : expected a string literal (a copy is data.copy(e))
+thread-27.atm : line 3 : near '*' : invalid '*' : a mutable string or a copy is data.copy(e)

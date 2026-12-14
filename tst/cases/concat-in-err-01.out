@@ -1,6 +1,6 @@
-false	invalid set : frozen table
-false	invalid set : frozen table
-false	invalid set : frozen bytes
+false	invalid set : constant table
+false	invalid set : constant table
+false	invalid set : constant bytes
 false	invalid operation '<++' : expected table or bytes : got nil
 false	invalid operation '++>' : expected table or bytes : got number
 false	invalid operation '<++' : expected iterable : got nil

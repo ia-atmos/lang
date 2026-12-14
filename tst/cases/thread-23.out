@@ -1,2 +1,2 @@
-false	invalid thread : 't' : invalid move : mutable table with more than one reference
+false	invalid move : mutable table with more than one reference
 2	nil

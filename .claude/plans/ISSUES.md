@@ -1780,3 +1780,33 @@ compile; pico-1oom src/options.atm:64 is refused (`show_usage` reaches
 `cmdline_options_early`; a cycle, so reordering fails). Fix, for
 pico-1oom: `var options_show_usage` before `func show_usage`, `set
 options_show_usage = func () {` at 298 (verified on a scratch copy).
+
+## data (main part): constants and frozen values, data.freeze/unfreeze, no `*`: merged into main 15a2b867 (2026-12-14)
+
+The design of atmos-data (branch `data`, 261214-data-ops.md section 6;
+data#4, #7, #8, #10, #11, #13, #15, #16, #19), the part for main,
+distributed by atmos (author 12:58 "sim, confirma a distribuição").
+Reviewed by atmos-data: one soundness bug (unfreeze of a part) fixed
+with a root mark. The author, here, to the 3 choices left to him and
+the merge: "sim" (to.string gives a constant; `&[a ++ b]` is an error,
+mutable bytes; unfreeze of a mutable or static value is a no-op).
+- States of `frozen`: 0 mutable; A_FROZEN_ROOT / A_FROZEN by
+  data.freeze(x) (in place, exclusive tree; the root may have one
+  reference besides the call; an earlier root inside is taken in);
+  data.unfreeze(x) only on a root; A_CONST born (`&[...]`, string
+  literals, libraries, to.string), unfreeze refused.
+- `&[e1, e2]`: entries evaluated, each static or a constant (literals:
+  one object per site; computed: a new constant each evaluation).
+  `&e` / `&(e)`: only a check of a constant. The freeze `&(e)` is gone.
+- A closure whose captures are `val`s of known constants is frozen.
+- `*` is only the product: `*"..."` is a compile error; a mutable
+  string is data.copy("...") with `import data`.
+- Errors name the state (`invalid set : constant table` / `frozen`).
+Branch data-main 23460783 + 334f2613. Gate: clean build, asan make
+test 0 fail (18 fsanitize; ast 116, cases 772, golden 443, cli 59,
+guide 15), test-cfgs 48; merged tree equal to the gated one.
+Ports (48 programs, --emit=c): 29/48 unmigrated; etc/mig-strmut.py
+then 5 hand changes give 48/48: `&([...])` -> `&[...]` at sdl-pingus
+engine/engine.atm:278 and sdl-snkrx eng/text.atm:22, src/seeker.atm:70;
+a param `data` to rename in pico-1oom src/lbx.atm (71, 244, 427, 444)
+and ray-lessmilk lib/engine.atm:139 before the script.

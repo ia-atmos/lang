@@ -394,9 +394,10 @@ refers to a task or a pool of an inner block.
 A [dead value](#dead-values) is reached only through such a place: the task
 or the pool in it, or data that a name read through it (as the `pub` of the
 task) before its block terminated.
-A string literal and a literal [frozen table](#frozen-values), as `&[1, 2]`,
-follow no block either: each literal is one object of the program, and a
-`pin` only refers to it, as to a tag.
+A string literal and a literal
+[constant table](#constants-and-frozen-values), as `&[1, 2]`, follow no
+block either: each literal is one object of the program, and a `pin` only
+refers to it, as to a tag.
 When that block terminates, the task is out of scope: the reference remains
 valid, and a use of what the task held is an error.
 
@@ -679,18 +680,21 @@ A thread has no task, pool, `emit`, `pin`, `unpin` or `share`, also in a
 function that it calls.
 The list of the thread names variables of the task, which the block sees
 under the same names: a name with no sign holds a static value (nil, a
-boolean, a number, a tag); `&x` holds a frozen value (a frozen table or
-string, or a frozen function), which the thread reads with no copy; and
+boolean, a number, a tag); `&x` holds a constant or a frozen value (a table or
+a string, or a frozen function), which the thread reads with no copy (a
+value frozen by `data.freeze` is lent: `data.unfreeze` is an error while a
+thread holds it, and in the thread, and works again once its threads
+ended); and
 `move x` gives the thread the table or string of `x`, with no copy: `x` is
 a `var`, which is left with nil, and the value is an exclusive tree (each
 mutable table or string inside it has one reference, from inside it; a
 frozen value inside it goes by reference).
 A copy is explicit: `var c = data.copy(x)`, then `move c`.
 The value of the block comes back in the same way, on its last expression:
-a static value with no sign; `&e`, a frozen value; and `move e`, a value
+a static value with no sign; `&e`, a constant or a frozen value; and `move e`, a value
 that the thread made, an exclusive tree, which becomes the program's.
 `move` is a keyword, valid only in these lists and on these last
-expressions.
+expressions; a `move` that fails its check leaves the value in its place.
 With `thread=[kill=1000]`, a thread that an abort did not stop after that
 time (in milliseconds) is cut where it is: this is unsafe for C that
 allocates or writes to a file, which may be cut holding a lock of the C
@@ -1111,7 +1115,7 @@ The following operators are supported in Atmos:
     &    |    ^    ~    <<   >>     ;; bitwise
     #                               ;; length
     ++                              ;; concatenation
-    &                               ;; freeze (prefix)
+    &                               ;; constant (prefix)
 ```
 
 Operators are used in [operation](#operations) expressions.
@@ -1155,7 +1159,7 @@ TAG  : :[A-Za-z0-9_\.]*          ;; colon + letter/digit/under/dot
 NUM  : [0-9][0-9A-Za-z\.]*  ;; digit/letter/dot
      | '.'                  ;; one byte, an integer
 CLK  : ([0-9\.]+(day|h|min|s|ms|us))+ ;; clock duration expression
-STR  : [*]".*"              ;; string expression
+STR  : ".*"                ;; string expression
 NAT  : `.*`                 ;; native code
 ```
 
@@ -1193,12 +1197,12 @@ milliseconds, see [Types](#types--values)).
 A `string` literal is a sequence of characters enclosed by an odd number
 of matching double quotes (`"`).
 Atmos supports multi-line strings when using multiple quote delimiters.
-A string literal is [frozen](#frozen-values): one string per place in the
-code (see [Bytes](#bytes)).
-The prefix `*` makes a literal mutable: `*"abc"` is a new mutable string at
-each evaluation.
-The `*` is part of the literal, not an operator: before anything else, as in
-`*s`, it is a compile error (a copy of a value is `data.copy(e)`).
+A string literal is a [constant](#constants-and-frozen-values): one string
+per place in the code (see [Bytes](#bytes)).
+A mutable string with its text is a copy, `data.copy("abc")`, a new string
+at each evaluation (with `import data`).
+The `*` is only the product: a prefix `*`, as in `*"abc"` or `*s`, is a
+compile error.
 
 A string with a single delimiter is restricted to one line and supports the
 escape sequences of Lua, such as `\n`, `\t`, `\\`, `\"`, `\'`, `\xHH`, and
@@ -1494,16 +1498,17 @@ The compound assignment `set s ++= x` appends the string `x` in place, and
 the functions of [`vector`](#vector) also apply to strings.
 A [loop](#loop) over a string gives each position and its byte.
 
-A string literal, `"..."`, is [frozen](#frozen-values): it is one string per
-place in the code, which refuses every write
-(`invalid set : frozen bytes`), `set s ++= x` included, as a frozen table.
-A literal with the prefix `*`, as `*"abc"`, is a new mutable string at each
+A string literal, `"..."`, is a [constant](#constants-and-frozen-values): it
+is one string per place in the code, which refuses every write
+(`invalid set : constant bytes`), `set s ++= x` included, as a constant
+table.
+A copy of a literal, as `data.copy("abc")`, is a new mutable string at each
 evaluation.
 A mutable string also comes from an operation: `a ++ b`, `data.copy(s)`, and
 the functions of [`string`](#string) give new mutable strings.
-A string is built with a mutable literal: `var s = *""`, then
+A string is built from an empty copy: `var s = data.copy("")`, then
 `set s ++= x`.
-The prefix `&` freezes a mutable string in place, if it has a single
+`data.freeze(s)` freezes a mutable string in place, if it has a single
 reference (otherwise, `invalid freeze : shared bytes`).
 
 A string is compared by identity with `==` and `!=`, as a table: two strings
@@ -1524,14 +1529,14 @@ is a compile error, against the slip of comparing a tag with a text (see
 Examples:
 
 ```
-val s = *"hello"                ;; a mutable string
+val s = data.copy("hello")      ;; a mutable string
 set s@0 = 'H'
 set s@+ = '!'
 set s ++= " bye"
 print(s, #s, s@1)               ;; --> Hello! bye   10   101
 print(s ?? ("Hello! bye"))      ;; --> true
 print(s@(1, 3) ?? ("el"))       ;; --> true
-set "abc"@0 = 'x'               ;; ERROR: invalid set : frozen bytes
+set "abc"@0 = 'x'               ;; ERROR: invalid set : constant bytes
 s ?? "x"                        ;; ERROR: unexpected string literal : use ("x")
 s == ("x")                      ;; ERROR: unexpected constructor : use `??`
 ```
@@ -1672,98 +1677,136 @@ A new type adds its entry to the table, in its own file, with no change to
 See [Ambiguities](#ambiguities):
     `:X` ⏎ `[]` reads as two statements `:X ; []` (not constructor `:X []`).
 
-### Frozen Values
+### Constants and Frozen Values
 
-A *frozen value* is a value that nothing may write into.
-The prefix `&` has three forms:
+A value that nothing may write into is a *constant* or a *frozen value*,
+two of the three states of a table or a string:
+
+| State | How it is born | Written again? |
+|---|---|---|
+| mutable | `[...]`, `data.copy(v)`, an operation, as `a ++ b` | (it is) |
+| frozen | `data.freeze(x)`, in place | yes, after `data.unfreeze(x)` |
+| constant | `&[...]`, a string literal, the libraries, a frozen function | never |
+
+A constant is born so, and never made: no value of the program becomes a
+constant.
+A frozen value is not a constant: `&` refuses it, and a frozen function
+does not read it by name.
 
 ```
-Frozen : `&´ Table              ;; a literal frozen table
-       | TAG `&´ Table
-       | `&´ `(´ Expr `)´       ;; freezes the value of Expr
-       | `&´ Expr               ;; checks that the value is frozen
+Const : `&´ Table               ;; a constant table
+      | TAG `&´ Table
+      | `&´ Expr                ;; checks that the value is a constant
 ```
 
-#### Frozen Literals
+#### Constant Tables
 
-A table constructor prefixed with `&` is a *literal frozen table*, which
-holds only literals: `nil`, booleans, numbers (also negative, as `-1`),
-clocks, tags, string literals, and such constructors written directly as
-its entries, as in `&[[0,1], [1,0]]`.
-Any other entry is an error of compilation,
-`invalid frozen literal : expected literal : use &([...])`: a table with
-values of run time is frozen with `&([...])` (see below).
+A table constructor prefixed with `&` makes a *constant table*.
+Its entries are evaluated, and each key and each value must be static
+(`nil`, a boolean, a number, a tag, a clock) or a constant: a string
+literal, a constant table, or a frozen function.
+A constructor written directly as an entry is a constant too, as in
+`&[[0,1], [1,0]]`.
+Any other value raises an error, as `invalid constant : mutable table at @0`
+(or `mutable bytes`, `frozen table`, `open function`, and the like).
 
-A literal is one table per place in the code, built the first time it is
-evaluated, and each evaluation gives that same table.
+A constructor of literals only (`nil`, booleans, numbers, also negative, as
+`-1`, clocks, tags, string literals, and such constructors) is one table per
+place in the code, built the first time it is evaluated, and each evaluation
+gives that same table.
 It belongs to the program, as a tag or a string literal: it follows no
 block, and a `pin` only refers to it, as a `val`.
-Like any table, a frozen table is compared by identity: `&[1] == &[1]` is
+
+A constructor with entries computed at run time, as `&[f(), x]` or
+`&[area=area]`, makes a new constant table at each evaluation, which is
+dynamic, as any table (see
+[Lexical Memory Management](#lexical-memory-management)): unpinned, it is
+released by its counts; pinned, or held by a pinned table, it belongs to
+that block.
+
+Like any table, a constant table is compared by identity: `&[1] == &[1]` is
 `false` for two constructors.
 
-A frozen table gets its tag only in its constructor, `:Pos &[x=1]`: a
-`tag(k, :T)` raises `invalid tag : frozen table`.
-Any write raises `invalid set : frozen table`: a `set` of a key, `@+`,
+A constant table gets its tag only in its constructor, `:Pos &[x=1]`: a
+`tag(k, :T)` raises `invalid tag : constant table`.
+Any write raises `invalid set : constant table`: a `set` of a key, `@+`,
 `@#`, and the functions of [`vector`](#vector).
 The one write accepted is of the function a key already holds, which changes
 nothing: a [clause](#clauses) of a function of a library, as
 `var func to.string (v :T)`, extends that function in place.
 
-A literal is a primary expression: `&[1, 2] -> f` is `f(&[1, 2])`, and
-`f <- &[1, 2]` is `f(&[1, 2])`.
+A constant table is a primary expression: `&[1, 2] -> f` is `f(&[1, 2])`,
+and `f <- &[1, 2]` is `f(&[1, 2])`.
 
-#### Freezing
+A *frozen function* has no [native code](#native-literals), and every name
+that it reaches, a global read by name or a local that it captures, is a
+`val` declared with a known constant: a literal, a constant table
+constructor, a frozen function, a standard module, or an `&` expression.
+A closure whose captures are all such `val`s is frozen too:
 
-The form `&(e)` freezes the value of `e`, in place, and is that value:
+```
+func scale (k) {
+    val n = 10
+    \(v) { v * n }             ;; frozen: `n` is a `val` of a literal
+}
+val m = &[f=scale(2)]           ;; OK
+```
 
-- a static value, a frozen string, a frozen table, and a frozen function
-  are already frozen, and nothing changes;
-- a mutable string with a single reference is frozen in place;
-- a mutable table is frozen in place, along with the tables and the strings
-  inside it, if each of them has a single reference (the table that holds
-  it, or, for `e`, the name or the call that gives it), and the other values
-  inside are frozen; the table keeps its tag, its block, and its `pin`;
-- any other value raises an error: `invalid freeze : shared table`,
-  `invalid freeze : shared bytes`, `invalid freeze : open function`, or
-  `invalid freeze : mutable table at @0`.
-
-A frozen value is deep: each key and each value is `nil`, a boolean, a
-number, a tag, a frozen string, a frozen table, or a frozen function.
-A *frozen function* has no captures and no [native code](#native-literals),
-and every global name that it reaches holds a frozen value: a literal, a
-frozen table, a frozen function, or the value of an `&` expression.
 The functions of the libraries are frozen, except those of
 `to` and `print`, which are open (see [Clauses](#clauses)): `print` writes
 each value by the open `to.string`, so a function that calls it is not
 frozen; `raw.print` and the functions of `raw.to` are their frozen forms.
-
-A table frozen with `&(...)`, as `&([f()])`, is dynamic, as any table (see
-[Lexical Memory Management](#lexical-memory-management)): a constructor in
-it is a new table at each evaluation, which follows the `pin` as any table:
-unpinned, it is released by its counts; pinned, or held by a pinned table,
-it belongs to that block, and is dead when the block ends.
-Unlike a mutable value, a dead frozen value is not emptied at once: its
-contents go with its last reference. It holds no resource and forms no
-cycle, so this shows only to a [thread](#execution) that still reads it
-(atmos-threads#11).
-
-The tables of the standard modules are frozen (`math`, `string`, `vector`,
-`os`, `io`, `iter`, `to`, `is`, `data`), as is `raw`, and `_G` is not.
+The tables of the standard modules are constants (`math`, `string`,
+`vector`, `os`, `io`, `iter`, `to`, `is`, `data`), as is `raw`, and `_G` is
+not.
 
 #### Checking
 
-The form `&e`, with no parentheses, only checks that the value of `e` is
-static or frozen, and is that value; nothing changes.
+The form `&e`, with or without parentheses, only checks that the value of
+`e` is static or a constant, and is that value; nothing changes.
 Any other value raises an error, as
-`invalid '&' : expected frozen value : got mutable table`
-(or `mutable bytes`, `open function`, and the like).
-A global name declared with `&` holds a frozen value for the frozen
-functions that use it, as in `val geo = &import "geo.atm"`.
+`invalid '&' : expected constant : got mutable table`
+(or `frozen table`, `mutable bytes`, `open function`, and the like).
+A global name declared with `&` holds a constant for the frozen functions
+that use it, as in `val geo = &import "geo.atm"`.
 To check the result of a pipe, use a call or a name:
 `&f(x)`, not `&x->f` (see [Pipes](#pipes)).
 
 A `&` that starts a line is always this prefix, never the binary `&` of the
 line above: the binary `&` stays on the line of its left operand.
+
+#### Freezing
+
+The function `data.freeze(x)` freezes the value of `x` in place, and gives
+it: a mutable table or string becomes frozen, with the tables and the
+strings inside it, if they form an *exclusive tree*: each of them has a
+single reference (the table that holds it, or, for `x`, the name or the call
+that gives it), and the other values inside are static, constants, or frozen
+functions.
+A frozen value inside, as one that an earlier `data.freeze` gave, is taken
+into the tree.
+The table keeps its tag, its block, and its `pin`.
+A static value, a constant, and a frozen value (also a part of one) are left
+as they are.
+Any other value raises an error: `invalid freeze : shared table`,
+`invalid freeze : shared bytes at @0`, `invalid freeze : open function at
+@f`, and the like.
+
+The function `data.unfreeze(x)` gives the writing back, in place, on the
+same exclusive tree; the constants inside stay constants.
+It takes only the value that `data.freeze` froze: a part of a frozen value
+stays frozen while the value is (`invalid unfreeze : part of a frozen
+value`).
+A constant is refused (`invalid unfreeze : constant table`), and a static or
+mutable value is left as it is.
+
+A frozen value refuses every write, as a constant
+(`invalid set : frozen table`).
+The freeze exists for one case: data built at run time that is read for a
+while, by several readers, with no copy, and that is written again
+afterwards.
+A table that is never written again is a constant table, `&[...]`, or a
+plain table.
 
 Examples:
 
@@ -1771,20 +1814,24 @@ Examples:
 val dirs = &[[0,1], [1,0], [0,-1], [-1,0]]
 print(dirs@1@0)                 ;; --> 1
 val p = :Pos &[x=1, y=2]
-set p.x = 10                    ;; ERROR: invalid set : frozen table
+set p.x = 10                    ;; ERROR: invalid set : constant table
 val x = 10
-val k = &[x]                    ;; ERROR: invalid frozen literal (compilation)
-val kx = &([x])                 ;; a new frozen table at each evaluation
+val kx = &[x]                   ;; a new constant table at each evaluation
+val ks = &[[x]]                 ;; OK: the inner constructor is a constant
+val t = [1]
+val kt = &[t]                   ;; ERROR: invalid constant : mutable table at @0
+val ct = &kx                    ;; checked: `kx` is a constant
+val cs = &t                     ;; ERROR: invalid '&' : expected constant ...
 
-func origin () {
-    [x=0, y=0]
-}
-val o = &(origin())             ;; frozen in place
-val c = &o                      ;; checked: `o` is frozen
+import data
+var map = [[0, 1], [1, 0]]
+data.freeze(map)                ;; frozen in place
+set map@0@0 = 1                 ;; ERROR: invalid set : frozen table
+data.unfreeze(map)
+set map@0@0 = 1                 ;; OK
 val s = [1]
 val ss = [s]
-val fs = &(s)                   ;; ERROR: invalid freeze : shared table
-val cs = &s                     ;; ERROR: invalid '&' : expected frozen value ...
+data.freeze(s)                  ;; ERROR: invalid freeze : shared table
 ```
 
 ## Function
@@ -2867,7 +2914,7 @@ exception: it lives until the end of the program, so any value may refer
 to it:
 
 ```
-pin all = [[type = *"orc"]]     ;; top level
+pin all = [[type = data.copy("orc")]]  ;; top level
 func add (ret, v) {             ;; `ret` is also held by the caller
     set ret@+ = [t = v]         ;; OK: `v` lives until the end
 }
@@ -3018,7 +3065,7 @@ What the value holds goes with it on the same terms: what is also
 referenced elsewhere stays pinned, and keeps the value in the block
 (`invalid escape`).
 A task or a pool cannot be taken out (`invalid unpin : expected data`),
-nor can a field of a frozen table.
+nor can a field of a constant or frozen table.
 A static value or a literal is taken out as it is.
 The place is a field (`t.k`, `t@k`, `pub.k`) or a `pin` variable; a `val`
 or a `var` is a compile error (`invalid unpin : expected pin variable`).
@@ -3420,7 +3467,8 @@ The exception is `++=` on a table or a string, which changes the value of `x`
 in place: on a table, `set x ++= e` puts the entries of `e` into the table of
 `x` itself, as `x ++ e` would put them in a new one, each entry stored as by
 `set x@k = v`; on a [mutable string](#bytes), it appends the bytes of `e`
-(on a frozen string it is an error, `invalid set : frozen bytes`).
+(on a constant or frozen string it is an error, `invalid set : constant
+bytes`).
 The value stays the same, so every name that refers to it sees the change,
 and `x` may be a name that cannot be reassigned, such as a `pin`.
 
@@ -3461,8 +3509,8 @@ Atmos provides the [operators](#operators) as follows:
 - concatenation: `++` `<++` `++>`
 
 Unary operators (`-`, `!`, `~`, `#`, and `&` of a
-[frozen value](#frozen-values)) use prefix notation, while binary operators
-(all others, including binary `-` and `&`) use infix notation:
+[constant](#constants-and-frozen-values)) use prefix notation, while binary
+operators (all others, including binary `-` and `&`) use infix notation:
 
 ```
 Expr : OP Expr          ;; unary operation
@@ -3668,7 +3716,8 @@ The arrow points to the side that changes:
 - `a ++> b` puts the members of `a` at the start of `b`, and evaluates to `b`.
 
 The side that changes is a mutable [table](#table) or mutable
-[bytes](#bytes); a [frozen](#frozen-values) one, a string literal included,
+[bytes](#bytes); a [constant or frozen](#constants-and-frozen-values) one, a
+string literal included,
 and a [slice](#slices) are errors.
 The other side is any [iterable](#iter) but a number, walked once, in order:
 a vector, an `iter` view, a string (its bytes), a pool (its tasks), a
@@ -3697,7 +3746,7 @@ v <++ [2, 3]              ;; v is [1, 2, 3]
 val langs = ["en"] <++ index -> iter.v
     -> filter(\{ it.texts >= 100 })
     -> map(\{ it.lang })           ;; ["en", ...], with no copy
-val s = *"ab"
+val s = data.copy("ab")
 s <++ "cd"                ;; s is abcd
 "xy" ++> s                ;; s is xyabcd
 ```
@@ -5329,7 +5378,7 @@ The examples of this manual assume that the modules they use are imported.
   `raw.print`, `raw.to.string`, `raw.to.number`, `raw.to.vector`,
   `raw.to.table`, `raw.to.tag`, `raw.to.bytes` and `raw.to.stringf`, which
   apply no clause of the program at any depth (`raw.to.string` writes the
-  elements of a table natively too), and so are frozen;
+  elements of a table natively too), and so are frozen functions;
   and also `raw.equal(a, b)`, the identity of `a` and `b`: the `==` with no
   check of a constructor (`raw.equal([], [])` is false, where `[] == []` is
   a compile error); `==` itself is not open
@@ -5344,9 +5393,10 @@ native form is in `raw.to`.
 
 - `to.string(v)`: converts `v` to a string; `print` and `to.stringf`
   (`%s`, but for a tag, and `%t`) use it.
-  The result is always a [frozen](#frozen-values) string: a frozen string
-  is itself, a mutable one gives a frozen copy, and any other value a new
-  frozen string; a mutable text is `*""` followed by `set s ++= to.string(v)`.
+  The result is always a [constant](#constants-and-frozen-values) string: a
+  constant string is itself, a mutable or frozen one gives a constant copy,
+  and any other value a new constant string; a mutable text is
+  `data.copy("")` followed by `set s ++= to.string(v)`.
   A table is written with its tag and its fields, sorted by key, each with
   `to.string` (so a clause applies inside too), a string between quotes and
   a tag with its colon: `:T [1, 2, k="x", s=:on]`; a key that is a string is
@@ -5357,7 +5407,7 @@ native form is in `raw.to`.
   already on the path from the root (a cycle) is written `<cycle>`.
   Data nested more than 5000 levels deep gives the error
   `invalid string : too deep`, as `data.copy` (`invalid copy : too deep`)
-  and `&` (`invalid freeze : too deep`).
+  and `data.freeze` (`invalid freeze : too deep`).
   A function, a task or a native is written as its type and address
 - `to.number(v)`: converts `v` to a number, or evaluates to `nil` if `v` is
   neither a number nor a string with a number, written as a
@@ -5687,7 +5737,7 @@ These functions change the vector in place:
 - `vector.reverse(t)`: reverses the order of the elements of `t` in place (a
   backward walk with no change is a [range](#iter) with a negative step)
 
-These functions read their vectors, frozen or not, and give a new one of the
+These functions read their vectors, constant, frozen or not, and give a new one of the
 kind of their first argument, a table or bytes (a [slice](#slices) is read as
 its elements, and gives the kind of its base).
 Tables and bytes do not mix, and an element of bytes is an integer `0` to
@@ -5758,7 +5808,7 @@ true, and `s ?? :table` and `s ?? :bytes` are false.
   `++` (a copy) and `??` take a slice as a vector; the functions of
   [`string`](#string) take a slice of bytes as text.
 - A write `set s@k = x` writes its base, `v@(i+k)`, so that a change of one
-  shows in the other; a frozen base refuses it.
+  shows in the other; a constant or frozen base refuses it.
 - A slice keeps its positions in its base while the base changes, and its
   length is what the base still has of them: a slice from position `2` of a
   vector of four has one element after `vector.remove(v)`, and none after
@@ -5770,12 +5820,13 @@ true, and `s ?? :table` and `s ?? :bytes` are false.
 - A slice of a slice is a slice of the same base.
 - A slice holds its base as a [closure](#pin) holds what it captures: by its
   count, and, when the base is pinned, it does not leave the block of the pin.
-  It may not be frozen (`&s` is an error).
+  It may not be frozen (`data.freeze(s)` is an error), nor is it a constant
+  (`&s` is an error).
 - A slice whose base is [dead](#dead-values), or that is itself, is dead:
   its type is `dead.slice.table` or `dead.slice.bytes`.
 - A copy is `data.copy(s)`: bytes for a slice of bytes, and a table for a
   slice of a table, deep.
-  `*"" ++ s` (bytes) and `[] ++ s` (a table) also copy.
+  `data.copy("") ++ s` (bytes) and `[] ++ s` (a table) also copy.
 - A [string literal](#indexing) is sliced inside parentheses:
   `("#ff00aa")@(1, #)`.
 
@@ -5816,10 +5867,13 @@ loop l in io.lines("data.txt") {
 
 ## Data
 
-The library `data` deals with values as data: it copies them, and writes and
-reads them as text.
+The library `data` deals with values as data: it copies them, freezes them,
+and writes and reads them as text.
 
-- `data.copy(v)`: deep copy of `v`; an error if `v` holds a cycle
+- `data.copy(v)`: deep copy of `v`, all mutable (also a constant, as
+  `data.copy("abc")`); an error if `v` holds a cycle
+- `data.freeze(x)`, `data.unfreeze(x)`: freezes and unfreezes `x` in place,
+  an exclusive tree (see [Freezing](#freezing))
 - `data.dump(v)`: writes a value as data
 - `data.load(s)`: reads a value written as data
 - `data.loadx([dir,] s)`: reads a value written as data, with names and imports
@@ -6156,8 +6210,8 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | ID | `pub´                                  ;;  identifiers
 
       | [TAG] `[´ Key_Val* `]´                      ;; table
-      | [TAG] `&´ `[´ Key_Val* `]´                  ;; frozen table
-      | `&´ Expr                                    ;; frozen value
+      | [TAG] `&´ `[´ Key_Val* `]´                  ;; constant table
+      | `&´ Expr                                    ;; checks a constant
             Key_Val : At `=´ Expr
                     | ID `=´ Expr
                     | Expr
@@ -6244,7 +6298,7 @@ Full  : Full `||´ Full                  ;; <> combinators, by precedence
 ID    : [A-Za-z_][A-Za-z0-9_]*      ;; variable identifier
 TAG   : :[A-Za-z0-9_\.]+            ;; tag
 NUM   : [0-9][0-9A-Za-z\.]* | '.'   ;; number, or one byte
-STR   : [*]".*"                     ;; string, or a mutable one
+STR   : ".*"                        ;; string
 CLK   : ([0-9\.]+(us|ms|s|min|h|day))+  ;; duration
 NAT   : `.*`                        ;; native code
 ```

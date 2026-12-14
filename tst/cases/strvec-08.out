@@ -1,9 +1,9 @@
 ab	false	true	true
-ab	false	invalid set : frozen bytes
-lit	false	invalid set : frozen bytes
-:x	false	invalid set : frozen bytes
-10	false	invalid set : frozen bytes
-1.5	false	invalid set : frozen bytes
-[1, "a"]	false	invalid set : frozen bytes
-x	false	invalid set : frozen bytes
+ab	false	invalid set : constant bytes
+lit	false	invalid set : constant bytes
+:x	false	invalid set : constant bytes
+10	false	invalid set : constant bytes
+1.5	false	invalid set : constant bytes
+[1, "a"]	false	invalid set : constant bytes
+x	false	invalid set : constant bytes
 1

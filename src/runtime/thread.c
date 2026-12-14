@@ -556,14 +556,22 @@ static void done_rem (AThread* t) {
     }
 }
 
+// The thread ended: the program takes back what it lent by the list, so
+// that a frozen value is written again right after its threads
+// (`data.unfreeze`, data#15). Out of MX.
+static void args_free (AThread* t) {
+    for (int i=0; i<t->nargs; i++) {
+        // (a moved value that no thread took: it did not start)
+        adopt(t->args[i]);
+        a_dec(t->args[i]);
+        t->args[i] = a_nil();
+    }
+}
+
 // The program releases what a thread kept of it. Out of MX.
 static void thr_free (AThread* t) {
     a_dec(t->fn);
-    for (int i=0; i<t->nargs; i++) {
-        // a copy that no thread took (it did not start)
-        adopt(t->args[i]);
-        a_dec(t->args[i]);
-    }
+    args_free(t);
     free(t->args);
     for (int i=0; i<t->nkeep; i++) {
         a_dec(t->keep[i]);
@@ -879,7 +887,25 @@ AStatus a_share (AVal* dst, AVal v) {
 // move x, move t.k (the author, 2026-12-14, data#2): the value leaves its
 // place, which is left with nil; the border that receives it checks its
 // tree.
-AStatus a_move_var (AVal* dst, AVal* slot) {
+// `move x`, `move t[k]`: the tree is checked in its place, which holds
+// its one reference, and only then is the place left with nil (the
+// author, 2026-12-14: an error keeps the value where it was).
+static AStatus move_chk (AVal v, int frozen, int extra) {
+    if (frozen==2 || !A_DYN(v) || a_shr_is(v) || (frozen && is_frozen(v))) {
+        return A_OK;        // the border says what it accepts
+    }
+    Objs l = { NULL, 0, 0 };
+    v.u.o->rc -= extra;
+    AStatus st = tree_chk(v, &l, frozen, "move", 0);
+    v.u.o->rc += extra;
+    free(l.v);
+    return st;
+}
+
+AStatus a_move_var (AVal* dst, AVal* slot, int frozen) {
+    if (move_chk(*slot, frozen, 0) != A_OK) {
+        return A_ERROR;
+    }
     AVal old = *dst;
     *dst  = *slot;
     *slot = a_nil();
@@ -887,10 +913,14 @@ AStatus a_move_var (AVal* dst, AVal* slot) {
     return A_OK;
 }
 
-AStatus a_move_idx (AVal* dst, AVal t, AVal k) {
+AStatus a_move_idx (AVal* dst, AVal t, AVal k, int frozen) {
     AStatus st = a_index(dst, t, k);
     if (st != A_OK) {
         return st;
+    }
+    // `dst` holds a second reference for now
+    if (move_chk(*dst, frozen, 1) != A_OK) {
+        return A_ERROR;
     }
     return a_setindex(t, k, a_nil());
 }
@@ -1314,6 +1344,7 @@ AStatus atm_thr_drain (void) {
             }
             t->hold = 1;
         }
+        args_free(t);
         // the handle lives (its block awaits it): so does its task
         AVal h = a_obj(t->hnd);
         a_inc(h);

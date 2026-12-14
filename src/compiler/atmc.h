@@ -278,9 +278,6 @@ struct Expr {
     // a call or an await whose argument has no parentheses (`f x`,
     // `await x`): it cannot be the left operand of a binary operator
     const char* bare;
-    // `*"..."`: a string literal that is a new mutable string at each
-    // evaluation, not the frozen one of its site (atmos#91d)
-    int   mut;
     // a name right after `->` or `-->` (`F -> filter(g)`): when it is not
     // declared, it is the pipe of `iter` (atmos-iter#85a, #90)
     int   stage;

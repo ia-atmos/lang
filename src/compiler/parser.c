@@ -47,7 +47,6 @@ static const char* BINS[] = {
 
 static Expr* parser (void);
 static Expr* parser_1_prim (void);
-static void konst_lit_chk (Expr* e);
 static Expr* parser_7_out (Expr* pre);
 static Patt* parser_await (void);
 static Patt* parser_await_blk (int blk);
@@ -969,7 +968,7 @@ static int starts_expr (void) {
         "{", "}", ")", "]", ",", "=", "=>", ">", "else", "in", "on",
         "where", "with", NULL
     };
-    static const char* PRE[] = { "-", "!", "#", "~", "&", "*", NULL };
+    static const char* PRE[] = { "-", "!", "#", "~", "&", NULL };
     if (TK0.sep!=TK1.sep || check_tag(TK_EOF)) {
         return 0;
     }
@@ -1702,7 +1701,7 @@ static int parser_tlist (const char* what, Tk** pns, char** psg) {
 
 // The argument of a name of a list: `move x` takes the value out of
 // `x`, which is left with nil.
-static Expr* list_arg (Tk tk, Tk name, char sign) {
+static Expr* list_arg (Tk tk, Tk name, char sign, int lock) {
     if (sign != '*') {
         return mk(E_ACC, name);
     }
@@ -1710,7 +1709,8 @@ static Expr* list_arg (Tk tk, Tk name, char sign) {
     mt.str = "move";
     Expr* m = mk(E_UNO, mt);
     m->u.uno.e   = mk(E_ACC, name);
-    m->u.uno.shr = 3;
+    // 3, 4: the list and the result of a thread; 5, 6: of a lock
+    m->u.uno.shr = lock ? 5 : 3;
     return m;
 }
 
@@ -1763,8 +1763,12 @@ static Expr* parser_thread (Tk tk) {
                    (last->tag==E_TAGGED && last->u.tagged.e->tag==E_TABLE &&
                     last->u.tagged.e->u.table.konst)))
         {
-            // `&e`, or a frozen constructor `&[...]`
+            // `&e`, or a constant constructor `&[...]`: as `&x` in the
+            // list, a constant or a frozen value, which the thread checks
             res = '&';
+            if (last->tag == E_UNO) {
+                last->u.uno.shr = 4;
+            }
         }
     }
 
@@ -1779,7 +1783,7 @@ static Expr* parser_thread (Tk tk) {
             (res == ' ') ? "" : ((res == '&') ? "&" : "*"))));
     }
     for (int i=0; i<n; i++) {
-        list_add(&start->u.call.es, list_arg(tk, ns[i], sg[i]));
+        list_add(&start->u.call.es, list_arg(tk, ns[i], sg[i], 0));
     }
 
     const char* h = xfmt("$thr%d", ++THRN);
@@ -1924,7 +1928,7 @@ static Expr* parser_lock (Tk tk) {
         Expr* last = (es->n > 0) ? es->v[es->n-1] : NULL;
         if (last!=NULL && last->tag==E_UNO && !strcmp(last->tk.str,"move")) {
             sign = "*";
-            last->u.uno.shr = 4;
+            last->u.uno.shr = 6;
         }
     }
 
@@ -1945,7 +1949,7 @@ static Expr* parser_lock (Tk tk) {
     list_add(&call->u.call.es, list_names(tk, n, ns, sg));
     list_add(&call->u.call.es, ab_acc(tk, h));
     for (int i=0; i<n; i++) {
-        list_add(&call->u.call.es, list_arg(tk, ns[i], sg[i]));
+        list_add(&call->u.call.es, list_arg(tk, ns[i], sg[i], 1));
     }
     list_add(l, ab_call(tk, ab_acc(tk, "$lock_out"), call,
         mk(E_STR, tk_id(tk, sign))));
@@ -2251,7 +2255,6 @@ static Expr* parser_1_prim_ (void) {
             e->u.tagged.e = parser_table();
             ANGLE = angle;
             konst_mark(e);
-            konst_lit_chk(e);
             return e;
         } else {
             return mk(E_TAG, tag);
@@ -2956,44 +2959,6 @@ static int is_konst_ctor (Expr* e) {
            (e->tag==E_TAGGED && e->u.tagged.e->tag==E_TABLE);
 }
 
-// &[...] holds only literals (#65): nil, booleans, numbers (also
-// negative), clocks, tags, string literals, and such constructors
-// inside; any other value is frozen with &([...]).
-static int konst_lit_ok (Expr* e) {
-    switch (e->tag) {
-        case E_STR:
-            return !e->mut;
-        case E_NIL: case E_BOOL: case E_NUM: case E_TAG: case E_CLK:
-            return 1;
-        case E_UNO:
-            return !strcmp(e->tk.str,"-") && e->u.uno.e->tag==E_NUM;
-        case E_PARENS:
-            return konst_lit_ok(e->u.parens.e);
-        case E_TAGGED:
-        case E_TABLE:
-            konst_lit_chk(e);
-            return 1;
-        default:
-            return 0;
-    }
-}
-
-static void konst_lit_chk (Expr* e) {
-    if (e->tag == E_TAGGED) {
-        e = e->u.tagged.e;
-    }
-    for (int i=0; i<e->u.table.vs.n; i++) {
-        Expr* k = e->u.table.ks.v[i];
-        Expr* v = e->u.table.vs.v[i];
-        if (k!=NULL && !konst_lit_ok(k)) {
-            err(k->tk, "invalid frozen literal : expected literal : use &([...])");
-        }
-        if (v!=NULL && !konst_lit_ok(v)) {
-            err(v->tk, "invalid frozen literal : expected literal : use &([...])");
-        }
-    }
-}
-
 static Expr* parser_4_pre_ (Expr* pre);
 
 // a prefix operator nests as a primary (review D-L11)
@@ -3008,20 +2973,9 @@ static Expr* parser_4_pre (Expr* pre) {
 }
 
 static Expr* parser_4_pre_ (Expr* pre) {
-    // *"...": a modifier of a string literal, not an operator (atmos#91d)
+    // `*` is only the product (data#4): no `*"..."`, no copy by a sign
     if (pre==NULL && check_tag(TK_OP) && !strcmp(TK1.str,"*")) {
-        next();
-        Tk tk = TK0;
-        if (!accept_tag(TK_STR)) {
-            err(tk, "invalid '*' : expected a string literal "
-                    "(a copy is data.copy(e))");
-        }
-        Expr* e = mk(E_STR, TK0);
-        e->mut = 1;
-        if (check_str("@")) {
-            err(TK1, "a literal is indexed in parentheses : (*\"...\")@i");
-        }
-        return e;
+        err(TK1, "invalid '*' : a mutable string or a copy is data.copy(e)");
     }
     // share e (atmos-threads#3)
     if (pre==NULL && shr_kw("share")) {
@@ -3066,7 +3020,6 @@ static Expr* parser_4_pre_ (Expr* pre) {
         Expr* x = parser_1_prim();
         if (is_konst_ctor(x)) {
             konst_mark(x);
-            konst_lit_chk(x);
             return parser_3_met(parser_2_suf(x));
         }
         x = parser_3_met(parser_2_suf(x));
@@ -3084,7 +3037,7 @@ static Expr* parser_4_pre_ (Expr* pre) {
         err(tk, "invalid '%s' : expected parentheses : (%sx)->f or %s(x->f)",
             tk.str, tk.str, tk.str);
     }
-    // &x: a check; &(x): a freeze (#65)
+    // &x, &(x): a check that the value is a constant (#65, data#11)
     Expr* e = mk(E_UNO, tk);
     e->u.uno.e = x;
     PIPED = 0;

@@ -444,8 +444,8 @@ AStatus a_emit_thread (struct ATask* own, AVal h);
 // lock (a copy that enters the box), the check of a value that leaves
 // it (P1), and the handle of a box.
 AStatus a_share   (AVal* dst, AVal v);
-AStatus a_move_var (AVal* dst, AVal* slot);
-AStatus a_move_idx (AVal* dst, AVal t, AVal k);
+AStatus a_move_var (AVal* dst, AVal* slot, int frozen);
+AStatus a_move_idx (AVal* dst, AVal t, AVal k, int frozen);
 AStatus a_shr_chk (AObj* h, AVal v);
 int     a_shr_is  (AVal v);
 
@@ -783,10 +783,6 @@ AVal a_bytes  (const char* s, size_t len);
 AVal a_bytesz (const char* s);
 // A literal: one frozen object per site, A_KONST, immune to the pin.
 AVal a_str_lit (const char* s, size_t len);
-// *"...": a new mutable string with the bytes of the literal (atmos#91d).
-static inline AVal a_str_mut (AVal lit) {
-    return a_bytes(A_STR_OF(lit)->s, A_STR_OF(lit)->len);
-}
 // Two strings with the same contents: the pointer inline, the length and
 // the bytes out of line (str.c).
 int a_str_eq_x (AStr* x, AStr* y);
@@ -872,6 +868,15 @@ typedef struct ATab {
 
 #define A_TAB_OF(v) ((ATab*)(v).u.o)
 
+// The states of `frozen` (data#7): 0 mutable; frozen by data.freeze,
+// written again after data.unfreeze of its root (A_FROZEN_ROOT, the value
+// given to data.freeze; A_FROZEN, a value inside it); A_CONST, born so (a
+// literal, `&[...]`, a library, a string of to.string), never written.
+#define A_FROZEN      1
+#define A_CONST       2
+#define A_FROZEN_ROOT 3
+
+// Nothing writes into it: frozen or a constant.
 static inline int a_is_frozen (AVal v) {
     return (v.type==A_TAB && A_TAB_OF(v)->frozen) ||
            (v.type==A_STR && A_STR_OF(v)->frozen);
@@ -1718,36 +1723,51 @@ AStatus a_err_pinned (AVal v);
 // f:10".
 #define A_FIN 6
 
-// A frozen table (atmos-const, #17a): what `&` makes. Nothing writes into
-// it, and what it holds is frozen too (#2a): nil, booleans, numbers, tags,
-// strings, frozen tables and frozen functions. The mark is `frozen` in the
-// table (its padding).
+// A constant table (atmos-const, #17a; data#7, data#15): what `&[...]`
+// makes, born so, never written. What it holds is static or a constant:
+// nil, booleans, numbers, tags, constant strings, constant tables and
+// frozen functions. The mark is `frozen` A_CONST in the table (its
+// padding).
 //  - A literal, `&[...]` of literals only, is one object per site, built
 //    once (#20): it belongs to the program, as a tag, and a pin only refers
 //    to it (#21). It also has `pinned` A_KONST and depth 0 (8: 5 and 7 are
 //    transient states of an adoption, task.c).
-//  - Any other frozen table is made at run time (`&[f()]`, `&t`): it is
-//    dynamic, and follows the pin as any table (#14, #15a).
+//  - A constructor with computed entries (`&[f()]`) makes a new table at
+//    each evaluation: it is dynamic, and follows the pin as any table (#14,
+//    #15a).
 #define A_KONST 8
 
 
-// "invalid set : frozen table"
-AStatus a_err_frozen (void);
-// "invalid set : frozen bytes"
-AStatus a_err_frozen_str (void);
+// "constant" or "frozen", for an error on a value that nothing writes
+static inline const char* a_frozen_name (AVal v) {
+    int f = (v.type == A_TAB) ? A_TAB_OF(v)->frozen : A_STR_OF(v)->frozen;
+    return (f == A_CONST) ? "constant" : "frozen";
+}
+// "invalid set : constant table" (or frozen)
+AStatus a_err_frozen (AVal t);
+// "invalid set : constant bytes" (or frozen)
+AStatus a_err_frozen_str (AVal s);
 
-// Seals the table `t`, which a constructor `&[...]` just filled, after a
-// check of its entries: `lit` for a literal (A_KONST, no block), else a
-// table made at run time, which keeps its floor and may be pinned.
+// Seals the table `t`, which a constructor `&[...]` just filled, as a
+// constant, after a check that each entry is static or a constant (data#15):
+// `lit` for a literal (A_KONST, no block), else a table made at run time,
+// which keeps its floor and may be pinned.
 AStatus a_freeze_new (AVal t, int lit);
 
-// &e (#10a, #18b, #20a): `v` becomes frozen in place, or is already
-// frozen. A mutable table is frozen in place when it is a tree held by one
-// reference (its holder), with leaves that may be frozen; it keeps its pin
-// (#15a). Otherwise an error.
-AStatus a_freeze (AVal v);
+// data.freeze(v) (data#7, data#13, data#16): a mutable table or string
+// becomes frozen in place, with what it holds, if it is an exclusive tree
+// (each table or string in it held by one reference; `extra` more for the
+// root, the references of the call); constants inside stay constants.
+// Static values, constants and frozen values (a root or a part) are left
+// as they are.
+AStatus a_freeze (AVal v, int extra);
 
-// &e (#65): `v` is static or already frozen, else an error; nothing
+// data.unfreeze(v): the inverse, on the same exclusive tree; only the root
+// of a freeze is accepted (a part of a frozen value is refused), and a
+// constant is refused.
+AStatus a_unfreeze (AVal v, int extra);
+
+// &e (#65, data#11): `v` is static or a constant, else an error; nothing
 // changes.
 AStatus a_frozen_chk (AVal v);
 
