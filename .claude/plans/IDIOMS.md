@@ -296,6 +296,15 @@ val n = es -> iter.v -> count \{ it.hp > 0 } -> run
 `n == 1` with the iterator is false with no error; other uses raise
 "got function :iter.pipe.sink".
 
+### A constant table goes with `<-`, not `<--` (env-pico#65, #76; atmos#214)
+
+Since #65 (lang 77995ebf), `&[...]` is a single unit, so `f(a) <- &[...]`
+is `f(a, &[...])`. The workaround `<--` is no longer needed: write
+`draw.image("res/pause.png") <- &[...]`, not `<-- &[...]`. With atmos#214,
+a single constant table goes with no pipe at all: `pico.set.pencil &[ color=:white ]`.
+A prefix on a name still needs parentheses with a single pipe:
+`f <- (-x)`, `f <- (&x)`.
+
 ### A lambda alone in a pipe stage goes without parentheses (atmos-await)
 
 A call with no parentheses takes a lambda, so a pipe stage whose only
