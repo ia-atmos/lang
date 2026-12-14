@@ -743,3 +743,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico: astar 3dbcdc3 merged into main as 18eb3f21 (no-ff); exs/astar runs plain and ASAN on the CI pin.
 - atmos#214 decided ("Sim mede e implementa"): `&[` as a call argument, to atmos-lang; IDIOMS: `<- &[...]` instead of `<-- &[...]`.
 - atmos#214: atmos-lang branch amp-arg 53069731 (&[ as a call atom); ports: 0 sites change, ASAN make test green, emitted C of 50 programs identical; <-- &[ sites: env-pico 6, env-web 16. Author asked about extending to #, !, ~ (pending).
+- atmos#214 on hold: the author rethinks binary bitwise ops (keep & only as the prefix); atmos-lang measures & | ^ ~ << >> use.
