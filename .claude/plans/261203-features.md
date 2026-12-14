@@ -732,3 +732,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-1oom master 57684ac passes the whole suite on lang 15a2b867, plain and ASAN, 0 failures (109 saves, state 2834, moo13 110, cmdline 31, gfx identical). Data-design migration done in all 6 ports. Only native C left in pico-1oom: the gettimeofday of the RNG seed.
 - multi: the author "Sim" to the merge (2026-12-14); atmos-lang gates and merges head 6530e65d.
 - multi merged: lang main 4b3b6f97 (--no-ff of 6530e65d; ASAN cases 857, test-cfgs 96, TSan clean on 9 thread tests); atmos-threads told.
+- pico-astar: the author approved the merge of env-pico astar (head cc2e9df, fast-forward of 60a0776) in that session ("Sim"); env-pico asked to fast-forward its main.
