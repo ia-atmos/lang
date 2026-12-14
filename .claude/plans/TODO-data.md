@@ -242,6 +242,19 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   computed string enters a constant as `&[to.string(a ++ b)]`); the
   unfreeze of a mutable or static value is a no-op.
 
+- 2026-12-14: `data-main` fixed (334f2613: the root of a freeze is
+  marked, `data.unfreeze` only of a root, freeze of a frozen value a
+  no-op); re-checked here with the repro and edge cases: ok. The
+  author here: "ok" to `to.string` constant and `&[a ++ b]` an error;
+  on the no-op of unfreeze he asked "pq nao erro?", and data#20
+  (strict or no-op) was put to him here.
+- `atmos` 2026-12-14 (a report of another session, not his words here):
+  the author said "sim" in atmos-lang to the three choices, the no-op
+  of unfreeze included, and to the merge; `data-main` is merged, main
+  15a2b867 (verified here: 334f2613 is an ancestor of origin/main).
+  So data#20 stays a no-op, as merged, unless he says otherwise here.
+  The ports are being migrated; atmos-threads rebases next.
+
 ## Open
 
 (none)
