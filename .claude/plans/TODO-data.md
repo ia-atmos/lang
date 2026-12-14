@@ -261,6 +261,13 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   value, do nothing and give the value. Errors stay for what is unsafe:
   a constant or a part given to `data.unfreeze`, an alias.
 
+- 2026-12-14, asked by the author ("atualize o documento com o estado
+  final"): `261214-data-ops.md` rewritten: the final state first (the
+  picture, the concepts, the properties, the pairs, the borders, the
+  decisions, what is left), with what is on main and what is pending
+  on `threads`; the picture of the code before the decisions is kept
+  as an appendix.
+
 ## Open
 
 (none)
