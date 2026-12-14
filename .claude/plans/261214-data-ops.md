@@ -486,7 +486,10 @@ this page.
   does not show in the count of the value; with frozen closures, any
   `val` may have a reader that the count does not see (data#7).
 
-- **data#11** How a value of run time becomes a constant.
+- **data#11** DECIDED (the author, 2026-12-14, "1"): no value of run
+  time becomes a constant; a constant is only what the compiler sees.
+  `&(e)` goes, `&e` checks a constant, and the literal `&[...]` accepts
+  names of global constants.
 - **data#12** What `&x` accepts in the list of a thread or of a lock.
 
 - **data#13** DECIDED (the author, 2026-12-14): `freeze` and

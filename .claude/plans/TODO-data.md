@@ -98,6 +98,17 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   para constantes?": yes, it is data#7).
   Measured here: `&(` is in 13 test files and in no example of `exs`.
 
+- data#11, the author 2026-12-14 ("1: não, constante é só o que o
+  compilador vê"): no value of run time becomes a constant. A constant
+  is only what the compiler sees: literals (`&[...]`, `"abc"`), the
+  libraries, frozen functions. The `&(e)` of today goes; `&e` only
+  checks a constant. For a module that exports functions, the literal
+  `&[...]` also accepts names of global constants (`&[f=f, g=g]` with
+  frozen functions). Lost: a constant table with computed contents
+  (`&([x])`): it may be frozen by `freeze`, but a frozen function does
+  not read it by name. It changes atmos-const (#10 `&e`, #20a): told to
+  `atmos`.
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
@@ -105,8 +116,5 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   (the author: to discuss again).
 - data#6 the names.
 - data#8 one deep copy; sharing inside a copy.
-- data#11 how a value of run time becomes a constant (`val geo = &import`,
-  `&([x])` today): `&e` seals, `&(e)` stays as "freeze for ever", or a
-  keyword.
 - data#12 what `&x` accepts in the list of a thread or of a lock (the lend
   needs a frozen value that is not sealed).
