@@ -1,0 +1,7 @@
+;; an abort stops a thread in a loop of Atmos (atmos-threads#5.1)
+watching 50ms {
+    print(thread () {
+        loop { }
+    })
+}
+print("aborted")

@@ -37,6 +37,12 @@ static AVal env_fn (int i, const char* name) {
 static AStatus run_envs (AStatus st) {
     int end = 0;
     while (st==A_OK && !end && atm_alive()) {
+#ifdef ATM_THREAD
+        st = atm_thr_drain();
+        if (st!=A_OK || !atm_alive()) {
+            break;
+        }
+#endif
         st = atm_env_round(0, &end);
     }
     return st;
@@ -71,7 +77,14 @@ int main (int argc, char** argv) {
     }
 
     if (atm_test_mode) {
-        // under -t no loop runs: time and input come from the test only
+        // under -t no loop runs: time and input come from the test only;
+        // the end of a thread still comes, when it ends
+#ifdef ATM_THREAD
+        while (st==A_OK && atm_alive() && atm_thr_pending()) {
+            atm_thr_wait(-1);
+            st = atm_thr_drain();
+        }
+#endif
     } else if (atm_nenvs == 0) {
         st = run_clock(st);
     } else if (env_fn(0,"sleep").type != A_NIL) {

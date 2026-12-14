@@ -1,0 +1,1 @@
+thread-10.atm : line 1 : near 'thread' : invalid thread : expected atm=[thread=true] in the .cfg of the program

@@ -1,0 +1,17 @@
+;; what a thread makes and the runtime keeps for all is the program's: the
+;; text of a tag, the table of a literal site (they kept the mark of the
+;; thread, and every thread counted them as its own: a double free)
+val f = &func () {
+    val a = "hello literal"
+    val b = &[1, [2, "a"], x=:X]
+    #a + #b + #raw.to.string(:some.tag)
+}
+var x ; var y ; var z
+par :all {
+    set x = thread (&f) { var n = 0 ; loop i in 20000 { set n = n + f() } ; n }
+} with {
+    set y = thread (&f) { var n = 0 ; loop i in 20000 { set n = n + f() } ; n }
+} with {
+    set z = thread (&f) { var n = 0 ; loop i in 20000 { set n = n + f() } ; n }
+}
+print(x, y, z, f(), :some.tag)

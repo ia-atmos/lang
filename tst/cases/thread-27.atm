@@ -1,0 +1,3 @@
+;; `*` is no sign of a copy (data#12): the copy is data.copy
+val t = [1]
+val u = *t

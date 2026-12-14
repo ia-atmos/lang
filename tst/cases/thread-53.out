@@ -1,0 +1,3 @@
+==> ERROR:
+ v  thread-53.atm:3 (throw)
+==> invalid share : unexpected frozen string (a copy is data.copy)

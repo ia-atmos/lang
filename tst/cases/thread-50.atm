@@ -1,0 +1,3 @@
+;; share v: a `val` cannot leave its value (a copy is explicit)
+val v = [3]
+val s = share v

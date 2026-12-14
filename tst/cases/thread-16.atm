@@ -1,0 +1,8 @@
+;; an abort stops a thread at a call
+func f (n) {
+    if n == 0 { 0 } else { f(n-1) + f(n-1) }
+}
+watching 50ms {
+    print(thread () { f(60) })
+}
+print("aborted")

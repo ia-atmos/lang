@@ -1,0 +1,5 @@
+==> ERROR:
+ |  thread-02.atm:5 (call)
+ |  thread-02.atm:6 (call)
+ v  thread-02.atm:3 (throw)
+==> deep

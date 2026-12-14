@@ -17,6 +17,7 @@ AVal a_tab (void) {
     ATab* t = calloc(1, sizeof(ATab));
     t->hdr.rc   = 1;
     t->hdr.type = A_TAB;
+    A_THR_NEW(&t->hdr);
     return a_obj(&t->hdr);
 }
 
@@ -237,7 +238,31 @@ AVal a_tab_get (ATab* t, AVal k) {
     return hget(t, k);
 }
 
+#if defined(ATM_THREAD) && defined(ATM_DEBUG)
+static void shr_leak (ATab* t, AVal k, AVal v) {
+    uint32_t m = A_SHR_IS(&t->hdr) ? t->hdr.clin : 0;
+    AVal xs[2] = { k, v };
+    for (int i=0; i<2; i++) {
+        AVal x = xs[i];
+        if (!A_DYN(x)) {
+            continue;
+        }
+        uint32_t mx = A_SHR_IS(x.u.o) ? x.u.o->clin : 0;
+        if (mx!=m && (mx!=0 || !a_is_frozen(x)) && a_shr_leak==0) {
+            a_shr_leak = a_lin;
+        }
+    }
+}
+#endif
+
 void a_tab_set (ATab* t, AVal k, AVal v) {
+#if defined(ATM_THREAD) && defined(ATM_DEBUG)
+    // only in the library of --debug=asan (the author, 2026-12-13): the
+    // compiler and the lock already close the ways out of a box
+    if (a_shr_held) {
+        shr_leak(t, k, v);
+    }
+#endif
     k = norm(k);
     int64_t i = aidx(k);
     if (i>=0 && i<t->an) {
@@ -532,6 +557,11 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
 static AStatus check (AVal t);
 
 AStatus a_out_tab (AVal t, AVal k, AVal v) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid set :out : unexpected thread");
+    }
+#endif
     if (is_pub(t, k)) {
         return a_error("invalid set :out : unexpected pub");
     }
@@ -562,7 +592,9 @@ AStatus a_out_tab (AVal t, AVal k, AVal v) {
 void a_tab_put (ATab* t, AVal k, AVal v) {
     // the value that a pinned table owned in this key leaves it
     AObj* h = &t->hdr;
-    if (h->pinned) {
+    // a shared box owns its values with no pin: the old one is released
+    // (atmos-threads#3)
+    if (h->pinned && !A_SHR_IS(h)) {
         AVal old = a_tab_get(t, k);
         if (old.type>=A_TAB && old.u.o->pinned==2 &&
             old.u.o->depth==h->depth && !(old.type==v.type && old.u.o==v.u.o))
@@ -660,6 +692,11 @@ AStatus a_setindex_last (AVal t, AVal v) {
 
 // set :out t@+ = v: the place is the next index of `t`, now.
 AStatus a_out_next (AVal* k, AVal t) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid set :out : unexpected thread");
+    }
+#endif
     if (t.type == A_SLICE) {
         return a_error("invalid set : a slice does not grow");
     }
@@ -860,6 +897,9 @@ AStatus a_freeze (AVal v, int extra) {
     if (frozen_of(v) != 0) {
         return A_OK;
     }
+    if (A_THR_FOREIGN(v.u.o)) {
+        return a_error("invalid freeze : value of outside the thread");
+    }
     if (exclusive_chk("freeze", v, a_nil(), 1+extra, 0, 0) != A_OK) {
         return A_ERROR;
     }
@@ -881,6 +921,10 @@ AStatus a_unfreeze (AVal v, int extra) {
             // only the root of a freeze gives the writing back: a part of
             // a frozen value stays frozen while its root is
             return a_error("invalid unfreeze : part of a frozen value");
+    }
+    // a thread does not write a value that the program lent to it
+    if (A_THR_FOREIGN(v.u.o)) {
+        return a_error("invalid unfreeze : value of outside the thread");
     }
     if (exclusive_chk("unfreeze", v, a_nil(), 1+extra, 1, 0) != A_OK) {
         return A_ERROR;

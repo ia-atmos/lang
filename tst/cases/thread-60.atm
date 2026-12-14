@@ -1,0 +1,11 @@
+;; a throw from a lock cannot take a value of the box out of it (found by
+;; the audit); a static value goes
+pin s = share [best=[1], n=7]
+val ok1, v1 = catch true {
+    lock s () { throw(s.best) }
+}
+print(ok1, v1)
+val ok2, v2 = catch true {
+    lock s () { throw(s.n) }
+}
+print(ok2, v2)

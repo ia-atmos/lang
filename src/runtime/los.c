@@ -50,6 +50,12 @@ static AStatus os_exit (AFunc* self, int argc, AVal* argv) {
     if (arg_int(argc, argv, 0, "exit", 1, 0, &code) != A_OK) {
         return A_ERROR;
     }
+#ifdef ATM_THREAD
+    // the program ends itself: a thread would end it under it
+    if (a_thr != NULL) {
+        return a_error("invalid exit : unexpected thread");
+    }
+#endif
     fflush(NULL);
     _Exit((int)code);
     return A_OK;

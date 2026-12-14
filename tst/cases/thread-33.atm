@@ -1,0 +1,13 @@
+;; C called by a thread may test whether it was asked to stop, and
+;; protect a section from a cancel (atmos-threads#6)
+watching 20ms {
+    print(thread () {
+        `while (!atm_thread_stopped()) { }`
+        1
+    })
+}
+print("aborted")
+print(thread () {
+    `atm_thread_protect(); atm_thread_protect(); atm_thread_unprotect(); atm_thread_unprotect();`
+    :ok
+})

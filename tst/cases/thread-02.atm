@@ -1,0 +1,7 @@
+;; an error of a thread is raised in the program, with its trace
+func g () {
+    throw("deep")
+}
+print(thread () {
+    g()
+})

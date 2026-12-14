@@ -1,0 +1,6 @@
+==> ERROR:
+ |  thread-56.atm:5 (call)
+ |  thread-56.atm:5 (call)
+ |  thread-56.atm:5 (call)
+ v  thread-56.atm:4 (throw)
+==> invalid lock : unexpected emit

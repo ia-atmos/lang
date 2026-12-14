@@ -33,6 +33,8 @@ static int    N     = 0;
 
 // Number of enclosing loops in the current function.
 static int LOOPS = 0;
+// the `lock` blocks around the code being resolved (atmos-threads#3)
+static int LOCKS = 0;
 
 // Number of enclosing defers.
 static int DEFERS = 0;
@@ -77,6 +79,16 @@ static const char* BUILTINS[][2] = {
     { "$evsrc",   "atm_g_evsrc"    },
     { "$evstep",  "atm_g_evstep"   },
     { "$evget",   "atm_g_evget"    },
+    // `thread () {...}` (atmos-threads)
+    { "$thread",     "atm_g_thread"     },
+    { "$thread_ret", "atm_g_thread_ret" },
+    // shared values (atmos-threads#3)
+    { "$lock",       "atm_g_lock"       },
+    { "$lock_call",  "atm_g_lock_call"  },
+    { "$lock_out",   "atm_g_lock_out"   },
+    { "$unlock",     "atm_g_unlock"     },
+    { "$shr_free",   "atm_g_shr_free"   },
+    { "$unshare",    "atm_g_unshare"    },
     { NULL, NULL }
 };
 
@@ -87,6 +99,7 @@ static const char* SPECIALS[] = {
 
 static void res (Expr* e);
 static void closed_all (void);
+static void thread_all (void);
 static void reach_all (void);
 static int  reach_top (void);
 
@@ -287,6 +300,15 @@ static Var* declare (Tk tk, VarKind kind) {
     } else {
         bad = chk_hide(tk);
     }
+    // a thread has no pin (atmos-threads#1)
+    if (kind == V_PIN) {
+        for (Proto* p=PROTO; p!=NULL; p=p->up) {
+            if (p->thread) {
+                err(tk, "invalid %s : unexpected pin",
+                    (p->thread == 2) ? "lock" : "thread");
+            }
+        }
+    }
     Var* v = xalloc(sizeof(Var));
     v->bad  = bad;
     v->tk   = tk;
@@ -366,7 +388,8 @@ static int REACH_DEFER = 0;
 static int REACH_OFF = 0;
 static Tk  REACH_TK;
 
-static void capture (Var* v) {
+static void capture (Tk tk, Var* v) {
+    REACH_TK = tk;
     if (v->csym!=NULL || v->global) {
         gref(v);
         if (v->csym==NULL && REACH_DEFER==0 && REACH_OFF==0) {
@@ -374,6 +397,14 @@ static void capture (Var* v) {
             REACH[NREACH++] = (ReachEv) { v, REACH_TK };
         }
         return;
+    }
+    // a thread reaches no variable of the task (atmos-threads)
+    for (Proto* p=PROTO; p!=v->proto; p=p->up) {
+        if (p->thread) {
+            const char* w = (p->thread == 2) ? "lock" : "thread";
+            err(tk, "invalid %s : '%s' is not in the list of the %s",
+                w, v->tk.str, w);
+        }
     }
     for (Proto* p=PROTO; p!=v->proto; p=p->up) {
         // the function that the variable names: it is the function
@@ -842,7 +873,38 @@ static void no_bare_str (Expr* e) {
         "use (\"%s\")", (short_ ? x : "..."));
 }
 
+// Inside a lock (atmos-threads#3): nothing that awaits, no emit, no
+// thread, no task (a function inside reaches only what the lock reaches).
+static void chk_lock (Expr* e) {
+    const char* no = NULL;
+    switch (e->tag) {
+        case E_AWAIT:     no = "await";  break;
+        case E_PAR:       no = "par";    break;
+        case E_SPAWN:
+        case E_SPAWN_BLK: no = "spawn";  break;
+        case E_EMIT:      no = "emit";   break;
+        case E_MUTE_ON:   no = "mute";   break;
+        case E_SOLO:      no = "solo";   break;
+        case E_CONTEXT:   no = "context"; break;
+        case E_TASKS:     no = "tasks";  break;
+        case E_PROTO:
+            // a function inside reaches only what the lock reaches
+            if (e->u.proto.thread == 1) {
+                no = "thread";
+            }
+            break;
+        default:
+            break;
+    }
+    if (no != NULL) {
+        err(e->tk, "invalid lock : unexpected %s", no);
+    }
+}
+
 static void res (Expr* e) {
+    if (e!=NULL && LOCKS>0) {
+        chk_lock(e);
+    }
     int stmt = STMT;
     int isvoid = VOID;
     int tail   = TAIL;
@@ -916,8 +978,7 @@ static void res (Expr* e) {
                 if (v == NULL) {
                     err(e->tk, "undeclared variable");
                 }
-                REACH_TK = e->tk;
-                capture(v);
+                capture(e->tk, v);
                 e->vars[n++] = v;
                 p += len;
             }
@@ -960,8 +1021,7 @@ static void res (Expr* e) {
                 }
                 err(e->tk, "undeclared variable");
             }
-            REACH_TK = e->tk;
-            capture(e->var);
+            capture(e->tk, e->var);
             break;
 
         case E_INDEX:
@@ -997,12 +1057,46 @@ static void res (Expr* e) {
             break;
 
         case E_UNO:
+            // `move e` is only a name of a list, or the last expression of
+            // a thread or of a lock (the parser marks them)
+            if (!strcmp(e->tk.str,"move") && (e->u.uno.shr<3 || e->u.uno.shr>6)) {
+                err(e->tk, "invalid move : expected the list or the last "
+                    "expression of a thread or of a lock");
+            }
             res(e->u.uno.e);
+            // move x in a list: the variable goes on, with nil: a `var`
+            if (!strcmp(e->tk.str,"move") && (e->u.uno.shr==3 || e->u.uno.shr==5)) {
+                Var* x = e->u.uno.e->var;
+                if (x!=NULL && x->kind==V_PIN) {
+                    err(e->u.uno.e->tk, "invalid move : pinned variable "
+                        "(expected 'var')");
+                }
+                if (x==NULL || x->kind!=V_VAR) {
+                    err(e->u.uno.e->tk, "invalid move : expected 'var' variable "
+                        "(a copy is data.copy(%s))", e->u.uno.e->tk.str);
+                }
+            }
+            // share x: a `var` is left with nil; a `pin` gives its value
+            // only by `share unpin x` (atmos-pin#39); a `val` keeps it
+            if (!strcmp(e->tk.str,"share") && e->u.uno.mv!=NULL) {
+                Expr* x = e->u.uno.e;
+                if (x->var!=NULL && x->var->kind==V_PIN) {
+                    err(x->tk, "invalid share : expected 'share unpin %s'",
+                        x->tk.str);
+                }
+                if (x->var==NULL || x->var->kind!=V_VAR) {
+                    err(x->tk, "invalid share : expected 'var' variable "
+                        "(a copy is data.copy(%s))", x->tk.str);
+                }
+                e->u.uno.mv = NULL;
+            }
             // unpin x: only a `pin` gives its value (atmos-pin#39)
             if (!strcmp(e->tk.str,"unpin") && e->u.uno.e->tag==E_ACC) {
                 Var* x = e->u.uno.e->var;
                 if (x==NULL || x->kind!=V_PIN) {
-                    err(e->u.uno.e->tk, "invalid unpin : expected pin variable");
+                    err(e->u.uno.e->tk, e->u.uno.shr ?
+                        "invalid unshare : expected pin variable" :
+                        "invalid unpin : expected pin variable");
                 }
                 if (x->pmut) {
                     x->pset = 1;
@@ -1237,6 +1331,9 @@ static void res (Expr* e) {
                 res(dst);
                 REACH_OFF--;
                 if (dst->tag == E_PUB) {
+                    if (LOCKS > 0) {
+                        err(e->tk, "invalid lock : unexpected set pub");
+                    }
                     continue;
                 }
                 // a `pin var` may be assigned: it owns the new value,
@@ -1544,10 +1641,24 @@ static void res (Expr* e) {
             // a loop does not reach into a function
             int loops  = LOOPS;
             int defers = DEFERS;
+            if (e->u.proto.thread == 1) {
+                chk_susp(e->tk, "thread");
+            }
+            // the body of a lock (#3): a function with the rules of the
+            // body of a thread, no await, no other lock
+            int lock = (e->u.proto.thread == 2);
+            if (lock) {
+                if (LOCKS > 0) {
+                    err(e->tk, "invalid lock : unexpected enclosing lock");
+                }
+                LOCKS++;
+            }
             if (!e->u.proto.inl) {
                 LOOPS  = 0;
                 DEFERS = 0;
                 e->proto = proto_new(e->u.proto.dots, e->u.proto.task);
+                e->proto->thread = e->u.proto.thread;
+                e->proto->tk     = e->tk;
                 PROTO = e->proto;
             }
             scope_push();
@@ -1571,6 +1682,9 @@ static void res (Expr* e) {
                 FUN_SCOPE  = fs;
                 LOOP_SCOPE = ls;
                 DOS        = ds;
+            }
+            if (lock) {
+                LOCKS--;
             }
             scope_pop();
             if (!e->u.proto.inl) {
@@ -1608,6 +1722,7 @@ Var** resolver_main (Expr* prog, int* n) {
     err_end();
     chk_spawns();
     closed_all();
+    thread_all();
     reach_all();
     err_end();
 
@@ -1635,6 +1750,10 @@ static int builtin_konst (const char* id) {
     return 1;
 }
 
+// For a thread: a function that calls C is frozen if it is otherwise
+// (`tclosed`, atmos-threads#6).
+static int KONST_THR = 0;
+
 // An expression that is known to give a constant.
 static int expr_konst (Expr* e) {
     if (e == NULL) {
@@ -1655,7 +1774,8 @@ static int expr_konst (Expr* e) {
         case E_UNO:
             return !strcmp(e->tk.str, "&");
         case E_PROTO:
-            return e->proto!=NULL && e->proto->closed;
+            return e->proto!=NULL &&
+                   (KONST_THR ? e->proto->tclosed : e->proto->closed);
         case E_CALL: {
             // a standard module: a frozen table, except `to`, whose
             // functions are open (atmos-iter#30a)
@@ -1790,6 +1910,49 @@ static void closed_all (void) {
             }
         }
     }
+}
+
+// A thread reaches only frozen or static globals (atmos-threads#4c.1),
+// and frozen functions, which may call C (#6): the fixpoint of
+// `closed_all` with no rule on native literals.
+static void thread_all (void) {
+    KONST_THR = 1;
+    for (int i=0; i<NPROTOS; i++) {
+        Proto* p = PROTOS[i];
+        p->tclosed = (p!=PROTO_MAIN && !p->module && !p->task && p->ncaps==0);
+    }
+    int chg = 1;
+    while (chg) {
+        chg = 0;
+        for (int i=0; i<NPROTOS; i++) {
+            Proto* p = PROTOS[i];
+            if (!p->tclosed) {
+                continue;
+            }
+            for (int j=0; j<p->ngrefs; j++) {
+                if (!var_konst(p->grefs[j])) {
+                    p->tclosed = 0;
+                    chg = 1;
+                    break;
+                }
+            }
+        }
+    }
+    for (int i=0; i<NPROTOS; i++) {
+        Proto* p = PROTOS[i];
+        if (!p->thread) {
+            continue;
+        }
+        for (int j=0; j<p->ngrefs; j++) {
+            Var* v = p->grefs[j];
+            if (!var_konst(v)) {
+                err(p->tk, "invalid %s : '%s' is not frozen",
+                    (p->thread == 2) ? "lock" : "thread", v->tk.str);
+            }
+        }
+
+    }
+    KONST_THR = 0;
 }
 
 int resolver_globals (int mod, Var*** vs) {

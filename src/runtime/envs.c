@@ -95,7 +95,21 @@ static int SNAP[FDS_MAX];
 static int NSNAP = 0;
 static int TAKEN = 0;
 
+#ifdef ATM_THREAD
+// A thread wakes the loop (the end of a thread): `WAKE` and the pipe are
+// set by the program when its loop starts, maybe with threads running
+// already; a thread reads them only after that. A wake before it is not
+// needed: the loop looks at the threads before its first wait.
+#include <stdatomic.h>
+static _Atomic int WAKE_OK = 0;
+#endif
+
 void atm_env_wake (void) {
+#ifdef ATM_THREAD
+    if (!atomic_load(&WAKE_OK)) {
+        return;
+    }
+#endif
     void (*w) (void) = WAKE;
     if (w != NULL) {
         w();
@@ -324,6 +338,9 @@ AStatus atm_env_loop (AStatus st) {
     AVal wake  = env_get(0, "wake");
     WAKE = (wake.type == A_NAT) ? (void (*)(void)) a_nat_ptr(wake) : NULL;
     pipe_init();
+#ifdef ATM_THREAD
+    atomic_store(&WAKE_OK, 1);
+#endif
     if (st == A_OK) {
         st = env_steps_chk();
     }
@@ -337,6 +354,10 @@ AStatus atm_env_loop (AStatus st) {
         double nxt = atm_next();
         double dt = nxt;
         int bound = poller || (NSNAP>0 && WAKE==NULL && !TAKEN);
+#ifdef ATM_THREAD
+        // a thread wakes the primary as input does (atm_env_wake)
+        bound = bound || (atm_thr_pending() && WAKE==NULL && !TAKEN);
+#endif
         if (bound) {
             double b = POLL_US / A_CLOCK_US;
             dt = (dt < 0) ? b : fmin(dt, b);
@@ -345,8 +366,13 @@ AStatus atm_env_loop (AStatus st) {
         (void) TH_ON;
 
         // the clock alone with no timer: nothing can awake the program
+        // (but a thread)
         if (nxt<0 && atm_nenvs==1 && sleep.type==A_FUNC &&
-            A_FUNC_OF(sleep)->fn==clock_sleep)
+            A_FUNC_OF(sleep)->fn==clock_sleep
+#ifdef ATM_THREAD
+            && !atm_thr_pending()
+#endif
+           )
         {
             break;
         }
@@ -368,6 +394,11 @@ AStatus atm_env_loop (AStatus st) {
         }
         a_settop(base);
         pipe_drain();
+#ifdef ATM_THREAD
+        if (st == A_OK) {
+            st = atm_thr_drain();
+        }
+#endif
         if (st!=A_OK || !atm_alive()) {
             break;
         }

@@ -1,0 +1,35 @@
+import data
+;; a frozen value is lent to threads by `&x`, with no copy, and is
+;; written again after them (data#15, the map of A*): during the lend,
+;; the reference of each thread refuses `data.unfreeze`
+var map = [[1, 2], [3, 4]]
+data.freeze(map)
+var a
+var b
+par :all {
+    set a = thread (&map) { map@0@0 + map@1@1 }
+} with {
+    set b = thread (&map) {
+        val ok,e = catch true { data.unfreeze(map) }
+        ok
+    }
+} with {
+    print(catch true { data.unfreeze(map) })
+}
+print(a, b)
+data.unfreeze(map)
+set map@0@0 = 10
+print(map)
+
+;; the frozen value that a moved tree holds is also taken back when the
+;; thread ends
+var r = [7]
+data.freeze(r)
+var t = [r]
+do {
+    val n = thread (move t) { t@0@0 }
+    print(n)
+}
+data.unfreeze(r)
+set r@0 = 8
+print(r)

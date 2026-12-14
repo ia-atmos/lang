@@ -1,0 +1,7 @@
+;; an error at the start of a thread releases what the arguments before
+;; it took: the hold of `s` (else `unshare` would await for ever)
+pin s = share [n=0]
+var t = [1]
+print(catch true { thread (&s, t) { 1 } })
+val v = await unshare s
+print(v)

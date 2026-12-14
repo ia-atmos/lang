@@ -1,0 +1,4 @@
+;; a thread only in a task
+func f () {
+    thread () { 1 }
+}

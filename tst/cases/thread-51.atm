@@ -1,0 +1,3 @@
+;; share of a `pin`: the unpin is explicit
+pin t = [n=1]
+pin s = share t

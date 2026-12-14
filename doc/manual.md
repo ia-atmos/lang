@@ -664,6 +664,85 @@ In `cc`, `bin` is the C compiler (default `cc`).
 In `atm`, a value is a default of the program: `--debug=pin` overrides its
 `pin` for one run, and an environment that requires another value is an
 error.
+In `atm`, `thread=true` builds the program and its runtime for threads, only
+on a POSIX host (not on the boards, in a browser, or on Android); the table
+form also turns them on: `thread=[kill=1000]` (milliseconds, from 1 to
+3600000).
+Only the `.cfg` of a program may ask for threads, not an `env.cfg`.
+With it, `thread () { ... }`, in a task, runs the block as a function on a
+thread of its own, in parallel with the program, and the task awaits it: its
+value is the value of the block, and an error of the block is raised in the
+program.
+The block reaches no variable of the task, and only the global names that
+hold a static or a frozen value (functions included, which may call C),
+declared before the thread, also for what those functions reach.
+A thread has no task, pool, `emit`, `pin`, `unpin` or `share`, also in a
+function that it calls.
+The list of the thread names variables of the task, which the block sees
+under the same names: a name with no sign holds a static value (nil, a
+boolean, a number, a tag); `&x` holds a constant or a frozen value (a table or
+a string, or a frozen function), which the thread reads with no copy (a
+value frozen by `data.freeze` is lent: `data.unfreeze` is an error while a
+thread holds it, and in the thread, and works again once its threads
+ended); and
+`move x` gives the thread the table or string of `x`, with no copy: `x` is
+a `var`, which is left with nil, and the value is an exclusive tree (each
+mutable table or string inside it has one reference, from inside it; a
+frozen value inside it goes by reference).
+A copy is explicit: `var c = data.copy(x)`, then `move c`.
+The value of the block comes back in the same way, on its last expression:
+a static value with no sign; `&e`, a constant or a frozen value; and `move e`, a value
+that the thread made, an exclusive tree, which becomes the program's.
+`move` is a keyword, valid only in these lists and on these last
+expressions; a `move` that fails its check leaves the value in its place.
+With `thread=[kill=1000]`, a thread that an abort did not stop after that
+time (in milliseconds) is cut where it is: this is unsafe for C that
+allocates or writes to a file, which may be cut holding a lock of the C
+library, and what the thread held is not released.
+C called by a thread may test `atm_thread_stopped()`, true once the thread
+was asked to stop, and protect a section from a cancel with
+`atm_thread_protect()` and `atm_thread_unprotect()` (nested); outside a
+thread, and in a program built with no threads, they do nothing.
+A thread has no `pin`, also in a function that it calls, and makes no tag
+(`to.tag`).
+A frozen value pinned to a block may go by `&x`: if the block ends while
+the thread still runs (an abort), the value is dead for the program, but
+the thread reads it until it ends.
+An abort of the task does not wait for the thread: the program goes on at
+once, and the thread stops at its next step of a loop or call, or, if it is
+blocked in a call of the system, by a cancel; a thread stuck in C does not
+hold the end of the program.
+A shared value holds data that the program and its threads change
+together: `share e` makes one from a table (or any value), with no copy
+(a `var` `e` is left with nil, a `pin` gives its value by `share unpin e`,
+and a frozen value inside it is an error: a copy is explicit, as
+`data.copy(e)`),
+and its value is reached only inside `lock s (...) { ... }`, which takes
+its mutex: the program and a thread block until it is free (the body of a
+lock never awaits, so the wait is short; a thread stuck in C inside a lock
+holds the program too).
+The body of a lock follows the rules of the body of a thread: it reaches
+`s`, the value of the box, and the names of its list, in the same way
+(`lock s (k, move item, &cfg) { ... }`: a static value, a value that
+enters the box and leaves `item` with nil, a frozen value that the body
+reads), and it calls only frozen functions.
+A table or a string made inside a lock is of the box
+(`set s.best = [k, data.copy(cfg.name)]`), and a box holds no value of
+outside it, frozen or not.
+A value leaves the box as the value of the lock: a static value
+(`lock s () { s.done }`), or `move e`, an exclusive tree, which the place
+it came from no longer holds (`lock s () { move s.best }` leaves `s.best`
+with nil; a copy is `lock s () { move data.copy(s.best) }`).
+A `throw` or an `escape` out of a lock carries only static values and
+strings that are not held by the box.
+A lock has nothing that awaits, no `emit` (also in a function that it
+calls), no task, and no other lock.
+A thread receives a shared value by `&s`, and holds it until it ends.
+`await unshare s` gives the value of the box, with no copy, once no thread
+holds it (it awaits them, hence the `await`), and closes the box.
+As in `unpin s`, `s` is a `pin`, it is left with nil, and the box has no
+other reference.
+`share`, `unshare`, `lock` and `move` are keywords, which need `thread=true`.
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the
 program, so that its `-O` wins (the C compiler takes the last one); and those
@@ -967,9 +1046,10 @@ The following keywords are reserved in Atmos:
     in                  ;; in iterator, in context
     import              ;; import module
     it                  ;; implicit parameter
+    lock                ;; lock a shared value
     loop                ;; loop block
-    match               ;; match block
-    mute                ;; mute task or block               (20)
+    match               ;; match block                      (20)
+    mute                ;; mute task or block
     nil                 ;; nil value
     on                  ;; on event clause
     par                 ;; par block
@@ -977,25 +1057,28 @@ The following keywords are reserved in Atmos:
     pub                 ;; public variable
     return              ;; escape prototype
     set                 ;; assign expression
-    skip                ;; loop skip
+    share               ;; shared value
+    skip                ;; loop skip                        (30)
     solo                ;; solo block
-    spawn               ;; spawn task                       (30)
+    spawn               ;; spawn task
     stage               ;; stage block
     super               ;; parent clause of a function
     Super               ;; parent clause of a task
     task                ;; task prototype
     tasks               ;; task pool
     test                ;; test block
-    throw               ;; throw error
+    thread              ;; thread block
+    throw               ;; throw error                      (40)
     true                ;; true value
     unpin               ;; unpin place
-    until               ;; until loop condition             (40)
+    unshare             ;; unshare a value
+    until               ;; until loop condition
     val                 ;; constant declaration
     var                 ;; variable declaration
     watching            ;; watching block
     where               ;; where block
     while               ;; while loop condition
-    with                ;; with block
+    with                ;; with block                       (50)
 ```
 
 ## Symbols

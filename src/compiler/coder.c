@@ -741,8 +741,9 @@ static int is_quiet (Expr* e) {
         case E_PARENS:
             return is_quiet(e->u.parens.e);
         case E_UNO:
-            // unpin changes its place
-            return strcmp(e->tk.str,"unpin") && is_quiet(e->u.uno.e);
+            // unpin and move change their place
+            return strcmp(e->tk.str,"unpin") && strcmp(e->tk.str,"move") &&
+                   is_quiet(e->u.uno.e);
         case E_BIN:
             // `<++` and `++>` walk an iterable, which may run code of
             // the program (a function, a view), and change a side
@@ -771,7 +772,8 @@ static Opnd gen_unpin (Unit* u, Expr* e) {
     Expr* x = e->u.uno.e;
     Opnd d = opnd_tmp(u);
     if (x->tag == E_ACC) {
-        out_try(u, "a_unpin_var(&%s, &%s)", d.c, var_c(u, x->var));
+        out_try(u, "a_unpin_var(&%s, &%s, \"%s\")", d.c, var_c(u, x->var),
+            e->u.uno.shr ? "unshare" : "unpin");
     } else {
         Opnd t = gen_expr(u, x->u.index.t);
         Opnd k = gen_expr(u, x->u.index.idx);
@@ -783,9 +785,39 @@ static Opnd gen_unpin (Unit* u, Expr* e) {
     return d;
 }
 
+// move x, move t.k: the value leaves its place (atmos-threads, data#2);
+// any other expression gives its value, which no place holds.
+static Opnd gen_move (Unit* u, Expr* e) {
+    Expr* x = e->u.uno.e;
+    // a frozen value inside goes by reference to a thread, not to a box
+    // (2: the result of a thread, whose places end with it: no check
+    // here, res_of makes it)
+    int fz = (e->u.uno.shr==3) ? 1 : ((e->u.uno.shr==4) ? 2 : 0);
+    if (x->tag == E_ACC) {
+        Opnd d = opnd_tmp(u);
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+        out_try(u, "a_move_var(&%s, &%s, %d)", d.c, var_c(u, x->var), fz);
+        return d;
+    }
+    if (x->tag==E_INDEX && x->u.index.kind==IDX_EXPR) {
+        Opnd d = opnd_tmp(u);
+        Opnd t = gen_expr(u, x->u.index.t);
+        Opnd k = gen_expr(u, x->u.index.idx);
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+        out_try(u, "a_move_idx(&%s, %s, %s, %d)", d.c, t.c, k.c, fz);
+        opnd_rel(u, k);
+        opnd_rel(u, t);
+        return d;
+    }
+    return gen_expr(u, x);
+}
+
 static Opnd gen_uno (Unit* u, Expr* e) {
     if (!strcmp(e->tk.str, "unpin")) {
         return gen_unpin(u, e);
+    }
+    if (!strcmp(e->tk.str, "move")) {
+        return gen_move(u, e);
     }
     Opnd x = gen_now(u, e->u.uno.e);
     Opnd d = opnd_tmp(u);
@@ -795,10 +827,17 @@ static Opnd gen_uno (Unit* u, Expr* e) {
         out_try(u, "a_len(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "~")) {
         out_try(u, "a_bnot(&%s, %s)", d.c, x.c);
+    } else if (!strcmp(e->tk.str, "share")) {
+        // share e: a new shared box, with no copy (atmos-threads#3)
+        out_try(u, "a_share(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "&")) {
         // &e, &(e): only a check that the value is static or a constant
         // (#65, data#11); a freeze is data.freeze(x)
-        out_try(u, "a_frozen_chk(%s)", x.c);
+        // (as the result of a thread, the thread checks: a constant or
+        // a frozen value)
+        if (e->u.uno.shr != 4) {
+            out_try(u, "a_frozen_chk(%s)", x.c);
+        }
         out(u, "a_cpy(&%s, %s);", d.c, x.c);
     } else {
         out(u, "a_not(&%s, %s);", d.c, x.c);
@@ -1041,7 +1080,14 @@ static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
     if (once) {
         kt = NKTABS++;
         out(u, "static AVal atm_KT%d;", kt);
-        out(u, "if (atm_KT%d.type != A_NIL) {", kt);
+        if (OPT_THREAD) {
+            // only the program fills the cache, and says so with an
+            // atomic; a thread that comes before builds its own table
+            out(u, "static _Atomic int atm_KT%d_ok;", kt);
+            out(u, "if (atomic_load(&atm_KT%d_ok)) {", kt);
+        } else {
+            out(u, "if (atm_KT%d.type != A_NIL) {", kt);
+        }
         out(u, "    a_cpy(&%s, atm_KT%d);", d.c, kt);
         out(u, "} else {");
         u->ind++;
@@ -1125,10 +1171,23 @@ static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
             konst_tag(tag->tk.str+1,tag->tk.len-1));
     }
     if (konst_) {
-        out_try(u, "a_freeze_new(%s, %d)", d.c, once);
+        if (once && OPT_THREAD) {
+            // the table that a thread builds for itself is not the one
+            // of the site: it is released as any other
+            out_try(u, "a_freeze_new(%s, a_thr==NULL)", d.c);
+        } else {
+            out_try(u, "a_freeze_new(%s, %d)", d.c, once);
+        }
     }
     if (once) {
-        out(u, "a_cpy(&atm_KT%d, %s);", kt, d.c);
+        if (OPT_THREAD) {
+            out(u, "if (a_thr == NULL) {");
+            out(u, "    a_cpy(&atm_KT%d, %s);", kt, d.c);
+            out(u, "    atomic_store(&atm_KT%d_ok, 1);", kt);
+            out(u, "}");
+        } else {
+            out(u, "a_cpy(&atm_KT%d, %s);", kt, d.c);
+        }
         u->ind--;
         out(u, "}");
     }
@@ -1398,6 +1457,11 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
         out(u, "APay pay_%d;", id);
         out(u, "a_pay_save(&pay_%d);", id);
         out(u, "st = A_OK;");
+        if (OPT_THREAD) {
+            // a defer runs to its end, also in a thread that was aborted
+            // (atmos-threads#12)
+            out(u, "a_thr_defer++;");
+        }
         out(u, "{");
         u->ind++;
         // values of the block may be pending on the stack
@@ -1409,6 +1473,9 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
         u->ind--;
         out0(u, "CL_%d: A_UNUSED;", id);
         out(u, "}");
+        if (OPT_THREAD) {
+            out(u, "a_thr_defer--;");
+        }
         out(u, "if (st == A_OK) {");
         out(u, "    st = st_%d;", id);
         out(u, "    a_pay_restore(&pay_%d);", id);
@@ -2200,6 +2267,18 @@ static void gen_ifs (Unit* u, Expr* e, Dst d) {
 
 // loop {...}  |  loop i {...}  |  loop k,v in e {...}
 // Its value is nothing, or the values of a break.
+// Code that a thread may run (atmos-threads): the function of a thread,
+// a function inside it, and a function that a thread may call (frozen
+// for a thread), or inside one. A task never runs in a thread.
+static int thr_reach (Proto* p) {
+    for (Proto* q=p; q!=NULL; q=q->up) {
+        if (q->thread==1 || q->tclosed) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static void gen_loop (Unit* u, Expr* e, Dst d) {
     int iter = (e->u.loop.n > 0) || (e->u.loop.itr != NULL);
 
@@ -2235,6 +2314,11 @@ static void gen_loop (Unit* u, Expr* e, Dst d) {
     int nxt = ++u->nlabels;
     out(u, "while (1) {");
     u->ind++;
+    if (OPT_THREAD && thr_reach(u->proto)) {
+        // a thread that was aborted stops at each step of a loop
+        // (atmos-threads#5.1): an abort unwinds it
+        out_try(u, "a_thr_chk()");
+    }
     if (iter) {
         if (e->u.loop.n == 1) {
             // one name: the value is not read (atmos-lang, after #130b)
@@ -2542,6 +2626,11 @@ static void unit_emit (Unit* u, Buf* c) {
     buf_add(c, "    int base = a_top;\n");
     for (int i=0; i<u->ncnts; i++) {
         buf_add(c, xfmt("    int n%d A_UNUSED = 0;\n", i));
+    }
+    if (!u->task && OPT_THREAD && thr_reach(u->proto)) {
+        // a thread that was aborted stops at each call of a function that
+        // a thread may run (atmos-threads#5.1)
+        buf_add(c, "    if ((st = a_thr_chk()) != A_OK) goto CL_0;\n");
     }
     if (u->task) {
         buf_add(c, "    switch (tr->pc) {\n");
@@ -3765,6 +3854,14 @@ static char* unit_c (int mod, const char* main) {
     if (OPT_TEST) {
         // under -t the generic main runs no loop (atmos-envs#10)
         buf_add(&c, "int atm_test_mode = 1;\n\n");
+    }
+    if (OPT_THREAD && OPT_AUDIT) {
+        // the audit of the boxes at the exit of each lock (atmos-threads)
+        buf_add(&c, "int atm_shr_audit = 1;\n\n");
+    }
+    if (OPT_THREAD_KILL > 0) {
+        // atm=[thread=[kill=<ms>]] (atmos-threads#6.6.1)
+        buf_add(&c, xfmt("int atm_thr_kill_ms = %d;\n\n", OPT_THREAD_KILL));
     }
     buf_add(&c, "AStatus atm_main (void) {\n");
     if (OPT_DEBUG) {

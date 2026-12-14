@@ -1,0 +1,4 @@
+;; a thread has no tasks: an emit in it, or in a function that it calls,
+;; is an error (it was ignored)
+val f = func () { emit(1) ; 2 }
+print(catch true { thread () { f() } })

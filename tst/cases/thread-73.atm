@@ -1,0 +1,12 @@
+;; a lock blocks for its mutex, in the program as in a thread (the author,
+;; 2026-12-13): it needs no task, and may be in a function, which the
+;; program and a thread call with the shared value
+pin s = share [n=0]
+val bump = func (h) { lock h () { set h.n = h.n + 1 ; h.n } }
+print(bump(s), bump(s))
+val r = thread (&s) {
+    var last = 0
+    loop i in 1000 { set last = bump(s) }
+    last
+}
+print(r, lock s () { s.n })

@@ -1,0 +1,25 @@
+;; thread () {...}: the result of a block run on a thread of its own
+val N = 100000
+func fib (n) {
+    if n < 2 { n } else { fib(n-1) + fib(n-2) }
+}
+val x = thread () {
+    var s = 0
+    loop i in N {
+        val v = [i, i*2]
+        set s = s + v@1
+    }
+    s
+}
+print("sum", x)
+print("fib", thread () { fib(20) })
+print("tag", thread () { :done })
+print("nil", thread () { })
+var a
+var b
+par :all {
+    set a = thread () { fib(15) }
+} with {
+    set b = thread () { 1 + 1 }
+}
+print("par", a, b)

@@ -1,0 +1,6 @@
+;; a thread reaches only globals declared before it, also through the
+;; functions that it calls (one declared ahead may still be unset)
+spawn { print(thread () { f() }) }
+val k = &[1]
+func f () { #k }
+await 10ms

@@ -1,0 +1,5 @@
+==> ERROR:
+ |  thread-41.atm:5 (call)
+ |  thread-41.atm:5 (call)
+ v  thread-41.atm:5 (throw)
+==> invalid set : a value enters a shared box by 'move', or as a copy made inside its lock

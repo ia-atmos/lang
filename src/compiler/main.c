@@ -138,11 +138,12 @@ static void verbose (const char* phase, const char* what, double t0) {
 
 // The runtime of the configuration, or NULL if it cannot be built.
 static const char* runtime (const char* home, int asan) {
-    char* rel = xfmt("build/libatmos%s%s%s%s%s.a",
+    char* rel = xfmt("build/libatmos%s%s%s%s%s%s.a",
         OPT_F32     ? "-f32" : "",
         OPT_INT32   ? "-i32" : "",
         OPT_TIME_MS ? "-ms"  : "",
         (OPT_PIN_OFF==1) ? "-nopin" : (OPT_PIN_OFF==2) ? "-unchecked" : "",
+        OPT_THREAD  ? "-thr" : "",
         asan        ? "-asan" : "");
     char* lib = xfmt("%s/%s", home, rel);
     // only the default configuration is built in advance: another one
@@ -430,6 +431,38 @@ static CfgV* cfg_read (const char* path, const char* shown, const char* kind) {
     return t;
 }
 
+// `atm.thread` (atmos-threads#7): `true`, or a table with `kill` (a
+// positive number of milliseconds, #6.6.1), which also turns threads on. Only in the `.cfg` of a program:
+// an environment does not require threads.
+static void cfg_thread (CfgV* v, int prog) {
+    static const char* THR[] = { "kill", NULL };
+    if (!prog) {
+        cfg_err("atm.thread : only in the configuration of a program");
+    }
+    if (!v->tab) {
+        if (strcmp(v->s, "true")) {
+            cfg_err("atm.thread : expected true or a table");
+        }
+        OPT_THREAD = 1;
+        return;
+    }
+    cfg_fields(v, "atm.thread", THR);
+    OPT_THREAD = 1;
+    CfgV* k = cfg_get(v, "kill");
+    if (k != NULL) {
+        const char* s = k->tab ? "" : k->s;
+        long n = 0;
+        int ok = (*s != '\0');
+        for (const char* c=s; ok && *c!='\0'; c++) {
+            ok = isdigit((unsigned char)*c) && (n = n*10 + (*c-'0')) <= 3600000;
+        }
+        if (!ok || n == 0) {
+            cfg_err("atm.thread.kill : expected milliseconds, from 1 to 3600000");
+        }
+        OPT_THREAD_KILL = (int) n;
+    }
+}
+
 // What a table of configuration adds to the build: `abs` is its
 // directory, for its paths. With `prog`, the `x.cfg` of a program, which
 // may also name its environments (`env`).
@@ -438,7 +471,7 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
     static const char* TOPX[] = { "env", "build", "pkg", "cc", "ld", "atm", NULL };
     static const char* CC[]  = { "inc", "src", "flags", "bin", NULL };
     static const char* LD[]  = { "lib", "dir", "flags", NULL };
-    static const char* ATM[] = { "clock", "float", "integer", "pin", NULL };
+    static const char* ATM[] = { "clock", "float", "integer", "pin", "thread", NULL };
     cfg_fields(t, "the table", prog ? TOPX : TOP);
 
     // the directory of the build (atmos-cli#25a), relative to the .cfg
@@ -526,6 +559,10 @@ static void cfg_apply (CfgV* t, const char* abs, int prog) {
     if (a != NULL) {
         cfg_fields(a, "atm", ATM);
         for (int i=0; i<a->n; i++) {
+            if (a->keys[i]!=NULL && !strcmp(a->keys[i], "thread")) {
+                cfg_thread(a->vs[i], prog);
+                continue;
+            }
             if (a->vs[i]->tab) {
                 cfg_err(xfmt("atm.%s : expected a value", a->keys[i]));
             }
@@ -682,7 +719,7 @@ static const char* prog_cfg (const char* inp, const char* cfgf, const char** env
 // The C compiler with its flags: -O1; those of the .cfg files (env.cfg, then x.cfg), so
 // that a `-O` of a .cfg wins; then those of --debug=syms, last.
 static const char* cc_flags (const char* home, int asan) {
-    char* r = xfmt("%s -O1 %s %s %s %s %s %s %s -w -I%s/src/runtime",
+    char* r = xfmt("%s -O1 %s %s %s %s %s %s %s %s -w -I%s/src/runtime",
         OPT_CC,
         ENV_CFLAGS,
         asan ? "-fsanitize=address -fno-omit-frame-pointer -g" : "",
@@ -690,6 +727,7 @@ static const char* cc_flags (const char* home, int asan) {
         OPT_INT32   ? "-DATM_INTEGER_32"     : "",
         OPT_TIME_MS ? "-DATM_CLOCK_MS"    : "",
         (OPT_PIN_OFF==1) ? "-DATM_PIN_OFF" : (OPT_PIN_OFF==2) ? "-DATM_PIN_UNCHECKED" : "",
+        OPT_THREAD  ? "-DATM_THREAD -pthread" : "",
         OPT_SYMS ? "-O0 -g" : "",
         home);
     // one space between the words, for --verbose
@@ -1105,10 +1143,13 @@ static void opt_debug (const char* arg, const char* v) {
     for (char* w=strtok(l,","); w!=NULL; w=strtok(NULL,",")) {
         if (!strcmp(w,"on")) {
             OPT_DEBUG = 1;
+            OPT_AUDIT = 1;
         } else if (!strcmp(w,"syms")) {
             OPT_SYMS = 1;
+            OPT_AUDIT = 1;
         } else if (!strcmp(w,"asan")) {
             OPT_ASAN = 1;
+            OPT_AUDIT = 1;
         } else if (!strcmp(w,"pin")) {
             OPT_DBG_PIN = 1;
             OPT_PIN_OFF = 2;

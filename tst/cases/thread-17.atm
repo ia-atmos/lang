@@ -1,0 +1,6 @@
+;; an abort stops a thread blocked in C, by a cancel (#6.5)
+`:prelude.c #include <unistd.h>`
+watching 50ms {
+    print(thread () { `sleep(30);` })
+}
+print("aborted")

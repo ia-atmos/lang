@@ -22,6 +22,82 @@
 #endif
 #endif
 
+// ATM_THREAD (`atm=[thread=true]`, atmos-threads#7): the runtime is built
+// for threads. Only on POSIX hosts with `pthread_cancel` (#9.1): not on
+// the boards, in a browser, or on Android.
+#ifdef ATM_THREAD
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__) || defined(ESP_PLATFORM) || \
+    defined(PICO_ON_DEVICE) || defined(PICO_BOARD) || defined(ATM_NO_THREADS) || \
+    !(defined(__unix__) || defined(__APPLE__))
+#error "atm=[thread] : threads need a POSIX host (atmos-threads#9.1)"
+#endif
+#endif
+
+// The state of an interpreter (the value stack, the line, the pending
+// error...) is one per thread with ATM_THREAD (`A_TLS`), and one for the
+// whole program without it.
+#ifdef ATM_THREAD
+#define A_TLS _Thread_local
+#else
+#define A_TLS
+#endif
+
+// The thread that runs this code (thread.c), or NULL in the program.
+struct AThread;
+#ifdef ATM_THREAD
+extern A_TLS struct AThread* a_thr;
+#endif
+
+// An object made by a thread (atmos-threads#2.3 of 261211-threads-impl):
+// `clin` holds this mark. A thread never names a value for the pin
+// (`a_name` does nothing there), so `clin` has no other use on its
+// objects. In a thread, every other object is of the program, and the
+// thread never writes its header: `a_inc`, `a_dec` and `a_name` skip it.
+#define A_THR_MARK 0xFFFFFFFFu
+// An object of a shared box (atmos-threads#3) holds the mark of its box
+// in `clin` (A_SHR_BOX, the box in the low bits): a thread inside the
+// `lock` of the box counts it (`a_thr_box`), as one of its own.
+#define A_SHR_BOX 0xFE000000u
+#define A_SHR_IS(o) ((A_CLIN(o) & 0xFF000000u) == A_SHR_BOX)
+// `clin` of a value of the program that a thread may read (its test of a
+// foreign header) while the program writes it (the line of a name): both
+// sides go by a relaxed atomic, the same instruction, with no race in
+// form. Without threads, the plain field.
+#ifdef ATM_THREAD
+#define A_CLIN(o)       __atomic_load_n(&(o)->clin, __ATOMIC_RELAXED)
+#define A_CLIN_SET(o,x) __atomic_store_n(&(o)->clin, (x), __ATOMIC_RELAXED)
+#else
+#define A_CLIN(o)       ((o)->clin)
+#define A_CLIN_SET(o,x) ((o)->clin = (x))
+#endif
+#ifdef ATM_THREAD
+extern A_TLS uint32_t a_thr_box;
+// the handle of a box that the loop of the program is emitting (its end of
+// a hold, #3i.1): the loop holds it while the program reacts, and that
+// reference does not count for `unpin` or `unshare`
+extern struct AObj* a_shr_emitting;
+// a lock is held (an `emit` is an error). In the library of --debug=asan
+// (ATM_DEBUG), a store of the runtime (`a_tab_set`) inside a lock that
+// takes a value of a box out of it, or a mutable one into it, keeps its
+// line in `a_shr_leak`, an error at the exit of the lock
+extern A_TLS int      a_shr_held;
+extern A_TLS uint32_t a_shr_leak;
+// A new object: of the thread that makes it; inside a lock, of the
+// shared value (the author, 2026-12-14, data#3: what is made inside a
+// lock is the shared value's), with its mark and no pin.
+#define A_THR_NEW(o) do {                                           \
+        if (a_shr_held) {                                           \
+            (o)->clin = a_thr_box; (o)->pinned = 2;                 \
+        } else if (a_thr != NULL) {                                 \
+            (o)->clin = A_THR_MARK;                                 \
+        }                                                           \
+    } while (0)
+#define A_THR_FOREIGN(o) (a_thr!=NULL && a_thr_foreign(o))
+#else
+#define A_THR_NEW(o) do { } while (0)
+#define A_THR_FOREIGN(o) 0
+#endif
+
 // Marks a name of the generated code that its function may not use,
 // such that a build with `-Wall` gives no warning about it.
 #if defined(__GNUC__) || defined(__clang__)
@@ -67,6 +143,15 @@ typedef struct AObj {
     // before the first 8-byte field of each object
     uint32_t tag;
 } AObj;
+
+#ifdef ATM_THREAD
+// In a thread: an object that it did not make, nor of the box that it
+// holds (it never writes its header).
+static inline int a_thr_foreign (const AObj* o) {
+    uint32_t c = A_CLIN(o);
+    return c!=A_THR_MARK && c!=a_thr_box;
+}
+#endif
 
 // The former names of the options of the build are refused, so that a
 // program or an environment built with one does not get the defaults in
@@ -285,9 +370,88 @@ AStatus a_escape_err (void);
 // First value of the pending error, as a string.
 const char* a_error_msg (void);
 
+// An error of a thread, as text with its trace, raised again in the
+// program (thread.c).
+#define A_ERR_TRACE 32
+typedef struct AErr {
+    // a static value thrown (a tag, a number...) is kept as it is; any
+    // other, as its text
+    int  isval;
+    AVal val;
+    char msg[512];
+    int  thr, n, more;
+    int  calls[A_ERR_TRACE];
+} AErr;
+void    a_err_save (AErr* e);
+AStatus a_err_load (const AErr* e);
+
+// The value stack and the payload of a thread (thread.c).
+int  a_state_new  (void);
+void a_state_free (void);
+
+// For C called by a thread (atmos-threads#6): whether the thread was
+// asked to stop (an abort; 0 in the program), which C that runs long may
+// test to return early; and a section that no cancel cuts, around C that
+// must not stop in the middle (as one that allocates), nested. Names to
+// be confirmed by the author.
+#ifdef ATM_THREAD
+int  atm_thread_stopped   (void);
+void atm_thread_protect   (void);
+void atm_thread_unprotect (void);
+#else
+static inline int  atm_thread_stopped   (void) { return 0; }
+static inline void atm_thread_protect   (void) { }
+static inline void atm_thread_unprotect (void) { }
+#endif
+
+// The flag of abort of the running thread (NULL in the program): a
+// thread whose block ended stops at the next step of a loop and at the
+// next call (atmos-threads#5.1), with A_ABORT, which unwinds it.
+#ifdef ATM_THREAD
+#include <stdatomic.h>
+extern A_TLS _Atomic int* a_thr_stop;
+// inside a defer, which runs to its end (#12)
+extern A_TLS int a_thr_defer;
+static inline AStatus a_thr_chk (void) {
+    return (a_thr_stop!=NULL && a_thr_defer==0 &&
+            atomic_load_explicit(a_thr_stop, memory_order_relaxed)) ? A_ABORT : A_OK;
+}
+#else
+static inline AStatus a_thr_chk (void) {
+    return A_OK;
+}
+#endif
+
+// Threads (thread.c), with ATM_THREAD. The loops of the program deliver
+// the ends of threads as events (`atm_thr_drain`); with nothing else to
+// await, they wait for one (`atm_thr_wait`: up to `us` microseconds, or
+// forever with -1; true if one ended). `atm_thr_quit` stops them all:
+// it waits a moment for those that stop, and gives true if one is still
+// running (stuck in C), whose values must not be released.
+int     atm_thr_pending (void);
+int     atm_thr_wait    (double us);
+AStatus atm_thr_drain   (void);
+int     atm_thr_quit    (void);
+// The handle of a thread, and whether the program saw its end.
+int     a_thr_is    (AVal v);
+int     a_thr_ended (AVal v);
+// The end of a thread: an emit of its handle to the subtree of the task
+// `own` that started it (task.c).
+struct ATask;
+AStatus a_emit_thread (struct ATask* own, AVal h);
+
+// Shared values (atmos-threads#3, thread.c): `share e`, `*e` inside a
+// lock (a copy that enters the box), the check of a value that leaves
+// it (P1), and the handle of a box.
+AStatus a_share   (AVal* dst, AVal v);
+AStatus a_move_var (AVal* dst, AVal* slot, int frozen);
+AStatus a_move_idx (AVal* dst, AVal t, AVal k, int frozen);
+AStatus a_shr_chk (AObj* h, AVal v);
+int     a_shr_is  (AVal v);
+
 // Source line being executed, set by the generated code. An error
 // records it, and so does every call it propagates through.
-extern int a_lin;
+extern A_TLS int a_lin;
 
 // Source files of the program, set by the generated code. A line in
 // `a_lin` carries the index of its file in the upper bits.
@@ -300,7 +464,7 @@ extern const char* atm_files[];
 //  - the block of the main chunk has depth 1
 //  - a function body is one deeper than the block of its caller
 //  - a task body is one deeper than the block it is attached to
-extern int a_depth;
+extern A_TLS int a_depth;
 
 // Nesting of data that the deep operations walk (to.string, data.copy,
 // is.deep, is.sub, ??, &): bounded to protect the C stack (review D-L5).
@@ -317,8 +481,8 @@ char* a_dump_text (AVal v);
 
 // Payload of the pending exit: the values of a break, escape, return,
 // or throw, kept outside the value stack while blocks unwind.
-extern struct AVal* a_pay;
-extern int          a_pay_n;
+extern A_TLS struct AVal* a_pay;
+extern A_TLS int          a_pay_n;
 
 ///////////////////////////////////////////////////////////////////////////////
 // MEMORY
@@ -331,8 +495,19 @@ extern int          a_pay_n;
 
 void a_free (AObj* o);
 
+// With threads, a tag is never released (str.c): it is not counted, so
+// that the program and its threads share it with no race.
+#ifdef ATM_THREAD
+#define A_COUNTED A_STR
+#else
+#define A_COUNTED A_TAG
+#endif
+
 static inline void a_inc (AVal v) {
-    if (v.type >= A_TAG) {
+    if (v.type >= A_COUNTED) {
+        if (A_THR_FOREIGN(v.u.o)) {
+            return;
+        }
         v.u.o->rc++;
     }
 }
@@ -342,7 +517,10 @@ static inline void a_inc (AVal v) {
 void a_dropped (AObj* o);
 
 static inline void a_dec (AVal v) {
-    if (v.type >= A_TAG) {
+    if (v.type >= A_COUNTED) {
+        if (A_THR_FOREIGN(v.u.o)) {
+            return;
+        }
         if (--v.u.o->rc == 0) {
             a_free(v.u.o);
         } else if (v.u.o->rc==1 &&
@@ -410,8 +588,8 @@ static inline void a_clrs (AVal* vs, int n) {
 // One global value stack: the caller pushes arguments, the callee
 // pushes results. Every position below `a_top` owns its value.
 
-extern AVal* a_stk;
-extern int   a_top;
+extern A_TLS AVal* a_stk;
+extern A_TLS int   a_top;
 
 void a_stk_overflow (void);
 
@@ -783,8 +961,8 @@ typedef struct AFunc {
     AFn  fn;
     const struct AProto* task;
     int  ncap;
-    // closed (atmos-const#8a, atmos-threads#4c.1): no captures, and every
-    // global it reaches is a constant; set by the compiler and by the
+    // closed (atmos-const#8a, atmos-threads#4c.1): every capture and every
+    // global it reaches is a `val` with a constant (data#16); set by the compiler and by the
     // libraries. Only a closed function enters a constant table. It
     // takes the padding before `caps`, with `step`.
     uint8_t closed;
@@ -1219,8 +1397,8 @@ typedef struct ATasks {
 
 // Innermost running task (NULL outside the program), and its trail
 // that is running.
-extern struct ATask*  a_cur;
-extern struct ATrail* a_trl;
+extern A_TLS struct ATask*  a_cur;
+extern A_TLS struct ATrail* a_trl;
 
 // The running trail was aborted by what it just did: it must unwind.
 AStatus a_chk_aborted (AStatus st);
@@ -1287,7 +1465,7 @@ AStatus a_ctx_leave (struct ATask* t, int i, AVal f);
 AStatus a_ctx_end   (struct ATask* t, int i);
 
 // Identity of the `par :any` whose branch raised the pending A_JOIN.
-extern void* a_join_key;
+extern A_TLS void* a_join_key;
 
 // tasks(n)
 AStatus a_tasks (AVal* dst, AVal max);
@@ -1377,7 +1555,7 @@ AStatus a_pin (AVal* slot);
 // that is referenced elsewhere stays pinned, and keeps it in the
 // block. Not a task or a pool.
 AStatus a_unpin (AVal* dst, AVal t, AVal k);
-AStatus a_unpin_var (AVal* dst, AVal* slot);
+AStatus a_unpin_var (AVal* dst, AVal* slot, const char* op);
 
 // val x = v: a variable only refers to a value that has an owner. A
 // unpinned value must be declared with `pin`.
@@ -1413,6 +1591,12 @@ static inline void a_name (AVal v, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; (void) d; return;
 #endif
+#ifdef ATM_THREAD
+    // a thread has no pin
+    if (a_thr != NULL) {
+        return;
+    }
+#endif
     if (A_DYN(v) && !v.u.o->pinned && d>0) {
         if (v.u.o->ceil==0 || d<v.u.o->ceil) {
             a_ceil(v, d, a_lin);
@@ -1429,6 +1613,11 @@ void a_unname_x (AVal* vs, int n, int d);
 static inline void a_unname (AVal* vs, int n, int d) {
 #ifdef ATM_PIN_UNCHECKED
     (void) vs; (void) n; (void) d; return;
+#endif
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return;
+    }
 #endif
     for (int i=0; i<n; i++) {
         AVal v = vs[i];
@@ -1591,7 +1780,10 @@ static inline int a_is_fin (AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) v; return 0;
 #endif
-    return A_DYN(v) && v.u.o->pinned==A_FIN;
+    // in a thread, a value of the program is never dead: its block may
+    // end while the thread reads it (a frozen value, not emptied), and
+    // the thread does not read what the program writes (atmos-threads#11)
+    return A_DYN(v) && !A_THR_FOREIGN(v.u.o) && v.u.o->pinned==A_FIN;
 }
 
 // The length of a slice now: its positions that the base still has (#3).
@@ -1683,10 +1875,25 @@ static inline AStatus a_chk_store (AVal v, int d) {
 AStatus a_hold (AObj* h, AVal v);
 
 static inline AStatus a_chk_tab (ATab* t, AVal v) {
-#ifdef ATM_PIN_OFF
-    (void) t; (void) v; return A_OK;
+    if (!A_DYN(v)) {
+        return A_OK;
+    }
+#ifdef ATM_THREAD
+    // a value of a shared box stays in it, and one enters it as a copy
+    // (P1): for every store of a dynamic value in a table, also those of
+    // the natives. The objects of a box follow no pin.
+    if (A_SHR_IS(&t->hdr) || A_SHR_IS(v.u.o)) {
+        return a_shr_chk(&t->hdr, v);
+    }
+    // a thread has no pin
+    if (a_thr != NULL) {
+        return A_OK;
+    }
 #endif
-    return (!A_DYN(v)) ? A_OK : a_hold(&t->hdr, v);
+#ifdef ATM_PIN_OFF
+    return A_OK;
+#endif
+    return a_hold(&t->hdr, v);
 }
 
 // The place of a key that exists in a table, found with no search: an
@@ -1747,6 +1954,13 @@ static inline void a_born (AVal x, AVal v) {
 #ifdef ATM_PIN_UNCHECKED
     (void) x; (void) v; return;
 #endif
+#ifdef ATM_THREAD
+    // a thread has no pin: it does not read the depth of a value of the
+    // program
+    if (a_thr != NULL) {
+        return;
+    }
+#endif
     if (A_DYN(v) && !x.u.o->pinned) {
         int p = a_pdepth(v);
         if (p > (int)x.u.o->depth) {
@@ -1795,7 +2009,7 @@ int a_conf_end (ATrail* me, AStatus* st, int base);
 // pinned and that no value refers to any longer. The generated code
 // calls it at the end of a statement and of a block, with the pending
 // exit of the block, if any. Returns the status to go on with.
-extern int a_ndrop;
+extern A_TLS int a_ndrop;
 AStatus a_drop_flush (AStatus st);
 
 // Sets the pub of a task, or of the running task if NULL.
@@ -2095,7 +2309,8 @@ int a_is_dead (AVal v);
 
 // The test of a_is_dead, inline for `??` (atmos-slices#11g).
 static inline int a_is_dead_i (AVal v) {
-    if (!A_DYN(v)) {
+    // in a thread, a value of the program is never dead (a_is_fin)
+    if (!A_DYN(v) || A_THR_FOREIGN(v.u.o)) {
         return 0;
     }
     switch (v.type) {
@@ -2132,6 +2347,10 @@ extern AVal atm_g_slice;    // $slice, internal: t@(i, j)
 extern AVal atm_g_evsrc;    // $evsrc, internal: await P -> f
 extern AVal atm_g_evstep;   // $evstep, internal: await P -> f
 extern AVal atm_g_evget;    // $evget, internal: await P -> f
+extern AVal atm_g_thread;      // $thread, internal: thread () {...}
+extern AVal atm_g_thread_ret;  // $thread_ret, internal
+extern AVal atm_g_lock, atm_g_lock_call, atm_g_lock_out, atm_g_unlock;
+extern AVal atm_g_shr_free, atm_g_unshare;
 extern AVal atm_g_assert;
 extern AVal atm_g_is;
 extern AVal atm_g_data;

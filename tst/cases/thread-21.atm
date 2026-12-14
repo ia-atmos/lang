@@ -1,0 +1,10 @@
+import data
+;; `&e` on the result: a constant, or a frozen value (#4p.1, data#15)
+print(thread () { &[1, [2, 3]] })
+val r = thread () {
+    val t = [1, 2]
+    data.freeze(t)
+    &t
+}
+print(r)
+set r@0 = 5

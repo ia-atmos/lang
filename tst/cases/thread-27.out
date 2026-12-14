@@ -1,0 +1,1 @@
+thread-27.atm : line 3 : near '*' : invalid '*' : a mutable string or a copy is data.copy(e)

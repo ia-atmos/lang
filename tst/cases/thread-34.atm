@@ -1,0 +1,4 @@
+;; without threads, the C API of threads does nothing
+print(`:number atm_thread_stopped()`)
+`atm_thread_protect(); atm_thread_unprotect();`
+print("ok")

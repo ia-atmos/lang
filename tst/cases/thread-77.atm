@@ -1,0 +1,4 @@
+;; `move` is only a name of a list, or the last expression of a thread or
+;; of a lock
+val x = [1]
+val y = move x

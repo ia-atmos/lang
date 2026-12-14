@@ -9,26 +9,26 @@
 
 #include "atmos.h"
 
-AVal* a_stk = NULL;
-int   a_top = 0;
+A_TLS AVal* a_stk = NULL;
+A_TLS int   a_top = 0;
 
-AVal* a_pay   = NULL;
-int   a_pay_n = 0;
+A_TLS AVal* a_pay   = NULL;
+A_TLS int   a_pay_n = 0;
 
-static int  PAY_CAP = 0;
-static char ERR[512];
+static A_TLS int  PAY_CAP = 0;
+static A_TLS char ERR[512];
 
-int a_lin = 0;
-int a_depth = 0;
+A_TLS int a_lin = 0;
+A_TLS int a_depth = 0;
 
 // Trace of the pending error: the line that raised it, and the lines
 // of the calls and of the awaits it has crossed (innermost first). An
 // await is kept as `-lin-1`.
 #define TRACE_MAX 32
-static int TRACE_THROW = 0;
-static int TRACE_CALLS[TRACE_MAX];
-static int TRACE_N = 0;
-static int TRACE_MORE = 0;
+static A_TLS int TRACE_THROW = 0;
+static A_TLS int TRACE_CALLS[TRACE_MAX];
+static A_TLS int TRACE_N = 0;
+static A_TLS int TRACE_MORE = 0;
 
 // "invalid escape : table pinned at f:10": the type of the value, and
 // the line of the pin that confines it, if known.
@@ -138,6 +138,51 @@ AStatus a_error (const char* fmt, ...) {
     a_pay_clear();
     a_pay_add(a_bytesz(ERR));
     return a_throw();
+}
+
+// The pending error of a thread, kept for the program (thread.c).
+void a_err_save (AErr* e) {
+    e->isval = (a_pay_n>0 && !A_DYN(a_pay[0]));
+    e->val   = e->isval ? a_pay[0] : a_nil();
+    snprintf(e->msg, sizeof(e->msg), "%s", a_error_msg());
+    e->thr  = TRACE_THROW;
+    e->n    = (TRACE_N < A_ERR_TRACE) ? TRACE_N : A_ERR_TRACE;
+    e->more = TRACE_MORE || (TRACE_N > A_ERR_TRACE);
+    memcpy(e->calls, TRACE_CALLS, e->n * sizeof(int));
+}
+
+AStatus a_err_load (const AErr* e) {
+    a_pay_clear();
+    if (e->isval) {
+        a_pay_addc(e->val);
+    } else {
+        a_pay_add(a_bytesz(e->msg));
+    }
+    TRACE_THROW = e->thr;
+    TRACE_N     = e->n;
+    TRACE_MORE  = e->more;
+    memcpy(TRACE_CALLS, e->calls, e->n * sizeof(int));
+    return A_ERROR;
+}
+
+static void fq_free (void);
+
+// The interpreter of a thread: a value stack of its own (thread.c).
+int a_state_new (void) {
+    a_stk = malloc(A_STK_MAX * sizeof(AVal));
+    a_top = 0;
+    return a_stk != NULL;
+}
+
+void a_state_free (void) {
+    a_settop(0);
+    free(a_stk);
+    a_stk = NULL;
+    a_pay_clear();
+    free(a_pay);
+    a_pay = NULL;
+    PAY_CAP = 0;
+    fq_free();
 }
 
 const char* a_error_msg (void) {
@@ -374,10 +419,16 @@ void a_node_free (ANode* n);
 // so that a deep chain of tables (a list of 300k nodes) does not
 // overflow the C stack (review D-L5).
 #define FDEPTH_MAX 1000
-static int    FDEPTH = 0;
-static AObj** FQ    = NULL;
-static int    FQN   = 0;
-static int    FQCAP = 0;
+static A_TLS int    FDEPTH = 0;
+static A_TLS AObj** FQ    = NULL;
+static A_TLS int    FQN   = 0;
+static A_TLS int    FQCAP = 0;
+
+static void fq_free (void) {
+    free(FQ);
+    FQ = NULL;
+    FQCAP = 0;
+}
 
 void a_free (AObj* o) {
     if (FDEPTH>=FDEPTH_MAX && o->type==A_TAB) {
@@ -390,7 +441,12 @@ void a_free (AObj* o) {
     }
     // no place written with `set :out` keeps a freed value
     // what left this holder and is still alive is no longer its
-    if (a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)) {
+    // (a thread first: `a_nrets` is the program's)
+    if (
+#ifdef ATM_THREAD
+        a_thr==NULL &&
+#endif
+        a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)) {
         a_ret_forget(o);
     }
     switch (o->type) {
@@ -462,6 +518,7 @@ AVal a_func (AFn fn, int ncap) {
     f->closed = 0;
     f->step   = 0;
     a_nils(f->caps, ncap);
+    A_THR_NEW(&f->hdr);
     return a_obj(&f->hdr);
 }
 
@@ -490,6 +547,7 @@ AVal a_slice (AVal base, int64_t off, int64_t cap) {
     int d = A_DYN(base) ? (int) base.u.o->depth : 0;
     f->hdr.depth = d;
     f->hdr.lin   = (d > 0) ? base.u.o->lin : 0;
+    A_THR_NEW(&f->hdr);
     return a_obj(&f->hdr);
 }
 
@@ -594,6 +652,7 @@ AVal a_box (void) {
     b->hdr.clin   = 0;
     b->hdr.tag    = 0;
     b->v = a_nil();
+    A_THR_NEW(&b->hdr);
     return a_obj(&b->hdr);
 }
 
@@ -615,6 +674,7 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
     n->nheld   = 0;
     n->pending = 0;
     n->closed  = 0;
+    A_THR_NEW(&n->hdr);
     return a_obj(&n->hdr);
 }
 
@@ -634,10 +694,51 @@ static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
 uint32_t*       a_tag_parents = NULL;
 
+// With threads (atmos-threads#8.2): the registry is written under a
+// mutex, read with none; so it never moves (a capacity fixed at its
+// start), and the index of a tag is published last (release / acquire).
+#ifdef ATM_THREAD
+#include <pthread.h>
+// recursive: a registration registers its parent (`a_tagn` registers
+// what it makes)
+static pthread_mutex_t TGMX;
+static pthread_once_t  TGONCE = PTHREAD_ONCE_INIT;
+static void tg_init (void) {
+    pthread_mutexattr_t at;
+    pthread_mutexattr_init(&at);
+    pthread_mutexattr_settype(&at, PTHREAD_MUTEX_RECURSIVE);
+    pthread_mutex_init(&TGMX, &at);
+    pthread_mutexattr_destroy(&at);
+}
+#define TG_CAP (1u << 16)
+#define TG_LOCK()   (pthread_once(&TGONCE, tg_init), pthread_mutex_lock(&TGMX))
+#define TG_UNLOCK() pthread_mutex_unlock(&TGMX)
+#define TG_GET(o)    __atomic_load_n(&(o)->tag, __ATOMIC_ACQUIRE)
+#define TG_SET(o, n) __atomic_store_n(&(o)->tag, (n), __ATOMIC_RELEASE)
+#else
+#define TG_LOCK()
+#define TG_UNLOCK()
+#define TG_GET(o)    ((o)->tag)
+#define TG_SET(o, n) ((o)->tag = (n))
+#endif
+
+static uint32_t tag_id_ (AVal s);
+
 uint32_t a_tag_id (AVal s) {
     if (s.type != A_TAG) {
         return 0;
     }
+    uint32_t id = TG_GET(s.u.o);
+    if (id != 0) {
+        return id;
+    }
+    TG_LOCK();
+    id = tag_id_(s);
+    TG_UNLOCK();
+    return id;
+}
+
+static uint32_t tag_id_ (AVal s) {
     AObj* o = s.u.o;
     if (o->tag != 0) {
         return o->tag;
@@ -653,15 +754,25 @@ uint32_t a_tag_id (AVal s) {
         }
     }
     if (dot != NULL) {
-        AVal p = a_tagn(x->s, dot - x->s);  // registers it
-        parent = p.u.o->tag;
+        AVal p = a_tagn(x->s, dot - x->s);
+        parent = tag_id_(p);                // registers it
         a_dec(p);                           // the registry holds it
     }
     if (o->tag != 0) {
         return o->tag;
     }
     if (NTAGS == CTAGS || TAGS == NULL) {
+#ifdef ATM_THREAD
+        if (TAGS != NULL) {
+            fflush(stdout);
+            fprintf(stderr, "==> ERROR:\n==> too many tags : %u with threads\n",
+                (unsigned) TG_CAP);
+            exit(1);
+        }
+        CTAGS = TG_CAP;
+#else
         CTAGS = (CTAGS == 0) ? 64 : 2*CTAGS;
+#endif
         TAGS  = realloc(TAGS,  CTAGS * sizeof(AVal));
         TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
         a_tag_parents = realloc(a_tag_parents, CTAGS * sizeof(uint32_t));
@@ -673,7 +784,7 @@ uint32_t a_tag_id (AVal s) {
     TAGS[NTAGS]  = s;
     TEXTS[NTAGS] = a_nil();
     a_tag_parents[NTAGS] = parent;
-    o->tag = NTAGS;
+    TG_SET(o, NTAGS);
     return NTAGS++;
 }
 
@@ -693,6 +804,7 @@ int a_tag_isname (const char* s, size_t n) {
 
 AVal a_tag_text (AVal t) {
     uint32_t id = a_tag_id(t);
+    TG_LOCK();
     if (TEXTS[id].type == A_NIL) {
         AStr* x = A_TAG_OF(t);
         // every name is plain (atmos#174): the colon and the name
@@ -701,11 +813,16 @@ AVal a_tag_text (AVal t) {
         s[0] = ':';
         memcpy(s+1, x->s, x->len);
         TEXTS[id] = a_str_lit(s, x->len + 1);
+        // of the program, also when a thread makes it: no thread counts
+        // it (a mark of a thread would make it "its own" for every thread)
+        TEXTS[id].u.o->clin = 0;
         if (s != small) {
             free(s);
         }
     }
-    return TEXTS[id];
+    AVal r = TEXTS[id];
+    TG_UNLOCK();
+    return r;
 }
 
 AVal a_tagof (AVal v) {
@@ -717,8 +834,15 @@ AVal a_tagof (AVal v) {
             ANat* n = A_NAT_OF(v);
             if (n->hdr.tag==0 && n->kind!=NULL) {
                 AVal k = a_tagz(n->kind);
-                n->hdr.tag = a_tag_id(k);
+                uint32_t id = a_tag_id(k);
                 a_dec(k);
+#ifdef ATM_THREAD
+                // a native of the program: a thread does not write it
+                if (A_THR_FOREIGN(&n->hdr)) {
+                    return a_tag_str(id);
+                }
+#endif
+                n->hdr.tag = id;
             }
             return a_tag_str(n->hdr.tag);
         }
@@ -787,7 +911,7 @@ void a_nat_close (AVal v) {
 
 // Nested calls in progress: bounded to protect the C stack.
 #define A_CALLS_MAX 5000
-static int CALLS = 0;
+static A_TLS int CALLS = 0;
 
 AStatus a_call (AVal f, int base) {
     if (f.type != A_FUNC) {
@@ -889,6 +1013,16 @@ const char* a_typename (AVal v) {
         return a_typename_raw(v);
     }
     uint32_t id = v.u.o->tag;
+#ifdef ATM_THREAD
+    // the cache is the program's: a thread writes the name in a buffer of
+    // its own
+    if (a_thr != NULL) {
+        static A_TLS char buf[96];
+        AVal t = a_tag_str(id);
+        snprintf(buf, sizeof(buf), "function :%s", A_TAG_OF(t)->s);
+        return buf;
+    }
+#endif
     for (int i=0; i<FUNC_NAMES; i++) {
         if (FUNC_NAME[i].id == id) {
             return FUNC_NAME[i].s;
@@ -1257,6 +1391,14 @@ void atm_init (int argc, char** argv) {
 }
 
 void atm_quit (void) {
+#ifdef ATM_THREAD
+    if (atm_thr_quit()) {
+        // a thread stuck in C may still read the values of the program:
+        // they are left to the system, and only the environments quit
+        atm_env_quit();
+        return;
+    }
+#endif
     a_task_quit();
     // also calls the `quit` of the environments (`atm_env_quit`)
     atm_free();

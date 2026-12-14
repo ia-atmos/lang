@@ -293,7 +293,9 @@ struct Expr {
         // konst: `&[...]`, a constant (atmos-const)
         struct { List ks; List vs; int konst; }         table;
         struct { Expr* e; }                             tagged;
-        struct { Expr* e; }                             uno;
+        // shr: the unpin of `unshare`; mv: in `share x`,
+        // the `set x = nil` that leaves the variable
+        struct { Expr* e; int shr; Expr* mv; }          uno;
         struct { Expr* e1; Expr* e2; }                  bin;
         // sp: set by the resolver
         struct { Expr* f; List es; Special sp; }        call;
@@ -317,6 +319,7 @@ struct Expr {
                                                         set;
         struct { List es; }                             block;
         // esc: has an escape tag (in tk)
+        // lock: the body of `lock x {...}` (atmos-threads#3)
         struct { int esc; Expr* blk; }                  xdo;
         // blk: the plain defer, or the section `:exit` (or NULL);
         // fm, fu: the functions of the sections `:mute` and `:unmute`
@@ -349,8 +352,9 @@ struct Expr {
         struct { Expr* cnd; Expr* blk; }                xcatch;
         // inl: lambda of an if/ifs/match, expanded in place
         // tag: `func f :T ()`, `\:T {}` (atmos-lang#180), `str` NULL for none
+        // thread: the function of `thread () {...}` (atmos-threads)
         struct { int task; int dots; int n; Tk* pars; Expr* blk; int inl;
-                 Tk tag; }
+                 Tk tag; int thread; }
                                                         proto;
     } u;
 };
@@ -370,6 +374,13 @@ extern int OPT_DEBUG;
 // and time in milliseconds (`ATMOS_CLOCK=ms`). They bound the literals.
 extern int OPT_INT32;
 extern int OPT_TIME_MS;
+
+// Threads (atmos-threads#7, #3g.a, #6.6.1): `atm=[thread=true]` builds
+// with them; `thread=[kill=<ms>]` also cuts a thread that an abort did
+// not stop after that time (0: never).
+extern int OPT_THREAD;
+extern int OPT_AUDIT;
+extern int OPT_THREAD_KILL;
 
 // File of an environment, included before the program (or NULL).
 // the files of the environments of `--env`, in order
@@ -465,6 +476,13 @@ struct Proto {
     Var**  grefs;
     int    ngrefs;
     int    closed;
+    // the function of `thread () {...}` (atmos-threads): it reaches no
+    // variable of an enclosing function, and only frozen or static
+    // globals; `tk` for the messages; `tclosed`, as `closed`, but a
+    // native literal does not open it (a thread may call C, #6)
+    int    thread;
+    Tk     tk;
+    int    tclosed;
 };
 
 // Binds every access to its declaration and checks assignments.

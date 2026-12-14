@@ -1,0 +1,2 @@
+false	invalid set : a value enters a shared box by 'move', or as a copy made inside its lock
+1	[[2]]	nil

@@ -1,0 +1,2 @@
+;; step 2: only a static value comes back
+print(thread () { [1, 2] })

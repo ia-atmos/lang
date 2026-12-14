@@ -1,0 +1,4 @@
+;; a cycle inside a shared value is released with it (it leaked)
+pin s = share [l=[]]
+lock s () { set s.self = s ; set s.l@+ = s.l }
+print("ok")

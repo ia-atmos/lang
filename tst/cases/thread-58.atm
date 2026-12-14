@@ -1,0 +1,13 @@
+import data ; ;; lock s (list), as the list of a thread: a static value,
+;; `move x` a value that enters the shared value with no copy (`x` is left
+;; with nil), `&x` a frozen value; a function inside is allowed
+pin s = share [n=0, l=[]]
+val k = 10
+var item = [data.copy("a"), 2]
+val cfg = &[step=2]
+lock s (k, move item, &cfg) {
+    val inc = func (v) { v + cfg.step }
+    set s.n = inc(s.n + k)
+    set s.l@+ = item
+}
+print(item, lock s () { move data.copy(s) })

@@ -1,0 +1,7 @@
+;; `move x`: an exclusive tree: a table inside with another reference is
+;; an error (the other name would still reach it)
+val inner = [2]
+var t = [1, inner]
+print(catch true { thread (move t) { 1 } })
+var u = [1, [2, [3]]]
+print(thread (move u) { #u@1 }, u)

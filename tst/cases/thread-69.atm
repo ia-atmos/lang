@@ -1,0 +1,5 @@
+;; a thread has no tasks: a spawn of a task declared inside it, a pool,
+;; an unpin (they ran the tasks of the program on the thread)
+print(catch true { thread () { val task T () { await 1h } ; val t = spawn T() ; 1 } })
+print(catch true { thread () { val ts = tasks() ; 1 } })
+print(catch true { thread () { val t = [k=[1]] ; val v = unpin t.k ; 1 } })

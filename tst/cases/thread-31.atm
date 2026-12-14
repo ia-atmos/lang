@@ -1,0 +1,7 @@
+;; tags in a thread: of the program, and made by constructors
+print(thread () { type([1]) }, thread () { :a.b.c })
+val r = thread () {
+    val t = :Q.W [1]
+    tag(t)
+}
+print(r)

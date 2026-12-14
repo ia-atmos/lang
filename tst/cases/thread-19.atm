@@ -1,0 +1,13 @@
+;; `&x`: a frozen value, the same one in the thread; `move x`: the value
+;; itself, with no copy, with its frozen values by reference; `x` is left
+;; with nil, and the thread gives the value back by `move` (data#2)
+val k = &[1, 2, 3]
+var t = [10, 20, "ab" ++ "c", k]
+val r = thread (&k, move t) {
+    set t@0 = t@0 + k@2
+    set t@+ = 99
+    move t
+}
+print(r, t)
+print(raw.equal(r@3, k))
+print(raw.equal(thread (&k) { &k }, k))

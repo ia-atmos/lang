@@ -1,0 +1,2 @@
+;; a shared value is of the program: a thread makes none
+print(catch true { thread () { share [1] ; 1 } })

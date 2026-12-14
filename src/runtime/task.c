@@ -6,9 +6,9 @@
 
 #include "atmos.h"
 
-ATask*  a_cur = NULL;
-ATrail* a_trl = NULL;
-void*   a_join_key = NULL;
+A_TLS ATask*  a_cur = NULL;
+A_TLS ATrail* a_trl = NULL;
+A_TLS void*   a_join_key = NULL;
 
 // Root of the task tree.
 static ATasks ROOT;
@@ -138,6 +138,8 @@ typedef enum {
     PK_ANY, PK_ALL,
     // termination of trails `lo` to `lo+n-1` of the awaiting task
     PK_TRAILS,
+    // end of a thread, by its handle (thread.c)
+    PK_THR,
 
     // from here on, not a leaf
 
@@ -391,6 +393,15 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     return a_error("invalid await : unexpected tasks pool");
                 case A_FUNC:
                     return a_error("invalid await : unexpected function");
+#ifdef ATM_THREAD
+                case A_NAT:
+                    if (a_thr_is(r->v) || a_shr_is(r->v)) {
+                        r->kind = PK_THR;
+                        return leaf_start1(r, done);
+                    }
+                    return a_error("invalid await : unexpected %s",
+                        a_typename(r->v));
+#endif
                 default:
                     return a_error("invalid await : unexpected %s",
                         a_typename(r->v));
@@ -450,6 +461,15 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 a_pay_clear();
             }
             break;
+
+#ifdef ATM_THREAD
+        case PK_THR:
+            if (a_thr_ended(r->v)) {
+                pay1(r->v);
+                *done = 1;
+            }
+            break;
+#endif
 
         default:
             break;
@@ -521,6 +541,16 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
                 }
             }
             break;
+
+#ifdef ATM_THREAD
+        case PK_THR:
+            // the handle itself, emitted by the loop (atm_thr_drain)
+            if (evt.type==A_NAT && evt.u.o==r->v.u.o) {
+                pay1(evt);
+                *done = 1;
+            }
+            break;
+#endif
 
         case PK_TRAILS:
             // a trail of the task terminated (and it was the last one)
@@ -2740,6 +2770,17 @@ static AStatus emit_chk (ANode* n, AVal evt, int anc) {
 AStatus a_emit (AVal to, AVal evt) {
     ANode* n = NULL;
     int anc = 0;
+#ifdef ATM_THREAD
+    // a function that a lock calls: tasks would run inside the lock, and
+    // the event could take a value of the box out of it (atmos-threads#3)
+    if (a_shr_held) {
+        return a_error("invalid lock : unexpected emit");
+    }
+    // a thread has no tasks: an emit there would reach nobody (#1)
+    if (a_thr != NULL) {
+        return a_error("invalid emit : unexpected thread");
+    }
+#endif
     AStatus st = ctx_chk("emit");
     if (st != A_OK) {
         return st;
@@ -2886,7 +2927,21 @@ static int SPAWN_PIN = 0;
 
 static int SPAWN_DEPTH = 0;
 
+// A thread has no tasks (#1), and a lock runs none: also in a function
+// that they call. Tested before any state of the program is touched.
+#ifdef ATM_THREAD
+#define SPAWN_NO(base)                                              \
+    if (a_thr!=NULL || a_shr_held) {                                \
+        a_settop(base);                                             \
+        return a_error("invalid spawn : unexpected %s",             \
+            (a_thr != NULL) ? "thread" : "lock");                   \
+    }
+#else
+#define SPAWN_NO(base)
+#endif
+
 AStatus a_spawn_pin (AVal* dst, AVal proto, int base) {
+    SPAWN_NO(base)
     SPAWN_PIN = 1;
     AStatus st = a_spawn(dst, proto, a_nil(), base);
     SPAWN_PIN = 0;
@@ -2899,6 +2954,7 @@ AStatus a_spawn_pin (AVal* dst, AVal proto, int base) {
 static int SPAWN_MOD = 0;
 
 AStatus a_spawn_mod (AVal* dst, AVal proto, int base) {
+    SPAWN_NO(base)
     SPAWN_PIN = 1;
     SPAWN_MOD = 1;
     AStatus st = a_spawn(dst, proto, a_nil(), base);
@@ -2908,6 +2964,7 @@ AStatus a_spawn_mod (AVal* dst, AVal proto, int base) {
 }
 
 AStatus a_spawn_in (AVal* dst, AVal proto, int base, AVal h) {
+    SPAWN_NO(base)
     if (h.type==A_TAB && h.u.o->pinned) {
         SPAWN_PIN   = 2;
         SPAWN_DEPTH = h.u.o->depth;
@@ -3070,6 +3127,7 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
 }
 
 AStatus a_spawn (AVal* dst, AVal proto, AVal pool, int base) {
+    SPAWN_NO(base)
     AStatus st = spawn_(dst, proto, pool, base);
     ctx_pend_clear();
     solo_pend_clear();
@@ -3085,6 +3143,12 @@ AStatus a_trail_spawn (ATask* t, int i) {
 }
 
 AStatus a_tasks (AVal* dst, AVal max) {
+#ifdef ATM_THREAD
+    if (a_thr!=NULL || a_shr_held) {
+        return a_error("invalid tasks : unexpected %s",
+            (a_thr != NULL) ? "thread" : "lock");
+    }
+#endif
     if (max.type!=A_NIL && !a_isnum(max)) {
         ctx_pend_clear();
         solo_pend_clear();
@@ -3423,7 +3487,7 @@ void a_ceil (AVal v, int d, uint32_t lin) {
         return;
     }
     o->ceil = (d < 0xFFFF) ? d : 0xFFFF;
-    o->clin = lin;
+    A_CLIN_SET(o, lin);
     // Only the value itself: what it holds is protected by its count.
     // A value held by others than its holder (rc > 1) is not adopted
     // with it (`adopt_rec`, `pin_kid`), and one held only by it goes
@@ -3449,6 +3513,11 @@ static void ceil_up (AVal v, int d, uint32_t lin) {
 // adoption; when its block ends it is dead, and the reference stays
 // valid.
 AStatus a_out_chk (AVal v) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid set :out : unexpected thread");
+    }
+#endif
     if (v.type!=A_XTASK && v.type!=A_TASKS) {
         return a_error("invalid set :out : expected task or pool : got %s",
             a_typename(v));
@@ -3465,6 +3534,11 @@ AStatus a_out_chk (AVal v) {
 
 // set :out pub = v: the pub of the running task.
 AStatus a_out_pub (AVal v) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid set :out : unexpected thread");
+    }
+#endif
     ATask* t = a_cur;
     if (t == NULL) {
         return a_error("invalid pub : expected enclosing task");
@@ -3625,7 +3699,7 @@ static int adopt_ok (AVal v, int d, int root) {
     ADOPT_NEXT = 0;
     for (int i=0; i<n; i++) {
         AdoptV* x = &ADOPT_VIS[i];
-        x->o->clin = x->clin;
+        A_CLIN_SET(x->o, x->clin);
         if (ok && x->ext) {
             x->o->pinned = ADOPT_OUT;
             if (ADOPT_NEXT == ADOPT_CEXT) {
@@ -3678,7 +3752,7 @@ static int adopt_rec (AVal v, int d, int top) {
     }
     // the first one is the value that goes to its owner
     ADOPT_VIS[ADOPT_N] = (AdoptV) { o, o->clin, (ADOPT_N==0) ? 0 : 1, 0 };
-    o->clin   = ADOPT_N++;
+    A_CLIN_SET(o, ADOPT_N++);
     o->pinned = ADOPT_SEEN;
     switch (v.type) {
         case A_TAB: {
@@ -3820,6 +3894,13 @@ int a_pdepth (AVal v) {
 }
 
 AStatus a_pin (AVal* slot) {
+#ifdef ATM_THREAD
+    // a thread has no pin (atmos-threads#1): also in a function that it
+    // calls
+    if (a_thr != NULL) {
+        return a_error("invalid pin : unexpected thread");
+    }
+#endif
     AVal v = *slot;
     if (!A_DYN(v)) {
         return A_OK;
@@ -3899,16 +3980,23 @@ static int unpin_rec (AVal v, int d) {
 
 // The value of a place that leaves it: the place must be its only
 // reference. A task or a pool stays.
-static AStatus unpin_chk (AVal v) {
+static AStatus unpin_chk (AVal v, const char* op) {
     if (!A_DYN(v) || v.u.o->pinned==A_KONST) {
         return A_OK;
     }
     if (v.type==A_XTASK || v.type==A_TASKS) {
-        return a_error("invalid unpin : expected data : got %s",
+        return a_error("invalid %s : expected data : got %s", op,
             v.type==A_XTASK ? "task" : "pool");
     }
-    if (v.u.o->rc != 1) {
-        return a_error("invalid unpin : value with more than one reference");
+    int32_t n = 1;
+#ifdef ATM_THREAD
+    // the reference of the loop that emits the handle (atmos-threads)
+    if (v.u.o == a_shr_emitting) {
+        n++;
+    }
+#endif
+    if (v.u.o->rc != n) {
+        return a_error("invalid %s : value with more than one reference", op);
     }
     return A_OK;
 }
@@ -3923,6 +4011,11 @@ static void unpin_do (AVal v) {
 }
 
 AStatus a_unpin (AVal* dst, AVal t, AVal k) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid unpin : unexpected thread");
+    }
+#endif
     if (t.type != A_TAB) {
         return a_error("invalid unpin : expected table : got %s",
                        a_typename(t));
@@ -3940,7 +4033,7 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
         a_set(dst, a_nil());
         return A_OK;
     }
-    if (unpin_chk(v) != A_OK) {
+    if (unpin_chk(v, "unpin") != A_OK) {
         return A_ERROR;
     }
     unpin_do(v);
@@ -3955,9 +4048,15 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
     return A_OK;
 }
 
-AStatus a_unpin_var (AVal* dst, AVal* slot) {
+// `op` names the statement in errors: "unpin", or "unshare" (atmos-threads)
+AStatus a_unpin_var (AVal* dst, AVal* slot, const char* op) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return a_error("invalid %s : unexpected thread", op);
+    }
+#endif
     AVal v = *slot;
-    if (unpin_chk(v) != A_OK) {
+    if (unpin_chk(v, op) != A_OK) {
         return A_ERROR;
     }
     unpin_do(v);
@@ -4171,6 +4270,12 @@ static AStatus blk_abort (ANode* n, AStatus st) {
 }
 
 AStatus a_blk_xfer (AStatus st, AVal* vs, int n) {
+#ifdef ATM_THREAD
+    // a thread has no pin: nothing of its blocks is pinned in them
+    if (a_thr != NULL) {
+        return st;
+    }
+#endif
     int d = a_depth - 1;
     if (st != A_OK) {
         vs = a_pay;
@@ -4202,9 +4307,11 @@ AStatus a_blk_xfer (AStatus st, AVal* vs, int n) {
 
 // DROP
 
-int a_ndrop = 0;
-static ANode** DROPS = NULL;
-static int     CDROPS = 0;
+// of each interpreter (atmos-threads): a thread, which has no task, never
+// sees the drops of the program (every statement tests `a_ndrop`)
+A_TLS int a_ndrop = 0;
+static A_TLS ANode** DROPS = NULL;
+static A_TLS int     CDROPS = 0;
 
 // The tree has the only reference left to the node.
 static int node_dropped (ANode* n) {
@@ -4495,6 +4602,13 @@ void a_ret_forget (AObj* o) {
 }
 
 AStatus a_pin_set (AVal* slot, AVal v, int d) {
+#ifdef ATM_THREAD
+    // a thread has no pin (atmos-threads#1): also in a function that it
+    // calls
+    if (a_thr != NULL) {
+        return a_error("invalid pin : unexpected thread");
+    }
+#endif
     // a literal belongs to no block (atmos-const#21): the slot only
     // refers to it
     if (A_DYN(v) && v.u.o->pinned!=A_KONST) {
@@ -4643,9 +4757,28 @@ static void clr_deep (AVal v, uint32_t d) {
     } else {
         o->pinned = A_FIN;
         o->depth  = 0;
-        if (v.type == A_TAB) {
+        if (v.type==A_TAB && !A_TAB_OF(v)->frozen) {
             A_TAB_OF(v)->slow = 1;
         }
+    }
+    // a frozen value is dead, but not emptied (atmos-threads#11): its
+    // contents go with its counts, so that a thread that holds it reads
+    // them until it ends. It holds no resource and forms no cycle. What
+    // it holds in this block dies with it, as with any value.
+    if (a_is_frozen(v) || (v.type==A_FUNC && A_FUNC_OF(v)->closed)) {
+        if (v.type == A_TAB) {
+            uint32_t pos = 0;
+            AVal k, x;
+            while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+                if (clr_held(k, d)) {
+                    clr_deep(k, d);
+                }
+                if (clr_held(x, d)) {
+                    clr_deep(x, d);
+                }
+            }
+        }
+        return;
     }
     switch (v.type) {
         case A_TAB: {
@@ -4720,6 +4853,11 @@ static void clr_deep (AVal v, uint32_t d) {
 }
 
 void a_pin_clr (AVal* slot) {
+#ifdef ATM_THREAD
+    if (a_thr != NULL) {
+        return;
+    }
+#endif
     if (NRETS > 0) {
         a_ret_end(slot);
     }
@@ -4986,6 +5124,12 @@ void a_orph_doom (ATrail* me) {
 }
 
 int a_pin_end (ATrail* me, AVal* slot, AStatus* st, int base) {
+#ifdef ATM_THREAD
+    // a pin refused in a thread (a_pin) left nothing
+    if (a_thr != NULL) {
+        return 0;
+    }
+#endif
     AVal v = *slot;
     // only what is still pinned in this very block
     if (v.type<A_STR || !v.u.o->pinned || v.u.o->depth!=(uint32_t)a_depth) {
@@ -5141,6 +5285,16 @@ AStatus atm_emit (AVal evt) {
     evt_own(evt);
     return atm_step_chk(emit_top(&ROOT.node, evt));
 }
+
+#ifdef ATM_THREAD
+AStatus a_emit_thread (ATask* own, AVal h) {
+    if (atm_step_failed()) {
+        return A_ERROR;
+    }
+    // a shared box: to the whole program (who awaits it is not known)
+    return atm_step_chk(emit_top((own != NULL) ? &own->node : &ROOT.node, h));
+}
+#endif
 
 // The task that holds a node, beyond its pool, and the trail of that
 // task which spawned it. NULL for the main chunk.
