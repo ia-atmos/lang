@@ -226,6 +226,22 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   implements its part on `threads` after that merge. This session stays
   for questions; they may write directly.
 
+- 2026-12-14, review of `data-main` 23460783 (atmos-lang, the part of
+  main), asked by `atmos`: read the diff of src/, built it, ran small
+  programs; the manual, the migration script and the tests were not
+  reviewed. It agrees with section 6, except one soundness bug:
+  `data.freeze(m) ; data.unfreeze(m@1)` is accepted, and a part of a
+  frozen value is then written (the holder plus the reference of the
+  call is within the limit of the root). The session had told the
+  author that the single count might make a mark unnecessary: wrong for
+  a function. Suggested to `atmos`: a mark on the root of a freeze,
+  `data.unfreeze` only of a root. Small: `data.freeze` of an already
+  frozen value with a second name is an error, should be a no-op. Of
+  the 7 choices of atmos-lang, for the author as confirmations: the
+  results of `to.string` are constants and `&[a ++ b]` is an error (a
+  computed string enters a constant as `&[to.string(a ++ b)]`); the
+  unfreeze of a mutable or static value is a no-op.
+
 ## Open
 
 (none)
