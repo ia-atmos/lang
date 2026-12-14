@@ -1546,3 +1546,9 @@ session changed to Opus 5.5).
   pico-astar: `return(7, 8)` dropped the 8 silently): "1". A thread
   gives one value; more is an error ("expected one result : got 2
   (several go as 'move [a, b]')"). Branch `multi`, test thread-82.
+- The author, 2026-12-14, on math.random in threads (asked by
+  pico-astar: each thread started from the fixed default seed, so two
+  threads drew the same numbers): "1". The program draws a seed from its
+  own state when it starts a thread (`atm_rng_fork`), and the thread
+  starts from it (`atm_rng_set`). Starting a thread consumes one number
+  of the program. Branch `rng`, test thread-83.

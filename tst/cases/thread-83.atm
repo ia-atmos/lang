@@ -1,0 +1,13 @@
+;; math.random in a thread starts from a seed that the program draws when
+;; it starts the thread (the author, 2026-12-14): two threads draw other
+;; numbers, and math.randomseed(n) in the program repeats them all
+import math
+math.randomseed(42)
+val p = math.random(1000)
+val a = thread () { math.random(1000) }
+val b = thread () { math.random(1000) }
+math.randomseed(42)
+val q = math.random(1000)
+val c = thread () { math.random(1000) }
+val d = thread () { math.random(1000) }
+print(p == q, a != b, a == c, b == d)
