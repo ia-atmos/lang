@@ -1405,3 +1405,18 @@ session changed to Opus 5.5).
   of the data in the end; document `.claude/plans/261214-data-ops.md`
   there. The discussion of `&`/`*` continues there; on `threads` nothing
   of it is implemented until it is decided.
+- `atmos-data` 2026-12-14 (its message; the record is on the branch
+  `data`, `.claude/plans/TODO-data.md` data#1..#18 and section 6 of
+  `261214-data-ops.md`): the discussion with the author is closed there,
+  nothing implemented. What touches `threads`: the sign `*` goes
+  completely (no `*"..."`, no `*t` / `*e` at the borders; `*` is only the
+  product); `move x` is a keyword (list and last expression of a thread
+  and of a lock); what is made inside a lock is the shared value's;
+  `await unshare s` is required; `thread` needs no `await`; `&x` in a
+  list takes a constant or a frozen value; three states of mutability
+  (mutable; frozen by the functions `data.freeze` / `data.unfreeze`;
+  constant, born by `&[...]` with its entries checked; the freeze
+  `&(e)` goes); a closure that captures only `val`s with a known
+  constant is a frozen function. It asks the author who implements and
+  where. On `threads`: wait for that answer; read the record on `data`
+  before any change.
