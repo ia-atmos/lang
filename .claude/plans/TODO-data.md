@@ -209,6 +209,11 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
 - 2026-12-14: every item is decided (data#1 to data#18). The result is
   section 6 of `261214-data-ops.md`. Nothing implemented.
 
+- Next step, the author 2026-12-14 ("1"): this session does not
+  implement. The design (section 6 of `261214-data-ops.md`) goes to the
+  session `atmos`, which distributes it (constants and `*` on main, the
+  rest on `threads`); this session stays for questions.
+
 ## Open
 
 (none)
