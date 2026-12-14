@@ -609,5 +609,7 @@ atmos-threads (#4c.1, the lists, the lock, the results).
   allocation.
 - A frozen closure that a thread still runs after the block of its
   captures ended.
-- `data.copy("")` needs `import data`: 18 of the 20 test files and 6 of
-  the 9 files of the ports that use `*"..."` do not import it.
+- `data.copy("")` needs `import data` (data#19, decided by the author:
+  no exception): 18 of the 20 test files and 6 of the 9 files of the
+  ports that use `*"..."` do not import it, and add the import when
+  they migrate.

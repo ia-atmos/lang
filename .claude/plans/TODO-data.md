@@ -214,6 +214,11 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   session `atmos`, which distributes it (constants and `*` on main, the
   rest on `threads`); this session stays for questions.
 
+- data#19, the author 2026-12-14 ("precisa de import sim"):
+  `data.copy("")` needs `import data`, as any use of `data`; no
+  exception for the mutable string. The files that use `*"..."` today
+  add the import when they migrate.
+
 ## Open
 
 (none)
