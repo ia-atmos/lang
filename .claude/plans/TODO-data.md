@@ -194,6 +194,14 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   `share`/`unshare`, `lock`, `data.copy`, `data.freeze`,
   `data.unfreeze`.
 
+- data#17, the author 2026-12-14 ("2"), after "a pergunta sobre unshare
+  é se o await keyword é necessária antes": the wait of `unshare` is
+  written: `await unshare s` is required (today `val v = unshare s`
+  awaits with no word, and `await unshare s` is a compile error). He
+  added, as a doubt and not a decision: "Thread é um bloco. Fico na
+  dúvida se deveria precisar" (whether `thread () {...}` should need an
+  `await` too): data#18.
+
 ## Open
 
-(none)
+- data#18 whether `thread () {...}` needs `await` (a doubt of the author).

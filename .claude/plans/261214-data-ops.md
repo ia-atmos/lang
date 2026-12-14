@@ -513,6 +513,11 @@ this page.
   unfreeze are the functions `data.freeze(x)` and `data.unfreeze(x)`
   (it revises data#1 for these two); the only new keyword is `move`.
 
+- **data#17** DECIDED (the author, 2026-12-14, "2"): `await unshare s`
+  is required: the wait for the threads that hold the value is written.
+- **data#18** Whether `thread () {...}` needs an `await` (a doubt of
+  the author).
+
 Not a decision of the author, for the implementation: one walk in the
 runtime for "exclusive tree" in place of `freeze_chk` and `share_chk`,
 with the list of what is accepted inside as its parameter.
