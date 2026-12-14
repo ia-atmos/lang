@@ -170,7 +170,13 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   or `move e` (`move s.best` empties the field; `move
   data.copy(s.best)` gives a copy). Design only, nothing run.
 
+- data#8, the author 2026-12-14 ("1"): `data.copy` stays as today: it
+  copies everything, deep, and gives everything mutable, the constants
+  inside included (`data.copy("abc")` is the mutable string of data#4).
+  Sharing inside is not kept (a tree) and a cycle is an error, as
+  today. The flat copy of the list of a thread and the deep copy of a
+  lock go with the sign `*` (data#4).
+
 ## Open
 
 - data#6 the names.
-- data#8 one deep copy; sharing inside a copy.

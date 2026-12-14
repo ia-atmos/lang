@@ -470,10 +470,9 @@ this page.
   property "Mutability" of section 4 has three values: mutable, frozen,
   constant, with one more bit in the object. Sections 2.2, 2.3 and 4
   describe the code of today, with one frozen state.
-- **data#8** The copies: one deep copy everywhere, or keep the flat
-  copy of the list of a thread (M2 of the review); and whether a copy
-  keeps the sharing inside the value (today it never does, while a
-  moved result does).
+- **data#8** DECIDED (the author, 2026-12-14, "1"): `data.copy` as
+  today: everything copied, deep, all mutable; a tree; a cycle is an
+  error. It is the only copy.
 - **data#9** DECIDED (the author, 2026-12-14, "1"): both: the move
   into a thread (it owns and writes; back by the result), and the lend
   as freeze, `&x`, unfreeze (read only), with no mechanism of its own.
