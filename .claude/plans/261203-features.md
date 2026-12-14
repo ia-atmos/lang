@@ -752,3 +752,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-threads: branch rng (the author "1", 21:54): math.random in a thread seeded from the program's own state; thread-83; ASAN make test green, cfgs 96, TSan 0. Merge asked to the author.
 - rng: the author "Sim" (atmos-threads, 22:15) to merge rng 1f5fb06e; atmos-lang asked to merge.
 - env-sdl: the author "sim, aprova o merge do draw-tux" (atmos); env-sdl asked to merge 5ba3f9c.
+- env-sdl: draw-tux merged (ff 5ba3f9c; main e2fb8b6); sdl-tux told.
