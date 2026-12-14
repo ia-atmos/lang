@@ -756,3 +756,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - rng merged into lang main 928bd29c (atmos-lang); pico-astar told.
 - atmos#214: branch bit-mod 844bdb51 (on amp-arg): module bit, operators removed with errors naming bit.*, etc/mig-bit.py 792 sites in 87 files, C of 50 programs equivalent, ASAN green; merge asked to the author.
 - atmos#214: the author "Sim" to merge bit-mod 844bdb51 (with amp-arg); atmos-lang asked to merge.
+- pico-astar: the author "Sim" (23:00) for astar af7a838 (world thread drops its seed, needs lang 928bd29c); env-pico asked to merge, warned about its CI pin f62f2f8b.
