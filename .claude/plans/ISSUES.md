@@ -1881,3 +1881,33 @@ Gate on main + multi: clean, asan make test 0 fail (19 fsanitize; cases
 857, golden 443, cli 72, guide 15), test-cfgs 96, TSan 0 warnings and
 expected output on thread-19, 36, 38, 59, 73, 76, 79, 81, 82; merged
 tree equal to the gated one outside .claude.
+
+## rng: math.random in a thread: merged into main 928bd29c (2026-12-14)
+
+From atmos-threads, branch rng 1f5fb06e (code 89625d46). Author approval
+verified in the atmos-threads transcript (22:15 "Sim" to "Autoriza o
+merge da `rng` na main da linguagem?").
+- math.random in a thread starts from a seed that the program draws;
+  new case thread-83.
+Gate on main a860d16f + rng: clean, asan make test 0 fail (19 fsanitize;
+cases 858, golden 443, cli 72, guide 15), test-cfgs 96, TSan 0 warnings
+and expected output on thread-59, 81, 82, 83.
+
+## bit: bitwise operators as the module bit (atmos#214): branch bit-mod 844bdb51, not merged
+
+On top of amp-arg 53069731. Names by the author (atmos, 21:51 "sim,
+bit.and, or, xor, not, shl, shr").
+- Module `bit` (and, or, xor, not, shl, shr); the resolver rewrites a
+  direct call on the module into the old E_BIN/E_UNO, so the C is the
+  same a_bit/a_bnot; as a value it is a native function; `var func
+  bit.*` and a wrong arity are compile errors.
+- `& | ^ << >>`, `~` and `&= |= ^= <<= >>=` are errors that name their
+  function; `&` stays the constant prefix and the `f &[...]` atom.
+- etc/mig-bit.py: by the old precedence; on the 16 port clones 792
+  sites in 87 files, none skipped or failed; every program with a .cfg
+  (50, with env-posix cloned) compiles; emitted C identical (437 files)
+  or equal after normalizing the `import bit` lines and numbering (176);
+  doom and env-ray by hand also equal; env-sdl/pingus/tux/flare test
+  runs identical before and after.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 867, golden
+443, cli 72, guide 15), test-cfgs 96. Merge waits for the author.
