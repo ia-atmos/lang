@@ -145,10 +145,12 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   files import `data`. pico-1oom 5, pico-slides 5, ray-lessmilk 4,
   sdl-flare 1, sdl-snkrx 1. Two sites are `*"" ++ x` (a copy of `x`).
 
+- data#14, the author 2026-12-14 ("2"): a copy enters a thread only by
+  a declaration before: `val c = data.copy(t)` then `thread (move c)
+  {...}`. The list keeps only names (no name with an initial value).
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
 - data#6 the names.
 - data#8 one deep copy; sharing inside a copy.
-- data#14 how a copy enters a thread or a lock with no sign: `move c =
-  data.copy(t)` in the list, or a declaration before.

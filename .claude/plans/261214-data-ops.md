@@ -498,6 +498,10 @@ this page.
   afterwards. Considered and not done: to remove the freeze of values
   of run time completely.
 
+- **data#14** DECIDED (the author, 2026-12-14, "2"): a copy enters a
+  thread by a declaration before (`val c = data.copy(t)`, then
+  `thread (move c) {...}`); the list holds only names.
+
 Not a decision of the author, for the implementation: one walk in the
 runtime for "exclusive tree" in place of `freeze_chk` and `share_chk`,
 with the list of what is accepted inside as its parameter.
