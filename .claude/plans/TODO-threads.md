@@ -1538,3 +1538,7 @@ session changed to Opus 5.5).
   with no `&`: now "is not a constant (expected a 'val' of '&[...]',
   '&import ...' or a frozen function)", on `walk` 7856bc20; (3) `until
   c, false` gives `false || c`, not a thread matter (to `atmos`).
+- The author, 2026-12-14, on a binding in the list of a thread
+  (`thread (&map, from=a.at)`), asked by pico-astar: "1". The list
+  takes only names, as the list of a lock; a value is declared before
+  the thread.
