@@ -372,7 +372,8 @@ An operation needs syntax when one of these holds:
 By this criterion: copy and freeze are functions; share, unshare, move
 and unfreeze take their value from a place, so either each is syntax,
 or one syntactic taker (`unpin`, extended to `var`) feeds functions:
-`data.share(unpin t)`, `data.unfreeze(unpin f)`. This is #1.
+`data.share(unpin t)`, `data.unfreeze(unpin f)`. This was data#1: the
+author chose a keyword for each.
 
 ## 4. The properties of a value (point 9)
 
@@ -443,16 +444,13 @@ The transitions:
 
 ## 5. Open questions (to the author, one at a time)
 
-Numbered `data#N`; none decided. `data#1` to `data#6` are the ones
+Numbered `data#N`; decided ones are marked. `data#1` to `data#6` are the ones
 carried from the discussion on `threads`; `data#7` on came from writing
 this page.
 
-- **data#1** Which operations are syntax. Recommended: one syntactic
-  operation on places, `unpin`, extended to `var`; everything else a
-  function of `data` (`data.copy`, `data.freeze`, `data.unfreeze`,
-  `data.share`, `data.unshare`); `&` and `*` only the constructors, and
-  `&e` the check. Alternative: a keyword per operation, as `share x`
-  today.
+- **data#1** DECIDED (the author, 2026-12-14, "2"): a keyword per
+  operation, as `share x` today. Not chosen: one syntactic taker
+  (`unpin`, extended to `var`) feeding functions of `data`.
 - **data#2** How the move is written in the list and in the result of a
   thread (today: no move in; `*e` moves out). Depends on data#1.
 - **data#3** Whether what is made inside a lock belongs to the box with
