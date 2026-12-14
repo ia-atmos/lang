@@ -725,3 +725,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - walk: the author "sim, aprova o merge do walk" (2026-12-14); atmos-lang gates and merges head 1922f46b.
 - walk merged: lang main 2ea57d07 (--no-ff of 1922f46b; ASAN cases 856, test-cfgs 96, TSan clean on 8 thread tests); atmos-threads told.
 - env-sdl drawing proposal (fractions, batch/tiles, filter): the author decides there ("pergunte lá. Respondo lá"); env-sdl asked to put the items to him one at a time.
+- pico-astar (session_011eECohtNbnjQ1HTxFFJBbE): the author decides there whether exs/astar enters env-pico main ("pergunte lá também sobre o pico-astar"); asked; it tells atmos before a merge so env-pico is told.
