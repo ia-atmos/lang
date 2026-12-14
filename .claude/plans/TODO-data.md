@@ -219,6 +219,13 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   exception for the mutable string. The files that use `*"..."` today
   add the import when they migrate.
 
+- `atmos` 2026-12-14 (it reports the author: "sim, confirma a
+  distribuição"): atmos-lang implements the part of main on its own
+  branch (with the measure of the ports and a migration script, the
+  import of data#19 included), merged by the author; atmos-threads
+  implements its part on `threads` after that merge. This session stays
+  for questions; they may write directly.
+
 ## Open
 
 (none)
