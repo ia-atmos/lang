@@ -115,6 +115,16 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   `freeze m ; thread (&m) {...} ; unfreeze m`. In an expression
   (`val k = &e`) `&` accepts a constant only (data#11).
 
+- `atmos` 2026-12-14, the measure of `&(` in the 16 ports and envs (by
+  atmos-lang, fresh clones): 3 uses as a freeze, all tables with
+  computed contents, none a table of functions: sdl-pingus
+  engine/engine.atm:278 (`pin FONT = &([...font(...)...])`, native
+  handles), sdl-snkrx eng/text.atm:22 (`pin TAG_COLORS`, ~45 entries)
+  and src/seeker.atm:70 (`pin ELITE_COLORS`, in a function). Under
+  data#11 the three need another form (a plain table, or `freeze`);
+  none fits `&[f=f]`. data#10: `atmos` asked the author whether to hold
+  it until this discussion closes, then implement on `threads`.
+
 ## Open
 
 - data#3 what is made inside a lock belongs to the box with no copy.
