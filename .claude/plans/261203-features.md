@@ -740,3 +740,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico: astar 2b85a1b merged into main as f80a3a94 (no-ff); exs/astar runs plain and ASAN.
 - env-pico#76 -> atmos#214: `f &[...]` is a binary `&`; asked the author whether `&[` becomes a call argument (Atom).
 - pico-astar: the author "Pedir o merge" for astar 3dbcdc3 (next world built by a thread during the blink, astar#5-6); env-pico asked to merge.
+- env-pico: astar 3dbcdc3 merged into main as 18eb3f21 (no-ff); exs/astar runs plain and ASAN on the CI pin.
