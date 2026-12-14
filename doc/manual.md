@@ -1738,6 +1738,9 @@ nothing: a [clause](#clauses) of a function of a library, as
 
 A constant table is a primary expression: `&[1, 2] -> f` is `f(&[1, 2])`,
 and `f <- &[1, 2]` is `f(&[1, 2])`.
+It is also a call argument with no parentheses, as a table is:
+`f &[1, 2]` is `f(&[1, 2])`, and `f :Pos &[x=1]` is `f(:Pos &[x=1])`.
+Only the constructor is: `f &x` and `f &(e)` are binary, as `f -x` is.
 
 A *frozen function* has no [native code](#native-literals), and every name
 that it reaches, a global read by name or a local that it captures, is a
@@ -3845,7 +3848,7 @@ Atmos supports many formats to call functions:
 ```
 Expr : Expr `(´ Expr* `)´
      | Expr Atom ;; single argument with no parenthesis
-Atom : STR | TAG | `[´ | `\` | CLK | NAT    ;; constructor
+Atom : STR | TAG | `[´ | `&[´ | `\` | CLK | NAT  ;; constructor
      | NUM | `nil´ | `true´ | `false´       ;; literal
      | ID {`.´ ID | At}                     ;; name, with fields and indexes
 ```
@@ -3857,8 +3860,9 @@ the arguments.
 
 Like in [Lua calls][lua-call], if there is a single argument that is an atom,
 then the parenthesis are optional.
-An atom is a [constructor](#types--values) (a string, tag, table, lambda,
-clock, or native literal), a number, `nil`, `true`, `false`, or a name, which
+An atom is a [constructor](#types--values) (a string, tag, table,
+[constant table](#constants-and-frozen-values), lambda, clock, or native
+literal), a number, `nil`, `true`, `false`, or a name, which
 may carry fields and indexes, but not a call: `f t.x` is `f(t.x)`.
 
 The argument starts in the same line of the function.
@@ -6330,6 +6334,8 @@ may surprise a naive reading:
 | [calls](#calls)   | `1 + f x`             | error: use parenthesis  | `1 + (f x)`              |
 | [calls](#calls)   | `f t.x`               | `f(t.x)`                | `f(t).x`                 |
 | [calls](#calls)   | `f -x`                | `f - x`                 | `f(-x)`                  |
+| [calls](#calls)   | `f &[1]`              | `f(&[1])`               | `f & [1]`                |
+| [calls](#calls)   | `f &x`                | `f & x`                 | `f(&x)`                  |
 | [calls](#calls)   | `f x, y`              | `f(x), y`               | `f(x, y)`                |
 | [calls](#calls)   | `f g x`               | error: use parenthesis  | `f(g(x))`, `f(g)(x)`     |
 | [operations](#operations) | `x` ⏎ `-1`    | `x - 1`                 | `x ; -1`                 |

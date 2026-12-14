@@ -56,6 +56,7 @@ static Expr* parser_2_suf (Expr* pre);
 static Expr* parser_3_met (Expr* pre);
 static Expr* parser_4_pre (Expr* pre);
 static void konst_mark (Expr* e);
+static int  is_konst_ctor (Expr* e);
 static Expr* parser_5_bin (Expr* pre);
 static Expr* parser_6_pip (Expr* pre);
 static Expr* loop_pipe (Tk tk, Patt* p, int n, Tk* ids, Expr* blk);
@@ -2044,10 +2045,28 @@ static Patt* parser_await_blk (int blk) {
 //  - a name, a number, nil, true, false:  f x, f 10, f nil
 // A name may carry fields and indexes, but not a call: f t.x is f(t.x).
 // The argument binds tighter than any operator: f x + 1 is f(x) + 1.
+// `&[` with no space: a constant table is an atom as `[` is (atmos#214);
+// `f &x`, `f &(e)` stay binary, as `f -x` does.
+static int check_amp_tab (void) {
+    if (!check_str("&")) {
+        return 0;
+    }
+    Lex lex = lexer_save();
+    Tk t1 = TK1;
+    Tk t0 = TK0;
+    next();
+    int ret = check_str("[") && TK0.sep==TK1.sep;
+    lexer_restore(lex);
+    TK1 = t1;
+    TK0 = t0;
+    return ret;
+}
+
 static int check_call_cons (void) {
     return check_str("[") || check_str("\\") ||
            check_tag(TK_STR) || check_tag(TK_TAG) ||
-           check_tag(TK_NAT) || check_tag(TK_CLK);
+           check_tag(TK_NAT) || check_tag(TK_CLK) ||
+           check_amp_tab();
 }
 
 static int check_call_name (void) {
@@ -2839,6 +2858,22 @@ static Expr* parser_2_suf (Expr* pre) {
             ret->u.call.es = parser_list(")");
             accept_str_err(")");
             jux = 0;
+        } else if (check_amp_tab()) {
+            // f &[t]  :T &[t]: as `&[t] -> f` (#65)
+            ret = mk(E_CALL, TK1);
+            ret->u.call.f = e;
+            accept_str_err("&");
+            Tk tk = TK0;
+            Expr* x = parser_1_prim();
+            if (is_konst_ctor(x)) {
+                konst_mark(x);
+            } else {
+                Expr* u = mk(E_UNO, tk);
+                u->u.uno.e = x;
+                x = u;
+            }
+            list_add(&ret->u.call.es, x);
+            jux = 1;
         } else if (check_call_cons()) {
             // f "s"  f [t]  f :X
             ret = mk(E_CALL, TK1);
