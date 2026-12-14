@@ -731,3 +731,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-threads branch multi 6530e65d (from main f5c7e6e3): the author decided a thread gives one value ("1"); more is an error ("expected one result : got 2 (several go as 'move [a, b]')"); gate green (cases 857, test-cfgs 96, TSan clean on thread-82); merge question to the author.
 - pico-1oom master 57684ac passes the whole suite on lang 15a2b867, plain and ASAN, 0 failures (109 saves, state 2834, moo13 110, cmdline 31, gfx identical). Data-design migration done in all 6 ports. Only native C left in pico-1oom: the gettimeofday of the RNG seed.
 - multi: the author "Sim" to the merge (2026-12-14); atmos-lang gates and merges head 6530e65d.
+- multi merged: lang main 4b3b6f97 (--no-ff of 6530e65d; ASAN cases 857, test-cfgs 96, TSan clean on 9 thread tests); atmos-threads told.
