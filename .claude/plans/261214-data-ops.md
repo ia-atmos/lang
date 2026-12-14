@@ -459,8 +459,9 @@ this page.
   every program, with or without threads (a product on main; env-pico
   `exs/storm/physics.atm:81` does not compile here). If `*` is only
   the constructor of a string, it is a prefix only before `"`.
-- **data#5** Whether `data.copy` and a keyword or sign for the copy
-  coexist.
+- **data#5** DECIDED (the author, 2026-12-14, "1"): the copy is only
+  the function `data.copy(v)`, no keyword. The sign `*` is to be
+  discussed again (with data#4).
 - **data#6** The names (freeze, unfreeze, share, unshare, the taker).
 - **data#7** Unfreeze is not an operation "on the value only", as
   freeze is: the place that keeps the value may be a global that a

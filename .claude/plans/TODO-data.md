@@ -21,12 +21,18 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   check (his position 2). Whether the copy is also a keyword is data#5;
   the names are data#6.
 
+- data#5, the author 2026-12-14 ("1, mas ainda vamos discutir o *
+  novamente"): the copy is not a keyword: it stays the function
+  `data.copy(v)` only. What becomes of the sign `*` (the copy `*e` at
+  the borders of threads and locks, the start of a line) is NOT settled
+  by this: he will discuss `*` again (data#4, and the borders).
+
 ## Open
 
 - data#2 how the move is written in the list and the result of a thread.
 - data#3 what is made inside a lock belongs to the box with no copy.
-- data#4 `*` at the start of a line.
-- data#5 `data.copy` and a keyword for the copy.
+- data#4 `*`: the start of a line, and what the sign keeps at the borders
+  (the author: to discuss again).
 - data#6 the names.
 - data#7 unfreeze takes its value from a place, or is refused on globals.
 - data#8 one deep copy; sharing inside a copy.
