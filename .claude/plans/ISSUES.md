@@ -1868,3 +1868,16 @@ Gate on main + walk: clean, asan make test 0 fail (19 fsanitize; cases
 856, golden 443, cli 72, guide 15), test-cfgs 96, TSan 0 warnings and
 expected output on thread-19, 36, 38, 59, 73, 76, 79, 81; merged tree
 equal to the gated one outside .claude.
+
+## multi: a thread gives one value: merged into main 4b3b6f97 (2026-12-14)
+
+From atmos-threads, branch multi 6530e65d (from main f5c7e6e3). Author
+approval verified in the atmos transcript (19:15 "Sim" to "aprova o
+merge do multi no main?").
+- More than one result of a thread is an error: "invalid thread :
+  expected one result : got 2 (several go as 'move [a, b]')"; manual
+  line; new case thread-82. Ports use no threads: no change.
+Gate on main + multi: clean, asan make test 0 fail (19 fsanitize; cases
+857, golden 443, cli 72, guide 15), test-cfgs 96, TSan 0 warnings and
+expected output on thread-19, 36, 38, 59, 73, 76, 79, 81, 82; merged
+tree equal to the gated one outside .claude.
