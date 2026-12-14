@@ -5721,21 +5721,20 @@ loop l in io.lines("data.txt") {
 
 ## Operating System
 
+The library `os` has only what standard C gives, so that it is the same in
+every environment.
+
 - `os.time()`: the current time, in seconds since the epoch
-- `os.date(fmt [, t])`: the local time `t`, in seconds since the epoch (by
-  default `os.time()`), formatted as `strftime` of C:
-  `os.date("%Y_%m_%d_%H_%M_%S")`
+- `os.date([fmt [, t]])`: the time `t`, in seconds since the epoch (by
+  default `os.time()`), as in Lua: formatted as `strftime` of C, with `fmt`
+  by default `"%c"` (`os.date("%Y_%m_%d_%H_%M_%S")`); in UTC if `fmt` starts
+  with `!` (else the local time); and as a table with the fields `year`,
+  `month`, `day`, `hour`, `min`, `sec`, `wday` (`1` is Sunday), `yday` (`1`
+  is the 1st of January) and `isdst` if `fmt` is `"*t"` (or `"!*t"`)
 - `os.clock()`: the CPU time used by the program, in seconds
 - `os.getenv(name)`: the value of an environment variable, or `nil`
-- `os.remove(path)`: deletes a file or an empty directory; evaluates to
-  `true`, or to `nil` plus an error message
-- `os.mkdir(path)`: makes a directory; evaluates to `true`, or to `nil` plus
-  an error message (as when `path` exists)
-- `os.dir(path)`: a vector with the names in the directory `path`, but `.`
-  and `..`, sorted by their bytes; or `nil` plus an error message
-
-A failure of the system (a missing file, a denied access) gives `nil` plus a
-message, as in Lua, and a wrong argument raises an error.
+- `os.remove(path)`: deletes a file; evaluates to `true`, or to `nil` plus an
+  error message
 - `os.exit([code])`: terminates the program at once, with no
   [defers](#defer)
 

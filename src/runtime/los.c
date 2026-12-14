@@ -1,14 +1,13 @@
 // Library `os`.
 
-#include <dirent.h>
+// Only standard C (atmos-libs#40, the author 2026-12-14): what needs
+// POSIX (directories) belongs elsewhere.
+
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#include <sys/types.h>
 #include <time.h>
-#include <unistd.h>
 
 #include "lib.h"
 
@@ -52,7 +51,7 @@ static AStatus os_exit (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     fflush(NULL);
-    _exit((int)code);
+    _Exit((int)code);
     return A_OK;
 }
 
@@ -66,27 +65,60 @@ static AStatus os_fail (const char* path) {
     return A_OK;
 }
 
-// os.date(fmt [, t]): the local time `t` (seconds since the epoch, by
-// default now) formatted as strftime of C (atmos-libs, pico-frescogo).
+static void tfield (AVal t, const char* k, AVal v) {
+    AVal key = a_tagz(k);
+    a_tab_set(A_TAB_OF(t), key, v);
+    a_dec(key);
+}
+
+// os.date([fmt [, t]]): the time `t` (seconds since the epoch, by default
+// now) as Lua gives it (atmos-libs#39a): formatted by strftime of C, with
+// `fmt` by default "%c"; in UTC if `fmt` starts with `!`; and as a table
+// with the fields year, month, day, hour, min, sec, wday (1 is Sunday),
+// yday (1 is the 1st of January) and isdst if `fmt` is "*t" (or "!*t").
+// Only standard C (atmos-libs#40, the author 2026-12-14).
 static AStatus os_date (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AStr* f;
-    if (arg_str(argc, argv, 0, "date", &f) != A_OK) {
-        return A_ERROR;
+    const char* f = "%c";
+    if (arg(argc, argv, 0).type != A_NIL) {
+        AStr* s;
+        if (arg_str(argc, argv, 0, "date", &s) != A_OK) {
+            return A_ERROR;
+        }
+        f = s->s;
     }
     int64_t t;
     if (arg_int(argc, argv, 1, "date", 1, (int64_t) time(NULL), &t) != A_OK) {
         return A_ERROR;
     }
+    int utc = (f[0] == '!');
+    if (utc) {
+        f++;
+    }
     time_t tt = (time_t) t;
-    struct tm tm;
-    if (localtime_r(&tt, &tm) == NULL) {
+    struct tm* p = utc ? gmtime(&tt) : localtime(&tt);
+    if (p == NULL) {
         return a_error("invalid argument to 'date' : time out of range");
     }
+    struct tm tm = *p;
+    if (f[0]=='*' && f[1]=='t' && f[2]=='\0') {
+        AVal r = a_tab();
+        tfield(r, "year",  a_int(tm.tm_year + 1900));
+        tfield(r, "month", a_int(tm.tm_mon + 1));
+        tfield(r, "day",   a_int(tm.tm_mday));
+        tfield(r, "hour",  a_int(tm.tm_hour));
+        tfield(r, "min",   a_int(tm.tm_min));
+        tfield(r, "sec",   a_int(tm.tm_sec));
+        tfield(r, "wday",  a_int(tm.tm_wday + 1));
+        tfield(r, "yday",  a_int(tm.tm_yday + 1));
+        tfield(r, "isdst", a_bool(tm.tm_isdst > 0));
+        a_push(r);
+        return A_OK;
+    }
     // a mark at the end tells an empty result from a buffer too small
-    size_t fn = strlen(f->s);
+    size_t fn = strlen(f);
     char* fm = malloc(fn + 2);
-    memcpy(fm, f->s, fn);
+    memcpy(fm, f, fn);
     fm[fn]   = '.';
     fm[fn+1] = '\0';
     size_t cap = 64 + 4*fn;
@@ -108,64 +140,6 @@ static AStatus os_date (AFunc* self, int argc, AVal* argv) {
     }
 }
 
-// os.mkdir(path): makes a directory. Gives true, or `nil, msg` (as an
-// existing path).
-static AStatus os_mkdir (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AStr* s;
-    if (arg_str(argc, argv, 0, "mkdir", &s) != A_OK) {
-        return A_ERROR;
-    }
-    if (mkdir(s->s, 0777) != 0) {
-        return os_fail(s->s);
-    }
-    a_push(a_bool(1));
-    return A_OK;
-}
-
-static int name_cmp (const void* a, const void* b) {
-    return strcmp(*(char* const*)a, *(char* const*)b);
-}
-
-// os.dir(path): a vector with the names in the directory, but `.` and
-// `..`, sorted by their bytes. Gives `nil, msg` if it cannot be read.
-static AStatus os_dir (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AStr* s;
-    if (arg_str(argc, argv, 0, "dir", &s) != A_OK) {
-        return A_ERROR;
-    }
-    DIR* d = opendir(s->s);
-    if (d == NULL) {
-        return os_fail(s->s);
-    }
-    int n = 0, cap = 16;
-    char** ns = malloc(cap * sizeof(char*));
-    struct dirent* e;
-    while ((e = readdir(d)) != NULL) {
-        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) {
-            continue;
-        }
-        if (n == cap) {
-            cap *= 2;
-            ns = realloc(ns, cap * sizeof(char*));
-        }
-        ns[n++] = strdup(e->d_name);
-    }
-    closedir(d);
-    qsort(ns, n, sizeof(char*), name_cmp);
-    AVal ret = a_tab();
-    for (int i=0; i<n; i++) {
-        AVal x = a_bytesz(ns[i]);
-        a_tab_set(A_TAB_OF(ret), a_int(i), x);
-        a_dec(x);
-        free(ns[i]);
-    }
-    free(ns);
-    a_push(ret);
-    return A_OK;
-}
-
 // os.remove(path): deletes a file. Gives true, or `nil, msg`.
 static AStatus os_remove (AFunc* self, int argc, AVal* argv) {
     (void) self;
@@ -183,8 +157,6 @@ static AStatus os_remove (AFunc* self, int argc, AVal* argv) {
 void atm_lib_os_init (void) {
     atm_g_os = a_tab();
     field(atm_g_os, "date",   os_date);
-    field(atm_g_os, "dir",    os_dir);
-    field(atm_g_os, "mkdir",  os_mkdir);
     field(atm_g_os, "remove", os_remove);
     field(atm_g_os, "time",   os_time);
     field(atm_g_os, "clock",  os_clock);
