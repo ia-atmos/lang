@@ -747,3 +747,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#214: atmos-lang measured bitwise ops (lexer, 16 ports + lang tests): binary & 379, | 160, ^ 43, << 186, >> 80, unary ~ 24, compound 13 (lang tests only); pico-1oom 508 of 872, sdl-tux 112; masks, flags, colors, hashing.
 - atmos#214: the author chose B, bitwise ops as functions of a standard module; atmos-lang asked whether the compiler can emit the C operator. Names open.
 - atmos#214: atmos-lang confirms the bit.* rewrite: a direct call on the std module compiles to the same a_bit(...) as today's operators; as a value it is a native C function; bit.* take no clauses (static check).
+- atmos#214 names decided: bit.and/or/xor/not/shl/shr; atmos-lang implements on top of amp-arg with etc/mig-bit.py.
