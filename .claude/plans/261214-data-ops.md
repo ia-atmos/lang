@@ -473,9 +473,9 @@ this page.
   copy of the list of a thread (M2 of the review); and whether a copy
   keeps the sharing inside the value (today it never does, while a
   moved result does).
-- **data#9** Whether the move into a thread exists at all, or the lend
-  (freeze at the entry, unfreeze at the exit) replaces it; the lend
-  does not let the thread write in place.
+- **data#9** DECIDED (the author, 2026-12-14, "1"): both: the move
+  into a thread (it owns and writes; back by the result), and the lend
+  as freeze, `&x`, unfreeze (read only), with no mechanism of its own.
 
 Not a decision of the author, for the implementation: one walk in the
 runtime for "exclusive tree" in place of `freeze_chk` and `share_chk`,

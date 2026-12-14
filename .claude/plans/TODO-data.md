@@ -27,6 +27,14 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
   the borders of threads and locks, the start of a line) is NOT settled
   by this: he will discuss `*` again (data#4, and the borders).
 
+- data#9, the author 2026-12-14 ("1"): both exist. The move into a
+  thread (the thread owns the value, writes in place, and gives it back
+  by its result), and the lend (freeze before, `&x` in the list,
+  unfreeze after: the thread only reads), the lend with no mechanism of
+  its own. He then asked about the move (one reference? the way back?
+  only threads? a keyword? what it does? its meaning? an example):
+  answered in the chat; the spelling is data#2.
+
 ## Open
 
 - data#2 how the move is written in the list and the result of a thread.
@@ -36,4 +44,3 @@ The picture is `261214-data-ops.md`. Items are `data#N`, never reused.
 - data#6 the names.
 - data#7 unfreeze takes its value from a place, or is refused on globals.
 - data#8 one deep copy; sharing inside a copy.
-- data#9 the move into a thread, or only the lend.
