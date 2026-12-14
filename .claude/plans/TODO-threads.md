@@ -1519,3 +1519,26 @@ session changed to Opus 5.5).
 - The author, 2026-12-14, to "authorize the merge of `threads` into
   `main`" (head f04c2fde, gate green at 26a26a5a): "Sim". atmos-lang
   merges; this session does not.
+- 2026-12-14, branch `walk` from main 5a8d77d9 (after the merge of
+  `threads`, 75bc29a1): one walk for the exclusive tree, `a_tree_chk` in
+  tab.c, with a mode (`A_TREE_FREEZE`, `A_TREE_UNFREEZE`, `A_TREE_LEND`
+  for `move` into a thread, `A_TREE_OWN` for `share` and the moves of a
+  box). It replaces `exclusive_chk` (tab.c) and the body of `tree_chk`
+  (thread.c, now a wrapper that collects the parts). The messages of
+  move and share take the form of those of freeze ("shared table at @1",
+  "constant bytes at @name (a copy is data.copy)"); thread-23, 53, 54
+  regenerated. A move now also refuses a dead value (`a_is_fin`), as
+  freeze did. Checks: ASAN `make test` (cases 855), `make test-cfgs` 96,
+  TSan 0 on thread-19, 38, 76, 79, 81.
+- 2026-12-14, pico-astar (env-pico branch `astar`, ac1bff3, exs/astar/):
+  A* with threads on a frozen map, checked on main. Its points: (1) the
+  list takes only names, so `val from = a.at` before the thread; a
+  binding in the list (`thread (&map, from=a.at)`) is a question for the
+  author; (2) the message "'astar' is not frozen" for a module imported
+  with no `&`: now "is not a constant (expected a 'val' of '&[...]',
+  '&import ...' or a frozen function)", on `walk` 7856bc20; (3) `until
+  c, false` gives `false || c`, not a thread matter (to `atmos`).
+- The author, 2026-12-14, on a binding in the list of a thread
+  (`thread (&map, from=a.at)`), asked by pico-astar: "1". The list
+  takes only names, as the list of a lock; a value is declared before
+  the thread.

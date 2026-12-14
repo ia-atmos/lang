@@ -808,58 +808,120 @@ AStatus a_freeze_new (AVal t, int lit) {
     return A_OK;
 }
 
-// data.freeze and data.unfreeze walk the same exclusive tree: the tables
-// and strings in it, each held by one reference (at most `rc` for the
-// root), down to the leaves, which are static, constants or frozen
-// functions. To freeze (`unf` 0), the tables and strings are mutable or
-// frozen (an earlier frozen value inside is taken into the tree, so that
-// an unfreeze gives it back); to unfreeze (`unf` 1), they are frozen.
+// The exclusive tree (data#2, data#15): the tables and strings in a
+// value, each held by one reference (at most `rc` for the root), down to
+// the leaves. One walk for data.freeze, data.unfreeze, `move` and
+// `share`; the mode says what the leaves and the parts may be:
+// - A_TREE_FREEZE: parts mutable or frozen (an earlier frozen value
+//   inside is taken into the tree, so that an unfreeze gives it back);
+//   leaves static, constants, frozen functions;
+// - A_TREE_UNFREEZE: parts frozen; the same leaves;
+// - A_TREE_LEND (`move` into a thread): parts mutable and not pinned; a
+//   constant, a frozen value or a frozen function is a leaf, which goes
+//   by reference;
+// - A_TREE_OWN (`share`, `move` into or out of a box): parts mutable and
+//   not pinned; leaves static only (a box holds nothing of outside it).
+// `add`, if given, gets each part.
 static int frozen_of (AVal v) {
     return (v.type == A_TAB) ? A_TAB_OF(v)->frozen : A_STR_OF(v)->frozen;
 }
 
-static AStatus exclusive_chk (const char* op, AVal v, AVal k, int rc,
-                              int unf, int d)
+// "shared table", "pinned bytes", ...: `s` is one of the five states
+static const char* part_name (AVal v, const char* s) {
+    static const char* T[][2] = {
+        { "constant table", "constant bytes" },
+        { "frozen table",   "frozen bytes"   },
+        { "mutable table",  "mutable bytes"  },
+        { "shared table",   "shared bytes"   },
+        { "pinned table",   "pinned bytes"   },
+    };
+    int i = (s[0]=='c') ? 0 : (s[0]=='f') ? 1 : (s[0]=='m') ? 2 :
+            (s[0]=='s') ? 3 : 4;
+    return T[i][v.type != A_TAB];
+}
+
+// `hint` follows the message: "" or " (...)"
+static AStatus tree_err (const char* op, const char* what, AVal k, int d,
+                         const char* hint)
 {
+    if (d == 0) {
+        return a_error("invalid %s : %s%s", op, what, hint);
+    }
+    if (k.type == A_INT) {
+        return a_error("invalid %s : %s at @%lld%s", op, what,
+            (long long) k.u.i, hint);
+    } else if (k.type == A_TAG) {
+        return a_error("invalid %s : %s at @%s%s", op, what,
+            A_STR_OF(k)->s, hint);
+    }
+    return a_error("invalid %s : %s at a key of type %s%s", op, what,
+        a_typename(k), hint);
+}
+
+static AStatus tree_chk (const char* op, AVal v, AVal k, int rc, int mode,
+                         void (*add)(AObj*, void*), void* ctx, int d)
+{
+    int mv = (mode==A_TREE_LEND || mode==A_TREE_OWN);
     if (v.type!=A_TAB && v.type!=A_STR) {
         const char* bad = frozen_bad(v);
-        return (bad == NULL) ? A_OK : frozen_err(op, bad, k);
+        if (bad==NULL && mode==A_TREE_OWN && A_DYN(v)) {
+            bad = "frozen function";
+        }
+        return (bad == NULL) ? A_OK : tree_err(op, bad, k, d,
+            (mode == A_TREE_OWN) ? " (a copy is data.copy)" : "");
     }
     int f = frozen_of(v);
+    if (mv && f!=0) {
+        if (mode == A_TREE_LEND) {
+            return A_OK;
+        }
+        // a box holds nothing of outside it
+        return tree_err(op, (f == A_CONST)
+            ? part_name(v, "constant") : part_name(v, "frozen"), k, d,
+            " (a copy is data.copy)");
+    }
     if (f == A_CONST) {
         return A_OK;
     }
-    if (unf && f==0) {
+    if (mode==A_TREE_UNFREEZE && f==0) {
         // a mutable value inside, which no freeze made
-        return frozen_err(op, (v.type==A_TAB) ? "mutable table"
-                                              : "mutable bytes", k);
+        return tree_err(op, part_name(v, "mutable"), k, d, "");
     }
     if (a_is_fin(v)) {
         return a_err_fin(v);
     }
     if (v.u.o->rc > rc) {
-        if (d == 0) {
-            return a_error("invalid %s : shared %s", op,
-                (v.type==A_TAB) ? "table" : "bytes");
-        }
-        return frozen_err(op, (v.type==A_TAB) ? "shared table"
-                                              : "shared bytes", k);
+        return tree_err(op, part_name(v, "shared"), k, d, "");
+    }
+    if (mv && (v.u.o->pinned==1 || (v.u.o->pinned==2 && !A_SHR_IS(v.u.o)))) {
+        return tree_err(op, part_name(v, "pinned"), k, d, "");
     }
     if (d > A_DEEP_MAX) {
         return a_error("invalid %s : too deep", op);
+    }
+    if (add != NULL) {
+        add(v.u.o, ctx);
     }
     if (v.type == A_TAB) {
         uint32_t pos = 0;
         AVal kk, x;
         while (a_tab_next(A_TAB_OF(v), &pos, &kk, &x)) {
-            if (exclusive_chk(op, kk, kk, 1, unf, d+1) != A_OK ||
-                exclusive_chk(op, x,  kk, 1, unf, d+1) != A_OK)
+            // a constant or frozen string is a key as a tag is (a field)
+            int field = (kk.type==A_STR && frozen_of(kk)!=0);
+            if ((!field && tree_chk(op, kk, kk, 1, mode, add, ctx, d+1) != A_OK) ||
+                tree_chk(op, x, kk, 1, mode, add, ctx, d+1) != A_OK)
             {
                 return A_ERROR;
             }
         }
     }
     return A_OK;
+}
+
+AStatus a_tree_chk (const char* op, AVal v, int rc, int mode,
+                    void (*add)(AObj*, void*), void* ctx)
+{
+    return tree_chk(op, v, a_nil(), rc, mode, add, ctx, 0);
 }
 
 // `to` for the root, `in` for the values inside (the pin, the block and
@@ -900,7 +962,7 @@ AStatus a_freeze (AVal v, int extra) {
     if (A_THR_FOREIGN(v.u.o)) {
         return a_error("invalid freeze : value of outside the thread");
     }
-    if (exclusive_chk("freeze", v, a_nil(), 1+extra, 0, 0) != A_OK) {
+    if (a_tree_chk("freeze", v, 1+extra, A_TREE_FREEZE, NULL, NULL) != A_OK) {
         return A_ERROR;
     }
     exclusive_set(v, A_FROZEN_ROOT, A_FROZEN);
@@ -926,7 +988,7 @@ AStatus a_unfreeze (AVal v, int extra) {
     if (A_THR_FOREIGN(v.u.o)) {
         return a_error("invalid unfreeze : value of outside the thread");
     }
-    if (exclusive_chk("unfreeze", v, a_nil(), 1+extra, 1, 0) != A_OK) {
+    if (a_tree_chk("unfreeze", v, 1+extra, A_TREE_UNFREEZE, NULL, NULL) != A_OK) {
         return A_ERROR;
     }
     exclusive_set(v, 0, 0);

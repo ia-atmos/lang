@@ -1,1 +1,1 @@
-thread-32.atm : line 4 : near 'thread' : invalid thread : 'to' is not frozen
+thread-32.atm : line 4 : near 'thread' : invalid thread : 'to' is not a constant (expected a 'val' of '&[...]', '&import ...' or a frozen function)

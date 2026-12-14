@@ -1,1 +1,1 @@
-thread-57.atm : line 6 : near 'lock' : invalid lock : 'guarda' is not frozen
+thread-57.atm : line 6 : near 'lock' : invalid lock : 'guarda' is not a constant (expected a 'val' of '&[...]', '&import ...' or a frozen function)

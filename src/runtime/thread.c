@@ -265,65 +265,20 @@ static const char* what (AVal v) {
     return a_typename(v);
 }
 
-// The exclusive tree of a move (the author, 2026-12-14, data#2): the
-// value has one reference, its place, and each mutable table or string in
-// it has one, from inside it; nothing outside reaches a mutable part of
-// it. A static or a frozen value inside stays as it is (`frozen`), or is
-// an error (a shared box holds nothing of outside it). `l` gets the
-// mutable objects. `who` names the operation in the message.
+static void objs_add_cb (AObj* o, void* ctx) {
+    objs_add((Objs*) ctx, o);
+}
+
+// The exclusive tree of a move or a share (data#2): the walk of tab.c;
+// `frozen` lets a frozen value inside go by reference (to a thread), or
+// not (a box holds nothing of outside it). `l` gets the mutable parts.
 static AStatus tree_chk (AVal v, Objs* l, int frozen, const char* who, int depth) {
+    (void) depth;
     if (!A_DYN(v)) {
         return A_OK;
     }
-    if (depth > A_DEEP_MAX) {
-        return a_error("invalid %s : too deep", who);
-    }
-    if (is_frozen(v)) {
-        if (frozen) {
-            return A_OK;
-        }
-        return a_error("invalid %s : unexpected %s (a copy is data.copy)",
-            who, (v.type==A_FUNC) ? "function" : what(v));
-    }
-    if (v.type!=A_TAB && v.type!=A_STR) {
-        return a_error("invalid %s : unexpected %s", who, what(v));
-    }
-    if (v.u.o->rc != 1) {
-        return a_error("invalid %s : %s with more than one reference",
-            who, what(v));
-    }
-    if (v.u.o->pinned==1 || (v.u.o->pinned==2 && !A_SHR_IS(v.u.o))) {
-        return a_error("invalid %s : pinned %s", who, what(v));
-    }
-    objs_add(l, v.u.o);
-    if (v.type == A_STR) {
-        return A_OK;
-    }
-    ATab* t = A_TAB_OF(v);
-    for (uint32_t i=0; i<t->an; i++) {
-        AStatus st = tree_chk(t->arr[i], l, frozen, who, depth+1);
-        if (st != A_OK) {
-            return st;
-        }
-    }
-    for (uint32_t i=0; i<t->en; i++) {
-        AEnt* e = &t->ents[i];
-        if (e->v.type == A_NIL) {
-            continue;
-        }
-        // a frozen string is a key as a tag is (a field)
-        if (!(e->k.type==A_STR && a_is_frozen(e->k))) {
-            AStatus st = tree_chk(e->k, l, frozen, who, depth+1);
-            if (st != A_OK) {
-                return st;
-            }
-        }
-        AStatus st = tree_chk(e->v, l, frozen, who, depth+1);
-        if (st != A_OK) {
-            return st;
-        }
-    }
-    return A_OK;
+    return a_tree_chk(who, v, 1, frozen ? A_TREE_LEND : A_TREE_OWN,
+        objs_add_cb, l);
 }
 
 static void keep_take (AVal* x, void* ctx) {
