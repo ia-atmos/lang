@@ -112,5 +112,9 @@ birds-11 Main (the author, env-pico 0623e5c, #72 there): a `task Main` holds
 the pools and the `par`; the pause stays outside it, `pin main = spawn
 Main()` and `mute main(true/false)` as in rocks; no `:Pause`, no `mute on`.
 
+rocks keys (env-pico 60a07764, atmos-envs#23 key rule): a key with a char
+and no tag has its char as `key`, so ts.atm uses `it.key` alone (was
+`it.key || it.char`).
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
