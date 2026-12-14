@@ -1,0 +1,10 @@
+import os, vector, is ; ;; os.date as in Lua (atmos-libs#39a): strftime, `!` for UTC, "*t"
+;; 1e9 is 2001-09-09 01:46:40 UTC: the same month in any time zone
+print(os.date("%Y_%m", 1000000000), os.date("%%|%Y", 1000000000))
+print(os.date("!%Y-%m-%d %H:%M:%S", 1000000000), os.date("!%c", 0))
+print(os.date("!*t", 1000000000))
+print(os.date("*t", 1000000000).year, type(os.date()))
+print("[" ++ os.date("", 0) ++ "]", #os.date(vector.repeat("%Y", 100), 0))
+print(is.deep(os.date("%Y"), os.date("%Y", os.time())))
+print(catch true { os.date(10) })
+print(catch true { os.date("%Y", "x") })
