@@ -738,3 +738,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico main 4292f58d: CI pins lang f62f2f8b (current main); 79/79 plain and ASAN; exs (rocks, storm, astar, birds) build; one *"abc" in tst/get-pixmap.atm became a plain literal.
 - pico-astar: the author "Pedir o merge" for astar 2b85a1b (goal blinks in the winner's color); env-pico asked to merge (its main moved to 4292f58d, so not a fast-forward).
 - env-pico: astar 2b85a1b merged into main as f80a3a94 (no-ff); exs/astar runs plain and ASAN.
+- env-pico#76 -> atmos#214: `f &[...]` is a binary `&`; asked the author whether `&[` becomes a call argument (Atom).
