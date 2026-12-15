@@ -808,3 +808,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-sdl 3cc6003: rocks uses math.clamp and math.random [1,-1]; tests pass, images identical.
 - env-pico: CI pin lang a86ca549 (aaaf702d); rocks compiles and runs plain+ASAN; 79/79.
 - env-pico#85 -> atmos#221: use-after-free of an interned tag at exit in rocks; to atmos-lang.
+- atmos#221 cause: math.random(v) missing incref (#220); fix on branch random-vec-ref c98f080e.
