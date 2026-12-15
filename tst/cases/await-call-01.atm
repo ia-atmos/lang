@@ -1,0 +1,11 @@
+;; a bare `await` takes no `<-` or `<--` after it (atmos#215): the
+;; argument goes in the call, or the parentheses say what is called
+task T (a, t) { [a, t] }
+val r = await T(1, &[10])
+print(r)
+func g (v) { v@0 }
+val s = await T(3, 30) --> g
+print(s)
+task U () { \(x) { x * 2 } }
+val u = (await U()) <- 5
+print(u)

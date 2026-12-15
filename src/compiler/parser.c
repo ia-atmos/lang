@@ -2972,6 +2972,15 @@ static Expr* pipe (Tk tk, Expr* f, Expr* e, int first) {
 // prefix operator over it (#65).
 static int PIPED = 0;
 
+// `await T(a) <- x` would be `(await T(a))(x)`, a call of the result of
+// the task, not `await T(a, x)` as `spawn T(a) <- x` is: an error, as
+// `await x * 1ms` (atmos#215)
+static void await_bare (Expr* e) {
+    if (e->bare!=NULL && !strcmp(e->bare,"await")) {
+        err(TK1, "invalid await : use parentheses to disambiguate");
+    }
+}
+
 static Expr* parser_3_met (Expr* pre) {
     Expr* e = pre ? pre : parser_2_suf(NULL);
     int piped = 0;
@@ -2979,6 +2988,9 @@ static Expr* parser_3_met (Expr* pre) {
         Tk tk = TK0;
         e = pipe(tk, parser_2_suf(NULL), e, 1);
         piped = 1;
+    }
+    if (check_str("<-")) {
+        await_bare(e);
     }
     if (accept_str("<-")) {
         Tk tk = TK0;
@@ -3209,6 +3221,7 @@ static Expr* parser_6_pip (Expr* pre) {
             e = pipe(tk, parser_5_bin(NULL), e, 1);
             e->out = "-->";
         } else if (check_str("<--")) {
+            await_bare(e);
             // right to left
             check_mix(e, "<--");
             next();

@@ -1,0 +1,2 @@
+task T (a, t) { [a, t] }
+val x = await T(1) <- &[10]
