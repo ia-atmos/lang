@@ -1916,3 +1916,17 @@ Gate on main af872732 + bit-mod: clean, asan make test 0 fail (19
 fsanitize; cases 868, golden 443, cli 72, guide 15), test-cfgs 96;
 main moved by plans only, merged again as bbd3fa98, tree equal to the
 gated one outside .claude. Ports migrate now (pico-1oom in its session).
+
+## await-pipe: a bare await followed by <- or <-- is an error (atmos#215): merged into main 0b297b1b (2026-12-15)
+
+From sdl-pingus's finding: `await T(a) <- x` read as `(await T(a))(x)`.
+The author chose option (a) here ("A") and approved the merge ("sim").
+Branch await-pipe 29ddc060 (from main 11a7966c).
+- "invalid await : use parentheses to disambiguate" after a bare await,
+  as for `await x * 1ms`; `-->` unchanged; manual Await paragraph and an
+  Ambiguities row; cases await-err-04/05, await-call-01.
+- Ports: 0 sites; compile errors of the 50 programs equal on main and
+  branch.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 871, golden
+443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
+tree equal to the gated one outside .claude.
