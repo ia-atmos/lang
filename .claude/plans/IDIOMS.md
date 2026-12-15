@@ -303,6 +303,8 @@ call, so it is built once, not at every frame:
 `pico.open &[ title=..., dim=[...] ]`, `pico.set.pencil &[ color=:white ]`,
 `await :key.dn &[char='p']`, `watching :key.dn &[key=:Enter] { ... }`.
 Since atmos#214, `f &[...]` is a call with no parentheses.
+The same holds for an inner table of literals when the outer table varies
+(pico-slides#115, the author's "Ok"): `pico.set.pencil [ color=f.bg, shape=&[style=:fill] ]`.
 
 A constant last argument goes with `f(a) <- &[...]`, not `<-- &[...]`
 (since #65, `&[...]` is a single unit). When the line passes 80 columns,

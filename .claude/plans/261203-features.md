@@ -782,3 +782,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - idioms (env-pico edits): sdl-tux 4abc6e7 (1 site; pub kept as table, read generically); 73/73 plain+ASAN.
 - idioms (env-pico edits): sdl-flare e47d84c (4 constant tables); 38 runs identical.
 - sdl-pingus: demos after bit + idioms, plain and ASAN 146/8/5, no port trace changed.
+- IDIOMS: inner constant table in a varying call table (pico-slides#115, 02396d4).
