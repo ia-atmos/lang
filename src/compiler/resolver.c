@@ -1662,6 +1662,12 @@ static void res (Expr* e) {
         }
 
         case E_SPAWN_BLK:
+            // a transparent block has no reference: no tag (atmos#216)
+            if (e->u.sblk.tag.str != NULL) {
+                err(e->u.sblk.tag, "invalid spawn : unexpected tag : "
+                    "a transparent task has no reference (use 'pin t = "
+                    "spawn %s {...}')", e->u.sblk.tag.str);
+            }
             // a transparent block shares the frame of its task
             chk_await(e->tk, "spawn");
             SBLKS++;

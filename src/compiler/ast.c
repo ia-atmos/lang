@@ -274,6 +274,9 @@ void ast_dump (Expr* e) {
                 ast_dump(e->u.spawn.pool);
                 printf(" ");
             }
+            if (e->u.spawn.tag.str != NULL) {
+                printf("%s ", e->u.spawn.tag.str);
+            }
             ast_dump(e->u.spawn.f);
             dump_list(&e->u.spawn.args);
             printf(")");
@@ -290,6 +293,9 @@ void ast_dump (Expr* e) {
             break;
         case E_SPAWN_BLK:
             printf("(spawn ");
+            if (e->u.sblk.tag.str != NULL) {
+                printf("%s ", e->u.sblk.tag.str);
+            }
             ast_dump(e->u.sblk.blk);
             printf(")");
             break;

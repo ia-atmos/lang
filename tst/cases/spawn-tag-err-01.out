@@ -1,0 +1,1 @@
+spawn-tag-err-01.atm : line 2 : near ':L' : invalid spawn : unexpected tag : a transparent task has no reference (use 'pin t = spawn :L {...}')

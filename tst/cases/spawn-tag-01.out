@@ -1,0 +1,24 @@
+:in	:L
+:L	nil	true
+:in	:K
+:in	:L.a
+:K	:L.a	true	:K
+:in	:P.a
+:in	:P.b
+:P.a
+:P.b
+:in	:L
+:in	:R
+:L	:R
+:in	:M
+:in	:N
+:M	:N
+:in	:B
+:B
+:out	:L
+:out	:P.a
+:out	:P.b
+:out	:L
+:out	:R
+:out	:M
+:out	:N

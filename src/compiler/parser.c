@@ -73,6 +73,7 @@ static const char* BINS[] = {
 
 static Expr* parser (void);
 static Expr* parser_1_prim (void);
+static Expr* parser_tagged (Tk tag);
 static Expr* parser_7_out (Expr* pre);
 static Patt* parser_await (void);
 static Patt* parser_await_blk (int blk);
@@ -969,11 +970,30 @@ static Expr* parser_proto (void) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // spawn {...}  |  spawn T(...)  |  spawn @ts T(...)
+// spawn [@ts] :L T(...)  |  pin t = spawn :L {...}: the instance is born
+// with the tag :L (atmos#216); `:L [...]`, `:L &[...]` stay tables
 static Expr* parser_spawn (void) {
     accept_str_err("spawn");
     Tk tk = TK0;
-    if (check_str("{")) {
+    Tk tag;
+    memset(&tag, 0, sizeof(tag));
+    Expr* pre = NULL;
+    Expr* pool = NULL;
+    if (accept_str("@")) {
+        pool = parser_at_err();
+    }
+    if (accept_tag(TK_TAG)) {
+        if (TK0.sep==TK1.sep &&
+            (check_tag(TK_ID) || check_str("(") || check_str("{")))
+        {
+            tag = TK0;
+        } else {
+            pre = parser_tagged(TK0);
+        }
+    }
+    if (pre==NULL && pool==NULL && check_str("{")) {
         Expr* e = mk(E_SPAWN_BLK, tk);
+        e->u.sblk.tag = tag;
         e->u.sblk.blk = parser_block();
         return e;
     }
@@ -982,10 +1002,10 @@ static Expr* parser_spawn (void) {
     e->u.spawn.cpat  = NULL;
     e->u.spawn.gkind = 0;
     e->u.spawn.gpat  = NULL;
-    if (accept_str("@")) {
-        e->u.spawn.pool = parser_at_err();
-    }
-    Expr* call = parser_6_pip(NULL);
+    e->u.spawn.pool  = pool;
+    e->u.spawn.tag   = tag;
+    Expr* call = (pre == NULL) ? parser_6_pip(NULL) :
+                 parser_6_pip(parser_5_bin(parser_2_suf(pre)));
     if (call->tag != E_CALL) {
         err(tk, "expected call syntax");
     }
@@ -1197,7 +1217,8 @@ static Expr* parser_dcl (void) {
             p->u.proto.task = 1;
             p->u.proto.blk  = spw->u.sblk.blk;
             Expr* e = mk(E_SPAWN, spw->tk);
-            e->u.spawn.f = p;
+            e->u.spawn.f   = p;
+            e->u.spawn.tag = spw->u.sblk.tag;
             spw = e;
         }
         dcl->u.dcl.set = spw;
@@ -2210,6 +2231,30 @@ static Expr* parser_1_prim (void) {
     return e;
 }
 
+// After a tag: :X  :X [...]  :X (...)  :X &[...]
+static Expr* parser_tagged (Tk tag) {
+    if ((check_str("(") || check_str("[")) && TK0.sep==TK1.sep) {
+        Expr* e = mk(E_TAGGED, tag);
+        e->u.tagged.e = parser_1_prim();
+        return e;
+    } else if (check_tag(TK_OP) && !strcmp(TK1.str,"&") &&
+               TK0.sep==TK1.sep)
+    {
+        // a constant gets its tag in its constructor (atmos-const#13a)
+        next();
+        accept_str_err("[");
+        Expr* e = mk(E_TAGGED, tag);
+        int angle = ANGLE;
+        ANGLE = 0;
+        e->u.tagged.e = parser_table();
+        ANGLE = angle;
+        konst_mark(e);
+        return e;
+    } else {
+        return mk(E_TAG, tag);
+    }
+}
+
 static Expr* parser_1_prim_ (void) {
     // lock x {...} (atmos-threads#3), a keyword with threads only
     if (shr_kw("lock")) {
@@ -2292,27 +2337,7 @@ static Expr* parser_1_prim_ (void) {
 
     // tag: :X  :X [...]  :X (...)  :X &[...]
     } else if (accept_tag(TK_TAG)) {
-        Tk tag = TK0;
-        if ((check_str("(") || check_str("[")) && TK0.sep==TK1.sep) {
-            Expr* e = mk(E_TAGGED, tag);
-            e->u.tagged.e = parser_1_prim();
-            return e;
-        } else if (check_tag(TK_OP) && !strcmp(TK1.str,"&") &&
-                   TK0.sep==TK1.sep)
-        {
-            // a constant gets its tag in its constructor (atmos-const#13a)
-            next();
-            accept_str_err("[");
-            Expr* e = mk(E_TAGGED, tag);
-            int angle = ANGLE;
-            ANGLE = 0;
-            e->u.tagged.e = parser_table();
-            ANGLE = angle;
-            konst_mark(e);
-            return e;
-        } else {
-            return mk(E_TAG, tag);
-        }
+        return parser_tagged(TK0);
 
     // table: [...]
     } else if (accept_str("[")) {
