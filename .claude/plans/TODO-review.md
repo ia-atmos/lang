@@ -119,5 +119,12 @@ and no tag has its char as `key`, so ts.atm uses `it.key` alone (was
 Pipe of a frozen literal (env-pico e647d6ed): `f(a) <-- &[...]` is now
 `f(a) <- &[...]` in rocks (5) and birds-11 (1), since lang #65 parses it.
 
+Constant tables as frozen literals (the author, env-pico eb39666, 0636709,
+052cd8a, de2e696, 2026-12-14): `pico.open &[...]`, `pico.set.pencil &[...]`,
+`await :key.dn &[char='p']`, `watching :key.* &[...]`; `<-` argument on the
+next line past 80 columns; rocks Battle imported as the task, shorter
+comments. 2026-12-15: idioms sent to atmos (IDIOMS, relay to the apps);
+env-web asked to sync with env-pico exs (rocks gen.py, birds guide).
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
