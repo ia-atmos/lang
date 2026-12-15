@@ -799,3 +799,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico#83 -> atmos#219: math.clamp(v, min, max); queued for the author.
 - atmos#216 merged (lang d9b78216); #218 declined; #217 on branch skip-cnd 5034edff (merge asked in atmos-lang).
 - atmos#219 decided: math.clamp(v, min, max) only; atmos-lang implements.
+- env-pico#84 -> atmos#220: math.random(vector) picks an element; asked the author.
