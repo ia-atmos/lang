@@ -4594,6 +4594,10 @@ Any other expression requires the value form `await(e)`.
 As a call with no parenthesis, a bare await cannot be an operand of a
 binary operator: `await t.ms * 1ms` is an error, written `await(t.ms * 1ms)`
 or `(await t.ms) * 1ms`; and `"x" ++ await e` is written `"x" ++ (await e)`.
+Nor can it take a pipe `<-` or `<--` after it: `await T(a) <- &[...]` would
+call the result of the task, not pass `&[...]` to it as
+`spawn T(a) <- &[...]` does; it is an error, written `await T(a, &[...])`, or
+`(await T(a)) <- x` to call the result.
 
 The full combinators (`!`, `&&`, `||`) require the `<...>` form, with angle
 brackets (instead of parenthesis) as delimiters.
@@ -6351,6 +6355,7 @@ may surprise a naive reading:
 |-------------------|-----------------------|-------------------------|--------------------------|
 | [await](#await)   | `await 20min + 1s`    | error: use parenthesis  | `(await 20min) + 1s`, `await(20min + 1s)` |
 | [await](#await)   | `<a > b>`             | error: use parenthesis  | `<(a > b)>`              |
+| [await](#await)   | `await T(a) <- x`     | error: use parenthesis  | `await T(a, x)`, `(await T(a)) <- x` |
 | [table](#table)   | `:X` ⏎ `[]`           | `:X ; []`               | `:X []`                  |
 | [calls](#calls)   | `f` ⏎ `(x)`           | `f ; (x)`               | `f(x)`                   |
 | [calls](#calls)   | `f :X []`             | `f(:X [])`              | `f(:X) []`               |
