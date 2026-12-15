@@ -1930,3 +1930,22 @@ Branch await-pipe 29ddc060 (from main 11a7966c).
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 871, golden
 443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
 tree equal to the gated one outside .claude.
+
+## lam-amp: & of an open function written in place is a compile error (atmos-lang#82): merged into main 2c0d1952 (2026-12-15)
+
+From pico-1oom #82 (author, via pico-1oom): every `\` frozen by rule.
+Measured: 1751 of 1816 `\` in the ports are not frozen today (1582 only
+for plain `import` globals; 200 if `import` counted); the author said
+"Não" and chose instead: `&\{...}` / `&func () {...}` checked at compile
+time ("Sim"), then approved the merge ("Sim").
+Branch lam-amp 10629429 (from main).
+- resolver amp_all after closed_all: "invalid '&' : expected constant :
+  got open function : 'm' is not a constant" (or "native code"); the
+  runtime used the same `closed`, so only programs that failed at run
+  time now fail earlier. Manual Checking paragraph; cases amp-fn-01,
+  amp-fn-err-01..04.
+- Ports: no `&\`; compile output of the 50 programs equal on main and
+  branch.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 876, golden
+443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
+tree equal to the gated one outside .claude.
