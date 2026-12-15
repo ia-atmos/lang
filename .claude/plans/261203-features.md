@@ -804,3 +804,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#217 merged (lang e1b9518c); env-pico told to move its pin. #219/#220 on branch math-clamp.
 - env-pico: CI pin lang 9e6e80b7 (53af433e), 79/79 plain+ASAN; rocks needs math-clamp to compile.
 - atmos#219/#220 on branch math-clamp 188000c2 (ASAN green, cfgs 96, ports unchanged); merge asked in atmos-lang.
+- atmos#219/#220 merged (lang ae148ba1); env-pico (pin) and env-sdl (rocks between -> clamp) told.
