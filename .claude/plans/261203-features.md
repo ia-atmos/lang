@@ -787,3 +787,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#215 merged: lang main 0b297b1b (await + <- is a compile error); ports unaffected.
 - idioms (env-pico edits): pico-frescogo 52f909b (9 awaits/watchings filter -> &[key=X]); 45/46 as before. All apps done (pico-1oom adopts as it touches code).
 - IDIOMS: <- at the start of the continuation line (env-pico 67afa79); kind as the value's tag (env-pico 082ecf2). Both by the author, checked in git.
+- sdl-pingus 7b0c2b9: <- at the start of 11 continuation lines; tests pass.
