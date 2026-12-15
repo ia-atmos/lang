@@ -784,3 +784,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-pingus: demos after bit + idioms, plain and ASAN 146/8/5, no port trace changed.
 - IDIOMS: inner constant table in a varying call table (pico-slides#115, 02396d4).
 - atmos#215: the author chose (a) in atmos-lang; branch await-pipe 29ddc060; merge asked there.
+- atmos#215 merged: lang main 0b297b1b (await + <- is a compile error); ports unaffected.
