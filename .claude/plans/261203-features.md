@@ -812,3 +812,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico: CI pin lang c9df7b43 (with the #221 fix); rocks runs 15 s plain+ASAN with no errors; 79/79.
 - IDIOMS from env-pico#87 (the author's rocks/birds rewrite, list approved by him): A1-A6 fixed (to.tag :hash, to.stringf, &[] computed, C precedence, kind as task tag, main); B7 moved; C9-17 and D18-20 added; B8 kept (env docs are in each env repo).
 - env-pico#89 -> atmos#222: mute emits :mute/:unmute (or :mute [bool]); to atmos-lang.
+- atmos#222 decided: mute emits :mute [true/false]; defer :mute/:unmute sections removed; atmos-lang implements.
