@@ -137,7 +137,8 @@ R=tasks(3)]`; `watching :any ships` gives the ship `t` and `match t.pub`
 picks the winner, so `Ship` returns nothing; battle comments shortened.
 
 env-web resync asked (the author, #29, 2026-12-15) for env-pico 082ecf2,
-67afa79, 826ffc0.
+67afa79, 826ffc0; done in env-web 27e0f47 (rocks 1-9 regenerated, steps 4-6
+name the top-level pools `shot_pools`; tests, Chromium and CI green), reviewed: ok.
 
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
