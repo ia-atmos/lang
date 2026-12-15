@@ -796,3 +796,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#216 decided (a): spawn [@ts] :L T(), also pin t = spawn :L {}; atmos-lang implements.
 - env-pico#82 -> atmos#217 (skip (cnd)) and #218 (dynamic tag at spawn); to atmos-lang for evaluation.
 - atmos#216: branch spawn-tag 16db6b86 (ASAN green, cfgs 96, ports unchanged); merge asked to the author.
+- env-pico#83 -> atmos#219: math.clamp(v, min, max); queued for the author.
