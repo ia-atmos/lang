@@ -132,5 +132,9 @@ same side by `??` on the hierarchy, `V.pos` -> `V.x`); 67afa79, `<-` at the
 start of the continuation line (rocks, birds-11). Correction sent to atmos
 (the 80-column rule had `<-` at the end).
 
+env-pico 826ffc0 (the author, 2026-12-15): rocks `shots = [L=tasks(3),
+R=tasks(3)]`; `watching :any ships` gives the ship `t` and `match t.pub`
+picks the winner, so `Ship` returns nothing; battle comments shortened.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
