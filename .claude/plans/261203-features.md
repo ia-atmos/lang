@@ -779,3 +779,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - idioms (env-pico edits): ray-lessmilk a523211 (83 constant tables on calls; Motion pub = pause flag); 36/36 identical.
 - idioms (env-pico edits): sdl-snkrx d9b5476 (56 calls; pub of 3 widgets); 47/47 identical.
 - atmos#214 migration: pico-1oom 1416124 (530 sites, 54 files); all oracles identical, ASAN ok. All 11 ports migrated.
+- idioms (env-pico edits): sdl-tux 4abc6e7 (1 site; pub kept as table, read generically); 73/73 plain+ASAN.
