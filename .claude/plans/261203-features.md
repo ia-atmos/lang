@@ -789,3 +789,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - IDIOMS: <- at the start of the continuation line (env-pico 67afa79); kind as the value's tag (env-pico 082ecf2). Both by the author, checked in git.
 - sdl-pingus 7b0c2b9: <- at the start of 11 continuation lines; tests pass.
 - sdl-snkrx 3010324: <- at the start of 4 continuation lines; 47/47 identical.
+- value-tag idiom: the author "So no IDIOMS" (2026-12-15): not relayed to the apps.
