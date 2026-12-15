@@ -2016,3 +2016,23 @@ Author approval here ("sim"). Branch random-vec-ref c98f080e.
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 883, golden
 443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
 tree equal to the gated one outside .claude.
+
+## mute-evt: mute emits :mute [true]/[false], defer sections removed (atmos#222): merged into main 9ab9183f (2026-12-15)
+
+Decided in atmos ("Sim e remover secoes"); merge approved here ("sim").
+Branch mute-evt 20c65343.
+- `mute` emits `:mute [true]` to its target before silencing it; unmute
+  emits `:mute [false]` after the zero tick; only on a change. The
+  delivery (MUTE_TIME) skips what is muted inside, whatever its pattern;
+  `mute on` blocks through their trail. A reaction that mutes the target:
+  "invalid mute : expected unmuted task"; one that ends it: the target
+  counts as muted, with nothing to silence.
+- Defer sections `:mute`/`:unmute` and the runtime hooks removed; `:exit`
+  and plain defer stay; `defer { :mute {...} }` points to the event.
+- `await(true)`/`watching true` wake on it: golden 0194, 0195, 0486 and
+  cases/mute-03 outputs changed.
+- Cases mute-evt-01..05, mute-evt-err-01, defer-exit-01,
+  defer-err-mute-01/02; ast defer-exit-1. Manual Defer and Mute.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 887, golden 443),
+test-cfgs 96; ports: compile output of the 50 programs equal. main moved
+by .claude only, merged tree equal to the gated one outside .claude.
