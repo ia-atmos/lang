@@ -777,3 +777,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - idioms (env-pico edits): pico-slides, rule 1 at 4 sites; 60/60 plain+ASAN; commit to follow.
 - idioms: sdl-pingus 56d726c (47 sites of rule 1/2). Found atmos#215: await T(a) <- &[...] passes nil; to atmos-lang.
 - idioms (env-pico edits): ray-lessmilk a523211 (83 constant tables on calls; Motion pub = pause flag); 36/36 identical.
+- idioms (env-pico edits): sdl-snkrx d9b5476 (56 calls; pub of 3 widgets); 47/47 identical.
