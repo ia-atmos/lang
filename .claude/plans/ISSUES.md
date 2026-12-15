@@ -1968,3 +1968,18 @@ approved the merge here ("faca o merge"). Branch spawn-tag 16db6b86.
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 879, golden
 443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
 tree equal to the gated one outside .claude.
+
+## skip-cnd: a conditional skip (atmos#217): merged into main e1b9518c (2026-12-15)
+
+From env-pico#82 (rocks battle.atm:62). The author approved it here
+("#217: sim") and the merge ("sim"). Branch skip-cnd 5034edff.
+- `skip cnd` is `if cnd { skip }`: one condition, a statement argument
+  with or without parentheses; `skip a, b` is "invalid skip : expected
+  a single condition"; bare `skip` and `skip()` unchanged. Manual Skip
+  and Statement Arguments; case skip-cnd-01; skip-err-04/05 updated.
+- Ports: compile output of the 50 programs equal on main and branch;
+  43 sites of `if cnd {` / `skip` / `}` could use it (not migrated).
+  env-pico rocks at 78e509e compiles with it.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 880, golden
+443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
+tree equal to the gated one outside .claude.
