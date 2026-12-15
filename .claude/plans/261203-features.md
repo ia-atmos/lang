@@ -802,3 +802,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico#84 -> atmos#220: math.random(vector) picks an element; asked the author.
 - atmos#220 decided: math.random(vector); atmos-lang implements.
 - atmos#217 merged (lang e1b9518c); env-pico told to move its pin. #219/#220 on branch math-clamp.
+- env-pico: CI pin lang 9e6e80b7 (53af433e), 79/79 plain+ASAN; rocks needs math-clamp to compile.
