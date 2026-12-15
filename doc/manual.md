@@ -5522,6 +5522,10 @@ es -> iter.v -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5
 - `math.floor(x)`, `math.ceil(x)`: rounds `x` down or up to an integer
 - `math.abs(x)`: the absolute value of `x`
 - `math.min(...)`, `math.max(...)`: the smallest or largest argument
+- `math.clamp(v, min, max)`: `v` limited to `[min, max]`, that is, `min` if
+  `v` is smaller, `max` if it is larger, and `v` otherwise; the value comes
+  first, as in `x -> math.clamp(0, 100)`; a `min` larger than `max` raises
+  `invalid argument to 'clamp' : empty interval`
 - `math.sqrt(x)`, `math.exp(x)`, `math.log(x)`: as in C
 - `math.sin(x)`, `math.cos(x)`, `math.tan(x)`, `math.asin(x)`, `math.acos(x)`:
   as in C, in radians

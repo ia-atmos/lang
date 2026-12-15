@@ -754,6 +754,30 @@ static AStatus math_max (AFunc* self, int argc, AVal* argv) {
     return math_minmax(1, argc, argv);
 }
 
+// math.clamp(v, min, max): `v` limited to [min, max], the value first for
+// `x -> math.clamp(lo, hi)`; the chosen one keeps its subtype; an error if
+// min > max (atmos#219)
+static AStatus math_clamp (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    double x = 0;
+    for (int i=0; i<3; i++) {
+        if (argn(argc, argv, i, "clamp", &x) != A_OK) {
+            return A_ERROR;
+        }
+    }
+    if (a_num_cmp(argv[1], argv[2]) == 1) {
+        return a_error("invalid argument to 'clamp' : empty interval");
+    }
+    if (a_num_cmp(argv[0], argv[1]) == -1) {
+        a_push(argv[1]);
+    } else if (a_num_cmp(argv[0], argv[2]) == 1) {
+        a_push(argv[2]);
+    } else {
+        a_push(argv[0]);
+    }
+    return A_OK;
+}
+
 // bit.and(a, b), bit.or, bit.xor, bit.shl(a, n), bit.shr(a, n),
 // bit.not(a) (atmos#214): the bitwise operations, on integers. A direct
 // call `bit.and(a, b)` is compiled to the operation itself; these
@@ -2042,6 +2066,7 @@ static void mod_math (void) {
     field(atm_g_math, "pow",        math_pow);
     field(atm_g_math, "min",        math_min);
     field(atm_g_math, "max",        math_max);
+    field(atm_g_math, "clamp",      math_clamp);
     field(atm_g_math, "random",     math_random);
     field(atm_g_math, "randomseed", math_randomseed);
     konst(atm_g_math, "huge", a_num(INFINITY));
