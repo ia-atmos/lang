@@ -5536,6 +5536,10 @@ es -> iter.v -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5
 - `math.floor(x)`, `math.ceil(x)`: rounds `x` down or up to an integer
 - `math.abs(x)`: the absolute value of `x`
 - `math.min(...)`, `math.max(...)`: the smallest or largest argument
+- `math.clamp(v, min, max)`: `v` limited to `[min, max]`, that is, `min` if
+  `v` is smaller, `max` if it is larger, and `v` otherwise; the value comes
+  first, as in `x -> math.clamp(0, 100)`; a `min` larger than `max` raises
+  `invalid argument to 'clamp' : empty interval`
 - `math.sqrt(x)`, `math.exp(x)`, `math.log(x)`: as in C
 - `math.sin(x)`, `math.cos(x)`, `math.tan(x)`, `math.asin(x)`, `math.acos(x)`:
   as in C, in radians
@@ -5548,6 +5552,14 @@ es -> iter.v -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5
   `math.random(m, n)` and former versions of Atmos, `b` is excluded, as in a
   range: `math.random(0, 1)` is always `0`, and a coin is `math.random(0, 2)`
   (`etc/review-ranges.py` lists the calls of a project to review)
+- `math.random(v)`: an element of the vector `v` (a table with positions
+  `0` to `#v-1`, or a [slice](#slices) of one), at random, as
+  `v@(math.random(#v))`, from the same generator:
+  `math.random [1,-1]`, `math.random &[true,false]`,
+  `math.random [:red,:green,:blue]`; an empty vector raises
+  `invalid argument to 'random' : empty vector`, and a table with keys of
+  its own, bytes, or any other value, an error as
+  `invalid argument to 'random' : expected number or vector : got dictionary`
 - `math.randomseed(n)`: sets the seed of the random numbers, which then are the
   same at each run; with no `n`, a seed of its own (from the time, the clock
   and an address), so that the numbers differ at each run, as in Lua 5.4;

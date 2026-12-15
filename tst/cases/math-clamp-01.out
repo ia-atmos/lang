@@ -1,0 +1,8 @@
+5	0	10
+0	10	7
+2.5	10	0.5
+100	0
+0.5
+false	invalid argument to 'clamp' : empty interval
+false	invalid argument to 'clamp' : expected number : got nil
+false	invalid argument to 'clamp' : expected number : got bytes

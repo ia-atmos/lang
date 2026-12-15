@@ -1,0 +1,15 @@
+;; math.clamp(v, min, max): v limited to [min, max] (atmos#219)
+import math
+print(math.clamp(5, 0, 10), math.clamp(-3, 0, 10), math.clamp(15, 0, 10))
+print(math.clamp(0, 0, 10), math.clamp(10, 0, 10), math.clamp(7, 7, 7))
+;; the chosen value keeps its subtype
+print(math.clamp(2.5, 0, 10), math.clamp(12.5, 0, 10), math.clamp(-1, 0.5, 1.5))
+;; the value first: a pipe
+val x = 150
+print(x -> math.clamp(0, 100), (-x) -> math.clamp(0, 100))
+val y = 0.75 -> math.clamp(0.0, 0.5)
+print(y)
+;; errors: an empty interval, a value that is not a number
+print(catch true { math.clamp(1, 10, 0) })
+print(catch true { math.clamp(1, 0) })
+print(catch true { math.clamp("1", 0, 10) })
