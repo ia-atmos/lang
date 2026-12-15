@@ -793,3 +793,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-1oom#82 (the author, 12:13): every \ lambda frozen, func for closures; atmos-lang measured: 96% of 1816 lambdas not frozen today, 11% if plain import counted as constant; open points (plain import, no it in func) asked to the author in atmos-lang.
 - pico-1oom#82: the author declined "every \\ frozen"; instead &\{...}/&func not frozen is a compile error; merged lang main 2c0d1952; ports unchanged.
 - env-pico#81 -> atmos#216: tag at the spawn (spawn :L T()); to atmos-lang for evaluation.
+- atmos#216 decided (a): spawn [@ts] :L T(), also pin t = spawn :L {}; atmos-lang implements.
