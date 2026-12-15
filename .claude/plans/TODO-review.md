@@ -124,7 +124,7 @@ Constant tables as frozen literals (the author, env-pico eb39666, 0636709,
 `await :key.dn &[char='p']`, `watching :key.* &[...]`; `<-` argument on the
 next line past 80 columns; rocks Battle imported as the task, shorter
 comments. 2026-12-15: idioms sent to atmos (IDIOMS, relay to the apps);
-env-web synced with env-pico de2e696 (env-web c0b2a9c: rocks-09 from the modules by sync.py, steps by gen.py; birds steps taken directly; tests and CI green), reviewed by atmos-review: ok. Storm/astar in env-web: pending with the author (#28).
+env-web synced with env-pico de2e696 (env-web c0b2a9c: rocks-09 from the modules by sync.py, steps by gen.py; birds steps taken directly; tests and CI green), reviewed by atmos-review: ok. Storm/astar in env-web: no, only birds and rocks (the author, #28).
 
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
