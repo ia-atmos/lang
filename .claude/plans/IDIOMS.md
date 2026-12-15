@@ -308,11 +308,12 @@ The same holds for an inner table of literals when the outer table varies
 
 A constant last argument goes with `f(a) <- &[...]`, not `<-- &[...]`
 (since #65, `&[...]` is a single unit). When the line passes 80 columns,
-the `<-` stays on the line and the argument goes on the next one:
+the continuation line starts with the `<-` (the author, env-pico 67afa79,
+2026-12-15):
 
 ```
-pico.output.draw.image("res/pause.png") <-
-    &['%', x=0.5, y=0.5, h=0.4]
+pico.output.draw.image("res/pause.png")
+    <- &['%', x=0.5, y=0.5, h=0.4]
 ```
 
 A prefix on a name still needs parentheses with a single pipe:
@@ -707,6 +708,14 @@ print "Bye!"
 print("Tick", i)
 ```
 
+
+### A kind is the tag of the value, not a `tag=` field (the author, env-pico 082ecf2, 2026-12-15)
+
+Give the value itself the tag instead of a field that names its kind:
+`set pub = :M [ rect=rect ]`, `set pub = tag([ rect=rect ], V.tag)`,
+`V.l = :L [...]`, shots tagged `:L.shot` and `:R.shot`. Tests then go
+through the tag hierarchy: "same side" is `(t1.pub ?? :L) && (t2.pub ?? :L)`,
+not pairwise `t.pub.tag == ...` comparisons.
 
 ### A task with one public field makes `pub` that value (the author's env-pico edits, 2026-12-14)
 
