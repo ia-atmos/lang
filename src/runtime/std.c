@@ -895,7 +895,8 @@ AStatus atm_rng_num (uint32_t x, const char* f, int argc, AVal* argv, AVal* out)
 
 // math.random(v): an element of the vector `v` (a table 0..n-1, or a slice
 // of one), from the same generator (atmos#220); a table with keys of its
-// own (a dictionary), bytes and an empty vector are errors.
+// own (a dictionary), bytes and an empty vector are errors. The element
+// is borrowed.
 static AStatus math_random_vec (AVal v, AVal* out) {
     ATab* t = NULL;
     int64_t off = 0;
@@ -948,7 +949,8 @@ static AStatus math_random (AFunc* self, int argc, AVal* argv) {
         if (math_random_vec(argv[0], &x) != A_OK) {
             return A_ERROR;
         }
-        a_push(x);
+        // the element is borrowed from the vector (atmos#221)
+        a_pushc(x);
         return A_OK;
     }
     if (argc>0 && !a_isnum(argv[0])) {
