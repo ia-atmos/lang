@@ -798,3 +798,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#216: branch spawn-tag 16db6b86 (ASAN green, cfgs 96, ports unchanged); merge asked to the author.
 - env-pico#83 -> atmos#219: math.clamp(v, min, max); queued for the author.
 - atmos#216 merged (lang d9b78216); #218 declined; #217 on branch skip-cnd 5034edff (merge asked in atmos-lang).
+- atmos#219 decided: math.clamp(v, min, max) only; atmos-lang implements.
