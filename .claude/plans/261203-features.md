@@ -769,3 +769,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-astar: the author "Sim" (00:06) for astar 976c9d0 (<-- -> <- at main.atm:163); env-pico asked to merge.
 - env-pico: astar 976c9d0 fast-forwarded into main; astar runs plain and ASAN.
 - atmos#214 migration: pico-frescogo master 1f74425 (1 site by hand in radar.atm); 45/46 plain+ASAN (08-radar-auto skipped).
+- atmos#214 migration: sdl-tux 8051975 (139 sites in 15 files by script; colors as TS.rgba and hit_bits as sums by hand); 73/73 plain+ASAN, shots ok.
