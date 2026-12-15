@@ -1,0 +1,12 @@
+1	true	:green
+true
+true	true	true	true
+true
+false	invalid argument to 'random' : empty vector
+false	invalid argument to 'random' : empty vector
+false	invalid argument to 'random' : expected number or vector : got dictionary
+false	invalid argument to 'random' : expected number or vector : got dictionary
+false	invalid argument to 'random' : expected number or vector : got bytes
+false	invalid argument to 'random' : expected number or vector : got tag
+false	invalid argument to 'random' : expected a single vector
+true	0	2

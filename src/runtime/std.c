@@ -893,12 +893,68 @@ AStatus atm_rng_num (uint32_t x, const char* f, int argc, AVal* argv, AVal* out)
     return A_OK;
 }
 
+// math.random(v): an element of the vector `v` (a table 0..n-1, or a slice
+// of one), from the same generator (atmos#220); a table with keys of its
+// own (a dictionary), bytes and an empty vector are errors.
+static AStatus math_random_vec (AVal v, AVal* out) {
+    ATab* t = NULL;
+    int64_t off = 0;
+    int64_t n = 0;
+    if (v.type == A_SLICE) {
+        if (a_slice_chk(v) != A_OK) {
+            return A_ERROR;
+        }
+        AVal b = A_SLICE_BASE(v);
+        if (b.type != A_TAB) {
+            return a_error("invalid argument to 'random' : expected number "
+                "or vector : got slice of bytes");
+        }
+        t   = A_TAB_OF(b);
+        off = A_SLICE_OFF(v);
+        n   = a_slice_len(v);
+    } else {
+        if (a_is_fin(v)) {
+            return a_err_fin(v);
+        }
+        t = A_TAB_OF(v);
+        if (t->elive > 0) {
+            return a_error("invalid argument to 'random' : expected number "
+                "or vector : got dictionary");
+        }
+        n = t->an;
+    }
+    if (n <= 0) {
+        return a_error("invalid argument to 'random' : empty vector");
+    }
+    RNG = atm_rng_step(RNG);
+    int64_t i = (int64_t) ((RNG / 4294967296.0) * (double) n);
+    *out = t->arr[off + i];
+    return A_OK;
+}
+
 // math.random(): [0,1)
 // math.random(n): 0..n-1
 // math.random(a, b): a..b-1 (atmos-slices#14b)
+// math.random(v): an element of a vector (atmos#220)
 // a step of the generator, whose state is kept for you
 static AStatus math_random (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    if (argc>0 && (argv[0].type==A_TAB || argv[0].type==A_SLICE)) {
+        if (argc > 1) {
+            return a_error("invalid argument to 'random' : expected a "
+                "single vector");
+        }
+        AVal x;
+        if (math_random_vec(argv[0], &x) != A_OK) {
+            return A_ERROR;
+        }
+        a_push(x);
+        return A_OK;
+    }
+    if (argc>0 && !a_isnum(argv[0])) {
+        return a_error("invalid argument to 'random' : expected number or "
+            "vector : got %s", a_typename(argv[0]));
+    }
     RNG = atm_rng_step(RNG);
     AVal x;
     if (atm_rng_num(RNG, "random", argc, argv, &x) != A_OK) {
