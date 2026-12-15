@@ -781,3 +781,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#214 migration: pico-1oom 1416124 (530 sites, 54 files); all oracles identical, ASAN ok. All 11 ports migrated.
 - idioms (env-pico edits): sdl-tux 4abc6e7 (1 site; pub kept as table, read generically); 73/73 plain+ASAN.
 - idioms (env-pico edits): sdl-flare e47d84c (4 constant tables); 38 runs identical.
+- sdl-pingus: demos after bit + idioms, plain and ASAN 146/8/5, no port trace changed.
