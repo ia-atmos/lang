@@ -815,3 +815,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#222 decided: mute emits :mute [true/false]; defer :mute/:unmute sections removed; atmos-lang implements.
 - atmos#222 on branch mute-evt 20c65343 (ASAN 887, cfgs 96, ports unchanged; 4 goldens change by design: await(true) wakes on the event); merge asked in atmos-lang.
 - atmos#222 merged (lang 9ab9183f); env-pico told (rocks await :mute [true], drop hand emit, pin).
+- atmos-review: guide and manual checked against #216-#222, nothing stale; guide 4.2.1 Mute could mention the :mute [b] event (optional).
