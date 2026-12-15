@@ -1,0 +1,20 @@
+;; only the transitions: a task already covered by a mute does not
+;; receive the event again for another mute (the author: "Só na
+;; transição")
+task T () {
+    loop {
+        val e = await :mute
+        print(e@0)
+    }
+}
+pin ts = tasks()
+val t = spawn @ts T()
+mute t(true)            ;; true
+mute ts(true)           ;; already covered
+mute ts(false)          ;; still covered by t
+mute t(false)           ;; false
+print("--")
+mute ts(true)           ;; true
+mute t(true)
+mute t(false)
+mute ts(false)          ;; false

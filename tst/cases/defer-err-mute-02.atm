@@ -1,0 +1,9 @@
+;; the sections :mute and :unmute are gone, after :exit too
+defer {
+    :exit {
+        print(1)
+    }
+    :unmute {
+        print(2)
+    }
+}

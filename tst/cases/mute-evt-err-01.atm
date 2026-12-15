@@ -1,0 +1,9 @@
+;; a reaction to :mute [true] that mutes the task itself
+task T () {
+    val me = task
+    await :mute [true]
+    mute me(true)
+    await(false)
+}
+pin t = spawn T()
+mute t(true)

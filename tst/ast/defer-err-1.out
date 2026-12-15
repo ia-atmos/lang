@@ -1,1 +1,1 @@
-defer-err-1.atm : line 4 : near ':mute' : invalid defer : unexpected :mute : expected sections only
+defer-err-1.atm : line 4 : near ':exit' : invalid defer : unexpected :exit : expected sections only

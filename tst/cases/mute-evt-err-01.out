@@ -1,0 +1,3 @@
+==> ERROR:
+ v  mute-evt-err-01.atm:9 (throw)
+==> invalid mute : expected unmuted task

@@ -1,0 +1,10 @@
+inner	true
+outer	true
+inner	false
+outer	false
+inner	true
+outer	true
+outer	false
+block	true
+block	false
+solo done

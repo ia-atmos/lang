@@ -1,1 +1,1 @@
-defer-err-2.atm : line 6 : near 'print' : invalid defer : expected :mute, :unmute or :exit
+defer-err-2.atm : line 6 : near 'print' : invalid defer : expected :exit

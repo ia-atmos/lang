@@ -322,8 +322,7 @@ struct Expr {
         // lock: the body of `lock x {...}` (atmos-threads#3)
         struct { int esc; Expr* blk; }                  xdo;
         // blk: the plain defer, or the section `:exit` (or NULL);
-        // fm, fu: the functions of the sections `:mute` and `:unmute`
-        struct { Expr* blk; Expr* fm; Expr* fu; }       defer;
+        struct { Expr* blk; }                           defer;
         // head: match expression, or NULL
         struct { Expr* head; int n; Case* cases; }      ifs;
         struct { int n; Tk* ids; Expr* itr; Expr* blk; } loop;

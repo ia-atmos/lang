@@ -543,9 +543,17 @@ static Expr* parser_block (void) {
     return e;
 }
 
-// :mute  :unmute  :exit: the sections of a defer
+// :exit: the section of a defer; :mute and :unmute were sections, the
+// event :mute [b] replaces them (atmos#222)
 static int is_defsec (const char* s) {
-    return !strcmp(s,":mute") || !strcmp(s,":unmute") || !strcmp(s,":exit");
+    return !strcmp(s,":exit") || !strcmp(s,":mute") || !strcmp(s,":unmute");
+}
+
+static void defsec_old (Tk tk) {
+    if (strcmp(tk.str, ":exit")) {
+        err(tk, "invalid defer : unexpected %s (use 'await :mute [%s]')",
+            tk.str, !strcmp(tk.str,":mute") ? "true" : "false");
+    }
 }
 
 // A single expression as a block.
@@ -2285,6 +2293,7 @@ static Expr* parser_1_prim_ (void) {
     // :enter {...}  :enter \(x) {...}  :leave {...}  :leave \(x) {...}:
     // sections of the block of a context, plain tags elsewhere
     } else if (DEFX && check_tag(TK_TAG) && is_defsec(TK1.str)) {
+        defsec_old(TK1);
         err(TK1, "invalid defer : unexpected %s : expected sections only", TK1.str);
         return NULL;
 
@@ -2430,9 +2439,8 @@ static Expr* parser_1_prim_ (void) {
         e->u.xcatch.blk = parser_block();
         return e;
 
-    // defer { B }  |  defer { :mute {...} :unmute {...} :exit {...} }
-    // A body of sections only, each optional: `:mute` and `:unmute` run
-    // when a mute covers the scope or uncovers it, `:exit` at its end.
+    // defer { B }  |  defer { :exit {...} }
+    // A body of sections only: `:exit` runs at the end of the scope.
     } else if (accept_str("defer")) {
         Expr* e = mk(E_DEFER, TK0);
         accept_str_err("{");
@@ -2440,23 +2448,15 @@ static Expr* parser_1_prim_ (void) {
         if (check_tag(TK_TAG) && is_defsec(TK1.str)) {
             while (!check_str("}")) {
                 if (!(check_tag(TK_TAG) && is_defsec(TK1.str))) {
-                    err(TK1, "invalid defer : expected :mute, :unmute or :exit");
+                    err(TK1, "invalid defer : expected :exit");
                 }
+                defsec_old(TK1);
                 next();
                 Tk tk = TK0;
-                Expr** dst = !strcmp(tk.str,":mute")   ? &e->u.defer.fm :
-                             !strcmp(tk.str,":unmute") ? &e->u.defer.fu :
-                                                         &e->u.defer.blk;
-                if (*dst != NULL) {
+                if (e->u.defer.blk != NULL) {
                     err(tk, "invalid defer : repeated %s", tk.str);
                 }
-                if (dst == &e->u.defer.blk) {
-                    *dst = parser_block();
-                } else {
-                    Expr* p = mk(E_PROTO, tk);
-                    p->u.proto.blk = proto_body();
-                    *dst = p;
-                }
+                e->u.defer.blk = parser_block();
             }
             accept_str_err("}");
             return e;

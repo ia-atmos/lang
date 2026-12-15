@@ -1,0 +1,10 @@
+;; defer { :exit {...} } is defer {...} (atmos-stmts, 2026-12-11; the
+;; sections :mute and :unmute are gone, atmos#222)
+defer {
+    :exit {
+        print(3)
+    }
+}
+defer {
+    print(5)
+}

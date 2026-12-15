@@ -1,0 +1,19 @@
+;; `await true` and `watching true` wake on the event; a reaction that
+;; ends the task skips the mute, which still counts for an unmute
+task T () {
+    val e = await(true)
+    print("woke", e)
+    watching true {
+        await(false)
+    }
+    print("watched")
+    await :mute [true]
+    print("ends")
+    set pub = 10
+}
+pin t = spawn T()
+mute t(true)            ;; woke :mute [true]
+mute t(false)           ;; watched
+mute t(true)            ;; ends
+mute t(false)           ;; muted all the same: no error
+print("done", t.pub)

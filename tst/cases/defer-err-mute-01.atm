@@ -1,0 +1,10 @@
+;; the sections :mute and :unmute are gone: the event :mute [b] replaces
+;; them (atmos#222)
+task T () {
+    defer {
+        :mute {
+            print("paused")
+        }
+    }
+    await(false)
+}
