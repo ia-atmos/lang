@@ -1,0 +1,49 @@
+;; skip cnd: `if cnd { skip }` (atmos#217); bare `skip` and `skip()` stay
+loop i in 5 {
+    skip (i == 1)
+    skip i == 3
+    print(:a, i)
+}
+;; the condition in parentheses over lines, in an iterator loop
+val t = [1, nil, 3, false, 5]
+loop _,v in t {
+    skip (
+        (v == nil) ||
+        (v == false)
+    )
+    print(:b, v)
+}
+;; the first value of a call
+func f (x) { (x, true) }
+loop i in 3 {
+    skip f(i == 2)
+    print(:c, i)
+}
+;; it aborts the blocks between it and the loop, as a bare skip
+loop i in 3 {
+    do {
+        defer { print(:defer, i) }
+        skip i == 1
+        print(:d, i)
+    }
+}
+;; an event loop: the next event
+spawn {
+    loop it on :E {
+        skip it.v == nil
+        print(:e, it.v)
+    }
+}
+emit :E [v=1]
+emit :E []
+emit :E [v=2]
+;; until after a skip is skipped too
+val r = loop i {
+    skip i < 3
+    until true, i
+}
+print(:r, r)
+;; bare forms
+loop i in 2 { skip ; print(:no) }
+loop i in 2 { skip() ; print(:no) }
+loop i in 2 { val x = (i == 1) && i || skip ; print(:x, x) }

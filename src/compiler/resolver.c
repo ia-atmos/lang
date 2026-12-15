@@ -1227,8 +1227,10 @@ static void res (Expr* e) {
                 default:
                     break;
             }
-            if (e->u.call.sp==SP_SKIP && e->u.call.es.n>0) {
-                err(e->u.call.f->tk, "invalid skip : unexpected argument");
+            // skip cnd: a single condition, no values (atmos#217)
+            if (e->u.call.sp==SP_SKIP && e->u.call.es.n>1) {
+                err(e->u.call.f->tk, "invalid skip : expected a single "
+                    "condition");
             }
             if (e->u.call.f->tag==E_ACC && !strcmp(e->u.call.f->tk.str,"$open")) {
                 // a clause, `var func f (x :T) {...}`: its body runs when

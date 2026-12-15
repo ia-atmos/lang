@@ -1,3 +1,4 @@
+;; skip takes a single condition: a list is an error (atmos#217)
 loop i in 3 {
-    skip i
+    skip (i == 1, 2)
 }
