@@ -1413,6 +1413,11 @@ AStatus a_chk_aborted (AStatus st);
 // The pool of a `spawn @p`: an error if `p` is nil.
 AStatus a_spawn_pool (AVal pool);
 
+// spawn :L T(...): the tag of the next instance, 0 for that of its
+// prototype; the spawn takes it (and clears it) before anything else
+// (atmos#216).
+extern A_TLS uint32_t a_spawn_tg;
+
 // spawn T(...): arguments at `[base,a_top)`. The pool is nil for none;
 // a full pool gives nil.
 AStatus a_spawn (AVal* dst, AVal proto, AVal pool, int base);

@@ -1,0 +1,3 @@
+;; spawn :L {...} needs a reference: a transparent task has none (atmos#216)
+spawn :L { await :x }
+await :y

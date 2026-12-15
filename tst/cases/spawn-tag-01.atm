@@ -1,0 +1,38 @@
+;; spawn :L T(): the instance is born with the tag :L, before its body runs;
+;; with no tag, the one of its prototype (atmos#216)
+task T () {
+    print(:in, tag(task))
+    await :x
+    print(:out, tag(task))
+}
+task K :K () {
+    print(:in, tag(task))
+    await :x
+}
+pin t = spawn :L T()
+print(tag(t), tag(T), t ?? :L)
+pin k1 = spawn K()
+pin k2 = spawn :L.a K()
+print(tag(k1), tag(k2), k2 ?? :L, tag(K))
+;; in a pool, and in a field of a table
+pin ts = tasks()
+spawn @ts :P.a T()
+spawn @ts :P.b T()
+loop x in ts { print(tag(x)) }
+pin ships = [
+    L = spawn :L T(),
+    R = spawn :R T(),
+]
+print(tag(ships.L), tag(ships.R))
+;; a name with fields, or parentheses
+val m = [T=T]
+pin u = spawn :M m.T()
+pin v = spawn :N (m.T)()
+print(tag(u), tag(v))
+;; a block promoted to a task
+pin b = spawn :B {
+    print(:in, tag(task))
+    await :x
+}
+print(tag(b))
+emit :x

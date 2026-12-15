@@ -2985,6 +2985,16 @@ static void gen_gbind (Unit* u, int kind, Patt* p) {
     }
 }
 
+// spawn :L T(): the tag of the instance, taken by the spawn that
+// follows, before the body runs (atmos#216)
+static void spawn_tag (Unit* u, Expr* e) {
+    Tk tg = e->u.spawn.tag;
+    if (tg.str != NULL) {
+        out(u, "a_spawn_tg = a_tag_id(atm_K[%d]);",
+            konst_tag(tg.str+1, tg.len-1));
+    }
+}
+
 static void gen_spawn (Unit* u, Expr* e, Dst d) {
     Expr* ctx = e->u.spawn.ctx;
     Opnd cx = (ctx == NULL) ? opnd_c(NULL) : gen_expr(u, ctx);
@@ -3011,11 +3021,13 @@ static void gen_spawn (Unit* u, Expr* e, Dst d) {
         // the value of a field: pinned from birth with its table
         gen_bind(u, ctx, cx, e->u.spawn.cpat);
         gen_gbind(u, e->u.spawn.gkind, e->u.spawn.gpat);
+        spawn_tag(u, e);
         out_try(u, "a_spawn_in(&%s, %s, a_top-%s, %s)", t.c, f.c, m.n,
             holder);
     } else if (stmt || born) {
         gen_bind(u, ctx, cx, e->u.spawn.cpat);
         gen_gbind(u, e->u.spawn.gkind, e->u.spawn.gpat);
+        spawn_tag(u, e);
         out_try(u, "a_spawn_pin(&%s, %s, a_top-%s)", t.c, f.c, m.n);
     } else {
         if (e->u.spawn.pool != NULL) {
@@ -3024,6 +3036,7 @@ static void gen_spawn (Unit* u, Expr* e, Dst d) {
         }
         gen_bind(u, ctx, cx, e->u.spawn.cpat);
         gen_gbind(u, e->u.spawn.gkind, e->u.spawn.gpat);
+        spawn_tag(u, e);
         out_try(u, "a_spawn(&%s, %s, %s, a_top-%s)", t.c, f.c, pool.c, m.n);
     }
     if (ctx != NULL) {

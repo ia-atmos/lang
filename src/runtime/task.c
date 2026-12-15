@@ -2868,16 +2868,20 @@ AVal a_tasks_tab (AVal ts) {
     return t;
 }
 
-// New task under `up`, with the arguments at `[base,a_top)`.
-static ATask* task_new (AFunc* f, ANode* up, int base) {
+A_TLS uint32_t a_spawn_tg = 0;
+
+// New task under `up`, with the arguments at `[base,a_top)`, and the tag
+// `tg` (0: that of its prototype).
+static ATask* task_new (AFunc* f, ANode* up, int base, uint32_t tg) {
     const AProto* p = f->task;
     ATask* t = calloc(1, sizeof(ATask));
     node_init(&t->node, A_XTASK);
     t->desc  = p;
     t->proto = f;
     a_inc(a_obj(&f->hdr));
-    // born with the tag of its prototype (atmos-lang#180)
-    t->node.hdr.tag = f->hdr.tag;
+    // born with the tag of its prototype (atmos-lang#180), or the one of
+    // the spawn (atmos#216)
+    t->node.hdr.tag = (tg != 0) ? tg : f->hdr.tag;
     t->frame = calloc(1, sizeof(AFrame) + p->ntrails*sizeof(ATrail) +
         p->nslots*sizeof(AVal));
     t->frame->task = t;
@@ -2932,6 +2936,7 @@ static int SPAWN_DEPTH = 0;
 #ifdef ATM_THREAD
 #define SPAWN_NO(base)                                              \
     if (a_thr!=NULL || a_shr_held) {                                \
+        a_spawn_tg = 0;                                             \
         a_settop(base);                                             \
         return a_error("invalid spawn : unexpected %s",             \
             (a_thr != NULL) ? "thread" : "lock");                   \
@@ -2982,6 +2987,8 @@ AStatus a_spawn_pool (AVal pool) {
 }
 
 static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
+    uint32_t tg = a_spawn_tg;
+    a_spawn_tg = 0;
     if (ctx_chk("spawn") != A_OK) {
         a_settop(base);
         return A_ERROR;
@@ -3067,7 +3074,7 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
         a_settop(base);
         return a_error("invalid solo : expected enclosing stage");
     }
-    ATask* t = task_new(A_FUNC_OF(proto), up, base);
+    ATask* t = task_new(A_FUNC_OF(proto), up, base, tg);
     if (a_trl!=NULL && t->mindepth>a_trl->conf) {
         a_trl->conf = t->mindepth;
     }
@@ -5217,7 +5224,7 @@ AStatus a_main (const AProto* p) {
     for (int i=1; i<ARGC; i++) {
         a_push(a_bytesz(ARGV[i]));
     }
-    MAIN = task_new(A_FUNC_OF(proto), &ROOT.node, base);
+    MAIN = task_new(A_FUNC_OF(proto), &ROOT.node, base, 0);
     MAIN->depth = 1;
     // owned by the runtime, outside all blocks
     MAIN->node.hdr.pinned = 1;

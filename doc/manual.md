@@ -343,7 +343,8 @@ Each kind of value has its own rule:
 A function or task prototype takes its tag after its name, or after `func`,
 `task` or `\` when anonymous (`func f :T (x) {...}`, `func :T (x) {...}`,
 `\:T x {...}`; see [Prototypes](#prototypes) and [Lambda](#lambda)).
-A task instance is born with the tag of its prototype.
+A task instance is born with the tag of its prototype, or with the one of
+its spawn, as `spawn :L T()` (see [Tasks](#tasks)).
 
 Tags can describe type hierarchies by splitting identifiers with (`.`).
 For instance, a tag such as `:T.A.x` is a subtype of `:T`, `:T.A`, and
@@ -1931,8 +1932,8 @@ Tasks have three associated reference types:
 Task  : `task´ `(´ ID* [`...´] `)´ Block
 Tasks : `tasks´ `(´ [Expr] `)´
 
-Spawn : `spawn` [At] Expr `(´ Expr* `)`
-      | `spawn` Block
+Spawn : `spawn` [At] [TAG] Expr `(´ Expr* `)`
+      | `spawn` [TAG] Block
 
 XTask : `task´
 ```
@@ -1958,6 +1959,26 @@ It supports the following formats:
   reference.
 - `pin t = spawn { ... }` promotes the block to a normal task, attaching it to
   the [local](#local-variables) `t`.
+
+A tag after `spawn` (and after `@ts`) is the [tag](#hierarchical-tags) of
+the new instance, which is born with it, before its body runs:
+`spawn :L T(...)`, `spawn @ts :L T(...)`, `pin t = spawn :L { ... }`.
+Inside, `tag(task)` gives `:L` already in the first step; with no tag, the
+instance takes the tag of its prototype.
+Only that instance takes it, not the tasks that it spawns.
+A transparent task has no reference, so `spawn :L { ... }` with no `pin` is
+the error `invalid spawn : unexpected tag`.
+The tag is the instance's when a name, `(` or `{` follows it in the same
+line: `spawn :X [T]@0()` spawns `(:X [T])@0`, a tagged table (see
+[Ambiguities](#ambiguities)).
+
+```
+task Ship (V) { ... }
+pin ships = [
+    L = spawn :L Ship(V.l),         ;; tag(ships.L) is :L from birth
+    R = spawn :R Ship(V.r),
+]
+```
 
 A `task` expression as an identifier evaluates to the currently running
 (non-transparent) task instance.
@@ -6376,6 +6397,7 @@ may surprise a naive reading:
 | [pipes](#pipes)   | `x<-y`                | `x(y)`                  | `x < (-y)`               |
 | [concatenation](#concatenation-in-place) | `a++>b` | `a ++> b`  | `(a ++) > b`             |
 | [tasks](#tasks)   | `task` ⏎ `(x)`        | `task ; (x)`            | `task(x)`                |
+| [tasks](#tasks)   | `spawn :X [T]@0()`    | `spawn (:X [T])@0()`    | `spawn :X ([T]@0)()`     |
 | [lambda](#lambda) | `\-`                  | `\(a,b){ a - b }`       | `\(a){ -a }`             |
 | [return](#statement-arguments) | `return` ⏎ `f()` | `return ; f()`         | `return f()`             |
 | [return](#statement-arguments) | `return (a+1)*2` | `return ((a+1)*2)`     | `(return (a+1)) * 2`     |

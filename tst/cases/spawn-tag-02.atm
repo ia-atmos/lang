@@ -1,0 +1,21 @@
+;; spawn :L: only the instance of the spawn takes the tag (atmos#216)
+task U () {
+    print(:u, tag(task))
+    await :x
+}
+task T () {
+    print(:t, tag(task))
+    pin u = spawn U()
+    await :x
+}
+pin t = spawn :L T()
+;; a full pool or an error: the tag does not reach the next spawn
+pin ts = tasks(1)
+spawn @ts U()
+print(spawn @ts :F U())
+print(catch true { spawn :E (\{ 1 })() })
+pin w = spawn U()
+;; `:X [...]` after spawn stays a tagged table
+pin x = spawn :X [U]@0()
+print(tag(x))
+emit :x
