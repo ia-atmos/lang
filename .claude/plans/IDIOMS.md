@@ -10,7 +10,7 @@ with where it came from (`session#N`) and a before and an after.
 `atmos` adds it here. A rule here does not change the language: when a
 correction needs a change of the compiler, it goes to `atmos-lang`.
 
-The examples follow lang-next (9e54a64 and later). The standard modules
+The examples follow lang main. The standard modules
 (`iter`, `to`, `is`, `data`, `vector`, `string`, `math`...) need an
 `import`; the examples leave it out. Since `await-pipes` (c7cf05e)
 `until`, `while` and counts are not in patterns: a filter is a pipe stage
@@ -83,18 +83,19 @@ eng.tr(:exit)
 
 Ids that come from data (a level, an object, a node of a map) are
 written as tags by the converter that makes the data, not turned into
-tags at run time (sdl-pingus #136c, #188). `to.tag(s, true)` stays only
-for a key that is built at run time (a path, a cache entry); convert it
+tags at run time (sdl-pingus #136c, #188). `to.tag(s, :hash)` stays only
+for a key that is built at run time (a path, a cache entry; `to.tag(s, :name)`
+is for a name; `to.tag(s, true)` is an error now); convert it
 once, where it is built, and use the tag after that:
 
 ```
 ;; not
-set cache@(to.tag(path, true)) = img
+set cache@(to.tag(path, :hash)) = img
 ...
-val img = cache@(to.tag(path, true))
+val img = cache@(to.tag(path, :hash))
 
 ;; but
-val key = to.tag(path, true)       ;; once, where the path is built
+val key = to.tag(path, :hash)       ;; once, where the path is built
 set cache@(key) = img
 ```
 
@@ -127,7 +128,7 @@ alone. `++` refuses tags.
 "[" ++ to.string(color, true) ++ "]" ++ name
 
 ;; but
-string.format("[%s]%s", color, name)
+to.stringf("[%s]%s", color, name)
 ```
 
 ### Membership in a set is `is.in` (atmos#126a)
@@ -193,8 +194,9 @@ outside, or emitted out. A constant table is a frozen literal,
 that uses it (a module only when several functions use it): the `&`
 makes any write an error (atmos#176; the author, 2026-12-06: "deve usar
 pin caso seja possivel e determine o menor escopo para aquele valor").
-With computed entries, the table is frozen with `&([...])`: `&[...]`
-takes only literal entries (#65, lang 77995ebf).
+A table of literals, `&[...]`, is built once. With computed entries,
+`&[k=x]` is accepted too, but makes a new constant table at each
+evaluation (manual, Constant Tables).
 
 To make a scope smaller, move the declaration into the innermost block
 that uses it (an iteration, a branch, a `do`), not the other way round.
@@ -296,29 +298,6 @@ val n = es -> iter.v -> count \{ it.hp > 0 } -> run
 `n == 1` with the iterator is false with no error; other uses raise
 "got function :iter.pipe.sink".
 
-### A constant table is a frozen literal on the call itself (env-pico#65, #76; atmos#214; the author's env-pico edits, 2026-12-14)
-
-A table of literals passed to a call is written as `&[...]` right on the
-call, so it is built once, not at every frame:
-`pico.open &[ title=..., dim=[...] ]`, `pico.set.pencil &[ color=:white ]`,
-`await :key.dn &[char='p']`, `watching :key.dn &[key=:Enter] { ... }`.
-Since atmos#214, `f &[...]` is a call with no parentheses.
-The same holds for an inner table of literals when the outer table varies
-(pico-slides#115, the author's "Ok"): `pico.set.pencil [ color=f.bg, shape=&[style=:fill] ]`.
-
-A constant last argument goes with `f(a) <- &[...]`, not `<-- &[...]`
-(since #65, `&[...]` is a single unit). When the line passes 80 columns,
-the continuation line starts with the `<-` (the author, env-pico 67afa79,
-2026-12-15):
-
-```
-pico.output.draw.image("res/pause.png")
-    <- &['%', x=0.5, y=0.5, h=0.4]
-```
-
-A prefix on a name still needs parentheses with a single pipe:
-`f <- (-x)`, `f <- (&x)`.
-
 ### A lambda alone in a pipe stage goes without parentheses (atmos-await)
 
 A call with no parentheses takes a lambda, so a pipe stage whose only
@@ -394,11 +373,6 @@ Each `run` stays next to its source.
 There is no `string.words` and no flag on `slices`: the `filter` says what it
 skips.
 
-### A loop with no variable has none
-
-`loop in n {...}`, not `loop _ in n {...}` (the author, 2026-11-22). A
-`loop _,v in t` that uses the value stays.
-
 ## Events & Tasks
 
 ### A condition that only filters an event goes in a pipe after the pattern (env-iup#22, await-pipes)
@@ -452,6 +426,7 @@ mute on :Pause { ... }
 ;; but
 mute <!:key.up> on :Pause { ... }
 mute <!<:game.ff.on || :game.ff.off>> clock(true)    ;; sdl-pingus D-P2, #194
+mute <!:key.up> battle(true)                          ;; env-pico rocks
 ```
 
 (no language change; the author, 2026-12-09, "#141: sim".)
@@ -571,6 +546,73 @@ context <:draw> {
 }
 ```
 
+### Each way a task ends is a branch of `par :any`, with its consequence inside (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+```
+;; not
+watching true -> filter \{ pub.x>1 } {
+    watching :collided { par { <move> } with { <draw> } }
+    spawn @deads Dead(pub)
+}
+
+;; but (birds-08)
+par :any {
+    await :collided
+    spawn @deads Dead(pub)
+} with {
+    loop us on :clock { <move> ; until (pub.x > 1) }
+} with {
+    loop on :draw { <draw> }
+}
+```
+
+### An end that depends on the state is an `until` in the loop that changes it (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+Write `until (c)` in the loop that changes the state, not
+`watching true -> filter \{ c }`, which tests it at every event
+(birds-05..11, rocks Move).
+
+### One task per key, each awaiting its press and then its release (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+Not one loop with a `match` and a `var key`: that version lost releases
+when another key was pressed (rocks Ship).
+
+```
+val task Key (k, dx, dy) {
+    loop {
+        await :key.dn &[key=V.ctl.move@k]
+        set acc.x += dx ; set acc.y += dy
+        await :key.up &[key=V.ctl.move@k]
+        set acc.x -= dx ; set acc.y -= dy
+    }
+}
+spawn Key(:l, -0.1, 0)      ;; and :r, :u, :d
+```
+
+### A few named tasks go in a table; a pool is for a varying number (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+```
+pin ships = [ L = spawn :L ts.Ship(...), R = spawn :R ts.Ship(...) ]
+val _, _, t = await <ships.L || ships.R>
+```
+
+### Drawing and animation go in a `spawn { }` at the start of the task (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+The body of the task then reads as its life, in sequence (rocks Meteor,
+Shot).
+
+### A direction or a side is a tag; one `match` gives all that depends on it (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+```
+val y, dy = match from.y { :N => (0, 1) ; :S => (1, -1) }
+```
+
+### Who spawns draws the random choice; the task only receives it (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+```
+ts.Meteor [x = math.random [:W,:E], y = math.random [:N,:S]]
+```
+
 ### `super` in a function, `Super` in a task (atmos-oo#11)
 
 The author: "deveria ser `Super` para task e `super` para funcao", as
@@ -592,30 +634,32 @@ func area (s :Shape.Rect.Sq) { super() + 1 }
 
 ## Syntax & Style
 
-### A predicate of more than one term goes in parentheses (env-iup#20)
+### A long predicate goes in parentheses; its terms do not (env-iup#20)
 
 The author: "Para um until desse tamanho, vale a pena parenteses em
-volta". The predicate is the body of a `filter` lambda; its terms keep
-their parentheses. A string literal in a comparison is in parentheses
-anyway (#175).
+volta". The operators follow the precedence of C, so the terms inside
+need no parentheses of their own. A string literal in a comparison is in
+parentheses anyway (#175).
 
 ```
-loop e on :mouse.button.dn -> filter \{ (it.button == :left) && it.status.double } {
+loop e on :mouse.button.dn -> filter \{ it.button == :left && it.status.double } {
     <...>
 }
+until (rect.x<0 || rect.x>1 || rect.y<0 || rect.y>1)
+if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.pub,t2.pub) { <...> }
 ```
 
 ### Exclusive cases go in an `ifs` (env-iup#22)
 
 ```
 ;; before
-if (e.button == :left) && (c == nil) { <...> }
-if (e.button == :right) && (c != nil) { <...> }
+if e.button == :left && c == nil { <...> }
+if e.button == :right && c != nil { <...> }
 
 ;; after
 ifs {
-    (e.button == :left) && (c == nil)  => { <...> }
-    (e.button == :right) && (c != nil) => { <...> }
+    e.button == :left && c == nil  => { <...> }
+    e.button == :right && c != nil => { <...> }
 }
 ```
 
@@ -709,18 +753,66 @@ print("Tick", i)
 ```
 
 
-### A kind is the tag of the value, not a `tag=` field (the author, env-pico 082ecf2, 2026-12-15)
+### A kind is the tag of the task, given at the spawn (the author, env-pico rocks, 2026-12-15)
 
-Give the value itself the tag instead of a field that names its kind:
-`set pub = :M [ rect=rect ]`, `set pub = tag([ rect=rect ], V.tag)`,
-`V.l = :L [...]`, shots tagged `:L.shot` and `:R.shot`. Tests then go
-through the tag hierarchy: "same side" is `(t1.pub ?? :L) && (t2.pub ?? :L)`,
-not pairwise `t.pub.tag == ...` comparisons.
+The kind of a task (a side, a sort of object) is the tag of the task
+itself, given at the spawn (atmos#216), and `pub` is the plain data. A
+task it spawns for the same side (a shot of a ship) takes the same tag,
+`tag(task, me)` with `me = tag(task)`; no `:L.shot`.
+
+```
+;; not
+set pub = :M [ rect=rect ]
+(t1.pub ?? :L) && (t2.pub ?? :L)
+
+;; but
+spawn @meteors :M ts.Meteor [...]
+L = spawn :L ts.Ship(shots.L)
+if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.pub,t2.pub) { <...> }
+```
 
 ### A task with one public field makes `pub` that value (the author's env-pico edits, 2026-12-14)
 
 When a task exposes a single piece of data, `pub` is the data itself, not a
 table that holds it: birds `set pub = ['%', ...]`, storm `set pub = phy`.
+
+### A constant table is a frozen literal on the call itself (env-pico#65, #76; atmos#214; the author's env-pico edits, 2026-12-14)
+
+A table of literals passed to a call is written as `&[...]` right on the
+call, so it is built once, not at every frame:
+`pico.open &[ title=..., dim=[...] ]`, `pico.set.pencil &[ color=:white ]`,
+`await :key.dn &[char='p']`, `watching :key.dn &[key=:Enter] { ... }`.
+Since atmos#214, `f &[...]` is a call with no parentheses.
+The same holds for an inner table of literals when the outer table varies
+(pico-slides#115, the author's "Ok"): `pico.set.pencil [ color=f.bg, shape=&[style=:fill] ]`.
+
+A constant last argument goes with `f(a) <- &[...]`, not `<-- &[...]`
+(since #65, `&[...]` is a single unit). When the line passes 80 columns,
+the continuation line starts with the `<-` (the author, env-pico 67afa79,
+2026-12-15):
+
+```
+pico.output.draw.image("res/pause.png")
+    <- &['%', x=0.5, y=0.5, h=0.4]
+```
+
+A prefix on a name still needs parentheses with a single pipe:
+`f <- (-x)`, `f <- (&x)`.
+
+### A loop with no variable has none
+
+`loop in n {...}`, not `loop _ in n {...}` (the author, 2026-11-22). A
+`loop _,v in t` that uses the value stays.
+
+### A constant used in one place is written there (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+No `SHIP_*` name at the top of the module for a value used once.
+
+### The library's `math.clamp` and `math.random [a, b]`, not own functions (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+`x -> math.clamp(lo, hi)` (or `math.clamp(x) <- (lo, hi)`) and
+`math.random [1, -1]` (atmos#219, #220) replace a local `between` or
+`random_signal`.
 
 ## Modules & Libraries
 
@@ -903,3 +995,13 @@ driver of the library off screen, as `SDL_VIDEODRIVER=dummy` for env-sdl
 `[1, nil, 3]` and `[1, 2, 3]` after `set t@1 = nil` print the same and
 may give different `#` and `@+`. A sequence has no holes: to free a
 position that will be reused, write `false`, not `nil`.
+
+### A spawn into a full pool gives `nil`, with no error (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+`tag(spawn @shots Shot(...), me)` crashed rocks at the 4th shot of
+`tasks(3)`. The task tags itself instead: `tag(task, me)`.
+
+### A variable inside an await pattern is read once, when the await starts (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+`loop on :key.up [key=key]` with `key` still `nil` takes any key. If the
+variable changes during the wait, use `-> filter \{ it.key == key }`.

@@ -810,3 +810,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico#85 -> atmos#221: use-after-free of an interned tag at exit in rocks; to atmos-lang.
 - atmos#221 cause: math.random(v) missing incref (#220); fix on branch random-vec-ref c98f080e.
 - env-pico: CI pin lang c9df7b43 (with the #221 fix); rocks runs 15 s plain+ASAN with no errors; 79/79.
+- IDIOMS from env-pico#87 (the author's rocks/birds rewrite, list approved by him): A1-A6 fixed (to.tag :hash, to.stringf, &[] computed, C precedence, kind as task tag, main); B7 moved; C9-17 and D18-20 added; B8 kept (env docs are in each env repo).
