@@ -767,3 +767,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#214 migration: env-pico pin ad7b5987 (495b2507), 6 <-- &[ -> <- &[ (e647d6ed), mig-bit 0 sites; 79/79 plain+ASAN.
 - atmos#214 migration: env-web 7f31117 (16 <-- &[ -> <- &[ in exs/rocks; IDE samples' stale tostring fixed); all tests + CI green, site publish dispatched.
 - pico-astar: the author "Sim" (00:06) for astar 976c9d0 (<-- -> <- at main.atm:163); env-pico asked to merge.
+- env-pico: astar 976c9d0 fast-forwarded into main; astar runs plain and ASAN.
