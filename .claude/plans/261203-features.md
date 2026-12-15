@@ -806,3 +806,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#219/#220 on branch math-clamp 188000c2 (ASAN green, cfgs 96, ports unchanged); merge asked in atmos-lang.
 - atmos#219/#220 merged (lang ae148ba1); env-pico (pin) and env-sdl (rocks between -> clamp) told.
 - env-sdl 3cc6003: rocks uses math.clamp and math.random [1,-1]; tests pass, images identical.
+- env-pico: CI pin lang a86ca549 (aaaf702d); rocks compiles and runs plain+ASAN; 79/79.
