@@ -772,3 +772,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#214 migration: sdl-tux 8051975 (139 sites in 15 files by script; colors as TS.rgba and hit_bits as sums by hand); 73/73 plain+ASAN, shots ok.
 - atmos#214 migration: env-ray 60b5d5b (45 sites, 3 files); 59/59 plain+ASAN.
 - atmos#214 migration: sdl-flare 843aa89 (35 sites, 7 files); 38 runs identical plain+ASAN.
+- IDIOMS from the author's env-pico edits (via atmos-review; his "adotar em outros apps" verified): constant table on the call, <- with argument on next line past 80 cols, pub as the single datum, pico sizes by height; relayed to the apps.

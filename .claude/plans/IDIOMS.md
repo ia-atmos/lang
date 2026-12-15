@@ -296,12 +296,23 @@ val n = es -> iter.v -> count \{ it.hp > 0 } -> run
 `n == 1` with the iterator is false with no error; other uses raise
 "got function :iter.pipe.sink".
 
-### A constant table goes with `<-`, not `<--` (env-pico#65, #76; atmos#214)
+### A constant table is a frozen literal on the call itself (env-pico#65, #76; atmos#214; the author's env-pico edits, 2026-12-14)
 
-Since #65 (lang 77995ebf), `&[...]` is a single unit, so `f(a) <- &[...]`
-is `f(a, &[...])`. The workaround `<--` is no longer needed: write
-`draw.image("res/pause.png") <- &[...]`, not `<-- &[...]`. With atmos#214,
-a single constant table goes with no pipe at all: `pico.set.pencil &[ color=:white ]`.
+A table of literals passed to a call is written as `&[...]` right on the
+call, so it is built once, not at every frame:
+`pico.open &[ title=..., dim=[...] ]`, `pico.set.pencil &[ color=:white ]`,
+`await :key.dn &[char='p']`, `watching :key.dn &[key=:Enter] { ... }`.
+Since atmos#214, `f &[...]` is a call with no parentheses.
+
+A constant last argument goes with `f(a) <- &[...]`, not `<-- &[...]`
+(since #65, `&[...]` is a single unit). When the line passes 80 columns,
+the `<-` stays on the line and the argument goes on the next one:
+
+```
+pico.output.draw.image("res/pause.png") <-
+    &['%', x=0.5, y=0.5, h=0.4]
+```
+
 A prefix on a name still needs parentheses with a single pipe:
 `f <- (-x)`, `f <- (&x)`.
 
@@ -694,6 +705,12 @@ print "Bye!"
 print("Tick", i)
 ```
 
+
+### A task with one public field makes `pub` that value (the author's env-pico edits, 2026-12-14)
+
+When a task exposes a single piece of data, `pub` is the data itself, not a
+table that holds it: birds `set pub = ['%', ...]`, storm `set pub = phy`.
+
 ## Modules & Libraries
 
 ### The names of a module go by its prefix (sdl-tux#33)
@@ -785,6 +802,12 @@ string or a non-string raises instead of being skipped. A number goes by
 ;; but
 `:number text_width($s:text)`
 ```
+
+### pico: sizes by height (the author's env-pico edits, 2026-12-14)
+
+In pico, an image or a rectangle is sized by its height in `%` and the
+width follows the aspect ratio: `['%', ..., h=0.15]`,
+`pico.get.image(up, ['%', h=0.15])`.
 
 ## Traps
 
