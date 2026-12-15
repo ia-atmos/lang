@@ -807,3 +807,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#219/#220 merged (lang ae148ba1); env-pico (pin) and env-sdl (rocks between -> clamp) told.
 - env-sdl 3cc6003: rocks uses math.clamp and math.random [1,-1]; tests pass, images identical.
 - env-pico: CI pin lang a86ca549 (aaaf702d); rocks compiles and runs plain+ASAN; 79/79.
+- env-pico#85 -> atmos#221: use-after-free of an interned tag at exit in rocks; to atmos-lang.
