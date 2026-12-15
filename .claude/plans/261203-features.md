@@ -792,3 +792,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - value-tag idiom: the author "So no IDIOMS" (2026-12-15): not relayed to the apps.
 - pico-1oom#82 (the author, 12:13): every \ lambda frozen, func for closures; atmos-lang measured: 96% of 1816 lambdas not frozen today, 11% if plain import counted as constant; open points (plain import, no it in func) asked to the author in atmos-lang.
 - pico-1oom#82: the author declined "every \\ frozen"; instead &\{...}/&func not frozen is a compile error; merged lang main 2c0d1952; ports unchanged.
+- env-pico#81 -> atmos#216: tag at the spawn (spawn :L T()); to atmos-lang for evaluation.
