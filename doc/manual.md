@@ -3934,7 +3934,8 @@ same expression, so its list cannot be confused with an enclosing one.
 
 The statements `abort` and `emit` expect a single argument: `abort t, 1` and
 `emit :X, 1` are errors.
-The statement `skip` expects no arguments: `skip` and `skip()` are the same.
+The statement `skip` expects at most one argument, a condition:
+`skip` and `skip()` are the same, and `skip a, b` is an error.
 
 Examples:
 
@@ -4395,7 +4396,7 @@ print(x)            ;; value of f()
 A `skip` immediately goes to the next step of the deepest enclosing loop:
 
 ```
-Skip : `skip´
+Skip : `skip´ [Expr]
 ```
 
 The next step depends on the [loop](#loop) variation:
@@ -4407,7 +4408,20 @@ The next step depends on the [loop](#loop) variation:
 4. In an event loop, the loop awaits the next occurrence of the event.
 
 A `skip` takes no values, since a step has no value to give: `skip` and
-`skip()` are the same, and an argument is a compile error.
+`skip()` are the same.
+A `skip <cnd>` is equivalent to `if <cnd> { skip }`, as `until <cnd>` is to a
+`break` (see [Breaks](#breaks)); the condition follows the rules for
+[statement arguments](#statement-arguments), with or without parentheses,
+and a second argument is the error
+`invalid skip : expected a single condition`:
+
+```
+loop _,t in objs {
+    skip (t == me) || (t ?? :L)     ;; if ... { skip }
+    ...
+}
+```
+
 A skip alone never terminates a loop, and does not affect the value of the
 loop as a whole.
 
@@ -6325,7 +6339,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `break´ Expr*                               ;; loop break
       | `until´ Expr+
       | `while´ Expr+
-      | `skip´                                      ;; loop skip
+      | `skip´ [Expr]                               ;; loop skip
 
       | `throw´ Expr*                               ;; throw exception
       | `catch´ Expr Block                          ;; catch exception

@@ -2501,13 +2501,24 @@ static void gen_call (Unit* u, Expr* e, Dst d) {
             gen_break(u, e);
             store_void(u, d);
             return;
-        case SP_SKIP:
-            // skip: the step ends, with no values
-            out(u, "a_pay_clear();");
-            out(u, "st = A_SKIP;");
-            out(u, "goto CL_%d;", u->cleanup);
+        case SP_SKIP: {
+            // skip: the step ends, with no values; `skip cnd` only if
+            // `cnd` holds (atmos#217)
+            Opnd c = opnd_c(NULL);
+            if (e->u.call.es.n > 0) {
+                c = gen_expr(u, e->u.call.es.v[0]);
+                out(u, "if (a_truthy(%s)) {", c.c);
+            } else {
+                out(u, "{");
+            }
+            out(u, "    a_pay_clear();");
+            out(u, "    st = A_SKIP;");
+            out(u, "    goto CL_%d;", u->cleanup);
+            out(u, "}");
+            opnd_rel(u, c);
             store_void(u, d);
             return;
+        }
         case SP_RETURN: {
             // the values travel in the payload up to the function
             Dst m = dst_multi(u);
