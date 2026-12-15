@@ -446,6 +446,11 @@ static void gref (Var* v) {
 typedef struct { Var* v; Tk tk; } ReachEv;
 static ReachEv* REACH = NULL;
 static int NREACH = 0;
+
+// `&\{...}`, `&func () {...}`: checked once `closed` is known
+static Expr** AMPS = NULL;
+static int NAMPS = 0;
+static void amp_all (void);
 static int REACH_DEFER = 0;
 static int REACH_OFF = 0;
 static Tk  REACH_TK;
@@ -1126,6 +1131,18 @@ static void res (Expr* e) {
                     "expression of a thread or of a lock");
             }
             res(e->u.uno.e);
+            // `&` of a function written in place: the compiler knows if it
+            // is frozen, the check goes to compile time (atmos-lang#82)
+            if (!strcmp(e->tk.str,"&")) {
+                Expr* f = e->u.uno.e;
+                while (f->tag == E_PARENS) {
+                    f = f->u.parens.e;
+                }
+                if (f->tag==E_PROTO && f->proto!=NULL && !f->proto->task) {
+                    AMPS = realloc(AMPS, (NAMPS+1) * sizeof(Expr*));
+                    AMPS[NAMPS++] = e;
+                }
+            }
             // move x in a list: the variable goes on, with nil: a `var`
             if (!strcmp(e->tk.str,"move") && (e->u.uno.shr==3 || e->u.uno.shr==5)) {
                 Var* x = e->u.uno.e->var;
@@ -1793,6 +1810,7 @@ Var** resolver_main (Expr* prog, int* n) {
     err_end();
     chk_spawns();
     closed_all();
+    amp_all();
     thread_all();
     reach_all();
     err_end();
@@ -1979,6 +1997,39 @@ static void closed_all (void) {
                     chg = 1;
                 }
             }
+        }
+    }
+}
+
+// `&` of a function written in place that is not frozen: the error of
+// the run time, at compile time, with the first name that opens it.
+static void amp_all (void) {
+    for (int i=0; i<NAMPS; i++) {
+        Expr* f = AMPS[i]->u.uno.e;
+        while (f->tag == E_PARENS) {
+            f = f->u.parens.e;
+        }
+        Proto* p = f->proto;
+        if (p->closed) {
+            continue;
+        }
+        const char* why = NULL;
+        for (int j=0; why==NULL && j<p->ncaps; j++) {
+            if (!var_konst(p->caps[j])) {
+                why = p->caps[j]->tk.str;
+            }
+        }
+        for (int j=0; why==NULL && j<p->ngrefs; j++) {
+            if (!var_konst(p->grefs[j])) {
+                why = p->grefs[j]->tk.str;
+            }
+        }
+        if (why != NULL) {
+            err(AMPS[i]->tk, "invalid '&' : expected constant : got open "
+                "function : '%s' is not a constant", why);
+        } else {
+            err(AMPS[i]->tk, "invalid '&' : expected constant : got open "
+                "function : native code");
         }
     }
 }

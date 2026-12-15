@@ -1,0 +1,2 @@
+;; & of a function with native code (atmos-lang#82)
+val g = &func () { `:number 1` }
