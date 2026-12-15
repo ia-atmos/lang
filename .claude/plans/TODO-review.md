@@ -154,3 +154,16 @@ car/rain, rocks ts (2 left); `math.clamp` in storm rain/light; `until` for
 
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
+
+## env-pico handoff from uerj-env-pico (2026-12-15)
+
+- env-pico main 8dc065e0; its TODO #79-#88 and #90 closed.
+- #89 = atmos#222, DECIDED in atmos (the author, "Sim e remover secoes"): `mute` emits
+  `:mute [true/false]` to its target; defer `:mute`/`:unmute` sections removed.
+  atmos-lang implements on a branch; the merge waits for the author.
+  After it: rocks ts.atm `await :mute [true]`, drop the hand emit in main.atm and in
+  the pause test of exs/rocks/test.atm.
+- Not committed: `emit @battle :mute` before `mute <!:draw> battle(true)` in
+  exs/rocks/main.atm (only in the author's tree; 8dc065e0's message mentions it).
+  Without it a move key released in the pause stays pressed. test.atm does not catch it.
+- birds and storm have no test.atm.
