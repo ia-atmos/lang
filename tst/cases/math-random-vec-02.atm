@@ -1,0 +1,14 @@
+;; math.random(v) gives an element that the vector still holds: a table,
+;; bytes or a tag picked and dropped many times stays alive (atmos#221)
+import math
+pin v = [[1], [2], "abc", :W]
+loop _ in 50 {
+    val x = math.random(v)
+}
+print(v)
+pin w = &[:N, :S, :E, :W]
+pin got = []
+loop _ in 50 {
+    set got@+ = math.random w
+}
+print(w, #got)
