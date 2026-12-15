@@ -774,3 +774,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#214 migration: sdl-flare 843aa89 (35 sites, 7 files); 38 runs identical plain+ASAN.
 - IDIOMS from the author's env-pico edits (via atmos-review; his "adotar em outros apps" verified): constant table on the call, <- with argument on next line past 80 cols, pub as the single datum, pico sizes by height; relayed to the apps.
 - idioms (env-pico edits): doom 8bc3d1f (3 sites of rule 2); tests identical plain+ASAN.
+- idioms (env-pico edits): pico-slides, rule 1 at 4 sites; 60/60 plain+ASAN; commit to follow.
