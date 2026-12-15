@@ -2002,3 +2002,17 @@ Gate on the branch: asan 0 fail (cases 881), test-cfgs 96. main had
 moved (skip-cnd), so the merged tree was gated again: clean, asan make
 test 0 fail (19 fsanitize; cases 882, golden 443, cli 72, guide 15),
 test-cfgs 96.
+
+## random-vec-ref: math.random(v) keeps the reference of its element (atmos#221): merged into main 141559ad (2026-12-15)
+
+From env-pico#85: rocks crashed at quit (heap-use-after-free in a_dec,
+or malloc_consolidate) after shots. Cause: #220 pushed the picked element
+with `a_push` (owned) and no `a_inc`, so each pick dropped a reference
+of an interned tag (:W/:E/:N/:S), table or bytes. Fix: `a_pushc`.
+Author approval here ("sim"). Branch random-vec-ref c98f080e.
+- rocks (env-pico 0f0b0e4, CI keys, xvfb, ASAN): main fails at quit
+  frames 600/800/900; the fix has 0 errors at 450..1500.
+- Case math-random-vec-02: fails under ASAN on main, passes on the fix.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 883, golden
+443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
+tree equal to the gated one outside .claude.
