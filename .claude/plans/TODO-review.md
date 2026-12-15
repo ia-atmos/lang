@@ -140,5 +140,16 @@ env-web resync asked (the author, #29, 2026-12-15) for env-pico 082ecf2,
 67afa79, 826ffc0; done in env-web 27e0f47 (rocks 1-9 regenerated, steps 4-6
 name the top-level pools `shot_pools`; tests, Chromium and CI green), reviewed: ok.
 
+rocks rewrite (the author, env-pico 12af9ac..0f0b0e4, 2026-12-15, with lang
+atmos#216-#221): ships `[L=spawn :L Ship, R=spawn :R Ship]`, `await <L || R>`
+gives the dead tag; `spawn :M`, `skip (...)` in the collision loop; `pub` is
+the rect in Ship/Shot/Meteor; ship parameters in ts `ships.L/R`, found by
+`tag(task)`; `math.clamp(x) <- (lo, hi)`, `math.random [1,-1]`, `+=`,
+`until`; Meteor from `[x=:W|:E, y=:N|:S]`; draws in a `spawn`; constants
+inlined. env-web still pins env-pico 826ffc0.
+Candidates elsewhere (atmos-review, 2026-12-15): `+=` in birds-10/11, storm
+car/rain, rocks ts (2 left); `math.clamp` in storm rain/light; `until` for
+`watching true -> filter` in birds-05..11.
+
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
