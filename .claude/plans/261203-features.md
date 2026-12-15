@@ -785,3 +785,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - IDIOMS: inner constant table in a varying call table (pico-slides#115, 02396d4).
 - atmos#215: the author chose (a) in atmos-lang; branch await-pipe 29ddc060; merge asked there.
 - atmos#215 merged: lang main 0b297b1b (await + <- is a compile error); ports unaffected.
+- idioms (env-pico edits): pico-frescogo 52f909b (9 awaits/watchings filter -> &[key=X]); 45/46 as before. All apps done (pico-1oom adopts as it touches code).
