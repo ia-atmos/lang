@@ -801,3 +801,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#219 decided: math.clamp(v, min, max) only; atmos-lang implements.
 - env-pico#84 -> atmos#220: math.random(vector) picks an element; asked the author.
 - atmos#220 decided: math.random(vector); atmos-lang implements.
+- atmos#217 merged (lang e1b9518c); env-pico told to move its pin. #219/#220 on branch math-clamp.
