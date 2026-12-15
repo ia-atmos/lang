@@ -809,3 +809,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - env-pico: CI pin lang a86ca549 (aaaf702d); rocks compiles and runs plain+ASAN; 79/79.
 - env-pico#85 -> atmos#221: use-after-free of an interned tag at exit in rocks; to atmos-lang.
 - atmos#221 cause: math.random(v) missing incref (#220); fix on branch random-vec-ref c98f080e.
+- env-pico: CI pin lang c9df7b43 (with the #221 fix); rocks runs 15 s plain+ASAN with no errors; 79/79.
