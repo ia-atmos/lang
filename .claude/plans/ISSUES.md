@@ -1983,3 +1983,22 @@ From env-pico#82 (rocks battle.atm:62). The author approved it here
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 880, golden
 443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
 tree equal to the gated one outside .claude.
+
+## math-clamp: math.clamp and math.random of a vector (atmos#219, #220): merged into main ae148ba1 (2026-12-15)
+
+From env-pico rocks (#83, #84). The author decided them in atmos ("Sim
+so clamp", "Sim como proposto") and approved the merge here ("sim").
+Branch math-clamp 188000c2 (42671f78 clamp, 188000c2 random).
+- `math.clamp(v, min, max)`: value first (`x -> math.clamp(lo, hi)`),
+  keeps the subtype; min > max is "invalid argument to 'clamp' : empty
+  interval".
+- `math.random(v)`: an element of a vector or of a slice of a table, the
+  same generator, `v@(math.random(#v))` for the same seed; errors "empty
+  vector", "expected number or vector : got dictionary|bytes|...",
+  "expected a single vector".
+- Manual Math; cases math-clamp-01, math-random-vec-01. Ports: compile
+  output of the 50 programs equal.
+Gate on the branch: asan 0 fail (cases 881), test-cfgs 96. main had
+moved (skip-cnd), so the merged tree was gated again: clean, asan make
+test 0 fail (19 fsanitize; cases 882, golden 443, cli 72, guide 15),
+test-cfgs 96.
