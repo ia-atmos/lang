@@ -1,0 +1,4 @@
+;; & of a lambda that captures a parameter (atmos-lang#82)
+func k (a) {
+    &(\{ it + a })
+}

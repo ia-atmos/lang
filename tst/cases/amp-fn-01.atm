@@ -1,0 +1,13 @@
+;; & of a function written in place: frozen, checked at compile time
+;; (atmos-lang#82)
+val n = 10
+val f = &\(x) { x + 1 }
+val g = &\{ it * n }
+val h = &func (x, y) { [x, y, n] }
+val o = &\+
+val p = &(\{ it })
+func mk () {
+    val k = 2
+    &\{ it * k }
+}
+print(f(1), g(2), h(3, 4), o(1, 2), p(5), mk()(3))

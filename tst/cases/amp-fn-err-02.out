@@ -1,0 +1,1 @@
+amp-fn-err-02.atm : line 3 : near '&' : invalid '&' : expected constant : got open function : 'a' is not a constant

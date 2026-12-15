@@ -1,0 +1,2 @@
+;; & of a lambda that calls print, which is open (atmos-lang#82)
+val g = &\{ print(it) }

@@ -1775,6 +1775,11 @@ The form `&e`, with or without parentheses, only checks that the value of
 Any other value raises an error, as
 `invalid '&' : expected constant : got mutable table`
 (or `frozen table`, `mutable bytes`, `open function`, and the like).
+For a function written in place, as `&\{ it * n }` or `&func (x) {...}`,
+the compiler knows the answer, and an open function is a compile error
+that names the first name that opens it:
+`invalid '&' : expected constant : got open function : 'm' is not a constant`
+(or `native code`).
 A global name declared with `&` holds a constant for the frozen functions
 that use it, as in `val geo = &import "geo.atm"`.
 To check the result of a pipe, use a call or a name:
