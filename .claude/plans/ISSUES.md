@@ -1949,3 +1949,22 @@ Branch lam-amp 10629429 (from main).
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 876, golden
 443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
 tree equal to the gated one outside .claude.
+
+## spawn-tag: a task instance born with the tag of its spawn (atmos#216): merged into main d9b78216 (2026-12-15)
+
+From env-pico#81 (rocks): `tag(spawn T(), :L)` came after the first step.
+The author chose option (a), a literal tag ("Sim opcao a", in atmos), and
+approved the merge here ("faca o merge"). Branch spawn-tag 16db6b86.
+- `spawn [@ts] :L T(...)`, `pin t = spawn :L {...}`: the tag is taken by
+  the runtime (`a_spawn_tg`, read and cleared at the start of the spawn)
+  before the body runs; only that instance gets it. The tag is the
+  instance's when a name, `(` or `{` follows it in the same line:
+  `spawn :X [T]@0()` stays a tagged table (Ambiguities row). A
+  transparent `spawn :L {...}` is a compile error.
+- Manual: Spawn grammar and paragraph, tags, Ambiguities. Cases
+  spawn-tag-01/02, spawn-tag-err-01; ast spawn-tag-1.
+- Ports: compile output of the 50 programs equal on main and branch.
+- atmos#218 (a tag from a value, `spawn (e) T()`): declined ("nao").
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 879, golden
+443, cli 72, guide 15), test-cfgs 96; main moved by .claude only, merged
+tree equal to the gated one outside .claude.
