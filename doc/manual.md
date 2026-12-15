@@ -2499,33 +2499,18 @@ A `defer` block executes when its enclosing block terminates or aborts:
 
 ```
 Defer   : `defer´ Block
-        | `defer´ `{´ { Section } `}´
-Section : (`:mute´ | `:unmute´ | `:exit´) Block
+        | `defer´ `{´ `:exit´ Block `}´
 ```
 
 Deferred blocks execute in reverse order in which they appear in the source
 code.
 
-A defer may instead hold sections, each optional and at most once, and
-nothing else (mixing code and sections is an error):
-
-- `:exit`: the plain defer, as `defer { :exit {...} }` is `defer {...}`.
-- `:mute`: executes whenever a [mute](#mute) covers the enclosing block
-  while it is alive.
-- `:unmute`: executes whenever the mute uncovers it.
-
-Any mute counts: of a task or a pool above the block, with or without a
-pattern, and a `mute on` block.
-Only the changes count: a block already covered by a mute does not execute
-`:mute` again for another one, nor `:unmute` when one of them is removed
-while another still covers it.
-A [solo](#solo) that captures the events is not a mute and executes neither.
-The sections of a mute execute in the order the blocks started, from the
-top, and those of one block in the order of their defers.
-`:mute` and `:unmute` run as functions, at once, in the code that mutes:
-they cannot await, and it is an error to `emit`, `spawn`, `abort` or `mute`
-inside them.
-Outside a defer, `:mute`, `:unmute` and `:exit` are plain tags.
+The body may also be a single section `:exit`, the plain defer:
+`defer { :exit {...} }` is `defer {...}`, and mixing code and sections is
+an error.
+Outside a defer, `:exit` is a plain tag.
+To react to a [mute](#mute) of the enclosing task, a block awaits the event
+`:mute [b]` that the mute emits, as in the example below.
 
 Examples:
 
@@ -2545,17 +2530,14 @@ do {
 
 task Music () {
     defer {
-        :mute {
-            print("pause")      ;; the sound stops while the task is muted
-        }
-        :unmute {
-            print("resume")
-        }
-        :exit {
-            print("stop")
-        }
+        print("stop")
     }
-    await(false)
+    loop {
+        await :mute [true]
+        print("pause")          ;; the sound stops while the task is muted
+        await :mute [false]
+        print("resume")
+    }
 }
 pin m = spawn Music()
 mute m(true)        ;; --> pause
@@ -4941,6 +4923,22 @@ What is muted gets no clock: its timers stop, and go on from where they
 were when it is given the events back, with a zero tick that awakes
 `await(true)`.
 
+A mute emits `:mute [true]` to its target right before silencing it, and
+`:mute [false]` right after giving it the events back (after the zero
+tick), so that the target may react, as to pause and resume a sound.
+For a `mute on` block, the target is the block.
+Any mute counts, with or without a pattern, of a task, a pool, or a block,
+but only the changes: a target already covered by another mute above it
+receives neither event.
+The event reaches the whole target, as any [emit](#emit), except what
+another mute covers inside it, whatever its pattern; it also awakes
+`await(true)` and `watching true`.
+A [solo](#solo) that captures the events is not a mute and emits neither.
+If a reaction to `:mute [true]` terminates or aborts the target, there is
+nothing left to silence, but the target still counts as muted, for a
+`mute t(false)` to come; if the reaction mutes the target, the mute is an
+error.
+
 Examples:
 
 <!-- exs/exp-28-mute.atm -->
@@ -4955,6 +4953,18 @@ mute t(true)
 emit :X         ;; event ignored
 mute t(false)
 emit :X         ;; --> ok
+```
+
+```
+task Sound () {
+    loop {
+        val e = await :mute
+        print(e@0)          ;; --> true, false
+    }
+}
+pin s = spawn Sound()
+mute s(true)
+mute s(false)
 ```
 
 ```
@@ -6282,7 +6292,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `do´ `(´ Expr `)´                           ;; expression as statement
       | `escape´ Expr+                              ;; escape from block
       | `defer´ Block                               ;; defer statements
-      | `defer´ `{´ { (`:mute´ | `:unmute´ | `:exit´) Block } `}´
+      | `defer´ `{´ `:exit´ Block `}´
       | `test´ Block                                ;; test block
 
       | Mod ID* [`=´ Expr+]                         ;; local declarations

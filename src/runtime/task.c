@@ -914,6 +914,9 @@ static int     LAZY = 0;
 // outside an emit (a spawn, an abort from code), where they never pass.
 static uint32_t EVT_TIME = 0;
 static AVal     EVT_VAL;
+// the time of the emit that delivers `:mute [b]` (atmos#222): what is
+// muted inside gets nothing, whatever its pattern
+static uint32_t MUTE_TIME = 0;
 
 static AStatus filt_start (APatt** fs, int n);
 static AStatus filt_pass  (APatt** fs, int n, AVal evt, int* pass);
@@ -1291,18 +1294,9 @@ static void ctx_filt_free (ATrailX* x) {
     x->ncfilt = 0;
 }
 
-// inside `defer :mute` or `defer :unmute`
-static int INMUTE = 0;
-// the functions of `defer :mute` and `defer :unmute` hooked, in all
-// trails: with none, a mute pays nothing for them
-static int NMUTEH = 0;
-
 static AStatus ctx_chk (const char* op) {
     if (INCTX > 0) {
         return a_error("invalid %s : inside enter or leave of a context", op);
-    }
-    if (INMUTE > 0) {
-        return a_error("invalid %s : inside :mute or :unmute of a defer", op);
     }
     return A_OK;
 }
@@ -1328,12 +1322,6 @@ static void trail_off (ATrail* tr) {
         }
         free(x->filt);
         solo_off(tr, x);
-        for (int i=0; i<x->mn; i++) {
-            a_dec(x->mh[i]);
-        }
-        NMUTEH -= x->mn;
-        free(x->mh);
-        free(x->mk);
         a_dec(x->mtag);
         a_pay_drop(&x->wpay);
         a_pay_drop(&x->ppay);
@@ -1501,42 +1489,8 @@ static int kit_next (KIt* it, ATrail** tr, ANode** n) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// DEFER :MUTE / :UNMUTE
+// MUTE
 ///////////////////////////////////////////////////////////////////////////////
-
-AStatus a_mute_hook (int kind, AVal f) {
-    if (a_trl == NULL) {
-        return a_error("invalid defer : expected a task");
-    }
-    ATrailX* x = trail_x(a_trl);
-    x->mh = realloc(x->mh, (x->mn+1) * sizeof(AVal));
-    x->mk = realloc(x->mk, (x->mn+1) * sizeof(uint8_t));
-    x->mh[x->mn] = a_nil();
-    a_cpy(&x->mh[x->mn], f);
-    x->mk[x->mn] = (uint8_t) kind;
-    x->mn++;
-    NMUTEH++;
-    return A_OK;
-}
-
-// The block ends: its function leaves the trail where it was hooked,
-// the current one.
-void a_mute_unhook (AVal f) {
-    ATrailX* x = (a_trl == NULL) ? NULL : a_trl->x;
-    if (x == NULL) {
-        return;
-    }
-    for (int i=x->mn-1; i>=0; i--) {
-        if (x->mh[i].u.o == f.u.o) {
-            a_dec(x->mh[i]);
-            memmove(&x->mh[i], &x->mh[i+1], (x->mn-i-1) * sizeof(AVal));
-            memmove(&x->mk[i], &x->mk[i+1], (x->mn-i-1) * sizeof(uint8_t));
-            x->mn--;
-            NMUTEH--;
-            return;
-        }
-    }
-}
 
 // Whether a mute covers trail `i` of `t`: the trail, a trail above it,
 // or a node above it (the task included).
@@ -1588,84 +1542,6 @@ static int mute_above_trail (ATask* t, int i) {
         return mute_on_trail(t, t->desc->trails[i].up);
     }
     return t->node.muted || mute_above_node(&t->node);
-}
-
-// The functions of `kind` hooked in a trail, in their order.
-static AStatus hook_fire (ATask* t, ATrail* tr, int kind) {
-    ATrailX* x = tr->x;
-    AStatus st = A_OK;
-    for (int i=0; x!=NULL && i<x->mn && st==A_OK; i++) {
-        if (x->mk[i] != kind) {
-            continue;
-        }
-        AVal f = x->mh[i];
-        a_inc(f);
-        ATask*  ptask  = a_cur;
-        ATrail* ptrail = a_trl;
-        a_cur = t;
-        a_trl = tr;
-        int base = a_top;
-        INMUTE++;
-        st = a_call(f, base);
-        INMUTE--;
-        a_settop(base);
-        a_cur = ptask;
-        a_trl = ptrail;
-        a_dec(f);
-        x = tr->x;
-    }
-    return st;
-}
-
-static AStatus hook_node (ANode* n, int kind);
-
-// The scopes in the subtree of a trail that no other mute covers, from
-// the top, in the order they started.
-static AStatus hook_trail (ATask* t, ATrail* tr, int kind) {
-    if (tr->status == TR_OFF) {
-        return A_OK;
-    }
-    AStatus st = hook_fire(t, tr, kind);
-    if (st!=A_OK || t->trs==NULL) {
-        return st;
-    }
-    node_trav(&t->node, 1);
-    KIt it;
-    kit_init(&it, t, tr);
-    ATrail* c = NULL;
-    ANode*  n = NULL;
-    int k;
-    while (st==A_OK && (k = kit_next(&it,&c,&n))!=0) {
-        if (k == 1) {
-            if (!c->muted) {
-                st = hook_trail(t, c, kind);
-            }
-        } else if (!n->muted) {
-            st = hook_node(n, kind);
-        }
-    }
-    node_trav(&t->node, -1);
-    return st;
-}
-
-static AStatus hook_node (ANode* n, int kind) {
-    if (n->dead || n->doomed) {
-        return A_OK;
-    }
-    if (n->hdr.type == A_XTASK) {
-        ATask* t = (ATask*) n;
-        return (t->trs == NULL) ? A_OK : hook_trail(t, &t->trs[0], kind);
-    }
-    AStatus st = A_OK;
-    node_trav(n, 1);
-    int cnt = n->ndns;
-    for (int i=0; i<cnt && st==A_OK; i++) {
-        if (!n->dns[i]->muted) {
-            st = hook_node(n->dns[i], kind);
-        }
-    }
-    node_trav(n, -1);
-    return st;
 }
 
 // The children of a trail, in the order they started, for an abort that
@@ -2126,6 +2002,13 @@ static int mute_evt (AVal mtag, AVal evt, int* on) {
 #define EMIT_TRAIL(C) ((C) ? emit_trail1 : emit_trail0)
 #define EMIT_NODE(C)  ((C) ? emit_node1  : emit_node0)
 
+// The trail is still there to be muted or unmuted, after a reaction.
+static int trail_live (ATask* t, ATrail* tr) {
+    return t->trs!=NULL && tr->status!=TR_OFF && !tr->doomed && tr->x!=NULL;
+}
+
+static AStatus mute_deliver (ANode* n, ATask* t, ATrail* tr, int b, int C);
+
 // The children of a trail, in the order they started.
 A_INLINE AStatus emit_kids (ATask* t, ATrail* tr, uint32_t time, AVal evt,
                             const int C) {
@@ -2186,7 +2069,11 @@ A_INLINE AStatus emit_trail_g (ATask* t, ATrail* tr, uint32_t time, AVal evt,
     }
     int pass = 1;
     if (tr->muted) {
-        st = filt_pass(tr->x->filt, tr->x->nfilt, evt, &pass);
+        if (time == MUTE_TIME) {
+            pass = 0;
+        } else {
+            st = filt_pass(tr->x->filt, tr->x->nfilt, evt, &pass);
+        }
     }
 
     if (st==A_OK && pass) {
@@ -2248,25 +2135,27 @@ A_INLINE AStatus emit_trail_g (ATask* t, ATrail* tr, uint32_t time, AVal evt,
 
     // `mute on`, after the trail has seen the event: a trail
     // muted on receives a zero tick, which awakes `await(true)` and
-    // lets its timers report again
+    // lets its timers report again, then `:mute [false]`; a trail muted
+    // receives `:mute [true]` before (atmos#222), only if no other mute
+    // covers it (the event of a mute toggles no trail)
     int on;
-    if (st==A_OK && t->trs!=NULL && tr->x!=NULL && tr->status!=TR_OFF &&
-        mute_evt(tr->x->mtag,evt,&on))
+    if (st==A_OK && time!=MUTE_TIME && t->trs!=NULL && tr->x!=NULL &&
+        tr->status!=TR_OFF && mute_evt(tr->x->mtag,evt,&on))
     {
-        int hooks = (NMUTEH > 0) && !mute_above_trail(t, tr->idx);
+        int me = !mute_above_trail(t, tr->idx);
         if (on && tr->muted) {
             tr->muted = 0;
-            if (hooks) {
-                st = hook_trail(t, tr, 2);
-            }
-            if (st == A_OK) {
-                st = EMIT_TRAIL(C)(t, tr, ++TIME, a_int(0));
+            st = EMIT_TRAIL(C)(t, tr, ++TIME, a_int(0));
+            if (st==A_OK && me && trail_live(t,tr) && !tr->muted) {
+                st = mute_deliver(NULL, t, tr, 0, C);
             }
         } else if (!on && !tr->muted) {
-            tr->muted = 1;
-            st = filt_start(tr->x->filt, tr->x->nfilt);
-            if (st==A_OK && hooks) {
-                st = hook_trail(t, tr, 1);
+            if (me) {
+                st = mute_deliver(NULL, t, tr, 1, C);
+            }
+            if (st==A_OK && trail_live(t,tr) && !tr->muted) {
+                tr->muted = 1;
+                st = filt_start(tr->x->filt, tr->x->nfilt);
             }
         }
     }
@@ -2308,7 +2197,11 @@ A_INLINE AStatus emit_node_g (ANode* n, uint32_t time, AVal evt, const int C) {
     }
     int pass = 1;
     if (st==A_OK && n->muted) {
-        st = filt_pass(n->filt, n->nfilt, evt, &pass);
+        if (time == MUTE_TIME) {
+            pass = 0;
+        } else {
+            st = filt_pass(n->filt, n->nfilt, evt, &pass);
+        }
     }
     if (st==A_OK && pass) {
         if (n->hdr.type == A_XTASK) {
@@ -2382,37 +2275,75 @@ AStatus a_mute (AVal t, AVal mute, APatt** fs, int n) {
         return st;
     }
 
-    // only a mute that changes whether the scopes are covered
-    int hooks = (NMUTEH > 0) && !mute_above_node(x);
+    // `:mute [b]` only for a mute that changes whether the task is
+    // covered (atmos#222)
+    int me = !mute_above_node(x);
     if (on.u.b) {
         // a zero tick awakes `await(true)` and lets the timers report
         node_unmute(x);
-        if (hooks) {
-            st = hook_node(x, 2);
-            if (st != A_OK) {
-                return chk_aborted(st);
-            }
-        }
         uint32_t otime = EVT_TIME;
         AVal     oval  = EVT_VAL;
         EVT_TIME = ++TIME;
         EVT_VAL  = a_int(0);
-        AStatus st2 = emit_node(x, EVT_TIME, EVT_VAL);
+        st = emit_node(x, EVT_TIME, EVT_VAL);
         EVT_TIME = otime;
         EVT_VAL  = oval;
-        AStatus st3 = ctx_here();
-        return chk_aborted((st2 == A_OK) ? st3 : st2);
+        if (st==A_OK && me && !x->dead && !x->doomed && !x->muted) {
+            st = mute_deliver(x, NULL, NULL, 0, NSOLO!=0);
+        }
+        AStatus st2 = ctx_here();
+        return chk_aborted((st == A_OK) ? st2 : st);
+    }
+    if (me) {
+        // before the task is silenced, which then still hears it
+        st = mute_deliver(x, NULL, NULL, 1, NSOLO!=0);
+        if (st == A_OK) {
+            st = ctx_here();
+        }
+        if (st==A_OK && x->muted && !x->dead && !x->doomed) {
+            // a reaction muted it
+            st = a_error("invalid mute : expected unmuted task");
+        }
+        if (st!=A_OK || x->dead || x->doomed) {
+            // a reaction ended or aborted it: it is muted all the same,
+            // with nothing to silence, for a `mute t(false)` to come
+            for (int i=0; i<n; i++) {
+                patt_free(fs[i]);
+            }
+            if (st == A_OK) {
+                x->muted = 1;
+            }
+            return chk_aborted(st);
+        }
     }
     x->filt = malloc((n > 0 ? n : 1) * sizeof(APatt*));
     memcpy(x->filt, fs, n * sizeof(APatt*));
     x->nfilt = n;
     x->muted = 1;
     st = filt_start(x->filt, x->nfilt);
-    if (st==A_OK && hooks) {
-        // the node itself, now muted, and what it holds
-        st = hook_node(x, 1);
-    }
     return chk_aborted(st);
+}
+
+// Delivers `:mute [b]` to a node `n`, or else to trail `tr` of `t` (inside
+// the traversal `C` of an emit), skipping what is muted inside it.
+static AStatus mute_deliver (ANode* n, ATask* t, ATrail* tr, int b, int C) {
+    AVal e = a_tab();
+    A_TAB_OF(e)->hdr.tag = a_tag_id(a_tagz("mute"));
+    a_tab_set(A_TAB_OF(e), a_int(0), a_bool(b));
+    evt_own(e);
+    uint32_t otime = EVT_TIME;
+    AVal     oval  = EVT_VAL;
+    uint32_t omute = MUTE_TIME;
+    EVT_TIME  = ++TIME;
+    EVT_VAL   = e;
+    MUTE_TIME = EVT_TIME;
+    AStatus st = (n != NULL) ? emit_node(n, EVT_TIME, e)
+                             : EMIT_TRAIL(C)(t, tr, EVT_TIME, e);
+    EVT_TIME  = otime;
+    EVT_VAL   = oval;
+    MUTE_TIME = omute;
+    a_dec(e);
+    return st;
 }
 
 void a_trail_mute (ATask* t, int i, AVal tag, APatt** fs, int n) {

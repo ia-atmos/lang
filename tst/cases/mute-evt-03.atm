@@ -1,0 +1,57 @@
+;; the event reaches the whole task, as any emit, but not what another
+;; mute covers inside, whatever its pattern; any mute counts, with a
+;; pattern too, and a mute on block; a solo capture does not
+task I () {
+    loop {
+        val e = await :mute
+        print("inner", e@0)
+    }
+}
+task T () {
+    pin ts = tasks()
+    spawn @ts I()
+    par {
+        loop {
+            val e = await :mute
+            print("outer", e@0)
+        }
+    } with {
+        await :inner
+        mute <:mute> ts(true)   ;; inner true
+        await(false)
+    }
+}
+pin t = spawn T()
+mute t(true)            ;; inner and outer
+mute t(false)
+emit @t :inner          ;; inner true
+mute <:x> t(true)       ;; outer only: a pattern too
+mute t(false)
+spawn {
+    mute on :M {
+        par {
+            await(false)
+        } with {
+            loop {
+                val e = await :mute
+                print("block", e@0)
+            }
+        }
+    }
+}
+emit :M [true]          ;; block true
+emit :M [true]          ;; already muted
+emit :M [false]         ;; block false
+spawn {
+    stage {
+        spawn {
+            await :mute
+            print("never")
+        }
+        solo {
+            await :go
+        }
+        print("solo done")
+    }
+}
+emit :go

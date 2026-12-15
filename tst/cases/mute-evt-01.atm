@@ -1,0 +1,22 @@
+;; a mute emits :mute [true] to its task before silencing it, and
+;; :mute [false] after giving the events back (atmos#222)
+task T () {
+    par {
+        loop {
+            await :mute [true]
+            print("paused")
+            await :mute [false]
+            print("resumed")
+        }
+    } with {
+        loop on :x {
+            print("x")
+        }
+    }
+}
+pin t = spawn T()
+emit :x
+mute t(true)
+emit :x
+mute t(false)
+emit :x

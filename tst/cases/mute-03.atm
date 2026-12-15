@@ -1,3 +1,4 @@
+;; await(true) also wakes on :mute [true] and :mute [false] (atmos#222)
 pin T = task (v) {
     loop {
         await(true)

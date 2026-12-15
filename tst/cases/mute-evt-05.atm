@@ -1,0 +1,30 @@
+;; a mute on block with a pattern receives the event too; a reaction may
+;; emit, spawn and await (the sections of a defer could not)
+spawn {
+    mute :X on :T {
+        loop {
+            val e = await :mute
+            print("block", e@0)
+            emit @:global :log [e@0]
+        }
+    }
+}
+spawn {
+    loop {
+        val l = await :log
+        print("log", l@0)
+    }
+}
+emit :T [true]
+emit :T [false]
+task U () {
+    await :mute [true]
+    spawn {
+        await :go
+        print("go")
+    }
+    await(false)
+}
+pin u = spawn U()
+mute <:x> u(true)
+emit :go
