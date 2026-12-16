@@ -1,0 +1,9 @@
+func f (v) {
+    goto v
+    ::lp::
+    loop i in [1, 2, 3] {
+        ::continue::
+        print(i)
+    }
+}
+f(:lp [:continue])

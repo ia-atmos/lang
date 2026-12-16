@@ -510,8 +510,10 @@ static List parser_stmts (const char* clo) {
         STMT_HEAD = TK1.str;
         STMT_LIST = &l;
         if (accept_str("::")) {
-            // ::x:: a label (atmos-goto)
-            accept_tag_err(TK_ID);
+            // ::x:: a label (atmos-goto), with any name, as a tag
+            if (!accept_tag(TK_KEY)) {
+                accept_tag_err(TK_ID);
+            }
             Expr* e = mk(E_LABEL, TK0);
             if (memchr(TK0.str, '.', TK0.len) != NULL) {
                 err(TK0, "invalid label : unexpected '.'");

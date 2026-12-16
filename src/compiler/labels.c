@@ -261,11 +261,12 @@ static void walk_level (Expr* s, LBlk* b, int i, int up) {
 }
 
 // A statement of a block that is no level: a loop with names keeps its
-// own state, so its body is entered only from inside.
-static void walk_stmt (Expr* s, LBlk* b, int i) {
+// own state, so its body is entered only from inside. Its labels require
+// a label before it all the same (atmos-goto D5): `id`, or -2 for none.
+static void walk_stmt (Expr* s, LBlk* b, int i, int id) {
     if (s->tag == E_LOOP) {
         walk(s->u.loop.itr);
-        walk_block(s->u.loop.blk, b, i, -1, 0);
+        walk_block(s->u.loop.blk, b, i, (id == -2) ? -2 : -3, 0);
     } else {
         walk(s);
     }
@@ -424,7 +425,7 @@ static void chk_gotos (void) {
 // A label that names a level is needed by the labels inside it (D5).
 static void chk_labels (void) {
     for (int i=0; i<P->nlabels; i++) {
-        if (lab(i)->enter || lab(i)->n>0) {
+        if (lab(i)->enter || lab(i)->hold) {
             continue;
         }
         int ok = 0;
@@ -441,7 +442,9 @@ static void chk_labels (void) {
 
 static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
     List* es = &blk->u.block.es;
-    LBlk b = { es, upb, hold, up, elem, -1 };
+    // -3: the body of a loop with names, after a label, which no path
+    // enters
+    LBlk b = { es, upb, hold, (up == -3) ? -1 : up, elem, -1 };
 
     // the labels first, so that a goto sees those after it
     for (int i=0; i<es->n; i++) {
@@ -462,6 +465,9 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         }
         if (up == -2) {
             err(x->tk, "invalid label : expected a label before the enclosing block");
+        }
+        if (upb!=NULL && hold>=1 && upb->es->v[hold-1]->tag==E_LABEL) {
+            lab(upb->es->v[hold-1]->u.label.id)->hold = 1;
         }
         // unique among the labels that it sees, and of its level
         // (atmos-goto D18)
@@ -497,15 +503,17 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
             walk_goto(s, &b, i);
             continue;
         }
-        Expr* lv = level_of(s);
-        if (lv == NULL) {
-            walk_stmt(s, &b, i);
-            continue;
-        }
         // the label before it names it
         int id = -2;
         if (i>0 && es->v[i-1]->tag==E_LABEL) {
             id = es->v[i-1]->u.label.id;
+        }
+        Expr* lv = level_of(s);
+        if (lv == NULL) {
+            walk_stmt(s, &b, i, id);
+            continue;
+        }
+        if (id >= 0) {
             lab(id)->n = level_n(lv);
         }
         if (lv != s) {

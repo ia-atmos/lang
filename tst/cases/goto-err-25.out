@@ -1,1 +1,1 @@
-goto-err-25.atm : line 4 : near 'x' : invalid label : 'x' is already declared
+goto-err-25.atm : line 5 : near 'x' : invalid label : 'x' is already declared

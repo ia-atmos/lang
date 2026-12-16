@@ -5437,7 +5437,12 @@ An element is `true`, which starts its block from the beginning, or the path
 of a label of that block.
 A label alone, as `:active`, is the same as its table with all elements
 `true`.
-A label in the blocks of a statement requires a label before the statement.
+A label in the blocks of a statement requires a label before the statement,
+also when the statement is no level.
+The body of a `loop` with names is one: a path does not go into it, and only a
+`goto` inside it reaches its labels.
+The name of a label is any name, a keyword included, as the name of a tag:
+`::in::`, `goto :in`.
 
 The statement of a label runs from its start, but for the blocks that the
 path goes into:

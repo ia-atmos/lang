@@ -1,0 +1,1 @@
+goto-err-26.atm : line 7 : near 'continue' : invalid label : expected a label before the enclosing block

@@ -1,0 +1,10 @@
+func f () {
+    loop i in [1, 2, 3] {
+        if i == 2 {
+            goto :continue
+        }
+        print(i)
+        ::continue::
+    }
+}
+f()

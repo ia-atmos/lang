@@ -463,8 +463,10 @@ typedef struct Label {
     int   blk;
     int   up;
     int   elem;
-    // elements of the statement that it names, a level (0: none)
+    // elements of the statement that it names, a level (0: none), and
+    // if that statement holds labels (atmos-goto D5)
     int   n;
+    int   hold;
     // may be entered from outside its block: no declaration before it,
     // or it ends its block
     int   enter;
