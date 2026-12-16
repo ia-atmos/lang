@@ -1,5 +1,9 @@
 # Porting a game to Atmos: what matters and how to do it
 
+> **State variables must go!!!**
+> Question the ones that remain. Ask. But do not leave them there.
+> (the author, 2026-12-16; see section 2 for what counts as one)
+
 A general plan for every port, kept by the session `atmos`. Written on
 2026-12-16 at the author's request, from what the ports taught so far
 (Pingus, SNKRX, Flare, Lessmilk, Doom, SuperTux, Master of Orion,
@@ -507,3 +511,9 @@ In `.claude/plans/` of `ia-atmos/lang`:
 
 Outside: the Pingus study, <https://fsantanna.github.io/pingus/>;
 `doc/manual.md` of lang; `doc/api.md` and `exs/` of the environment.
+
+## Before you close a file
+
+> **State variables must go!!!**
+> Question the ones that remain. Ask. But do not leave them there.
+> (the author, 2026-12-16; see section 2 for what counts as one)
