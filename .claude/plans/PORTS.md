@@ -109,9 +109,23 @@ decide what happens to each variable in a port:
 | Change of action | `set_action(x)` | removed: the action is a task that returns the next one |
 
 Review rule for every file: a `var` that is only read by an `if` or a
-`match` to decide what to do next is a state variable. Remove it. If
+`match` to decide what to do next is a state variable. A field of a
+table and a C variable in a prelude count the same. Remove it. If
 one seems impossible to remove, ask the author: a comment that
 justifies it is not a way to keep it.
+
+Two cases where what looks like a state variable is data (from the
+Doom port, 2026-12-16):
+
+- **A machine that is data of the game.** When the states of an
+  entity are rows of a table that data files patch (the `states[]` of
+  Doom and DeHackEd), a kind with behavior of its own becomes a task
+  with phases, and the generic kinds are one task that plays the rows:
+  the row index is then data, not a state variable.
+- **A counter that must be saved in the middle of its period.** Open,
+  asked to the author in the doom session: when the game saves at any
+  tick, the time left of a period may have to be data of the record,
+  and only there.
 
 ## 3. What a port must show
 
@@ -161,9 +175,10 @@ On scope:
   alternative backends.
 - Two kinds of port exist, and the plan says which: a **redesign**
   with the patterns of section 2 (Pingus, SuperTux, Flare, Endless
-  Sky), or **one to one** with fidelity first (Master of Orion,
-  Doom), where the structure of the original is kept and the model
-  enters from the top down.
+  Sky, and Doom since 2026-12-16: the whole logic rewritten, with the
+  same behavior frame by frame), or **one to one** with fidelity
+  first (Master of Orion), where the structure of the original is
+  kept and the model enters from the top down.
 
 ## 5. The oracle, before any code
 
@@ -197,6 +212,9 @@ And numbers as the original:
 
 - the same float width (C++ `float` is 32 bits, Atmos numbers are
   doubles; where positions are compared, the arithmetic may need C);
+- the same integer width and overflow (Doom computes in int32 fixed
+  point that wraps, and in uint32 angles): a build with 32-bit
+  integers, or small C;
 - the same random generator and distributions, drawn in the same
   order;
 - the same order of objects, the same phases of an update (move,
@@ -355,6 +373,13 @@ must not stop the frames (building a level, loading).
 - A port goes over a shared environment, named in its repository.
   The environment owns the window, the input and the main loop; its
   events have no prefix (`:draw`, `:key.dn`).
+- The exception is an **embedding** (Doom): the C `main` of the
+  original calls the program, and the oracle is the same engine with
+  the C logic. Such a port keeps its own build and its test platform
+  in C. Its glue state (flags that say a task exists, an answer
+  returned through a C variable) is listed, and waits for the
+  language: an emit that returns a value to its C caller, an Atmos
+  function as a C symbol.
 - **The environment grows with the port.** What the game needs and
   the environment lacks is a request to the environment's session,
   with a small program and a measure, decided by the author. It is
@@ -501,8 +526,10 @@ In `.claude/plans/` of `ia-atmos/lang`:
 - `261111-flare.md`: "What the Pingus port taught", ten items.
 - `261113-sdl-tux.md`: the redesign of a large C++ game; scripts;
   "What the other ports taught".
-- `261114-pico-1oom.md`, `261113-doom.md`: one to one ports,
-  fidelity first.
+- `261114-pico-1oom.md`: a one to one port, fidelity first.
+- `261113-doom.md`, and `261216-doom-logic.md` and
+  `261216-doom-impl.md` in `ia-atmos/doom`: an embedding, now a
+  redesign of the whole logic.
 - `261216-pico-endless.md`: the latest plan, with tasks against
   threads and the requests to pico.
 - `261213-c-survey.md`: the C still embedded, by class.

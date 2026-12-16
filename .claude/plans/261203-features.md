@@ -827,3 +827,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - PORTS.md written at the author's request: the general plan for ports (goal of the language, the Pingus study with links, what a port must show, oracle, shape, model, threads, env, measures, tests, documents, milestones, workflow).
 - PORTS.md: the author's remark at the start and at the end: state variables must go; question, ask, do not leave them.
 - PORTS.md sent to pico-endless and doom (the author: only these two; remind him of the others when interacting with them, TODO 221).
+- PORTS.md: corrections from doom (Doom is now a redesign; integer width; embedding ports; data-driven machines; fields and C statics count as state variables; counter saved mid-period open with the author). doom: 18+2 state variables listed in its doc/state.md (23d4f47).
