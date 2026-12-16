@@ -546,6 +546,43 @@ context <:draw> {
 }
 ```
 
+### A phase that ends inside a task is an event that the task emits (the author, atmos-goto, 2026-12-16)
+
+Who waits for one phase of a long task (the offer of a mission, which goes
+on as the mission when accepted) does not read where the task is from its
+data, and no `await` of a label exists: the task emits an event of its own
+at the end of the phase, and who waits awaits it or the end of the task.
+From a task in a pool, `@2` reaches the owner of the pool (`@:parent` is
+the pool). From pico-endless, finding G3; the author chose this idiom over
+a new `await t :label` ("B").
+
+Before:
+
+```
+val t = spawn @missions Mission(m)
+if m.at == nil {
+    await <t || :accepted>
+}
+if m.at == nil { rt.forget(m) }     ;; reads where the task is, twice
+```
+
+After:
+
+```
+task Mission (m) {
+    goto m.at
+    set m.ok = (await <:yes || :no>) ?? :yes
+    emit @2 :offered                ;; the offer ended, accepted or not
+    if !m.ok { return }
+    ::active::
+    ...
+}
+val t = spawn @missions Mission(m)
+if m.at == nil {                    ;; a new offer, not a loaded mission
+    await <t || :offered>
+}
+```
+
 ### Each way a task ends is a branch of `par :any`, with its consequence inside (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
 ```
