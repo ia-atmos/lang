@@ -109,8 +109,9 @@ decide what happens to each variable in a port:
 | Change of action | `set_action(x)` | removed: the action is a task that returns the next one |
 
 Review rule for every file: a `var` that is only read by an `if` or a
-`match` to decide what to do next is a state variable. Remove it, or
-justify it in a comment.
+`match` to decide what to do next is a state variable. Remove it. If
+one seems impossible to remove, ask the author: a comment that
+justifies it is not a way to keep it.
 
 ## 3. What a port must show
 
