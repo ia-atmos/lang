@@ -613,6 +613,36 @@ val y, dy = match from.y { :N => (0, 1) ; :S => (1, -1) }
 ts.Meteor [x = math.random [:W,:E], y = math.random [:N,:S]]
 ```
 
+### An `await` is never in the middle of an expression (the author, pico-endless, 2026-12-16)
+
+The author: "await nunca em meio de expressao". An `await` is a
+statement of its own, or the whole right side of a declaration.
+
+```
+;; not
+if (await :choice)@0 == 2 { ... }
+match await Conv(m) { ... }
+
+;; but
+val c = await :choice
+if c@0 == 2 { ... }
+
+val end = await Conv(m)
+match end { ... }
+```
+
+In a task that is entered by `goto`, a jump may not skip a declaration,
+so each such `val` goes in a block:
+
+```
+goto m.at
+do {
+    val c = await :choice
+    if c@0 == 2 { return rt.declined(m) }
+}
+::active::
+```
+
 ### `super` in a function, `Super` in a task (atmos-oo#11)
 
 The author: "deveria ser `Super` para task e `super` para funcao", as

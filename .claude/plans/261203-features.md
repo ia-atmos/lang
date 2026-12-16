@@ -829,3 +829,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - PORTS.md sent to pico-endless and doom (the author: only these two; remind him of the others when interacting with them, TODO 221).
 - PORTS.md: corrections from doom (Doom is now a redesign; integer width; embedding ports; data-driven machines; fields and C statics count as state variables; counter saved mid-period open with the author). doom: 18+2 state variables listed in its doc/state.md (23d4f47).
 - CLAUDE.md: no button prompts; questions in text with enumerated options (the author in doom, 2026-12-16, verified; "essa frase pode mandar pra sessao atmos").
+- IDIOMS: an await is never in the middle of an expression (the author in pico-endless, verified; applied there at 945da8f).
