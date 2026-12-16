@@ -14,6 +14,11 @@ A session that starts a port reads this file, then the plan of its own
 port, `doc/manual.md`, and `IDIOMS.md`. The plan of a port says what is
 particular to its game; what is general is here.
 
+A program that is not a port of a game (pico-slides, an example of an
+environment) reads sections 1 to 3, 7, 8 and 11: the model, the
+idioms and the state variables apply; the oracle, the measures against
+an original and the documents of a port do not.
+
 Contents: 1. Why we port; 2. The Pingus study; 3. What a port must
 show; 4. Choosing the game and the slice; 5. The oracle, before any
 code; 6. The shape of a port; 7. Writing the game; 8. Threads; 9.
@@ -126,6 +131,9 @@ Doom port, 2026-12-16):
   asked to the author in the doom session: when the game saves at any
   tick, the time left of a period may have to be data of the record,
   and only there.
+
+Also data, not a flag: the emptiness of a collection (`#word > 0`).
+A `nil` used to mean "open" or "closed" is a flag.
 
 ## 3. What a port must show
 
@@ -341,6 +349,13 @@ its example; this is the map.
 - `await(true)` and `watching true` wake on every event, the `:mute`
   event included;
 - a sprite of one frame that never ends leaks into its pool.
+
+**When a state becomes an event** (from pico-slides, 2026-12-16):
+
+- A task spawned later does not see the value that was emitted before
+  it existed. Whoever owns the value emits it again after each spawn.
+- A task that holds something on (a toggle such as fullscreen) must
+  live outside a loop that restarts (a new layout), or it loses it.
 
 ## 8. Threads
 

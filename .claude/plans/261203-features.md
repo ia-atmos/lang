@@ -832,3 +832,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - IDIOMS: an await is never in the middle of an expression (the author in pico-endless, verified; applied there at 945da8f).
 - atmos#224: C pointers under integer=32 (doom); answer relayed to doom; light pointer type asked to the author.
 - PORTS.md sent to the other eight ports (sdl-pingus, sdl-snkrx, sdl-flare, sdl-tux, ray-lessmilk, pico-1oom, pico-frescogo, pico-slides): review the whole port against it and fix what was not done right, on their own; summaries to come.
+- pico-slides review: 7 control variables found, 5 removed, 1 with the author (#116 there), 60/60 identical. PORTS.md: late joiners, toggles outside restarting loops, emptiness is data, sections for non-ports.
