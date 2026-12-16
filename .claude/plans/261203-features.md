@@ -831,3 +831,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - CLAUDE.md: no button prompts; questions in text with enumerated options (the author in doom, 2026-12-16, verified; "essa frase pode mandar pra sessao atmos").
 - IDIOMS: an await is never in the middle of an expression (the author in pico-endless, verified; applied there at 945da8f).
 - atmos#224: C pointers under integer=32 (doom); answer relayed to doom; light pointer type asked to the author.
+- PORTS.md sent to the other eight ports (sdl-pingus, sdl-snkrx, sdl-flare, sdl-tux, ray-lessmilk, pico-1oom, pico-frescogo, pico-slides): review the whole port against it and fix what was not done right, on their own; summaries to come.
