@@ -374,6 +374,14 @@ void ast_dump (Expr* e) {
             ast_dump(e->u.mute_on.blk);
             printf(")");
             break;
+        case E_LABEL:
+            printf("(:: %s)", e->tk.str);
+            break;
+        case E_GOTO:
+            printf("(goto ");
+            ast_dump(e->u.xgoto.e);
+            printf(")");
+            break;
         case E_PAR:
             printf("(par%s", (e->u.par.mode == PAR_ANY) ? " :any" :
                              (e->u.par.mode == PAR_ALL) ? " :all" : "");

@@ -1,0 +1,8 @@
+func f (v) {
+    goto v
+    ::p::
+    if true {
+        ::q::
+    }
+}
+f(:p [x=:q])

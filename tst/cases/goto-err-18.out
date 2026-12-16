@@ -1,0 +1,4 @@
+==> ERROR:
+ |  goto-err-18.atm:6 (call)
+ v  goto-err-18.atm:2 (throw)
+==> invalid goto : unknown label :zz

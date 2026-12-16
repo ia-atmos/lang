@@ -1,0 +1,46 @@
+;; out of a branch of a par: the other branches are aborted, with their
+;; defers; out, then into the same par again
+task T () {
+    var k = 0
+    ::p::
+    par :any {
+        defer { print("b0 defer", k) }
+        set k = k + 1
+        await :Go
+        if k < 2 {
+            goto :p [true, :w]
+        }
+        print("b0 end")
+    } with {
+        print("b1 start", k)
+        ::w::
+        defer { print("b1 defer", k) }
+        print("b1 w", k)
+        await false
+    }
+    print("end", k)
+}
+pin t = spawn T()
+emit :Go
+emit :Go
+
+;; the branch that jumps out was resumed by an emit of another branch
+task E () {
+    var n = 0
+    ::p::
+    par {
+        set n = n + 1
+        await :Z
+        if n < 2 {
+            goto :p
+        }
+        print("b0 end", n)
+    } with {
+        print("b1 emit", n)
+        emit :Z
+        print("b1 after", n)
+        await false
+    }
+}
+pin e = spawn E()
+print("ok")

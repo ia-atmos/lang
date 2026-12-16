@@ -1,0 +1,40 @@
+;; out of a spawn block: the spawner takes the jump at its await, or at
+;; its emit
+;; out of a spawn block, while the spawner awaits in the same block
+task S () {
+    var n = 0
+    ::top::
+    set n = n + 1
+    print("top", n)
+    spawn {
+        await :X
+        if n < 3 {
+            goto :top
+        }
+        goto :fin
+    }
+    await :never
+    ::fin::
+    print("fin", n)
+}
+pin s = spawn S()
+emit :X
+emit :X
+emit :X
+
+;; the jump arrives at an emit of the spawner
+task E () {
+    var n = 0
+    ::top::
+    set n = n + 1
+    spawn {
+        await :Y
+        if n < 2 {
+            goto :top
+        }
+    }
+    print("emit", n)
+    emit :Y
+    print("after emit", n)
+}
+pin e = spawn E()

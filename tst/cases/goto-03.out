@@ -1,0 +1,33 @@
+-- nil
+do start
+do dd
+then
+then t
+loop
+loop body
+-- :d [:dd]
+do dd
+else
+else e
+loop
+loop body
+-- :i [:t]
+then t
+loop
+loop body
+-- :i [:e]
+else e
+loop
+loop body
+-- :i
+else
+else e
+loop
+loop body
+-- :i [true]
+else
+else e
+loop
+loop body
+-- :lp [:body]
+loop body

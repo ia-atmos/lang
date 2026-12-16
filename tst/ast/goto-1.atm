@@ -1,0 +1,9 @@
+task T () {
+    goto t.at
+    ::a::
+    par {
+        ::b::
+    } with {
+        await :X
+    }
+}

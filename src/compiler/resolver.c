@@ -993,6 +993,9 @@ static void res (Expr* e) {
             case E_DEFER:
                 what = "defer";
                 break;
+            case E_GOTO:
+                what = "goto";
+                break;
             default:
                 break;
         }
@@ -1681,6 +1684,12 @@ static void res (Expr* e) {
                 err(e->tk, "invalid spawn : a spawn block has no value and "
                     "dies with its block; use a named task");
             }
+            break;
+
+        case E_LABEL:
+            break;
+        case E_GOTO:
+            res(e->u.xgoto.e);
             break;
 
         case E_PAR:

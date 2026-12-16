@@ -1,0 +1,1 @@
+goto-err-08.atm : line 3 : near 'x' : invalid label : unexpected defer

@@ -1,0 +1,25 @@
+;; a defer that calls a func that jumps out, while a jump out of the task
+;; unwinds
+func h () {
+    ::d::
+    do {
+        defer { print("h defer") }
+        goto :out
+    }
+    ::out::
+    print("h out")
+}
+task T () {
+    var n = 0
+    ::top::
+    set n = n + 1
+    ::d::
+    do {
+        defer { h() }
+        if n < 2 {
+            goto :top
+        }
+    }
+    print("T end", n)
+}
+spawn T()

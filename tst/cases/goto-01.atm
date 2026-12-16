@@ -1,0 +1,13 @@
+;; goto nil runs on; a leaf skips what is before it
+task T (at) {
+    print("start", at)
+    goto at
+    print("a")
+    ::one::
+    print("b")
+    ::two::
+    print("c")
+}
+spawn T(nil)
+spawn T(:one)
+spawn T(:two)

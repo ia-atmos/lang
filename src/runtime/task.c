@@ -3076,8 +3076,152 @@ AStatus a_trail_spawn (ATask* t, int i) {
     ATrail* tr = &t->trs[i];
     tr->rank = t->node.ndns;
     tr->conf = 0;
-    tr->pc   = 0;
+    if (tr->go) {
+        // a goto chose where it starts (atmos-goto)
+        tr->go = 0;
+    } else {
+        tr->pc = 0;
+    }
     return chk_aborted(trail_resume(t, tr, R_START));
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// GOTO (atmos-goto)
+///////////////////////////////////////////////////////////////////////////////
+
+// The name of a label in a path: a tag, or the tag of a table.
+static AStr* goto_name (AVal v) {
+    if (v.type == A_TAG) {
+        return A_STR_OF(v);
+    }
+    if (v.type == A_TAB) {
+        AVal tg = a_tag_str(v.u.o->tag);
+        return (tg.type == A_TAG) ? A_STR_OF(tg) : NULL;
+    }
+    return NULL;
+}
+
+static int goto_is (const ALabelD* l, AStr* s) {
+    return strlen(l->name)==s->len && !memcmp(l->name, s->s, s->len);
+}
+
+static AStatus goto_unknown (const ALabelD* ls, int nls, AStr* s) {
+    for (int i=0; i<nls; i++) {
+        if (goto_is(&ls[i], s)) {
+            return a_error("invalid goto : :%s is out of reach", ls[i].name);
+        }
+    }
+    return a_error("invalid goto : unknown label :%.*s", (int)s->len, s->s);
+}
+
+// The elements of the level of label `x`, from the table `v`.
+static AStatus goto_down (const ALabelD* ls, int nls, int x, AVal v,
+                          int16_t* pcs)
+{
+    if (v.type != A_TAB) {
+        return A_OK;
+    }
+    const ALabelD* l = &ls[x];
+    if (l->n == 0) {
+        return a_error("invalid goto : unexpected table for :%s", l->name);
+    }
+    ATab* t = A_TAB_OF(v);
+    if (t->an!=(uint32_t)l->n || t->elive!=0) {
+        return a_error("invalid goto : :%s expects %d element%s", l->name,
+            l->n, (l->n == 1) ? "" : "s");
+    }
+    for (int k=0; k<l->n; k++) {
+        AVal e = t->arr[k];
+        if (e.type==A_BOOL && e.u.b) {
+            continue;
+        }
+        AStr* s = goto_name(e);
+        if (s == NULL) {
+            return a_error("invalid goto : expected a label or true");
+        }
+        int j = -1;
+        for (int i=0; i<nls; i++) {
+            if (ls[i].up==x && ls[i].elem==k && goto_is(&ls[i],s)) {
+                j = i;
+                break;
+            }
+        }
+        if (j < 0) {
+            return a_error("invalid goto : unknown label :%.*s",
+                (int)s->len, s->s);
+        }
+        if (!ls[j].enter) {
+            return a_error("invalid goto : :%s is out of reach", ls[j].name);
+        }
+        // the deepest label of a trail is where it goes
+        pcs[ls[j].trail] = ls[j].pc;
+        AStatus st = goto_down(ls, nls, j, e, pcs);
+        if (st != A_OK) {
+            return st;
+        }
+    }
+    return A_OK;
+}
+
+AStatus a_goto (ATask* t, AVal v, const ALabelD* ls, int nls,
+                const int16_t* reach)
+{
+    if (v.type == A_NIL) {
+        return A_OK;
+    }
+    AStr* s = goto_name(v);
+    if (s == NULL) {
+        return a_error("invalid goto : expected a label");
+    }
+    int x = -1;
+    for (int i=0; reach[i]>=0; i++) {
+        if (goto_is(&ls[reach[i]], s)) {
+            x = reach[i];
+            break;
+        }
+    }
+    if (x < 0) {
+        return goto_unknown(ls, nls, s);
+    }
+    int ntrs = (t == NULL) ? 1 : t->desc->ntrails;
+    int16_t* pcs = malloc(ntrs * sizeof(int16_t));
+    for (int i=0; i<ntrs; i++) {
+        pcs[i] = 0;
+    }
+    pcs[ls[x].trail] = ls[x].pc;
+    AStatus st = goto_down(ls, nls, x, v, pcs);
+    if (st != A_OK) {
+        free(pcs);
+        return st;
+    }
+    // the payload: the block, the resumption point of the trail that
+    // lands, and the other trails with theirs
+    a_pay_clear();
+    a_pay_add(a_int(ls[x].blk));
+    a_pay_add(a_int(pcs[ls[x].trail]));
+    for (int i=0; i<ntrs; i++) {
+        if (i!=ls[x].trail && pcs[i]!=0) {
+            a_pay_add(a_int(i));
+            a_pay_add(a_int(pcs[i]));
+        }
+    }
+    free(pcs);
+    return A_GOTO;
+}
+
+int a_goto_is (int blk) {
+    return a_pay_n>=2 && a_pay[0].type==A_INT && a_pay[0].u.i==blk;
+}
+
+int a_goto_land (ATask* t) {
+    int pc = (int) a_pay[1].u.i;
+    for (int i=2; i+1<a_pay_n; i+=2) {
+        ATrail* tr = &t->trs[a_pay[i].u.i];
+        tr->pc = (int32_t) a_pay[i+1].u.i;
+        tr->go = 1;
+    }
+    a_pay_clear();
+    return pc;
 }
 
 AStatus a_tasks (AVal* dst, AVal max) {
@@ -5099,6 +5243,8 @@ int a_pin_end (ATrail* me, AVal* slot, AStatus* st, int base) {
 int a_trail_end (ATrail* me, int i, AStatus* st, int base) {
     ATask*  t  = A_TRAIL_TASK(me);
     ATrail* tr = &t->trs[i];
+    // a block that ends before it starts the trail (atmos-goto)
+    tr->go = 0;
     if (tr->status == TR_OFF) {
         return 0;
     }

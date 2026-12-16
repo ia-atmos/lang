@@ -1,0 +1,47 @@
+;; a par inside a loop: the next execution starts each branch from its
+;; start; a par :any whose first branch jumps before the second starts,
+;; and then ends at once with no jump, clears the jump of the second
+task T () {
+    var n = 0
+    var jumped = false
+    ::lp::
+    loop {
+        set n = n + 1
+        ::p::
+        par :any {
+            if n==1 && !jumped {
+                set jumped = true
+                goto :p [true, :b]
+            }
+            await :Next
+        } with {
+            print("b1 start", n)
+            ::b::
+            print("b1 b", n)
+            await false
+        }
+        until n == 3
+    }
+    print("end", n)
+
+    ;; ends at once: the second branch never starts, and its jump is
+    ;; cleared for the next round
+    var k = 0
+    ::q::
+    par :any {
+        set k = k + 1
+        if k == 1 {
+            goto :q [true, :c]
+        }
+    } with {
+        print("c1 start", k)
+        ::c::
+        print("c1 c", k)
+        await false
+    }
+    print("q end", k)
+}
+pin t = spawn T()
+emit :Next
+emit :Next
+emit :Next

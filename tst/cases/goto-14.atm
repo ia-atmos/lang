@@ -1,0 +1,24 @@
+;; out of plain blocks, forward and back: the defers of the blocks that
+;; are left run, in order, before the stretch after the label
+func f (k) {
+    var i = 0
+    ::again::
+    set i = i + 1
+    ::d1::
+    do {
+        defer { print("d1", i) }
+        ::d2::
+        do {
+            defer { print("d2", i) }
+            if i < k {
+                goto :again
+            }
+            goto :out
+        }
+    }
+    print("not here")
+    ::out::
+    print("out", i)
+    i
+}
+print(f(3))

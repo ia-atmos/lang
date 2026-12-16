@@ -1,0 +1,26 @@
+;; instances: each has its own path, in its record (atmos-goto D20); a
+;; parent at a label before `await T(r)`; a pool loaded one record at a
+;; time; pub set before the goto
+task Child (r) {
+    set pub = r.name
+    goto r.at
+    print("child start", r.name)
+    ::mid::
+    print("child mid", r.name)
+    await :Done
+    r.name
+}
+task Parent (m) {
+    goto m.at
+    print("parent start")
+    ::wait::
+    val v = await Child(m.child)
+    print("parent got", v)
+}
+pin p = spawn Parent([at=:wait, child=[name=:c1, at=:mid]])
+pin ts = tasks()
+loop _, r in [[name=:a, at=nil], [name=:b, at=:mid]] {
+    val t = spawn @ts Child(r)
+    print("pub", t.pub)
+}
+emit :Done

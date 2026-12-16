@@ -1,0 +1,7 @@
+child mid	:c1
+child start	:a
+child mid	:a
+pub	:a
+child mid	:b
+pub	:b
+parent got	:c1

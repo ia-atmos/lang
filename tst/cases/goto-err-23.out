@@ -1,0 +1,4 @@
+==> ERROR:
+ |  goto-err-23.atm:8 (call)
+ v  goto-err-23.atm:2 (throw)
+==> invalid goto : expected a label or true

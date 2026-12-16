@@ -1,0 +1,42 @@
+;; back in the block: a stretch with an await runs again; a val crossed
+;; back is declared again; a closure of one round keeps its own value
+task T () {
+    var n = 0
+    val fs = []
+    ::top::
+    val x = [n]
+    set fs@+ = \{ x@0 }
+    set n = n + 1
+    await :Tick
+    print("round", n)
+    if n < 3 {
+        goto :top
+    }
+    print(fs@0(), fs@1(), fs@2())
+}
+pin t = spawn T()
+emit :Tick
+emit :Tick
+emit :Tick
+
+;; an unpinned task held only by a val of the stretch is aborted at the
+;; jump
+task C (i) {
+    defer { print("C abort", i) }
+    await false
+}
+task U () {
+    var n = 0
+    ::top::
+    val c = spawn C(n)
+    set n = n + 1
+    await :Tick
+    if n < 3 {
+        goto :top
+    }
+    print("U end")
+}
+pin u = spawn U()
+emit :Tick
+emit :Tick
+emit :Tick

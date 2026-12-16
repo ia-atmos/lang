@@ -1,0 +1,9 @@
+task T () {
+    ::d::
+    do {
+        val y = 1
+        ::x::
+        print(y)
+    }
+    goto :d [:x]
+}

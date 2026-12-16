@@ -199,6 +199,8 @@ typedef enum {
     E_CTX_FN,
     // par {...} with {...}
     E_PAR,
+    // ::x::  goto e (atmos-goto)
+    E_LABEL, E_GOTO,
 } ETag;
 
 typedef struct Expr  Expr;
@@ -351,6 +353,9 @@ struct Expr {
         // watch: a watching, whose values start with a boolean
         struct { ParMode mode; int watch; List blks; }  par;
         struct { Expr* cnd; Expr* blk; }                xcatch;
+        // id: in the labels or the gotos of its function (atmos-goto)
+        struct { int id; }                              label;
+        struct { Expr* e; int id; }                     xgoto;
         // inl: lambda of an if/ifs/match, expanded in place
         // tag: `func f :T ()`, `\:T {}` (atmos-lang#180), `str` NULL for none
         // thread: the function of `thread () {...}` (atmos-threads)
@@ -449,6 +454,41 @@ struct Var {
     int     level;
 };
 
+// A label of a function (atmos-goto), filled by `labels_main`, and the
+// position of its code, by the coder.
+typedef struct Label {
+    Expr* e;
+    // its block, and the label of the level statement that holds the
+    // block (-1: none) with the element of the block in it
+    int   blk;
+    int   up;
+    int   elem;
+    // elements of the statement that it names, a level (0: none)
+    int   n;
+    // may be entered from outside its block: no declaration before it,
+    // or it ends its block
+    int   enter;
+    // coder: trail, resumption point, first slot after it, and nesting
+    // level of its block
+    int   trail;
+    int   pc;
+    int   slo;
+    int   level;
+    // coder: the catches of its trail that hold it, the outermost first,
+    // by the number of their entry `CE_<n>`: a jump into a catch
+    // evaluates its condition
+    int*  cch;
+    int   ncch;
+} Label;
+
+// A goto of a function (atmos-goto): the labels that may be the first
+// of its path.
+typedef struct Goto {
+    Expr* e;
+    int*  reach;
+    int   nreach;
+} Goto;
+
 // A function being compiled: the main chunk, or a prototype that is
 // not expanded in place.
 struct Proto {
@@ -484,6 +524,14 @@ struct Proto {
     int    thread;
     Tk     tk;
     int    tclosed;
+    // its labels and gotos (atmos-goto), and its blocks that hold
+    // labels: the index of a block is its `blk`
+    Label* labels;
+    int    nlabels;
+    Goto*  gotos;
+    int    ngotos;
+    List** lblks;
+    int    nlblks;
 };
 
 // Binds every access to its declaration and checks assignments.
@@ -495,6 +543,14 @@ int resolver_globals (int mod, Var*** vs);
 
 // Function of the main chunk.
 extern Proto* PROTO_MAIN;
+
+///////////////////////////////////////////////////////////////////////////////
+// LABELS (atmos-goto)
+///////////////////////////////////////////////////////////////////////////////
+
+// Checks the labels and gotos of the program, and fills the tables of
+// their functions.
+void labels_main (Expr* prog);
 
 ///////////////////////////////////////////////////////////////////////////////
 // CODER

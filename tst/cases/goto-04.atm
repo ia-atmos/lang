@@ -1,0 +1,15 @@
+;; watching: the body at a label, and the pattern still aborts it
+task W (at) {
+    goto at
+    ::w::
+    watching :Stop {
+        print("w start")
+        ::inner::
+        print("w inner")
+        await false
+    }
+    print("stopped")
+}
+pin a = spawn W(:w [:inner])
+pin b = spawn W(:w)
+emit :Stop

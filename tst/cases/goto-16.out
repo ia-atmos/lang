@@ -1,0 +1,14 @@
+b1 start	1
+b1 w	1
+b0 defer	1
+b1 defer	1
+b1 w	2
+b0 end
+b0 defer	2
+b1 defer	2
+end	2
+b1 emit	1
+b1 emit	2
+b0 end	2
+b1 after	2
+ok

@@ -46,7 +46,7 @@ static const char* OPS[] = {
 
 static const char* KEYS[] = {
     "abort", "await", "break", "catch", "context", "defer", "do", "else",
-    "emit", "escape", "false", "func", "if", "ifs", "import", "in",
+    "emit", "escape", "false", "func", "goto", "if", "ifs", "import", "in",
     "lock", "loop",
     "match", "move", "mute", "nil", "on", "par", "pin", "return", "set", "share",
     "skip", "solo", "spawn", "stage", "super", "Super", "task", "tasks",
@@ -366,9 +366,10 @@ int lexer_token (Tk* tk) {
         // tags:  :X  :a.b.c
         } else if (c == ':') {
             if (SRC[I] == ':') {
-                // `o::f()` was a method call: not in the language
+                // `::x::`, a label (atmos-goto); `o::f()` was a method
+                // call, which the parser refuses
                 read();
-                err(mk(TK_SYM,"::",2,LIN,SEP), "invalid symbol");
+                *tk = mk(TK_SYM, "::", 2, LIN, SEP);
             } else if (SRC[I] == '"') {
                 // no tag has a quoted name: a text that is not a name
                 // is a tag by its hash, `to.tag(s, :hash)` (atmos#174)

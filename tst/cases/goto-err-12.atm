@@ -1,0 +1,9 @@
+task T () {
+    ::a::
+    par {
+        ::b::
+    } with {
+        ::c::
+    }
+    goto :a [:b]
+}

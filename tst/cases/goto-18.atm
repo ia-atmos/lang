@@ -1,0 +1,28 @@
+;; in a func: forward, back, into a do and an if, out of blocks with
+;; defers; a recursive func that jumps out in each call
+func fact (n) {
+    var acc = 1
+    var i = n
+    ::lp::
+    if i > 1 {
+        set acc = acc * i
+        set i = i - 1
+        goto :lp
+    }
+    acc
+}
+print(fact(5))
+
+func r (n) {
+    ::d::
+    do {
+        defer { print("leave", n) }
+        if n > 0 {
+            print("in", n, r(n - 1))
+            goto :out
+        }
+    }
+    ::out::
+    n
+}
+print(r(2))

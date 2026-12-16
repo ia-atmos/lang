@@ -12,7 +12,7 @@ RT_SRC := $(addprefix $(RT)/,val.c str.c tab.c ops.c task.c std.c \
 RT_HDR := $(RT)/atmos.h $(RT)/lib.h
 
 CC_SRC := $(addprefix $(CMP)/,aux.c lexer.c parser.c ast.c resolver.c \
-          coder.c main.c)
+          labels.c coder.c main.c)
 CC_HDR := $(CMP)/atmc.h
 
 # The runtime, once per configuration of the numeric types, and once

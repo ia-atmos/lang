@@ -1,0 +1,25 @@
+;; a goto inside a branch, inside a loop, and two gotos in one block
+task T () {
+    ::pp::
+    par {
+        var i = 0
+        ::lp::
+        loop {
+            set i = i + 1
+            goto (i % 2 == 0) && :even || :odd
+            ::odd::
+            print("odd", i)
+            goto :next
+            ::even::
+            print("even", i)
+            ::next::
+            await :Tick
+        }
+    } with {
+        await false
+    }
+}
+pin t = spawn T()
+emit :Tick
+emit :Tick
+emit :Tick

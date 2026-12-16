@@ -1,0 +1,20 @@
+;; par :all, with a label at the end of a branch whose value comes from
+;; the record
+task T (m) {
+    goto m.at
+    ::both::
+    val x, y = par :all {
+        await :X
+        set m.x = :x
+        ::xdone::
+        m.x
+    } with {
+        await :Y
+        :y
+    }
+    print(x, y)
+}
+pin a = spawn T([at=nil])
+pin b = spawn T([at=:both [:xdone, true], x=:saved])
+emit :Y
+emit :X

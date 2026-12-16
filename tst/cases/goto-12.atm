@@ -1,0 +1,62 @@
+;; catch: an error after a jump into it is caught; mute on, stage,
+;; and context with a label in their block
+func f (at) {
+    goto at
+    ::c::
+    catch :E {
+        print("in catch")
+        ::x::
+        print("at x")
+        throw :E
+    }
+    print("caught")
+}
+f(nil)
+f(:c [:x])
+
+func g (at) {
+    goto at
+    ::c1::
+    catch :A {
+        ::c2::
+        catch :B {
+            print("start")
+            ::x::
+            throw :A
+        }
+        print("not here")
+    }
+    print("caught :A")
+}
+g(:c1 [:c2 [:x]])
+
+val Ctx = :Context [enter=\{ print("enter") }, leave=\{ print("leave") }]
+task T (at) {
+    goto at
+    ::m::
+    mute on :M {
+        print("mute start")
+        ::m1::
+        print("mute m1")
+        await :E
+    }
+    ::s::
+    stage {
+        print("stage start")
+        ::s1::
+        print("stage s1")
+        await :E
+    }
+    ::k::
+    context Ctx {
+        print("ctx start")
+        ::k1::
+        print("ctx k1")
+        await :E
+    }
+    print("end")
+}
+pin t = spawn T(:m [:m1])
+emit :E
+emit :E
+emit :E

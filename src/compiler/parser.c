@@ -509,6 +509,17 @@ static List parser_stmts (const char* clo) {
         PTOP = top;
         STMT_HEAD = TK1.str;
         STMT_LIST = &l;
+        if (accept_str("::")) {
+            // ::x:: a label (atmos-goto)
+            accept_tag_err(TK_ID);
+            Expr* e = mk(E_LABEL, TK0);
+            if (memchr(TK0.str, '.', TK0.len) != NULL) {
+                err(TK0, "invalid label : unexpected '.'");
+            }
+            accept_str_err("::");
+            list_add(&l, e);
+            continue;
+        }
         list_add(&l, parser());
     }
     PTOP  = ptop;
@@ -2439,6 +2450,12 @@ static Expr* parser_1_prim_ (void) {
         e->u.xcatch.blk = parser_block();
         return e;
 
+    // goto e (atmos-goto)
+    } else if (accept_str("goto")) {
+        Expr* e = mk(E_GOTO, TK0);
+        e->u.xgoto.e = parser();
+        return e;
+
     // defer { B }  |  defer { :exit {...} }
     // A body of sections only: `:exit` runs at the end of the scope.
     } else if (accept_str("defer")) {
@@ -2883,6 +2900,10 @@ static Expr* parser_2_suf (Expr* pre) {
     int jux = 0;
 
     while (1) {
+        if (check_str("::") && TK0.sep==TK1.sep) {
+            // `o::f()` was a method call: not in the language
+            err(TK1, "invalid symbol");
+        }
         int ok = !no && is_prefix(e) && (
             TK0.sep==TK1.sep ||
             check_str("@") || check_str(".")

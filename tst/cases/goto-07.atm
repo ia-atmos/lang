@@ -1,0 +1,14 @@
+;; a defer after a label runs at the end; an abort right after the
+;; jump is clean
+task T (at) {
+    goto at
+    print("skipped?")
+    ::a::
+    defer { print("defer", at) }
+    pin v = [1, 2]
+    await false
+}
+pin t1 = spawn T(:a)
+pin t2 = spawn T(nil)
+abort t1
+print("aborted")

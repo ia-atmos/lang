@@ -1,0 +1,5 @@
+:p [:x, :q [true, :y]]
+b0 x
+c0 start
+c1 y
+ok

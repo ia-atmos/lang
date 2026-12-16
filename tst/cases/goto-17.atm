@@ -1,0 +1,29 @@
+;; a label that ends its block: reached forward over declarations, which
+;; do not run; entered from outside with declarations before it
+task F (b) {
+    if b {
+        goto :end
+    }
+    val x = 10
+    pin y = [1]
+    defer { print("defer", x) }
+    spawn {
+        print("spawn")
+    }
+    print("body", x, y@0)
+    ::end::
+}
+spawn F(false)
+spawn F(true)
+
+func g (at) {
+    goto at
+    ::d::
+    do {
+        val z = 1
+        print("z", z)
+        ::fin::
+    }
+    print("g end")
+}
+g(:d [:fin])

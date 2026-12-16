@@ -1,0 +1,44 @@
+;; a path into the branches of a par, and of a par inside it
+task M (at) {
+    goto at
+    print("offer")
+    ::active::
+    par :any {
+        print("b0 start")
+        await :Visit
+        ::back::
+        print("b0 back")
+        await :Return
+        :done
+    } with {
+        ::escort::
+        par :any {
+            print("e0 start")
+            await :Attack
+            ::fight::
+            print("e0 fight")
+            await :Victory
+        } with {
+            print("e1 start")
+            await :Lost
+            :failed
+        }
+    } with {
+        print("b2 start")
+        await :Abort
+        :aborted
+    }
+    print("end")
+}
+print("== nil")
+pin a = spawn M(nil)
+print("== :active")
+pin b = spawn M(:active)
+print("== back")
+pin c = spawn M(:active [:back, true, true])
+print("== back+fight")
+pin d = spawn M(:active [:back, :escort [:fight, true], true])
+print("== emit Return")
+emit :Return
+print("== emit Victory")
+emit :Victory

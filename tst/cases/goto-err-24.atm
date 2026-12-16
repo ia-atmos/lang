@@ -1,0 +1,13 @@
+func f (v) {
+    goto v
+    ::p::
+    if true {
+        val x = 1
+        ::q::
+        print(x)
+        if x > 1 {
+            goto :q
+        }
+    }
+}
+f(:p [:q])

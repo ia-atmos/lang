@@ -98,6 +98,13 @@ typedef struct Unit {
     int box;
     // the next block is the outermost of a task: it ends its orphans
     int orph;
+    // the catches being generated (atmos-goto), by their entries, and
+    // the code of a resumption point that is no `goto AW_<pc>` (a label
+    // in a catch)
+    int*   ccl;
+    int    nccl;
+    char** ent;
+    int    nent;
 } Unit;
 
 // Static description of a trail: its C function, parent, and the
@@ -1274,6 +1281,12 @@ typedef struct Blk {
     Defer* defs;
     int ndefs;
     int box;
+    // a block with labels (atmos-goto): its index in the blocks of the
+    // function, the resumption points before it, and the catches around
+    // it (-1: none)
+    int lid;
+    int pc0;
+    int cdep;
 } Blk;
 
 static Blk blk_open (Unit* u) {
@@ -1284,6 +1297,9 @@ static Blk blk_open (Unit* u) {
     b.defs  = u->defs;
     b.ndefs = u->ndefs;
     b.box   = u->box;
+    b.lid   = -1;
+    b.pc0   = u->npcs;
+    b.cdep  = u->nccl;
     u->box  = 0;
     u->cleanup = b.cl;
     u->defs  = NULL;
@@ -1324,6 +1340,8 @@ static const char* pin_ref (const char* slot) {
 // Closes a block: runs its finalizers, releases its slots, and then
 // handles or propagates a pending exit. The block gives its values
 // to `d` when it ends normally.
+static void gen_land (Unit* u, Blk b);
+
 static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
     u->ind--;
     out0(u, "CL_%d: A_UNUSED;", b.cl);
@@ -1331,6 +1349,11 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
 
     // an exit may arrive from a deeper block
     out(u, "a_depth = D + %d;", u->level);
+
+    // a goto to a label of the block lands before it ends (atmos-goto)
+    if (b.lid >= 0) {
+        gen_land(u, b);
+    }
 
     // pins are aborted and defers that were reached run, in reverse
     // order, whatever the exit. The pending exit is set aside
@@ -1578,8 +1601,19 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
     u->cleanup = b.up;
 }
 
+// The index of a block with labels in the blocks of its function, or -1.
+static int lblk (Unit* u, List* es) {
+    for (int i=0; i<u->proto->nlblks; i++) {
+        if (u->proto->lblks[i] == es) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 static void gen_block_x (Unit* u, List* es, Dst d, Hnd h) {
     Blk b = blk_open(u);
+    b.lid = lblk(u, es);
     for (int i=0; i<es->n; i++) {
         // C diagnostics and debuggers point to the source line
         Tk tk = es->v[i]->tk;
@@ -1601,6 +1635,139 @@ static void gen_block_x (Unit* u, List* es, Dst d, Hnd h) {
 
 static void gen_block (Unit* u, List* es, Dst d) {
     gen_block_x(u, es, d, hnd_none());
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// GOTO (atmos-goto)
+///////////////////////////////////////////////////////////////////////////////
+
+// The code that goes to label `l` from outside the catches of its trail
+// that the first `cdep` hold: through the entry of the next catch, which
+// evaluates its condition.
+static const char* lab_entry (Label* l, int cdep) {
+    if (l->ncch > cdep) {
+        return xfmt("go_ = %d; goto CE_%d;", l->pc, l->cch[cdep]);
+    }
+    return xfmt("goto AW_%d;", l->pc);
+}
+
+static void ent_set (Unit* u, int pc, const char* c) {
+    if (pc >= u->nent) {
+        u->ent = realloc(u->ent, (pc+1) * sizeof(char*));
+        memset(u->ent + u->nent, 0, (pc+1-u->nent) * sizeof(char*));
+        u->nent = pc + 1;
+    }
+    u->ent[pc] = (char*) c;
+}
+
+// ::x::  a resumption point that no await suspends at: a jump reaches
+// it, and the code that runs on falls through it.
+static void gen_label (Unit* u, Expr* e, Dst d) {
+    Label* l = &u->proto->labels[e->u.label.id];
+    int pc = ++u->npcs;
+    l->trail = u->trail;
+    l->pc    = pc;
+    l->slo   = *nslots(u);
+    l->level = u->level;
+    l->ncch  = u->nccl;
+    l->cch   = xalloc((u->nccl+1) * sizeof(int));
+    memcpy(l->cch, u->ccl, u->nccl * sizeof(int));
+    if (l->ncch > 0) {
+        // a trail that starts at it, inside a catch
+        ent_set(u, pc, lab_entry(l, 0));
+    }
+    out0(u, "AW_%d:", pc);
+    out(u, "base = a_top;");
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+    out(u, "a_depth = D + %d;", u->level);
+    store_void(u, d);
+}
+
+// goto e: the jump, as a status that the block of its first label takes
+// (`gen_land`).
+static void gen_goto (Unit* u, Expr* e, Dst d) {
+    Proto* p = u->proto;
+    int id = e->u.xgoto.id;
+    Goto* g = &p->gotos[id];
+    Buf r = { NULL, 0, 0 };
+    buf_add(&r, "");
+    for (int i=0; i<g->nreach; i++) {
+        buf_add(&r, xfmt("%d, ", g->reach[i]));
+    }
+    buf_add(&DECLS, xfmt("static const int16_t atm_J%d_%d[] = { %s-1 };\n",
+        p->lid, id, r.s));
+    free(r.s);
+    Opnd v = gen_expr(u, e->u.xgoto.e);
+    out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+    out(u, "st = a_goto(%s, %s, atm_L%d, %d, atm_J%d_%d);",
+        u->task ? "t" : "NULL", v.c, p->lid, p->nlabels, p->lid, id);
+    opnd_rel(u, v);
+    out(u, "if (st != A_OK) goto CL_%d;", u->cleanup);
+    store_void(u, d);
+}
+
+// The end of a block with labels: a pending goto to one of them lands.
+// A jump back over `val` and `var` ends what they hold, as the next step
+// of a loop does (atmos-goto D19).
+static void gen_land (Unit* u, Blk b) {
+    Proto* p = u->proto;
+    out(u, "if (st==A_GOTO && a_goto_is(%d)) {", b.lid);
+    u->ind++;
+    out(u, "st = A_OK;");
+    out(u, "a_settop(base);");
+    out(u, "switch (a_goto_land(%s)) {", u->task ? "t" : "NULL");
+    u->ind++;
+    int n = *nslots(u);
+    for (int i=0; i<p->nlabels; i++) {
+        Label* l = &p->labels[i];
+        if (l->trail!=u->trail || l->pc<=b.pc0 || l->pc>u->npcs) {
+            continue;
+        }
+        out(u, "case %d:", l->pc);
+        u->ind++;
+        if (l->blk==b.lid && n>l->slo) {
+            for (int k=l->slo; k<n; ) {
+                if (!slot_isname(u, k)) {
+                    k++;
+                    continue;
+                }
+                int j = k;
+                while (j<n && slot_isname(u, j)) {
+                    j++;
+                }
+                out(u, "a_unname(&L[%d], %d, D + %d);", k, j-k, u->level);
+                k = j;
+            }
+            out(u, "a_clrs(&L[%d], %d);", l->slo, n - l->slo);
+        }
+        out(u, "%s", lab_entry(l, b.cdep));
+        u->ind--;
+    }
+    u->ind--;
+    out(u, "}");
+    u->ind--;
+    out(u, "}");
+}
+
+// The table of the labels of a function, after its code.
+static void gen_labels (Proto* p, Buf* c) {
+    if (p->nlabels==0 && p->ngotos==0) {
+        return;
+    }
+    int n = (p->nlabels > 0) ? p->nlabels : 1;
+    buf_add(&DECLS, xfmt("static const ALabelD atm_L%d[%d];\n", p->lid, n));
+    buf_add(c, xfmt("static const ALabelD atm_L%d[%d] = {\n", p->lid, n));
+    for (int i=0; i<p->nlabels; i++) {
+        Label* l = &p->labels[i];
+        const char* x = l->e->tk.str;
+        buf_add(c, xfmt("    { %s, %d, %d, %d, %d, %d, %d, %d },\n",
+            quote(x, strlen(x)), l->trail, l->pc, l->blk, l->up, l->elem,
+            l->n, l->enter));
+    }
+    if (p->nlabels == 0) {
+        buf_add(c, "    { \"\", 0, 0, 0, -1, 0, 0, 0 },\n");
+    }
+    buf_add(c, "};\n\n");
 }
 
 // do :X {...}: stops a matching escape, whose values become the
@@ -2394,14 +2561,30 @@ static void gen_break (Unit* u, Expr* e) {
 // catch e {...}: `true` plus the values of the body, or `false` plus
 // the values of a matching throw.
 static void gen_catch (Unit* u, Expr* e, Dst d) {
+    // a jump into the block enters here, to evaluate the condition, and
+    // goes on to its label (atmos-goto)
+    int ce = -1;
+    if (u->proto->nlabels > 0) {
+        ce = ++u->nlabels;
+        out0(u, "CE_%d: ;", ce);
+    }
     Opnd c = gen_expr(u, e->u.xcatch.cnd);
     int lc  = ++u->nlabels;
     int end = ++u->nlabels;
+    int pc0 = u->npcs;
+    if (ce >= 0) {
+        out(u, "if (go_ != 0) goto CD_%d;", ce);
+        u->ccl = realloc(u->ccl, (u->nccl+1) * sizeof(int));
+        u->ccl[u->nccl++] = ce;
+    }
 
     Dst m = (d.kind == D_MULTI) ? dst_multi(u) : dst_none();
     Hnd h = hnd_none();
     h.err = lc;
     gen_block_x(u, &e->u.xcatch.blk->u.block.es, m, h);
+    if (ce >= 0) {
+        u->nccl--;
+    }
 
     // no error
     switch (d.kind) {
@@ -2443,6 +2626,28 @@ static void gen_catch (Unit* u, Expr* e, Dst d) {
             break;
     }
     out0(u, "LE_%d: ;", end);
+    if (ce >= 0) {
+        // the labels of the block, on to the next catch that holds them
+        int k = u->nccl;
+        out(u, "if (0) {");
+        out0(u, "CD_%d:", ce);
+        out(u, "    switch (go_) {");
+        for (int i=0; i<u->proto->nlabels; i++) {
+            Label* l = &u->proto->labels[i];
+            if (l->trail!=u->trail || l->pc<=pc0 || l->pc>u->npcs ||
+                l->ncch<=k || l->cch[k]!=ce)
+            {
+                continue;
+            }
+            if (l->ncch > k+1) {
+                out(u, "        case %d: goto CE_%d;", l->pc, l->cch[k+1]);
+            } else {
+                out(u, "        case %d: go_ = 0; goto AW_%d;", l->pc, l->pc);
+            }
+        }
+        out(u, "    }");
+        out(u, "}");
+    }
     opnd_rel(u, c);
 }
 
@@ -2611,10 +2816,18 @@ static void unit_emit (Unit* u, Buf* c) {
         // a thread may run (atmos-threads#5.1)
         buf_add(c, "    if ((st = a_thr_chk()) != A_OK) goto CL_0;\n");
     }
+    if (u->proto->nlabels > 0) {
+        // the label that a jump into a catch goes to (atmos-goto)
+        buf_add(c, "    int go_ A_UNUSED = 0;\n");
+    }
     if (u->task) {
         buf_add(c, "    switch (tr->pc) {\n");
         for (int i=1; i<=u->npcs; i++) {
-            buf_add(c, xfmt("        case %d: goto AW_%d;\n", i, i));
+            if (i<u->nent && u->ent[i]!=NULL) {
+                buf_add(c, xfmt("        case %d: %s\n", i, u->ent[i]));
+            } else {
+                buf_add(c, xfmt("        case %d: goto AW_%d;\n", i, i));
+            }
         }
         buf_add(c, "    }\n");
     }
@@ -2703,6 +2916,7 @@ static const char* gen_task (Proto* p, Var** pars, int npar, List* body,
             u.trs[i].up, kid, (i == 0) ? -1 : next, u.trs[i].level));
     }
     buf_add(c, "};\n");
+    gen_labels(p, c);
     // the body of a module is started by another unit
     const char* desc = p->module ? xfmt("atm_M_%s", MODS[p->mod].name) :
         xfmt("atm_P%d", p->lid);
@@ -2749,6 +2963,7 @@ static const char* gen_func (Expr* e) {
     buf_add(c, "    }\n");
     buf_add(c, "    return st;\n");
     buf_add(c, "}\n\n");
+    gen_labels(e->proto, c);
     return name;
 }
 
@@ -3702,6 +3917,12 @@ static void gen (Unit* u, Expr* e, Dst d) {
         }
         case E_PAR:
             gen_par(u, e, d);
+            break;
+        case E_LABEL:
+            gen_label(u, e, d);
+            break;
+        case E_GOTO:
+            gen_goto(u, e, d);
             break;
         case E_MUTE:
             gen_mute(u, e);

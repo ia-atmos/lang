@@ -1,0 +1,1 @@
+goto-err-04.atm : line 3 : near 'x' : invalid label : 'x' is already declared

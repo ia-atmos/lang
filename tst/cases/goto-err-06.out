@@ -1,0 +1,1 @@
+goto-err-06.atm : line 3 : near 'x' : invalid label : expected a label before the enclosing block

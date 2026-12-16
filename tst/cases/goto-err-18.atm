@@ -1,0 +1,6 @@
+func f (v) {
+    goto v
+    ::a::
+    print(:a)
+}
+f(:zz)

@@ -1049,14 +1049,15 @@ The following keywords are reserved in Atmos:
     escape              ;; escape block                     (10)
     false               ;; false value
     func                ;; function
+    goto                ;; jump to labels
     if                  ;; if block
     ifs                 ;; ifs block
     in                  ;; in iterator, in context
     import              ;; import module
     it                  ;; implicit parameter
     lock                ;; lock a shared value
-    loop                ;; loop block
-    match               ;; match block                      (20)
+    loop                ;; loop block                       (20)
+    match               ;; match block
     mute                ;; mute task or block
     nil                 ;; nil value
     on                  ;; on event clause
@@ -1065,8 +1066,8 @@ The following keywords are reserved in Atmos:
     pub                 ;; public variable
     return              ;; escape prototype
     set                 ;; assign expression
-    share               ;; shared value
-    skip                ;; loop skip                        (30)
+    share               ;; shared value                     (30)
+    skip                ;; loop skip
     solo                ;; solo block
     spawn               ;; spawn task
     stage               ;; stage block
@@ -1075,8 +1076,8 @@ The following keywords are reserved in Atmos:
     task                ;; task prototype
     tasks               ;; task pool
     test                ;; test block
-    thread              ;; thread block
-    throw               ;; throw error                      (40)
+    thread              ;; thread block                     (40)
+    throw               ;; throw error
     true                ;; true value
     unpin               ;; unpin place
     unshare             ;; unshare a value
@@ -1085,8 +1086,8 @@ The following keywords are reserved in Atmos:
     var                 ;; variable declaration
     watching            ;; watching block
     where               ;; where block
-    while               ;; while loop condition
-    with                ;; with block                       (50)
+    while               ;; while loop condition             (50)
+    with                ;; with block
 ```
 
 ## Symbols
@@ -1106,6 +1107,7 @@ The following symbols are designated in Atmos:
     '   "   `       ;; byte/string/native delimiters
     ,               ;; argument/constructor separator
     :               ;; tag prefix
+    ::              ;; label delimiters
     .               ;; field discriminator
     ...             ;; variadic parameters/arguments
 ```
@@ -5374,6 +5376,140 @@ if ok {
 }
 ```
 
+### Goto
+
+A label names a point of a block, and a `goto` jumps to labels.
+They are statements, in the body of a task or of a function:
+
+```
+Label : `::´ ID `::´
+Goto  : `goto´ Expr
+```
+
+The value of a `goto` is the path of the jump, which is data: `nil`, which
+does not jump, a tag that names a label, or a tagged table that names a
+label and goes into the blocks of the statement after it:
+
+```
+Path : `nil´ | TAG | TAG `[´ { Elem `,´ } `]´
+Elem : `true´ | TAG | TAG `[´ { Elem `,´ } `]´
+```
+
+A path is meant to be saved with [`data.dump`](#load-and-dump), and used
+later to resume a task at the point where it was:
+
+```
+task Mission (m) {
+    goto m.at                   ;; nil: from the start
+    await :Land
+    ::active::
+    par :any {
+        await :Visit
+        ::back::
+        await :Return
+    } with {
+        await :Abort
+    }
+}
+spawn Mission([at = :active [:back, true]])     ;; at `await :Return`
+```
+
+The first label of a path is a label that the `goto` sees: of its own block,
+before or after it, or of a block around it, in the same task or function.
+A jump to a label of a block around the `goto` leaves the blocks in between
+first, as an [`escape`](#escape) does: their `defer`s run, and their tasks are
+aborted, the other branches of a `par` included.
+A jump never leaves a task or a function.
+
+A label names the statement that follows it, if that statement has blocks:
+a level.
+The path goes into its blocks with a table of one element per block:
+
+| Level                                               | Elements          |
+|-----------------------------------------------------|-------------------|
+| `par`, `par :any`, `par :all`                       | one per branch    |
+| `watching`                                          | one: its body     |
+| `do`, `loop` with no names, `catch`                 | one: its block    |
+| `if`, `ifs`, `match`                                | one: any body     |
+| `mute on`, `stage`, `solo`, `context`, `spawn {...}` | one: its block    |
+
+An element is `true`, which starts its block from the beginning, or the path
+of a label of that block.
+A label alone, as `:active`, is the same as its table with all elements
+`true`.
+A label in the blocks of a statement requires a label before the statement.
+
+The statement of a label runs from its start, but for the blocks that the
+path goes into:
+the `goto` skips the condition of an `if`, the pattern of a `watching` is
+awaited again, a branch of a `par` with a label starts at it, and one with
+`true` starts from its beginning.
+The condition of a `catch` is evaluated again.
+
+A jump does not skip a declaration (`val`, `var`, `pin`, `defer`, a `spawn`
+statement, a `spawn {...}`, or a named function), unless the label ends its
+block.
+A label with a declaration before it, in its block, is not entered from
+outside.
+A jump back crosses `val` and `var` only: they end, and are declared again, as
+in the next step of a `loop`.
+What a jump skips is the programmer's to keep: in the parameters, or in what
+was declared before the `goto`.
+
+A clock, an `&&`, or a pipe of a pattern await again from their start.
+
+Errors:
+
+- `invalid goto : unknown label :x`
+- `invalid goto : :x is out of reach`: a declaration between the `goto` and
+  the label, or before a label of a level
+- `invalid goto : unexpected table for :x`, `invalid goto : :x expects 2
+  elements`, `invalid goto : expected a label or true`,
+  `invalid goto : expected a label`
+- `invalid label : expected a label before the enclosing block`
+- `invalid label : unexpected declaration before it`: no `goto` reaches it
+- `invalid label : 'x' is already declared`: a label sees no other label of
+  the same name, nor one of the same level
+- `invalid label : unexpected defer` (or `lambda`, `enclosing block`): a
+  label or a `goto` is not valid inside a `defer`, a lambda of an `if`, or a
+  block of an expression
+
+Examples:
+
+```
+func fact (n) {
+    var acc = 1
+    var i = n
+    ::lp::
+    if i > 1 {
+        set acc = acc * i
+        set i = i - 1
+        goto :lp                ;; back
+    }
+    acc
+}
+print(fact(5))                  ;; --> 120
+```
+
+```
+task Door (d) {
+    goto d.at
+    ::opening::
+    loop {
+        await :tic
+        set d.height = d.height + 1
+        until d.height == d.top
+    }
+    ::closing::
+    loop {
+        await :tic
+        set d.height = d.height - 1
+        until d.height == 0
+    }
+}
+spawn Door([at=:closing, height=3, top=8])      ;; a saved door
+```
+
 # STANDARD LIBRARIES
 
 Atmos provides a small set of libraries, which are modeled after the
@@ -6297,6 +6433,8 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `defer´ Block                               ;; defer statements
       | `defer´ `{´ `:exit´ Block `}´
       | `test´ Block                                ;; test block
+      | `::´ ID `::´                                ;; label
+      | `goto´ Expr                                 ;; jump to labels
 
       | Mod ID* [`=´ Expr+]                         ;; local declarations
       | Expr `where´ `{´ (ID* `=´ Expr)* `}´        ;; where clause

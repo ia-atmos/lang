@@ -1,0 +1,16 @@
+;; a goto in the middle: what is declared before it stays
+task T (at) {
+    val x = 10
+    pin t = [20]
+    spawn {
+        await :E
+        print("spawned", x)
+    }
+    goto at
+    print("skipped")
+    ::a::
+    print(x, t@0)
+    await :E
+}
+pin a = spawn T(:a)
+emit :E

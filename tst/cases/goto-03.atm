@@ -1,0 +1,35 @@
+;; do, if (each side), and a loop with no name: an element skips the
+;; condition, true evaluates it
+func f (at) {
+    goto at
+    ::d::
+    do {
+        print("do start")
+        ::dd::
+        print("do dd")
+    }
+    ::i::
+    if at == nil {
+        print("then")
+        ::t::
+        print("then t")
+    } else {
+        print("else")
+        ::e::
+        print("else e")
+    }
+    ::lp::
+    loop {
+        print("loop")
+        ::body::
+        print("loop body")
+        break
+    }
+}
+print("-- nil") ; f(nil)
+print("-- :d [:dd]") ; f(:d [:dd])
+print("-- :i [:t]") ; f(:i [:t])
+print("-- :i [:e]") ; f(:i [:e])
+print("-- :i") ; f(:i)
+print("-- :i [true]") ; f(:i [true])
+print("-- :lp [:body]") ; f(:lp [:body])

@@ -1,0 +1,25 @@
+== nil
+offer
+b0 start
+e0 start
+e1 start
+b2 start
+== :active
+b0 start
+e0 start
+e1 start
+b2 start
+== back
+b0 back
+e0 start
+e1 start
+b2 start
+== back+fight
+b0 back
+e0 fight
+e1 start
+b2 start
+== emit Return
+end
+end
+== emit Victory

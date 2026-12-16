@@ -1,0 +1,27 @@
+;; the path as data, through data.dump and data.load
+import data
+task T (at) {
+    goto at
+    ::p::
+    par {
+        print("b0 start")
+        ::x::
+        print("b0 x")
+        await false
+    } with {
+        ::q::
+        par {
+            print("c0 start")
+            await false
+        } with {
+            print("c1 start")
+            ::y::
+            print("c1 y")
+            await false
+        }
+    }
+}
+val s = data.dump(:p [:x, :q [true, :y]])
+print(s)
+pin t = spawn T(data.load(s))
+print("ok")

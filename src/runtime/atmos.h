@@ -338,9 +338,11 @@ static inline int a_truthy (AVal v) {
 // Non-local exits propagate as a returned status, never longjmp.
 // A_AWAIT is internal: a task suspended at an await.
 // A_JOIN is internal: a branch of a `par :any` terminated.
+// A_GOTO is internal: a goto leaves blocks for a label of an enclosing
+// one (atmos-goto); the payload holds the jump.
 typedef enum {
     A_OK, A_ERROR, A_ESCAPE, A_BREAK, A_RETURN, A_ABORT, A_AWAIT, A_JOIN,
-    A_SKIP
+    A_SKIP, A_GOTO
 } AStatus;
 
 // tag(v, t): the new tag of a table, a task or a pool; an error for the
@@ -1334,6 +1336,9 @@ typedef struct ATrail {
     uint8_t  muted;
     // an exit of a child is pending
     uint8_t  pend;
+    // a goto chose its resumption point (`pc`): it starts there
+    // (atmos-goto)
+    uint8_t  go;
 } ATrail;
 
 // Frame of a task: its trails, then its slots. It is freed when the
@@ -1465,6 +1470,38 @@ AStatus a_trail_context_filt (struct ATask* t, int i, struct APatt** fs, int n);
 AStatus a_ctx_enter (struct ATask* t, int i, AVal f);
 AStatus a_ctx_leave (struct ATask* t, int i, AVal f);
 AStatus a_ctx_end   (struct ATask* t, int i);
+
+// GOTO (atmos-goto)
+//
+// A label of a function, in its static table: its name (with no colon),
+// the trail whose function has its code and its resumption point there,
+// its block, the label of the level that holds the block (-1: none) with
+// its element in it, the number of elements of the level that it names
+// (0: none), and whether it may be entered from outside its block.
+typedef struct ALabelD {
+    const char* name;
+    int16_t trail;
+    int16_t pc;
+    int16_t blk;
+    int16_t up;
+    int16_t elem;
+    int16_t n;
+    uint8_t enter;
+} ALabelD;
+
+// goto v: `v` is nil (no jump), or the path of a jump. `reach` has the
+// labels that may be its first one, and ends with -1. On success, the
+// payload holds the jump, to the block of the first label, and the
+// status is A_GOTO; `t` is NULL in a function.
+AStatus a_goto (struct ATask* t, AVal v, const ALabelD* ls, int nls,
+                const int16_t* reach);
+
+// The pending A_GOTO lands in the block `blk`.
+int a_goto_is (int blk);
+
+// Lands the pending A_GOTO: the other trails of the path take their
+// resumption points; returns that of the trail that lands.
+int a_goto_land (struct ATask* t);
 
 // Identity of the `par :any` whose branch raised the pending A_JOIN.
 extern A_TLS void* a_join_key;
