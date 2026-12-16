@@ -820,3 +820,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - guide 4.2.1 Mute: the author "Sim" to add the :mute [b] event line; atmos-review not reachable from atmos (trusted device), the author pastes it.
 - Next port proposal: Endless Sky (from the author's claude.ai chat); TODO 220; plan asked.
 - pico-endless: plan 261216-pico-endless.md written (Endless Sky over env-pico; measured at 910c75a: 89486 lines, 71 integration tests, double positions, fixed seed) and sent to the session pico-endless.
+- pico-endless read the plan; 8 corrections added to 261216-pico-endless.md (rng per worker, tests are UI flows, pico rotation per layer, fixed step, camera, thread join, no pico in threads, license).

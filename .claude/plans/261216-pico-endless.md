@@ -341,6 +341,57 @@ Candidates:
 - **Assets.** 345 MB of images: do not copy them into the
   repository; a script fetches the official tree at the target tag.
 
+## Corrections from the port session (2026-12-16)
+
+The session `pico-endless` read the plan and checked it against the
+code at `v0.11.4` and against pico. These override the text above.
+
+1. **A fixed seed is not enough.** `Random` is `thread_local` and
+   `CalculateStep` runs on a queue of max(4, cores) workers, so the
+   generator a frame draws from depends on the worker. The oracle runs
+   with `--rngseed N --tq-threads 1` (both exist in `main.cpp`). The
+   draws go through libstdc++'s `uniform_int_distribution`,
+   `uniform_real_distribution` and `normal_distribution`: the port
+   needs those algorithms too, not only `mt19937_64`.
+2. **The 71 integration tests are UI flows** (menu, load, depart and
+   land, shops, missions, save), none is combat in flight. They give
+   the driver (the test language), not the scenarios of the first
+   version, which are to be written.
+3. **Rotation in pico is an effect of a layer**, not of a draw: a
+   rotated sprite is 4 calls, not 2. Measured, 500 sprites of 70x80 in
+   the software renderer: 0.34 us per sprite with no rotation, 1.45
+   with it, 1.18 with the effect table reused. So the call cost is not
+   the problem (0.7 ms per frame at 500 sprites). Not measured: the
+   switch of render target per sprite, which defeats the batching of
+   SDL on a GPU. The gaps that remain are the integer angle (the game
+   has 65536 steps) and additive blending.
+4. **Missing from the table of pico:**
+    - a fixed step: a frame of pico ends at any real input event, so
+      `:frame` comes more often than the rate while the mouse moves;
+      the game steps exactly once per frame at 60. Either the port
+      accumulates `us`, or pico gets a fixed-rate mode;
+    - the camera: the world is a texture of the size of the window and
+      the space of the game is unbounded, so `source` gives the zoom
+      but not the position: a translation per draw, or an origin in
+      the scene;
+    - the fade between two frames of an animated sprite, `@2x` images;
+      for the second version, the mouse wheel and text input.
+5. **A thread is awaited by a task and its value arrives in a later
+   round**, never in the same reaction. "Collisions in a thread" needs
+   a join as the original has: step N+1 awaits the result of N, and
+   fidelity is counted by logical step, not by real frame.
+6. **No pico call runs in a thread**, so images and masks do not load
+   in threads as written: decoding belongs to pico. Proposal of the
+   session: the converter computes the collision masks once, offline.
+   Open, asked to atmos-threads: whether a thread can call C of the
+   program (the manual says both "functions included, which may call
+   C" and "a frozen function has no native code").
+7. **License:** the repository was created MIT; the port derives from
+   GPL-3+ code. The session asks the author.
+8. **Numbers:** the table of lines was measured at master `910c75a`;
+   at `v0.11.4` the shaders are in `shaders/` and `source/` has 486
+   files. The port re-measures at the tag.
+
 ## Workflow
 
 - Commits straight to `main` of `ia-atmos/pico-endless`, small, each
