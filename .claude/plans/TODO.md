@@ -27,7 +27,7 @@ and history.
 | 2 | DONE (checked 2026-12-11 in TODO-pool.md): #2a, the paragraph in "Emit" and case emit-phases-01 (e23388b) | Move to section 10 at the next cleanup |
 | 33 | Time emitted to a pool or a task (slow motion in SNKRX) | Not now: a global factor and `:tick` solve it there. Later: per-pool clock skipped by the author (atmos#163, #184, 2026-12-09) |
 | 63 | CLOSED (2026-12-11, the author "sim, feche o 5"): the first limit is covered on main: `pin t = if c { spawn T() }` (and `pin t = spawn T()`) at the end of a loop body gives "warning : task aborted at end of block (a pin that ends its block)", checked by atmos on lang main | Move to section 10 at the next cleanup |
-| 45 | A snapshot of the tasks by the runtime, to save and restore a program. Possible in this backend (a task is a record, not a C stack); native values need hooks from each binding | To talk about. Doom is the use case |
+| 45 | A snapshot of the tasks by the runtime, to save and restore a program. Possible in this backend (a task is a record, not a C stack); native values need hooks from each binding | Replaced by `goto` and labels, written by the programmer (the author, 2026-12-16, session `atmos-goto`): plan `261216-goto.md`, done on `main` the same day. The snapshot by the runtime is not taken |
 | 60 | DONE (checked 2026-12-11 in TODO-pool.md): the exception goes to who emits; manual + cases on main (7af7971, 2026-11-25) | Move to section 10 at the next cleanup |
 
 ### Work known, not scheduled
