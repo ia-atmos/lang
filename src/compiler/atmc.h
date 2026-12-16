@@ -289,6 +289,8 @@ struct Expr {
     Var** vars;
     // resolver: function of a prototype
     Proto* proto;
+    // labels: the label that names this statement, plus one (0: none)
+    int   lab1;
     union {
         struct { Expr* t; IdxKind kind; Expr* idx; }    index;
         // positional entries have a NULL key
@@ -470,6 +472,12 @@ typedef struct Label {
     // may be entered from outside its block: no declaration before it,
     // or it ends its block
     int   enter;
+    // in the body of a loop with names, which no path enters: the label
+    // before the loop (-1: none)
+    int   esc;
+    // coder: the first trail of the elements of the statement that it
+    // names, when they are trails (-1: none)
+    int   kid;
     // coder: trail, resumption point, first slot after it, and nesting
     // level of its block
     int   trail;
@@ -534,6 +542,9 @@ struct Proto {
     int    ngotos;
     List** lblks;
     int    nlblks;
+    // the label before the statement that holds each of those blocks
+    // (-1: none, the body)
+    int*   lblkhold;
 };
 
 // Binds every access to its declaration and checks assignments.

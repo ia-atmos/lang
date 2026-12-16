@@ -1,0 +1,66 @@
+;; data.path: the path of a goto to where a task is, from the last label of
+;; each of its trails; a goto to it resumes there
+import data
+task M (m) {
+    goto m.path
+    print("offer")
+    await :Accept
+    ::active::
+    par :any {
+        await :Visit
+        ::back::
+        await :Return
+    } with {
+        ::escort::
+        par :any {
+            await :Attack
+            ::fight::
+            await :Victory
+        } with {
+            await :Lost
+        }
+    } with {
+        await :Abort
+    }
+    ::after::
+    if true {
+        ::inside::
+        await :Z
+    }
+    print("end")
+}
+pin t = spawn M([path=nil])
+val show = \{ print(data.dump(data.path(t))) }
+show()
+emit :Accept ; show()
+emit :Visit ; show()
+emit :Attack ; show()
+pin t2 = spawn M([path=data.load(data.dump(data.path(t)))])
+print(data.dump(data.path(t2)))
+emit :Return ; show()
+emit :Z ; print(data.path(t))
+
+;; a branch of a par :all that ended keeps its label; a label in the body
+;; of a loop with names gives the label before the loop
+task A () {
+    ::both::
+    par :all {
+        await :X
+        ::xdone::
+    } with {
+        await :Y
+    }
+    ::lp::
+    loop i in [1, 2] {
+        ::step::
+        await :S
+    }
+}
+pin a = spawn A()
+val sa = \{ print(data.dump(data.path(a))) }
+sa()
+emit :X ; sa()
+emit :Y ; sa()
+emit :S ; sa()
+emit :S ; sa()
+print(data.path(a))

@@ -1283,10 +1283,11 @@ typedef struct Blk {
     int box;
     // a block with labels (atmos-goto): its index in the blocks of the
     // function, the resumption points before it, and the catches around
-    // it (-1: none)
+    // it (-1: none); the outermost block of a trail
     int lid;
     int pc0;
     int cdep;
+    int root;
 } Blk;
 
 static Blk blk_open (Unit* u) {
@@ -1300,6 +1301,7 @@ static Blk blk_open (Unit* u) {
     b.lid   = -1;
     b.pc0   = u->npcs;
     b.cdep  = u->nccl;
+    b.root  = u->orph;
     u->box  = 0;
     u->cleanup = b.cl;
     u->defs  = NULL;
@@ -1353,6 +1355,12 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
     // a goto to a label of the block lands before it ends (atmos-goto)
     if (b.lid >= 0) {
         gen_land(u, b);
+        // the trail is back at the label before the statement of the
+        // block, for `data.path`; the outermost block of a trail keeps
+        // its last label, as the end of a branch of a `par :all`
+        if (u->task && !b.root) {
+            out(u, "tr->lab = %d;", u->proto->lblkhold[b.lid] + 1);
+        }
     }
 
     // pins are aborted and defers that were reached run, in reverse
@@ -1680,7 +1688,18 @@ static void gen_label (Unit* u, Expr* e, Dst d) {
     out(u, "base = a_top;");
     out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     out(u, "a_depth = D + %d;", u->level);
+    if (u->task) {
+        // the last label of the trail, for `data.path`
+        out(u, "tr->lab = %d;", e->u.label.id + 1);
+    }
     store_void(u, d);
+}
+
+// The first trail of the elements of the statement that a label names.
+static void lab_kid (Unit* u, Expr* e, int id) {
+    if (e->lab1 > 0) {
+        u->proto->labels[e->lab1-1].kid = id;
+    }
 }
 
 // goto e: the jump, as a status that the block of its first label takes
@@ -1760,12 +1779,12 @@ static void gen_labels (Proto* p, Buf* c) {
     for (int i=0; i<p->nlabels; i++) {
         Label* l = &p->labels[i];
         const char* x = l->e->tk.str;
-        buf_add(c, xfmt("    { %s, %d, %d, %d, %d, %d, %d, %d },\n",
+        buf_add(c, xfmt("    { %s, %d, %d, %d, %d, %d, %d, %d, %d, %d },\n",
             quote(x, strlen(x)), l->trail, l->pc, l->blk, l->up, l->elem,
-            l->n, l->enter));
+            l->n, l->kid, l->esc, l->enter));
     }
     if (p->nlabels == 0) {
-        buf_add(c, "    { \"\", 0, 0, 0, -1, 0, 0, 0 },\n");
+        buf_add(c, "    { \"\", 0, 0, 0, -1, 0, 0, -1, -1, 0 },\n");
     }
     buf_add(c, "};\n\n");
 }
@@ -2921,9 +2940,10 @@ static const char* gen_task (Proto* p, Var** pars, int npar, List* body,
     const char* desc = p->module ? xfmt("atm_M_%s", MODS[p->mod].name) :
         xfmt("atm_P%d", p->lid);
     buf_add(c, xfmt(
-        "%sconst AProto %s = { %d, %d, %d, %d, atm_P%d_T };\n\n",
+        "%sconst AProto %s = { %d, %d, %d, %d, atm_P%d_T, %d, %s };\n\n",
         p->module ? "" : "static ", desc,
-        (u.nslots > 0) ? u.nslots : 1, npar, p->dots, u.ntrs, p->lid));
+        (u.nslots > 0) ? u.nslots : 1, npar, p->dots, u.ntrs, p->lid,
+        p->nlabels, (p->nlabels > 0) ? xfmt("atm_L%d", p->lid) : "NULL"));
     return desc;
 }
 
@@ -3371,6 +3391,8 @@ static void gen_par (Unit* u, Expr* e, Dst d) {
         int id = gen_trail(u);
         lo = (i == 0) ? id : lo;
     }
+    // a watching: its body, the second trail, is the element
+    lab_kid(u, e, lo + (e->u.par.watch ? 1 : 0));
     for (int i=k-1; i>=0; i--) {
         gen_trail_end(u, lo+i);
     }
@@ -3602,6 +3624,7 @@ static void gen_mute_on (Unit* u, Expr* e, Dst d) {
     Opnd r = opnd_tmp(u);
     Blk b = blk_open(u);
     int id = gen_trail(u);
+    lab_kid(u, e, id);
     gen_trail_end(u, id);
     gen_spawn_tra(u, id, e->u.mute_on.blk, PAR_NONE, 0, r.c, D_NONE, -1);
 
@@ -3627,6 +3650,7 @@ static void gen_solo (Unit* u, Expr* e, Dst d) {
     Opnd r = opnd_tmp(u);
     Blk b = blk_open(u);
     int id = gen_trail(u);
+    lab_kid(u, e, id);
     gen_trail_end(u, id);
 
     int n;
@@ -3656,6 +3680,7 @@ static void gen_context (Unit* u, Expr* e, Dst d) {
     Blk b = blk_open(u);
     int id = gen_trail(u);
     e->u.context.id = id;
+    lab_kid(u, e, id);
     gen_trail_end(u, id);
     Expr* blk = e->u.context.blk;
     gen_tra(u, id, &blk->u.block.es, PAR_NONE, 0, r.c, blk->tk.lin, D_NONE, -1);
@@ -3910,6 +3935,7 @@ static void gen (Unit* u, Expr* e, Dst d) {
         case E_SPAWN_BLK: {
             // ends with the enclosing block
             int id = gen_trail(u);
+            lab_kid(u, e, id);
             gen_trail_end(u, id);
             gen_spawn_tra(u, id, e->u.sblk.blk, PAR_NONE, 0, NULL, D_NONE, -1);
             store_void(u, d);

@@ -1,0 +1,16 @@
+offer
+nil
+:active [true, :escort [true, true], true]
+:active [:back, :escort [true, true], true]
+:active [:back, :escort [:fight, true], true]
+:active [:back, :escort [:fight, true], true]
+:after [:inside]
+end
+end
+nil
+:both [true, true]
+:both [:xdone, true]
+:lp
+:lp
+nil
+nil

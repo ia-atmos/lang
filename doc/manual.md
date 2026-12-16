@@ -5461,6 +5461,25 @@ in the next step of a `loop`.
 What a jump skips is the programmer's to keep: in the parameters, or in what
 was declared before the `goto`.
 
+The function `data.path(t)` gives the path to where the task `t` is, from the
+last label that each of its trails passed, or `nil` if none (or if `t` has
+ended).
+A block that ends takes its trail back to the label before its statement, which
+a `goto` runs again from its start; the outermost block of a branch keeps its
+last label, so that a branch of a `par :all` that ended with a label stays
+ended.
+The body of a `loop` with names gives the label before the loop.
+A save is `data.dump(data.path(t))`, and a load gives it to the `goto` of the
+task:
+
+```
+pin t = spawn Mission([at=nil])
+emit :Land
+emit :Visit
+val s = data.dump(data.path(t))     ;; :active [:back, true]
+pin u = spawn Mission(data.load("[at=" ++ s ++ "]"))
+```
+
 A clock, an `&&`, or a pipe of a pattern await again from their start.
 
 Errors:
@@ -6126,6 +6145,7 @@ and writes and reads them as text.
 - `data.dump(v)`: writes a value as data
 - `data.load(s)`: reads a value written as data
 - `data.loadx([dir,] s)`: reads a value written as data, with names and imports
+- `data.path(t)`: the path of a [`goto`](#goto) to where the task `t` is
 
 ### Load and Dump
 

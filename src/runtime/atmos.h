@@ -1196,6 +1196,9 @@ typedef struct AProto {
     // trails: the first one is the body
     int ntrails;
     const ATrailD* trails;
+    // labels (atmos-goto), for `data.path`
+    int nlabels;
+    const struct ALabelD* labels;
 } AProto;
 
 // New task prototype with `ncap` empty captures (owned).
@@ -1339,6 +1342,8 @@ typedef struct ATrail {
     // a goto chose its resumption point (`pc`): it starts there
     // (atmos-goto)
     uint8_t  go;
+    // the last label that it passed, plus one (0: none), for `data.path`
+    int16_t  lab;
 } ATrail;
 
 // Frame of a task: its trails, then its slots. It is freed when the
@@ -1477,7 +1482,9 @@ AStatus a_ctx_end   (struct ATask* t, int i);
 // the trail whose function has its code and its resumption point there,
 // its block, the label of the level that holds the block (-1: none) with
 // its element in it, the number of elements of the level that it names
-// (0: none), and whether it may be entered from outside its block.
+// (0: none), the first trail of those elements when they are trails (-1:
+// none), the label before the loop with names whose body holds it (-1:
+// none), and whether it may be entered from outside its block.
 typedef struct ALabelD {
     const char* name;
     int16_t trail;
@@ -1486,6 +1493,8 @@ typedef struct ALabelD {
     int16_t up;
     int16_t elem;
     int16_t n;
+    int16_t kid;
+    int16_t esc;
     uint8_t enter;
 } ALabelD;
 
@@ -1502,6 +1511,10 @@ int a_goto_is (int blk);
 // Lands the pending A_GOTO: the other trails of the path take their
 // resumption points; returns that of the trail that lands.
 int a_goto_land (struct ATask* t);
+
+// data.path(t): the path of a goto to where the task `t` is, from the last
+// label that each of its trails passed (owned); nil if none.
+AStatus a_task_path (AVal t, AVal* out);
 
 // Identity of the `par :any` whose branch raised the pending A_JOIN.
 extern A_TLS void* a_join_key;

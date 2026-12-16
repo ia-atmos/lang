@@ -3082,6 +3082,7 @@ AStatus a_trail_spawn (ATask* t, int i) {
     } else {
         tr->pc = 0;
     }
+    tr->lab = 0;
     return chk_aborted(trail_resume(t, tr, R_START));
 }
 
@@ -3207,6 +3208,92 @@ AStatus a_goto (ATask* t, AVal v, const ALabelD* ls, int nls,
     }
     free(pcs);
     return A_GOTO;
+}
+
+// The path of the elements of label `l`, if the trails of its statement
+// are running; a label alone otherwise.
+static AVal path_trail (ATask* t, int i);
+
+static AVal path_lab (ATask* t, int l, AVal sub) {
+    const ALabelD* ls = t->desc->labels;
+    AVal tg = a_tagz(ls[l].name);
+    AVal v = tg;
+    if (sub.type != A_NIL) {
+        v = a_tab();
+        a_tab_set(A_TAB_OF(v), a_int(0), sub);
+        a_dec(sub);
+    } else if (ls[l].kid >= 0) {
+        int on = 0;
+        for (int k=0; k<ls[l].n; k++) {
+            on = on || (t->trs[ls[l].kid+k].status != TR_OFF);
+        }
+        if (on) {
+            v = a_tab();
+            for (int k=0; k<ls[l].n; k++) {
+                AVal e = path_trail(t, ls[l].kid + k);
+                a_tab_set(A_TAB_OF(v), a_int(k),
+                    (e.type == A_NIL) ? a_bool(1) : e);
+                a_dec(e);
+            }
+        }
+    }
+    if (v.type == A_TAB) {
+        A_TAB_OF(v)->hdr.tag = a_tag_id(tg);
+        a_dec(tg);
+    }
+    return v;
+}
+
+// The path of trail `i`, from its last label up to the label of the
+// statement that started it (or the body): nil if none.
+static AVal path_trail (ATask* t, int i) {
+    const ALabelD* ls = t->desc->labels;
+    int l = t->trs[i].lab - 1;
+    while (l>=0 && ls[l].esc>=0) {
+        // in the body of a loop with names: the label before the loop
+        l = ls[l].esc;
+    }
+    if (l < 0) {
+        return a_nil();
+    }
+    // the labels from it up to the top of the trail
+    int n = 0;
+    int cs[64];
+    for (int x=l; x>=0 && ls[x].trail==i && n<64; x=ls[x].up) {
+        cs[n++] = x;
+    }
+    // a label that may not be entered ends the path at the level above
+    // it: that level runs again from its start
+    int lo = 0;
+    for (int j=n-1; j>=0; j--) {
+        int top = (j == n-1);
+        if (!ls[cs[j]].enter && !(top && ls[cs[j]].up<0)) {
+            if (top) {
+                return a_nil();         // the trail starts again
+            }
+            lo = j + 1;
+            break;
+        }
+    }
+    AVal v = a_nil();
+    for (int j=lo; j<n; j++) {
+        v = path_lab(t, cs[j], v);
+    }
+    return v;
+}
+
+AStatus a_task_path (AVal v, AVal* out) {
+    if (v.type != A_XTASK) {
+        return a_error("invalid path : expected task : got %s",
+            a_typename(v));
+    }
+    ATask* t = A_TASK_OF(v);
+    if (t->trs==NULL || t->desc->nlabels==0) {
+        *out = a_nil();
+        return A_OK;
+    }
+    *out = path_trail(t, 0);
+    return A_OK;
 }
 
 int a_goto_is (int blk) {

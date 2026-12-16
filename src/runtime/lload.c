@@ -1037,7 +1037,19 @@ char* a_dump_text (AVal v) {
     return s;
 }
 
+// data.path(t): the path of a goto to where the task is (atmos-goto)
+static AStatus x_path (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal p;
+    AStatus st = a_task_path(arg(argc,argv,0), &p);
+    if (st == A_OK) {
+        a_push(p);
+    }
+    return st;
+}
+
 void atm_lib_load_init (void) {
+    field(atm_g_data, "path", x_path);
     field(atm_g_data, "load", x_load);
     field(atm_g_data, "loadx", x_loadx);
     field(atm_g_data, "dump", x_dump);

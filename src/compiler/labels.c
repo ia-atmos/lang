@@ -445,6 +445,11 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
     // -3: the body of a loop with names, after a label, which no path
     // enters
     LBlk b = { es, upb, hold, (up == -3) ? -1 : up, elem, -1 };
+    // the label before the statement that holds it
+    int holder = -1;
+    if (upb!=NULL && hold>=1 && upb->es->v[hold-1]->tag==E_LABEL) {
+        holder = upb->es->v[hold-1]->u.label.id;
+    }
 
     // the labels first, so that a goto sees those after it
     for (int i=0; i<es->n; i++) {
@@ -481,6 +486,8 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         if (b.id < 0) {
             P->lblks = realloc(P->lblks, (P->nlblks+1) * sizeof(List*));
             P->lblks[P->nlblks] = es;
+            P->lblkhold = realloc(P->lblkhold, (P->nlblks+1) * sizeof(int));
+            P->lblkhold[P->nlblks] = holder;
             b.id = P->nlblks++;
         }
         P->labels = realloc(P->labels, (P->nlabels+1) * sizeof(Label));
@@ -491,6 +498,8 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         l->up    = up;
         l->elem  = elem;
         l->enter = enterable(es, i);
+        l->esc   = (up == -3) ? holder : -1;
+        l->kid   = -1;
         x->u.label.id = P->nlabels++;
     }
 
@@ -515,6 +524,7 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         }
         if (id >= 0) {
             lab(id)->n = level_n(lv);
+            lv->lab1 = id + 1;
         }
         if (lv != s) {
             // the declaration or the assignment of the level
