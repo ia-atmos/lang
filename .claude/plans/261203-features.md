@@ -826,3 +826,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-endless a31ade0: oracle deterministic with --rngseed 1 --tq-threads 1 (108092 steps); busy system 102 us/step (AI 45%, MoveShip 18%, draw lists 20%, collisions 8%); 45/45 official tests headless; first pico request (rotated draw, additive blend, fixed step, unbounded view) handled there with the author.
 - PORTS.md written at the author's request: the general plan for ports (goal of the language, the Pingus study with links, what a port must show, oracle, shape, model, threads, env, measures, tests, documents, milestones, workflow).
 - PORTS.md: the author's remark at the start and at the end: state variables must go; question, ask, do not leave them.
+- PORTS.md sent to pico-endless and doom (the author: only these two; remind him of the others when interacting with them, TODO 221).
