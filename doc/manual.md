@@ -732,7 +732,8 @@ The body of a lock follows the rules of the body of a thread: it reaches
 `s`, the value of the box, and the names of its list, in the same way
 (`lock s (k, move item, &cfg) { ... }`: a static value, a value that
 enters the box and leaves `item` with nil, a frozen value that the body
-reads), and it calls only frozen functions.
+reads), and it reaches the same global names and functions as a thread,
+native code included.
 A table or a string made inside a lock is of the box
 (`set s.best = [k, data.copy(cfg.name)]`), and a box holds no value of
 outside it, frozen or not.
