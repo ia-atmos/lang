@@ -818,3 +818,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-review: guide and manual checked against #216-#222, nothing stale; guide 4.2.1 Mute could mention the :mute [b] event (optional).
 - env-pico: rocks await :mute [true], hand emit dropped (11866161); CI pin lang 203fb703 (192e09c2); 81/81 plain+ASAN, rocks and storm run clean.
 - guide 4.2.1 Mute: the author "Sim" to add the :mute [b] event line; atmos-review not reachable from atmos (trusted device), the author pastes it.
+- Next port proposal: Endless Sky (from the author's claude.ai chat); TODO 220; plan asked.
