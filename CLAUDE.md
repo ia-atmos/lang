@@ -9,3 +9,8 @@
 - Tables only for facts that are a list; no long explanations unless he
   asks ("explique").
 - Reply in Portuguese; documents, commits and code in English.
+- No button prompts. A question goes in plain text, with its options
+  always enumerated (1, 2 or A, B), so that he answers with the number
+  or the letter and may add to it (the author, 2026-12-16, in doom:
+  "nao gosto destes prompts de botao. prefiro somente texto. com opcoes
+  sempre enumeradas").
