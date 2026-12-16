@@ -392,6 +392,14 @@ code at `v0.11.4` and against pico. These override the text above.
    at `v0.11.4` the shaders are in `shaders/` and `source/` has 486
    files. The port re-measures at the tag.
 
+## Reporting (the author, 2026-12-16)
+
+"Tudo vai ser feito lá. Acho que ele deve reportar somente milestones."
+Everything is done in the session `pico-endless` with the author:
+decisions, requests to pico, findings in the compiler. The session
+reports to `atmos` only milestones, each with its commit and its
+measures. This overrides the lines above that send reports to `atmos`.
+
 ## Workflow
 
 - Commits straight to `main` of `ia-atmos/pico-endless`, small, each
