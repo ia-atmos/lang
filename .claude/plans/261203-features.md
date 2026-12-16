@@ -822,3 +822,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-endless: plan 261216-pico-endless.md written (Endless Sky over env-pico; measured at 910c75a: 89486 lines, 71 integration tests, double positions, fixed seed) and sent to the session pico-endless.
 - pico-endless read the plan; 8 corrections added to 261216-pico-endless.md (rng per worker, tests are UI flows, pico rotation per layer, fixed step, camera, thread join, no pico in threads, license).
 - pico-endless: the author: everything is done there; report only milestones to atmos.
+- atmos-threads answered pico-endless on C in threads (yes, native allowed; env names not reachable); forwarded. ISSUES #223: manual l.677 wording.
