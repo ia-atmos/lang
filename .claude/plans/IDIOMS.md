@@ -556,6 +556,11 @@ From a task in a pool, `@2` reaches the owner of the pool (`@:parent` is
 the pool). From pico-endless, finding G3; the author chose this idiom over
 a new `await t :label` ("B").
 
+The await is armed before the spawn: a spawn runs the task up to its first
+await, so a phase that ends at once (an offer accepted with no question)
+emits inside the spawn, and an await started after it would miss the event
+and wait for a task that goes on (pico-endless, 5afe2da).
+
 Before:
 
 ```
@@ -571,15 +576,24 @@ After:
 ```
 task Mission (m) {
     goto m.at
-    set m.ok = (await <:yes || :no>) ?? :yes
+    do {
+        val c = await <:yes || :no>
+        set m.ok = c ?? :yes
+    }
     emit @2 :offered                ;; the offer ended, accepted or not
     if !m.ok { return }
     ::active::
     ...
 }
-val t = spawn @missions Mission(m)
 if m.at == nil {                    ;; a new offer, not a loaded mission
-    await <t || :offered>
+    par :any {
+        await :offered
+    } with {
+        val t = spawn @missions Mission(m)
+        await t                     ;; declined: the task ends
+    }
+} else {
+    spawn @missions Mission(m)
 }
 ```
 
