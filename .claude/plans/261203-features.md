@@ -824,3 +824,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-endless: the author: everything is done there; report only milestones to atmos.
 - atmos-threads answered pico-endless on C in threads (yes, native allowed; env names not reachable); forwarded. ISSUES #223: manual l.677 wording.
 - pico-endless a31ade0: oracle deterministic with --rngseed 1 --tq-threads 1 (108092 steps); busy system 102 us/step (AI 45%, MoveShip 18%, draw lists 20%, collisions 8%); 45/45 official tests headless; first pico request (rotated draw, additive blend, fixed step, unbounded view) handled there with the author.
+- PORTS.md written at the author's request: the general plan for ports (goal of the language, the Pingus study with links, what a port must show, oracle, shape, model, threads, env, measures, tests, documents, milestones, workflow).
