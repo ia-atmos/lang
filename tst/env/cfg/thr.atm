@@ -1,0 +1,6 @@
+;; a thread reaches no name that an environment declares (atmos#223):
+;; envt is never a constant, even as a pin
+val x = thread () {
+    envt.add(2)
+}
+print(x)

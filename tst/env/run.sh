@@ -55,6 +55,8 @@ out=$(mktemp)
     # that is not of a .cfg
     $A cfg/clash ; echo "exit $?"
     $A cfg/bad ; echo "exit $?"
+    # a thread reaches no name of an environment (atmos#223)
+    $A cfg/thr ; echo "exit $?"
     # pin off in x.cfg; --debug=pin (unchecked) is the user's choice for
     # the run (atmos-cli#35a)
     $A cfg/pin
