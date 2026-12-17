@@ -167,3 +167,11 @@ argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
   exs/rocks/main.atm (only in the author's tree; 8dc065e0's message mentions it).
   Without it a move key released in the pause stays pressed. test.atm does not catch it.
 - birds and storm have no test.atm.
+
+## TODO: labels in birds/rocks (the author, 2026-12-17)
+
+- Use labels (`::name::`, manual "goto"/await at a label) in env-pico birds and rocks:
+  as comments that name the phases of a task, and maybe for the dead case.
+- Note: birds now splits Bird (fly) and Dead (fall, blink); Dead could carry
+  `::fall::` / `::blink::`. A one-task version would be `::fly:: ... ::dead::`.
+- Not started; to discuss with the author.

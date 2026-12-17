@@ -6249,19 +6249,22 @@ AStatus atm_emit_to_n (AVal to, const AVal* vs, int n) {
 }
 
 static AStatus emit_to1 (AVal to, AVal evt, AVal* rs, int rn) {
-    if (to.type == A_NAT) {
-        return emit_nat(to, evt, rs, rn);
-    }
-    if (to.type!=A_XTASK && to.type!=A_TASKS) {
+    int nat = (to.type == A_NAT);
+    if (!nat && to.type!=A_XTASK && to.type!=A_TASKS) {
         return a_error("invalid emit : expected task, pool, or native");
     }
     if (a_isnum(evt)) {
         return a_error("invalid emit : expected global");
     }
-    ANode* n = (ANode*) to.u.o;
-    evt_own(evt);
-    for (int i=0; i<rn; i++) {
-        evt_own(rs[i]);
+    // a native value holds nothing: the emit starts at its owner, the
+    // task whose block pins it, and what leaves the owner goes up as
+    // what leaves a target task (env-uv#35)
+    ANode* n = nat ? at_owner(to) : (ANode*) to.u.o;
+    if (!nat) {
+        evt_own(evt);
+        for (int i=0; i<rn; i++) {
+            evt_own(rs[i]);
+        }
     }
 
     // Who holds the target, and who holds them, up to the main chunk,
@@ -6298,9 +6301,14 @@ static AStatus emit_to1 (AVal to, AVal evt, AVal* rs, int rn) {
 
     // who awaits at the place also sees it (events E12)
     a_inc(to);
-    NEXT_RS = rs;
-    NEXT_RN = rn;
-    AStatus st = emit_top_at(n, evt, to);
+    AStatus st;
+    if (nat) {
+        st = emit_nat(to, evt, rs, rn);
+    } else {
+        NEXT_RS = rs;
+        NEXT_RN = rn;
+        st = emit_top_at(n, evt, to);
+    }
     a_dec(to);
 
     // An exit that leaves the target did not pass through who holds

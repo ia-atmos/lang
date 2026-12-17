@@ -43,13 +43,14 @@ syn keyword atmosRepeat       loop while until break skip
 syn keyword atmosException    catch throw
 syn keyword atmosInclude      import
 syn keyword atmosDecl         val var pin unpin func task tasks
+syn keyword atmosDecl         move share unshare
 syn keyword atmosStatement    abort await context defer do emit escape in
 syn keyword atmosStatement    mute on par return set solo spawn stage test
-syn keyword atmosStatement    thread watching where with
+syn keyword atmosStatement    thread lock goto watching where with
 syn keyword atmosBoolean      true false
 syn keyword atmosNil          nil
 
-" implicit names: parameter of a lambda, public field of a task, parents
+" implicit names: parameter of a lambda, parents
 syn keyword atmosImplicit     it super Super
 
 " name of a declared function or task: func f (...), task T.x :X (...)
@@ -67,22 +68,23 @@ syn keyword atmosBuiltin      print type tag assert _G
 
 " the functions of each module (field and konst in src/runtime/*.c)
 let s:std = {
-    \ 'math':   'abs acos asin atan atan2 ceil cos exp floor huge log max min pi pow random randomseed sin sqrt tan',
-    \ 'string': 'format lower upper',
+    \ 'math':   'abs acos asin atan atan2 ceil clamp cos exp floor huge log max min pi pow random randomseed sin sqrt tan',
+    \ 'string': 'lower upper',
     \ 'vector': 'clear find insert join remove repeat reverse slice slices sort',
     \ 'iter':   'all any chain count cycle dedup drop filter flatten fold group i index iv join k kv map max min mul n nth nv orbit partition random range run scan slices slide split sum table take unzip v vector zip',
     \ 'io':     'close lines open read write',
-    \ 'os':     'clock exit getenv remove time',
-    \ 'to':     'bytes number string table tag vector',
+    \ 'os':     'clock date exit getenv remove time',
+    \ 'to':     'bytes number string stringf table tag vector',
     \ 'is':     'deep dot in sub sup tag type',
-    \ 'data':   'copy dump load loadx',
-    \ 'raw':    'equal to.bytes to.number to.string to.table to.tag to.vector',
+    \ 'data':   'copy dump freeze load loadx path unfreeze',
+    \ 'raw':    'equal print to.bytes to.number to.string to.stringf to.table to.tag to.vector',
+    \ 'bit':    'and not or shl shr xor',
     \ }
 for [s:m, s:fs] in items(s:std)
     call atmos#env#define(s:m, split(s:fs), 'atmosModule')
 endfor
 unlet s:std s:m s:fs
-syn match   atmosModule       '\%(\<import\s\+\%(\h\w*\s*,\s*\)*\)\@<=\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\)\>'
+syn match   atmosModule       '\%(\<import\s\+\%(\h\w*\s*,\s*\)*\)\@<=\%(math\|string\|vector\|iter\|io\|os\|to\|is\|data\|bit\)\>'
 
 "------------------------------------------------------------------------------
 " tags: :x  :T.A.x
@@ -102,7 +104,7 @@ syn match   atmosByte         +'\%(\\x\x\x\|\\\d\{1,3}\|\\.\|[^\\']\)'+ contains
 
 "------------------------------------------------------------------------------
 " strings: "..." on one line, with escapes; """...""" (odd number of quotes)
-" on many lines, verbatim; *"..." is a mutable string
+" on many lines, verbatim
 
 syn match   atmosEscape       +\\\%(x\x\x\|\d\{1,3}\|.\)+ contained
 syn region  atmosString       start=+\z("""\%(""\)*\)+ end=+\z1+ contains=@Spell
@@ -140,9 +142,11 @@ syn match   atmosIndex        '@[+#]\='
 syn match   atmosLambda       '\\'
 syn match   atmosDelimiter    '[][{}(),;]\|\.\.\.'
 
-" mutable strings *"..." and frozen values &[...] (:T &[...])
-syn match   atmosMutable      +\*\ze"+
-syn match   atmosFrozen       '&\ze\s*\['
+" constants and frozen values: &[...]  &(e)  &e  (a lone &: no bitwise and)
+syn match   atmosFrozen       '&\@<!&&\@!'
+
+" labels: ::x:: (goto, await @t :x)
+syn match   atmosLabel        '::\h\w*::'
 
 "------------------------------------------------------------------------------
 " comments: ;; to the end of the line; ;;; ... ;;; on many lines (three or
@@ -180,8 +184,8 @@ hi def link atmosClock        Number
 hi def link atmosByte         Character
 hi def link atmosEscape       SpecialChar
 hi def link atmosString       String
-hi def link atmosMutable      Special
 hi def link atmosFrozen       Special
+hi def link atmosLabel        Label
 hi def link atmosNatDelim     PreProc
 hi def link atmosNatKind      PreProc
 hi def link atmosNatVar       Identifier
