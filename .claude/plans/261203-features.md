@@ -853,3 +853,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - the author in atmos: "multi merge" and #227 go ("quero que funcione o codigo"); both sent to atmos-lang.
 - PORTS: no request/reply events; read the label or field (the author, "1"). sdl-pingus told to move would/order to state labels and show the code to the author there.
 - atmos#228: a pipe per operand of an await combination (the author, env-pico); sent to atmos-lang.
+- #227 merged (4794f540), relayed to doom. #228 evaluated: atmos-lang recommends no change (final value names the winner).
