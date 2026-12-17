@@ -517,6 +517,9 @@ paper needs the history, not only the end.
 
 - Both sides in the same container, one after the other, alone; the
   noise is about 10 percent anyway.
+- If the test mode of the port has no frame cap (env-sdl's frames
+  mode), compare uncapped wall time per scenario instead of CPU per
+  second capped, and say so (sdl-flare).
 - Scenarios: the engine idle; a typical scene; the largest scene; a
   stress scene made for the test.
 - Report each as a ratio to the original, per scenario. The goal is
