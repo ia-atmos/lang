@@ -1,0 +1,8 @@
+;; a task pinned by the module, and one of a pool taken out by set :out
+pin mod = [t = nil, u = nil]
+task B (id) { loop { await :click ; emit @pub :clicked [id] } }
+pin t = spawn B(1)
+set mod.t = t
+pin bs = tasks()
+func mod.init () { set :out mod.u = spawn @bs B(2) }
+mod

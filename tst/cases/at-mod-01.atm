@@ -1,0 +1,9 @@
+;; an emit at a place that a module holds reaches who awaits at it in
+;; the importer (sdl-flare)
+val mod = import "imp/at-mod.atm"
+mod.init()
+spawn { loop { val e = await @(mod.t) :clicked ; print(:t, e) } }
+spawn { loop { val e = await @(mod.u) :clicked ; print(:u, e) } }
+emit @(mod.t) :click
+emit @(mod.u) :click
+print(:end)
