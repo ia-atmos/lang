@@ -1,12 +1,12 @@
 import to ;         pin T = task (n) {
-            set pub = n
+            set task.v = n
             await(to.tag(to.string(n), :name))
         }
         pin ts = tasks(2)
         spawn @ts T(1)
         spawn @ts T(2)
         loop t in ts {
-            print(:t, t.pub)
+            print(:t, t.v)
             val ok1 = spawn @ts T(99)  ;; full: fails
             emit(:2)                    ;; kills T(2), not removed yet
             val ok2 = spawn @ts T(99)  ;; dead slot is free: passes
@@ -14,10 +14,10 @@ import to ;         pin T = task (n) {
             break()                     ;; T(99) would be visited
         }
         loop t in ts {                ;; dead T(2) still in ts
-            print(:t, t.pub)
+            print(:t, t.v)
         }
                               ;; removes dead T(2)
         loop t in ts {
-            print(:t, t.pub)
+            print(:t, t.v)
         }
     

@@ -1380,12 +1380,12 @@ void a_node_free (ANode* n) {
         if (t->proto != NULL) {
             a_dec(a_obj(&t->proto->hdr));
         }
-        // its pub and its final value, if they are pinned with it and
+        // its fields and its final value, if they are pinned with it and
         // something else still refers to them (a place of a `set :out`),
         // end with its pool, as if it still held them
-        task_free_held(t, t->pub);
+        task_free_held(t, t->fields);
         task_free_held(t, t->ret);
-        a_dec(t->pub);
+        a_dec(t->fields);
         a_dec(t->ret);
         if (t->pool != NULL) {
             // leaves the list of the pool
@@ -3439,7 +3439,7 @@ AStatus a_resumed (ATrail* tr, AKind k) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// ME / PUB / PIN
+// ME / FIELDS / PIN
 ///////////////////////////////////////////////////////////////////////////////
 
 AVal a_me (void) {
@@ -3451,22 +3451,8 @@ AVal a_me (void) {
     return v;
 }
 
-AStatus a_pub (AVal** ref) {
-    if (a_cur == NULL) {
-        return a_error("invalid pub : expected enclosing task");
-    }
-    *ref = &a_cur->pub;
-    return A_OK;
-}
-
-AStatus a_pub_set (ATask* t, AVal v) {
-    if (t == NULL) {
-        t = a_cur;
-        if (t == NULL) {
-            return a_error("invalid pub : expected enclosing task");
-        }
-    }
-    // the pub is visible wherever the task is, and lasts as long
+AStatus a_fields_set (ATask* t, AVal v) {
+    // the fields are visible wherever the task is, and lasts as long
     int d = node_adepth(&t->node);
     if (a_chk_store(v, d) != A_OK) {
         return A_ERROR;
@@ -3482,9 +3468,9 @@ AStatus a_pub_set (ATask* t, AVal v) {
     } else if (own->hdr.ceil != 0) {
         a_ceil(v, own->hdr.ceil, own->hdr.clin);
     }
-    AVal old = t->pub;
+    AVal old = t->fields;
     a_inc(v);
-    t->pub = v;
+    t->fields = v;
     if (A_DYN(old) && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
         !(old.type==v.type && old.u.o==v.u.o))
     {
@@ -3546,11 +3532,11 @@ static void pin_deep (AVal v, int d, int how) {
             o->lin    = a_lin;
 #ifndef ATM_PIN_OFF
             if (v.type == A_XTASK) {
-                pin_kid(A_TASK_OF(v)->pub, d);
+                pin_kid(A_TASK_OF(v)->fields, d);
                 pin_kid(A_TASK_OF(v)->ret, d);
             } else {
                 for (ATask* t=A_TASKS_OF(v)->all; t!=NULL; t=t->znext) {
-                    pin_kid(t->pub, d);
+                    pin_kid(t->fields, d);
                     pin_kid(t->ret, d);
                 }
             }
@@ -3701,34 +3687,6 @@ AStatus a_out_chk (AVal v) {
     return A_OK;
 }
 
-// set :out pub = v: the pub of the running task.
-AStatus a_out_pub (AVal v) {
-#ifdef ATM_THREAD
-    if (a_thr != NULL) {
-        return a_error("invalid set :out : unexpected thread");
-    }
-#endif
-    ATask* t = a_cur;
-    if (t == NULL) {
-        return a_error("invalid pub : expected enclosing task");
-    }
-    if (a_out_chk(v) != A_OK) {
-        return A_ERROR;
-    }
-    AVal old = t->pub;
-    a_inc(v);
-    t->pub = v;
-    int d = node_adepth(&t->node);
-    if (A_DYN(old) && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
-        !(old.type==v.type && old.u.o==v.u.o))
-    {
-        a_retire(old, d, &t->node.hdr);
-    } else {
-        a_dec(old);
-    }
-    return A_OK;
-}
-
 void a_unname_x (AVal* vs, int n, int d) {
     for (int i=0; i<n; i++) {
         ceil_up(vs[i], d, 0);
@@ -3794,7 +3752,7 @@ static void adopt_kids (AVal v, void (*f)(AVal)) {
             break;
         }
         case A_XTASK:
-            f(A_TASK_OF(v)->pub);
+            f(A_TASK_OF(v)->fields);
             f(A_TASK_OF(v)->ret);
             break;
         case A_NAT: {
@@ -3946,7 +3904,7 @@ static int adopt_rec (AVal v, int d, int top) {
             return 1;
         }
         case A_XTASK:
-            return adopt_rec(A_TASK_OF(v)->pub, d, 0) &&
+            return adopt_rec(A_TASK_OF(v)->fields, d, 0) &&
                    adopt_rec(A_TASK_OF(v)->ret, d, 0);
         case A_NAT: {
             ANat* n = A_NAT_OF(v);
@@ -4259,7 +4217,7 @@ static int      XFER_NPS = 0;
 static int xfer_mark (AVal v, int d);
 
 static int xfer_mark_task (ATask* t, int d) {
-    int m1 = xfer_mark(t->pub, d);
+    int m1 = xfer_mark(t->fields, d);
     int m2 = xfer_mark(t->ret, d);
     return (m1 > m2) ? m1 : m2;
 }
@@ -4384,11 +4342,11 @@ static void xfer_set (AVal v, int ok, int m, int d) {
             o->depth = o->pinned ? d+1 : 0;
         }
         if (v.type == A_XTASK) {
-            xfer_set(A_TASK_OF(v)->pub, ok, m, d);
+            xfer_set(A_TASK_OF(v)->fields, ok, m, d);
             xfer_set(A_TASK_OF(v)->ret, ok, m, d);
         } else {
             for (ATask* t=A_TASKS_OF(v)->all; t!=NULL; t=t->znext) {
-                xfer_set(t->pub, ok, m, d);
+                xfer_set(t->fields, ok, m, d);
                 xfer_set(t->ret, ok, m, d);
             }
         }
@@ -4498,7 +4456,7 @@ static int node_dropped (ANode* n) {
 
 // The values that left the place that owned them and are still alive:
 // the list holds one reference to each. The key is the place: the slot
-// of a `pin`, or the table or task whose field or `pub` it left. They
+// of a `pin`, or the table or task whose field it left. They
 // are finalized when the place is: at the end of its block.
 typedef struct {
     AObj*       o;
@@ -4896,20 +4854,20 @@ static int clr_held (AVal x, uint32_t d) {
 
 static void clr_deep (AVal v, uint32_t d);
 
-// What a task that ended holds: its `pub` and its final value.
+// What a task that ended holds: its fields and its final value.
 static void clr_task (ATask* t, uint32_t d) {
-    // the task leaves its scope: its pub and final value go
+    // the task leaves its scope: its fields and final value go
     t->gone = 1;
     if (NRETS > 0) {
         a_ret_end(&t->node.hdr);
     }
-    if (clr_held(t->pub, d)) {
-        clr_deep(t->pub, d);
+    if (clr_held(t->fields, d)) {
+        clr_deep(t->fields, d);
     }
     if (clr_held(t->ret, d)) {
         clr_deep(t->ret, d);
     }
-    a_clr(&t->pub);
+    a_clr(&t->fields);
     a_clr(&t->ret);
 }
 

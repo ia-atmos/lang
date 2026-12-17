@@ -24,11 +24,11 @@ print((G@0).x, (G@0).y)
 ;; D: a task publishes what it built in a name
 task T () {
     val rect = [x=0, y=0, w=10]
-    set pub = [rect=rect]
+    set task.rect = rect
     await(false)
 }
 pin t = spawn T()
-print(t.pub.rect.w)
+print(t.rect.w)
 
 ;; F: a helper that returns a table, read once; the results of a catch
 func pos (x, y) { [x=x, y=y] }

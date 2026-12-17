@@ -1,10 +1,10 @@
         pin t = spawn (task () {
-            set pub = [1]
+            set task.v = [1]
             await(true)
             return([2])
         } )()
-        print(type(t), t.pub)
+        print(type(t), t.v)
         emit(:)
         val r = await t
-        print(type(t), t.pub, r)
+        print(type(t), t.v, r)
     

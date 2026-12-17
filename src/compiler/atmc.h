@@ -177,8 +177,6 @@ typedef enum {
     E_PROTO,
     // task (the running task)
     E_ME,
-    // pub (of the running task)
-    E_PUB,
     // spawn T(...)  spawn @ts T(...)  spawn {...}
     E_SPAWN, E_SPAWN_BLK,
     // import "file": the statements of a file, as a module

@@ -50,7 +50,7 @@ syn keyword atmosBoolean      true false
 syn keyword atmosNil          nil
 
 " implicit names: parameter of a lambda, public field of a task, parents
-syn keyword atmosImplicit     it pub super Super
+syn keyword atmosImplicit     it super Super
 
 " name of a declared function or task: func f (...), task T.x :X (...)
 syn match   atmosFuncName     '\%(\<\%(func\|task\)\s\+\)\@<=\h\w*\%(\.\h\w*\)*'

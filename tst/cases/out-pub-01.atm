@@ -1,19 +1,19 @@
-;; The pub lasts as long as its task is in scope, so it cannot hold what
-;; is pinned in the body of the task: the task creates what it publishes
-;; in the pub itself, and refers to it. The pub may refer to another task,
-;; with set :out. A task of a pool that terminates keeps its pub while the
-;; pool lasts.
+;; The fields of a task last as long as it is in scope, so they cannot hold
+;; what is pinned in the body of the task: the task creates what it
+;; publishes in a field, and refers to it. A field may refer to another
+;; task, with set :out. A task of a pool that terminates keeps its fields
+;; while the pool lasts.
 task Widget () {
-    set pub = [spring=[k=10]]
-    val spring = pub.spring         ;; an alias of what it publishes
+    set task.spring = [k=10]
+    val spring = task.spring         ;; an alias of what it publishes
     pin mine = [k=20]
-    print(catch true { set pub.mine = mine })
+    print(catch true { set task.mine = mine })
     do {
         pin sub = spawn { await false }
-        set :out pub.sub = sub      ;; a task of an inner block
-        print(type(pub.sub))
+        set :out task.sub = sub      ;; a task of an inner block
+        print(type(task.sub))
     }
-    print(type(pub.sub))
+    print(type(task.sub))
     await :end
     spring.k
 }
@@ -24,10 +24,10 @@ do {
     loop w in ws {
         set :out h.w = w
     }
-    val s = h.w.pub.spring          ;; a name of data of the task
+    val s = h.w.spring          ;; a name of data of the task
     emit :end
     val hr = await h.w
-    print(type(h.w), h.w.pub.spring.k, s.k, hr)
+    print(type(h.w), h.w.spring.k, s.k, hr)
 }
 print(type(h.w))
-print(catch true { h.w.pub })
+print(catch true { h.w.spring })

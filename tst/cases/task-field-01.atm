@@ -1,4 +1,5 @@
-;; a task reads as nil in any field but `pub`; `ret` is an error
+;; a task has fields, as a table: a field that was never set reads as
+;; nil; `pub` and `ret` are fields as any other
 task T () { await(:X) ; 10 }
 pin t = spawn T()
 spawn {
@@ -10,6 +11,8 @@ print(t.x, t@0, tag(t), t.pub)
 emit(:X)
 val r = await t
 print(r)
-print(catch true { t.ret })
+print(t.ret)
 emit(:Y [])
-print(catch true { set t.x = 1 })
+set t.x = 1
+set t.pub = 2
+print(t.x, t.pub)

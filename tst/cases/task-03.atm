@@ -1,18 +1,18 @@
 spawn (task () {
-    set pub = 10
-    print(pub)
+    set task.v = 10
+    print(task.v)
 }) ()
 pin t = spawn (task () {
-    set pub = 10
+    set task.v = 10
 }) ()
-print(t.pub)
-set t.pub = 20
-print(t.pub)
+print(t.v)
+set t.v = 20
+print(t.v)
 task T (n) {
-    set pub = n
+    set task.v = n
     await(false)
 }
 pin u = spawn T(10)
-print(u.pub)
-func getpub () { pub }
-pin w = spawn (task () { set pub = :dyn ; print(getpub()) })()
+print(u.v)
+func getpub () { task.v }
+pin w = spawn (task () { set task.v = :dyn ; print(getpub()) })()

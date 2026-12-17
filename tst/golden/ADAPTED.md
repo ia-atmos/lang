@@ -44,14 +44,18 @@ in double quotes, in every case, which are not listed here one by one.
 | `0113-loop-6` |  | indexes start at 0 |
 | `0121-loop-12-break-crosses-func` |  | break is lexical |
 | `0131-catch-8b-err-escape` |  | the error has another message |
+| `0152-pub-1` | `pub` became a field of the task, `task.v` (events E1) |  |
+| `0153-pub-2` | `pub` became a field of the task, `task.v` (events E1) |  |
 | `0164-tasks-2` |  | tasks and pools have their own types |
 | `0171-tasks-9-max` | rewritten |  |
 | `0172-tasks-10-max` | rewritten |  |
+| `0174-tasks-12-fake` | `pub` became a field of the task, `task.v` (events E1) |  |
 | `0178-await-task-1` | a spawn is not the last statement of its block |  |
 | `0180-await-task-3` | a spawn is not the last statement of its block |  |
 | `0182-await-any-ts` | a func or task inside a block takes val (atmos-lang#166) |  |
 | `0183-await-all-ts` | a func or task inside a block takes val (atmos-lang#166) |  |
 | `0185-await-any-ts-broadcast` | a string concatenates only with a string (atmos-strings#16b) |  |
+| `0198-toggle-8` | `pub` became a field of the task, `task.v` (events E1) |  |
 | `0202-is-1` |  | the error has another message |
 | `0203-is-1` |  | the error has another message |
 | `0216-func-4` |  | the error has another message |
@@ -70,7 +74,7 @@ in double quotes, in every case, which are not listed here one by one.
 | `0244-case` | rewritten |  |
 | `0253-task-7-ancestor-alias-in-nested-task` | a spawn is not the last statement of its block |  |
 | `0254-task-8-non-ancestor-alias-rejected` | a spawn is not the last statement of its block |  |
-| `0255-task-8b-me-as-emit-payload` | indexes start at 0, a spawn is not the last statement of its block |  |
+| `0255-task-8b-me-as-emit-payload` | indexes start at 0, a spawn is not the last statement of its block, `pub` became a field of the task, `task.v` (events E1) |  |
 | `0262-spawn-neg-direct-call-proto-fails` |  | the error has another message |
 | `0263-spawn-neg-await-plain-func-fails` | a spawn is not the last statement of its block |  |
 | `0277-spawn-5` | rewritten | a terminated task needs no owner |
@@ -105,15 +109,24 @@ in double quotes, in every case, which are not listed here one by one.
 | `0336-emit-in-3` | a spawn is not the last statement of its block |  |
 | `0337-emit-in-4-in-t2` | a name is declared once at the top level (atmos-lang#166) |  |
 | `0338-pin-1` |  | a terminated task needs no owner |
+| `0343-pin-5` | `pub` became a field of the task, `task.v` (events E1) |  |
 | `0348-task-term-4` | rewritten |  |
-| `0356-pub-7` | indexes start at 0 |  |
+| `0350-pub-1` | `pub` became a field of the task, `task.v` (events E1) |  |
+| `0351-pub-2` | `pub` became a field of the task, `task.v` (events E1) |  |
+| `0352-pub-3` | `pub` became a field of the task, `task.v` (events E1) |  |
+| `0353-pub-4` | `pub` became a field of the task, `task.v` (events E1) |  |
+| `0355-pub-6` | `pub` became a field of the task, `task.v` (events E1) |  |
+| `0356-pub-7` | indexes start at 0, `pub` became a field of the task, `task.v` (events E1) |  |
 | `0357-nested-1` | a spawn is not the last statement of its block |  |
 | `0368-abort-2` | a spawn is not the last statement of its block |  |
 | `0379-abort-12` | a spawn is not the last statement of its block |  |
-| `0415-return-1` | the final value of a task comes from `await`, not from `t.ret` (atmos-goto D28) |  |
+| `0415-return-1` | the final value of a task comes from `await`, not from `t.ret` (atmos-goto D28), `pub` became a field of the task, `task.v` (events E1) |  |
 | `0423-tasks-7-error-bare-pool-needs-any-all` | a spawn is not the last statement of its block |  |
 | `0425-tasks-8` |  | tasks and pools have their own types |
-| `0438-tasks-21-pool-limit-fail-then-pass` | rewritten | a terminated task leaves its pool at once |
+| `0426-tasks-9` | `pub` became a field of the task, `task.v` (events E1) |  |
+| `0432-tasks-15` | `pub` became a field of the task, `task.v` (events E1) |  |
+| `0433-tasks-16` | `pub` became a field of the task, `task.v` (events E1) |  |
+| `0438-tasks-21-pool-limit-fail-then-pass` | rewritten, `pub` became a field of the task, `task.v` (events E1) | a terminated task leaves its pool at once |
 | `0444-every-2` | indexes start at 0 |  |
 | `0458-par-any-3-return` | a spawn is not the last statement of its block |  |
 | `0459-par-all-3-return` | a spawn is not the last statement of its block |  |

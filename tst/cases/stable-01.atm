@@ -14,17 +14,17 @@ task R () {
 pin r = spawn R()
 emit :evt [v=[1]]
 
-;; a task owns its `pub` and its final value: they end with it
+;; a task owns its fields and its final value: they end with it
 task P () {
-    set pub = [x=[2]]
+    set task.x = [2]
     await(:go)
     [3]
 }
 var keep
 do {
     pin p = spawn P()
-    print(:pub, p.pub.x@0)
-    val ok, err = catch true { set keep = p.pub }
+    print(:field, p.x@0)
+    val ok, err = catch true { set keep = p.x }
     print(ok, err)
     emit :go
     val ok2, err2 = catch true {

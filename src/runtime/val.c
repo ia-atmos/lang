@@ -1044,7 +1044,7 @@ const char* a_typename (AVal v) {
 // its block ended, data that its block finalized. The reference stays
 // valid, and a use of its content is an error.
 int a_is_dead (AVal v) {
-    // a task that terminated keeps its pub and its final value while it
+    // a task that terminated keeps its fields and its final value while it
     // is in scope: only out of it is it dead
     return a_is_dead_i(v);
 }

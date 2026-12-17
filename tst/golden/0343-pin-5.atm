@@ -1,7 +1,7 @@
         pin t = spawn {
-            set pub = 10
+            set task.v = 10
             await(:X)
         }
-        print(t.pub)
+        print(t.v)
         emit(:X)
     

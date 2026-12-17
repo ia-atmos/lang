@@ -1,7 +1,8 @@
 ;; Who refers to a task through a place of `set :out` may test its state,
 ;; or wait for its end, instead of finding a nil.
 task Enemy (name) {
-    set pub = [name=name, hp=10]
+    set task.name = name
+    set task.hp = 10
     await :die
 }
 pin hud = [enemy=nil]
@@ -10,7 +11,7 @@ spawn {
     watching hud.enemy {
         loop {
             await :tick
-            print("hud", hud.enemy.pub.name, hud.enemy.pub.hp)
+            print("hud", hud.enemy.name, hud.enemy.hp)
         }
     }
     print("hud", "gone", hud.enemy ?? :xtask.done)
@@ -20,7 +21,7 @@ do {
     set :out hud.enemy = e
     emit :focus
     emit :tick
-    set e.pub.hp = 5
+    set e.hp = 5
     emit :tick
     emit :die
     emit :tick

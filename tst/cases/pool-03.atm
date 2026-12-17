@@ -1,5 +1,5 @@
 import is ; task T (v) {
-    set pub = v
+    set task.v = v
     await(:X)
     v
 }
@@ -8,11 +8,11 @@ spawn @ts T(10)
 spawn @ts T(20)
 spawn @ts T(30)
 loop t in ts {
-    print(t.pub)
+    print(t.v)
 }
 var sum = 0
 loop t in ts {
-    set sum = sum + t.pub
+    set sum = sum + t.v
 }
 print(sum)
 val a = spawn @ts T(40)

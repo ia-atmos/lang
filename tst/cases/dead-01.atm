@@ -3,16 +3,18 @@
 ;; that terminated in scope is `xtask.done`; an await or a watching of a
 ;; dead value returns at once
 task T () {
-    set pub = [bag=[1, 2], s="ab" ++ "c", f=func () { 1 }]
+    set task.bag = [1, 2]
+    set task.s = "ab" ++ "c"
+    set task.f = func () { 1 }
     await :die
     10
 }
 pin g = [t=nil, ts=nil]
 spawn {
     await :start
-    val bag = g.t.pub.bag
-    val s = g.t.pub.s
-    val f = g.t.pub.f
+    val bag = g.t.bag
+    val s = g.t.s
+    val f = g.t.f
     await :go
     print(type(bag), type(s), type(f), type(g.t), type(g.ts))
     print(bag ?? :dead, s ?? :dead, f ?? :dead, g.t ?? :dead, g.ts ?? :dead)

@@ -1,6 +1,6 @@
         pin tup = []
         pin T = task () {
-            set ;;;task.;;;pub = tup
+            set ;;;task.;;;task.v = tup
             await(true)
         }
         pin ts = tasks()

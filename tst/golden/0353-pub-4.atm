@@ -1,9 +1,9 @@
         pin T = task () {
             do {
-                set pub = []
-                return(pub)
+                set task.v = []
+                return(task.v)
             }
         }
         pin t = spawn T()
-        print(t.pub)
+        print(t.v)
     

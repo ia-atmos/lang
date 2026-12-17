@@ -1,11 +1,11 @@
         pin T = task () {
-            set pub = [10]
+            set task.v = [10]
             await(true)
         }
         pin ts = tasks()
         spawn @ts T()
         loop t in ts {
-            var x = t.pub
+            var x = t.v
             emit @t (:nil)
             print(x)
         }

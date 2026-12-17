@@ -9,11 +9,11 @@ task T () {
     print("watched")
     await :mute [true]
     print("ends")
-    set pub = 10
+    set task.v = 10
 }
 pin t = spawn T()
 mute t(true)            ;; woke :mute [true]
 mute t(false)           ;; watched
 mute t(true)            ;; ends
 mute t(false)           ;; muted all the same: no error
-print("done", t.pub)
+print("done", t.v)

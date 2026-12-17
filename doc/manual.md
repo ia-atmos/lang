@@ -31,7 +31,7 @@
     * Function
         - `func` `\{}`
     * Tasks
-        - `task` `tasks` `pub`
+        - `task` `tasks` `t.x`
     * Native
 * EXPRESSIONS
     * Chunks
@@ -392,7 +392,7 @@ place that stores it, so that no reference outlives the value it refers to.
 The one exception is explicit: a place written with [`set :out`](#pin)
 refers to a task or a pool of an inner block.
 A [dead value](#dead-values) is reached only through such a place: the task
-or the pool in it, or data that a name read through it (as the `pub` of the
+or the pool in it, or data that a name read through it (as a field of the
 task) before its block terminated.
 A string literal and a literal
 [constant table](#constants-and-frozen-values), as `&[1, 2]`, follow no
@@ -1063,11 +1063,10 @@ The following keywords are reserved in Atmos:
     on                  ;; on event clause
     par                 ;; par block
     pin                 ;; pin declaration
-    pub                 ;; public variable
     return              ;; escape prototype
     set                 ;; assign expression
-    share               ;; shared value                     (30)
-    skip                ;; loop skip
+    share               ;; shared value
+    skip                ;; loop skip                        (30)
     solo                ;; solo block
     spawn               ;; spawn task
     stage               ;; stage block
@@ -1076,8 +1075,8 @@ The following keywords are reserved in Atmos:
     task                ;; task prototype
     tasks               ;; task pool
     test                ;; test block
-    thread              ;; thread block                     (40)
-    throw               ;; throw error
+    thread              ;; thread block
+    throw               ;; throw error                      (40)
     true                ;; true value
     unpin               ;; unpin place
     unshare             ;; unshare a value
@@ -1086,8 +1085,8 @@ The following keywords are reserved in Atmos:
     var                 ;; variable declaration
     watching            ;; watching block
     where               ;; where block
-    while               ;; while loop condition             (50)
-    with                ;; with block
+    while               ;; while loop condition
+    with                ;; with block                       (50)
 ```
 
 ## Symbols
@@ -2094,8 +2093,8 @@ A task that a function spawns and returns lives if the caller pins it, as in
 
 A transparent task has no own identity and is owned by its enclosing
 non-transparent task.
-In addition, it delegates [pub](#pub) and [emit](#emit) operations to its
-owner.
+In addition, it delegates its [fields](#fields) (`task.x`) and
+[emit](#emit) operations to its owner.
 Since it has no identity, its termination is not an event: unlike a task, it
 does not awake an `await` of any kind (not even `await(true)` or
 `await :xtask`).
@@ -2132,54 +2131,51 @@ do {
 See [Ambiguities](#ambiguities):
     `task` ⏎ `(x)` reads as two statements `task ; (x)` (not prototype `task(x)`).
 
-### Pub
+### Fields
 
-A task has a public field `pub`, which can be accessed both internally
+A task has fields, as a table, which are read and written both internally
 and externally:
 
 ```
-Pub : `pub`
-    | Expr `.´ `pub´
+task.x              ;; inside the task
+t.x                 ;; outside, where `t` is a reference to the task
 ```
 
-Internally, it can be accessed through the special variable `pub`.
-Externally, it can be accessed through `t.pub`, where `t` is a reference to the
-task.
+The fields live in a table that the first write makes: a field that was
+never set is `nil`, and any key indexes a task (`t.x`, `t@k`), as a table.
 
 Examples:
 
-<!-- exs/val-08-pub.atm -->
+<!-- exs/val-08-fields.atm -->
 
 ```
 task T (n) {
-    set pub = n
+    set task.v = n
     spawn {
-        set pub = n*2   ;; refers to owner's `pub`
+        set task.v = n*2    ;; refers to the owner's field
     }
-    print(pub)          ;; --> 20
+    print(task.v)           ;; --> 20
 }
 pin t = spawn T(10)
-print(t.pub)            ;; --> 20
+print(t.v)                  ;; --> 20
 ```
 
 The value that a task terminated with comes from an [`await`](#await) of the
-task, which returns at once after its end; a task has no field for it
-(`t.ret` is the error `invalid index : a task has no field 'ret' : its final
-value comes from 'await'`).
+task, which returns at once after its end.
 
-A task owns what it keeps in `pub` and its final value: an unpinned value that
-is stored there is [pinned](#pin) with the task, in the block that the task is
-attached to, and is reclaimed with the task.
+A task owns its fields and its final value: an unpinned value that is
+stored in a field is [pinned](#pin) with the task, in the block that the task
+is attached to, and is reclaimed with the task.
 Both remain after the task terminates, for as long as the task is in scope:
 they end with the block that the task is attached to.
-Since the `pub` is visible wherever the task is, and lasts as long, it cannot
-hold a value that is pinned in the body of the task.
-A task creates what it publishes in the `pub` itself, and refers to it:
+Since the fields are visible wherever the task is, and last as long, they
+cannot hold a value that is pinned in the body of the task.
+A task creates what it publishes in a field, and refers to it:
 
 ```
 task Ship () {
-    set pub = [ rect=[x=0, y=0, w=10, h=10] ]
-    val rect = pub.rect     ;; an alias of what the task publishes
+    set task.rect = [x=0, y=0, w=10, h=10]
+    val rect = task.rect    ;; an alias of what the task publishes
     <...>
 }
 ```
@@ -2718,7 +2714,7 @@ An unpinned value becomes pinned in three ways:
 - When it is passed to a parameter declared with `pin`, in the body of the
   function or task.
 - When it is stored in a pinned value, such as in a field of a pinned table
-  or in the [`pub`](#pub) of a pinned task.
+  or in a [field](#fields) of a pinned task.
   It is then pinned in the block of the value that holds it.
 
 The pin is deep: the unpinned values that the value holds are pinned with it,
@@ -2804,7 +2800,7 @@ A task that a name holds, as in `val t = spawn T()`, is aborted at the end
 of the block of the name, unless a block outside adopts it.
 
 A place that owns its value may be assigned an unpinned one: a variable
-declared with `pin var`, a field of a pinned table, and the `pub` of a pinned
+declared with `pin var`, a field of a pinned table, and a field of a pinned
 task.
 A `pin var` is for values that the block creates, and a `var` for values
 that it only refers to: a value that already has an owner cannot be
@@ -2885,8 +2881,8 @@ The following operations raise an error such as
 and the line of its pin:
 
 - to assign the value to a variable of an outer block;
-- to store the value in a table that is pinned in an outer block, or in the
-  `pub` of a task attached outside the block;
+- to store the value in a table that is pinned in an outer block, or in a
+  field of a task attached outside the block;
 - to pass the value in a `throw`, or to `emit` it to tasks that live outside
   the block;
 - to spawn a task with the value in a pool that lives outside the block;
@@ -3030,8 +3026,8 @@ print(hud.enemy ?? :dead)           ;; --> true
 ```
 
 The place may be a field or an index of a table, the next index of a
-vector (`set :out v@+ = t`), a variable of an outer block, or the `pub` of
-the running task.
+vector (`set :out v@+ = t`), a variable of an outer block, or a field of a
+task (`set :out task.sub = t`).
 The assignment has no check of an escape, and the place does not adopt the
 task, which still belongs to its block.
 The place is never reset: when the block of the task terminates, the task
@@ -3043,18 +3039,18 @@ own it: a `pin`, a pool, or a `spawn` statement
 (`invalid set :out : expected pinned task`).
 A task has what such a reference needs: a state that tells that it ended,
 and an event of its end.
-Data that code outside needs is kept in the `pub` of a task:
+Data that code outside needs is kept in the fields of a task:
 
 ```
 task Enemy () {
-    set pub = [hp=10]
+    set task.hp = 10
     <...>
 }
 spawn {
     await :focus
     watching hud.enemy {            ;; until the enemy terminates
         loop on :draw {
-            draw(hud.enemy.pub.hp)
+            draw(hud.enemy.hp)
         }
     }
 }
@@ -3091,7 +3087,7 @@ referenced elsewhere stays pinned, and keeps the value in the block
 A task or a pool cannot be taken out (`invalid unpin : expected data`),
 nor can a field of a constant or frozen table.
 A static value or a literal is taken out as it is.
-The place is a field (`t.k`, `t@k`, `pub.k`) or a `pin` variable; a `val`
+The place is a field (`t.k`, `t@k`, `task.k`) or a `pin` variable; a `val`
 or a `var` is a compile error (`invalid unpin : expected pin variable`).
 
 Without `unpin`, a value that leaves is copied: `data.copy(lvl.head.name)`.
@@ -3102,10 +3098,10 @@ A task ends in two steps:
 
 - It terminates: its body ends, or it is aborted.
   The task is done (`t ?? :xtask.done`).
-  While it is in scope, its `pub` and its final value remain:
-  `t.pub`, and `await t`, which returns at once.
+  While it is in scope, its fields and its final value remain:
+  `t.x`, and `await t`, which returns at once.
 - It leaves its scope: the block that the task is attached to terminates.
-  The task is dead (`t ?? :dead.xtask`): its `pub` and its final value are
+  The task is dead (`t ?? :dead.xtask`): its fields and its final value are
   gone, and only a place written with `set :out` may still refer to it.
 
 A pool and pinned data have the second step only: when their block
@@ -3130,17 +3126,17 @@ value held is gone:
   scope, a pool as a drained one, and any other value with itself.
 - A use of what the value held raises an error, such as
   `invalid access : dead table pinned at prog.atm:10`, with the line of the
-  pin: the `pub` and the final value of a task that is out of scope, an
+  pin: the fields and the final value of a task that is out of scope, an
   index, an assignment to a field, a length or an iteration of a dead
   table, a length, a concatenation, a conversion or a print of a dead
   string, a call of a dead function, and an iteration of or a spawn into a
   dead pool.
 
-A name may refer to data of a task that it read through the `pub`.
+A name may refer to data of a task that it read through a field.
 If the task leaves its scope, the name refers to a dead value:
 
 ```
-val bag = hud.enemy.pub.bag         ;; a table that the enemy owns
+val bag = hud.enemy.bag             ;; a table that the enemy owns
 await :next_map                     ;; the map of the enemy terminates
 print(bag ?? :dead.table)           ;; --> true
 print(#bag)                         ;; ERROR: invalid access : dead table ...
@@ -3829,8 +3825,7 @@ A string literal is not a prefix of `@`: it is indexed or sliced inside
 parentheses, as in `("abc")@1` or `("#ff00aa")@(1, #)`, and `"abc"@1` is
 a syntax error.
 An index that is a constructor (`t@("x")`, `t@([])`) is a compile error.
-Indexing a task evaluates to `nil`, except for the field [`pub`](#pub), and
-for `ret`, which is an error.
+Indexing a task reads its [fields](#fields).
 
 Examples:
 
@@ -4735,7 +4730,7 @@ as the tick of an environment:
 
 ```
 task Trap (pingus, zone) {
-    val found = \{ pingus -> iter.v -> filter(\(t) { inside(zone, t.pub) }) -> take(1) -> run }
+    val found = \{ pingus -> iter.v -> filter(\(t) { inside(zone, t.pos) }) -> take(1) -> run }
     loop {
         val t = await :tick -> filter(found) -> map(found)
         emit @t :kill               ;; `t` is the pingu that entered the zone
@@ -6480,7 +6475,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
 
       | `nil´ | `false´ | `true´                    ;; literals
       | TAG | NUM | STR | CLK | NAT
-      | ID | `pub´                                  ;;  identifiers
+      | ID                                          ;;  identifiers
 
       | [TAG] `[´ Key_Val* `]´                      ;; table
       | [TAG] `&´ `[´ Key_Val* `]´                  ;; constant table

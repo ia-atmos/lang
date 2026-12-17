@@ -349,11 +349,6 @@ static int scope_has (const char* id) {
 }
 
 static Var* declare (Tk tk, VarKind kind) {
-    // `pub` is always the public value of the running task (the names
-    // of the exit statements are keywords, which the parser rejects)
-    if (!strcmp(tk.str, "pub")) {
-        err(tk, "invalid declaration : unexpected '%s'", tk.str);
-    }
     // a name is declared once in a block (atmos-lang#166, #178)
     int bad = 0;
     if (scope_has(tk.str) && !chk_skip(tk)) {
@@ -1062,10 +1057,6 @@ static void res (Expr* e) {
             break;
 
         case E_ACC:
-            if (!strcmp(e->tk.str, "pub")) {
-                e->tag = E_PUB;
-                break;
-            }
             if (special(e) != SP_NONE) {
                 err(e->tk, "expected call syntax");
             }
@@ -1423,12 +1414,6 @@ static void res (Expr* e) {
                 REACH_OFF++;
                 res(dst);
                 REACH_OFF--;
-                if (dst->tag == E_PUB) {
-                    if (LOCKS > 0) {
-                        err(e->tk, "invalid lock : unexpected set pub");
-                    }
-                    continue;
-                }
                 // a `pin var` may be assigned: it owns the new value,
                 // and releases the old one
                 if (dst->tag==E_ACC && dst->var->kind==V_PIN &&
@@ -1571,7 +1556,6 @@ static void res (Expr* e) {
             break;
 
         case E_ME:
-        case E_PUB:
             break;
 
         case E_SPAWN:

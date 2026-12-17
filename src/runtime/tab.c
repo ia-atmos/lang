@@ -468,30 +468,20 @@ static AStatus slice_setindex (AVal v, AVal k, AVal x) {
     return a_setindex_x(A_SLICE_BASE(v), a_int(p), x);
 }
 
-// A task has the field `pub`, which may be assigned. Its final value comes
-// from an `await` only (atmos-goto D28: `t.ret` was removed).
-static int is_pub (AVal t, AVal k) {
-    return t.type==A_XTASK && k.type==A_TAG && !strcmp(A_TAG_OF(k)->s,"pub");
-}
-
+// The fields of a task (`t.x`, `task.x`) live in a table that the first
+// write makes: it is pinned with the task, and goes when the task leaves
+// its scope. A task with no fields reads nil, as a table.
 AStatus a_index_x (AVal* dst, AVal t, AVal k) {
-    if (is_pub(t, k)) {
-        // the pub ends when its task leaves its scope
+    if (t.type == A_XTASK) {
         if (a_is_dead(t)) {
             return a_err_fin(t);
         }
-        a_cpy(dst, A_TASK_OF(t)->pub);
-        return A_OK;
-    }
-    // it has no other fields, but it is often inspected as an event,
-    // like a table
-    if (t.type == A_XTASK) {
-        if (k.type==A_TAG && !strcmp(A_TAG_OF(k)->s,"ret")) {
-            return a_error("invalid index : a task has no field 'ret' : "
-                "its final value comes from 'await'");
+        t = A_TASK_OF(t)->fields;
+        if (t.type == A_NIL) {
+            a_clr(dst);
+            return A_OK;
         }
-        a_clr(dst);
-        return A_OK;
+        return a_index(dst, t, k);
     }
     if (t.type == A_STR) {
         return str_index(dst, t, k);
@@ -511,11 +501,20 @@ AStatus a_index_x (AVal* dst, AVal t, AVal k) {
 }
 
 AStatus a_setindex_x (AVal t, AVal k, AVal v) {
-    if (is_pub(t, k)) {
+    if (t.type == A_XTASK) {
         if (a_is_dead(t)) {
             return a_err_fin(t);
         }
-        return a_pub_set(A_TASK_OF(t), v);
+        ATask* x = A_TASK_OF(t);
+        if (x->fields.type == A_NIL) {
+            AVal f = a_tab();
+            AStatus st = a_fields_set(x, f);
+            a_dec(f);
+            if (st != A_OK) {
+                return st;
+            }
+        }
+        return a_setindex(x->fields, k, v);
     }
     if (t.type == A_STR) {
         return str_setindex(t, k, v);
@@ -560,8 +559,21 @@ AStatus a_out_tab (AVal t, AVal k, AVal v) {
         return a_error("invalid set :out : unexpected thread");
     }
 #endif
-    if (is_pub(t, k)) {
-        return a_error("invalid set :out : unexpected pub");
+    // a field of a task: the table of the fields
+    if (t.type == A_XTASK) {
+        if (a_is_dead(t)) {
+            return a_err_fin(t);
+        }
+        ATask* x = A_TASK_OF(t);
+        if (x->fields.type == A_NIL) {
+            AVal f = a_tab();
+            AStatus st = a_fields_set(x, f);
+            a_dec(f);
+            if (st != A_OK) {
+                return st;
+            }
+        }
+        t = x->fields;
     }
     if (t.type == A_SLICE) {
         return a_error("invalid set :out : unexpected slice");

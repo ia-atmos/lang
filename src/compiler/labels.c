@@ -547,7 +547,6 @@ static void walk (Expr* e) {
     switch (e->tag) {
         case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
         case E_NAT: case E_CLK: case E_DOTS: case E_ACC: case E_ME:
-        case E_PUB:
             break;
         case E_INDEX:
             walk(e->u.index.t);

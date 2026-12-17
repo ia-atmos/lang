@@ -2048,7 +2048,7 @@ static Loc gen_loc (Unit* u, Expr* dst) {
         if (dst->u.index.kind == IDX_EXPR) {
             l.k = gen_expr(u, dst->u.index.idx);
         }
-    } else if (dst->tag!=E_ACC && dst->tag!=E_PUB) {
+    } else if (dst->tag != E_ACC) {
         err(dst->tk, "assignment : not implemented");
     }
     return l;
@@ -2097,11 +2097,6 @@ static void gen_assign_x (Unit* u, Loc l, Opnd v) {
         opnd_mov(u, v, dst);
         return;
     }
-    if (l.e->tag == E_PUB) {
-        out_try(u, "a_pub_set(NULL, %s)", v.c);
-        opnd_rel(u, v);
-        return;
-    }
     switch (l.e->u.index.kind) {
         case IDX_EXPR:
             out_try(u, "a_setindex(%s, %s, %s)", l.t.c, l.k.c, v.c);
@@ -2127,12 +2122,6 @@ static Opnd gen_read (Unit* u, Loc l) {
     Opnd d = opnd_tmp(u);
     if (l.e->tag == E_ACC) {
         out(u, "a_cpy(&%s, %s);", d.c, var_c(u,l.e->var));
-    } else if (l.e->tag == E_PUB) {
-        out(u, "{");
-        out(u, "    AVal* pub;");
-        out(u, "    if ((st = a_pub(&pub)) != A_OK) goto CL_%d;", u->cleanup);
-        out(u, "    a_cpy(&%s, *pub);", d.c);
-        out(u, "}");
     } else {
         switch (l.e->u.index.kind) {
             case IDX_EXPR:
@@ -2237,7 +2226,7 @@ static void gen_set_out (Unit* u, Expr* e) {
         err(dst->tk, "invalid set :out : unexpected pin");
     }
     Loc l = gen_loc(u, dst);
-    if (dst->tag!=E_INDEX && dst->tag!=E_ACC && dst->tag!=E_PUB) {
+    if (dst->tag!=E_INDEX && dst->tag!=E_ACC) {
         err(dst->tk, "invalid set :out : expected variable, field, or index");
     }
     Opnd v = gen_expr(u, e->u.set.src);
@@ -2252,8 +2241,6 @@ static void gen_set_out (Unit* u, Expr* e) {
         } else {
             out_try(u, "a_out_tab(%s, %s, %s)", l.t.c, l.k.c, v.c);
         }
-    } else if (dst->tag == E_PUB) {
-        out_try(u, "a_out_pub(%s)", v.c);
     } else {
         out_try(u, "a_out_chk(%s)", v.c);
         out(u, "a_cpy(&%s, %s);", var_c(u, dst->var), v.c);
@@ -3811,16 +3798,6 @@ static Opnd gen_expr (Unit* u, Expr* e) {
         case E_ME: {
             Opnd t = opnd_tmp(u);
             out(u, "a_set(&%s, a_me());", t.c);
-            return t;
-        }
-        case E_PUB: {
-            Opnd t = opnd_tmp(u);
-            out(u, "{");
-            out(u, "    AVal* pub;");
-            out(u, "    if ((st = a_pub(&pub)) != A_OK) goto CL_%d;",
-                u->cleanup);
-            out(u, "    a_cpy(&%s, *pub);", t.c);
-            out(u, "}");
             return t;
         }
         case E_TASKS: {

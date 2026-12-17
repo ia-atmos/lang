@@ -2,13 +2,13 @@
 ;; stays valid, and a use of its content is an error (atmos-pin#38).
 
 task T () {
-    set pub = [s = "ab" ++ "c"]
+    set task.s = "ab" ++ "c"
     await false
 }
 pin g = []
 spawn {
     await :start
-    val s = g.t.pub.s               ;; a string that the task owns
+    val s = g.t.s               ;; a string that the task owns
     await :go
     print(s ?? :dead.bytes, s ?? :bytes)
     val ok1, e1 = catch true { print(s) }

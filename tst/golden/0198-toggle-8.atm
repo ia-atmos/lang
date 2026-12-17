@@ -1,7 +1,7 @@
         task T (v) {
-            set pub = v
+            set task.v = v
             mute on :Show {
-                print(pub)
+                print(task.v)
                 loop it on :Draw {
                     print(it.v)
                 }
