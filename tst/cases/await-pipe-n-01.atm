@@ -18,3 +18,9 @@ emit :X, 3, 1
 emit :X, 7, 9
 emit :Y, 8, 9
 print(:end)
+spawn {
+    val dt, late = await :clock -> filter \(d, _) { d > 5ms }
+    print(:clock, dt, late)
+}
+emit @:global 3ms
+emit @:global 10ms

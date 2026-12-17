@@ -4,3 +4,4 @@
 :loop	:X	7	9
 :await	:X	7	9
 :end
+:clock	10000	0

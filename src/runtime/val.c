@@ -362,6 +362,28 @@ void a_pay_drop (APay* s) {
     free(s->v);
 }
 
+// The values of a test of `if` and `match` (multi M9): the top n values
+// of the stack go to an internal table in *dst, with their count at -1.
+void a_vals_pack (AVal* dst, int n) {
+    AVal tb = a_tab();
+    ATab* t = A_TAB_OF(tb);
+    for (int i=0; i<n; i++) {
+        a_tab_set(t, a_int(i), a_stk[a_top-n+i]);
+    }
+    a_tab_set(t, a_int(-1), a_int(n));
+    a_settop(a_top - n);
+    a_clr(dst);
+    *dst = tb;
+}
+
+int a_vals_n (AVal vs) {
+    return (int) a_tab_get(A_TAB_OF(vs), a_int(-1)).u.i;
+}
+
+AVal a_vals_at (AVal vs, int i) {
+    return a_tab_get(A_TAB_OF(vs), a_int(i));
+}
+
 AStatus a_catch (AVal cnd, int* ok) {
     if (cnd.type == A_BOOL) {
         *ok = cnd.u.b;

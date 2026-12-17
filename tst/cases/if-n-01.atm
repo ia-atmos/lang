@@ -1,0 +1,28 @@
+;; the lambda of if, ifs and match gets the n values; the test is on the first (multi M9)
+func g () { return (:X, 1, 2) }
+func h () { return (false, 1, 2) }
+if g() => \(e, a, b) { print(:if, e, a, b) }
+if h() => \(e, a, b) { print(:no) } else { print(:else) }
+match g() {
+    :Y => \(e, a) { print(:Y, e, a) }
+    :X => \(e, a, b) { print(:X, e, a, b) }
+}
+match g() {
+    \{ it == :X } => \(e, a, b) { print(:T, e, a, b) }
+}
+match g() {
+    \(e, a) { a == 1 } => \(e, a, b) { print(:T2, e, a, b) }
+}
+print(match g() { :X => \(...) { ... } })
+print(ifs { h() => 1 ; g() => \(e, a, b, c) { (e, a, b, c) } })
+val v = match g() { :X => \{ it } }
+print(v)
+spawn {
+    match g() {
+        :X => \(e, a, b) {
+            await :Z
+            print(:after, e, a, b)
+        }
+    }
+}
+emit :Z

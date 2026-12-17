@@ -738,6 +738,12 @@ void a_pay_restore (APay* s);
 // Releases a saved payload.
 void a_pay_drop (APay* s);
 
+// The values of a test of `if` and `match` (multi M9): the top n values
+// of the stack, kept in *dst; their count; the value i (borrowed), or nil.
+void a_vals_pack (AVal* dst, int n);
+int  a_vals_n    (AVal vs);
+AVal a_vals_at   (AVal vs, int i);
+
 // Tests the pending error against the condition of a catch:
 //  - true: any error
 //  - false: none
