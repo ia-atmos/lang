@@ -969,6 +969,16 @@ at it (see [Events at a place](#events-at-a-place)).
 If the task raises an exception, it goes to the task that holds it, as usual,
 and not back to the environment.
 
+An event with values after the head, as `emit :move, dx, dy`, is emitted
+with `atm_emit_n(vs, n)` and `atm_emit_to_n(t, vs, n)`, where `vs[0]` is
+the head:
+
+```
+AVal vs[] = { a_tagz("move"), a_int(dx), a_int(dy) };
+st = atm_emit_n(vs, 3);             // as `emit :move, dx, dy`
+a_dec(vs[0]);
+```
+
 The target may also be a native value, such as the handle of a connection or
 of a button that the environment gave to the program: the event is seen
 only by who awaits at it, `await @b :clicked`, with no filter on the handle
@@ -2174,8 +2184,11 @@ pin t = spawn T(10)
 print(t.v)                  ;; --> 20
 ```
 
-The value that a task terminated with comes from an [`await`](#await) of the
+The values that a task terminated with come from an [`await`](#await) of the
 task, which returns at once after its end.
+As a function, a task gives all of them: after `return (a, b)`, or a body
+that ends with `(a, b)`, `await t` gives `a, b`, and `await :any ts` gives
+the task and then `a, b`.
 
 A task owns its fields and its final value: an unpinned value that is
 stored in a field is [pinned](#pin) with the task, in the block that the task
@@ -2468,9 +2481,10 @@ Escape : `escape´ Expr+
 ```
 
 The first argument to escape is the [tag](#literals) or
-[tagged table](#user-types) to check.
-The whole block being escaped evaluates to the other arguments.
-If there is only a single argument, then the block evaluates to it.
+[tagged table](#user-types) to check, and is the head of the values, as in a
+[throw](#exceptions) or an [emit](#emit).
+The whole block being escaped evaluates to all arguments, the head
+included: `escape :X, 1` gives `:X, 1`.
 
 The block tags are checked with the [equivalence operator](#equivalence) `??`,
 which also allows to compare them with tagged tables.
@@ -2490,7 +2504,7 @@ print(v.x)  ;; --> 10
 ```
 
 ```
-val a,b =
+val _, a, b =
     do :X {
         do :Y {
             escape :X, "a", "b"
@@ -3930,8 +3944,9 @@ Unlike a call, these statements take a list with no parenthesis because they
 are the last operation of their expression: nothing follows a `return` in the
 same expression, so its list cannot be confused with an enclosing one.
 
-The statements `abort` and `emit` expect a single argument: `abort t, 1` and
-`emit :X, 1` are errors.
+The statement `abort` expects a single argument: `abort t, 1` is an error.
+The statement `emit` takes a list, as `throw` does: `emit :X, 1` emits the
+head `:X` and the value `1` (see [Emit](#emit)).
 The statement `skip` expects at most one argument, a condition:
 `skip` and `skip()` are the same, and `skip a, b` is an error.
 
@@ -4099,6 +4114,9 @@ the arrow symbol `=>`.
 The `else` branch is optional.
 The truthy block can use the [lambda notation](#lambda) to capture the value
 of the condition satisfied.
+The test is on the first value of the condition, and a lambda with more
+parameters gets the others after it, as a head plus the rest:
+`if f() => \(e, a, b) {...}`.
 
 Examples:
 
@@ -4111,6 +4129,10 @@ if f() => \{                    ;; f() is assigned to it
     print("f() evaluates to " ++ to.string(it))
 } else {
     print("f() evaluates to 'false'")
+}
+
+if g() => \(ok, v) {            ;; g() gives two values, tests the first
+    print("g() gives", v)
 }
 ```
 
@@ -4129,7 +4151,7 @@ If no condition is met, the `ifs` executes the optional `else` branch, which
 defaults to `nil`.
 
 Like in an [if](#if), branches can be blocks, simple `=>` expressions or
-lambdas.
+lambdas, and a lambda gets the values of its condition.
 
 Examples:
 
@@ -4166,6 +4188,20 @@ head expression and returns the test result.
 
 Like in an [if](#if), branches can be blocks, simple `=>` expressions or
 lambdas.
+A lambda of a branch receives the head, or the result of the test lambda of
+its case.
+
+The head may give many values, as a head plus the rest: the cases test the
+first value only, and the lambdas get the others after it.
+A test lambda gets all of them, and its result takes the place of the first
+value for the lambda of its branch:
+
+```
+match f() {                         ;; f() gives :move, dx, dy
+    :move => \(_, dx, dy) { walk(dx, dy) }
+    \(_, n) { n > 10 } => \(_, n) { print("big", n) }
+}
+```
 
 Examples:
 
@@ -4188,7 +4224,7 @@ Atmos supports loops and iterators as follows:
 Loop : `loop´ Block                 ;; infinite
      | `loop´ ID Block              ;; numeric infinite
      | `loop´ ID* `in´ Expr Block   ;; data iterator
-     | `loop´ ID? `on´ Patt Block   ;; event loop
+     | `loop´ ID* `on´ Patt Block   ;; event loop
 ```
 
 A `loop` executes a block of code continuously until a termination condition is
@@ -4204,7 +4240,8 @@ Atmos supports four loop variations:
    those with no value are `nil`
    (`loop a, b in iter.zip(F, G) {...}`).
 4. An *event loop* (`on`), which awaits an [event pattern](#await) at each
-   iteration, with optional variables to capture the event.
+   iteration, with optional variables to capture the values of the event,
+   as an `await` gives them (`loop e, dx, dy on :move {...}`).
    [Pipes](#iter) may follow the pattern: the loop iterates over the
    values that come out of them, and terminates when they end, as in
    `loop e on :X -> filter \{ it.v > 5 } -> take(3) {...}`.
@@ -4694,7 +4731,8 @@ emits for its parent: `spawn Kid(task)`, and `emit @up :ready` in the kid.
 
 In a pool, `await @ts pat` awaits an event at the pool itself
 (`emit @ts :X`), while `await :any @ts pat` awaits an event at any task of
-the pool (`emit @task :X` in one of them), and gives the task and the event.
+the pool (`emit @task :X` in one of them), and gives the task and the
+values of the event.
 An `await :all @ts pat` holds when the event happened at every task of the
 pool that is alive: a task that terminates leaves the pool, and an empty
 pool holds at once.
@@ -4778,8 +4816,9 @@ which see the event by its value.
 `await :X -> filter \{ it.n > 3 }`.
 The events that match the pattern are the values of a source, which goes
 through the pipes:
-the await awakes with the first value that comes out of them, and the
-[event loop](#loop) `loop e on P -> ...` iterates over each one.
+the await awakes with the first step that comes out of them, with all of
+its values, and the [event loop](#loop) `loop e on P -> ...` iterates over
+each one.
 While the pipes give no value (`nil, :todo`), the pattern is awaited
 again: `await :X -> filter(f)` awakes at the first `:X` for which `f`
 holds, and `await :X -> drop(2)` at the third `:X`.
@@ -4798,8 +4837,10 @@ A task or a pool terminates once, and takes no pipes:
 The patterns of [solo](#solo), [stage](#solo), [mute](#mute) and
 [context](#context), which name events, take no pipes either.
 
-Each value is the first value of the event (as `e` of `:clock`, not `dt,
-late`), and an event `nil` is not seen by the pipes.
+Each step of the source has all the values that the pattern gives, as a
+source of [iter](#iter): after `emit :X, 1, 2`, `filter \(e, a, b) {...}`
+sees `:X, 1, 2`, and `\{ it }` sees the head `:X`; a `:clock` passes
+`dt, late`.
 The pipes are evaluated once, when the await starts, and their functions
 at each event.
 
@@ -4808,29 +4849,33 @@ and [transparent tasks](#tasks).
 It is a compile error to `await` in the body of a [function](#function),
 even if the function is called from a task.
 
-When awaking, an `await` evaluates to its matching event value.
+When awaking, an `await` evaluates to its matching event values: the head,
+which the pattern matches, and the rest (`emit :X, 1, 2` gives `:X, 1, 2`).
 
 A task awakes when an `emit(e)` matches the given await pattern as follows:
 
 | Group     | Pattern       | matches       | returns   |
 |-----------|---------------|---------------|-----------|
-| Boolean   | `true`        | any event     | `e`       |
+| Boolean   | `true`        | any event     | `e,...`   |
 |           | `false`       | never         | —         |
-| Value     | `:T [...]`    | `e ?? pat`    | `e`       |
-|           | `x`           | `e ?? x`      | `e`       |
+| Value     | `:T [...]`    | `e ?? pat`    | `e,...`   |
+|           | `x`           | `e ?? x`      | `e,...`   |
 | Time      | `AsBms`       | timeout       | `late`    |
 |           | `:clock`      | clock tick    | `dt,late` |
-| Tasks     | `t`           | `t` end       | `v`       |
-|           | `T(...)`      | task end      | `v`       |
-|           | `:any ts`     | any pool end  | `t,v`     |
+| Tasks     | `t`           | `t` end       | `v...`    |
+|           | `T(...)`      | task end      | `v...`    |
+|           | `:any ts`     | any pool end  | `t,v...`  |
 |           | `:all ts`     | all pool end  | —         |
-| Place     | `@t pat`      | `pat` at `t`  | `e`       |
-|           | `:any @ts pat`| `pat` at any  | `t,e`     |
+| Place     | `@t pat`      | `pat` at `t`  | `e,...`   |
+|           | `:any @ts pat`| `pat` at any  | `t,e,...` |
 |           | `:all @ts pat`| `pat` at all  | —         |
-| Logical   | `!p`          | not `p`       | `e`       |
-|           | `p1 && p2`    | all subs      | `e`       |
-|           | `p1 \|\| p2`  | any sub       | `e`       |
+| Logical   | `!p`          | not `p`       | `e,...`   |
+|           | `p1 && p2`    | all subs      | `e1,e2`   |
+|           | `p1 \|\| p2`  | any sub       | of `p1` or `p2` |
 
+Here, `e,...` is the event, the head that the pattern matches, and the
+values that the `emit` gives after it, and `v...` the final values of a
+task.
 Note that some patterns may modify the final result:
 
 - Time: `late`: time elapsed past expiry; `dt`: clock tick length
@@ -4850,15 +4895,19 @@ Note that some patterns may modify the final result:
       sleep with IUP or the built-in clock); `loop on 16ms {...}` saves the CPU.
     - Time is a whole number of units (see [Types](#types--values)): a time
       to await or to emit with a fraction of the unit is an error.
-- Tasks: `v` is the final value of the task, and `t` the task of the pool
-  that terminated.
+- Tasks: `v...` are the final values of the task, as a function gives them
+  (`return (a, b)` gives `a, b`), and `t` the task of the pool that
+  terminated.
   A result that the pattern names is not repeated: `await t` gives only the
   value, and `await :all ts` gives nothing, since it only says that all
   terminated.
   In a pool, the task comes before its value.
   A combination gives the results of the part that holds:
-  `await <t1 || t2>` gives only the value, and who needs to know which task
+  `await <t1 || t2>` gives only the values, and who needs to know which task
   terminated tests it after.
+- Logical: `p1 && p2` gives the first value of each side, in the written
+  order (`<:X && :Y>` gives the two heads), and `p1 || p2` all the values
+  of the side that holds.
 
 A bare call (e.g., `await T()`, or as an operand `await<T() || :X>`)
 [spawns](#tasks) the given task and awaits its termination, evaluating to the
@@ -4947,11 +4996,25 @@ See [Ambiguities](#ambiguities):
 An `emit` broadcasts an event that can awake [awaiting](#await) tasks:
 
 ```
-Emit : `emit´ [At | `@´ `task´] Expr
+Emit : `emit´ [At | `@´ `task´] Expr {`,´ Expr}
 ```
 
-It takes the event to broadcast as its single argument, which is matched
-against [await patterns](#await) in suspended tasks.
+It takes the event to broadcast as a head plus the rest, as a
+[throw](#exceptions) does: the first value is the head, which is matched
+against [await patterns](#await) in suspended tasks, and the others go
+along with it, to who awakes (`val e, dx, dy = await :move`).
+As in a [call](#calls), a call in the last position gives all its values:
+`emit(g())` emits all the values of `g()`.
+A time (`emit @:global 10ms`) takes no other values.
+
+An event is either several values or a [tagged table](#user-types), each in
+its case:
+
+- several values: few values, by position, read at once, with no table
+  allocated: `emit :move, dx, dy`, `throw :E, msg`;
+- a tagged table: fields with names, a filter in the pattern
+  (`await :Key [k=:escape]`), or data that is kept or passed on whole:
+  `emit :Key [k=:escape, mod=:shift]`.
 
 The optional target after `@` determines the scope of the broadcast:
 
@@ -5024,6 +5087,8 @@ which all tasks live.
 
 An event is shared by the tasks that receive it, which may keep it after the
 `emit` returns.
+The values after the head follow the same rules as the head: they are
+shared, and the same limits of pinned values hold for each one.
 Therefore, no block owns an unpinned value that is emitted: it is reclaimed when
 no task refers to it any longer, and a task that receives it cannot pin it.
 A task keeps the event in a `val`, as in `val e = await(:X)`.
@@ -5492,8 +5557,8 @@ Watching : `watching´ Patt Block
 A `watching` evaluates to a boolean plus values, as a [catch](#exceptions)
 does:
 If its block terminates, it evaluates to `true` plus the values of the block.
-If the pattern is satisfied first, it evaluates to `false` plus the value of
-the pattern, as an [await](#await) gives it.
+If the pattern is satisfied first, it evaluates to `false` plus the values
+of the pattern, as an [await](#await) gives them.
 A single destination, as in `val ok = watching ...`, takes only the boolean.
 
 A `watching P { B }` is equivalent to a `par :any` as follows, except for the
@@ -6684,7 +6749,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `loop´ Block                                ;; infinite loop
       | `loop´ ID Block                             ;; numeric infinite loop
       | `loop´ ID* `in´ Expr Block                  ;; iterator loop
-      | `loop´ ID? `on´ Patt Block                  ;; event loop
+      | `loop´ ID* `on´ Patt Block                  ;; event loop
 
       | `break´ Expr*                               ;; loop break
       | `until´ Expr+
