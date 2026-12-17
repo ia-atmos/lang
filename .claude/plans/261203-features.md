@@ -835,3 +835,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-slides review: 7 control variables found, 5 removed, 1 with the author (#116 there), 60/60 identical. PORTS.md: late joiners, toggles outside restarting loops, emptiness is data, sections for non-ports.
 - pico-slides full review done: drawing tables built once per showing (6048155), words as slices (22e0c89); #116 with the author there.
 - sdl-snkrx review: 58 state-variable kinds, 30 removed in 24 commits (47/47 identical), 18 left with the author there; PORTS.md notes added; atmos#225 (count of running tasks).
+- ray-lessmilk review done (59185c1): 45 control variables in the JS originals, 12 left with the author (#20 there); tables per frame removed; C 85 lines; 36/36 identical. PORTS.md: do not edit sources while a suite runs.

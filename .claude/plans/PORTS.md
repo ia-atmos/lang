@@ -473,6 +473,8 @@ paper needs the history, not only the end.
 - `tools/compare-all.sh`: every scripted run against the official
   game. It is slow (15 to 20 minutes for 159 demos in Pingus): run it
   in the background, and the benchmark alone.
+- Do not edit sources while a suite runs when its runs share an
+  output directory: the build is corrupted (ray-lessmilk).
 - After any change of lang or of the environment: the whole suite,
   plain and ASAN, before moving the pin.
 
