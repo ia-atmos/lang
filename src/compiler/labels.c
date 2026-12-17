@@ -52,6 +52,7 @@ static void walk_patt (Patt* p) {
         return;
     }
     walk(p->e);
+    walk(p->at);
     walk_list(&p->args);
     walk_patt(p->a);
     walk_patt(p->b);

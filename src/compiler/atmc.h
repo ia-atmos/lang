@@ -223,6 +223,9 @@ typedef enum {
     PT_SPAWN,
     // :any ts  :all ts
     PT_ANY, PT_ALL,
+    // @t :x  :any @ts :x  :all @ts :x (events E12): `at` is the place,
+    // `e` the pattern of the event
+    PT_AT, PT_ANYAT, PT_ALLAT,
     // !p  p && p  p || p
     PT_NOT, PT_AND, PT_OR,
     // of the compiler: `a` whose event goes through pipes, `e` the
@@ -237,6 +240,8 @@ struct Patt {
     Tk    tk;
     // value, task prototype, pool, or the function of PT_PIPE
     Expr* e;
+    // the place of PT_AT, the pool of PT_ANYAT and PT_ALLAT
+    Expr* at;
     // arguments of a spawn
     List  args;
     // operands

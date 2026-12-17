@@ -24,6 +24,16 @@ static void dump_patt (Patt* p) {
             ast_dump(p->e);
             printf(")");
             break;
+        case PT_AT:
+        case PT_ANYAT:
+        case PT_ALLAT:
+            printf("(%s@ ", (p->kind == PT_AT)    ? "" :
+                            (p->kind == PT_ANYAT) ? ":any" : ":all");
+            ast_dump(p->at);
+            printf(" ");
+            ast_dump(p->e);
+            printf(")");
+            break;
         case PT_PIPE:
             printf("(pipe ");
             dump_patt(p->a);

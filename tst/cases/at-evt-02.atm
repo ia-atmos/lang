@@ -1,0 +1,32 @@
+;; the pattern after the place filters the event as `??` does; no latch:
+;; an event before the await is not seen; a loop, a pipe, a watching
+task T () {
+    await :go
+    emit @task :y [1]
+    emit @task :x [k=1]
+    emit @task :x [k=2]
+    await :go
+    emit @task :x [k=3]
+    emit @task :stop
+    emit @task :x [k=4]
+    await false
+}
+pin t = spawn T()
+spawn {
+    val e = await @t :x [k=2]
+    print(:k2, e.k)
+}
+spawn {
+    watching @t :stop {
+        loop e on @t :x -> filter \{ it.k > 1 } {
+            print(:loop, e.k)
+        }
+    }
+    print(:stopped)
+}
+emit :go
+spawn {
+    val e = await @t :x
+    print(:late, e.k)
+}
+emit :go

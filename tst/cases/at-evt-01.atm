@@ -1,0 +1,19 @@
+;; an event at a place (events E12 to E16): D inside `t`, F outside and
+;; awaiting at `t`, V outside with a plain await
+task T (n) {
+    spawn { loop { val e = await :x ; print(n, :D, e) } }
+    await :go
+    emit :x [1]                 ;; D: local
+    emit @task :x [2]           ;; D and F: at the place
+    emit @:parent :x [3]        ;; D and V: a reach
+    emit @:global :x [4]        ;; D and V: a reach
+    emit @0 :x [5]              ;; D: the reach zero
+    await false
+}
+pin t = spawn T(1)
+spawn { loop { val e = await @t :x ; print(:F, e) } }
+spawn { loop { val e = await :x ; print(:V, e) } }
+emit :go
+emit @t :x [6]                  ;; D and F
+emit @(t) :x [7]                ;; the same
+emit :x [8]                     ;; V

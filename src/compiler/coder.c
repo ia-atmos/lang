@@ -3460,6 +3460,12 @@ static void patt_eval (Unit* u, Patt* p, Opnd* os, int* n) {
         case PT_ALL:
             os[(*n)++] = gen_expr(u, p->e);
             break;
+        case PT_AT:
+        case PT_ANYAT:
+        case PT_ALLAT:
+            os[(*n)++] = gen_expr(u, p->at);
+            os[(*n)++] = gen_expr(u, p->e);
+            break;
         case PT_PIPE:
             patt_eval(u, p->a, os, n);
             os[(*n)++] = gen_expr(u, p->e);
@@ -3492,6 +3498,16 @@ static const char* patt_build (Unit* u, Patt* p, Opnd* os, int* n, int* k) {
         case PT_ANY:
         case PT_ALL:
             c = xfmt("a_pt_pool(%d, %s)", p->kind==PT_ALL, os[(*n)++].c);
+            break;
+        case PT_AT:
+            c = xfmt("a_pt_at(%s, %s)", os[*n].c, os[*n+1].c);
+            *n += 2;
+            break;
+        case PT_ANYAT:
+        case PT_ALLAT:
+            c = xfmt("a_pt_pool_at(%d, %s, %s)", p->kind==PT_ALLAT,
+                os[*n].c, os[*n+1].c);
+            *n += 2;
             break;
         case PT_PIPE:
             a = patt_build(u, p->a, os, n, k);

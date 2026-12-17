@@ -1,0 +1,37 @@
+;; a place in a combination; the task awaits at itself; an exception
+;; that who awaits at the place raises goes up to the owner, then to who
+;; emits; a pinned event reaches only the inside of a place that it cannot
+;; leave
+task T () {
+    spawn {
+        val e = await @task :x
+        print(:self, e@0)
+    }
+    await false
+}
+pin t = spawn T()
+spawn {
+    val a, b = await <@t :x && :y>
+    print(:and, a@0, b)
+}
+spawn {
+    val e = await <@t :x || :y>
+    print(:or, e@0)
+}
+emit @t :x [1]
+emit :y
+spawn {
+    await @t :boom
+    throw :Err
+}
+print(catch :Err { emit @t :boom })
+do {
+    pin u = spawn T()
+    spawn {
+        val x = await @u :pin
+        print(:never, x)
+    }
+    pin ev = :pin [10]
+    emit @u (ev)                 ;; the inside of `u` only
+    print(:pinned)
+}

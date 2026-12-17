@@ -516,6 +516,7 @@ static void res_patt (Patt* p) {
     if (p == NULL) {
         return;
     }
+    res(p->at);
     res(p->e);
     for (int i=0; i<p->args.n; i++) {
         res(p->args.v[i]);

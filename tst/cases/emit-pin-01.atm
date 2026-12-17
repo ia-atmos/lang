@@ -19,12 +19,12 @@ task A () {
         val x = await(:self)
         print(:self, x.alvo.hp)
     }
-    emit @:task :self [alvo=e]          ;; ok: pinned in the outermost block of A
+    emit :self [alvo=e]          ;; ok: pinned in the outermost block of A
     do {
         pin f = [hp=20]
         val ok1, er1 = catch true { emit @t :hit [alvo=f] }     ;; t outlives f
         print(ok1, er1)
-        val ok2, er2 = catch true { emit @:task :hit [alvo=f] } ;; so does A
+        val ok2, er2 = catch true { emit :hit [alvo=f] } ;; so does A
         print(ok2, er2)
         val ok3, er3 = catch true { emit @:global :hit [alvo=f] }
         print(ok3, er3)

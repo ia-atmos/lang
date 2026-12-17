@@ -1,0 +1,7 @@
+(await (@ t :x))
+(await (@ (me) (tag :x [:k=1])))
+(await (:any@ ts :x))
+(await (:all@ (@ g :ts) :y))
+(emit @(me) :x)
+(emit @t (tag :x [1]))
+(await (|| (@ t :x) :y))

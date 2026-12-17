@@ -1296,7 +1296,14 @@ typedef struct ARoot {
     uint8_t kind;
     // the task was spawned by the pattern, which aborts it at the end
     uint8_t own;
+    // `await @place pat`: it counts among the awaits of a place
+    uint8_t at;
     AVal    v;
+    // `await @place pat` (events E12): `v` is the place, `pat` the
+    // pattern of the event, and `seen` the tasks of the pool at which it
+    // happened (`await :all @ts pat`)
+    AVal    pat;
+    AVal    seen;
     union {
         // duration: time left, in whole units
         int64_t clk;
@@ -1562,6 +1569,11 @@ APatt* a_pt_pipe (APatt* base, AVal f);
 
 // :any ts  /  :all ts
 APatt* a_pt_pool (int all, AVal ts);
+
+// await @place pat  /  await :any @ts pat  /  await :all @ts pat (events
+// E12): an event emitted at the place (`emit @place e`) that `pat` takes.
+APatt* a_pt_at (AVal place, AVal pat);
+APatt* a_pt_pool_at (int all, AVal ts, AVal pat);
 
 // !p
 APatt* a_pt_not (APatt* a);

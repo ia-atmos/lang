@@ -1,0 +1,3 @@
+false	invalid await : expected task or pool : got table
+false	invalid await : expected tasks pool
+false	invalid emit : unexpected :task

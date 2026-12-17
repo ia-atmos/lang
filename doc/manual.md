@@ -4597,12 +4597,15 @@ An `await` suspends a [task](#tasks) until a matching [emit](#emit) occurs:
 Await : `await´ Patt { `->´ Expr }          ;; pipes after the pattern
 Patt  : Bare | `<´ Full `>´                 ;; bare or full patterns
 Bare  : [`:any´ | `:all´] Expr
+      | [`:any´ | `:all´] Place
 Full  : Full `||´ Full                      ;; (4) lower precedence
       | Full `&&´ Full                      ;; (3)
       | `!´ Full                            ;; (2)
       | (`:any´ | `:all´) Expr              ;; (1)
+      | [`:any´ | `:all´] Place             ;; (1)
       | `<´ Full `>´                        ;; (1)
       | Expr                                ;; (1) higher precedence
+Place : `@´ (ID | `task´ | `(´ Expr `)´) TAG [`[´ Key_Val* `]´]
 ```
 
 The bare form accepts one of the following atomic patterns:
@@ -4611,6 +4614,8 @@ The bare form accepts one of the following atomic patterns:
 - a clock duration (`1h`)
 - a task to spawn (`T()`, `T x`)
 - a pool (`:any ts`, `:all ts`)
+- an event at a place (`@t :X`, `@t :X [v]`, `:any @ts :X`, `:all @ts :X`),
+  as follows in [Events at a place](#events-at-a-place)
 
 Like the [argument of a call](#calls) with no parenthesis, the bare pattern is
 an atom: `await t` and `await t.x` await the task in a name, like `await(t)`.
@@ -4630,6 +4635,69 @@ the precedences of C: `!` binds tighter than `&&`, which binds tighter than
 `||`.
 Inside the `<...>` form, a `>` could also close the pattern: an expression
 with `>` is enclosed by parentheses, as in `await <(a > b) || :X>`.
+
+#### Events at a place
+
+An `emit` whose target is a value, a task or a pool, puts the event at that
+place: `emit @t :X` from outside, or `emit @task :X` from inside the task
+(see [Emit](#emit)).
+An `await @t pat` awaits an event at the place `t` that the pattern `pat`
+takes, as `e ?? pat`.
+The pattern is a tag, or a tagged table, in the same line as the place:
+`await @t :X`, `await @t :X [v=1]`.
+The place is a name, `task`, or an expression in parentheses
+(`await @(g.t) :X`).
+
+A plain pattern sees an event emitted at its task or above it, as always;
+a pattern at a place sees an event emitted exactly at that place, not above
+it (as by `emit @:global`) and not below it (as by a task inside the place):
+
+```
+task T () {
+    spawn { await :X }      ;; D: inside t
+    <...>
+}
+pin t = spawn T()
+spawn { await @t :X }       ;; F: outside, at the place of t
+spawn { await :X }          ;; V: outside, a neighbor of t
+
+;; inside T
+emit :X                     ;; D (no target: local to the task)
+emit @task :X               ;; D and F
+emit @:parent :X            ;; D and V (a reach, as `@:global` and `@n`)
+
+;; outside T
+emit @t :X                  ;; D and F
+```
+
+So an emit at a place has two audiences: the inside of the place, as
+before, and who awaits at it.
+Only an emit whose target is a value is at a place: with no target, or with
+a tag or a number (`@:parent`, `@:global`, `@n`), the event is not seen at
+any place.
+A task that has the reference of another may emit at it, as a kid that
+emits for its parent: `spawn Kid(task)`, and `emit @up :done` in the kid.
+
+In a pool, `await @ts pat` awaits an event at the pool itself
+(`emit @ts :X`), while `await :any @ts pat` awaits an event at any task of
+the pool (`emit @task :X` in one of them), and gives the task and the event.
+An `await :all @ts pat` holds when the event happened at every task of the
+pool that is alive: a task that terminates leaves the pool, and an empty
+pool holds at once.
+
+Who awaits at a place sees the event if it lives in the subtree of the task
+that holds the place (beyond its pool), where the place is.
+An event is not kept: one that was emitted before the `await` is not seen,
+and a place that terminates leaves who awaits at it waiting, as in
+`await <t || @t :X>`.
+A [pinned](#pin) event that cannot leave the place (a value pinned in a
+block that the holder of the place outlives) reaches only the inside of the
+place.
+
+The pattern at a place may be an operand of `&&` and `||`, and take pipes
+(`loop e on @t :X -> filter \{ ... }`), but not of `!`.
+It is an error in the filter of a `mute`, `solo`, `stage` or `context`,
+which see the event by its value.
 
 #### Pipes after a pattern
 
@@ -4683,6 +4751,9 @@ A task awakes when an `emit(e)` matches the given await pattern as follows:
 |           | `T(...)`      | task end      | `v`       |
 |           | `:any ts`     | any pool end  | `t,v`     |
 |           | `:all ts`     | all pool end  | —         |
+| Place     | `@t pat`      | `pat` at `t`  | `e`       |
+|           | `:any @ts pat`| `pat` at any  | `t,e`     |
+|           | `:all @ts pat`| `pat` at all  | —         |
 | Logical   | `!p`          | not `p`       | `e`       |
 |           | `p1 && p2`    | all subs      | `e`       |
 |           | `p1 \|\| p2`  | any sub       | `e`       |
@@ -4803,21 +4874,27 @@ See [Ambiguities](#ambiguities):
 An `emit` broadcasts an event that can awake [awaiting](#await) tasks:
 
 ```
-Emit : `emit´ [At] Expr
+Emit : `emit´ [At | `@´ `task´] Expr
 ```
 
 It takes the event to broadcast as its single argument, which is matched
 against [await patterns](#await) in suspended tasks.
 
-The optional target between brackets determines the scope of the broadcast:
+The optional target after `@` determines the scope of the broadcast:
 
-- `:task` (default): current task
+- no target: the current task
 - `:parent`: parent task, or the pool of the task, if it lives in one
 - `:global`: all tasks
-- `t: task`: the given task
+- `t: task` or `ts: tasks`: the given task or pool, which is also the
+  place of the event (see [Events at a place](#events-at-a-place)); `@task`
+  is the place of the current task
 - `n: number`: `n`th level up in the task hierarchy (`0` = current task);
   the levels are the named tasks and the pools: a `watching`, a `par`, or a
   `spawn {}` around the `emit` does not change the level
+
+A tag or a number is a reach, and a value is a place: only an emit at a
+place is seen by who awaits at it (`await @t :X`).
+`@:task` is an error: the current task is no target, and `@task` its place.
 
 From a task in a pool, the pool is the first level up, as for `:parent`, so
 that `emit @2 (e)` reaches the owner of the pool, the task whose block holds
@@ -4885,8 +4962,9 @@ task T () {
     pin x = spawn X()
     val e = <...>
     emit @:global (e)   ;; global broadcast
-    emit @:task (e)     ;; restricted to `T`
-    emit @x (e)         ;; restricted to `x`
+    emit (e)            ;; restricted to `T`
+    emit @task (e)      ;; restricted to `T`, and at its place
+    emit @x (e)         ;; restricted to `x`, and at its place
 }
 ```
 
@@ -6540,7 +6618,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `spawn´ Block                               ;; spawn block
 
       | `await´ Patt                                ;; await pattern
-      | `emit´ [At] Expr                            ;; emit event
+      | `emit´ [At | `@´ `task´] Expr               ;; emit event
 
       | `mute´ [`<´ Patt `>´] Expr `(´ Expr `)´       ;; mute task
       | `mute´ [Patt] `on´ TAG Block                ;; mute block
@@ -6563,12 +6641,15 @@ At    : `@´ (`(´ Expr `)´ | NUM | ID)   ;; @-qualifier (index/key/pool/target
 Patt  : (Bare | `<´ Full `>´)           ;; bare or full pattern,
             { `->´ Expr }               ;;   with pipes after it
 Bare  : [`:any´|`:all´] Expr            ;; bare: one primary
+      | [`:any´|`:all´] Place           ;;   or an event at a place
 Full  : Full `||´ Full                  ;; <> combinators, by precedence
       | Full `&&´ Full
       | `!´ Full
       | (`:any´|`:all´) Expr
+      | [`:any´|`:all´] Place
       | `<´ Full `>´
       | Expr
+Place : `@´ (ID | `task´ | `(´ Expr `)´) TAG [`[´ Key_Val* `]´]
 
 ID    : [A-Za-z_][A-Za-z0-9_]*      ;; variable identifier
 TAG   : :[A-Za-z0-9_\.]+            ;; tag

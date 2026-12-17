@@ -106,7 +106,7 @@ in double quotes, in every case, which are not listed here one by one.
 | `0327-payload-8-multi-emit-await-args` | indexes start at 0 |  |
 | `0328-payload-9` | indexes start at 0 |  |
 | `0335-emit-in-2` | a spawn is not the last statement of its block |  |
-| `0336-emit-in-3` | a spawn is not the last statement of its block |  |
+| `0336-emit-in-3` | a spawn is not the last statement of its block, no target in place of `@(:task)` (events E14) |  |
 | `0337-emit-in-4-in-t2` | a name is declared once at the top level (atmos-lang#166) |  |
 | `0338-pin-1` |  | a terminated task needs no owner |
 | `0343-pin-5` | `pub` became a field of the task, `task.v` (events E1) |  |

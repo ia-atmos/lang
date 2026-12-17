@@ -1,0 +1,42 @@
+;; pools: an event at the pool, at a task of the pool (`:any`, `:all`);
+;; the results: `e`, then `t, e`, and nothing for `:all`
+task K () { await :kill }
+task U (id) {
+    await :go
+    emit @task :x [id]
+    await :end
+}
+pin ts = tasks()
+val a = spawn @ts U(1)
+val b = spawn @ts U(2)
+spawn {
+    val e = await @ts :x
+    print(:pool, e@0)
+}
+spawn {
+    val t, e = await :any @ts :x
+    print(:any, t == a, e@0)
+}
+spawn {
+    val r = await :all @ts :x
+    print(:all, r)
+}
+emit @ts :x [0]                 ;; at the pool: not at a task of it
+emit :go
+;; a task that ends leaves the pool: `:all` holds on the others
+pin us = tasks()
+spawn @us U(3)
+spawn @us K()
+spawn {
+    await :all @us :x
+    print(:all2)
+}
+emit :go
+emit :kill
+;; an empty pool holds at once
+pin vs = tasks()
+spawn {
+    await :all @vs :x
+    print(:empty)
+}
+print(:end)
