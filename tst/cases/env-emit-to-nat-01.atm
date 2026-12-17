@@ -1,0 +1,18 @@
+;; atm_emit_to at a native value pinned in a task: an exit that leaves
+;; the owner of the native goes up to who holds it, as with a target task
+;; (env-uv#35)
+task Wait (r) {
+    await @r :x
+    throw :X
+}
+task Op () {
+    pin r = rep_new()
+    await Wait(r)
+}
+task Mid () {
+    await Op()
+}
+val ok, e = catch :X {
+    await Mid()
+}
+print("caught", ok, e)

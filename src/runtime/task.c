@@ -6072,17 +6072,20 @@ AStatus atm_emit_to (AVal to, AVal evt) {
 }
 
 static AStatus emit_to1 (AVal to, AVal evt) {
-    if (to.type == A_NAT) {
-        return emit_nat(to, evt);
-    }
-    if (to.type!=A_XTASK && to.type!=A_TASKS) {
+    int nat = (to.type == A_NAT);
+    if (!nat && to.type!=A_XTASK && to.type!=A_TASKS) {
         return a_error("invalid emit : expected task, pool, or native");
     }
     if (a_isnum(evt)) {
         return a_error("invalid emit : expected global");
     }
-    ANode* n = (ANode*) to.u.o;
-    evt_own(evt);
+    // a native value holds nothing: the emit starts at its owner, the
+    // task whose block pins it, and what leaves the owner goes up as
+    // what leaves a target task (env-uv#35)
+    ANode* n = nat ? at_owner(to) : (ANode*) to.u.o;
+    if (!nat) {
+        evt_own(evt);
+    }
 
     // Who holds the target, and who holds them, up to the main chunk,
     // each with the trail that spawned the one below. The chain is
@@ -6118,7 +6121,7 @@ static AStatus emit_to1 (AVal to, AVal evt) {
 
     // who awaits at the place also sees it (events E12)
     a_inc(to);
-    AStatus st = emit_top_at(n, evt, to);
+    AStatus st = nat ? emit_nat(to, evt) : emit_top_at(n, evt, to);
     a_dec(to);
 
     // An exit that leaves the target did not pass through who holds
