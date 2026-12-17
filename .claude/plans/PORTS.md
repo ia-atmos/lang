@@ -395,6 +395,15 @@ its example; this is the map.
   value and `nil`), and `set a, b = match ...` takes one value, both
   with no error (sent to atmos-multi).
 
+**From the review of sdl-pingus** (2026-12-17):
+
+- Asking a task a question, used there in place of global checks of
+  its state: emit an event whose payload has a reply field (`ok=false`),
+  the receiver sets it, and the emitter reads it after the `emit`
+  returns. Not yet an idiom: the events work in progress
+  (`261217-events.md`) may give it another form.
+- `math.clamp(v, min, max)` raises an error when `min > max`.
+
 **When a state becomes an event** (from pico-slides, 2026-12-16):
 
 - A task spawned later does not see the value that was emitted before
