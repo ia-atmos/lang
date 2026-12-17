@@ -3179,7 +3179,7 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
     } else if (a_isnum(to)) {
         lvl = a_dbl(to);
     } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"task")) {
-        // no target is the task; `@task` is its place (events E14)
+        // no target is the task; `@pub` is its place (events E14)
         return a_error("invalid emit : unexpected :task");
     } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"parent")) {
         lvl = 1;
@@ -4207,6 +4207,19 @@ AVal a_me (void) {
     AVal v = a_obj(&a_cur->node.hdr);
     a_inc(v);
     return v;
+}
+
+// set pub = v: a table replaces the fields of the running task whole, and
+// nil clears them (atmos#229)
+AStatus a_pub_set (AVal v) {
+    if (a_cur == NULL) {
+        return a_error("invalid set : expected task : got nil");
+    }
+    if (v.type!=A_TAB && v.type!=A_NIL) {
+        return a_error("invalid set : expected table : got %s",
+            a_typename(v));
+    }
+    return a_fields_set(a_cur, v);
 }
 
 AStatus a_fields_set (ATask* t, AVal v) {

@@ -1,10 +1,10 @@
 task T (n) {
-    set task.v = n
+    set pub.v = n
     spawn {
-        set task.v = n*2
-        print(task.v)
+        set pub.v = n*2
+        print(pub.v)
     }
-    print(task.v)
+    print(pub.v)
     await(false)
 }
 pin t = spawn T(10)

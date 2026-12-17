@@ -916,14 +916,6 @@ static Expr* parser_proto (void) {
     Tk tk = TK0;
     int task = !strcmp(tk.str, "task");
 
-    // bare `task` is the running task: a prototype needs a `(` or a
-    // name in the same line
-    int hdr = (check_str("(") || check_tag(TK_ID) || check_tag(TK_TAG)) &&
-              TK0.sep==TK1.sep;
-    if (task && !hdr) {
-        return mk(E_ME, tk);
-    }
-
     Expr* p = mk(E_PROTO, tk);
     p->u.proto.task = task;
 
@@ -1265,11 +1257,22 @@ static Expr* parser_set (void) {
     do {
         Tk tk = TK1;
         Expr* e = parser();
-        if (e->tag!=E_ACC && e->tag!=E_INDEX && e->tag!=E_NAT) {
+        if (e->tag!=E_ACC && e->tag!=E_INDEX && e->tag!=E_NAT &&
+            e->tag!=E_ME)
+        {
             err(tk, "expected assignable expression");
         }
         list_add(&set->u.set.dsts, e);
     } while (accept_str(","));
+    // set pub = e: the fields of the task, whole (atmos#229)
+    for (int i=0; i<set->u.set.dsts.n; i++) {
+        Expr* d = set->u.set.dsts.v[i];
+        if (d->tag==E_ME && (set->u.set.dsts.n!=1 || set->u.set.out ||
+                             check_op(SETS)))
+        {
+            err(d->tk, "invalid set : expected single destination and '='");
+        }
+    }
     if (set->u.set.out && (set->u.set.dsts.n!=1 || check_op(SETS))) {
         err(TK1, "invalid set :out : expected single destination and '='");
     }
@@ -1490,11 +1493,11 @@ static Patt* parser_await_parens (void) {
     return p;
 }
 
-// `@place pat`, after the `@` (events E12): the place is a name, `task`
+// `@place pat`, after the `@` (events E12): the place is a name, `pub`
 // or `(e)`; the pattern is a tag or a tagged table, in the same line
 // (A4).
 static Patt* parser_await_at (Patt* p) {
-    if (accept_str("task")) {
+    if (accept_str("pub")) {
         p->at = mk(E_ME, TK0);
     } else if (accept_str("(")) {
         int angle = ANGLE;
@@ -2442,6 +2445,10 @@ static Expr* parser_1_prim_ (void) {
             return e;
         }
 
+    // pub: the running task (atmos#229)
+    } else if (accept_str("pub")) {
+        return mk(E_ME, TK0);
+
     // func, task, lambda
     } else if (accept_str("func") || accept_str("task")) {
         return parser_proto();
@@ -2582,7 +2589,7 @@ static Expr* parser_1_prim_ (void) {
         Tk tk = TK0;
         Expr* e = mk(E_EMIT, tk);
         if (accept_str("@")) {
-            if (accept_str("task")) {
+            if (accept_str("pub")) {
                 // the place of the task (events E12)
                 e->u.emit.to = mk(E_ME, TK0);
             } else {
@@ -2593,7 +2600,7 @@ static Expr* parser_1_prim_ (void) {
                 {
                     err(e->u.emit.to->tk,
                         "invalid emit : unexpected ':task' : use no target, "
-                        "or '@task' for its place");
+                        "or '@pub' for its place");
                 }
             }
         }

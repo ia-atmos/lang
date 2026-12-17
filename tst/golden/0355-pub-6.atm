@@ -1,2 +1,2 @@
-        print(task.v)  ;; now runs inside task
+        print(pub.v)   ;; now runs inside task
     

@@ -1,0 +1,2 @@
+;; `task` is no value: `pub` is the running task
+task T () { print(task.x) }

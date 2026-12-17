@@ -1,0 +1,2 @@
+;; `pub` is a keyword
+val pub = 1

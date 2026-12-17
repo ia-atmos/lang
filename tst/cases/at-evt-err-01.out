@@ -1,1 +1,1 @@
-at-evt-err-01.atm : line 1 : near ':task' : invalid emit : unexpected ':task' : use no target, or '@task' for its place
+at-evt-err-01.atm : line 1 : near ':task' : invalid emit : unexpected ':task' : use no target, or '@pub' for its place

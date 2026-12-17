@@ -2,7 +2,7 @@
 ;; rest goes along; emit(g()) passes all the values of g
 func g () { return (:G, 7, 8) }
 task T () {
-    await @task :x
+    await @pub :x
 }
 pin t = spawn T()
 spawn {

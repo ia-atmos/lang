@@ -1,0 +1,1 @@
+pub-err-03.atm : line 2 : near 'pub' : invalid set : expected single destination and '='

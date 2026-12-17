@@ -1,5 +1,5 @@
         pin T = task () {
-            set task.v = []
+            set pub.v = []
             await(true)
         }
         pin ts = tasks(1)

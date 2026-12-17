@@ -1,7 +1,7 @@
         pin T = task () {
-            set task.v = 10
-            await true -> filter(func (e) { e && (tag(e)==:X) && (e@(0)==task.v) })
-            print(task.v)
+            set pub.v = 10
+            await true -> filter(func (e) { e && (tag(e)==:X) && (e@(0)==pub.v) })
+            print(pub.v)
         }
         pin t = spawn T()
         emit :X [10]

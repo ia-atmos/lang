@@ -1,6 +1,6 @@
 ;; a reaction to :mute [true] that mutes the task itself
 task T () {
-    val me = task
+    val me = pub
     await :mute [true]
     mute me(true)
     await(false)

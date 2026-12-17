@@ -13,7 +13,7 @@ print([] <++ [x=1, y=2])                        ;; [1, 2] (keys ignored)
 print([] <++ iter.map(iter.v([1, 2, 3]), \(x) { x * 10 }))       ;; [10, 20, 30]
 print([] <++ iter.filter(iter.v([1, 2, 3, 4]), \(x) { x % 2 == 0 }))
 print([] <++ "AB")                              ;; [65, 66]
-task P (x) { set task.v = x ; await(false) }
+task P (x) { set pub.v = x ; await(false) }
 pin ts = tasks()
 spawn @ts P(:a)
 spawn @ts P(:b)

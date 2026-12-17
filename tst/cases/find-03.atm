@@ -2,7 +2,7 @@
 ;; aborts
 import iter
 task P (x) {
-    set task.x = x
+    set pub.x = x
     await(false)
 }
 pin ts = tasks()

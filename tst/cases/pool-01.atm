@@ -1,5 +1,5 @@
 pin T = task (n) {
-    print(task ?? :xtask)
+    print(pub ?? :xtask)
     await(:X)
     print("done", n)
 }

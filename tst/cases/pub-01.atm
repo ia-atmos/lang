@@ -1,0 +1,23 @@
+;; `pub` is the running task (atmos#229): its fields, its place, and the
+;; task as a value; `set pub = [...]` replaces the fields whole, and nil
+;; clears them; in a `spawn {}`, `pub` is the owner
+task Kid (up) {
+    emit @up :ready
+}
+task T () {
+    set pub.x = 1
+    set pub = [y=2]
+    print(pub.x, pub.y)
+    spawn { set pub.z = 3 }
+    print(pub.z, pub ?? :xtask)
+    await @pub :go
+    spawn Kid(pub)
+    set pub = nil
+    print(pub.y)
+    await false
+}
+pin t = spawn T()
+print(t.y, t.z)
+spawn { await @t :ready ; print(:ready) }
+emit @t :go
+print(t.y)

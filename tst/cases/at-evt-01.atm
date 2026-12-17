@@ -4,7 +4,7 @@ task T (n) {
     spawn { loop { val e = await :x ; print(n, :D, e) } }
     await :go
     emit :x [1]                 ;; D: local
-    emit @task :x [2]           ;; D and F: at the place
+    emit @pub :x [2]            ;; D and F: at the place
     emit @:parent :x [3]        ;; D and V: a reach
     emit @:global :x [4]        ;; D and V: a reach
     emit @0 :x [5]              ;; D: the reach zero

@@ -2,7 +2,7 @@
 ;; gives the event (events E5); a label wakes no plain await
 task T () {
     await :go
-    emit @task :fly [1]
+    emit @pub :fly [1]
     await :go
     ::fly::
     await :go

@@ -2,8 +2,8 @@
 ;; the table from birth: it may refer to what it publishes in its
 ;; first run.
 task Car (id) {
-    set task.phy = [x=id]
-    val phy = task.phy
+    set pub.phy = [x=id]
+    val phy = pub.phy
     defer { print(:end, id) }
     await(:go)
     print(:car, phy.x)

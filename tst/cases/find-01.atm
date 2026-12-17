@@ -2,9 +2,9 @@
 ;; filter passes the events at which there is one, and the map gives it
 import iter
 task P (x) {
-    set task.x = x
+    set pub.x = x
     loop on :tick {
-        set task.x += 1
+        set pub.x += 1
     }
 }
 pin ts = tasks()

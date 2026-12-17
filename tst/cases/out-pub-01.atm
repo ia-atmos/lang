@@ -4,16 +4,16 @@
 ;; task, with set :out. A task of a pool that terminates keeps its fields
 ;; while the pool lasts.
 task Widget () {
-    set task.spring = [k=10]
-    val spring = task.spring         ;; an alias of what it publishes
+    set pub.spring = [k=10]
+    val spring = pub.spring          ;; an alias of what it publishes
     pin mine = [k=20]
-    print(catch true { set task.mine = mine })
+    print(catch true { set pub.mine = mine })
     do {
         pin sub = spawn { await false }
-        set :out task.sub = sub      ;; a task of an inner block
-        print(type(task.sub))
+        set :out pub.sub = sub       ;; a task of an inner block
+        print(type(pub.sub))
     }
-    print(type(task.sub))
+    print(type(pub.sub))
     await :end
     spring.k
 }

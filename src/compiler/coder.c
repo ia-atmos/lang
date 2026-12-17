@@ -2269,6 +2269,14 @@ static void gen_set (Unit* u, Expr* e) {
         return;
     }
     int k = e->u.set.dsts.n;
+    if (k==1 && e->u.set.dsts.v[0]->tag==E_ME) {
+        // set pub = e: the fields of the task, whole (atmos#229)
+        Opnd v = gen_expr(u, e->u.set.src);
+        out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
+        out_try(u, "a_pub_set(%s)", v.c);
+        opnd_rel(u, v);
+        return;
+    }
     if (k==1 && is_place(e->u.set.dsts.v[0]) &&
         gen_scalar_to(u, e->u.set.src, var_c(u,e->u.set.dsts.v[0]->var)))
     {

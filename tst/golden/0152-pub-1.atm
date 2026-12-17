@@ -1,5 +1,5 @@
         spawn (task () {
-            set task.v = 10
-            print(task.v)
+            set pub.v = 10
+            print(pub.v)
         }) ()
     

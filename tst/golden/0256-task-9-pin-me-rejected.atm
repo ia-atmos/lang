@@ -1,5 +1,5 @@
         pin T = task () {
-            pin x = task
+            pin x = pub
         }
         spawn T()
     

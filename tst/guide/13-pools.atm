@@ -1,5 +1,5 @@
 task T (ms) {
-    set task.ms = ms
+    set pub.ms = ms
     await ms
 }
 

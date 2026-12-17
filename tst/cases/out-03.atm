@@ -1,8 +1,8 @@
 ;; Who refers to a task through a place of `set :out` may test its state,
 ;; or wait for its end, instead of finding a nil.
 task Enemy (name) {
-    set task.name = name
-    set task.hp = 10
+    set pub.name = name
+    set pub.hp = 10
     await :die
 }
 pin hud = [enemy=nil]

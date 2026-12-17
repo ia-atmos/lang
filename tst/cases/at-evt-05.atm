@@ -4,7 +4,7 @@
 ;; leave
 task T () {
     spawn {
-        val e = await @task :x
+        val e = await @pub :x
         print(:self, e@0)
     }
     await false

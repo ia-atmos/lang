@@ -2,8 +2,8 @@
 ;; `dead.slice.<kind>`, an await of it returns at once, and a use of its
 ;; content is an error
 task T () {
-    set task.bag = [1, 2, 3]
-    set task.s = "ab" ++ "c"
+    set pub.bag = [1, 2, 3]
+    set pub.s = "ab" ++ "c"
     await false
 }
 pin g = []

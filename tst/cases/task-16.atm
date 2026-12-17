@@ -6,7 +6,7 @@ task Child (parent) {
 }
 task Parent () {
     defer { print(:parent_defer) }
-    spawn Child(task)
+    spawn Child(pub)
     print(:no2)
     await(false)
 }
@@ -14,7 +14,7 @@ pin p = spawn Parent()
 print(type(p))
 task Self () {
     defer { print(:self_defer) }
-    abort(task)
+    abort(pub)
     print(:no3)
 }
 pin s = spawn Self()

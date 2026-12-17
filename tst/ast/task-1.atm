@@ -1,3 +1,3 @@
-task
+pub
 (x)
-task ; print(task ?? :xtask)
+pub ; print(pub ?? :xtask)

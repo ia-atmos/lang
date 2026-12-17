@@ -1,5 +1,5 @@
 import is ; task T (v) {
-    set task.v = v
+    set pub.v = v
     await(:X)
     v
 }

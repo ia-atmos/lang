@@ -1,10 +1,10 @@
 ;; spawn :L: only the instance of the spawn takes the tag (atmos#216)
 task U () {
-    print(:u, tag(task))
+    print(:u, tag(pub))
     await :x
 }
 task T () {
-    print(:t, tag(task))
+    print(:t, tag(pub))
     pin u = spawn U()
     await :x
 }

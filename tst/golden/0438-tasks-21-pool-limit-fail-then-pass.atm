@@ -1,5 +1,5 @@
 import to ;         pin T = task (n) {
-            set task.v = n
+            set pub.v = n
             await(to.tag(to.string(n), :name))
         }
         pin ts = tasks(2)
