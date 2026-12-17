@@ -546,32 +546,20 @@ context <:draw> {
 }
 ```
 
-### A phase that ends inside a task is an event that the task emits (the author, atmos-goto, 2026-12-16)
+### A phase that ends inside a task is a label that who waits awaits (the author, atmos-goto, 2026-12-16; events, 2026-12-17)
 
 Who waits for one phase of a long task (the offer of a mission, which goes
 on as the mission when accepted) does not read where the task is from its
-data, and no `await` of a label exists: the task emits an event of its own
-at the end of the phase, and who waits awaits it or the end of the task.
-From a task in a pool, `@2` reaches the owner of the pool (`@:parent` is
-the pool). From pico-endless, finding G3; the author chose this idiom over
-a new `await t :label` ("B").
-
-The await is armed before the spawn: a spawn runs the task up to its first
-await, so a phase that ends at once (an offer accepted with no question)
-emits inside the spawn, and an await started after it would miss the event
-and wait for a task that goes on (pico-endless, 5afe2da).
+data: the task names the end of the phase with a label, and who waits
+awaits the label at the task, `await @t :offered` (events P4). The await
+asks whether the task is at the label or after it, so it holds at once if
+the phase already ended (a spawn runs the task up to its first await), and
+a task that ended is after all its labels, with its value. From
+pico-endless, finding G3; before the events plan, the task emitted an
+event of its own (`emit @2 :offered`), and the await had to be armed
+before the spawn, or it missed the event (pico-endless, 5afe2da).
 
 Before:
-
-```
-val t = spawn @missions Mission(m)
-if m.at == nil {
-    await <t || :accepted>
-}
-if m.at == nil { rt.forget(m) }     ;; reads where the task is, twice
-```
-
-After:
 
 ```
 task Mission (m) {
@@ -594,6 +582,26 @@ if m.at == nil {                    ;; a new offer, not a loaded mission
     }
 } else {
     spawn @missions Mission(m)
+}
+```
+
+After:
+
+```
+task Mission (m) {
+    goto m.at
+    do {
+        val c = await <:yes || :no>
+        set m.ok = c ?? :yes
+    }
+    ::offered::                     ;; the offer ended, accepted or not
+    if !m.ok { return }
+    ::active::
+    ...
+}
+val t = spawn @missions Mission(m)
+if m.at == nil {                    ;; a new offer, not a loaded mission
+    await @t :offered               ;; at once if it already ended
 }
 ```
 
