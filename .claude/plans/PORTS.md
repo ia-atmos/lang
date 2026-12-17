@@ -404,6 +404,22 @@ its example; this is the map.
   (`261217-events.md`) may give it another form.
 - `math.clamp(v, min, max)` raises an error when `min > max`.
 
+**From the review of pico-1oom** (one to one, 2026-12-17):
+
+- A result decided at the input and returned after the frame that
+  shows it: `until <cond>, <value>` (or `break(value)`), so the loop
+  gives the value and no variable holds it.
+- In a port that keeps the frame of the original, a "leave" flag set
+  in the middle of a frame becomes a `break` only once the rest of the
+  frame is shown to do nothing for that input (one cursor reset had to
+  move before the break).
+- When the logic of the original calls the interface and waits (a
+  battle, an audience): the logic loop becomes a task, the hooks that
+  wait become tasks in every interface, and one call at the top runs
+  the task.
+- Trap: a table pinned in a function cannot ride an emit to a task
+  above it; make it a `val`.
+
 **When a state becomes an event** (from pico-slides, 2026-12-16):
 
 - A task spawned later does not see the value that was emitted before
@@ -506,6 +522,9 @@ paper needs the history, not only the end.
   in the background, and the benchmark alone.
 - Do not edit sources while a suite runs when its runs share an
   output directory: the build is corrupted (ray-lessmilk).
+- When the suite takes hours (pico-1oom: about 3 h with ASAN), run
+  the oracle of the code touched after each commit, and the whole
+  suite, plain and ASAN, once per batch.
 - After any change of lang or of the environment: the whole suite,
   plain and ASAN, before moving the pin.
 
