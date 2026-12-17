@@ -1,0 +1,7 @@
+;; the values after a time are ignored (multi M7)
+spawn {
+    val late = await 5ms
+    print(:late, late)
+}
+emit @:global 10ms, 1, 2
+print(:end)

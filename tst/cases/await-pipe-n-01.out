@@ -1,0 +1,10 @@
+:loop	:X	1	2
+:idx	0	:X	1
+:idx	1	:X	3
+:loop	:X	7	9
+:await	:X	7	9
+:end
+:clock	10000	0
+:nil	:A
+:nil	:B
+:nil	:out

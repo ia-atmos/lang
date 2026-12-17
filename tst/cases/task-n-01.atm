@@ -1,0 +1,35 @@
+;; a task gives n values, as a function (multi M3): await t, await T(),
+;; :any ts (the task first); && takes the first value of each side (M4)
+task T (e) {
+    await(e)
+    return (1, [2])
+}
+task U () {
+    await :go
+    (3, 4)
+}
+spawn {
+    val a, b = await T(:A)
+    print(:T, a, b)
+}
+pin u = spawn U()
+spawn {
+    val a, b = await u
+    print(:u, a, b)
+}
+pin ts = tasks()
+val k = spawn @ts T(:B)
+spawn {
+    val t, a, b = await :any ts
+    print(:any, t == k, a, b)
+}
+spawn {
+    val x, y = await <u && T(:C)>
+    print(:and, x, y)
+}
+emit :A
+emit :go
+emit :B
+emit :C
+val p, q = await u
+print(:after, p, q)

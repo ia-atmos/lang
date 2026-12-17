@@ -1,0 +1,32 @@
+;; emit takes a head and the rest (multi M1): the head is matched, and the
+;; rest goes along; emit(g()) passes all the values of g
+func g () { return (:G, 7, 8) }
+task T () {
+    await @task :x
+}
+pin t = spawn T()
+spawn {
+    val e, a, b = await :X
+    print(:X, e, a, b)
+    val f, c, d = await true
+    print(:true, f, c, d)
+    val h, i, j = await :G
+    print(:G, h, i, j)
+}
+spawn {
+    val e, a = await @t :y
+    print(:at, e, a)
+}
+pin ts = tasks()
+val k = spawn @ts T()
+spawn {
+    val u, e, a = await :any @ts :z
+    print(:any, u == k, e, a)
+}
+emit :X, 1, 2
+emit(:Y, 3)
+emit(g())
+emit @t :y, 5
+emit @k :z, 6
+emit :W
+print(:end)

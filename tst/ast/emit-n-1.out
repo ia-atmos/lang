@@ -1,0 +1,3 @@
+(emit (list 1 2))
+(emit (list :X 1 2))
+(emit @t (list :y 3))

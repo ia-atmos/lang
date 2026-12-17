@@ -1,0 +1,22 @@
+;; An event with values after the head, from C: atm_emit_n and
+;; atm_emit_to_n (multi M1)
+```:prelude.c
+static AStatus move (AVal to, int dx, int dy) {
+    AVal vs[] = { a_tagz("move"), a_int(dx), a_int(dy) };
+    AStatus st = (to.type == A_NIL) ? atm_emit_n(vs, 3) : atm_emit_to_n(to, vs, 3);
+    a_dec(vs[0]);
+    return st;
+}
+```
+spawn {
+    loop e, dx, dy on :move {
+        print(:any, e, dx, dy)
+    }
+}
+pin t = spawn {
+    loop e, dx, dy on @task :move {
+        print(:at, e, dx, dy)
+    }
+}
+`st = move(a_nil(), 1, 2);`
+`st = move($t, 3, 4);`

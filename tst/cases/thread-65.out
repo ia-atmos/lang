@@ -4,4 +4,4 @@ false	invalid lock : only a static value or a string leaves it by a throw or an 
 false	invalid lock : only a static value or a string leaves it by a throw or an escape
 false	:X	10	text
 false	invalid lock : only a static value or a string leaves it by a throw or an escape
-4
+:X	4

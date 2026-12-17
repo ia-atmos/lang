@@ -362,9 +362,6 @@ AStatus a_escape (void);
 // The pending escape matches the tag of a block.
 int a_escape_is (AVal tag);
 
-// Leaves only the values of the escape in the payload: all but the
-// tag, or the tag itself if it came alone.
-void a_escape_vals (void);
 
 // Turns an escape that no block matched into an error.
 AStatus a_escape_err (void);
@@ -740,6 +737,12 @@ void a_pay_restore (APay* s);
 
 // Releases a saved payload.
 void a_pay_drop (APay* s);
+
+// The values of a test of `if` and `match` (multi M9): the top n values
+// of the stack, kept in *dst; their count; the value i (borrowed), or nil.
+void a_vals_pack (AVal* dst, int n);
+int  a_vals_n    (AVal vs);
+AVal a_vals_at   (AVal vs, int i);
 
 // Tests the pending error against the condition of a catch:
 //  - true: any error
@@ -1389,7 +1392,10 @@ typedef struct ATask {
     int      mod;
     // the table of the fields (`t.x`), made on the first write
     AVal     fields;
+    // its final values (multi M3): the value itself, or with `nret>1`
+    // an internal table of them, which is pinned and released as one
     AVal     ret;
+    int      nret;
     // pool it was spawned in, for identification only
     struct ATasks* pool;
     // the tasks of a pool that were not freed yet, alive or not
@@ -1562,6 +1568,13 @@ AStatus a_abort (AVal v);
 
 // emit @to (evt): `to` is nil for the default target.
 AStatus a_emit (AVal to, AVal evt);
+
+// The final values of a task: the top `n` values of the stack, or the
+// payload with `n<0` (multi M3).
+void a_task_ret (struct ATask* t, int n);
+
+// emit @to e, v1, v2: the values on the stack from `base` (multi M1).
+AStatus a_emit_n (AVal to, int base);
 
 // Await patterns are built from the leaves up, then handed to
 // `a_await`. Values are borrowed; operands are taken over.
@@ -2500,10 +2513,15 @@ void atm_free (void);
 // External event, with the global target.
 AStatus atm_emit (AVal evt);
 
+// The same, with `n` values: the head `vs[0]`, which the patterns match,
+// and the rest, which go along to who matches it (multi M1).
+AStatus atm_emit_n (const AVal* vs, int n);
+
 // External event to one task or pool (and what it holds), with no
 // traversal of the rest of the program. An exit that the task raises
 // goes to who holds it, as in a broadcast, and not to the caller.
 AStatus atm_emit_to (AVal to, AVal evt);
+AStatus atm_emit_to_n (AVal to, const AVal* vs, int n);
 
 // Advances the clock, in milliseconds.
 AStatus atm_step (uint32_t ms);

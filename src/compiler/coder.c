@@ -1570,7 +1570,7 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
         u->ind++;
         out(u, "st = A_OK;");
         out(u, "a_settop(base);");
-        out(u, "a_escape_vals();");
+        // the tag stays, as the head of a throw (multi M2)
         store_pay(u, h.escd);
         out(u, "goto LE_%d;", h.esc);
         u->ind--;
@@ -2309,13 +2309,17 @@ static void gen_set (Unit* u, Expr* e) {
 // CONDITIONALS
 ///////////////////////////////////////////////////////////////////////////////
 
-// Lambda expanded in place: binds its first parameter to `arg` and
-// evaluates its body as a block.
-static void gen_inline (Unit* u, Expr* p, Opnd arg, Dst d) {
+// Lambda expanded in place: binds its first parameter to `arg`, the
+// others to the values after the first in `vs` (multi M9, NULL: none),
+// and evaluates its body as a block.
+static void gen_inline (Unit* u, Expr* p, Opnd arg, const char* vs, Dst d) {
     if (p->u.proto.n > 0) {
         opnd_mov(u, arg, var_c(u,p->vars[0]));
     } else {
         opnd_rel(u, arg);
+    }
+    for (int i=1; vs!=NULL && i<p->u.proto.n; i++) {
+        out(u, "a_cpy(&%s, a_vals_at(%s, %d));", var_c(u,p->vars[i]), vs, i);
     }
     // a return inside the lambda gives its value
     int end = ++u->nlabels;
@@ -2326,28 +2330,69 @@ static void gen_inline (Unit* u, Expr* p, Opnd arg, Dst d) {
     out0(u, "LE_%d: ;", end);
 }
 
+// A lambda that takes more than the first value (multi M9).
+static int lam_multi (Expr* p) {
+    return p!=NULL && p->tag==E_PROTO && (p->u.proto.dots || p->u.proto.n>1);
+}
+
+// The values of a tested expression, in `vs` (see a_vals_pack), with the
+// first one in a new temporary.
+static Opnd gen_vals (Unit* u, Expr* e, const char* vs) {
+    Dst m = dst_multi(u);
+    gen(u, e, m);
+    out(u, "a_vals_pack(&%s, %s);", vs, m.n);
+    Opnd c = opnd_tmp(u);
+    out(u, "a_cpy(&%s, a_vals_at(%s, 0));", c.c, vs);
+    return c;
+}
+
 // if, ifs, match: a chain of tests. The body of the first case that
 // holds gives the value, and receives the tested value if it is a
-// lambda.
+// lambda. The test is on the first value; a lambda gets the others after
+// it (multi M9): the head of `match`, the condition of `if` and `ifs`.
 static void gen_ifs (Unit* u, Expr* e, Dst d) {
+    // the values, if a lambda takes more than the first
+    int multi = 0;
+    for (int i=0; i<e->u.ifs.n; i++) {
+        Case* cs = &e->u.ifs.cases[i];
+        multi |= lam_multi(cs->body) || (cs->test && lam_multi(cs->cnd));
+    }
+    Opnd vs = opnd_c(NULL);
+    if (multi) {
+        vs = opnd_tmp(u);
+    }
+
     Opnd h = opnd_c(NULL);
-    if (e->u.ifs.head != NULL) {
+    if (e->u.ifs.head == NULL) {
+        // ifs
+    } else if (multi) {
+        h = gen_vals(u, e->u.ifs.head, vs.c);
+    } else {
         h = gen_expr(u, e->u.ifs.head);
     }
 
     for (int i=0; i<e->u.ifs.n; i++) {
         Case* cs = &e->u.ifs.cases[i];
+        // the values that go to the lambda of the body
+        const char* cvs = NULL;
         Opnd c;
         if (h.c == NULL) {
             // ifs: the condition itself
-            c = (cs->cnd == NULL) ? opnd_c("a_bool(1)") :
-                                    gen_expr(u, cs->cnd);
+            if (cs->cnd == NULL) {
+                c = opnd_c("a_bool(1)");
+            } else if (lam_multi(cs->body)) {
+                c = gen_vals(u, cs->cnd, vs.c);
+                cvs = vs.c;
+            } else {
+                c = gen_expr(u, cs->cnd);
+            }
         } else if (cs->test) {
             // match: lambda applied to the head
             Opnd arg = opnd_tmp(u);
             out(u, "a_cpy(&%s, %s);", arg.c, h.c);
             c = opnd_tmp(u);
-            gen_inline(u, cs->cnd, arg, dst_slot(c.c));
+            gen_inline(u, cs->cnd, arg, vs.c, dst_slot(c.c));
+            cvs = vs.c;
         } else {
             // match: the head, if it is the case value (or else)
             c = opnd_tmp(u);
@@ -2361,6 +2406,7 @@ static void gen_ifs (Unit* u, Expr* e, Dst d) {
                 out(u, "}");
                 opnd_rel(u, x);
             }
+            cvs = vs.c;
         }
 
         out(u, "if (a_truthy(%s)) {", c.c);
@@ -2372,6 +2418,11 @@ static void gen_ifs (Unit* u, Expr* e, Dst d) {
             u->ind++;
             out(u, "int b = a_top;");
             out(u, "a_pushc(%s);", c.c);
+            if (cvs != NULL) {
+                out(u, "for (int i=1; i<a_vals_n(%s); i++) {", cvs);
+                out(u, "    a_pushc(a_vals_at(%s, i));", cvs);
+                out(u, "}");
+            }
             out_try(u, "a_call(%s, b)", f.c);
             switch (d.kind) {
                 case D_NONE:
@@ -2389,7 +2440,7 @@ static void gen_ifs (Unit* u, Expr* e, Dst d) {
             opnd_rel(u, f);
             opnd_rel(u, c);
         } else if (cs->body->tag == E_PROTO) {
-            gen_inline(u, cs->body, c, d);
+            gen_inline(u, cs->body, c, cvs, d);
         } else {
             opnd_rel(u, c);
             gen_block(u, &cs->body->u.block.es, d);
@@ -2408,6 +2459,9 @@ static void gen_ifs (Unit* u, Expr* e, Dst d) {
 
     if (h.c != NULL) {
         opnd_rel(u, h);
+    }
+    if (vs.c != NULL) {
+        opnd_rel(u, vs);
     }
 }
 
@@ -2896,9 +2950,15 @@ static const char* gen_task (Proto* p, Var** pars, int npar, List* body,
     for (int i=0; i<npar; i++) {
         out(&u, "a_name_arg(L[%d], D);", pars[i]->slot);
     }
-    // the value of the main chunk goes nowhere
-    gen_block(&u, body, (p==PROTO_MAIN || p->module) ? dst_none() :
-        dst_slot("t->ret"));
+    // the value of the main chunk goes nowhere; a task gives n values, as
+    // a function (multi M3)
+    if (p==PROTO_MAIN || p->module) {
+        gen_block(&u, body, dst_none());
+    } else {
+        Dst m = dst_multi(&u);
+        gen_block(&u, body, m);
+        out(&u, "a_task_ret(t, %s);", m.n);
+    }
 
     const char* sig = xfmt(
         "static AStatus %s (ATask* t, ATrail* tr, AKind k)", name);
@@ -2909,8 +2969,7 @@ static const char* gen_task (Proto* p, Var** pars, int npar, List* body,
     unit_emit(&u, c);
     buf_add(c, "    if (st == A_RETURN) {\n");
     buf_add(c, "        st = A_OK;\n");
-    buf_add(c, "        a_pay_take(&t->ret, 0);\n");
-    buf_add(c, "        a_pay_clear();\n");
+    buf_add(c, "        a_task_ret(t, -1);\n");
     buf_add(c, "    }\n");
     buf_add(c, "    return st;\n");
     buf_add(c, "}\n\n");
@@ -3757,11 +3816,14 @@ static void gen_emit (Unit* u, Expr* e) {
     if (e->u.emit.to != NULL) {
         to = gen_expr(u, e->u.emit.to);
     }
-    Opnd v = gen_expr(u, e->u.emit.e);
+    // the head and the rest of the values (multi M1)
+    List es = { 1, &e->u.emit.e };
+    Dst m = dst_multi(u);
+    gen_args(u, &es, m.n);
     out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
-    out_try(u, "a_emit(%s, %s)", to.c, v.c);
+    out_try(u, "a_emit_n(%s, a_top - %s)", to.c, m.n);
+    out(u, "a_settop(a_top - %s);", m.n);
     opnd_rel(u, to);
-    opnd_rel(u, v);
 }
 
 ///////////////////////////////////////////////////////////////////////////////

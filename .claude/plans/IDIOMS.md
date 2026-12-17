@@ -425,6 +425,27 @@ loop e on :button -> filter \{ it.press } { <...> }
 loop e on :mouse.button.dn { <...> }
 ```
 
+### Few positional values go after the head; named data is a tagged table (the author, atmos-multi M8, 2026-12-17)
+
+An event, a `throw` or an `escape` is a head plus the rest. A few values
+read at once by position go after the head, with no table; fields with
+names, a filter in the pattern, or data kept or passed on whole are a
+tagged table. The ports do not migrate.
+
+```
+;; not
+emit :move [dx=dx, dy=dy]
+loop e on :move { walk(e.dx, e.dy) }
+
+;; but
+emit :move, dx, dy
+loop _, dx, dy on :move { walk(dx, dy) }
+
+;; and a table when it has names to filter or to keep
+emit :key.dn [k=:escape, mod=:shift]
+await :key.dn [k=:escape]
+```
+
 ### A pause lets through the events that close a pair (atmos#141)
 
 A `mute` that pauses a part of the program names in its pattern the

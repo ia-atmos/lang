@@ -1,5 +1,5 @@
-:dyn
+:Out	:dyn
 2
 :ret
 false	:E
-:through
+:X	:through

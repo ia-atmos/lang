@@ -127,9 +127,11 @@ static AVal it_new (AFn fn, int n, int m, AVal* vs) {
 // -> f` (atmos-await): the event that the pattern matched, once, or
 // `nil, :todo` while it holds none. It also keeps the step that the pipes
 // gave at that event, for the await to take (`$evget`).
-// caps: the event, the number of values of the step (-1: none), and the
-// values
+// caps: the number of values of the event (nil: none), the number of
+// values of the step (-1: none), the values of the step, and the values
+// of the event: all of them, as a source of `iter` gives (multi M5)
 #define EV_MAX 8
+#define EV_VS  (2 + EV_MAX)
 static AStatus ev_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
@@ -137,7 +139,11 @@ static AStatus ev_next (AFunc* self, int argc, AVal* argv) {
     if (c[0].type == A_NIL) {
         return ret_end(-1);
     }
-    a_pushm(&c[0]);
+    int n = (int) c[0].u.i;
+    c[0] = a_nil();
+    for (int i=0; i<n; i++) {
+        a_pushm(&c[EV_VS+i]);
+    }
     return A_OK;
 }
 
@@ -146,7 +152,7 @@ static AStatus ev_src (AFunc* self, int argc, AVal* argv) {
     (void) self;
     (void) argc;
     (void) argv;
-    AVal F = it_new(ev_next, 2 + EV_MAX, 0, NULL);
+    AVal F = it_new(ev_next, 2 + 2*EV_MAX, 0, NULL);
     a_iter_tag(F, A_ITER_SOURCE);
     A_FUNC_OF(F)->caps[1] = a_int(-1);
     a_push(F);
@@ -160,11 +166,28 @@ static AStatus ev_src (AFunc* self, int argc, AVal* argv) {
 // caps: the source, the pipes
 static AStatus ev_pred (AFunc* self, int argc, AVal* argv) {
     AVal* fc = A_FUNC_OF(self->caps[0])->caps;
-    a_cpy(&fc[0], arg(argc, argv, 0));     // nil: a pull with no event
+    // no values: a pull with no event; an event `nil` is not seen, since
+    // a first `nil` would end the source
+    if (argc>0 && argv[0].type==A_NIL) {
+        argc = 0;
+    }
+    if (argc > EV_MAX) {
+        return a_error("invalid pipe : expected at most %d values", EV_MAX);
+    }
+    fc[0] = (argc > 0) ? a_int(argc) : a_nil();
+    for (int i=0; i<argc; i++) {
+        a_cpy(&fc[EV_VS+i], argv[i]);
+    }
     int base = a_top;
     int n;
     AStatus st = pull(self->caps[1], &n);
-    a_clr(&fc[0]);
+    // what the pipes did not take
+    if (fc[0].type != A_NIL) {
+        for (int i=0; i<argc; i++) {
+            a_clr(&fc[EV_VS+i]);
+        }
+    }
+    fc[0] = a_nil();
     if (st != A_OK) {
         return st;
     }

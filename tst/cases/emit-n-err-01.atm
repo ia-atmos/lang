@@ -1,0 +1,10 @@
+;; the rest follows the rules of the event: a pinned value may not leave
+;; its block
+spawn {
+    val e, a = await :X
+    print(e, a)
+}
+do {
+    pin v = [1]
+    emit @:global :X, v
+}

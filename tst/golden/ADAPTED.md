@@ -22,6 +22,10 @@ in double quotes, in every case, which are not listed here one by one.
 | `0009-print-9-1-2` | operators that became functions |  |
 | `0010-print-2-3-2` | rewritten |  |
 | `0021-do-2` |  | an expression may be a statement |
+| `0023-do-0` | the tag of `escape` stays, as the head of a `throw` (multi M2) |  |
+| `0024-do-1` | the tag of `escape` stays, as the head of a `throw` (multi M2) |  |
+| `0025-do-2` | the tag of `escape` stays, as the head of a `throw` (multi M2) |  |
+| `0030-test-2` | the tag of `escape` stays, as the head of a `throw` (multi M2) |  |
 | `0039-var-3` |  | the error has another message |
 | `0043-set-2-multi` |  | val is immutable, also in a multiple declaration |
 | `0046-table-1` |  | indexes start at 0 |
@@ -137,3 +141,5 @@ in double quotes, in every case, which are not listed here one by one.
 | `0479-task-promote-nil-arg-1` | a spawn is not the last statement of its block |  |
 | `0484-task-promote-nontask-err-1` | a spawn is not the last statement of its block |  |
 | `0489-timers-3-periodic-catch-up` |  | indexes start at 0 |
+| `0502-spawn-escape-pre` | the tag of `escape` stays, as the head of a `throw` (multi M2) |  |
+| `0503-spawn-escape-pos` | the tag of `escape` stays, as the head of a `throw` (multi M2) |  |
