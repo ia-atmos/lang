@@ -6,7 +6,7 @@ true	true	false	true
 :Z	:T.X	false	true
 nil	:P	true
 :file	true
-nil	nil	nil	nil	nil	nil
+nil	nil	nil	nil	:X	nil
 :R	1
 :circle	:rect	:other
 :Op	:a	:b
