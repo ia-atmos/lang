@@ -1,0 +1,26 @@
+;; a pattern of tags keeps its shape from one await to the next, in each
+;; trail: `||`, `&&` and `!` start again with no state left
+task T (id) {
+    loop {
+        val e = await <:a || :b>
+        print(id, :or, e)
+        until e == :b
+    }
+    val x, y = await <:a && :b>
+    print(id, :and, x, y)
+    val z = await <:a && :b>
+    print(id, :and, z)
+    val n = await <!:a>
+    print(id, :not, n)
+}
+pin ts = tasks()
+spawn @ts T(1)
+spawn @ts T(2)
+emit :a
+emit :a
+emit :b
+emit :b
+emit :a
+emit :a
+emit :b
+emit :c
