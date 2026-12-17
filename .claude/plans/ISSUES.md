@@ -2155,3 +2155,15 @@ waits. The race was not reproduced here, with or without the lock.
 Merged on the author's "sim". Gate on the merged tree: clean, asan
 make test 0 fail (19 fsanitize; cases 979), test-cfgs 96; main then
 moved by .claude only.
+
+## 2026-12-17: static pattern of `||` (merged c2cf7b79)
+doom measured ~3,470 instructions per wake for `await <:tic || :end>`:
+the pattern tree was calloc'd and freed per await. Now a pattern with
+no spawn keeps its nodes in an arena of the trail (ATrailX.pa); with
+tags only under `!`/`&&`/`||` (patt_const), the shape is built once
+per trail and site and each await only resets its state. Per wake, 300
+tasks x 1000: directed 3,468 -> 1,806, `emit @ts` 2,861 -> 1,200 (plain
+`await :tic` 1,474 / 867). The free list alternative was declined.
+Merged on the author's "sim". Gate: asan make test 0 fail (19
+fsanitize; cases 981), test-cfgs 96; TSan 8 cases 0 warnings; port
+compile identical to main.
