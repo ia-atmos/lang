@@ -1386,7 +1386,10 @@ typedef struct ATask {
     int      mod;
     // the table of the fields (`t.x`), made on the first write
     AVal     fields;
+    // its final values (multi M3): the value itself, or with `nret>1`
+    // an internal table of them, which is pinned and released as one
     AVal     ret;
+    int      nret;
     // pool it was spawned in, for identification only
     struct ATasks* pool;
     // the tasks of a pool that were not freed yet, alive or not
@@ -1559,6 +1562,10 @@ AStatus a_abort (AVal v);
 
 // emit @to (evt): `to` is nil for the default target.
 AStatus a_emit (AVal to, AVal evt);
+
+// The final values of a task: the top `n` values of the stack, or the
+// payload with `n<0` (multi M3).
+void a_task_ret (struct ATask* t, int n);
 
 // emit @to e, v1, v2: the values on the stack from `base` (multi M1).
 AStatus a_emit_n (AVal to, int base);

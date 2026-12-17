@@ -9,7 +9,7 @@ task U () {
 }
 pin u = spawn U()
 spawn (task () {
-    val v, x = await(u)             ;; the value only
+    val v, x = await(u)             ;; the values, as a function (multi M3)
     print(v, x)
 })()
 emit(:go)

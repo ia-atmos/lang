@@ -607,22 +607,70 @@ static void pay1 (AVal v) {
 // (`await T()`) gives its value away, as a call does: nobody else has the
 // task, and the value comes out with no other reference, so that it may
 // be pinned.
+// The final values of a task, as a function gives them (multi M3).
+static void pay_rets (ATask* t) {
+    if (t->nret <= 1) {
+        a_pay_addc(t->ret);
+        return;
+    }
+    ATab* tb = A_TAB_OF(t->ret);
+    for (int i=0; i<t->nret; i++) {
+        a_pay_addc(a_tab_get(tb, a_int(i)));
+    }
+}
+
 static void pay_task (AVal t, int own) {
     a_pay_clear();
-    if (own) {
-        a_pay_add(A_TASK_OF(t)->ret);
-        A_TASK_OF(t)->ret = a_nil();
+    ATask* x = A_TASK_OF(t);
+    if (own && x->nret<=1) {
+        a_pay_add(x->ret);
+        x->ret = a_nil();
     } else {
-        a_pay_addc(A_TASK_OF(t)->ret);
+        pay_rets(x);
+        if (own) {
+            // the table goes: the values come out with no other reference
+            a_clr(&x->ret);
+            x->nret = 0;
+        }
     }
 }
 
 // The results of `await :any ts`: the task that terminated, then its
-// final value (events E4).
+// final values (events E4, multi M3).
 static void pay_any (AVal t) {
     a_pay_clear();
     a_pay_addc(t);
-    a_pay_addc(A_TASK_OF(t)->ret);
+    pay_rets(A_TASK_OF(t));
+}
+
+// The final values of a task, from the top `n` values of the stack, or
+// from the payload with `n<0` (a `return`).
+void a_task_ret (ATask* t, int n) {
+    int pay = (n < 0);
+    AVal* vs = pay ? a_pay : &a_stk[a_top-n];
+    if (pay) {
+        n = a_pay_n;
+    }
+    a_clr(&t->ret);
+    if (n <= 1) {
+        t->ret  = (n == 1) ? vs[0] : a_nil();
+        t->nret = n;
+        if (n == 1) {
+            a_inc(t->ret);
+        }
+    } else {
+        AVal tb = a_tab();
+        for (int i=0; i<n; i++) {
+            a_tab_set(A_TAB_OF(tb), a_int(i), vs[i]);
+        }
+        t->ret  = tb;
+        t->nret = n;
+    }
+    if (pay) {
+        a_pay_clear();
+    } else {
+        a_settop(a_top - n);
+    }
 }
 
 // Calls a predicate on a value. The result is the first value

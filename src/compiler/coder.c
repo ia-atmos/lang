@@ -2896,9 +2896,15 @@ static const char* gen_task (Proto* p, Var** pars, int npar, List* body,
     for (int i=0; i<npar; i++) {
         out(&u, "a_name_arg(L[%d], D);", pars[i]->slot);
     }
-    // the value of the main chunk goes nowhere
-    gen_block(&u, body, (p==PROTO_MAIN || p->module) ? dst_none() :
-        dst_slot("t->ret"));
+    // the value of the main chunk goes nowhere; a task gives n values, as
+    // a function (multi M3)
+    if (p==PROTO_MAIN || p->module) {
+        gen_block(&u, body, dst_none());
+    } else {
+        Dst m = dst_multi(&u);
+        gen_block(&u, body, m);
+        out(&u, "a_task_ret(t, %s);", m.n);
+    }
 
     const char* sig = xfmt(
         "static AStatus %s (ATask* t, ATrail* tr, AKind k)", name);
@@ -2909,8 +2915,7 @@ static const char* gen_task (Proto* p, Var** pars, int npar, List* body,
     unit_emit(&u, c);
     buf_add(c, "    if (st == A_RETURN) {\n");
     buf_add(c, "        st = A_OK;\n");
-    buf_add(c, "        a_pay_take(&t->ret, 0);\n");
-    buf_add(c, "        a_pay_clear();\n");
+    buf_add(c, "        a_task_ret(t, -1);\n");
     buf_add(c, "    }\n");
     buf_add(c, "    return st;\n");
     buf_add(c, "}\n\n");
