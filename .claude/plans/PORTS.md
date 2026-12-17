@@ -301,8 +301,10 @@ its example; this is the map.
 - The kind of an entity (a side, a sort) is the tag of its task,
   given at the spawn (`spawn :L Ship(...)`); tests go through the tag
   hierarchy.
-- `pub` is the plain data that others read; with one datum, `pub` is
-  that datum.
+- The data of an entity are fields of its task (`set task.x = v`,
+  read as `t.x`); the value it gives at its end is awaited
+  (`await t`). Its events are awaited at it (`await @t :x`), and a
+  phase it reaches is a label others await (`await @t :lbl`).
 - What is visible while something lives is a task spawned by it; the
   drawing goes in a `spawn { }` at the start, and the body reads as
   the life, in sequence.

@@ -846,3 +846,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-pingus review done (137264d): pingu action as task state with request/reply events, level end on :pingu.out, scroll and music as tasks; demos 146/8/5 unchanged; nothing pending on the author; PORTS notes added.
 - pico-1oom review done (d4ac87c..ff208c0): ~60 state variables found, 34 removed, logic loops calling the UI as tasks (#109, the author's "2"), all oracles identical; nothing with the author; PORTS notes added.
 - pico-frescogo review done (e450cd9): state variables and clock/score polling removed (await of time, :placar event), goldens moved one frame with the author's approval; var saque kept (no key repeat flag, atmos#226). All eight ports reported.
+- events merged (lang a18129be): pub gone, await t gives v, @t events, labels as events, natives as places; IDIOMS and PORTS revised to fields (task.x / t.x). Port migration to ask the author.

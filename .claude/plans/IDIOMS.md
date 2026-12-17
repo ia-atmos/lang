@@ -272,11 +272,11 @@ qualified. Several arguments go as a group.
 
 ```
 ;; not
-(iter.v(g.pingus) -> any \(t) { zone(t.pub) } -> run)
+(iter.v(g.pingus) -> any \(t) { zone(t.pos) } -> run)
 (iter.range(0, w + 1) -> any \(x) { ... } -> run)
 ["en"] <++ (iter.v(data_load("data/po/index.atm")) -> filter \{ it.texts >= 100 } -> map \{ it.lang })
 ;; but
-(g.pingus -> iter.v -> any \(t) { zone(t.pub) } -> run)
+(g.pingus -> iter.v -> any \(t) { zone(t.pos) } -> run)
 ((0, w + 1) -> iter.range -> any \(x) { ... } -> run)
 ["en"] <++ ("data/po/index.atm" -> data_load -> iter.v -> filter \{ it.texts >= 100 } -> map \{ it.lang })
 ```
@@ -609,17 +609,17 @@ if m.at == nil {                    ;; a new offer, not a loaded mission
 
 ```
 ;; not
-watching true -> filter \{ pub.x>1 } {
+watching true -> filter \{ task.pos.x>1 } {
     watching :collided { par { <move> } with { <draw> } }
-    spawn @deads Dead(pub)
+    spawn @deads Dead(task.pos)
 }
 
 ;; but (birds-08)
 par :any {
     await :collided
-    spawn @deads Dead(pub)
+    spawn @deads Dead(task.pos)
 } with {
-    loop us on :clock { <move> ; until (pub.x > 1) }
+    loop us on :clock { <move> ; until (task.pos.x > 1) }
 } with {
     loop on :draw { <draw> }
 }
@@ -735,7 +735,7 @@ loop e on :mouse.button.dn -> filter \{ it.button == :left && it.status.double }
     <...>
 }
 until (rect.x<0 || rect.x>1 || rect.y<0 || rect.y>1)
-if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.pub,t2.pub) { <...> }
+if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.rect,t2.rect) { <...> }
 ```
 
 ### Exclusive cases go in an `ifs` (env-iup#22)
@@ -845,25 +845,28 @@ print("Tick", i)
 ### A kind is the tag of the task, given at the spawn (the author, env-pico rocks, 2026-12-15)
 
 The kind of a task (a side, a sort of object) is the tag of the task
-itself, given at the spawn (atmos#216), and `pub` is the plain data. A
+itself, given at the spawn (atmos#216), and its data are plain fields
+(`task.rect`). A
 task it spawns for the same side (a shot of a ship) takes the same tag,
 `tag(task, me)` with `me = tag(task)`; no `:L.shot`.
 
 ```
 ;; not
-set pub = :M [ rect=rect ]
-(t1.pub ?? :L) && (t2.pub ?? :L)
+set task.rect = :M [ ... ]
+(t1.rect ?? :L) && (t2.rect ?? :L)
 
 ;; but
 spawn @meteors :M ts.Meteor [...]
 L = spawn :L ts.Ship(shots.L)
-if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.pub,t2.pub) { <...> }
+if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.rect,t2.rect) { <...> }
 ```
 
-### A task with one public field makes `pub` that value (the author's env-pico edits, 2026-12-14)
+### The data of a task are its fields (events, lang a18129be, 2026-12-17)
 
-When a task exposes a single piece of data, `pub` is the data itself, not a
-table that holds it: birds `set pub = ['%', ...]`, storm `set pub = phy`.
+`pub` is gone. A task writes its data as fields, `set task.x = v`,
+and others read `t.x`. A value that a task gives at its end is awaited
+(`val v = await t`), not read from a field. Name each field after what
+it holds (`task.rect`, `task.pos`), also when there is only one.
 
 ### A constant table is a frozen literal on the call itself (env-pico#65, #76; atmos#214; the author's env-pico edits, 2026-12-14)
 
@@ -916,11 +919,11 @@ name is written once. A single name taken from a module stays a copy.
 ;; not
 val O = import "object.atm"
 val COL, HIT, PLAYER, KIND = O.COL, O.HIT, O.PLAYER, O.KIND
-set pub = [resp=HIT.FORCE]
+set task.resp = HIT.FORCE
 
 ;; but
 val O = import "object.atm"
-set pub = [resp=O.HIT.FORCE]
+set task.resp = O.HIT.FORCE
 
 ;; a single name stays a copy
 val BADGUYS = (import "badguy.atm").BADGUYS
