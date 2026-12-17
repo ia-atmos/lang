@@ -2167,3 +2167,14 @@ tasks x 1000: directed 3,468 -> 1,806, `emit @ts` 2,861 -> 1,200 (plain
 Merged on the author's "sim". Gate: asan make test 0 fail (19
 fsanitize; cases 981), test-cfgs 96; TSan 8 cases 0 warnings; port
 compile identical to main.
+
+## 2026-12-17: emit at a place out of its block (merged 238bd7c9)
+sdl-flare: `emit @pub :x` from a task of a module's pool did not wake
+`await @(mod.t) :x` in main. The second traversal of an emit at a
+place covered only the subtree of the holder of the place (at_owner);
+a `set :out` or a module takes the reference out of it (also in one
+file: a pool pinned in a task, `set :out g.t = ...`). Now a place marked
+by `set :out` (ANode.out), or held by a module's task, is looked for
+from the root. Cases at-mod-01, at-out-01; manual, events at a place.
+Merged on the author's "sim". Gate: asan make test 0 fail (19
+fsanitize; cases 983), test-cfgs 96; TSan 8 cases 0 warnings.
