@@ -338,7 +338,8 @@ Each kind of value has its own rule:
 | table, task instance, pool   | given at creation, changed by `tag(v,:T)` |
 | function, task prototype     | given at creation, fixed                  |
 | native                       | its C kind, fixed                         |
-| nil, boolean, number, string, tag | none: `tag(v)` is `nil`              |
+| nil, boolean, number, string | none: `tag(v)` is `nil`                   |
+| tag                          | itself: `tag(:x)` is `:x`                 |
 
 A function or task prototype takes its tag after its name, or after `func`,
 `task` or `\` when anonymous (`func f :T (x) {...}`, `func :T (x) {...}`,
@@ -5814,7 +5815,9 @@ The examples of this manual assume that the modules they use are imported.
   A type is tested with `??` or [`is.type`](#is), which accept the subtypes:
   `v ?? :xtask`, `1 ?? :number`
 - `tag(v)`: the [tag](#hierarchical-tags) of `v`, or `nil`
-  for no tag; a native has its C kind as its tag
+  for no tag; a native has its C kind as its tag; a tag is its own tag
+  (`tag(:x)` is `:x`), so `tag(e)` names an event that is a tag or a
+  tagged table alike
 - `tag(v, t)`: changes the tag of the table, task instance or pool `v` to
   `t`, a tag or `nil`, and evaluates to `v`; any other value raises an
   error (`invalid tag : a function keeps the tag of its creation`)

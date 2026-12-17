@@ -117,14 +117,15 @@ static AStatus std_type (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// tag(v): the tag of a value, or nil (atmos-lang#180).
+// tag(v): the tag of a value, or nil (atmos-lang#180); a tag is its own
+// tag (atmos#227).
 // tag(v, t): changes the tag of a table, a task or a pool to `t`, a
 // string or nil; returns `v`.
 static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
     if (argc < 2) {
-        AVal t = a_tagof(v);
+        AVal t = (v.type == A_TAG) ? v : a_tagof(v);
         a_inc(t);
         a_push(t);
         return A_OK;

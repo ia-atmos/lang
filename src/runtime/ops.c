@@ -65,7 +65,8 @@ int a_is_tag (AVal v, AVal t) {
         // the common case, with no call: the index of its tag
         return v.u.o->tag!=0 && a_tag_under(a_tag_str(v.u.o->tag), t);
     }
-    AVal tag = a_tagof(v);
+    // a tag is its own tag, as `tag(v)` gives (atmos#227)
+    AVal tag = (v.type == A_TAG) ? v : a_tagof(v);
     return (tag.type != A_NIL) && a_tag_under(tag, t);
 }
 
@@ -206,8 +207,8 @@ int a_is_sub (AVal a, AVal b) {
 // a ?? b: is.type(a, b) || is.tag(a, b) || is.sub(a, b)
 int a_is (AVal v, AVal x) {
     if (x.type == A_TAG) {
-        // the same, with no tests that cannot hold: a tag has no tag, and
-        // only a tag is a subtype of a tag (atmos#98)
+        // the same, with no tests that cannot hold: a tag is its own tag
+        // (atmos#227), and only a tag is a subtype of a tag (atmos#98)
         if (v.type == A_TAG) {
             return a_tag_under(v, x) || a_is_type(v, x);
         }
