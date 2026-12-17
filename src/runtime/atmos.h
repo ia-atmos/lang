@@ -1563,6 +1563,9 @@ AStatus a_abort (AVal v);
 // emit @to (evt): `to` is nil for the default target.
 AStatus a_emit (AVal to, AVal evt);
 
+// emit @to e, v1, v2: the values on the stack from `base` (multi M1).
+AStatus a_emit_n (AVal to, int base);
+
 // Await patterns are built from the leaves up, then handed to
 // `a_await`. Values are borrowed; operands are taken over.
 
@@ -2500,10 +2503,15 @@ void atm_free (void);
 // External event, with the global target.
 AStatus atm_emit (AVal evt);
 
+// The same, with `n` values: the head `vs[0]`, which the patterns match,
+// and the rest, which go along to who matches it (multi M1).
+AStatus atm_emit_n (const AVal* vs, int n);
+
 // External event to one task or pool (and what it holds), with no
 // traversal of the rest of the program. An exit that the task raises
 // goes to who holds it, as in a broadcast, and not to the caller.
 AStatus atm_emit_to (AVal to, AVal evt);
+AStatus atm_emit_to_n (AVal to, const AVal* vs, int n);
 
 // Advances the clock, in milliseconds.
 AStatus atm_step (uint32_t ms);

@@ -1,0 +1,29 @@
+;; who awaits gets the head and the rest (multi M2), in each construct
+spawn {
+    loop e, a, b on :X {
+        print(:loop, e, a, b)
+    }
+}
+spawn {
+    val ok, e, a = watching :Y {
+        await false
+    }
+    print(:watching, ok, e, a)
+}
+spawn {
+    val e, a = await <:Z || :W>
+    print(:or, e, a)
+    val x, y = await <:Z && :W>
+    print(:and, x, y)
+}
+spawn {
+    val e, a = await <!:X>
+    print(:not, e, a)
+}
+emit :X, 1, 2
+emit :Y, 3
+emit :W, 4
+emit :Z, 5
+emit :W, 6
+emit :X [1], 7
+print(:end)

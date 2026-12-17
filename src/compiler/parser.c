@@ -2593,13 +2593,12 @@ static Expr* parser_1_prim_ (void) {
                 }
             }
         }
-        // emit e  |  emit (e)
+        // emit e  |  emit e, v1, v2  |  emit (e, v1, v2): a head, which
+        // the patterns match, and the rest, which go along (multi M1)
         if (starts_expr()) {
-            Expr* evt = parser();
-            if (evt->tag == E_LIST) {
-                err(tk, "expected single argument");
-            }
-            // an event is a single value anyway
+            Expr* evt = parser_exprs();
+            // `emit(g())` passes all the values of `g`, by the rule of
+            // lists, as `throw(g())`
             if (evt->tag == E_PARENS) {
                 evt = evt->u.parens.e;
             }
@@ -2612,10 +2611,16 @@ static Expr* parser_1_prim_ (void) {
         if (call->tag != E_CALL) {
             err(tk, "expected call syntax");
         }
-        if (call->u.call.es.n != 1) {
-            err(tk, "expected single argument");
+        if (call->u.call.es.n == 1) {
+            e->u.emit.e = call->u.call.es.v[0];
+        } else {
+            if (call->u.call.es.n == 0) {
+                err(tk, "expected argument");
+            }
+            Expr* l = mk(E_LIST, tk);
+            l->u.list.es = call->u.call.es;
+            e->u.emit.e = l;
         }
-        e->u.emit.e = call->u.call.es.v[0];
         return parser_7_out(e);
 
     // await P

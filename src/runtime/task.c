@@ -239,6 +239,24 @@ static AVal     EVT_AT;
 static int      EVT_PH = 0;
 static uint32_t EVT_T1 = 0;
 
+// The values after the head of the event (multi M1): they go along to
+// who matches the head, as the values of a `throw`.
+static AVal*    EVT_RS = NULL;
+static int      EVT_RN = 0;
+// the values after the head that the next emit takes (`a_emit_n`)
+static AVal*    NEXT_RS = NULL;
+static int      NEXT_RN = 0;
+
+// The values of the event that a pattern matched: the head, then the
+// rest (multi M2).
+static void pay_evt (AVal evt) {
+    a_pay_clear();
+    a_pay_addc(evt);
+    for (int i=0; i<EVT_RN; i++) {
+        a_pay_addc(EVT_RS[i]);
+    }
+}
+
 // The label that the task `LAB_T` passes now, in `a_label`: the statement
 // that it names did not start, and the trails of its elements are not
 // those of this time.
@@ -444,9 +462,10 @@ static void at_match (ARoot* r, AVal evt, int* done) {
                     *done = 1;
                 }
             } else if (a_is(evt, r->pat)) {
-                a_pay_clear();
-                if (!lab) {
-                    a_pay_addc(evt);
+                if (lab) {
+                    a_pay_clear();
+                } else {
+                    pay_evt(evt);
                 }
                 *done = 1;
             }
@@ -474,9 +493,17 @@ static void at_match (ARoot* r, AVal evt, int* done) {
                 break;
             }
             if (r->kind == PK_ANYAT) {
+                // the task first (events E4), then the event
                 a_pay_clear();
                 a_pay_addc(EVT_AT);
-                a_pay_add(lab ? a_nil() : (a_inc(evt), evt));
+                if (lab) {
+                    a_pay_add(a_nil());
+                } else {
+                    a_pay_addc(evt);
+                    for (int i=0; i<EVT_RN; i++) {
+                        a_pay_addc(EVT_RS[i]);
+                    }
+                }
                 *done = 1;
             } else {
                 if (!lab) {
@@ -875,13 +902,13 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
     }
     switch (r->kind) {
         case PK_TRUE:
-            pay1(evt);
+            pay_evt(evt);
             *done = 1;
             break;
 
         case PK_IS:
             if (a_is(evt, r->v)) {
-                pay1(evt);
+                pay_evt(evt);
                 *done = 1;
             }
             break;
@@ -1121,7 +1148,7 @@ static AStatus patt_match1 (APatt* p, AVal evt, int* done) {
                 a_pay_clear();
                 return st;
             }
-            pay1(evt);
+            pay_evt(evt);
             *done = 1;
             return A_OK;
 
@@ -2699,15 +2726,18 @@ AStatus a_mute (AVal t, AVal mute, APatt** fs, int n) {
         AVal     oval  = EVT_VAL;
         AVal     oat   = EVT_AT;
         int      oph   = EVT_PH;
+        int      orn   = EVT_RN;
         EVT_TIME = ++TIME;
         EVT_VAL  = a_int(0);
         EVT_AT   = a_nil();
         EVT_PH   = 0;
+        EVT_RN   = 0;
         st = emit_node(x, EVT_TIME, EVT_VAL);
         EVT_TIME = otime;
         EVT_VAL  = oval;
         EVT_AT   = oat;
         EVT_PH   = oph;
+        EVT_RN   = orn;
         if (st==A_OK && me && !x->dead && !x->doomed && !x->muted) {
             st = mute_deliver(x, NULL, NULL, 0, NSOLO!=0);
         }
@@ -2756,11 +2786,13 @@ static AStatus mute_deliver (ANode* n, ATask* t, ATrail* tr, int b, int C) {
     uint32_t omute = MUTE_TIME;
     AVal     oat   = EVT_AT;
     int      oph   = EVT_PH;
+    int      orn   = EVT_RN;
     EVT_TIME  = ++TIME;
     EVT_VAL   = e;
     MUTE_TIME = EVT_TIME;
     EVT_AT    = a_nil();
     EVT_PH    = 0;
+    EVT_RN    = 0;
     AStatus st = (n != NULL) ? emit_node(n, EVT_TIME, e)
                              : EMIT_TRAIL(C)(t, tr, EVT_TIME, e);
     EVT_TIME  = otime;
@@ -2768,6 +2800,7 @@ static AStatus mute_deliver (ANode* n, ATask* t, ATrail* tr, int b, int C) {
     MUTE_TIME = omute;
     EVT_AT    = oat;
     EVT_PH    = oph;
+    EVT_RN    = orn;
     a_dec(e);
     return st;
 }
@@ -3012,6 +3045,13 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     AVal     oat   = EVT_AT;
     int      oph   = EVT_PH;
     uint32_t ot1   = EVT_T1;
+    AVal*    ors   = EVT_RS;
+    int      orn   = EVT_RN;
+    // the rest of the values goes with this emit only
+    EVT_RS   = NEXT_RS;
+    EVT_RN   = NEXT_RN;
+    NEXT_RS  = NULL;
+    NEXT_RN  = 0;
     EVT_TIME = ++TIME;
     EVT_VAL  = evt;
     EVT_AT   = a_nil();
@@ -3029,7 +3069,11 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     }
     // a native value holds nothing: no first traversal
     AStatus st = (n == NULL) ? A_OK : emit_node(n, EVT_TIME, evt);
-    if (st==A_OK && own!=NULL && NAT>0 && at_reach(own,evt,at)) {
+    int reach = (own!=NULL && NAT>0 && at_reach(own,evt,at));
+    for (int i=0; reach && i<EVT_RN; i++) {
+        reach = at_reach(own, EVT_RS[i], at);
+    }
+    if (st==A_OK && reach) {
         EVT_T1   = EVT_TIME;
         EVT_TIME = ++TIME;
         EVT_AT   = at;
@@ -3047,11 +3091,13 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     EVT_AT   = oat;
     EVT_PH   = oph;
     EVT_T1   = ot1;
+    EVT_RS   = ors;
+    EVT_RN   = orn;
     AStatus st2 = ctx_here();
     return (st == A_OK) ? st2 : st;
 }
 
-static AStatus emit_nat (AVal to, AVal evt);
+static AStatus emit_nat (AVal to, AVal evt, AVal* rs, int rn);
 
 static AStatus emit_top (ANode* n, AVal evt) {
     return emit_top_at(n, evt, a_nil());
@@ -3224,7 +3270,37 @@ static AStatus emit_chk (ANode* n, AVal evt, int anc) {
     return a_err_pinned(evt);
 }
 
+static AStatus emit_vals (AVal to, AVal evt, AVal* rs, int rn);
+
 AStatus a_emit (AVal to, AVal evt) {
+    return emit_vals(to, evt, NULL, 0);
+}
+
+// The values of the event are on the stack from `base`: the head, which
+// the patterns match, and the rest, which go along (multi M1).
+AStatus a_emit_n (AVal to, int base) {
+    int n = a_top - base;
+    AVal evt = (n > 0) ? a_stk[base] : a_nil();
+    int rn = (n > 1) ? n-1 : 0;
+    AVal fix[4];
+    AVal* rs = (rn <= 4) ? fix : malloc(rn * sizeof(AVal));
+    for (int i=0; i<rn; i++) {
+        rs[i] = a_stk[base+1+i];
+        a_inc(rs[i]);
+    }
+    AStatus st = emit_vals(to, evt, rs, rn);
+    for (int i=0; i<rn; i++) {
+        a_dec(rs[i]);
+    }
+    if (rs != fix) {
+        free(rs);
+    }
+    return st;
+}
+
+static AStatus emit_nat (AVal to, AVal evt, AVal* rs, int rn);
+
+static AStatus emit_vals (AVal to, AVal evt, AVal* rs, int rn) {
     ANode* n = NULL;
     int anc = 0;
 #ifdef ATM_THREAD
@@ -3247,7 +3323,7 @@ AStatus a_emit (AVal to, AVal evt) {
         return st;
     }
     if (to.type == A_NAT) {
-        return chk_aborted(emit_nat(to, evt));
+        return chk_aborted(emit_nat(to, evt, rs, rn));
     }
     if (n == NULL) {
         return A_OK;
@@ -3257,33 +3333,65 @@ AStatus a_emit (AVal to, AVal evt) {
         if (n != &ROOT.node) {
             return a_error("invalid emit : expected global");
         }
+        if (rn > 0) {
+            return a_error("invalid emit : unexpected values after time");
+        }
         return chk_aborted(emit_tick_v(evt, "emit"));
     }
+    // the rest follows the rules of the event itself (multi)
     if (emit_chk(n,evt,anc) != A_OK) {
         return A_ERROR;
     }
+    for (int i=0; i<rn; i++) {
+        if (emit_chk(n,rs[i],anc) != A_OK) {
+            return A_ERROR;
+        }
+    }
     evt_own(evt);
+    for (int i=0; i<rn; i++) {
+        evt_own(rs[i]);
+    }
     // a value is a place: who awaits at it also sees the event (events
     // E12, E16); a tag or a number is a reach
     AVal at = (to.type==A_XTASK || to.type==A_TASKS) ? to : a_nil();
+    NEXT_RS = rs;
+    NEXT_RN = rn;
     return chk_aborted(emit_top_at(n, evt, at));
 }
 
 // An event at a native value (events A8): only who awaits at it, in the
 // whole program. A pinned event may not leave the block of the value,
 // whose reference who awaits holds.
-static AStatus emit_nat (AVal to, AVal evt) {
-    if (a_isnum(evt)) {
-        return a_error("invalid emit : expected global");
-    }
+static AStatus nat_chk (AVal to, AVal v) {
 #ifndef ATM_PIN_UNCHECKED
-    int p = a_pdepth(evt);
+    int p = a_pdepth(v);
     int q = a_pdepth(to);
-    if (p>0 && !(q>0 && p<=q) && emit_chk(&ROOT.node,evt,0)!=A_OK) {
+    if (p>0 && !(q>0 && p<=q) && emit_chk(&ROOT.node,v,0)!=A_OK) {
         return A_ERROR;
     }
 #endif
+    (void) to; (void) v;
+    return A_OK;
+}
+
+static AStatus emit_nat (AVal to, AVal evt, AVal* rs, int rn) {
+    if (a_isnum(evt)) {
+        return a_error("invalid emit : expected global");
+    }
+    if (nat_chk(to, evt) != A_OK) {
+        return A_ERROR;
+    }
+    for (int i=0; i<rn; i++) {
+        if (nat_chk(to, rs[i]) != A_OK) {
+            return A_ERROR;
+        }
+    }
     evt_own(evt);
+    for (int i=0; i<rn; i++) {
+        evt_own(rs[i]);
+    }
+    NEXT_RS = rs;
+    NEXT_RN = rn;
     return emit_top_at(NULL, evt, to);
 }
 
@@ -3876,16 +3984,19 @@ AStatus a_label (ATask* t, ATrail* tr, int lab) {
     if (own != &ROOT.node) {
         a_inc(a_obj(&own->hdr));
     }
+    int      orn   = EVT_RN;
     EVT_TIME = ++TIME;
     EVT_T1   = EVT_TIME;
     EVT_VAL  = evt;
     EVT_AT   = at;
     EVT_PH   = 2;
+    EVT_RN   = 0;
     AStatus st = emit_node(own, EVT_TIME, evt);
     EVT_TIME = otime;
     EVT_VAL  = oval;
     EVT_AT   = oat;
     EVT_PH   = oph;
+    EVT_RN   = orn;
     EVT_T1   = ot1;
     LAB_T    = olt;
     LAB_L    = oll;
@@ -6031,13 +6142,28 @@ AStatus atm_stop (void) {
 }
 
 AStatus atm_emit (AVal evt) {
+    return atm_emit_n(&evt, 1);
+}
+
+AStatus atm_emit_n (const AVal* vs, int n) {
     if (atm_step_failed()) {
         return A_ERROR;
     }
+    AVal evt = (n > 0) ? vs[0] : a_nil();
+    AVal* rs = (AVal*) vs + 1;
+    int   rn = (n > 1) ? n-1 : 0;
     if (a_isnum(evt)) {
+        if (rn > 0) {
+            return atm_step_chk(a_error("invalid emit : unexpected values after time"));
+        }
         return atm_step_chk(emit_tick_v(evt, "emit"));
     }
     evt_own(evt);
+    for (int i=0; i<rn; i++) {
+        evt_own(rs[i]);
+    }
+    NEXT_RS = rs;
+    NEXT_RN = rn;
     return atm_step_chk(emit_top(&ROOT.node, evt));
 }
 
@@ -6062,18 +6188,23 @@ static ATask* node_holder (ANode* n, int* i) {
     return (ATask*) x;
 }
 
-static AStatus emit_to1 (AVal to, AVal evt);
+static AStatus emit_to1 (AVal to, AVal evt, AVal* rs, int rn);
 
 AStatus atm_emit_to (AVal to, AVal evt) {
+    return atm_emit_to_n(to, &evt, 1);
+}
+
+AStatus atm_emit_to_n (AVal to, const AVal* vs, int n) {
     if (atm_step_failed()) {
         return A_ERROR;
     }
-    return atm_step_chk(emit_to1(to, evt));
+    AVal evt = (n > 0) ? vs[0] : a_nil();
+    return atm_step_chk(emit_to1(to, evt, (AVal*)vs+1, (n > 1) ? n-1 : 0));
 }
 
-static AStatus emit_to1 (AVal to, AVal evt) {
+static AStatus emit_to1 (AVal to, AVal evt, AVal* rs, int rn) {
     if (to.type == A_NAT) {
-        return emit_nat(to, evt);
+        return emit_nat(to, evt, rs, rn);
     }
     if (to.type!=A_XTASK && to.type!=A_TASKS) {
         return a_error("invalid emit : expected task, pool, or native");
@@ -6083,6 +6214,9 @@ static AStatus emit_to1 (AVal to, AVal evt) {
     }
     ANode* n = (ANode*) to.u.o;
     evt_own(evt);
+    for (int i=0; i<rn; i++) {
+        evt_own(rs[i]);
+    }
 
     // Who holds the target, and who holds them, up to the main chunk,
     // each with the trail that spawned the one below. The chain is
@@ -6118,6 +6252,8 @@ static AStatus emit_to1 (AVal to, AVal evt) {
 
     // who awaits at the place also sees it (events E12)
     a_inc(to);
+    NEXT_RS = rs;
+    NEXT_RN = rn;
     AStatus st = emit_top_at(n, evt, to);
     a_dec(to);
 

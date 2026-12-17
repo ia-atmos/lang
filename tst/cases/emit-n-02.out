@@ -1,0 +1,7 @@
+:loop	:X	1	2
+:watching	false	:Y	3
+:not	:Y	3
+:or	:W	4
+:and	:Z	:W
+:loop	:X [1]	7	nil
+:end

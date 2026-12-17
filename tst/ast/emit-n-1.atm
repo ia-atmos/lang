@@ -1,0 +1,4 @@
+;; a head and the rest (multi M1)
+emit(1, 2)
+emit :X, 1, 2
+emit @t :y, 3

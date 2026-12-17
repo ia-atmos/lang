@@ -1,0 +1,3 @@
+==> ERROR:
+ v  emit-n-err-01.atm:9 (throw)
+==> invalid escape : table pinned at emit-n-err-01.atm:8

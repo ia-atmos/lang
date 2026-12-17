@@ -3757,11 +3757,14 @@ static void gen_emit (Unit* u, Expr* e) {
     if (e->u.emit.to != NULL) {
         to = gen_expr(u, e->u.emit.to);
     }
-    Opnd v = gen_expr(u, e->u.emit.e);
+    // the head and the rest of the values (multi M1)
+    List es = { 1, &e->u.emit.e };
+    Dst m = dst_multi(u);
+    gen_args(u, &es, m.n);
     out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
-    out_try(u, "a_emit(%s, %s)", to.c, v.c);
+    out_try(u, "a_emit_n(%s, a_top - %s)", to.c, m.n);
+    out(u, "a_settop(a_top - %s);", m.n);
     opnd_rel(u, to);
-    opnd_rel(u, v);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
