@@ -851,3 +851,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - IDIOMS: a field compared with a value goes in the pattern, a filter only for a computed condition (the author in env-iup#35, 94dd11e).
 - atmos#227: tag(:x) == :x, proposed by the author in doom; sent to atmos-lang.
 - the author in atmos: "multi merge" and #227 go ("quero que funcione o codigo"); both sent to atmos-lang.
+- PORTS: no request/reply events; read the label or field (the author, "1"). sdl-pingus told to move would/order to state labels and show the code to the author there.

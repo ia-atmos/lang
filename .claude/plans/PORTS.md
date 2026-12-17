@@ -399,11 +399,12 @@ its example; this is the map.
 
 **From the review of sdl-pingus** (2026-12-17):
 
-- Asking a task a question, used there in place of global checks of
-  its state: emit an event whose payload has a reply field (`ok=false`),
-  the receiver sets it, and the emitter reads it after the `emit`
-  returns. Not yet an idiom: the events work in progress
-  (`261217-events.md`) may give it another form.
+- Do not ask a task a question with an event that comes back (emit a
+  payload with a reply field, `ok=false`, that the receiver sets): it
+  replaces reading a variable with a round trip (the author: "se for
+  isso, pessimo!", 2026-12-17). Read the task instead: the label it is
+  at (`tag(data.path(t))`, state labels) or a field (`t.resp` in
+  sdl-tux).
 - `math.clamp(v, min, max)` raises an error when `min > max`.
 
 **From the review of pico-1oom** (one to one, 2026-12-17):
