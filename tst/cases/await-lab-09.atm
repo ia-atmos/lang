@@ -1,0 +1,26 @@
+;; paths at the tasks of a pool
+task T (e) {
+    ::fly::
+    par :all {
+        await(e)
+        ::land::
+        await :end
+    } with {
+        await :end
+    }
+}
+pin ts = tasks()
+val a = spawn @ts T(:A)
+val b = spawn @ts T(:B)
+spawn {
+    val t, v = await :any @ts :fly [:land, true]
+    print(:any, t == b, v)
+}
+spawn {
+    await :all @ts :fly [:land, true]
+    print(:all)
+}
+emit :B
+print(:x)
+emit :A
+print(:end)

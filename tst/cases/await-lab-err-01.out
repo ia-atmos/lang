@@ -1,0 +1,3 @@
+==> ERROR:
+ v  await-lab-err-01.atm:12 (throw)
+==> invalid await : unknown label :zz

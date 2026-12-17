@@ -1,4 +1,4 @@
-func f () { pub }
+func f () { task.v }
 print(f())
-set pub = 10
-print(f(), task.pub)
+set task.v = 10
+print(f(), task.v)

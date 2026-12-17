@@ -1,0 +1,2 @@
+pin t = spawn (task () { await false }) ()
+await <!@t :x>

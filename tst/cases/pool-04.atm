@@ -6,9 +6,9 @@ pin ts = tasks()
 spawn @ts T(1, :A)
 spawn @ts T(2, :B)
 spawn {
-    val v, t, p = await :any ts
-    print(:any, v, t ?? :xtask, p == ts)
-    val w = await :all ts
+    val t, v = await :any ts        ;; the task, then its value
+    print(:any, v, t ?? :xtask)
+    val w = await :all ts           ;; nothing
     print(:all, w, #ts)
 }
 emit(:B)

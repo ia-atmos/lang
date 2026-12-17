@@ -1,0 +1,25 @@
+;; a kid emits for its parent through the reference of the parent; the
+;; place that ends leaves who awaits it waiting; who awaits must live in
+;; the subtree of the owner of the place
+task Kid (up) {
+    await :go
+    emit @up :ready [:kid]
+}
+task P () {
+    spawn Kid(task)
+    val e = await :ready          ;; inside: sees the event at its place
+    print(:inside, e@0)
+    await false
+}
+pin p = spawn P()
+spawn {
+    val e = await @p :ready
+    print(:outside, e@0)
+}
+emit :go
+pin q = spawn (task () { await :end })()
+spawn {
+    val x = await <q || @q :never>
+    print(:q, x)
+}
+emit :end

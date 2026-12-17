@@ -1,8 +1,8 @@
         pin t = task () {
-            set pub = []
-            return (pub)
+            set task.v = []
+            return (task.v)
         }
         pin a = spawn (t) ()
-        val x = a.pub
+        val x = a.v
         print(x)
     

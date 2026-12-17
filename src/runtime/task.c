@@ -140,6 +140,8 @@ typedef enum {
     PK_TRAILS,
     // end of a thread, by its handle (thread.c)
     PK_THR,
+    // `@place pat`, `:any @ts pat`, `:all @ts pat` (events E12)
+    PK_AT, PK_ANYAT, PK_ALLAT,
 
     // from here on, not a leaf
 
@@ -206,6 +208,307 @@ APatt* a_pt_pool (int all, AVal ts) {
     return p;
 }
 
+APatt* a_pt_at (AVal place, AVal pat) {
+    APatt* p = patt_new(PK_AT);
+    p->r.v   = place;
+    p->r.pat = pat;
+    a_inc(place);
+    a_inc(pat);
+    return p;
+}
+
+APatt* a_pt_pool_at (int all, AVal ts, AVal pat) {
+    APatt* p = patt_new(all ? PK_ALLAT : PK_ANYAT);
+    p->r.v   = ts;
+    p->r.pat = pat;
+    a_inc(ts);
+    a_inc(pat);
+    return p;
+}
+
+// The awaits of a place in course: with none, an emit at a place has no
+// second traversal (events E12).
+static int NAT = 0;
+
+// The place of the emit being traversed (nil for none), and which of its
+// traversals: 0, the target, as with no place; 1, the subtree of the
+// owner of the place, in which only an await at the place awakes; 2, the
+// same for a label that the task at the place passed (events P4). A
+// trail that awaited after the first (`EVT_T1`) does not awake.
+static AVal     EVT_AT;
+static int      EVT_PH = 0;
+static uint32_t EVT_T1 = 0;
+
+// The label that the task `LAB_T` passes now, in `a_label`: the statement
+// that it names did not start, and the trails of its elements are not
+// those of this time.
+static ATask* LAB_T = NULL;
+static int    LAB_L = -1;
+
+static AStr* goto_name (AVal v);
+static int goto_is (const ALabelD* l, AStr* s);
+
+// The label of the body of the task `t` (of its outermost block) that the
+// pattern names, or -1: another name is an event only (events E5).
+static int lab_find (ATask* t, AVal pat) {
+    AStr* s = goto_name(pat);
+    if (s == NULL) {
+        return -1;
+    }
+    const ALabelD* ls = t->desc->labels;
+    for (int i=0; i<t->desc->nlabels; i++) {
+        if (ls[i].up==-1 && ls[i].trail==0 && goto_is(&ls[i],s)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// The label of the element `k` of the level of label `x` that `e` names,
+// or -1.
+static int lab_elem (const ALabelD* ls, int nls, int x, int k, AVal e) {
+    AStr* s = goto_name(e);
+    if (s == NULL) {
+        return -1;
+    }
+    for (int i=0; i<nls; i++) {
+        if (ls[i].up==x && ls[i].elem==k && goto_is(&ls[i],s)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// A path with elements, as the path of a `goto` (atmos-goto R2).
+static AStatus lab_chk (const ALabelD* ls, int nls, int x, AVal v) {
+    if (v.type != A_TAB) {
+        return A_OK;
+    }
+    const ALabelD* l = &ls[x];
+    if (l->n == 0) {
+        return a_error("invalid await : unexpected table for :%s", l->name);
+    }
+    ATab* tb = A_TAB_OF(v);
+    if (tb->an!=(uint32_t)l->n || tb->elive!=0) {
+        return a_error("invalid await : :%s expects %d element%s", l->name,
+            l->n, (l->n == 1) ? "" : "s");
+    }
+    for (int k=0; k<l->n; k++) {
+        AVal e = tb->arr[k];
+        if (e.type==A_BOOL && e.u.b) {
+            continue;
+        }
+        AStr* s = goto_name(e);
+        if (s == NULL) {
+            return a_error("invalid await : expected a label or true");
+        }
+        int j = lab_elem(ls, nls, x, k, e);
+        if (j < 0) {
+            return a_error("invalid await : unknown label :%.*s",
+                (int)s->len, s->s);
+        }
+        AStatus st = lab_chk(ls, nls, j, e);
+        if (st != A_OK) {
+            return st;
+        }
+    }
+    return A_OK;
+}
+
+// Where the trail of label `x` is, in the block of `x`, from the chain of
+// its last label (atmos-goto D25): 0, before `x`; 1, at `x` or in the
+// blocks of its statement; 2, after its statement. A trail that is off
+// ended its branch, and a task that ended is after all its labels.
+static int lab_pos (ATask* t, int x) {
+    if (t->status==T_DONE || t->node.dead || t->trs==NULL) {
+        return 2;
+    }
+    const ALabelD* ls = t->desc->labels;
+    int i = ls[x].trail;
+    if (i!=0 && t->trs[i].status==TR_OFF) {
+        return 2;
+    }
+    // negative: the statement after that label ended
+    int lab = t->trs[i].lab;
+    int after = (lab < 0);
+    int l = ((lab < 0) ? -lab : lab) - 1;
+    while (l>=0 && ls[l].esc>=0) {
+        // in the body of a loop with names: the label before the loop
+        l = ls[l].esc;
+        after = 0;
+    }
+    for (; l>=0; l=ls[l].up) {
+        if (ls[l].blk == ls[x].blk) {
+            if (l == x) {
+                return after ? 2 : 1;
+            }
+            return (ls[l].ord > ls[x].ord) ? 2 : 0;
+        }
+        after = 0;
+    }
+    return 0;
+}
+
+// Whether the task `t` is at the path of label `x` or after it, from
+// where it is now (atmos-goto D25, R2): at `x` or after it, and each
+// element of its level that the path names, as an `&&` with no memory. A
+// jump back makes it false again.
+static int lab_path (ATask* t, int x, AVal v) {
+    int pos = lab_pos(t, x);
+    if (pos != 1) {
+        return pos == 2;
+    }
+    if (v.type != A_TAB) {
+        return 1;
+    }
+    const ALabelD* ls = t->desc->labels;
+    ATab* tb = A_TAB_OF(v);
+    for (int k=0; k<ls[x].n && k<(int)tb->an; k++) {
+        AVal e = tb->arr[k];
+        if (e.type==A_BOOL && e.u.b) {
+            continue;
+        }
+        // the task passes `x` now: its statement did not start
+        if (LAB_T==t && LAB_L==x) {
+            return 0;
+        }
+        int y = lab_elem(ls, t->desc->nlabels, x, k, e);
+        if (y<0 || !lab_path(t, y, e)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+// The label `l` is `x`, or in the blocks of the statement of `x`.
+static int lab_under (const ALabelD* ls, int l, int x) {
+    for (; l>=0; l=ls[l].up) {
+        if (l == x) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// The task `x` of a pool passes `:all @ts pat`: the event happened at it,
+// or it is at the label or after it.
+static int at_all_pass (ARoot* r, ATask* x) {
+    if (r->seen.type!=A_NIL &&
+        a_tab_get(A_TAB_OF(r->seen), a_obj(&x->node.hdr)).type!=A_NIL)
+    {
+        return 1;
+    }
+    int L = lab_find(x, r->pat);
+    return L>=0 && lab_path(x, L, r->pat);
+}
+
+// Counts an await at a place, once.
+static void at_count (ARoot* r) {
+    if (!r->at) {
+        r->at = 1;
+        NAT++;
+    }
+}
+
+// `await :all @ts pat`: it holds when the event happened at every task
+// of the pool that is alive (an empty pool holds).
+static void at_all_chk (ARoot* r, int* done) {
+    ATasks* ts = A_TASKS_OF(r->v);
+    int pos = 0;
+    ATask* x;
+    while ((x = a_tasks_next(ts, &pos)) != NULL) {
+        if (!at_all_pass(r, x)) {
+            return;
+        }
+    }
+    a_pay_clear();
+    *done = 1;
+}
+
+// The second traversal of an emit at a place: `EVT_AT` is the place. A
+// label passed gives no value (events E4).
+static void at_match (ARoot* r, AVal evt, int* done) {
+    int lab = (EVT_PH == 2);
+    switch (r->kind) {
+        case PK_AT:
+            if (EVT_AT.u.o != r->v.u.o) {
+                break;
+            }
+            if (lab) {
+                // any label of the task: the test again, since a goto
+                // may land after the label without passing it
+                if (r->u.trs.lo>=0 &&
+                    lab_path(A_TASK_OF(r->v), r->u.trs.lo, r->pat))
+                {
+                    a_pay_clear();
+                    *done = 1;
+                }
+            } else if (a_is(evt, r->pat)) {
+                a_pay_clear();
+                if (!lab) {
+                    a_pay_addc(evt);
+                }
+                *done = 1;
+            }
+            break;
+        case PK_ANYAT:
+        case PK_ALLAT:
+            // at a task of the pool, not at the pool itself
+            if (EVT_AT.type!=A_XTASK ||
+                A_TASK_OF(EVT_AT)->pool!=A_TASKS_OF(r->v))
+            {
+                break;
+            }
+            if (lab) {
+                // `:any` is event only: the task reaches the path as it
+                // passes this label (events E6)
+                ATask* x = A_TASK_OF(EVT_AT);
+                int L = lab_find(x, r->pat);
+                if (L<0 || (r->kind==PK_ANYAT &&
+                    (!lab_under(x->desc->labels,LAB_L,L) ||
+                     !lab_path(x,L,r->pat))))
+                {
+                    break;
+                }
+            } else if (!a_is(evt,r->pat)) {
+                break;
+            }
+            if (r->kind == PK_ANYAT) {
+                a_pay_clear();
+                a_pay_addc(EVT_AT);
+                a_pay_add(lab ? a_nil() : (a_inc(evt), evt));
+                *done = 1;
+            } else {
+                if (!lab) {
+                    if (r->seen.type == A_NIL) {
+                        r->seen = a_tab();
+                    }
+                    a_tab_set(A_TAB_OF(r->seen), EVT_AT, a_bool(1));
+                }
+                at_all_chk(r, done);
+            }
+            break;
+        default:
+            break;
+    }
+}
+
+static int is_at (int kind) {
+    return kind==PK_AT || kind==PK_ANYAT || kind==PK_ALLAT;
+}
+
+// A leaf that awaits at a place is no longer pending.
+static void at_free (ARoot* r) {
+    if (r->at) {
+        r->at = 0;
+        NAT--;
+    }
+    a_dec(r->pat);
+    a_dec(r->seen);
+    r->pat  = a_nil();
+    r->seen = a_nil();
+}
+
 APatt* a_pt_not (APatt* a) {
     APatt* p = patt_new(PK_NOT);
     p->a = a;
@@ -238,6 +541,7 @@ static void patt_free (APatt* p) {
     patt_stop(p);
     patt_free(p->a);
     patt_free(p->b);
+    at_free(&p->r);
     a_dec(p->r.v);
     a_dec(p->args);
     a_dec(p->ra);
@@ -251,10 +555,14 @@ static void root_free (ARoot* root) {
     ARoot r = *root;
     root->kind = PK_NONE;
     root->own  = 0;
+    root->at   = 0;
     root->v    = a_nil();
+    root->pat  = a_nil();
+    root->seen = a_nil();
     if (r.kind == PK_HEAP) {
         patt_free(r.u.p);
     } else if (r.kind != PK_NONE) {
+        at_free(&r);
         if (r.kind==PK_TASK && r.own) {
             node_abort((ANode*)r.v.u.o);
         }
@@ -267,10 +575,11 @@ static void pay1 (AVal v) {
     a_pay_addc(v);
 }
 
-// The results of the await of a task: its final value, and the task.
-// A task that the pattern itself spawned (`await T()`) gives its value
-// away, as a call does: nobody else has the task, and the value comes
-// out with no other reference, so that it may be pinned.
+// The result of the await of a task: its final value (events E4: the
+// task is not repeated). A task that the pattern itself spawned
+// (`await T()`) gives its value away, as a call does: nobody else has the
+// task, and the value comes out with no other reference, so that it may
+// be pinned.
 static void pay_task (AVal t, int own) {
     a_pay_clear();
     if (own) {
@@ -279,7 +588,14 @@ static void pay_task (AVal t, int own) {
     } else {
         a_pay_addc(A_TASK_OF(t)->ret);
     }
+}
+
+// The results of `await :any ts`: the task that terminated, then its
+// final value (events E4).
+static void pay_any (AVal t) {
+    a_pay_clear();
     a_pay_addc(t);
+    a_pay_addc(A_TASK_OF(t)->ret);
 }
 
 // Calls a predicate on a value. The result is the first value
@@ -436,21 +752,16 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 return a_error("invalid await : expected tasks pool");
             }
             // a dead pool returns at once, as a drained one
-            // (atmos-slices#11g)
+            // (atmos-slices#11g): no task, no value
             if (a_is_dead(r->v)) {
                 a_pay_clear();
-                a_pay_add(a_nil());
-                a_pay_add(a_nil());
-                a_pay_addc(r->v);
                 *done = 1;
                 break;
             }
-            // a pool that is already empty has drained: no value, no task
+            // a pool that is already empty has drained: `:all` gives
+            // nothing (events E9)
             if (r->kind==PK_ALL && a_tasks_len(A_TASKS_OF(r->v))==0) {
                 a_pay_clear();
-                a_pay_add(a_nil());
-                a_pay_add(a_nil());
-                a_pay_addc(r->v);
                 *done = 1;
             }
             break;
@@ -459,6 +770,67 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
             *done = trails_off(a_cur, r->u.trs.lo, r->u.trs.n);
             if (*done) {
                 a_pay_clear();
+            }
+            break;
+
+        case PK_AT:
+            if (r->v.type!=A_XTASK && r->v.type!=A_TASKS &&
+                r->v.type!=A_NAT)
+            {
+                return a_error("invalid await : expected task, pool, or "
+                    "native : got %s", a_typename(r->v));
+            }
+            r->u.trs.lo = -1;
+            if (r->v.type == A_XTASK) {
+                ATask* x = A_TASK_OF(r->v);
+                // `await @t :done` is `await t` (atmos-goto R5)
+                if (r->pat.type==A_TAG && !strcmp(A_STR_OF(r->pat)->s,"done")) {
+                    a_dec(r->pat);
+                    r->pat  = a_nil();
+                    r->kind = PK_TASK;
+                    return leaf_start1(r, done);
+                }
+                // a label of its body: the task is at it or after it
+                // gives nothing, and a task that ended gives its value
+                // (atmos-goto D24, D25)
+                r->u.trs.lo = lab_find(x, r->pat);
+                if (r->u.trs.lo >= 0) {
+                    // a table is a path, as for a `goto` (atmos-goto R2)
+                    AStatus st = lab_chk(x->desc->labels, x->desc->nlabels,
+                        r->u.trs.lo, r->pat);
+                    if (st != A_OK) {
+                        return st;
+                    }
+                    if (x->status==T_DONE || x->node.dead) {
+                        pay_task(r->v, r->own);
+                        *done = 1;
+                        break;
+                    }
+                    if (lab_path(x, r->u.trs.lo, r->pat)) {
+                        a_pay_clear();
+                        *done = 1;
+                        break;
+                    }
+                }
+            }
+            at_count(r);
+            break;
+
+        case PK_ANYAT:
+        case PK_ALLAT:
+            if (r->v.type != A_TASKS) {
+                return a_error("invalid await : expected tasks pool");
+            }
+            at_count(r);
+            // a pool that is empty, or dead, holds at once, and so does
+            // one whose tasks are all at the label or after it
+            if (r->kind == PK_ALLAT) {
+                if (a_is_dead(r->v)) {
+                    a_pay_clear();
+                    *done = 1;
+                } else {
+                    at_all_chk(r, done);
+                }
             }
             break;
 
@@ -493,6 +865,14 @@ static void leaf_match (ARoot* r, ATask* t, AVal evt, int* done) {
 // with the results in the payload.
 static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
     *done = 0;
+    // the second traversal of an emit at a place awakes only who awaits
+    // at the place, and the first one does not (events E12)
+    if (EVT_PH) {
+        if (is_at(r->kind)) {
+            at_match(r, evt, done);
+        }
+        return;
+    }
     switch (r->kind) {
         case PK_TRUE:
             pay1(evt);
@@ -530,13 +910,41 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
             }
             break;
 
+        case PK_AT:
+            // the task ended: after any label of its body, with its value
+            // (atmos-goto D24)
+            if (r->u.trs.lo>=0 && a_eq(evt,r->v)) {
+                pay_task(r->v, r->own);
+                *done = 1;
+            }
+            break;
+
+        case PK_ANYAT:
+            // a task of the pool ended, and the label is of its body
+            if (evt.type==A_XTASK && A_TASK_OF(evt)->pool==A_TASKS_OF(r->v) &&
+                lab_find(A_TASK_OF(evt),r->pat)>=0)
+            {
+                pay_any(evt);
+                *done = 1;
+            }
+            break;
+
+        case PK_ALLAT:
+            // a task of the pool terminated: it leaves the pool
+            if (evt.type==A_XTASK && A_TASK_OF(evt)->pool==A_TASKS_OF(r->v)) {
+                at_all_chk(r, done);
+            }
+            break;
+
         case PK_ANY:
         case PK_ALL:
             // a task of the pool terminated (and it was the last one)
             if (evt.type==A_XTASK && A_TASK_OF(evt)->pool==A_TASKS_OF(r->v)) {
-                if (r->kind==PK_ANY || a_tasks_len(A_TASKS_OF(r->v))==0) {
-                    pay_task(evt, 0);
-                    a_pay_addc(r->v);
+                if (r->kind == PK_ANY) {
+                    pay_any(evt);
+                    *done = 1;
+                } else if (a_tasks_len(A_TASKS_OF(r->v)) == 0) {
+                    a_pay_clear();
                     *done = 1;
                 }
             }
@@ -695,6 +1103,11 @@ static AStatus patt_match1 (APatt* p, AVal evt, int* done) {
             return st;
 
         case PK_NOT:
+            // the second traversal of an emit at a place is not another
+            // event (events E12)
+            if (EVT_PH) {
+                return A_OK;
+            }
             st = patt_match(p->a, evt, done);
             if (st != A_OK) {
                 return st;
@@ -1380,12 +1793,12 @@ void a_node_free (ANode* n) {
         if (t->proto != NULL) {
             a_dec(a_obj(&t->proto->hdr));
         }
-        // its pub and its final value, if they are pinned with it and
+        // its fields and its final value, if they are pinned with it and
         // something else still refers to them (a place of a `set :out`),
         // end with its pool, as if it still held them
-        task_free_held(t, t->pub);
+        task_free_held(t, t->fields);
         task_free_held(t, t->ret);
-        a_dec(t->pub);
+        a_dec(t->fields);
         a_dec(t->ret);
         if (t->pool != NULL) {
             // leaves the list of the pool
@@ -2099,7 +2512,8 @@ A_INLINE AStatus emit_trail_g (ATask* t, ATrail* tr, uint32_t time, AVal evt,
                 exit_park(t, tr, st);
                 st = A_OK;
             }
-        } else if (tr->status==TR_SUSPENDED && tr->time<time && !tr->waiting &&
+        } else if (tr->status==TR_SUSPENDED && !tr->waiting &&
+                   tr->time<(EVT_PH ? EVT_T1 : time) &&
                    !(C && cap_out(time))) {
             int done = 0;
             if (tr->root.kind == PK_HEAP) {
@@ -2139,7 +2553,7 @@ A_INLINE AStatus emit_trail_g (ATask* t, ATrail* tr, uint32_t time, AVal evt,
     // receives `:mute [true]` before (atmos#222), only if no other mute
     // covers it (the event of a mute toggles no trail)
     int on;
-    if (st==A_OK && time!=MUTE_TIME && t->trs!=NULL && tr->x!=NULL &&
+    if (st==A_OK && time!=MUTE_TIME && !EVT_PH && t->trs!=NULL && tr->x!=NULL &&
         tr->status!=TR_OFF && mute_evt(tr->x->mtag,evt,&on))
     {
         int me = !mute_above_trail(t, tr->idx);
@@ -2283,11 +2697,17 @@ AStatus a_mute (AVal t, AVal mute, APatt** fs, int n) {
         node_unmute(x);
         uint32_t otime = EVT_TIME;
         AVal     oval  = EVT_VAL;
+        AVal     oat   = EVT_AT;
+        int      oph   = EVT_PH;
         EVT_TIME = ++TIME;
         EVT_VAL  = a_int(0);
+        EVT_AT   = a_nil();
+        EVT_PH   = 0;
         st = emit_node(x, EVT_TIME, EVT_VAL);
         EVT_TIME = otime;
         EVT_VAL  = oval;
+        EVT_AT   = oat;
+        EVT_PH   = oph;
         if (st==A_OK && me && !x->dead && !x->doomed && !x->muted) {
             st = mute_deliver(x, NULL, NULL, 0, NSOLO!=0);
         }
@@ -2334,14 +2754,20 @@ static AStatus mute_deliver (ANode* n, ATask* t, ATrail* tr, int b, int C) {
     uint32_t otime = EVT_TIME;
     AVal     oval  = EVT_VAL;
     uint32_t omute = MUTE_TIME;
+    AVal     oat   = EVT_AT;
+    int      oph   = EVT_PH;
     EVT_TIME  = ++TIME;
     EVT_VAL   = e;
     MUTE_TIME = EVT_TIME;
+    EVT_AT    = a_nil();
+    EVT_PH    = 0;
     AStatus st = (n != NULL) ? emit_node(n, EVT_TIME, e)
                              : EMIT_TRAIL(C)(t, tr, EVT_TIME, e);
     EVT_TIME  = otime;
     EVT_VAL   = oval;
     MUTE_TIME = omute;
+    EVT_AT    = oat;
+    EVT_PH    = oph;
     a_dec(e);
     return st;
 }
@@ -2522,18 +2948,113 @@ static AStatus solo_take (ATrail* me, ATask* t, ANode* from) {
     return solo_up(me, t, 0, from);
 }
 
+static int emit_depth (ANode* n);
+
+// The owner of a place: who holds the task or the pool, beyond a pool
+// (the root for none). A native value holds nothing: who awaits at it
+// holds its reference, in the block that pins it, of the task that owns
+// it (events A8); unpinned, or with that task ended, anywhere.
+static ANode* at_owner (AVal at) {
+    if (at.type == A_NAT) {
+        ANode* own = A_NAT_OF(at)->own;
+        return (own!=NULL && !own->dead) ? own : &ROOT.node;
+    }
+    ANode* own = ((ANode*)at.u.o)->up;
+    if (own!=NULL && own->hdr.type==A_TASKS) {
+        own = own->up;
+    }
+    return (own != NULL) ? own : &ROOT.node;
+}
+
+// Whether a pinned event may reach the subtree of the owner of its place,
+// as an emit to it would (see `emit_chk`). Otherwise it reaches only the
+// inside of the place.
+static int at_reach (ANode* own, AVal evt, AVal at) {
+#ifdef ATM_PIN_UNCHECKED
+    (void) own; (void) evt; (void) at; return 1;
+#endif
+    int p = a_pdepth(evt);
+    if (p == 0) {
+        return 1;
+    }
+    // who awaits at a native value holds its reference: in its block
+    if (at.type == A_NAT) {
+        int q = a_pdepth(at);
+        if (q>0 && p<=q) {
+            return 1;
+        }
+    }
+    if (own == &ROOT.node) {
+        return MAIN!=NULL && p<=MAIN->depth;
+    }
+    if (emit_depth(own) >= p) {
+        return 1;
+    }
+    // the running task or an ancestor, with the event pinned in the
+    // outermost block of its body
+    if (own->hdr.type==A_XTASK && ((ATask*)own)->depth==p) {
+        for (ANode* x=(a_cur!=NULL ? &a_cur->node : NULL); x!=NULL; x=x->up) {
+            if (x == own) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 // An emit traverses the tree, and then the code that emitted goes on in
-// its own contexts.
-static AStatus emit_top (ANode* n, AVal evt) {
+// its own contexts. An emit at a place (a value: a task or a pool) then
+// traverses the subtree of the owner of the place, for who awaits at it
+// (events E12): only when someone awaits at a place.
+static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     uint32_t otime = EVT_TIME;
     AVal     oval  = EVT_VAL;
+    AVal     oat   = EVT_AT;
+    int      oph   = EVT_PH;
+    uint32_t ot1   = EVT_T1;
     EVT_TIME = ++TIME;
     EVT_VAL  = evt;
-    AStatus st = emit_node(n, EVT_TIME, evt);
+    EVT_AT   = a_nil();
+    EVT_PH   = 0;
+    // a place that ended is not a place
+    ANode* own = NULL;
+    int live = (at.type == A_NAT) ? !A_NAT_OF(at)->closed :
+               (at.type != A_NIL) && !((ANode*)at.u.o)->dead;
+    if (live) {
+        a_inc(at);
+        own = at_owner(at);
+        if (own != &ROOT.node) {
+            a_inc(a_obj(&own->hdr));
+        }
+    }
+    // a native value holds nothing: no first traversal
+    AStatus st = (n == NULL) ? A_OK : emit_node(n, EVT_TIME, evt);
+    if (st==A_OK && own!=NULL && NAT>0 && at_reach(own,evt,at)) {
+        EVT_T1   = EVT_TIME;
+        EVT_TIME = ++TIME;
+        EVT_AT   = at;
+        EVT_PH   = 1;
+        st = emit_node(own, EVT_TIME, evt);
+    }
+    if (own != NULL) {
+        if (own != &ROOT.node) {
+            a_dec(a_obj(&own->hdr));
+        }
+        a_dec(at);
+    }
     EVT_TIME = otime;
     EVT_VAL  = oval;
+    EVT_AT   = oat;
+    EVT_PH   = oph;
+    EVT_T1   = ot1;
     AStatus st2 = ctx_here();
     return (st == A_OK) ? st2 : st;
+}
+
+static AStatus emit_nat (AVal to, AVal evt);
+
+static AStatus emit_top (ANode* n, AVal evt) {
+    return emit_top_at(n, evt, a_nil());
 }
 
 // Target of an emit: :task (default), :parent, :global, a task or
@@ -2546,6 +3067,10 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
 
     if (to.type == A_NIL) {
         // no one: `emit @x` with `x` nil
+        *ret = NULL;
+        return A_OK;
+    } else if (to.type == A_NAT) {
+        // a native value is a place that holds nothing (events A8)
         *ret = NULL;
         return A_OK;
     } else if (to.type==A_XTASK || to.type==A_TASKS) {
@@ -2562,7 +3087,8 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
     } else if (a_isnum(to)) {
         lvl = a_dbl(to);
     } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"task")) {
-        // default
+        // no target is the task; `@task` is its place (events E14)
+        return a_error("invalid emit : unexpected :task");
     } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"parent")) {
         lvl = 1;
     } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"global")) {
@@ -2720,6 +3246,9 @@ AStatus a_emit (AVal to, AVal evt) {
     if (st != A_OK) {
         return st;
     }
+    if (to.type == A_NAT) {
+        return chk_aborted(emit_nat(to, evt));
+    }
     if (n == NULL) {
         return A_OK;
     }
@@ -2734,7 +3263,28 @@ AStatus a_emit (AVal to, AVal evt) {
         return A_ERROR;
     }
     evt_own(evt);
-    return chk_aborted(emit_top(n, evt));
+    // a value is a place: who awaits at it also sees the event (events
+    // E12, E16); a tag or a number is a reach
+    AVal at = (to.type==A_XTASK || to.type==A_TASKS) ? to : a_nil();
+    return chk_aborted(emit_top_at(n, evt, at));
+}
+
+// An event at a native value (events A8): only who awaits at it, in the
+// whole program. A pinned event may not leave the block of the value,
+// whose reference who awaits holds.
+static AStatus emit_nat (AVal to, AVal evt) {
+    if (a_isnum(evt)) {
+        return a_error("invalid emit : expected global");
+    }
+#ifndef ATM_PIN_UNCHECKED
+    int p = a_pdepth(evt);
+    int q = a_pdepth(to);
+    if (p>0 && !(q>0 && p<=q) && emit_chk(&ROOT.node,evt,0)!=A_OK) {
+        return A_ERROR;
+    }
+#endif
+    evt_own(evt);
+    return emit_top_at(NULL, evt, to);
 }
 
 double a_clock_next (void) {
@@ -3248,7 +3798,8 @@ static AVal path_lab (ATask* t, int l, AVal sub) {
 // statement that started it (or the body): nil if none.
 static AVal path_trail (ATask* t, int i) {
     const ALabelD* ls = t->desc->labels;
-    int l = t->trs[i].lab - 1;
+    // negative: the statement after that label ended (see `lab_pos`)
+    int l = abs(t->trs[i].lab) - 1;
     while (l>=0 && ls[l].esc>=0) {
         // in the body of a loop with names: the label before the loop
         l = ls[l].esc;
@@ -3288,12 +3839,63 @@ AStatus a_task_path (AVal v, AVal* out) {
             a_typename(v));
     }
     ATask* t = A_TASK_OF(v);
+    if (t->status==T_DONE || t->node.dead) {
+        // the end of a task is its last label (atmos-goto D29)
+        *out = a_tagz("done");
+        return A_OK;
+    }
     if (t->trs==NULL || t->desc->nlabels==0) {
         *out = a_nil();
         return A_OK;
     }
     *out = path_trail(t, 0);
     return A_OK;
+}
+
+AStatus a_label (ATask* t, ATrail* tr, int lab) {
+    tr->lab = lab;
+    // who awaits at a label of the body of a task (events P4), and at a
+    // path through it (P5): only when someone awaits at a place
+    const ALabelD* ld = &t->desc->labels[lab-1];
+    if (NAT==0 || INCTX>0) {
+        return A_OK;
+    }
+    AVal at = a_obj(&t->node.hdr);
+    ANode* own = at_owner(at);
+    AVal evt = a_tagz(ld->name);
+    uint32_t otime = EVT_TIME;
+    AVal     oval  = EVT_VAL;
+    AVal     oat   = EVT_AT;
+    int      oph   = EVT_PH;
+    uint32_t ot1   = EVT_T1;
+    ATask*   olt   = LAB_T;
+    int      oll   = LAB_L;
+    LAB_T = t;
+    LAB_L = lab - 1;
+    a_inc(at);
+    if (own != &ROOT.node) {
+        a_inc(a_obj(&own->hdr));
+    }
+    EVT_TIME = ++TIME;
+    EVT_T1   = EVT_TIME;
+    EVT_VAL  = evt;
+    EVT_AT   = at;
+    EVT_PH   = 2;
+    AStatus st = emit_node(own, EVT_TIME, evt);
+    EVT_TIME = otime;
+    EVT_VAL  = oval;
+    EVT_AT   = oat;
+    EVT_PH   = oph;
+    EVT_T1   = ot1;
+    LAB_T    = olt;
+    LAB_L    = oll;
+    if (own != &ROOT.node) {
+        a_dec(a_obj(&own->hdr));
+    }
+    a_dec(at);
+    a_dec(evt);
+    AStatus st2 = ctx_here();
+    return chk_aborted((st == A_OK) ? st2 : st);
 }
 
 int a_goto_is (int blk) {
@@ -3439,7 +4041,7 @@ AStatus a_resumed (ATrail* tr, AKind k) {
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// ME / PUB / PIN
+// ME / FIELDS / PIN
 ///////////////////////////////////////////////////////////////////////////////
 
 AVal a_me (void) {
@@ -3451,22 +4053,8 @@ AVal a_me (void) {
     return v;
 }
 
-AStatus a_pub (AVal** ref) {
-    if (a_cur == NULL) {
-        return a_error("invalid pub : expected enclosing task");
-    }
-    *ref = &a_cur->pub;
-    return A_OK;
-}
-
-AStatus a_pub_set (ATask* t, AVal v) {
-    if (t == NULL) {
-        t = a_cur;
-        if (t == NULL) {
-            return a_error("invalid pub : expected enclosing task");
-        }
-    }
-    // the pub is visible wherever the task is, and lasts as long
+AStatus a_fields_set (ATask* t, AVal v) {
+    // the fields are visible wherever the task is, and lasts as long
     int d = node_adepth(&t->node);
     if (a_chk_store(v, d) != A_OK) {
         return A_ERROR;
@@ -3482,9 +4070,9 @@ AStatus a_pub_set (ATask* t, AVal v) {
     } else if (own->hdr.ceil != 0) {
         a_ceil(v, own->hdr.ceil, own->hdr.clin);
     }
-    AVal old = t->pub;
+    AVal old = t->fields;
     a_inc(v);
-    t->pub = v;
+    t->fields = v;
     if (A_DYN(old) && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
         !(old.type==v.type && old.u.o==v.u.o))
     {
@@ -3493,6 +4081,28 @@ AStatus a_pub_set (ATask* t, AVal v) {
         a_dec(old);
     }
     return A_OK;
+}
+
+// The task whose blocks hold the depth `d`: the running one or one of
+// its ancestors (NULL: none, as in a thread).
+static ANode* pin_owner (int d) {
+    for (ANode* x=(a_cur!=NULL ? &a_cur->node : NULL); x!=NULL; x=x->up) {
+        if (x->hdr.type==A_XTASK && ((ATask*)x)->depth<=d) {
+            return x;
+        }
+    }
+    return NULL;
+}
+
+// The owner of a native value: the task whose block pins it.
+static void nat_own (ANat* n, ANode* own) {
+    if (own != NULL) {
+        a_inc(a_obj(&own->hdr));
+    }
+    if (n->own != NULL) {
+        a_dec(a_obj(&n->own->hdr));
+    }
+    n->own = own;
 }
 
 // An unpinned value becomes pinned in the block `d`, along with the unpinned
@@ -3546,11 +4156,11 @@ static void pin_deep (AVal v, int d, int how) {
             o->lin    = a_lin;
 #ifndef ATM_PIN_OFF
             if (v.type == A_XTASK) {
-                pin_kid(A_TASK_OF(v)->pub, d);
+                pin_kid(A_TASK_OF(v)->fields, d);
                 pin_kid(A_TASK_OF(v)->ret, d);
             } else {
                 for (ATask* t=A_TASKS_OF(v)->all; t!=NULL; t=t->znext) {
-                    pin_kid(t->pub, d);
+                    pin_kid(t->fields, d);
                     pin_kid(t->ret, d);
                 }
             }
@@ -3569,6 +4179,7 @@ static void pin_deep (AVal v, int d, int how) {
             o->depth  = d;
             o->lin    = a_lin;
             ANat* n = A_NAT_OF(v);
+            nat_own(n, pin_owner(d));
             for (int i=0; i<n->nholds; i++) {
                 pin_kid(n->holds[i], d);
             }
@@ -3701,34 +4312,6 @@ AStatus a_out_chk (AVal v) {
     return A_OK;
 }
 
-// set :out pub = v: the pub of the running task.
-AStatus a_out_pub (AVal v) {
-#ifdef ATM_THREAD
-    if (a_thr != NULL) {
-        return a_error("invalid set :out : unexpected thread");
-    }
-#endif
-    ATask* t = a_cur;
-    if (t == NULL) {
-        return a_error("invalid pub : expected enclosing task");
-    }
-    if (a_out_chk(v) != A_OK) {
-        return A_ERROR;
-    }
-    AVal old = t->pub;
-    a_inc(v);
-    t->pub = v;
-    int d = node_adepth(&t->node);
-    if (A_DYN(old) && old.u.o->pinned==2 && (int)old.u.o->depth==d &&
-        !(old.type==v.type && old.u.o==v.u.o))
-    {
-        a_retire(old, d, &t->node.hdr);
-    } else {
-        a_dec(old);
-    }
-    return A_OK;
-}
-
 void a_unname_x (AVal* vs, int n, int d) {
     for (int i=0; i<n; i++) {
         ceil_up(vs[i], d, 0);
@@ -3794,7 +4377,7 @@ static void adopt_kids (AVal v, void (*f)(AVal)) {
             break;
         }
         case A_XTASK:
-            f(A_TASK_OF(v)->pub);
+            f(A_TASK_OF(v)->fields);
             f(A_TASK_OF(v)->ret);
             break;
         case A_NAT: {
@@ -3946,7 +4529,7 @@ static int adopt_rec (AVal v, int d, int top) {
             return 1;
         }
         case A_XTASK:
-            return adopt_rec(A_TASK_OF(v)->pub, d, 0) &&
+            return adopt_rec(A_TASK_OF(v)->fields, d, 0) &&
                    adopt_rec(A_TASK_OF(v)->ret, d, 0);
         case A_NAT: {
             ANat* n = A_NAT_OF(v);
@@ -4138,6 +4721,7 @@ static int unpin_rec (AVal v, int d) {
         }
     } else if (v.type == A_NAT) {
         ANat* n = A_NAT_OF(v);
+        nat_own(n, NULL);
         for (int i=0; i<n->nholds; i++) {
             int mh = unpin_rec(n->holds[i], d);
             m = (mh > m) ? mh : m;
@@ -4259,7 +4843,7 @@ static int      XFER_NPS = 0;
 static int xfer_mark (AVal v, int d);
 
 static int xfer_mark_task (ATask* t, int d) {
-    int m1 = xfer_mark(t->pub, d);
+    int m1 = xfer_mark(t->fields, d);
     int m2 = xfer_mark(t->ret, d);
     return (m1 > m2) ? m1 : m2;
 }
@@ -4384,11 +4968,11 @@ static void xfer_set (AVal v, int ok, int m, int d) {
             o->depth = o->pinned ? d+1 : 0;
         }
         if (v.type == A_XTASK) {
-            xfer_set(A_TASK_OF(v)->pub, ok, m, d);
+            xfer_set(A_TASK_OF(v)->fields, ok, m, d);
             xfer_set(A_TASK_OF(v)->ret, ok, m, d);
         } else {
             for (ATask* t=A_TASKS_OF(v)->all; t!=NULL; t=t->znext) {
-                xfer_set(t->pub, ok, m, d);
+                xfer_set(t->fields, ok, m, d);
                 xfer_set(t->ret, ok, m, d);
             }
         }
@@ -4498,7 +5082,7 @@ static int node_dropped (ANode* n) {
 
 // The values that left the place that owned them and are still alive:
 // the list holds one reference to each. The key is the place: the slot
-// of a `pin`, or the table or task whose field or `pub` it left. They
+// of a `pin`, or the table or task whose field it left. They
 // are finalized when the place is: at the end of its block.
 typedef struct {
     AObj*       o;
@@ -4896,20 +5480,20 @@ static int clr_held (AVal x, uint32_t d) {
 
 static void clr_deep (AVal v, uint32_t d);
 
-// What a task that ended holds: its `pub` and its final value.
+// What a task that ended holds: its fields and its final value.
 static void clr_task (ATask* t, uint32_t d) {
-    // the task leaves its scope: its pub and final value go
+    // the task leaves its scope: its fields and final value go
     t->gone = 1;
     if (NRETS > 0) {
         a_ret_end(&t->node.hdr);
     }
-    if (clr_held(t->pub, d)) {
-        clr_deep(t->pub, d);
+    if (clr_held(t->fields, d)) {
+        clr_deep(t->fields, d);
     }
     if (clr_held(t->ret, d)) {
         clr_deep(t->ret, d);
     }
-    a_clr(&t->pub);
+    a_clr(&t->fields);
     a_clr(&t->ret);
 }
 
@@ -5488,8 +6072,11 @@ AStatus atm_emit_to (AVal to, AVal evt) {
 }
 
 static AStatus emit_to1 (AVal to, AVal evt) {
+    if (to.type == A_NAT) {
+        return emit_nat(to, evt);
+    }
     if (to.type!=A_XTASK && to.type!=A_TASKS) {
-        return a_error("invalid emit : expected task");
+        return a_error("invalid emit : expected task, pool, or native");
     }
     if (a_isnum(evt)) {
         return a_error("invalid emit : expected global");
@@ -5529,8 +6116,9 @@ static AStatus emit_to1 (AVal to, AVal evt) {
         x = &t->node;
     }
 
+    // who awaits at the place also sees it (events E12)
     a_inc(to);
-    AStatus st = emit_top(n, evt);
+    AStatus st = emit_top_at(n, evt, to);
     a_dec(to);
 
     // An exit that leaves the target did not pass through who holds

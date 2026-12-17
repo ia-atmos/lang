@@ -1,5 +1,5 @@
         pin t = spawn (task () {
-            set pub = 10
+            set task.v = 10
         }) ()
-        print(t.pub)
+        print(t.v)
     

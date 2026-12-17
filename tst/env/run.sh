@@ -96,6 +96,9 @@ out=$(mktemp)
     timeout 20 $A --env=prq/ progpr.atm ; echo "exit $?"
     timeout 20 $A --env=stepf/ progpr.atm ; echo "exit $?"
     timeout 20 $A --test --env=pr/ progpt.atm ; echo "exit $?"
+    # an environment emits at a native value from C, with atm_emit_to:
+    # only who awaits at it sees the event (events A8)
+    timeout 20 $A --debug=asan --env=na/ progna.atm ; echo "exit $?"
 ) > "$out" 2>&1
 if diff "$out" expected.out; then
     echo "pass=1 fail=0"

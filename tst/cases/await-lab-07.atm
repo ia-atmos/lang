@@ -1,0 +1,48 @@
+;; a path with elements: an && with no memory over the branches of the
+;; level, and a branch that ended is after its labels (atmos-goto R2)
+import data
+task T () {
+    await :go
+    ::fly::
+    par :all {
+        await :a1
+        ::up::
+        await :a2
+    } with {
+        await :b1
+        ::land::
+        await :b2
+    }
+    print(:par_end)
+    await :end
+}
+pin t = spawn T()
+spawn {
+    await @t :fly [true, :land]
+    print(:land, data.path(t))
+}
+spawn {
+    await @t :fly [:up, :land]
+    print(:up_land, data.path(t))
+}
+spawn {
+    await @t :fly [true, true]
+    print(:fly, data.path(t))
+}
+emit :go
+print(:x1)
+emit :a1
+print(:x2)
+emit :b1
+print(:x3)
+spawn {
+    await @t :fly [:up, :land]
+    print(:at_once)
+}
+emit :b2
+emit :a2
+spawn {
+    await @t :fly [:up, :land]
+    print(:after_par)
+}
+print(:end)

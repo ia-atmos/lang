@@ -24,15 +24,15 @@ do {
     print(catch true { set :out g.ts = ts })
 }
 ;; a spawn statement and a pool own their tasks
-task U () { set pub = [2] ; set :out g.u = task ; await false }
+task U () { set task.v = [2] ; set :out g.u = task ; await false }
 do {
     spawn U()
-    print(type(g.u), g.u.pub@0)
+    print(type(g.u), g.u.v@0)
 }
 print(type(g.u))
 do {
     pin ps = tasks()
     spawn @ps U()
-    print(type(g.u), g.u.pub@0)
+    print(type(g.u), g.u.v@0)
 }
 print(type(g.u))

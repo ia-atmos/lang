@@ -1490,15 +1490,47 @@ static Patt* parser_await_parens (void) {
     return p;
 }
 
+// `@place pat`, after the `@` (events E12): the place is a name, `task`
+// or `(e)`; the pattern is a tag or a tagged table, in the same line
+// (A4).
+static Patt* parser_await_at (Patt* p) {
+    if (accept_str("task")) {
+        p->at = mk(E_ME, TK0);
+    } else if (accept_str("(")) {
+        int angle = ANGLE;
+        ANGLE = 0;
+        p->at = parser();
+        ANGLE = angle;
+        accept_str_err(")");
+    } else if (check_tag(TK_ID)) {
+        p->at = parser_1_prim();
+    } else {
+        err(TK1, "invalid await : expected name, 'task', or '(' after '@'");
+    }
+    if (!check_tag(TK_TAG) || TK0.sep!=TK1.sep) {
+        err(TK1, "invalid await : expected tag after the place");
+    }
+    p->e = parser_1_prim();
+    return p;
+}
+
 static Patt* parser_await_1_prim (void) {
-    // :any ts  :all ts
+    // :any ts  :all ts  :any @ts :x  :all @ts :x
     if (check_tag(TK_TAG) &&
         (!strcmp(TK1.str,":any") || !strcmp(TK1.str,":all")))
     {
         next();
-        Patt* p = mkp(!strcmp(TK0.str,":any") ? PT_ANY : PT_ALL, TK0);
+        int any = !strcmp(TK0.str, ":any");
+        if (accept_str("@")) {
+            return parser_await_at(mkp(any ? PT_ANYAT : PT_ALLAT, TK0));
+        }
+        Patt* p = mkp(any ? PT_ANY : PT_ALL, TK0);
         p->e = parser_2_suf(NULL);
         return p;
+
+    // @t :x
+    } else if (accept_str("@")) {
+        return parser_await_at(mkp(PT_AT, TK0));
 
     } else if (accept_str("until") || accept_str("while")) {
         no_pred();
@@ -1533,11 +1565,28 @@ static Patt* parser_await_1_prim (void) {
     }
 }
 
+// Whether a pattern awaits at a place.
+static Patt* patt_at (Patt* p) {
+    if (p == NULL) {
+        return NULL;
+    }
+    if (p->kind==PT_AT || p->kind==PT_ANYAT || p->kind==PT_ALLAT) {
+        return p;
+    }
+    Patt* a = patt_at(p->a);
+    return (a != NULL) ? a : patt_at(p->b);
+}
+
 static Patt* parser_await_2_pre (void) {
     if (check_tag(TK_OP) && !strcmp(TK1.str,"!")) {
         next();
         Patt* p = mkp(PT_NOT, TK0);
         p->a = parser_await_2_pre();
+        // an event at a place is not the absence of another
+        Patt* at = patt_at(p->a);
+        if (at != NULL) {
+            err(at->tk, "invalid pattern : unexpected '@' after '!'");
+        }
         return p;
     }
     return parser_await_1_prim();
@@ -1577,6 +1626,11 @@ static Patt* parser_filter (void) {
     Patt* p = parser_await();
     if (p->pipe != NULL) {
         err(p->pipe->tk, "invalid pattern : unexpected pipe");
+    }
+    // a filter sees an event at a place by its value (A2)
+    Patt* at = patt_at(p);
+    if (at != NULL) {
+        err(at->tk, "invalid pattern : unexpected '@'");
     }
     return p;
 }
@@ -2524,7 +2578,20 @@ static Expr* parser_1_prim_ (void) {
         Tk tk = TK0;
         Expr* e = mk(E_EMIT, tk);
         if (accept_str("@")) {
-            e->u.emit.to = parser_at_err();
+            if (accept_str("task")) {
+                // the place of the task (events E12)
+                e->u.emit.to = mk(E_ME, TK0);
+            } else {
+                e->u.emit.to = parser_at_err();
+                // no target is the task (events E14)
+                if (e->u.emit.to->tag==E_TAG &&
+                    !strcmp(e->u.emit.to->tk.str, ":task"))
+                {
+                    err(e->u.emit.to->tk,
+                        "invalid emit : unexpected ':task' : use no target, "
+                        "or '@task' for its place");
+                }
+            }
         }
         // emit e  |  emit (e)
         if (starts_expr()) {

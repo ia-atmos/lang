@@ -9,9 +9,9 @@ task U () {
 }
 pin u = spawn U()
 spawn (task () {
-    val v, x = await(u)
-    print(v, x == u)
+    val v, x = await(u)             ;; the value only
+    print(v, x)
 })()
 emit(:go)
 val a, b = await(u)
-print(a, b == u)
+print(a, b)

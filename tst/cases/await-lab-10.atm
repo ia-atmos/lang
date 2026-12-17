@@ -1,0 +1,25 @@
+;; a label in the body of a loop with names counts as the label before the
+;; loop, in loops inside loops
+task T () {
+    ::top::
+    loop i in [1, 2] {
+        ::a::
+        loop j in [1, 2] {
+            ::b::
+            await :go
+        }
+    }
+    ::after::
+    await :go
+}
+pin t = spawn T()
+spawn {
+    await @t :top
+    print(:top)
+    await @t :after
+    print(:after)
+}
+loop _ in [1,2,3,4] {
+    emit :go
+}
+print(:end)

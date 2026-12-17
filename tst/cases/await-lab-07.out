@@ -1,0 +1,10 @@
+:fly	:fly
+:x1
+:x2
+:land	:fly [:up, :land]
+:up_land	:fly [:up, :land]
+:x3
+:at_once
+:par_end
+:after_par
+:end

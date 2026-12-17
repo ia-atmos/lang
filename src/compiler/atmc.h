@@ -177,8 +177,6 @@ typedef enum {
     E_PROTO,
     // task (the running task)
     E_ME,
-    // pub (of the running task)
-    E_PUB,
     // spawn T(...)  spawn @ts T(...)  spawn {...}
     E_SPAWN, E_SPAWN_BLK,
     // import "file": the statements of a file, as a module
@@ -225,6 +223,9 @@ typedef enum {
     PT_SPAWN,
     // :any ts  :all ts
     PT_ANY, PT_ALL,
+    // @t :x  :any @ts :x  :all @ts :x (events E12): `at` is the place,
+    // `e` the pattern of the event
+    PT_AT, PT_ANYAT, PT_ALLAT,
     // !p  p && p  p || p
     PT_NOT, PT_AND, PT_OR,
     // of the compiler: `a` whose event goes through pipes, `e` the
@@ -239,6 +240,8 @@ struct Patt {
     Tk    tk;
     // value, task prototype, pool, or the function of PT_PIPE
     Expr* e;
+    // the place of PT_AT, the pool of PT_ANYAT and PT_ALLAT
+    Expr* at;
     // arguments of a spawn
     List  args;
     // operands
@@ -475,6 +478,9 @@ typedef struct Label {
     // in the body of a loop with names, which no path enters: the label
     // before the loop (-1: none)
     int   esc;
+    // its position among the statements of its block: who awaits at a
+    // label tests whether the task is at it or after it (events P4)
+    int   ord;
     // coder: the first trail of the elements of the statement that it
     // names, when they are trails (-1: none)
     int   kid;

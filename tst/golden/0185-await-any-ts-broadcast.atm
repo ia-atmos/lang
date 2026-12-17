@@ -5,11 +5,11 @@ import to ;         val task T () {
         pin ts = tasks()
         spawn @ts T()
         spawn {
-            val v = await :any ts
+            val _, v = await :any ts
             print("A" ++ to.string(v))
         }
         spawn {
-            val v = await :any ts
+            val _, v = await :any ts
             print("B" ++ to.string(v))
         }
         emit :X

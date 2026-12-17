@@ -36,7 +36,7 @@ do {
 
 ;; the tasks of two pools, collected
 task T (v) {
-    set pub = v
+    set task.v = v
     await(false)
 }
 pin ships = tasks()
@@ -47,7 +47,7 @@ spawn @shots T(3)
 func sum (ts) {
     var n = 0
     loop _,t in ts {
-        set n = n + t.pub
+        set n = n + t.v
     }
     n
 }

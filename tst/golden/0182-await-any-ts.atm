@@ -7,7 +7,7 @@
             }
             spawn @ts T(:a)
             spawn @ts T(:b)
-            val v = await :any ts
+            val _, v = await :any ts
             print(:any, v)
         }
         emit(:b)

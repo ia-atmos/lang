@@ -1629,6 +1629,14 @@ static void gen_block_x (Unit* u, List* es, Dst d, Hnd h) {
         out(u, "a_lin = %s;", lin_c(lin_of(tk)));
         u->lin = lin_of(tk);
         gen(u, es->v[i], (i == es->n-1) ? d : dst_none());
+        if (u->task && i>0 && es->v[i-1]->tag==E_LABEL &&
+            es->v[i]->tag!=E_LABEL && es->v[i]->tag!=E_GOTO)
+        {
+            // the statement of the label ended: the trail is after it,
+            // for who awaits at the label (events P5); `data.path` gives
+            // the label all the same
+            out(u, "tr->lab = %d;", -(es->v[i-1]->u.label.id + 1));
+        }
         if (i < es->n-1) {
             // an unpinned task that the statement dropped is aborted
             out(u, "if (a_ndrop && (st = a_drop_flush(A_OK)) != A_OK) "
@@ -1689,8 +1697,9 @@ static void gen_label (Unit* u, Expr* e, Dst d) {
     out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     out(u, "a_depth = D + %d;", u->level);
     if (u->task) {
-        // the last label of the trail, for `data.path`
-        out(u, "tr->lab = %d;", e->u.label.id + 1);
+        // the last label of the trail, for `data.path`; it is an event at
+        // the task, for who awaits at it (events P4)
+        out_try(u, "a_label(t, tr, %d)", e->u.label.id + 1);
     }
     store_void(u, d);
 }
@@ -1779,12 +1788,12 @@ static void gen_labels (Proto* p, Buf* c) {
     for (int i=0; i<p->nlabels; i++) {
         Label* l = &p->labels[i];
         const char* x = l->e->tk.str;
-        buf_add(c, xfmt("    { %s, %d, %d, %d, %d, %d, %d, %d, %d, %d },\n",
+        buf_add(c, xfmt("    { %s, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d },\n",
             quote(x, strlen(x)), l->trail, l->pc, l->blk, l->up, l->elem,
-            l->n, l->kid, l->esc, l->enter));
+            l->n, l->kid, l->esc, l->ord, l->enter));
     }
     if (p->nlabels == 0) {
-        buf_add(c, "    { \"\", 0, 0, 0, -1, 0, 0, -1, -1, 0 },\n");
+        buf_add(c, "    { \"\", 0, 0, 0, -1, 0, 0, -1, -1, 0, 0 },\n");
     }
     buf_add(c, "};\n\n");
 }
@@ -2048,7 +2057,7 @@ static Loc gen_loc (Unit* u, Expr* dst) {
         if (dst->u.index.kind == IDX_EXPR) {
             l.k = gen_expr(u, dst->u.index.idx);
         }
-    } else if (dst->tag!=E_ACC && dst->tag!=E_PUB) {
+    } else if (dst->tag != E_ACC) {
         err(dst->tk, "assignment : not implemented");
     }
     return l;
@@ -2097,11 +2106,6 @@ static void gen_assign_x (Unit* u, Loc l, Opnd v) {
         opnd_mov(u, v, dst);
         return;
     }
-    if (l.e->tag == E_PUB) {
-        out_try(u, "a_pub_set(NULL, %s)", v.c);
-        opnd_rel(u, v);
-        return;
-    }
     switch (l.e->u.index.kind) {
         case IDX_EXPR:
             out_try(u, "a_setindex(%s, %s, %s)", l.t.c, l.k.c, v.c);
@@ -2127,12 +2131,6 @@ static Opnd gen_read (Unit* u, Loc l) {
     Opnd d = opnd_tmp(u);
     if (l.e->tag == E_ACC) {
         out(u, "a_cpy(&%s, %s);", d.c, var_c(u,l.e->var));
-    } else if (l.e->tag == E_PUB) {
-        out(u, "{");
-        out(u, "    AVal* pub;");
-        out(u, "    if ((st = a_pub(&pub)) != A_OK) goto CL_%d;", u->cleanup);
-        out(u, "    a_cpy(&%s, *pub);", d.c);
-        out(u, "}");
     } else {
         switch (l.e->u.index.kind) {
             case IDX_EXPR:
@@ -2237,7 +2235,7 @@ static void gen_set_out (Unit* u, Expr* e) {
         err(dst->tk, "invalid set :out : unexpected pin");
     }
     Loc l = gen_loc(u, dst);
-    if (dst->tag!=E_INDEX && dst->tag!=E_ACC && dst->tag!=E_PUB) {
+    if (dst->tag!=E_INDEX && dst->tag!=E_ACC) {
         err(dst->tk, "invalid set :out : expected variable, field, or index");
     }
     Opnd v = gen_expr(u, e->u.set.src);
@@ -2252,8 +2250,6 @@ static void gen_set_out (Unit* u, Expr* e) {
         } else {
             out_try(u, "a_out_tab(%s, %s, %s)", l.t.c, l.k.c, v.c);
         }
-    } else if (dst->tag == E_PUB) {
-        out_try(u, "a_out_pub(%s)", v.c);
     } else {
         out_try(u, "a_out_chk(%s)", v.c);
         out(u, "a_cpy(&%s, %s);", var_c(u, dst->var), v.c);
@@ -3473,6 +3469,12 @@ static void patt_eval (Unit* u, Patt* p, Opnd* os, int* n) {
         case PT_ALL:
             os[(*n)++] = gen_expr(u, p->e);
             break;
+        case PT_AT:
+        case PT_ANYAT:
+        case PT_ALLAT:
+            os[(*n)++] = gen_expr(u, p->at);
+            os[(*n)++] = gen_expr(u, p->e);
+            break;
         case PT_PIPE:
             patt_eval(u, p->a, os, n);
             os[(*n)++] = gen_expr(u, p->e);
@@ -3505,6 +3507,16 @@ static const char* patt_build (Unit* u, Patt* p, Opnd* os, int* n, int* k) {
         case PT_ANY:
         case PT_ALL:
             c = xfmt("a_pt_pool(%d, %s)", p->kind==PT_ALL, os[(*n)++].c);
+            break;
+        case PT_AT:
+            c = xfmt("a_pt_at(%s, %s)", os[*n].c, os[*n+1].c);
+            *n += 2;
+            break;
+        case PT_ANYAT:
+        case PT_ALLAT:
+            c = xfmt("a_pt_pool_at(%d, %s, %s)", p->kind==PT_ALLAT,
+                os[*n].c, os[*n+1].c);
+            *n += 2;
             break;
         case PT_PIPE:
             a = patt_build(u, p->a, os, n, k);
@@ -3811,16 +3823,6 @@ static Opnd gen_expr (Unit* u, Expr* e) {
         case E_ME: {
             Opnd t = opnd_tmp(u);
             out(u, "a_set(&%s, a_me());", t.c);
-            return t;
-        }
-        case E_PUB: {
-            Opnd t = opnd_tmp(u);
-            out(u, "{");
-            out(u, "    AVal* pub;");
-            out(u, "    if ((st = a_pub(&pub)) != A_OK) goto CL_%d;",
-                u->cleanup);
-            out(u, "    a_cpy(&%s, *pub);", t.c);
-            out(u, "}");
             return t;
         }
         case E_TASKS: {

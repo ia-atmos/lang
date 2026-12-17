@@ -1,5 +1,5 @@
 nil	nil	nil	nil
 10
-false	invalid index : a task has no field 'ret' : its final value comes from 'await'
+nil
 :got	:Y
-false	invalid index : expected table : got xtask
+1	2

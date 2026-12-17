@@ -1,1 +1,1 @@
-spawn (task () { emit @:task (5) })()
+spawn (task () { emit (5) })()

@@ -1,0 +1,5 @@
+val t = [1]
+print(catch true { await @t :x })
+print(catch true { await :any @t :x })
+val k = :task
+print(catch true { emit @(k) :x })

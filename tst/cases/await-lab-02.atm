@@ -1,0 +1,35 @@
+;; a jump back makes the label false again (atmos-goto D25)
+import data
+task T () {
+    ::a::
+    do {
+        await :go
+        ::in::
+        await :go
+    }
+    ::b::
+    await :back
+    goto :a
+}
+pin t = spawn T()
+spawn {
+    loop {
+        await @t :b
+        print(:at_b, data.path(t))
+        await :tick
+    }
+}
+emit :go
+print(:p1, data.path(t))
+emit :go
+print(:p2, data.path(t))
+emit :tick
+print(:p3)
+emit :back
+print(:p4, data.path(t))
+emit :tick
+emit :go
+emit :go
+print(:p5, data.path(t))
+emit @t :b
+print(:p6)

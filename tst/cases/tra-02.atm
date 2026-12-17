@@ -1,14 +1,14 @@
 task T (n) {
-    set pub = n
+    set task.v = n
     spawn {
-        set pub = n*2
-        print(task.pub)
+        set task.v = n*2
+        print(task.v)
     }
-    print(pub)
+    print(task.v)
     await(false)
 }
 pin t = spawn T(10)
-print(t.pub)
+print(t.v)
 task U () {
     var x = 1
     spawn {

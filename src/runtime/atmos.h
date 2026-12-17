@@ -1090,6 +1090,9 @@ typedef struct ANat {
     // natives that hold it and are not closed yet: its close waits
     // for them, so that a child is always finalized before its parent
     int         nheld;
+    // the task whose block pinned it, with a reference (NULL: unpinned):
+    // who awaits at it lives there (events A8)
+    struct ANode* own;
     uint8_t     pending;
     uint8_t     closed;
 } ANat;
@@ -1296,7 +1299,14 @@ typedef struct ARoot {
     uint8_t kind;
     // the task was spawned by the pattern, which aborts it at the end
     uint8_t own;
+    // `await @place pat`: it counts among the awaits of a place
+    uint8_t at;
     AVal    v;
+    // `await @place pat` (events E12): `v` is the place, `pat` the
+    // pattern of the event, and `seen` the tasks of the pool at which it
+    // happened (`await :all @ts pat`)
+    AVal    pat;
+    AVal    seen;
     union {
         // duration: time left, in whole units
         int64_t clk;
@@ -1356,7 +1366,7 @@ typedef struct AFrame {
 } AFrame;
 
 // Task instance. The frame is freed at termination; the header lives
-// while referenced, so `await t` and `t.pub` keep working.
+// while referenced, so `await t` and `t.x` keep working.
 typedef struct ATask {
     ANode    node;
     const AProto* desc;
@@ -1367,7 +1377,7 @@ typedef struct ATask {
     ATrail*  trs;
     // of the body
     uint8_t  status;
-    // the block that owns the task ended (it is out of scope): its pub
+    // the block that owns the task ended (it is out of scope): its fields
     // and its final value are gone
     uint8_t  gone;
     // depth of the body block
@@ -1377,7 +1387,8 @@ typedef struct ATask {
     // the body of a module (`import`): ends with the block of its
     // import, after what started later
     int      mod;
-    AVal     pub;
+    // the table of the fields (`t.x`), made on the first write
+    AVal     fields;
     AVal     ret;
     // pool it was spawned in, for identification only
     struct ATasks* pool;
@@ -1397,7 +1408,7 @@ typedef struct ATasks {
     // `seq` of the next task
     uint32_t seq;
     // its tasks that were not freed yet, alive or not: what they hold
-    // in `pub` is released with the pool
+    // in their fields is released with the pool
     struct ATask* all;
     // `context X, tasks()`, `solo, tasks()`, `stage, tasks()`: a trail
     // that holds the context of the pool, or makes it a solo or a stage
@@ -1429,7 +1440,7 @@ AStatus a_spawn (AVal* dst, AVal proto, AVal pool, int base);
 
 // The same, with no pool, for a spawn whose task is pinned by the
 // block of the spawn: a statement, or the value of a `pin`. The task
-// is pinned from birth, so that it owns what it stores in its `pub`
+// is pinned from birth, so that it owns what it stores in its fields
 // already in its first run.
 AStatus a_spawn_pin (AVal* dst, AVal proto, int base);
 
@@ -1495,6 +1506,8 @@ typedef struct ALabelD {
     int16_t n;
     int16_t kid;
     int16_t esc;
+    // its position among the statements of its block
+    int16_t ord;
     uint8_t enter;
 } ALabelD;
 
@@ -1515,6 +1528,10 @@ int a_goto_land (struct ATask* t);
 // data.path(t): the path of a goto to where the task `t` is, from the last
 // label that each of its trails passed (owned); nil if none.
 AStatus a_task_path (AVal t, AVal* out);
+
+// The trail `tr` of `t` passes the label `lab-1`: its last label, and an
+// event at the task for who awaits at it (events P4).
+AStatus a_label (struct ATask* t, struct ATrail* tr, int lab);
 
 // Identity of the `par :any` whose branch raised the pending A_JOIN.
 extern A_TLS void* a_join_key;
@@ -1562,6 +1579,11 @@ APatt* a_pt_pipe (APatt* base, AVal f);
 // :any ts  /  :all ts
 APatt* a_pt_pool (int all, AVal ts);
 
+// await @place pat  /  await :any @ts pat  /  await :all @ts pat (events
+// E12): an event emitted at the place (`emit @place e`) that `pat` takes.
+APatt* a_pt_at (AVal place, AVal pat);
+APatt* a_pt_pool_at (int all, AVal ts, AVal pat);
+
 // !p
 APatt* a_pt_not (APatt* a);
 
@@ -1584,9 +1606,6 @@ AStatus a_resumed (struct ATrail* tr, AKind k);
 
 // The running task with an identity (owned), or nil.
 AVal a_me (void);
-
-// Storage of `pub` of the running task.
-AStatus a_pub (AVal** ref);
 
 // pin x = v: the value becomes owned by the block being executed,
 // which finalizes it on exit, along with the unpinned values it holds.
@@ -1687,7 +1706,7 @@ static inline void a_unname (AVal* vs, int n, int d) {
 AStatus a_pin_set (AVal* slot, AVal v, int d);
 
 // The value `old`, owned by a place of the block `d` (a pin, a field of
-// a pinned table, the pub of a pinned task), left that place: the
+// a pinned table, a field of a pinned task), left that place: the
 // reference passes to the runtime. It is finalized when its last other
 // reference goes (at once, if there is none), and at the latest when the
 // place `key` ends, where a cycle is broken. Until then it stays
@@ -1747,7 +1766,7 @@ void a_pin_doom (AVal* slot);
 //  - table: entries released
 //  - function: captures released
 //  - native: finalizer called
-//  - task, pool: `pub` released
+//  - task, pool: fields released
 // So is, before it, each value that it holds and that was pinned with
 // it.
 void a_pin_clr (AVal* slot);
@@ -1909,7 +1928,6 @@ static inline AFloat a_cnum_st (AVal v, const char* x, AStatus* st) {
 // dead, and the reference stays valid.
 AStatus a_out_chk (AVal v);
 AStatus a_out_tab (AVal t, AVal k, AVal v);
-AStatus a_out_pub (AVal v);
 
 static inline int a_same (AVal a, AVal b) {
     return a.type==b.type && (a.type<A_TAG || a.u.o==b.u.o);
@@ -2073,8 +2091,8 @@ int a_conf_end (ATrail* me, AStatus* st, int base);
 extern A_TLS int a_ndrop;
 AStatus a_drop_flush (AStatus st);
 
-// Sets the pub of a task, or of the running task if NULL.
-AStatus a_pub_set (ATask* t, AVal v);
+// Sets the table of the fields of a task (`t.x`), made on the first write.
+AStatus a_fields_set (ATask* t, AVal v);
 
 // Starts the main chunk as a task, with the program arguments: runs
 // it until it suspends or terminates.

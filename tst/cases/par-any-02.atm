@@ -1,6 +1,6 @@
-;; a `par :any` gives its destination only the values it takes: those it
-;; discards need not leave the block (here, the task and the pool pinned
-;; in the branch, which `await :any` gives after the value)
+;; a `par :any` gives its destination the values it takes: `await :any`
+;; gives the task, then its value (events E4), and the pool is not given;
+;; the task, out of its scope, is a dead reference
 task Item (i) {
     await :go
     i
@@ -14,11 +14,11 @@ val e = par :any {
     emit :go
     await(false)
 }
-print(:e, e)
+print(:e, e ?? :dead.xtask)
 
-;; but a destination that takes them all refuses them
+;; a destination that takes them all
 print(catch true {
-    val a, b, c = par :any {
+    val a, b = par :any {
         pin vis = tasks()
         spawn @vis Item(2)
         await :any vis
@@ -26,4 +26,5 @@ print(catch true {
         emit :go
         await(false)
     }
+    print(a ?? :dead.xtask, b)
 })

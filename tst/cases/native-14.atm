@@ -26,13 +26,13 @@ print(catch true { cnt([]) }, c)
 val text = 7
 print(`:atmos 1 ? $text : $text`)
 task T () {
-    set pub = "ab" ++ "c"
+    set task.v = "ab" ++ "c"
     await false
 }
 pin g = []
 spawn {
     await :start
-    val s = g.t.pub
+    val s = g.t.v
     print(len(s))
     await :go
     print(catch true { len(s) })

@@ -486,6 +486,9 @@ void a_free (AObj* o) {
             break;
         case A_NAT:
             a_nat_close(a_obj(o));
+            if (((ANat*)o)->own != NULL) {
+                a_dec(a_obj(&((ANat*)o)->own->hdr));
+            }
             break;
         default:
             break;
@@ -672,6 +675,7 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
     n->holds   = NULL;
     n->nholds  = 0;
     n->nheld   = 0;
+    n->own     = NULL;
     n->pending = 0;
     n->closed  = 0;
     A_THR_NEW(&n->hdr);
@@ -1044,7 +1048,7 @@ const char* a_typename (AVal v) {
 // its block ended, data that its block finalized. The reference stays
 // valid, and a use of its content is an error.
 int a_is_dead (AVal v) {
-    // a task that terminated keeps its pub and its final value while it
+    // a task that terminated keeps its fields and its final value while it
     // is in scope: only out of it is it dead
     return a_is_dead_i(v);
 }

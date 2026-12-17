@@ -9,27 +9,27 @@ pin x = spawn T(:x)
 pin a = :E [v=1]
 ;; pinned in the outermost block of the program: all tasks live in it
 print(catch true { emit @:global (a) })
-emit @:task (a)
+emit (a)
 emit @x (a)
 do {
     pin y = spawn T(:y)
     pin b = :E [v=2]
     emit @y (b)
     print(catch true { emit @x (b) })
-    print(catch true { emit @:task (b) })
+    print(catch true { emit (b) })
     print(catch true { emit b })
     emit @x (a)
 }
 task U () {
     pin c = :E [v=3]
     pin z = spawn T(:z)
-    emit @:task (c)
+    emit (c)
     emit @z (c)
     print(catch true { emit @:parent (c) })
     print(catch true { emit @x (c) })
     do {
         pin d = :E [v=4]
-        print(catch true { emit @:task (d) })
+        print(catch true { emit (d) })
         print(catch true { emit @z (d) })
     }
 }

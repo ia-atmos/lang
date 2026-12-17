@@ -1,7 +1,7 @@
 child mid	:c1
 child start	:a
 child mid	:a
-pub	:a
+v	:a
 child mid	:b
-pub	:b
+v	:b
 parent got	:c1

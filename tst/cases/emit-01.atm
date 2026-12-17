@@ -10,7 +10,7 @@ task P (name) {
     emit(:local)
     emit @:parent (:parent)
     emit @:global (:global)
-    emit @:task (:task)
+    emit (:task)
     emit @0 (:zero)
     emit @1 (:one)
     await(false)

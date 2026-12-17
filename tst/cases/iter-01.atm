@@ -11,11 +11,11 @@ print(to.vector(S.i(t)))                        ;; [0, 1]
 loop k, v in S.nv(t) { print(:nv, k, v) }
 print(to.vector(S.n(t)))                        ;; [x]
 print(to.vector(S.kv("ab")), to.vector(S.v("ab")))
-task P (x) { set pub = x ; await(false) }
+task P (x) { set task.v = x ; await(false) }
 pin ts = tasks()
 spawn @ts P(:a)
 spawn @ts P(:b)
-loop p in S.v(ts) { print(:pool, p.pub) }
+loop p in S.v(ts) { print(:pool, p.v) }
 print(to.vector(S.range(3)), to.vector(S.range(2, 5)), to.vector(S.range(10, 0, -3)))
 print(to.vector(S.range(0.0, 1.0, 0.5)))
 ;; used once: a second walk finds the end

@@ -52,6 +52,7 @@ static void walk_patt (Patt* p) {
         return;
     }
     walk(p->e);
+    walk(p->at);
     walk_list(&p->args);
     walk_patt(p->a);
     walk_patt(p->b);
@@ -465,6 +466,10 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         if (NO != NULL) {
             err(x->tk, "invalid label : unexpected %s", NO);
         }
+        // the end of a task is its last label (atmos-goto D29)
+        if (!strcmp(x->tk.str, "done")) {
+            err(x->tk, "invalid label : 'done' is reserved");
+        }
         if (P == NULL) {
             err(x->tk, "invalid label : expected the body of a function");
         }
@@ -499,6 +504,7 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         l->elem  = elem;
         l->enter = enterable(es, i);
         l->esc   = (up == -3) ? holder : -1;
+        l->ord   = i;
         l->kid   = -1;
         x->u.label.id = P->nlabels++;
     }
@@ -547,7 +553,6 @@ static void walk (Expr* e) {
     switch (e->tag) {
         case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
         case E_NAT: case E_CLK: case E_DOTS: case E_ACC: case E_ME:
-        case E_PUB:
             break;
         case E_INDEX:
             walk(e->u.index.t);

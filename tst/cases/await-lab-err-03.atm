@@ -1,0 +1,12 @@
+;; a label that names no level takes no table
+task T () {
+    ::a::
+    do {
+        ::in::
+        await :x
+    }
+    ::b::
+    await :y
+}
+pin t = spawn T()
+await @t :b [true]

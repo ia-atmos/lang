@@ -1,0 +1,4 @@
+pin t = spawn (task () { await false }) ()
+context <@t :draw> {
+    await false
+}

@@ -3,8 +3,8 @@
 task T () { await :go }
 pin ts = tasks()
 spawn {
-    val v, t, p = await :all ts
-    print(:all, v, t, p == ts)
+    val v = await :all ts           ;; nothing
+    print(:all, v)
 }
 spawn {
     pin us = tasks()

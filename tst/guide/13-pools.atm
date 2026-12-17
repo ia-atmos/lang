@@ -1,5 +1,5 @@
 task T (ms) {
-    set pub = ms
+    set task.ms = ms
     await ms
 }
 
@@ -10,5 +10,5 @@ spawn @ts T 300ms
 
 await 150ms
 loop t in ts {
-    print t.pub     ;; 200000, 300000 (us)
+    print t.ms      ;; 200000, 300000 (us)
 }

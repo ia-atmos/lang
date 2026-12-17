@@ -1,0 +1,29 @@
+;; a path into a block of the same trail; a jump back to the label makes
+;; the path false again
+task T () {
+    ::a::
+    do {
+        await :go
+        ::in::
+        await :go
+    }
+    await :back
+    goto :a
+}
+pin t = spawn T()
+spawn {
+    loop {
+        await @t :a [:in]
+        print(:in)
+        await :tick
+    }
+}
+emit :go
+emit :tick
+emit :go
+emit :tick
+print(:after_do)
+emit :back
+emit :tick
+print(:back)
+emit :go

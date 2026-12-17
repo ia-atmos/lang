@@ -1,0 +1,19 @@
+;; `pub` and `ret` are plain names; a field of a task is read by a
+;; function through `task`; a field of a task out of scope is an error
+val pub = 1
+func f (ret) { ret + pub }
+print(f(2))
+func get () { task.k }
+var y
+do {
+    pin t = spawn (task () {
+        set task.k = :mine
+        print(get())
+        await false
+    }) ()
+    set :out y = t
+    set t.k = [1]
+    print(t.k@0, #t.k)
+}
+print(catch true { y.k })
+print(catch true { set y.k = 2 })

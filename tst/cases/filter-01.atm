@@ -1,6 +1,6 @@
 import iter, to ; ;; filter over a pool and over a table: a new vector, in order.
 task P (x) {
-    set pub = [x=x]
+    set task.x = x
     await(false)
 }
 pin ts = tasks()
@@ -8,13 +8,13 @@ spawn @ts P(10)
 spawn @ts P(20)
 spawn @ts P(30)
 do {
-    val us = to.vector(iter.filter(iter.v(ts), \(t) { t.pub.x > 15 }))
-    print(#us, (us@0).pub.x, (us@1).pub.x)      ;; 2 20 30
+    val us = to.vector(iter.filter(iter.v(ts), \(t) { t.x > 15 }))
+    print(#us, (us@0).x, (us@1).x)      ;; 2 20 30
     loop _, t in us {
-        set t.pub.x += 1
+        set t.x += 1
     }
 }
-print(#to.vector(iter.filter(iter.v(ts), \(t) { t.pub.x == 21 })))      ;; 1
+print(#to.vector(iter.filter(iter.v(ts), \(t) { t.x == 21 })))      ;; 1
 print(#to.vector(iter.filter(iter.v(ts), \(t) { false })))              ;; 0
 print(#to.vector(iter.filter(iter.v(tasks()), \(t) { true })))          ;; 0
 print(to.vector(iter.filter(iter.v([1,2,3,4]), \(v) { v % 2 == 0 }))) ;; [2,4]

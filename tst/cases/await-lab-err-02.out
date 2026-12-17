@@ -1,0 +1,3 @@
+==> ERROR:
+ v  await-lab-err-02.atm:12 (throw)
+==> invalid await : :a expects 1 element
