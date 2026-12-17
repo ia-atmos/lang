@@ -1,4 +1,4 @@
-        val x = do :X {
+        val _, x = do :X {
             do :Y {
                 escape(:X,10)
             }

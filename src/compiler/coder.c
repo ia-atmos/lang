@@ -1570,7 +1570,7 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
         u->ind++;
         out(u, "st = A_OK;");
         out(u, "a_settop(base);");
-        out(u, "a_escape_vals();");
+        // the tag stays, as the head of a throw (multi M2)
         store_pay(u, h.escd);
         out(u, "goto LE_%d;", h.esc);
         u->ind--;

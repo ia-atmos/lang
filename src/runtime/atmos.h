@@ -362,9 +362,6 @@ AStatus a_escape (void);
 // The pending escape matches the tag of a block.
 int a_escape_is (AVal tag);
 
-// Leaves only the values of the escape in the payload: all but the
-// tag, or the tag itself if it came alone.
-void a_escape_vals (void);
 
 // Turns an escape that no block matched into an error.
 AStatus a_escape_err (void);

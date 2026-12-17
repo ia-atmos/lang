@@ -1,5 +1,5 @@
 pin T = task () {
-    val v = do :X {
+    val _, v = do :X {
         spawn {
             escape(:X, 10)
         }
@@ -10,7 +10,7 @@ pin T = task () {
 spawn T()
 print(:end)
 pin U = task () {
-    val v = do :X {
+    val _, v = do :X {
         spawn {
             await(:go)
             escape(:X, 20)

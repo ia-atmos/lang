@@ -1,5 +1,5 @@
         pin T = task () {
-            val v = do :X {
+            val _, v = do :X {
                 spawn {
                     escape(:X, 10)
                 }

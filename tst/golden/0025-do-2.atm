@@ -1,4 +1,4 @@
-        val a,b = do :X {
+        val _, a,b = do :X {
             escape(:X,10,20)
         }
         print(a,b)

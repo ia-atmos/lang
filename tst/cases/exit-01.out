@@ -12,7 +12,7 @@
 1	2
 :ok
 nil
-1	2
+:X	1	2
 :X
 false	:E	msg
 false

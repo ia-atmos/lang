@@ -1,15 +1,16 @@
-val x = do :X {
+;; the tag stays, as the head of a throw (multi M2)
+val _, x = do :X {
     do :Y {
         escape(:X,10)
     }
 }
 print(x)
-pin y = do :X {
+pin _, y = do :X {
     val x2 = [0]
     escape(:X,x2)
 }
 print(y)
-val a,b = do :X {
+val _, a,b = do :X {
     escape(:X,10,20)
 }
 print(a,b)
