@@ -378,8 +378,9 @@ skips.
 ### A field compared with a value goes in the pattern; a computed condition goes in a filter (env-iup#22, #35, await-pipes)
 
 The loop does not wake for the events it would discard. A field that is
-only compared with a value goes in the pattern, as a partial table,
-nested if needed. A pipe `-> filter` after the pattern is only for a
+only compared with a value goes in the pattern, as a partial constant
+table `&[...]`, nested if needed (the outer `&` makes the inner tables
+constant too). A pipe `-> filter` after the pattern is only for a
 condition that is computed. Never an `if` in the body.
 
 ```
@@ -393,11 +394,11 @@ await @h :mouse.button.dn -> filter \{ (it.button == :left) && it.status.double 
 await @h :focus -> filter \{ !it.focus }
 
 ;; after
-loop e on @cnv :mouse.button.dn [button=:left] {
+loop e on @cnv :mouse.button.dn &[button=:left] {
     <...>
 }
-await @h :mouse.button.dn [button=:left, status=[double=true]]
-await @h :focus [focus=false]
+await @h :mouse.button.dn &[button=:left, status=[double=true]]
+await @h :focus &[focus=false]
 
 ;; a computed condition stays a filter
 await :cell -> filter \{ deps@(it.id) }
@@ -405,7 +406,7 @@ await :cell -> filter \{ deps@(it.id) }
 
 The author, in env-iup (2026-12-17): "esses filter estao estranhos. pq
 nao: await @h :mouse.button.dn &[button==:left]? e o mesmo para o
-focus?". env-iup wrote it with the partial-table pattern (94dd11e).
+focus?". The pattern is a constant table, as the author asked there.
 
 It does not apply when the condition needs something computed inside
 the body. In the filter, the event is `it`, or a parameter: `-> filter
