@@ -332,7 +332,7 @@ static int lab_pos (ATask* t, int x) {
     int lab = t->trs[i].lab;
     int after = (lab < 0);
     int l = ((lab < 0) ? -lab : lab) - 1;
-    if (l>=0 && ls[l].esc>=0) {
+    while (l>=0 && ls[l].esc>=0) {
         // in the body of a loop with names: the label before the loop
         l = ls[l].esc;
         after = 0;
