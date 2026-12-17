@@ -16,7 +16,7 @@ emit :evt [v=[1]]
 
 ;; a task owns its fields and its final value: they end with it
 task P () {
-    set task.x = [2]
+    set pub.x = [2]
     await(:go)
     [3]
 }

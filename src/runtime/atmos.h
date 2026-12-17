@@ -2106,6 +2106,7 @@ AStatus a_drop_flush (AStatus st);
 
 // Sets the table of the fields of a task (`t.x`), made on the first write.
 AStatus a_fields_set (ATask* t, AVal v);
+AStatus a_pub_set (AVal v);
 
 // Starts the main chunk as a task, with the program arguments: runs
 // it until it suspends or terminates.

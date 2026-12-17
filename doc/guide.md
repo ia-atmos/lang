@@ -98,9 +98,9 @@ A `spawn` starts a task from a prototype:
 import to
 
 task T (i) {
-    set task.id = i     ;; a field of the task
+    set pub.id = i      ;; a field of the task
     await :X
-    print("task awakes: " ++ to.string(task.id))
+    print("task awakes: " ++ to.string(pub.id))
 }
 
 pin t1 = spawn T 1     ;; starts `t1`
@@ -118,7 +118,7 @@ task awakes: 2
 -->
 
 We start each task `t1` and `t2` with a different argument, which we expose
-in the field `id` of the task: inside, it is `task.id`, and outside, `t1.id`.
+in the field `id` of the task: inside, it is `pub.id`, and outside, `t1.id`.
 The single `emit :X` awakes both tasks, which print the messages in spawn
 order.
 
@@ -131,7 +131,7 @@ A task leaves the pool automatically when it terminates:
 
 ```
 task T (ms) {
-    set task.ms = ms
+    set pub.ms = ms
     await ms
 }
 

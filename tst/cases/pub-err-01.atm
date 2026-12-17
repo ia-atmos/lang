@@ -1,0 +1,3 @@
+;; only a table or nil replaces the fields
+task T () { set pub = 1 }
+spawn T()

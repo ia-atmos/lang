@@ -3,7 +3,7 @@
             print(x ?? :xtask)
         }
         pin U = task () {
-            spawn T(task)
+            spawn T(pub)
             await(false)
         }
         spawn U()

@@ -2,10 +2,10 @@
 ;; the task and released with it: a task may refer to itself.
 
 task U (n) {
-    set task.task = task
-    set task.v = n
+    set pub.task = pub
+    set pub.v = n
     await(:go)
-    [task=task, n=n]
+    [task=pub, n=n]
 }
 
 ;; tasks of a pool, which end before it and still refer to themselves
@@ -32,7 +32,7 @@ do {
 
 ;; tasks that refer to each other
 task V () {
-    set task.other = nil
+    set pub.other = nil
     await(false)
 }
 do {
@@ -45,5 +45,5 @@ do {
 }
 
 ;; the main task
-set task.task = task
-print(task.task == task)
+set pub.task = pub
+print(pub.task == pub)

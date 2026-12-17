@@ -14,7 +14,7 @@ spawn {
     }
 }
 pin t = spawn {
-    loop e, dx, dy on @task :move {
+    loop e, dx, dy on @pub :move {
         print(:at, e, dx, dy)
     }
 }

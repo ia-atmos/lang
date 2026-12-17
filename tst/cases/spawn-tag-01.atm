@@ -1,12 +1,12 @@
 ;; spawn :L T(): the instance is born with the tag :L, before its body runs;
 ;; with no tag, the one of its prototype (atmos#216)
 task T () {
-    print(:in, tag(task))
+    print(:in, tag(pub))
     await :x
-    print(:out, tag(task))
+    print(:out, tag(pub))
 }
 task K :K () {
-    print(:in, tag(task))
+    print(:in, tag(pub))
     await :x
 }
 pin t = spawn :L T()
@@ -31,7 +31,7 @@ pin v = spawn :N (m.T)()
 print(tag(u), tag(v))
 ;; a block promoted to a task
 pin b = spawn :B {
-    print(:in, tag(task))
+    print(:in, tag(pub))
     await :x
 }
 print(tag(b))

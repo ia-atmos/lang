@@ -1,13 +1,13 @@
-;; `pub` and `ret` are plain names; a field of a task is read by a
-;; function through `task`; a field of a task out of scope is an error
-val pub = 1
-func f (ret) { ret + pub }
+;; `ret` is a plain name; a field of a task is read by a function
+;; through `pub`; a field of a task out of scope is an error
+val one = 1
+func f (ret) { ret + one }
 print(f(2))
-func get () { task.k }
+func get () { pub.k }
 var y
 do {
     pin t = spawn (task () {
-        set task.k = :mine
+        set pub.k = :mine
         print(get())
         await false
     }) ()

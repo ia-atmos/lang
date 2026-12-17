@@ -11,7 +11,7 @@ print(to.vector(S.i(t)))                        ;; [0, 1]
 loop k, v in S.nv(t) { print(:nv, k, v) }
 print(to.vector(S.n(t)))                        ;; [x]
 print(to.vector(S.kv("ab")), to.vector(S.v("ab")))
-task P (x) { set task.v = x ; await(false) }
+task P (x) { set pub.v = x ; await(false) }
 pin ts = tasks()
 spawn @ts P(:a)
 spawn @ts P(:b)

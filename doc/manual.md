@@ -1088,10 +1088,11 @@ The following keywords are reserved in Atmos:
     on                  ;; on event clause
     par                 ;; par block
     pin                 ;; pin declaration
+    pub                 ;; running task
     return              ;; escape prototype
     set                 ;; assign expression
-    share               ;; shared value
-    skip                ;; loop skip                        (30)
+    share               ;; shared value                     (30)
+    skip                ;; loop skip
     solo                ;; solo block
     spawn               ;; spawn task
     stage               ;; stage block
@@ -1100,8 +1101,8 @@ The following keywords are reserved in Atmos:
     task                ;; task prototype
     tasks               ;; task pool
     test                ;; test block
-    thread              ;; thread block
-    throw               ;; throw error                      (40)
+    thread              ;; thread block                     (40)
+    throw               ;; throw error
     true                ;; true value
     unpin               ;; unpin place
     unshare             ;; unshare a value
@@ -1110,8 +1111,8 @@ The following keywords are reserved in Atmos:
     var                 ;; variable declaration
     watching            ;; watching block
     where               ;; where block
-    while               ;; while loop condition
-    with                ;; with block                       (50)
+    while               ;; while loop condition             (50)
+    with                ;; with block
 ```
 
 ## Symbols
@@ -1964,7 +1965,7 @@ Tasks : `tasks´ `(´ [Expr] `)´
 Spawn : `spawn` [At] [TAG] Expr `(´ Expr* `)`
       | `spawn` [TAG] Block
 
-XTask : `task´
+XTask : `pub´
 ```
 
 A `task` prototype specifies an execution body and follows the same rules of
@@ -1992,7 +1993,7 @@ It supports the following formats:
 A tag after `spawn` (and after `@ts`) is the [tag](#hierarchical-tags) of
 the new instance, which is born with it, before its body runs:
 `spawn :L T(...)`, `spawn @ts :L T(...)`, `pin t = spawn :L { ... }`.
-Inside, `tag(task)` gives `:L` already in the first step; with no tag, the
+Inside, `tag(pub)` gives `:L` already in the first step; with no tag, the
 instance takes the tag of its prototype.
 Only that instance takes it, not the tasks that it spawns.
 A transparent task has no reference, so `spawn :L { ... }` with no `pin` is
@@ -2009,8 +2010,12 @@ pin ships = [
 ]
 ```
 
-A `task` expression as an identifier evaluates to the currently running
-(non-transparent) task instance.
+Inside a task, `pub` evaluates to the currently running (non-transparent)
+task instance: its [fields](#fields) (`pub.x`), its place
+(`emit @pub :X`, see [Events at a place](#events-at-a-place)), and the task as
+a value (`spawn Kid(pub)`, `tag(pub)`).
+Inside a transparent task, as `spawn {...}`, `pub` is its owner.
+The keyword `task` only declares a prototype.
 
 Examples:
 
@@ -2018,7 +2023,7 @@ Examples:
 
 ```
 pin T = task (n) {          ;; task to await n seconds
-    print(task ?? :xtask)   ;; --> true
+    print(pub ?? :xtask)    ;; --> true
     await(n * 1s)
     print "timeout"
 }
@@ -2118,7 +2123,7 @@ A task that a function spawns and returns lives if the caller pins it, as in
 
 A transparent task has no own identity and is owned by its enclosing
 non-transparent task.
-In addition, it delegates its [fields](#fields) (`task.x`) and
+In addition, it delegates its [fields](#fields) (`pub.x`) and
 [emit](#emit) operations to its owner.
 Since it has no identity, its termination is not an event: unlike a task, it
 does not awake an `await` of any kind (not even `await(true)` or
@@ -2153,21 +2158,32 @@ do {
 }                       ;; --> exit, aborted 3,1,2
 ```
 
-See [Ambiguities](#ambiguities):
-    `task` ⏎ `(x)` reads as two statements `task ; (x)` (not prototype `task(x)`).
-
 ### Fields
 
 A task has fields, as a table, which are read and written both internally
 and externally:
 
 ```
-task.x              ;; inside the task
+pub.x               ;; inside the task
 t.x                 ;; outside, where `t` is a reference to the task
 ```
 
 The fields live in a table that the first write makes: a field that was
 never set is `nil`, and any key indexes a task (`t.x`, `t@k`), as a table.
+
+Inside the task, `set pub = [...]` replaces the table of the fields whole:
+the fields that are not in the new table are gone, and `set pub = nil`
+clears them.
+Any other value is the error `invalid set : expected table`:
+
+```
+task T () {
+    set pub = [x=1, y=2]    ;; the fields, at once
+    set pub.x = 10          ;; one field
+}
+pin t = spawn T()
+print(t.x, t.y)             ;; --> 10, 2
+```
 
 Examples:
 
@@ -2175,11 +2191,11 @@ Examples:
 
 ```
 task T (n) {
-    set task.v = n
+    set pub.v = n
     spawn {
-        set task.v = n*2    ;; refers to the owner's field
+        set pub.v = n*2     ;; refers to the owner's field
     }
-    print(task.v)           ;; --> 20
+    print(pub.v)            ;; --> 20
 }
 pin t = spawn T(10)
 print(t.v)                  ;; --> 20
@@ -2202,8 +2218,8 @@ A task creates what it publishes in a field, and refers to it:
 
 ```
 task Ship () {
-    set task.rect = [x=0, y=0, w=10, h=10]
-    val rect = task.rect    ;; an alias of what the task publishes
+    set pub.rect = [x=0, y=0, w=10, h=10]
+    val rect = pub.rect     ;; an alias of what the task publishes
     <...>
 }
 ```
@@ -3056,7 +3072,7 @@ print(hud.enemy ?? :dead)           ;; --> true
 
 The place may be a field or an index of a table, the next index of a
 vector (`set :out v@+ = t`), a variable of an outer block, or a field of a
-task (`set :out task.sub = t`).
+task (`set :out pub.sub = t`).
 The assignment has no check of an escape, and the place does not adopt the
 task, which still belongs to its block.
 The place is never reset: when the block of the task terminates, the task
@@ -3072,7 +3088,7 @@ Data that code outside needs is kept in the fields of a task:
 
 ```
 task Enemy () {
-    set task.hp = 10
+    set pub.hp = 10
     <...>
 }
 spawn {
@@ -3116,7 +3132,7 @@ referenced elsewhere stays pinned, and keeps the value in the block
 A task or a pool cannot be taken out (`invalid unpin : expected data`),
 nor can a field of a constant or frozen table.
 A static value or a literal is taken out as it is.
-The place is a field (`t.k`, `t@k`, `task.k`) or a `pin` variable; a `val`
+The place is a field (`t.k`, `t@k`, `pub.k`) or a `pin` variable; a `val`
 or a `var` is a compile error (`invalid unpin : expected pin variable`).
 
 Without `unpin`, a value that leaves is copied: `data.copy(lvl.head.name)`.
@@ -3504,8 +3520,10 @@ Set : `set´ Expr* `=´ Expr+
 ```
 
 The only valid locations are
-    [mutable `var` variables](#local-variables) and
-    [indexes](#indexing).
+    [mutable `var` variables](#local-variables),
+    [indexes](#indexing), and
+    `pub` alone, as the only location with `=`, which replaces the
+    [fields](#fields) of the task whole.
 
 The second format is a compound assignment, which updates a single location
 with a binary [operation](#operations): `set x OP= e` is equivalent to
@@ -4657,7 +4675,7 @@ Full  : Full `||´ Full                      ;; (4) lower precedence
       | [`:any´ | `:all´] Place             ;; (1)
       | `<´ Full `>´                        ;; (1)
       | Expr                                ;; (1) higher precedence
-Place : `@´ (ID | `task´ | `(´ Expr `)´) TAG [`[´ Key_Val* `]´]
+Place : `@´ (ID | `pub´ | `(´ Expr `)´) TAG [`[´ Key_Val* `]´]
 ```
 
 The bare form accepts one of the following atomic patterns:
@@ -4691,13 +4709,13 @@ with `>` is enclosed by parentheses, as in `await <(a > b) || :X>`.
 #### Events at a place
 
 An `emit` whose target is a value, a task or a pool, puts the event at that
-place: `emit @t :X` from outside, or `emit @task :X` from inside the task
+place: `emit @t :X` from outside, or `emit @pub :X` from inside the task
 (see [Emit](#emit)).
 An `await @t pat` awaits an event at the place `t` that the pattern `pat`
 takes, as `e ?? pat`.
 The pattern is a tag, or a tagged table, in the same line as the place:
 `await @t :X`, `await @t :X [v=1]`.
-The place is a name, `task`, or an expression in parentheses
+The place is a name, `pub`, or an expression in parentheses
 (`await @(g.t) :X`).
 
 A plain pattern sees an event emitted at its task or above it, as always;
@@ -4715,7 +4733,7 @@ spawn { await :X }          ;; V: outside, a neighbor of t
 
 ;; inside T
 emit :X                     ;; D (no target: local to the task)
-emit @task :X               ;; D and F
+emit @pub :X                ;; D and F
 emit @:parent :X            ;; D and V (a reach, as `@:global` and `@n`)
 
 ;; outside T
@@ -4728,11 +4746,11 @@ Only an emit whose target is a value is at a place: with no target, or with
 a tag or a number (`@:parent`, `@:global`, `@n`), the event is not seen at
 any place.
 A task that has the reference of another may emit at it, as a kid that
-emits for its parent: `spawn Kid(task)`, and `emit @up :ready` in the kid.
+emits for its parent: `spawn Kid(pub)`, and `emit @up :ready` in the kid.
 
 In a pool, `await @ts pat` awaits an event at the pool itself
 (`emit @ts :X`), while `await :any @ts pat` awaits an event at any task of
-the pool (`emit @task :X` in one of them), and gives the task and the
+the pool (`emit @pub :X` in one of them), and gives the task and the
 values of the event.
 An `await :all @ts pat` holds when the event happened at every task of the
 pool that is alive: a task that terminates leaves the pool, and an empty
@@ -4797,7 +4815,7 @@ A path that does not fit the labels of the task is an error:
 `invalid await : unexpected table for :x`, or
 `invalid await : expected a label or true`.
 
-An explicit event with the name of a label (`emit @task :fly [1]`) is an
+An explicit event with the name of a label (`emit @pub :fly [1]`) is an
 event as any other: it wakes who awaits `@t :fly`, gives the event, and does
 not change where the task is.
 In a pool, `await :any @ts :fly` holds when a task of the pool passes the
@@ -4998,7 +5016,7 @@ See [Ambiguities](#ambiguities):
 An `emit` broadcasts an event that can awake [awaiting](#await) tasks:
 
 ```
-Emit : `emit´ [At | `@´ `task´] Expr {`,´ Expr}
+Emit : `emit´ [At | `@´ `pub´] Expr {`,´ Expr}
 ```
 
 It takes the event to broadcast as a head plus the rest, as a
@@ -5025,7 +5043,7 @@ The optional target after `@` determines the scope of the broadcast:
 - `:parent`: parent task, or the pool of the task, if it lives in one
 - `:global`: all tasks
 - `t: task` or `ts: tasks`: the given task or pool, which is also the
-  place of the event (see [Events at a place](#events-at-a-place)); `@task`
+  place of the event (see [Events at a place](#events-at-a-place)); `@pub`
   is the place of the current task
 - `b: native`: a [native value](#native-literals), a place that holds
   nothing: only who awaits at it sees the event
@@ -5035,7 +5053,7 @@ The optional target after `@` determines the scope of the broadcast:
 
 A tag or a number is a reach, and a value is a place: only an emit at a
 place is seen by who awaits at it (`await @t :X`).
-`@:task` is an error: the current task is no target, and `@task` its place.
+`@:task` is an error: the current task is no target, and `@pub` its place.
 
 From a task in a pool, the pool is the first level up, as for `:parent`, so
 that `emit @2 (e)` reaches the owner of the pool, the task whose block holds
@@ -5106,7 +5124,7 @@ task T () {
     val e = <...>
     emit @:global (e)   ;; global broadcast
     emit (e)            ;; restricted to `T`
-    emit @task (e)      ;; restricted to `T`, and at its place
+    emit @pub (e)       ;; restricted to `T`, and at its place
     emit @x (e)         ;; restricted to `x`, and at its place
 }
 ```
@@ -6722,7 +6740,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | (`func´|`task´) [TAG] `(´ Pars `)´ Block    ;; anon function/task
       | `\` [TAG] [ID | `(` Pars `)´] Block         ;; lambda notation
 
-      | `task´                                      ;; running task
+      | `pub´                                       ;; running task
       | `tasks´ `(´ [Expr] `)´                      ;; tasks pool
       | `abort´ Expr                                ;; abortion
 
@@ -6768,7 +6786,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `spawn´ Block                               ;; spawn block
 
       | `await´ Patt                                ;; await pattern
-      | `emit´ [At | `@´ `task´] Expr               ;; emit event
+      | `emit´ [At | `@´ `pub´] Expr                ;; emit event
 
       | `mute´ [`<´ Patt `>´] Expr `(´ Expr `)´       ;; mute task
       | `mute´ [Patt] `on´ TAG Block                ;; mute block
@@ -6799,7 +6817,7 @@ Full  : Full `||´ Full                  ;; <> combinators, by precedence
       | [`:any´|`:all´] Place
       | `<´ Full `>´
       | Expr
-Place : `@´ (ID | `task´ | `(´ Expr `)´) TAG [`[´ Key_Val* `]´]
+Place : `@´ (ID | `pub´ | `(´ Expr `)´) TAG [`[´ Key_Val* `]´]
 
 ID    : [A-Za-z_][A-Za-z0-9_]*      ;; variable identifier
 TAG   : :[A-Za-z0-9_\.]+            ;; tag
@@ -6833,7 +6851,6 @@ may surprise a naive reading:
 | [operations](#operations) | `x` ⏎ `-1`    | `x - 1`                 | `x ; -1`                 |
 | [pipes](#pipes)   | `x<-y`                | `x(y)`                  | `x < (-y)`               |
 | [concatenation](#concatenation-in-place) | `a++>b` | `a ++> b`  | `(a ++) > b`             |
-| [tasks](#tasks)   | `task` ⏎ `(x)`        | `task ; (x)`            | `task(x)`                |
 | [tasks](#tasks)   | `spawn :X [T]@0()`    | `spawn (:X [T])@0()`    | `spawn :X ([T]@0)()`     |
 | [lambda](#lambda) | `\-`                  | `\(a,b){ a - b }`       | `\(a){ -a }`             |
 | [return](#statement-arguments) | `return` ⏎ `f()` | `return ; f()`         | `return f()`             |

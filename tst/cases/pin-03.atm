@@ -1,8 +1,8 @@
 ;; pinned data outlives the tasks and defers of its block
 task T () {
-    defer { print(:defer, task.v@0) }
+    defer { print(:defer, pub.v@0) }
     await(:X)
-    print(:awake, task.v@0)
+    print(:awake, pub.v@0)
     await(false)
 }
 do {
@@ -12,8 +12,8 @@ do {
     emit :X
 }
 task U () {
-    defer { print(:evt, task.v.v) }
-    set task.v = await(:E)
+    defer { print(:evt, pub.v.v) }
+    set pub.v = await(:E)
     await(false)
 }
 do {

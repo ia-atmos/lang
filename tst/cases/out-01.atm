@@ -4,7 +4,7 @@
 ;; valid. A use of what it held (its fields, its final value; an iteration of
 ;; or a spawn into a pool) is an error.
 task T (n) {
-    set task.n = n
+    set pub.n = n
     await :go
     n * 10
 }

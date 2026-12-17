@@ -301,7 +301,7 @@ its example; this is the map.
 - The kind of an entity (a side, a sort) is the tag of its task,
   given at the spawn (`spawn :L Ship(...)`); tests go through the tag
   hierarchy.
-- The data of an entity are fields of its task (`set task.x = v`,
+- The data of an entity are fields of its task (`set pub.x = v`,
   read as `t.x`); the value it gives at its end is awaited
   (`await t`). Its events are awaited at it (`await @t :x`), and a
   phase it reaches is a label others await (`await @t :lbl`).

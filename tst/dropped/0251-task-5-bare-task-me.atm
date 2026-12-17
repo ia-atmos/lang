@@ -1,5 +1,5 @@
         val T = task () {
-            val me = task
+            val me = pub
             print(me ?? :xtask)
             print(me == xtask())
         }

@@ -1,10 +1,10 @@
 ;; a field of a task
 task T (v) {
-    set task.v = v
+    set pub.v = v
     await(:X)
     print(catch true {
         pin t = [1]
-        set task.v = t
+        set pub.v = t
     })
     await(:X)
 }

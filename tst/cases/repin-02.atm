@@ -34,8 +34,8 @@ print(:2)
 
 ;; a field of a task
 task U () {
-    set task.r = res("pub1")
-    set task.r = res("pub2")    ;; pub1 closed here
+    set pub.r = res("pub1")
+    set pub.r = res("pub2")     ;; pub1 closed here
     await(false)
 }
 do {

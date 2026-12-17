@@ -468,7 +468,7 @@ static AStatus slice_setindex (AVal v, AVal k, AVal x) {
     return a_setindex_x(A_SLICE_BASE(v), a_int(p), x);
 }
 
-// The fields of a task (`t.x`, `task.x`) live in a table that the first
+// The fields of a task (`t.x`, `pub.x`) live in a table that the first
 // write makes: it is pinned with the task, and goes when the task leaves
 // its scope. A task with no fields reads nil, as a table.
 AStatus a_index_x (AVal* dst, AVal t, AVal k) {

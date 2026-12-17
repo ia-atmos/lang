@@ -3,6 +3,6 @@
 (set s ++= "!")
 (set v ||= d)
 (set (@ t :x) &&= 1)
-(set pub *= 2)
+(set n *= 2)
 (set (@ t #) //= 2)
 (set x += (* y 2))

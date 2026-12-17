@@ -1,0 +1,2 @@
+;; `pub` is the only destination of its `set`, with `=`
+task T () { set pub, x = [], 1 }

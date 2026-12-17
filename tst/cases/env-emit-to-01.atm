@@ -31,7 +31,7 @@ int main (int argc, char** argv) {
 }
 ```
 task T (v) {
-    val me = task
+    val me = pub
     `env_who($me);`
     await :x
     if v == :throw {

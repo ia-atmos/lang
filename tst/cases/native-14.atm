@@ -26,7 +26,7 @@ print(catch true { cnt([]) }, c)
 val text = 7
 print(`:atmos 1 ? $text : $text`)
 task T () {
-    set task.v = "ab" ++ "c"
+    set pub.v = "ab" ++ "c"
     await false
 }
 pin g = []

@@ -5,7 +5,7 @@ import iter, io, to
 loop i in 3 { print(:n, i) }
 loop i, x in 2 { print(:n2, i, x) }
 loop i, x in (1, 3) { print(:r, i, x) }
-task P (x) { set task.v = x ; await(false) }
+task P (x) { set pub.v = x ; await(false) }
 pin ts = tasks()
 spawn @ts P(1)
 loop t, x in ts { print(:pool, t.v, x) }

@@ -3,7 +3,7 @@
 task K () { await :kill }
 task U (id) {
     await :go
-    emit @task :x [id]
+    emit @pub :x [id]
     await :end
 }
 pin ts = tasks()

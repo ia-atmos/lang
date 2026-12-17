@@ -4,7 +4,7 @@
             val x = g
         }
         pin T = task () {
-            set g = task
+            set g = pub
             emit @(:global) (:go)
             await(false)
         }

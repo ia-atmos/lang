@@ -2,13 +2,13 @@
 ;; an event before the await is not seen; a loop, a pipe, a watching
 task T () {
     await :go
-    emit @task :y [1]
-    emit @task :x [k=1]
-    emit @task :x [k=2]
+    emit @pub :y [1]
+    emit @pub :x [k=1]
+    emit @pub :x [k=2]
     await :go
-    emit @task :x [k=3]
-    emit @task :stop
-    emit @task :x [k=4]
+    emit @pub :x [k=3]
+    emit @pub :stop
+    emit @pub :x [k=4]
     await false
 }
 pin t = spawn T()

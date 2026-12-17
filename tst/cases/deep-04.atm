@@ -2,8 +2,8 @@
 ;; value of a `pin`) is pinned from birth: it owns what it stores in
 ;; its fields already in its first run, and may refer to them.
 task Ship (id) {
-    set task.rect = [x=0, y=0, w=10, h=id]
-    val rect = task.rect
+    set pub.rect = [x=0, y=0, w=10, h=id]
+    val rect = pub.rect
     await(:go)
     print(id, rect.h)
 }
@@ -17,6 +17,6 @@ emit :go
 ;; a value pinned in the body of the task cannot be a field
 task Bad () {
     pin rect = [x=0]
-    set task.rect = rect
+    set pub.rect = rect
 }
 print(catch true { spawn Bad() ; nil })

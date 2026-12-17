@@ -1,5 +1,5 @@
 (call abort (parens t))
-pub
-(set pub = 10)
+(me)
+(set (me) = 10)
 (@ t :pub)
 (me)

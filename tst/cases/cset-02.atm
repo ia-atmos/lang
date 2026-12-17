@@ -9,9 +9,9 @@ print(n)
 set t@+ ||= 99
 print(t)
 task T () {
-    set task.v = 1
-    set task.v += 1
-    set task.v *= 8
-    print(task.v)
+    set pub.v = 1
+    set pub.v += 1
+    set pub.v *= 8
+    print(pub.v)
 }
 spawn T()

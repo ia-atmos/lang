@@ -2,7 +2,7 @@
 ;; stays valid, and a use of its content is an error (atmos-pin#38).
 
 task T () {
-    set task.s = "ab" ++ "c"
+    set pub.s = "ab" ++ "c"
     await false
 }
 pin g = []

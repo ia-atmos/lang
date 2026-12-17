@@ -6,7 +6,7 @@ task Kid (up) {
     emit @up :ready [:kid]
 }
 task P () {
-    spawn Kid(task)
+    spawn Kid(pub)
     val e = await :ready          ;; inside: sees the event at its place
     print(:inside, e@0)
     await false

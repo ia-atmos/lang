@@ -1,5 +1,5 @@
         pin t = spawn (task () {
-            set task.v = [1]
+            set pub.v = [1]
             await(true)
             return([2])
         } )()

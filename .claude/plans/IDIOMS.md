@@ -643,17 +643,17 @@ if m.at == nil {                    ;; a new offer, not a loaded mission
 
 ```
 ;; not
-watching true -> filter \{ task.pos.x>1 } {
+watching true -> filter \{ pub.pos.x>1 } {
     watching :collided { par { <move> } with { <draw> } }
-    spawn @deads Dead(task.pos)
+    spawn @deads Dead(pub.pos)
 }
 
 ;; but (birds-08)
 par :any {
     await :collided
-    spawn @deads Dead(task.pos)
+    spawn @deads Dead(pub.pos)
 } with {
-    loop us on :clock { <move> ; until (task.pos.x > 1) }
+    loop us on :clock { <move> ; until (pub.pos.x > 1) }
 } with {
     loop on :draw { <draw> }
 }
@@ -880,13 +880,13 @@ print("Tick", i)
 
 The kind of a task (a side, a sort of object) is the tag of the task
 itself, given at the spawn (atmos#216), and its data are plain fields
-(`task.rect`). A
+(`pub.rect`). A
 task it spawns for the same side (a shot of a ship) takes the same tag,
-`tag(task, me)` with `me = tag(task)`; no `:L.shot`.
+`tag(pub, me)` with `me = tag(pub)`; no `:L.shot`.
 
 ```
 ;; not
-set task.rect = :M [ ... ]
+set pub.rect = :M [ ... ]
 (t1.rect ?? :L) && (t2.rect ?? :L)
 
 ;; but
@@ -897,10 +897,10 @@ if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.rect,t2.rect) { <...> }
 
 ### The data of a task are its fields (events, lang a18129be, 2026-12-17)
 
-`pub` is gone. A task writes its data as fields, `set task.x = v`,
+`pub` is gone. A task writes its data as fields, `set pub.x = v`,
 and others read `t.x`. A value that a task gives at its end is awaited
 (`val v = await t`), not read from a field. Name each field after what
-it holds (`task.rect`, `task.pos`), also when there is only one.
+it holds (`pub.rect`, `pub.pos`), also when there is only one.
 
 ### A constant table is a frozen literal on the call itself (env-pico#65, #76; atmos#214; the author's env-pico edits, 2026-12-14)
 
@@ -953,11 +953,11 @@ name is written once. A single name taken from a module stays a copy.
 ;; not
 val O = import "object.atm"
 val COL, HIT, PLAYER, KIND = O.COL, O.HIT, O.PLAYER, O.KIND
-set task.resp = HIT.FORCE
+set pub.resp = HIT.FORCE
 
 ;; but
 val O = import "object.atm"
-set task.resp = O.HIT.FORCE
+set pub.resp = O.HIT.FORCE
 
 ;; a single name stays a copy
 val BADGUYS = (import "badguy.atm").BADGUYS
@@ -1125,7 +1125,7 @@ position that will be reused, write `false`, not `nil`.
 ### A spawn into a full pool gives `nil`, with no error (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
 `tag(spawn @shots Shot(...), me)` crashed rocks at the 4th shot of
-`tasks(3)`. The task tags itself instead: `tag(task, me)`.
+`tasks(3)`. The task tags itself instead: `tag(pub, me)`.
 
 ### A variable inside an await pattern is read once, when the await starts (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 

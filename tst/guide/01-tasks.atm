@@ -1,9 +1,9 @@
 import to
 
 task T (i) {
-    set task.id = i     ;; a field of the task
+    set pub.id = i      ;; a field of the task
     await :X
-    print("task awakes: " ++ to.string(task.id))
+    print("task awakes: " ++ to.string(pub.id))
 }
 
 pin t1 = spawn T 1     ;; starts `t1`

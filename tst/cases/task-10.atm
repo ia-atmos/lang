@@ -7,9 +7,9 @@ task T (...) {
 spawn T(1, 2, 3)
 emit(:X)
 task M () {
-    val me = task
-    print(me ?? :xtask, me == task)
+    val me = pub
+    print(me ?? :xtask, me == pub)
     await(false)
 }
 pin m = spawn M()
-print(task ?? :xtask)
+print(pub ?? :xtask)
