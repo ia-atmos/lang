@@ -2086,3 +2086,31 @@ Merged into main as e241fe97 (branch commit dd385b56), on the author's
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 965), test-cfgs
 96. main moved by .claude only; merged tree equal to the gated one
 outside .claude.
+
+## 2026-12-17 multi: a head and the rest, n values (plan 261217-multi, M1 to M9)
+
+Merged into main as 25f67258, on the author's "merge multi" (2026-12-17,
+in atmos-lang), with "3: B" (the values after a time are ignored).
+- M1, M2: `emit` takes a head and the rest (`emit :X, 1, 2`,
+  `emit(g())` passes all); the head stays (`await :X` gives `:X, 1, 2`;
+  `escape :X, 1` gives `:X, 1`). C API: `atm_emit_n`, `atm_emit_to_n`.
+- M3, M4: a task gives n values (`await t` gives `a, b`; `:any ts` gives
+  `t, a, b`); `&&` takes the first of each side, `||` gives n.
+- M5: pipes after a pattern see the n values (`filter \(e, a, b)`);
+  `await P -> f` gives all the values of the step; an event `nil` is
+  still not seen by the pipes.
+- M7: time results as today; values after a time are ignored.
+- M8: manual rule and IDIOMS entry (several values or a tagged table).
+- M9: the lambda of `if`, `ifs` and `match` gets n values; the test is
+  on the first; a test lambda of `match` gets them all, and its result
+  takes the place of the first value for the lambda of its branch.
+- Tests: emit-n-01..03, emit-n-err-01, task-n-01, await-pipe-n-01,
+  if-n-01, native-emit-n-01; escape tests and golden 0023-0025, 0030,
+  0502, 0503 rewritten with `val _, x =` (ADAPTED rows).
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 973, golden 443,
+cli 72, guide 15), test-cfgs 96, TSan 0 warnings in 8 thread cases;
+ports: compile errors identical to main; runtime: env-pico birds-10/11
+`val bird = do :Track` with `escape(:Track, b)` now gives `:Track`
+(already broken by `pub`), migrate to `val _, bird = do :Track`.
+main moved by .claude only; merged tree equal to the gated one outside
+.claude.
