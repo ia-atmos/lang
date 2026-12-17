@@ -855,3 +855,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#228: a pipe per operand of an await combination (the author, env-pico); sent to atmos-lang.
 - #227 merged (4794f540), relayed to doom. #228 evaluated: atmos-lang recommends no change (final value names the winner).
 - #228 closed: the author in atmos-lang, "nao faca nada".
+- atmos#229: pub back inside the task (pub.x, set pub = [...], emit @pub), t.x outside (the author); sent to atmos-lang.
