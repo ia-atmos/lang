@@ -859,3 +859,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - #229 decided: pub as self reference inside, t.x outside, spawn {} unchanged, at once; atmos-lang builds on a branch.
 - #229 merged (2bbc8ab6, the author "sim" in atmos-lang); pub migration sent to 10 ports and 7 envs.
 - sdl-flare PORTS review done (60e147f); told to replace its reply-payload emits by reads; PORTS section 10: uncapped wall time when no cap.
+- pat-static (static pattern of ||): the author "Merge" in atmos; sent to atmos-lang, after the full gate.
