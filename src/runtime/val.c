@@ -486,6 +486,9 @@ void a_free (AObj* o) {
             break;
         case A_NAT:
             a_nat_close(a_obj(o));
+            if (((ANat*)o)->own != NULL) {
+                a_dec(a_obj(&((ANat*)o)->own->hdr));
+            }
             break;
         default:
             break;
@@ -672,6 +675,7 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
     n->holds   = NULL;
     n->nholds  = 0;
     n->nheld   = 0;
+    n->own     = NULL;
     n->pending = 0;
     n->closed  = 0;
     A_THR_NEW(&n->hdr);

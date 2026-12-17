@@ -2951,11 +2951,13 @@ static AStatus solo_take (ATrail* me, ATask* t, ANode* from) {
 static int emit_depth (ANode* n);
 
 // The owner of a place: who holds the task or the pool, beyond a pool
-// (the root for none). A native value holds nothing, and who awaits at it
-// holds its reference: the whole program (events A8).
+// (the root for none). A native value holds nothing: who awaits at it
+// holds its reference, in the block that pins it, of the task that owns
+// it (events A8); unpinned, or with that task ended, anywhere.
 static ANode* at_owner (AVal at) {
     if (at.type == A_NAT) {
-        return &ROOT.node;
+        ANode* own = A_NAT_OF(at)->own;
+        return (own!=NULL && !own->dead) ? own : &ROOT.node;
     }
     ANode* own = ((ANode*)at.u.o)->up;
     if (own!=NULL && own->hdr.type==A_TASKS) {
@@ -4081,6 +4083,28 @@ AStatus a_fields_set (ATask* t, AVal v) {
     return A_OK;
 }
 
+// The task whose blocks hold the depth `d`: the running one or one of
+// its ancestors (NULL: none, as in a thread).
+static ANode* pin_owner (int d) {
+    for (ANode* x=(a_cur!=NULL ? &a_cur->node : NULL); x!=NULL; x=x->up) {
+        if (x->hdr.type==A_XTASK && ((ATask*)x)->depth<=d) {
+            return x;
+        }
+    }
+    return NULL;
+}
+
+// The owner of a native value: the task whose block pins it.
+static void nat_own (ANat* n, ANode* own) {
+    if (own != NULL) {
+        a_inc(a_obj(&own->hdr));
+    }
+    if (n->own != NULL) {
+        a_dec(a_obj(&n->own->hdr));
+    }
+    n->own = own;
+}
+
 // An unpinned value becomes pinned in the block `d`, along with the unpinned
 // values it holds: by a declaration (`how` is 1) or by the value that
 // holds it (2).
@@ -4155,6 +4179,7 @@ static void pin_deep (AVal v, int d, int how) {
             o->depth  = d;
             o->lin    = a_lin;
             ANat* n = A_NAT_OF(v);
+            nat_own(n, pin_owner(d));
             for (int i=0; i<n->nholds; i++) {
                 pin_kid(n->holds[i], d);
             }
@@ -4696,6 +4721,7 @@ static int unpin_rec (AVal v, int d) {
         }
     } else if (v.type == A_NAT) {
         ANat* n = A_NAT_OF(v);
+        nat_own(n, NULL);
         for (int i=0; i<n->nholds; i++) {
             int mh = unpin_rec(n->holds[i], d);
             m = (mh > m) ? mh : m;

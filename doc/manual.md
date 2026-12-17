@@ -4709,9 +4709,11 @@ block that the holder of the place outlives) reaches only the inside of the
 place.
 
 A [native value](#native-literals) is also a place, one that holds nothing:
-`emit @b :clicked` reaches only who awaits at it, `await @b :clicked`, in
-the whole program (who awaits at it holds its reference), as does
-`atm_emit_to(b, evt)` from an [environment](#environments).
+`emit @b :clicked` reaches only who awaits at it, `await @b :clicked`, as
+does `atm_emit_to(b, evt)` from an [environment](#environments).
+As with a task, who awaits lives where the place is: in the task whose block
+pins the native value, since who awaits holds its reference; an unpinned
+native value, or one whose task ended, may be anywhere.
 A native value has no labels and no end: one that is closed leaves who
 awaits at it waiting.
 A pinned event at a native value must be pinned in its block or around it.

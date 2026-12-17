@@ -1090,6 +1090,9 @@ typedef struct ANat {
     // natives that hold it and are not closed yet: its close waits
     // for them, so that a child is always finalized before its parent
     int         nheld;
+    // the task whose block pinned it, with a reference (NULL: unpinned):
+    // who awaits at it lives there (events A8)
+    struct ANode* own;
     uint8_t     pending;
     uint8_t     closed;
 } ANat;
