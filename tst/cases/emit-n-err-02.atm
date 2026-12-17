@@ -1,2 +1,0 @@
-;; time takes no values after it
-emit @:global 10, 1

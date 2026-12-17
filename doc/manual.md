@@ -5006,7 +5006,8 @@ against [await patterns](#await) in suspended tasks, and the others go
 along with it, to who awakes (`val e, dx, dy = await :move`).
 As in a [call](#calls), a call in the last position gives all its values:
 `emit(g())` emits all the values of `g()`.
-A time (`emit @:global 10ms`) takes no other values.
+A time (`emit @:global 10ms`) has results of its own, and the values after
+it are ignored.
 
 An event is either several values or a [tagged table](#user-types), each in
 its case:

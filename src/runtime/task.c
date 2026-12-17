@@ -3379,9 +3379,8 @@ static AStatus emit_vals (AVal to, AVal evt, AVal* rs, int rn) {
         if (n != &ROOT.node) {
             return a_error("invalid emit : expected global");
         }
-        if (rn > 0) {
-            return a_error("invalid emit : unexpected values after time");
-        }
+        // the values after a time are ignored: time gives results of its
+        // own (multi M7)
         return chk_aborted(emit_tick_v(evt, "emit"));
     }
     // the rest follows the rules of the event itself (multi)
@@ -6199,9 +6198,7 @@ AStatus atm_emit_n (const AVal* vs, int n) {
     AVal* rs = (AVal*) vs + 1;
     int   rn = (n > 1) ? n-1 : 0;
     if (a_isnum(evt)) {
-        if (rn > 0) {
-            return atm_step_chk(a_error("invalid emit : unexpected values after time"));
-        }
+        // the values after a time are ignored (see emit_vals)
         return atm_step_chk(emit_tick_v(evt, "emit"));
     }
     evt_own(evt);
