@@ -110,6 +110,7 @@ in double quotes, in every case, which are not listed here one by one.
 | `0357-nested-1` | a spawn is not the last statement of its block |  |
 | `0368-abort-2` | a spawn is not the last statement of its block |  |
 | `0379-abort-12` | a spawn is not the last statement of its block |  |
+| `0415-return-1` | the final value of a task comes from `await`, not from `t.ret` (atmos-goto D28) |  |
 | `0423-tasks-7-error-bare-pool-needs-any-all` | a spawn is not the last statement of its block |  |
 | `0425-tasks-8` |  | tasks and pools have their own types |
 | `0438-tasks-21-pool-limit-fail-then-pass` | rewritten | a terminated task leaves its pool at once |

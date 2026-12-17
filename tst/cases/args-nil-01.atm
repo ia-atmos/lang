@@ -25,7 +25,8 @@ task V (x, ...) {
 pin v = spawn V(1, nil, 3, nil)
 emit(:X)
 pin w = spawn (task () { await(:Y) ; (1, 2) }) ()
-print(w.ret, type(w))
+print(type(w))
 emit(:Y)
-print(w.ret, type(w))
+val wr = await w
+print(wr, type(w))
 print(catch true { set w.ret = 1 })

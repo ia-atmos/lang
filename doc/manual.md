@@ -2162,12 +2162,14 @@ pin t = spawn T(10)
 print(t.pub)            ;; --> 20
 ```
 
-A task also has the field `ret`, which can only be read, and holds the value
-that the task terminated with.
+The value that a task terminated with comes from an [`await`](#await) of the
+task, which returns at once after its end; a task has no field for it
+(`t.ret` is the error `invalid index : a task has no field 'ret' : its final
+value comes from 'await'`).
 
-A task owns what it keeps in `pub` and in `ret`: an unpinned value that is stored
-there is [pinned](#pin) with the task, in the block that the task is attached
-to, and is reclaimed with the task.
+A task owns what it keeps in `pub` and its final value: an unpinned value that
+is stored there is [pinned](#pin) with the task, in the block that the task is
+attached to, and is reclaimed with the task.
 Both remain after the task terminates, for as long as the task is in scope:
 they end with the block that the task is attached to.
 Since the `pub` is visible wherever the task is, and lasts as long, it cannot
@@ -3101,7 +3103,7 @@ A task ends in two steps:
 - It terminates: its body ends, or it is aborted.
   The task is done (`t ?? :xtask.done`).
   While it is in scope, its `pub` and its final value remain:
-  `t.pub`, `t.ret`, and `await t`, which returns at once.
+  `t.pub`, and `await t`, which returns at once.
 - It leaves its scope: the block that the task is attached to terminates.
   The task is dead (`t ?? :dead.xtask`): its `pub` and its final value are
   gone, and only a place written with `set :out` may still refer to it.
@@ -3827,8 +3829,8 @@ A string literal is not a prefix of `@`: it is indexed or sliced inside
 parentheses, as in `("abc")@1` or `("#ff00aa")@(1, #)`, and `"abc"@1` is
 a syntax error.
 An index that is a constructor (`t@("x")`, `t@([])`) is a compile error.
-Indexing a task evaluates to `nil`, except for the fields
-[`pub` and `ret`](#pub).
+Indexing a task evaluates to `nil`, except for the field [`pub`](#pub), and
+for `ret`, which is an error.
 
 Examples:
 

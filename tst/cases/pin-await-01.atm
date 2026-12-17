@@ -27,7 +27,8 @@ spawn {
     print(:c, #c)
     ;; the task comes second, with its value gone
     pin v, t3 = await T()
-    print(:v, #v, t3.ret)
+    val r3 = await t3
+    print(:v, #v, r3)
 }
 emit :go ; emit :go ; emit :go ; emit :go
 
@@ -36,7 +37,7 @@ emit :go ; emit :go ; emit :go ; emit :go
 pin t = spawn U()
 val x = await(t)
 val y = await(t)
-print(:shared, x == y, #t.ret)
+print(:shared, x == y, #x)
 print(catch true {
     pin z = await(t)
 })

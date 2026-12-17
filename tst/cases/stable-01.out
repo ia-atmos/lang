@@ -10,4 +10,4 @@ false	invalid escape : table pinned at stable-01.atm:29
 :end	1
 :end	2
 :out
-false	invalid assignment : unexpected pinned value : table pinned at stable-01.atm:51
+false	invalid assignment : unexpected pinned value : table pinned at stable-01.atm:55

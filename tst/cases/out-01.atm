@@ -27,7 +27,6 @@ print(g.t ?? :xtask, g.t ?? :dead, g.t ?? :dead.xtask)
 print(g.v@1 ?? :tasks, g.v@1 ?? :dead.tasks)
 print(g.t == g.v@0, g.t == x)
 print(catch true { g.t.pub })
-print(catch true { g.t.ret })
 print(catch true { loop _, t in g.v@1 { print(t) } })
 print(catch true { spawn @(g.v@1) T(4) })
 print(await g.t)                    ;; at once
@@ -39,6 +38,6 @@ do {
     pin c = spawn T(5)
     set :out y = c
     emit :go
-    print(type(y), y ?? :dead.xtask, y.pub.n, y.ret, await y)
+    print(type(y), y ?? :dead.xtask, y.pub.n, await y)
 }
 print(type(y), catch true { y.pub })

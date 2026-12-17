@@ -27,9 +27,13 @@ do {
     val ok, err = catch true { set keep = p.pub }
     print(ok, err)
     emit :go
-    val ok2, err2 = catch true { set keep = p.ret }
+    val ok2, err2 = catch true {
+        val pr = await p
+        set keep = pr
+    }
     print(ok2, err2)
-    print(:ret, p.ret@0)
+    val pr2 = await p
+    print(:ret, pr2@0)
 }
 
 ;; the spawn statement is the only implicit pin: the task lives until the

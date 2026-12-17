@@ -6,4 +6,5 @@ task T () {
 }
 pin t = spawn T()
 emit(:E)
-pin u = spawn (t.ret) ()
+val U1 = await t
+pin u = spawn U1()

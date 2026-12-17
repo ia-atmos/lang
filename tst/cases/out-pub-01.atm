@@ -26,7 +26,8 @@ do {
     }
     val s = h.w.pub.spring          ;; a name of data of the task
     emit :end
-    print(type(h.w), h.w.pub.spring.k, s.k, h.w.ret)
+    val hr = await h.w
+    print(type(h.w), h.w.pub.spring.k, s.k, hr)
 }
 print(type(h.w))
 print(catch true { h.w.pub })

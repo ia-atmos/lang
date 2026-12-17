@@ -468,7 +468,8 @@ static AStatus slice_setindex (AVal v, AVal k, AVal x) {
     return a_setindex_x(A_SLICE_BASE(v), a_int(p), x);
 }
 
-// A task has the fields `pub` and `ret`: only `pub` may be assigned.
+// A task has the field `pub`, which may be assigned. Its final value comes
+// from an `await` only (atmos-goto D28: `t.ret` was removed).
 static int is_pub (AVal t, AVal k) {
     return t.type==A_XTASK && k.type==A_TAG && !strcmp(A_TAG_OF(k)->s,"pub");
 }
@@ -482,17 +483,14 @@ AStatus a_index_x (AVal* dst, AVal t, AVal k) {
         a_cpy(dst, A_TASK_OF(t)->pub);
         return A_OK;
     }
-    // the value a task terminated with; it has no other fields, but
-    // it is often inspected as an event, like a table
+    // it has no other fields, but it is often inspected as an event,
+    // like a table
     if (t.type == A_XTASK) {
         if (k.type==A_TAG && !strcmp(A_TAG_OF(k)->s,"ret")) {
-            if (a_is_dead(t)) {
-                return a_err_fin(t);
-            }
-            a_cpy(dst, A_TASK_OF(t)->ret);
-        } else {
-            a_clr(dst);
+            return a_error("invalid index : a task has no field 'ret' : "
+                "its final value comes from 'await'");
         }
+        a_clr(dst);
         return A_OK;
     }
     if (t.type == A_STR) {

@@ -1,4 +1,4 @@
-;; a task reads as nil in any field but `pub` and `ret`
+;; a task reads as nil in any field but `pub`; `ret` is an error
 task T () { await(:X) ; 10 }
 pin t = spawn T()
 spawn {
@@ -6,8 +6,10 @@ spawn {
     val e = await true -> filter \{ (type(it) != :bytes) && it && (tag(it) == :Y) }
     print(:got, tag(e))
 }
-print(t.x, t@0, tag(t), t.pub, t.ret)
+print(t.x, t@0, tag(t), t.pub)
 emit(:X)
-print(t.ret)
+val r = await t
+print(r)
+print(catch true { t.ret })
 emit(:Y [])
 print(catch true { set t.x = 1 })
