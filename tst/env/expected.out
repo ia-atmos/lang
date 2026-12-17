@@ -88,3 +88,8 @@ exit 1
 :pos	2
 :end
 exit 0
+:clicked	1
+:clicked	2
+:two
+:clicked	3
+exit 0

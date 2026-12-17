@@ -1,0 +1,6 @@
+;; a native value is no pool
+pin b = `:atmos a_nat(NULL, NULL, "button")`
+spawn {
+    await :any @b :x
+}
+print(:x)

@@ -1,0 +1,9 @@
+;; an unpinned native value may be anywhere: a pinned event may not reach it
+val b = `:atmos a_nat(NULL, NULL, "button")`
+spawn {
+    await @b :x
+}
+do {
+    pin e = :x [1]
+    emit @b e
+}

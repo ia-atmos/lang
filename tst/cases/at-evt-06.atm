@@ -1,0 +1,32 @@
+;; a native value is a place that holds nothing: an emit at it reaches only
+;; who awaits at it (events A8)
+pin b = `:atmos a_nat(NULL, NULL, "button")`
+pin c = `:atmos a_nat(NULL, NULL, "button")`
+spawn {
+    val e = await @b :clicked
+    print(:b, e)
+}
+spawn {
+    val e = await @c :clicked
+    print(:c, e)
+}
+spawn {
+    val e = await :clicked
+    print(:never, e)
+}
+task T (x) {
+    emit @x :clicked [1]
+}
+spawn T(b)
+emit @c :clicked [2]
+do {
+    ;; a pinned event at a native pinned in its block (or around it)
+    pin d = `:atmos a_nat(NULL, NULL, "button")`
+    spawn {
+        val e = await @d :clicked
+        print(:d, e)
+    }
+    pin ev = :clicked [3]
+    emit @d ev
+}
+print(:end)

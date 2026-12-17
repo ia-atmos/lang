@@ -774,9 +774,11 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
             break;
 
         case PK_AT:
-            if (r->v.type!=A_XTASK && r->v.type!=A_TASKS) {
-                return a_error("invalid await : expected task or pool : "
-                    "got %s", a_typename(r->v));
+            if (r->v.type!=A_XTASK && r->v.type!=A_TASKS &&
+                r->v.type!=A_NAT)
+            {
+                return a_error("invalid await : expected task, pool, or "
+                    "native : got %s", a_typename(r->v));
             }
             r->u.trs.lo = -1;
             if (r->v.type == A_XTASK) {
@@ -2949,8 +2951,12 @@ static AStatus solo_take (ATrail* me, ATask* t, ANode* from) {
 static int emit_depth (ANode* n);
 
 // The owner of a place: who holds the task or the pool, beyond a pool
-// (the root for none).
+// (the root for none). A native value holds nothing, and who awaits at it
+// holds its reference: the whole program (events A8).
 static ANode* at_owner (AVal at) {
+    if (at.type == A_NAT) {
+        return &ROOT.node;
+    }
     ANode* own = ((ANode*)at.u.o)->up;
     if (own!=NULL && own->hdr.type==A_TASKS) {
         own = own->up;
@@ -2961,13 +2967,20 @@ static ANode* at_owner (AVal at) {
 // Whether a pinned event may reach the subtree of the owner of its place,
 // as an emit to it would (see `emit_chk`). Otherwise it reaches only the
 // inside of the place.
-static int at_reach (ANode* own, AVal evt) {
+static int at_reach (ANode* own, AVal evt, AVal at) {
 #ifdef ATM_PIN_UNCHECKED
-    (void) own; (void) evt; return 1;
+    (void) own; (void) evt; (void) at; return 1;
 #endif
     int p = a_pdepth(evt);
     if (p == 0) {
         return 1;
+    }
+    // who awaits at a native value holds its reference: in its block
+    if (at.type == A_NAT) {
+        int q = a_pdepth(at);
+        if (q>0 && p<=q) {
+            return 1;
+        }
     }
     if (own == &ROOT.node) {
         return MAIN!=NULL && p<=MAIN->depth;
@@ -3003,15 +3016,18 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     EVT_PH   = 0;
     // a place that ended is not a place
     ANode* own = NULL;
-    if (at.type!=A_NIL && !((ANode*)at.u.o)->dead) {
+    int live = (at.type == A_NAT) ? !A_NAT_OF(at)->closed :
+               (at.type != A_NIL) && !((ANode*)at.u.o)->dead;
+    if (live) {
         a_inc(at);
         own = at_owner(at);
         if (own != &ROOT.node) {
             a_inc(a_obj(&own->hdr));
         }
     }
-    AStatus st = emit_node(n, EVT_TIME, evt);
-    if (st==A_OK && own!=NULL && NAT>0 && at_reach(own,evt)) {
+    // a native value holds nothing: no first traversal
+    AStatus st = (n == NULL) ? A_OK : emit_node(n, EVT_TIME, evt);
+    if (st==A_OK && own!=NULL && NAT>0 && at_reach(own,evt,at)) {
         EVT_T1   = EVT_TIME;
         EVT_TIME = ++TIME;
         EVT_AT   = at;
@@ -3033,6 +3049,8 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     return (st == A_OK) ? st2 : st;
 }
 
+static AStatus emit_nat (AVal to, AVal evt);
+
 static AStatus emit_top (ANode* n, AVal evt) {
     return emit_top_at(n, evt, a_nil());
 }
@@ -3047,6 +3065,10 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
 
     if (to.type == A_NIL) {
         // no one: `emit @x` with `x` nil
+        *ret = NULL;
+        return A_OK;
+    } else if (to.type == A_NAT) {
+        // a native value is a place that holds nothing (events A8)
         *ret = NULL;
         return A_OK;
     } else if (to.type==A_XTASK || to.type==A_TASKS) {
@@ -3222,6 +3244,9 @@ AStatus a_emit (AVal to, AVal evt) {
     if (st != A_OK) {
         return st;
     }
+    if (to.type == A_NAT) {
+        return chk_aborted(emit_nat(to, evt));
+    }
     if (n == NULL) {
         return A_OK;
     }
@@ -3240,6 +3265,24 @@ AStatus a_emit (AVal to, AVal evt) {
     // E12, E16); a tag or a number is a reach
     AVal at = (to.type==A_XTASK || to.type==A_TASKS) ? to : a_nil();
     return chk_aborted(emit_top_at(n, evt, at));
+}
+
+// An event at a native value (events A8): only who awaits at it, in the
+// whole program. A pinned event may not leave the block of the value,
+// whose reference who awaits holds.
+static AStatus emit_nat (AVal to, AVal evt) {
+    if (a_isnum(evt)) {
+        return a_error("invalid emit : expected global");
+    }
+#ifndef ATM_PIN_UNCHECKED
+    int p = a_pdepth(evt);
+    int q = a_pdepth(to);
+    if (p>0 && !(q>0 && p<=q) && emit_chk(&ROOT.node,evt,0)!=A_OK) {
+        return A_ERROR;
+    }
+#endif
+    evt_own(evt);
+    return emit_top_at(NULL, evt, to);
 }
 
 double a_clock_next (void) {
@@ -6003,8 +6046,11 @@ AStatus atm_emit_to (AVal to, AVal evt) {
 }
 
 static AStatus emit_to1 (AVal to, AVal evt) {
+    if (to.type == A_NAT) {
+        return emit_nat(to, evt);
+    }
     if (to.type!=A_XTASK && to.type!=A_TASKS) {
-        return a_error("invalid emit : expected task");
+        return a_error("invalid emit : expected task, pool, or native");
     }
     if (a_isnum(evt)) {
         return a_error("invalid emit : expected global");
@@ -6044,8 +6090,9 @@ static AStatus emit_to1 (AVal to, AVal evt) {
         x = &t->node;
     }
 
+    // who awaits at the place also sees it (events E12)
     a_inc(to);
-    AStatus st = emit_top(n, evt);
+    AStatus st = emit_top_at(n, evt, to);
     a_dec(to);
 
     // An exit that leaves the target did not pass through who holds

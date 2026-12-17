@@ -964,8 +964,22 @@ An environment may also emit to a single task or pool, with
 `atm_emit_to(t, evt)`: only that task and what it holds are traversed, which
 matters when many tasks wait and each event is for one of them, as with the
 connections of a network.
+The task is also the place of the event, as with `emit @t evt`, for who awaits
+at it (see [Events at a place](#events-at-a-place)).
 If the task raises an exception, it goes to the task that holds it, as usual,
 and not back to the environment.
+
+The target may also be a native value, such as the handle of a connection or
+of a button that the environment gave to the program: the event is seen
+only by who awaits at it, `await @b :clicked`, with no filter on the handle
+in the program:
+
+```
+pin b = ui.button("Ok")             ;; a native value of the environment
+loop e on @b :clicked {             ;; atm_emit_to(b, evt) from C
+    print(e)
+}
+```
 
 An environment may be part of the program itself, in a
 [native literal](#native-literals) with a tag `:prelude.c` or `:prelude.h`.
@@ -4694,6 +4708,14 @@ A [pinned](#pin) event that cannot leave the place (a value pinned in a
 block that the holder of the place outlives) reaches only the inside of the
 place.
 
+A [native value](#native-literals) is also a place, one that holds nothing:
+`emit @b :clicked` reaches only who awaits at it, `await @b :clicked`, in
+the whole program (who awaits at it holds its reference), as does
+`atm_emit_to(b, evt)` from an [environment](#environments).
+A native value has no labels and no end: one that is closed leaves who
+awaits at it waiting.
+A pinned event at a native value must be pinned in its block or around it.
+
 A [label](#goto) of the body of a task is an event at the task, for who
 awaits at it: `await @t :fly` holds when `t` passes `::fly::`.
 Since a task may also be resumed after a label, or jump back to it, the
@@ -4937,6 +4959,8 @@ The optional target after `@` determines the scope of the broadcast:
 - `t: task` or `ts: tasks`: the given task or pool, which is also the
   place of the event (see [Events at a place](#events-at-a-place)); `@task`
   is the place of the current task
+- `b: native`: a [native value](#native-literals), a place that holds
+  nothing: only who awaits at it sees the event
 - `n: number`: `n`th level up in the task hierarchy (`0` = current task);
   the levels are the named tasks and the pools: a `watching`, a `par`, or a
   `spawn {}` around the `emit` does not change the level

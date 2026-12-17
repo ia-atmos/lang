@@ -1,0 +1,18 @@
+;; who awaits at a native value sees what the environment emits at it, and
+;; only that (events A8)
+pin b = envna.button()
+envna.watch(b)
+spawn {
+    loop e on @b :clicked {
+        print(:clicked, e.n)
+    }
+}
+spawn {
+    await :clicked
+    print(:never)
+}
+spawn {
+    await @b :clicked [n=2]
+    print(:two)
+}
+await :never
