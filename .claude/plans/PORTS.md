@@ -381,6 +381,20 @@ its example; this is the map.
   (atmos#225: no new construct for now, to be confirmed by the
   author).
 
+**From the review of sdl-tux** (2026-12-17):
+
+- A change of state asked from inside the state it ends: an `emit`
+  that ends a `par :any` aborts the emitter itself, so it cannot end
+  its own state at once. The event is caught by a branch that ends the
+  state at the next update (as the original's pending state).
+- When fidelity forbids a mode from becoming a task (the original
+  changes it in the middle of an update and others read it at once),
+  and the author decides to keep it, the field stays and `doc/state.md`
+  says why. Ask first; it is never kept silently.
+- Trap: a task gives back one value (`val a, b = await T()` gives the
+  value and `nil`), and `set a, b = match ...` takes one value, both
+  with no error (sent to atmos-multi).
+
 **When a state becomes an event** (from pico-slides, 2026-12-16):
 
 - A task spawned later does not see the value that was emitted before
