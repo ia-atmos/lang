@@ -848,3 +848,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-frescogo review done (e450cd9): state variables and clock/score polling removed (await of time, :placar event), goldens moved one frame with the author's approval; var saque kept (no key repeat flag, atmos#226). All eight ports reported.
 - events merged (lang a18129be): pub gone, await t gives v, @t events, labels as events, natives as places; IDIOMS and PORTS revised to fields (task.x / t.x). Port migration to ask the author.
 - events migration approved by the author ("A: 1"); sent to 10 ports (incl. pico-endless, milestone-only) and 7 envs (pico, sdl, ray, web, iup, uv, posix); iup/uv to propose natives as places to the author; frescogo told var saque goes after #226.
+- IDIOMS: a field compared with a value goes in the pattern, a filter only for a computed condition (the author in env-iup#35, 94dd11e).
