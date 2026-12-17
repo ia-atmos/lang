@@ -2114,3 +2114,19 @@ ports: compile errors identical to main; runtime: env-pico birds-10/11
 (already broken by `pub`), migrate to `val _, bird = do :Track`.
 main moved by .claude only; merged tree equal to the gated one outside
 .claude.
+
+## 2026-12-17 tag-self: tag(:x) gives :x (atmos#227)
+
+Merged into main as 4794f540 (branch commit 58ac6693), on the author's
+"sim, merge tag-self" (2026-12-17, in atmos-lang), after "#227: quero que
+funcione o codigo" in atmos.
+- `tag(v)` of a tag is the tag itself (`tag(:x)` is `:x`, was nil), so
+  `tag(e)` names an event that is a tag or a tagged table alike (doom:
+  `DIRS@(tag(data.path(t)))`, `match tag(e)`).
+- `is.tag` follows its definition in the manual: `is.tag(:x.y, :x)` holds.
+- Dispatch of open functions by the tag of an argument: unchanged.
+- Tests: tag-02 and tagtype-01 updated, tag-self-01 new; manual rows.
+- Ports: no comparison of `tag(..)` with nil that a tag reaches.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 974), test-cfgs
+96. main moved by .claude only; merged tree equal to the gated one
+outside .claude.
