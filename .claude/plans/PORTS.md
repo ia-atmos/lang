@@ -234,6 +234,14 @@ redesign changes the moment a decision is taken (an AI written as a
 sequence): the same trace step by step, or the same behavior in
 scripted scenarios.
 
+When the original is itself a state machine that the trace must match
+step by step (an AI tested in a fixed order, with random draws between
+the tests): first try explicit phases that keep that order (one event
+per phase of the step, awaited by the tasks in turn), and remove what
+they allow. Ask the author only for what is left, with the two ways
+out: keep the trace, or relax fidelity to behavior in scenarios (from
+sdl-flare, 2026-12-17).
+
 ## 6. The shape of a port
 
 - **Its own repository** (`<env>-<game>`: `sdl-pingus`,

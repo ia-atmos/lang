@@ -836,3 +836,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pico-slides full review done: drawing tables built once per showing (6048155), words as slices (22e0c89); #116 with the author there.
 - sdl-snkrx review: 58 state-variable kinds, 30 removed in 24 commits (47/47 identical), 18 left with the author there; PORTS.md notes added; atmos#225 (count of running tasks).
 - ray-lessmilk review done (59185c1): 45 control variables in the JS originals, 12 left with the author (#20 there); tables per frame removed; C 85 lines; 36/36 identical. PORTS.md: do not edit sources while a suite runs.
+- sdl-flare review (partial, b2cc2fa): ~35 state variables, 11 removed, traces identical; the enemy AI is with the author there (#33: keep traces vs relax). PORTS.md: explicit phases first, then ask.
