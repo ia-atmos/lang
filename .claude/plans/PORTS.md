@@ -364,10 +364,14 @@ its example; this is the map.
   pinned in a task cannot ride an emit to a target above it (send an
   index); a local named `run` shadows the pipe sink (write
   `iter.run`).
-- Open, asked to atmos-lang (atmos#225): a count of running tasks
-  that another task reads (a health bar shown while hits overlap, a
-  stun) has no form yet; a pool whose emptiness can be read would
-  remove such variables.
+- "At least one task of a kind is running" (a health bar shown while
+  hits overlap): when those tasks have a pool of their own, `#pool`
+  gives the count and `await :all pool` waits for none left; a cap is
+  `tasks(n)`. When they live in a shared pool, or must end with their
+  spawner, a counter with `set x.n += 1` and `defer { set x.n -= 1 }`
+  is what exists today, and it is data of the object, listed as such
+  (atmos#225: no new construct for now, to be confirmed by the
+  author).
 
 **When a state becomes an event** (from pico-slides, 2026-12-16):
 
