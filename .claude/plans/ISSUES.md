@@ -2146,3 +2146,12 @@ there is the owner; at once, no transition); merge on his "sim" here.
   mechanical migration.
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 979), test-cfgs
 96. Merged tree equal to the gated one.
+
+## 2026-12-17: build lock (merged a782c5fc)
+pico-1oom: two builds at the same time in one cwd shared build/<hash>
+and broke each other. build_units now takes flock(LOCK_EX) on
+<build dir>/lock (EINTR retried) around the build; a second build
+waits. The race was not reproduced here, with or without the lock.
+Merged on the author's "sim". Gate on the merged tree: clean, asan
+make test 0 fail (19 fsanitize; cases 979), test-cfgs 96; main then
+moved by .claude only.
