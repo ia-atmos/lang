@@ -1,0 +1,33 @@
+;; labels at the tasks of a pool: ":any" is event only, and gives the task
+;; and nil, or its value as it ends; ":all" tests every task (D30)
+task T (e) {
+    await(e)
+    ::half::
+    await :end
+    e
+}
+pin ts = tasks()
+val a = spawn @ts T(:A)
+val b = spawn @ts T(:B)
+spawn {
+    val t, v = await :any @ts :half
+    print(:any, t == b, v)
+    val u, w = await :any @ts :half
+    print(:any2, u == a, w)
+}
+spawn {
+    await :all @ts :half
+    print(:all)
+}
+emit :B
+emit :A
+spawn {
+    await :all @ts :half
+    print(:all_already)
+}
+spawn {
+    val t, v = await :any @ts :half
+    print(:any_end, t==a, v)
+}
+emit :end
+print(:x)

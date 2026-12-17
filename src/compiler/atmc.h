@@ -478,6 +478,9 @@ typedef struct Label {
     // in the body of a loop with names, which no path enters: the label
     // before the loop (-1: none)
     int   esc;
+    // its position among the statements of its block: who awaits at a
+    // label tests whether the task is at it or after it (events P4)
+    int   ord;
     // coder: the first trail of the elements of the statement that it
     // names, when they are trails (-1: none)
     int   kid;

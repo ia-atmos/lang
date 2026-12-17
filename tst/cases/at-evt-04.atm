@@ -3,17 +3,17 @@
 ;; the subtree of the owner of the place
 task Kid (up) {
     await :go
-    emit @up :done [:kid]
+    emit @up :ready [:kid]
 }
 task P () {
     spawn Kid(task)
-    val e = await :done           ;; inside: sees the event at its place
+    val e = await :ready          ;; inside: sees the event at its place
     print(:inside, e@0)
     await false
 }
 pin p = spawn P()
 spawn {
-    val e = await @p :done
+    val e = await @p :ready
     print(:outside, e@0)
 }
 emit :go

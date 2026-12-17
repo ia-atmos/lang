@@ -1,5 +1,6 @@
 ;; data.path: the path of a goto to where a task is, from the last label of
-;; each of its trails; a goto to it resumes there
+;; each of its trails; a goto to it resumes there; a task that ended gives
+;; :done (atmos-goto D29)
 import data
 task M (m) {
     goto m.path

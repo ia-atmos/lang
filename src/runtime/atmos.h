@@ -1503,6 +1503,8 @@ typedef struct ALabelD {
     int16_t n;
     int16_t kid;
     int16_t esc;
+    // its position among the statements of its block
+    int16_t ord;
     uint8_t enter;
 } ALabelD;
 
@@ -1523,6 +1525,10 @@ int a_goto_land (struct ATask* t);
 // data.path(t): the path of a goto to where the task `t` is, from the last
 // label that each of its trails passed (owned); nil if none.
 AStatus a_task_path (AVal t, AVal* out);
+
+// The trail `tr` of `t` passes the label `lab-1`: its last label, and an
+// event at the task for who awaits at it (events P4).
+AStatus a_label (struct ATask* t, struct ATrail* tr, int lab);
 
 // Identity of the `par :any` whose branch raised the pending A_JOIN.
 extern A_TLS void* a_join_key;

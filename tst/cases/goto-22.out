@@ -7,10 +7,10 @@ nil
 :after [:inside]
 end
 end
-nil
+:done
 :both [true, true]
 :both [:xdone, true]
 :lp
 :lp
-nil
-nil
+:done
+:done

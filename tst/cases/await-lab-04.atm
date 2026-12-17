@@ -1,0 +1,23 @@
+;; an explicit event with the name of a label only wakes who awaits it, and
+;; gives the event (events E5); a label wakes no plain await
+task T () {
+    await :go
+    emit @task :fly [1]
+    await :go
+    ::fly::
+    await :go
+}
+pin t = spawn T()
+spawn {
+    val e = await @t :fly
+    print(:explicit, e)
+    val f = await @t :fly
+    print(:label, f)
+}
+spawn {
+    val e = await :fly
+    print(:plain, e)
+}
+emit :go
+emit :go
+print(:end)

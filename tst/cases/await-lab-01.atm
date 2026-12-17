@@ -1,0 +1,39 @@
+;; who awaits a label of the body of a task: the task passed it, or is at it
+;; or after it (atmos-goto D24, D25); ":done" is the task itself (R5)
+import data
+task T () {
+    print(:a)
+    ::start::
+    await :go
+    ::fly::
+    await :go
+    print(:land)
+    10
+}
+pin t = spawn T()
+print(:before, data.path(t))
+spawn {
+    await @t :fly
+    print(:fly_passed, data.path(t))
+}
+spawn {
+    val v = await @t :done
+    print(:done, v)
+}
+spawn {
+    await @t :start
+    print(:start_already)
+}
+emit :go
+print(:after1)
+spawn {
+    await @t :fly
+    print(:fly_already)
+}
+emit :go
+print(:end, data.path(t))
+spawn {
+    val v = await @t :fly
+    print(:fly_ended, v)
+}
+print(:x)

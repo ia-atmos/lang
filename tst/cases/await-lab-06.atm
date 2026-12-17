@@ -1,0 +1,22 @@
+;; ":all" at a label: a task that jumps back before the others pass it no
+;; longer counts
+task T (e) {
+    ::top::
+    await(e)
+    ::half::
+    await :back
+    goto :top
+}
+pin ts = tasks()
+spawn @ts T(:A)
+spawn @ts T(:B)
+spawn {
+    await :all @ts :half
+    print(:all)
+}
+emit :A
+emit :back
+emit :B
+print(:one)
+emit :A
+print(:end)

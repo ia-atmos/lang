@@ -4676,7 +4676,7 @@ Only an emit whose target is a value is at a place: with no target, or with
 a tag or a number (`@:parent`, `@:global`, `@n`), the event is not seen at
 any place.
 A task that has the reference of another may emit at it, as a kid that
-emits for its parent: `spawn Kid(task)`, and `emit @up :done` in the kid.
+emits for its parent: `spawn Kid(task)`, and `emit @up :ready` in the kid.
 
 In a pool, `await @ts pat` awaits an event at the pool itself
 (`emit @ts :X`), while `await :any @ts pat` awaits an event at any task of
@@ -4693,6 +4693,45 @@ and a place that terminates leaves who awaits at it waiting, as in
 A [pinned](#pin) event that cannot leave the place (a value pinned in a
 block that the holder of the place outlives) reaches only the inside of the
 place.
+
+A [label](#goto) of the body of a task is an event at the task, for who
+awaits at it: `await @t :fly` holds when `t` passes `::fly::`.
+Since a task may also be resumed after a label, or jump back to it, the
+await asks whether the task is at the label or after it, from where it is
+now:
+it holds at once if so, and otherwise at the next label that `t` passes
+from which it is so.
+A jump back to before the label makes it false again.
+A label gives nothing, and a task that ends is after all its labels, and
+gives its value: `await @t :fly` is `await t` once `t` ended.
+The name `:done` is the end of the task: `await @t :done` is `await t`, and
+`done` is not a valid label.
+Only the labels of the outermost block of the body are events, and only for
+who awaits at the place: a plain `await :fly` does not see a label.
+
+```
+task T () {
+    ::start::
+    await :go
+    ::fly::
+    await :land
+}
+pin t = spawn T()
+spawn {
+    await @t :fly           ;; after `:go`
+    await @t :start         ;; at once: `t` is after `::start::`
+    await @t :done          ;; after `:land`, as `await t`
+}
+```
+
+An explicit event with the name of a label (`emit @task :fly [1]`) is an
+event as any other: it wakes who awaits `@t :fly`, gives the event, and does
+not change where the task is.
+In a pool, `await :any @ts :fly` holds when a task of the pool passes the
+label, and gives the task and `nil`, or as a task of the pool ends, with its
+value.
+An `await :all @ts :fly` holds when every task of the pool that is alive is
+at the label or after it, at once if so.
 
 The pattern at a place may be an operand of `&&` and `||`, and take pipes
 (`loop e on @t :X -> filter \{ ... }`), but not of `!`.
@@ -5544,8 +5583,11 @@ What a jump skips is the programmer's to keep: in the parameters, or in what
 was declared before the `goto`.
 
 The function `data.path(t)` gives the path to where the task `t` is, from the
-last label that each of its trails passed, or `nil` if none (or if `t` has
-ended).
+last label that each of its trails passed, or `nil` if none, or `:done` if
+`t` has ended: the end of a task is its last label, and `done` is not a
+valid label.
+A label of the body of a task is also an event for who awaits at the task
+(see [Events at a place](#events-at-a-place)).
 A block that ends takes its trail back to the label before its statement, which
 a `goto` runs again from its start; the outermost block of a branch keeps its
 last label, so that a branch of a `par :all` that ended with a label stays
@@ -5574,6 +5616,7 @@ Errors:
   `invalid goto : expected a label`
 - `invalid label : expected a label before the enclosing block`
 - `invalid label : unexpected declaration before it`: no `goto` reaches it
+- `invalid label : 'done' is reserved`
 - `invalid label : 'x' is already declared`: a label sees no other label of
   the same name, nor one of the same level
 - `invalid label : unexpected defer` (or `lambda`, `enclosing block`): a
@@ -6227,7 +6270,8 @@ and writes and reads them as text.
 - `data.dump(v)`: writes a value as data
 - `data.load(s)`: reads a value written as data
 - `data.loadx([dir,] s)`: reads a value written as data, with names and imports
-- `data.path(t)`: the path of a [`goto`](#goto) to where the task `t` is
+- `data.path(t)`: the path of a [`goto`](#goto) to where the task `t` is, or
+  `:done` if it ended
 
 ### Load and Dump
 

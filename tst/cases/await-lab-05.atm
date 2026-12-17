@@ -1,0 +1,16 @@
+;; who awaits a label ends the block of the task as it passes the label
+task T () {
+    await :go
+    ::half::
+    print(:never)
+}
+do :X {
+    pin t = spawn T()
+    spawn {
+        await @t :half
+        print(:half)
+        escape :X
+    }
+    emit :go
+}
+print(:after)
