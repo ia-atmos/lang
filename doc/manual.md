@@ -4758,6 +4758,9 @@ pool holds at once.
 
 Who awaits at a place sees the event if it lives in the subtree of the task
 that holds the place (beyond its pool), where the place is.
+A place that a [`set :out`](#pin) took out of its block, or that a
+[module](#import) holds, may be awaited anywhere: its events reach who
+awaits at it in the whole program.
 An event is not kept: one that was emitted before the `await` is not seen,
 and a place that terminates leaves who awaits at it waiting, as in
 `await <t || @t :X>`.

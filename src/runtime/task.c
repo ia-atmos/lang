@@ -3099,16 +3099,27 @@ static int emit_depth (ANode* n);
 // (the root for none). A native value holds nothing: who awaits at it
 // holds its reference, in the block that pins it, of the task that owns
 // it (events A8); unpinned, or with that task ended, anywhere.
+// A place that a `set :out` took out of its block, or that a module
+// holds, may be awaited anywhere: the root.
 static ANode* at_owner (AVal at) {
     if (at.type == A_NAT) {
         ANode* own = A_NAT_OF(at)->own;
         return (own!=NULL && !own->dead) ? own : &ROOT.node;
     }
-    ANode* own = ((ANode*)at.u.o)->up;
+    ANode* n = (ANode*)at.u.o;
+    ANode* own = n->up;
     if (own!=NULL && own->hdr.type==A_TASKS) {
+        if (own->out) {
+            return &ROOT.node;
+        }
         own = own->up;
     }
-    return (own != NULL) ? own : &ROOT.node;
+    if (n->out || own==NULL ||
+        (own->hdr.type==A_XTASK && ((ATask*)own)->mod))
+    {
+        return &ROOT.node;
+    }
+    return own;
 }
 
 // Whether a pinned event may reach the subtree of the owner of its place,
@@ -4548,6 +4559,8 @@ AStatus a_out_chk (AVal v) {
         return a_error("invalid set :out : expected pinned %s",
             (v.type == A_XTASK) ? "task" : "pool");
     }
+    // who awaits at it may be out of its block
+    ((ANode*)v.u.o)->out = 1;
     return A_OK;
 }
 

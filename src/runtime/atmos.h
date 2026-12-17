@@ -1236,6 +1236,9 @@ typedef struct ANode {
     uint16_t trail;
     // in the list of the nodes that were dropped
     uint8_t  dropq;
+    // a `set :out` took its reference out of its block: who awaits at it
+    // may be anywhere
+    uint8_t  out;
 } ANode;
 
 typedef enum {

@@ -1,0 +1,14 @@
+;; an emit at a place that a set :out took out of its block reaches who
+;; awaits at it outside of the block
+pin g = [t=nil]
+task B () { loop { await :click ; emit @pub :clicked } }
+task K () {
+    pin bs = tasks()
+    set :out g.t = spawn @bs B()
+    await false
+}
+spawn K()
+spawn { loop { await @(g.t) :clicked ; print(:got) } }
+emit @(g.t) :click
+emit @(g.t) :click
+print(:end)
