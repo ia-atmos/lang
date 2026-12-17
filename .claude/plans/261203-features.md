@@ -850,3 +850,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - events migration approved by the author ("A: 1"); sent to 10 ports (incl. pico-endless, milestone-only) and 7 envs (pico, sdl, ray, web, iup, uv, posix); iup/uv to propose natives as places to the author; frescogo told var saque goes after #226.
 - IDIOMS: a field compared with a value goes in the pattern, a filter only for a computed condition (the author in env-iup#35, 94dd11e).
 - atmos#227: tag(:x) == :x, proposed by the author in doom; sent to atmos-lang.
+- the author in atmos: "multi merge" and #227 go ("quero que funcione o codigo"); both sent to atmos-lang.
