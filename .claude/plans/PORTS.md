@@ -402,9 +402,11 @@ its example; this is the map.
 - Do not ask a task a question with an event that comes back (emit a
   payload with a reply field, `ok=false`, that the receiver sets): it
   replaces reading a variable with a round trip (the author: "se for
-  isso, pessimo!", 2026-12-17). Read the task instead: the label it is
-  at (`tag(data.path(t))`, state labels) or a field (`t.resp` in
-  sdl-tux).
+  isso, pessimo!", 2026-12-17). Read a field that the task writes
+  instead, as `pingu.current_action` in Céu: in sdl-pingus the action
+  loop writes `pub.act` and the others read `t.act` (the author chose
+  the field there and rejected state labels for it, 440a2e9); `t.resp`
+  in sdl-tux.
 - `math.clamp(v, min, max)` raises an error when `min > max`.
 
 **From the review of pico-1oom** (one to one, 2026-12-17):
