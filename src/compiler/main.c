@@ -23,9 +23,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <sys/wait.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 #include "atmc.h"
@@ -1018,6 +1020,9 @@ static const char* runtime_objs (const char* home, const char* cc, const char* d
 // of its module: a unit is compiled again only if its C changed, or a
 // file that its C includes. A directory of the build that cannot be
 // written is an error (atmos-cli#31a).
+static int build_units_x (CUnit* us, int n, const char* inp, const char* exe,
+                          const char** out, const char* cc, const char* dir);
+
 static int build_units (CUnit* us, int n, const char* inp, const char* exe,
                         const char** out)
 {
@@ -1029,6 +1034,26 @@ static int build_units (CUnit* us, int n, const char* inp, const char* exe,
             (OPT_BUILD != NULL) ? OPT_BUILD : "build");
         return 1;
     }
+    // Two builds in one directory at the same time would share its files:
+    // one could remove or replace an object that the other is about to
+    // link (pico-1oom). The build, from the first check of the cache to
+    // the link, holds a lock on the directory, and waits for the other.
+    int fd = open(xfmt("%s/lock", dir), O_CREAT|O_RDWR, 0644);
+    if (fd >= 0) {
+        while (flock(fd, LOCK_EX)!=0 && errno==EINTR) {
+        }
+    }
+    int ret = build_units_x(us, n, inp, exe, out, cc, dir);
+    if (fd >= 0) {
+        close(fd);      // releases the lock
+    }
+    return ret;
+}
+
+static int build_units_x (CUnit* us, int n, const char* inp, const char* exe,
+                          const char** out, const char* cc, const char* dir)
+{
+    const char* home = home_dir();
     // with cc.bin, the runtime is compiled by it (atmos-cli#40a); else,
     // the library that make builds with cc
     const char* lib = OPT_CC_SET ? runtime_objs(home, cc, dir)
