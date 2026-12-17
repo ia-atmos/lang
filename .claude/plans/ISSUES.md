@@ -2036,3 +2036,37 @@ Branch mute-evt 20c65343.
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 887, golden 443),
 test-cfgs 96; ports: compile output of the 50 programs equal. main moved
 by .claude only, merged tree equal to the gated one outside .claude.
+
+## events: pub gives way to fields, events at a place, labels as events: merged into main a18129be (2026-12-17)
+
+Plan 261217-events.md (E1-E16, A1-A9, by the author); implementation
+asked here ("pode implementar"), merge approved here ("sim, faz o merge
+quando o gate passar"). Branch events 01eb2bdd (backup on
+ccr-566b5373-ag7186).
+- P1: `pub` is gone; data is a field of the task (`t.x`, `task.x`),
+  `pub` and `ret` are plain names. `set :out t.x` stays allowed.
+- P2: results: `await t`/`T()` give `v`; `:any ts` gives `t, v`; `:all
+  ts` gives nothing.
+- P3: events at a place: `emit @t :x` / `@task` (two audiences),
+  `await @t :x`, `:any @ts :x` (`t, e`), `:all @ts :x`; a tag or number
+  after `@` is a reach; `@:task` is an error; `!` over `@` is an error;
+  a pinned event that cannot reach the owner's subtree stays inside.
+- P4: labels of the body are events at the task: `await @t :lbl` holds
+  at the label or after it, at once if so, false again after a jump
+  back; an ended task gives its value; `await @t :done` is `await t`;
+  `::done::` is an error; `data.path` gives `:done` for an ended task.
+- P5: paths with elements, `await @t :fly [true, :land]`, as a goto
+  path (a table after a label name is always a path).
+- P6: native values as places (`emit @b :x`, `await @b :x`,
+  `atm_emit_to(b, evt)`); owner: the task whose block pins the native
+  (the author's choice here), else global; `atm_emit_to(t)` gains the
+  second traversal.
+- P7: IDIOMS entry (a phase that ends is a label); TSan 0 warnings.
+- Tests: 33 cases and 17 golden rewritten for fields (ADAPTED rows),
+  at-evt-*, await-lab-*, await-res-01, task-field-02, goto-err-28, env
+  test na/progna.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 964, golden
+443, cli 72, guide 15), test-cfgs 96; ports: the only new compile errors
+are `pub` (env-pico 66 sites, env-sdl 14, pico-frescogo 3, sdl-pingus 29
+plus 4 `.ret`, sdl-snkrx 42 plus 25 `@:task`). main moved by .claude
+only, merged tree equal to the gated one outside .claude.
