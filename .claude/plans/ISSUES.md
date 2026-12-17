@@ -2070,3 +2070,19 @@ Gate: clean, asan make test 0 fail (19 fsanitize; cases 964, golden
 are `pub` (env-pico 66 sites, env-sdl 14, pico-frescogo 3, sdl-pingus 29
 plus 4 `.ret`, sdl-snkrx 42 plus 25 `@:task`). main moved by .claude
 only, merged tree equal to the gated one outside .claude.
+
+## 2026-12-17 nat-exit: emit to a native, an exit that leaves its owner goes up (env-uv#35)
+
+Merged into main as e241fe97 (branch commit dd385b56), on the author's
+"sim" in env-uv (verified in its transcript, 2026-12-17 18:02).
+- Defect: `atm_emit_to(native, evt)` from a step started at the owner of
+  the native (the task whose block pins it), but an exception that left
+  the owner did not go to who holds it, so it escaped the `catch` around
+  (the shape of every request of env-uv). A native pinned in the main
+  chunk was not affected.
+- Fix: emit_to1 takes the chain of holders from the owner of a native,
+  as from a target task, and delivers what leaves it upwards.
+- Test: env-emit-to-nat-01 (env e06), owner 2 levels deep.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 965), test-cfgs
+96. main moved by .claude only; merged tree equal to the gated one
+outside .claude.
