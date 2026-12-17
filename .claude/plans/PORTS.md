@@ -420,6 +420,20 @@ its example; this is the map.
 - Trap: a table pinned in a function cannot ride an emit to a task
   above it; make it a `val`.
 
+**From the review of pico-frescogo** (2026-12-17):
+
+- Two kinds of condition, two forms: a condition over time is an
+  await of time (`await 30s`, `watching`), not `await :frame` with
+  arithmetic over the clock; a condition over data (a score) is an
+  event emitted by what changes the data (`emit :placar`), not a
+  function read every frame.
+- Traps: `task X.Y` needs a table `X` declared before it; a task
+  spawned into a pool cannot be pinned (`pin x = spawn @pool ...`
+  fails at run time).
+- A key held down: the environments give no repeat flag on key
+  events, so "a command once per press" may keep a variable (asked
+  of the environments, atmos#226).
+
 **When a state becomes an event** (from pico-slides, 2026-12-16):
 
 - A task spawned later does not see the value that was emitted before
