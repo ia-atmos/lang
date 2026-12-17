@@ -2130,3 +2130,19 @@ funcione o codigo" in atmos.
 Gate: clean, asan make test 0 fail (19 fsanitize; cases 974), test-cfgs
 96. main moved by .claude only; merged tree equal to the gated one
 outside .claude.
+
+## 2026-12-17: atmos#229, pub is the running task (merged 2bbc8ab6)
+Decided by the author in atmos (name `pub`; `spawn {}` unchanged, `pub`
+there is the owner; at once, no transition); merge on his "sim" here.
+- Compiler: `pub` keyword, E_ME (`pub.x`, `@pub`, `spawn Kid(pub)`);
+  `task` as a value no longer compiles (generic parse error).
+- `set pub = e` (only destination, `=`): a_pub_set -> a_fields_set; a
+  table replaces the fields whole, nil clears, else "invalid set :
+  expected table".
+- Tests: 85 files moved to `pub`; pub-01, pub-err-01..04 new. Manual,
+  guide, IDIOMS, PORTS.
+- Ports: each program that uses `task.x` or task-as-value stops at its
+  first site (env-pico, env-sdl, sdl-pingus, sdl-snkrx); atmos sends the
+  mechanical migration.
+Gate: clean, asan make test 0 fail (19 fsanitize; cases 979), test-cfgs
+96. Merged tree equal to the gated one.
