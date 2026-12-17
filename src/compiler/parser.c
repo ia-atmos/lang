@@ -1752,6 +1752,7 @@ static void ab_pipe_head (Tk tk, Patt* p, List* l, const char** pp,
 // event that matches the pattern, without waking the task while they
 // give `nil, :todo`; then the step (`$evget`), or nil at their end.
 //  await <P pipe f> ; set vs = $evget(src)
+// With no vs, the step is the last expression, with all of its values.
 static void ab_pull (Tk tk, Patt* p, const char* ff, int m, Tk* vs, List* l,
                      int at)
 {
@@ -1765,15 +1766,21 @@ static void ab_pull (Tk tk, Patt* p, const char* ff, int m, Tk* vs, List* l,
     Expr* awt = mk(E_AWAIT, tk);
     awt->u.await.p = w;
     list_ins(l, at, awt);
+    Expr* get = ab_call(tk, ab_acc(tk, "$evget"), ab_acc(tk, p->src), NULL);
+    if (vs == NULL) {
+        list_ins(l, at+1, get);
+        return;
+    }
     Expr* set = mk(E_SET, tk);
     for (int i=0; i<m; i++) {
         list_add(&set->u.set.dsts, mk(E_ACC, vs[i]));
     }
-    set->u.set.src = ab_call(tk, ab_acc(tk, "$evget"), ab_acc(tk, p->src), NULL);
+    set->u.set.src = get;
     list_ins(l, at+1, set);
 }
 
-// await P -> f: do { head ; var a, s ; pull ; a }
+// await P -> f: do { head ; pull ; $evget(src) }, the n values of the
+// step (multi M5)
 static Expr* await_pipe (Tk tk, Patt* p) {
     Expr* e = mk(E_DO, tk);
     e->u.xdo.blk = mk(E_BLOCK, tk);
@@ -1781,10 +1788,7 @@ static Expr* await_pipe (Tk tk, Patt* p) {
     const char* pf;
     const char* ff;
     ab_pipe_head(tk, p, l, &pf, &ff);
-    Tk* vs = ab_ids(tk, xfmt("%s_v", p->src), 1);
-    list_add(l, ab_dcl(tk, "var", 1, vs, NULL));
-    ab_pull(tk, p, ff, 1, vs, l, l->n);
-    list_add(l, mk(E_ACC, vs[0]));
+    ab_pull(tk, p, ff, 0, NULL, l, l->n);
     return e;
 }
 

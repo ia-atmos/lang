@@ -1,0 +1,20 @@
+;; pipes after a pattern see the n values of the event (multi M5)
+spawn {
+    loop e, a, b on :X -> filter \(_, x, y) { x < y } {
+        print(:loop, e, a, b)
+    }
+}
+spawn {
+    val e, a, b = await :X -> filter \(_, x, _) { x > 5 }
+    print(:await, e, a, b)
+}
+spawn {
+    loop i, e, a on :X -> index -> take(2) {
+        print(:idx, i, e, a)
+    }
+}
+emit :X, 1, 2
+emit :X, 3, 1
+emit :X, 7, 9
+emit :Y, 8, 9
+print(:end)

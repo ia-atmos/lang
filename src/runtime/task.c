@@ -673,17 +673,19 @@ void a_task_ret (ATask* t, int n) {
     }
 }
 
-// Calls a predicate on a value. The result is the first value
-// returned (owned).
-static AStatus pred (AVal f, AVal it, AVal* res) {
+// Calls a predicate on the n values of the payload. The result is the
+// first value returned (owned).
+static AStatus pred (AVal f, int n, AVal* res) {
     int base = a_top;
-    a_pushc(it);
+    for (int i=0; i<n; i++) {
+        a_pushc(a_pay[i]);
+    }
     if (f.type==A_FUNC && A_FUNC_OF(f)->step) {
         // `await P -> f` (atmos-await): the native pull of the pipes,
         // which gives a boolean, called directly (see AFunc.step)
         AFunc* g = A_FUNC_OF(f);
-        AStatus st = g->fn(g, 1, &a_stk[base]);
-        *res = (st==A_OK && a_top>base+1) ? a_stk[a_top-1] : a_nil();
+        AStatus st = g->fn(g, n, &a_stk[base]);
+        *res = (st==A_OK && a_top>base+n) ? a_stk[a_top-1] : a_nil();
         a_settop(base);
         return st;
     }
@@ -696,24 +698,20 @@ static AStatus pred (AVal f, AVal it, AVal* res) {
     return A_OK;
 }
 
-// The base of a PK_PIPE was satisfied with `it` (the first value in the
-// payload, nil for none): the pipes pull it, and the pattern holds if
-// they give a step or end (the await takes the step with `$evget`).
+// The base of a PK_PIPE was satisfied with the values in the payload
+// (none for a pull with no event): the pipes pull them, as the values of
+// a source of `iter` (multi M5), and the pattern holds if they give a step
+// or end (the await takes the step with `$evget`). The payload stays.
 static AStatus patt_pred (APatt* p, int* done) {
-    AVal it = a_nil();
-    a_pay_take(&it, 0);
-    a_pay_clear();
     AVal res;
-    AStatus st = pred(p->r.v, it, &res);
+    AStatus st = pred(p->r.v, a_pay_n, &res);
     if (st != A_OK) {
-        a_dec(it);
         return st;
     }
     *done = a_truthy(res);
-    if (*done) {
-        pay1(it);
+    if (!*done) {
+        a_pay_clear();
     }
-    a_dec(it);
     a_dec(res);
     return A_OK;
 }
@@ -1090,7 +1088,7 @@ static AStatus patt_start1 (APatt* p, int* done) {
 
         case PK_PIPE:
             // the pipes may give a step with no event: a pull first
-            pay1(a_nil());
+            a_pay_clear();
             st = patt_pred(p, done);
             if (st!=A_OK || *done) {
                 return st;
