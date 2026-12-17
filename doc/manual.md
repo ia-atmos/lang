@@ -4679,10 +4679,10 @@ A task awakes when an `emit(e)` matches the given await pattern as follows:
 |           | `x`           | `e ?? x`      | `e`       |
 | Time      | `AsBms`       | timeout       | `late`    |
 |           | `:clock`      | clock tick    | `dt,late` |
-| Tasks     | `t`           | `t` end       | `v,t`     |
-|           | `T(...)`      | task end      | `v,t`     |
-|           | `:any ts`     | any pool end  | `v,t,ts`  |
-|           | `:all ts`     | all pool end  | `v,t,ts`  |
+| Tasks     | `t`           | `t` end       | `v`       |
+|           | `T(...)`      | task end      | `v`       |
+|           | `:any ts`     | any pool end  | `t,v`     |
+|           | `:all ts`     | all pool end  | —         |
 | Logical   | `!p`          | not `p`       | `e`       |
 |           | `p1 && p2`    | all subs      | `e`       |
 |           | `p1 \|\| p2`  | any sub       | `e`       |
@@ -4706,7 +4706,15 @@ Note that some patterns may modify the final result:
       sleep with IUP or the built-in clock); `loop on 16ms {...}` saves the CPU.
     - Time is a whole number of units (see [Types](#types--values)): a time
       to await or to emit with a fraction of the unit is an error.
-- Tasks: task result, terminating task, and task pool
+- Tasks: `v` is the final value of the task, and `t` the task of the pool
+  that terminated.
+  A result that the pattern names is not repeated: `await t` gives only the
+  value, and `await :all ts` gives nothing, since it only says that all
+  terminated.
+  In a pool, the task comes before its value.
+  A combination gives the results of the part that holds:
+  `await <t1 || t2>` gives only the value, and who needs to know which task
+  terminated tests it after.
 
 A bare call (e.g., `await T()`, or as an operand `await<T() || :X>`)
 [spawns](#tasks) the given task and awaits its termination, evaluating to the
@@ -4714,7 +4722,6 @@ task final value.
 The task gives its final value away, as a function call does: the value comes
 out unpinned, and is [pinned](#pin) by who awaits, as in
 `pin f = await Open()`.
-The task that comes as the second result no longer holds the value.
 A task that is awaited by its reference (`await(t)`) keeps its final value,
 which is then shared with whoever awaits it.
 To await the result of a call instead of spawning it, use the value form:
@@ -4778,12 +4785,12 @@ print(v)                ;; --> 20
 pin ts = tasks()
 spawn @ts T()
 spawn @ts T()
-val e = await :any ts   ;; awaits any task to terminate
-await :all ts           ;; awaits all tasks (pool drains)
+val t, v = await :any ts    ;; awaits any task to terminate: the task, its value
+await :all ts               ;; awaits all tasks (pool drains)
 ```
 
-An `await :all` over a pool that is already empty is satisfied at once, with
-`nil, nil, ts`: the pool has drained.
+An `await :all` over a pool that is already empty is satisfied at once: the
+pool has drained.
 (The reference waits forever.)
 An `await :any` over an empty pool waits, since a task spawned in the pool
 later may terminate.

@@ -1,0 +1,5 @@
+:or	1	nil
+:any	true	3
+:and	1	2
+:all	nil	0
+:spawn	5	nil

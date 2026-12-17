@@ -25,10 +25,9 @@ spawn {
     ;; in a pattern
     pin c = await <T() || :never>
     print(:c, #c)
-    ;; the task comes second, with its value gone
+    ;; the value only, not the task (events E4)
     pin v, t3 = await T()
-    val r3 = await t3
-    print(:v, #v, r3)
+    print(:v, #v, t3)
 }
 emit :go ; emit :go ; emit :go ; emit :go
 

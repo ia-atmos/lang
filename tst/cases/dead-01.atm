@@ -22,8 +22,8 @@ spawn {
     print(bag ?? :dead.table, bag ?? :dead.bytes, g.t ?? :dead.xtask, g.t ?? :xtask.done)
     val x = await bag               ;; at once, with the value
     print(x == bag)
-    val _, _, p = await :any g.ts   ;; at once, as a drained pool
-    print(p == g.ts)
+    val t, v = await :any g.ts      ;; at once, as a drained pool
+    print(t, v)
     watching s { await false }      ;; at once
     print(:watched)
 }

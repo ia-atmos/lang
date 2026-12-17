@@ -267,10 +267,11 @@ static void pay1 (AVal v) {
     a_pay_addc(v);
 }
 
-// The results of the await of a task: its final value, and the task.
-// A task that the pattern itself spawned (`await T()`) gives its value
-// away, as a call does: nobody else has the task, and the value comes
-// out with no other reference, so that it may be pinned.
+// The result of the await of a task: its final value (events E4: the
+// task is not repeated). A task that the pattern itself spawned
+// (`await T()`) gives its value away, as a call does: nobody else has the
+// task, and the value comes out with no other reference, so that it may
+// be pinned.
 static void pay_task (AVal t, int own) {
     a_pay_clear();
     if (own) {
@@ -279,7 +280,14 @@ static void pay_task (AVal t, int own) {
     } else {
         a_pay_addc(A_TASK_OF(t)->ret);
     }
+}
+
+// The results of `await :any ts`: the task that terminated, then its
+// final value (events E4).
+static void pay_any (AVal t) {
+    a_pay_clear();
     a_pay_addc(t);
+    a_pay_addc(A_TASK_OF(t)->ret);
 }
 
 // Calls a predicate on a value. The result is the first value
@@ -436,21 +444,16 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 return a_error("invalid await : expected tasks pool");
             }
             // a dead pool returns at once, as a drained one
-            // (atmos-slices#11g)
+            // (atmos-slices#11g): no task, no value
             if (a_is_dead(r->v)) {
                 a_pay_clear();
-                a_pay_add(a_nil());
-                a_pay_add(a_nil());
-                a_pay_addc(r->v);
                 *done = 1;
                 break;
             }
-            // a pool that is already empty has drained: no value, no task
+            // a pool that is already empty has drained: `:all` gives
+            // nothing (events E9)
             if (r->kind==PK_ALL && a_tasks_len(A_TASKS_OF(r->v))==0) {
                 a_pay_clear();
-                a_pay_add(a_nil());
-                a_pay_add(a_nil());
-                a_pay_addc(r->v);
                 *done = 1;
             }
             break;
@@ -534,9 +537,11 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
         case PK_ALL:
             // a task of the pool terminated (and it was the last one)
             if (evt.type==A_XTASK && A_TASK_OF(evt)->pool==A_TASKS_OF(r->v)) {
-                if (r->kind==PK_ANY || a_tasks_len(A_TASKS_OF(r->v))==0) {
-                    pay_task(evt, 0);
-                    a_pay_addc(r->v);
+                if (r->kind == PK_ANY) {
+                    pay_any(evt);
+                    *done = 1;
+                } else if (a_tasks_len(A_TASKS_OF(r->v)) == 0) {
+                    a_pay_clear();
                     *done = 1;
                 }
             }

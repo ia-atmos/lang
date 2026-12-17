@@ -3,8 +3,8 @@ task T (v) {
     v * 2
 }
 spawn (task () {
-    val v, t = await T(10)
-    print(v, t ?? :xtask)
+    val v, t = await T(10)          ;; the value only (events E4)
+    print(v, t)
     print((await T(1)))
 })()
 emit(:go)

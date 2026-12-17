@@ -52,9 +52,9 @@ in double quotes, in every case, which are not listed here one by one.
 | `0174-tasks-12-fake` | `pub` became a field of the task, `task.v` (events E1) |  |
 | `0178-await-task-1` | a spawn is not the last statement of its block |  |
 | `0180-await-task-3` | a spawn is not the last statement of its block |  |
-| `0182-await-any-ts` | a func or task inside a block takes val (atmos-lang#166) |  |
-| `0183-await-all-ts` | a func or task inside a block takes val (atmos-lang#166) |  |
-| `0185-await-any-ts-broadcast` | a string concatenates only with a string (atmos-strings#16b) |  |
+| `0182-await-any-ts` | a func or task inside a block takes val (atmos-lang#166), `await :any ts` gives the task, then the value (events E4) |  |
+| `0183-await-all-ts` | a func or task inside a block takes val (atmos-lang#166), `await :all ts` gives nothing (events E9) |  |
+| `0185-await-any-ts-broadcast` | a string concatenates only with a string (atmos-strings#16b), `await :any ts` gives the task, then the value (events E4) |  |
 | `0198-toggle-8` | `pub` became a field of the task, `task.v` (events E1) |  |
 | `0202-is-1` |  | the error has another message |
 | `0203-is-1` |  | the error has another message |

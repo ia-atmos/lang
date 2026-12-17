@@ -7,8 +7,8 @@
             }
             spawn @ts T(:a)
             val b = spawn @ts T(:b)
-            val v,t,ts_ = await :all ts
-            print(:all, (v==:b) && (t==b) && (ts==ts_))
+            val v = await :all ts
+            print(:all, (v==nil) && (b ?? :xtask.done))
         }
         emit(true)
     

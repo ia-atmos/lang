@@ -7,6 +7,6 @@ true	false
 false	invalid access : dead task pinned at out-01.atm:14
 false	invalid access : dead pool pinned at out-01.atm:16
 false	invalid access : dead pool pinned at out-01.atm:16
-nil	xtask: 0x?
-:xtask.done	false	5	50	xtask: 0x?
+nil
+:xtask.done	false	5	50
 :dead.xtask	false	invalid access : dead task pinned at out-01.atm:38

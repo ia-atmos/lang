@@ -24,7 +24,7 @@ loop r in 3 {
     emit(:half)
     emit(:E)
     spawn {
-        val v = await :any ts
+        val _, v = await :any ts
         print(:first, v)
     }
     emit(:kill)

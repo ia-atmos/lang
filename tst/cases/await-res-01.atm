@@ -1,0 +1,29 @@
+;; the results of an await of tasks (events E4, E8, E9): no result that
+;; the pattern names, and the task before its value in a pool
+task T (v, e) {
+    await(e)
+    v
+}
+spawn {
+    pin a = spawn T(1, :A)
+    pin b = spawn T(2, :B)
+    val x, y = await <a || b>
+    print(:or, x, y)
+    val p, q = await <a && b>
+    print(:and, p, q)
+}
+spawn {
+    pin ts = tasks()
+    val c = spawn @ts T(3, :A)
+    spawn @ts T(4, :B)
+    val t, v = await :any ts
+    print(:any, t == c, v)
+    val n = await :all ts
+    print(:all, n, #ts)
+}
+spawn {
+    val v, t = await T(5, :B)
+    print(:spawn, v, t)
+}
+emit :A
+emit :B
