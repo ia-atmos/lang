@@ -166,7 +166,11 @@ static AStatus ev_src (AFunc* self, int argc, AVal* argv) {
 // caps: the source, the pipes
 static AStatus ev_pred (AFunc* self, int argc, AVal* argv) {
     AVal* fc = A_FUNC_OF(self->caps[0])->caps;
-    // no values: a pull with no event
+    // no values: a pull with no event; an event `nil` is not seen, since
+    // a first `nil` would end the source
+    if (argc>0 && argv[0].type==A_NIL) {
+        argc = 0;
+    }
     if (argc > EV_MAX) {
         return a_error("invalid pipe : expected at most %d values", EV_MAX);
     }

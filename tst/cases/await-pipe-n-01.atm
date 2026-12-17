@@ -24,3 +24,11 @@ spawn {
 }
 emit @:global 3ms
 emit @:global 10ms
+;; an event nil is not seen by the pipes
+spawn {
+    loop e on true -> map \{ it } -> take(2) { print(:nil, e) }
+    print(:nil, :out)
+}
+emit(nil)
+emit :A
+emit :B

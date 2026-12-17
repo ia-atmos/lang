@@ -4841,6 +4841,7 @@ Each step of the source has all the values that the pattern gives, as a
 source of [iter](#iter): after `emit :X, 1, 2`, `filter \(e, a, b) {...}`
 sees `:X, 1, 2`, and `\{ it }` sees the head `:X`; a `:clock` passes
 `dt, late`.
+An event `nil` is not seen by the pipes.
 The pipes are evaluated once, when the await starts, and their functions
 at each event.
 
