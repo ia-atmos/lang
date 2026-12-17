@@ -350,6 +350,25 @@ its example; this is the map.
   event included;
 - a sprite of one frame that never ends leaks into its pool.
 
+**From the review of sdl-snkrx** (2026-12-17):
+
+- A drawing that goes on and off is `mute <:draw> on :X { ... }` (a
+  blink, a hover background), not a `shown` flag.
+- "A new X ends the old X" is an event that both emit: the new one
+  emits it at its start and the old one awaits it (it replaces
+  tokens and generation counters).
+- Elapsed time is a task of the animation library (`anim.During`),
+  not a variable that accumulates.
+- More traps: a `spawn { }` inside an `if` or a loop body is aborted
+  at the end of that block (write `spawn { if c { ... } }`); a table
+  pinned in a task cannot ride an emit to a target above it (send an
+  index); a local named `run` shadows the pipe sink (write
+  `iter.run`).
+- Open, asked to atmos-lang (atmos#225): a count of running tasks
+  that another task reads (a health bar shown while hits overlap, a
+  stun) has no form yet; a pool whose emptiness can be read would
+  remove such variables.
+
 **When a state becomes an event** (from pico-slides, 2026-12-16):
 
 - A task spawned later does not see the value that was emitted before
