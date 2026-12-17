@@ -4724,6 +4724,16 @@ spawn {
 }
 ```
 
+The pattern may also be a path with elements, as the path of a
+[`goto`](#goto): `await @t :fly [true, :land]` holds when `t` is at
+`::fly::` or after it, and the trail of each element that names a label is
+at that label or after it, as an `&&` with no memory: a branch that ended
+is after its labels, and an element `true` holds.
+A path that does not fit the labels of the task is an error:
+`invalid await : unknown label :x`, `invalid await : :x expects 2 elements`,
+`invalid await : unexpected table for :x`, or
+`invalid await : expected a label or true`.
+
 An explicit event with the name of a label (`emit @task :fly [1]`) is an
 event as any other: it wakes who awaits `@t :fly`, gives the event, and does
 not change where the task is.

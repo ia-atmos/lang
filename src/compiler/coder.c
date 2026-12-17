@@ -1629,6 +1629,14 @@ static void gen_block_x (Unit* u, List* es, Dst d, Hnd h) {
         out(u, "a_lin = %s;", lin_c(lin_of(tk)));
         u->lin = lin_of(tk);
         gen(u, es->v[i], (i == es->n-1) ? d : dst_none());
+        if (u->task && i>0 && es->v[i-1]->tag==E_LABEL &&
+            es->v[i]->tag!=E_LABEL && es->v[i]->tag!=E_GOTO)
+        {
+            // the statement of the label ended: the trail is after it,
+            // for who awaits at the label (events P5); `data.path` gives
+            // the label all the same
+            out(u, "tr->lab = %d;", -(es->v[i-1]->u.label.id + 1));
+        }
         if (i < es->n-1) {
             // an unpinned task that the statement dropped is aborted
             out(u, "if (a_ndrop && (st = a_drop_flush(A_OK)) != A_OK) "
