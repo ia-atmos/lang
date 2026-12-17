@@ -1,0 +1,19 @@
+;; two awaits of tags in the same trail, and one of a value that changes:
+;; each takes its own shape
+task T () {
+    var k = :a
+    loop i in 3 {
+        val e = await <:a || :b>
+        val f = await <:c || :d>
+        val g = await <k || :z>
+        print(i, e, f, g)
+        set k = :b
+    }
+}
+spawn T()
+loop i in 3 {
+    emit :b
+    emit :d
+    emit :a
+    emit :b
+}

@@ -169,10 +169,61 @@ struct APatt {
     int    db;
     AVal   ra;
     AVal   rb;
+    // in the arena of a trail: not freed
+    int    inl;
 };
 
+// The nodes of the next pattern come from the arena of the trail, which
+// it keeps from one await to the next.
+static A_TLS APatt* PT_AR = NULL;
+static A_TLS int    PT_AN = 0;
+static A_TLS int    PT_REUSE = 0;
+
+static void pa_drop (ATrailX* x) {
+    if (x->pa_site != NULL) {
+        for (int i=0; i<x->npa; i++) {
+            a_dec(x->pa[i].r.v);
+        }
+        x->pa_site = NULL;
+    }
+}
+
+void a_pt_arena (ATrail* tr, int n) {
+    ATrailX* x = trail_x(tr);
+    pa_drop(x);
+    if (x->npa < n) {
+        free(x->pa);
+        x->pa  = malloc(n * sizeof(APatt));
+        x->npa = n;
+    }
+    PT_AR = x->pa;
+    PT_AN = n;
+}
+
+APatt* a_pt_reuse (ATrail* tr, const void* site, int n) {
+    ATrailX* x = trail_x(tr);
+    if (x->pa_site == site) {
+        return &x->pa[n-1];
+    }
+    a_pt_arena(tr, n);
+    for (int i=0; i<n; i++) {
+        x->pa[i].r.v = a_nil();
+    }
+    x->pa_site = site;
+    PT_REUSE = 1;
+    return NULL;
+}
+
 static APatt* patt_new (PKind kind) {
-    APatt* p = calloc(1, sizeof(APatt));
+    APatt* p;
+    if (PT_AN > 0) {
+        p = PT_AR++;
+        PT_AN--;
+        memset(p, 0, sizeof(APatt));
+        p->inl = 1 + PT_REUSE;
+    } else {
+        p = calloc(1, sizeof(APatt));
+    }
     p->r.kind = kind;
     return p;
 }
@@ -565,6 +616,17 @@ static void patt_free (APatt* p) {
     if (p == NULL) {
         return;
     }
+    if (p->inl == 2) {
+        // a reused shape: only the state of the await goes
+        patt_free(p->a);
+        patt_free(p->b);
+        at_free(&p->r);
+        a_dec(p->ra);
+        a_dec(p->rb);
+        p->ra = a_nil();
+        p->rb = a_nil();
+        return;
+    }
     patt_stop(p);
     patt_free(p->a);
     patt_free(p->b);
@@ -573,7 +635,9 @@ static void patt_free (APatt* p) {
     a_dec(p->args);
     a_dec(p->ra);
     a_dec(p->rb);
-    free(p);
+    if (!p->inl) {
+        free(p);
+    }
 }
 
 // Releases the pattern of an await that is over. The trail is free to
@@ -1815,6 +1879,8 @@ static void trail_off (ATrail* tr) {
             a_dec(x->wstk[i]);
         }
         free(x->wstk);
+        pa_drop(x);
+        free(x->pa);
         free(x);
     }
     tr->pend    = 0;
@@ -4118,6 +4184,8 @@ static void root_drop (ARoot* r) {
 }
 
 AStatus a_await (ATrail* tr, APatt* p) {
+    PT_AN = 0;
+    PT_REUSE = 0;
     ARoot r;
     memset(&r, 0, sizeof(r));
     r.kind = PK_HEAP;
@@ -4138,7 +4206,9 @@ AStatus a_await (ATrail* tr, APatt* p) {
         // a single leaf moves into the trail
         r = p->r;
         a_dec(p->args);
-        free(p);
+        if (!p->inl) {
+            free(p);
+        }
     }
     tr->root = r;
     return A_AWAIT;

@@ -1269,6 +1269,10 @@ typedef struct ATrailX {
     uint8_t  gkind;
     struct APatt** gfilt;
     int      ngfilt;
+    // the nodes of the patterns of its awaits, reused (no spawn)
+    struct APatt* pa;
+    int      npa;
+    const void* pa_site;
     // a stage: the solos that it holds, the most recent last
     struct ATrail** gs;
     int      gn;
@@ -2106,6 +2110,8 @@ AStatus a_drop_flush (AStatus st);
 
 // Sets the table of the fields of a task (`t.x`), made on the first write.
 AStatus a_fields_set (ATask* t, AVal v);
+void a_pt_arena (ATrail* tr, int n);
+struct APatt* a_pt_reuse (ATrail* tr, const void* site, int n);
 AStatus a_pub_set (AVal v);
 
 // Starts the main chunk as a task, with the program arguments: runs

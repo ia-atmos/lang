@@ -3605,6 +3605,36 @@ static const char* patt_build (Unit* u, Patt* p, Opnd* os, int* n, int* k) {
     return v;
 }
 
+// Number of nodes of a pattern, or 0 if it spawns a task (its abort
+// runs code, which may await again on the same trail).
+static int patt_nodes (Patt* p) {
+    if (p == NULL) {
+        return 0;
+    }
+    if (p->kind == PT_SPAWN) {
+        return -1000;
+    }
+    return 1 + patt_nodes(p->a) + patt_nodes(p->b);
+}
+
+// The pattern has only tags as operands, combined by `!`, `&&` and `||`:
+// its shape is the same at each await.
+static int patt_const (Patt* p) {
+    if (p == NULL) {
+        return 1;
+    }
+    switch (p->kind) {
+        case PT_VAL:
+            return p->e->tag == E_TAG;
+        case PT_NOT:
+        case PT_AND:
+        case PT_OR:
+            return patt_const(p->a) && patt_const(p->b);
+        default:
+            return 0;
+    }
+}
+
 static int patt_size (Patt* p) {
     if (p == NULL) {
         return 0;
@@ -3626,8 +3656,26 @@ static void gen_await_patt (Unit* u, Patt* p, int lin, Dst d) {
         out(u, "{");
         int i = 0;
         int k = 0;
+        int nn = patt_nodes(p);
+        if (nn>1 && patt_const(p)) {
+            // constant operands: the shape is built once per trail and
+            // site, and reused
+            static int SITES = 0;
+            int s = ++SITES;
+            out(u, "    static char site_%d;", s);
+            out(u, "    APatt* pr = a_pt_reuse(tr, &site_%d, %d);", s, nn);
+            out(u, "    if (pr == NULL) {");
+            const char* v = patt_build(u, p, os, &i, &k);
+            out(u, "    pr = %s;", v);
+            out(u, "    }");
+            out(u, "    st = a_await(tr, pr);");
+        } else {
+        if (nn > 1) {
+            out(u, "    a_pt_arena(tr, %d);", nn);
+        }
         const char* v = patt_build(u, p, os, &i, &k);
         out(u, "    st = a_await(tr, %s);", v);
+        }
         out(u, "}");
     }
     for (int j=0; j<n; j++) {
