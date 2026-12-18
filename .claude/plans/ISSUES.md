@@ -2178,3 +2178,16 @@ by `set :out` (ANode.out), or held by a module's task, is looked for
 from the root. Cases at-mod-01, at-out-01; manual, events at a place.
 Merged on the author's "sim". Gate: asan make test 0 fail (19
 fsanitize; cases 983), test-cfgs 96; TSan 8 cases 0 warnings.
+
+## 2026-12-18: tables and mutable bytes are places, atmos#230 (merged fbfeec15)
+`emit @tbl :x` and `await @tbl :x` with a table (a vector too) or
+mutable bytes, by the rule of a native value: only who awaits at it sees
+the event; owner of the second traversal, the task whose block holds its
+depth among the ancestors of who emits (else the root); a finalized value
+is no place. Constants (`&[...]`, string literals) refused: "invalid
+emit|await : unexpected constant"; slices refused; functions not
+included. C API atm_emit_to takes them too. Cases place-tab-01..05,
+place-tab-err-01..02 (at-evt-err-06 adjusted); manual, emit targets and
+events at a place. Merged on the author's "sim, merge places". Gate:
+asan make test 0 fail (19 fsanitize; cases 990), test-cfgs 96; TSan 8
+cases 0 warnings; port compile identical to main.
