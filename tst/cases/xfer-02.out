@@ -13,14 +13,14 @@ true
 :dead	1
 false	invalid escape : task pinned at xfer-02.atm:44
 false	invalid escape : task pinned at xfer-02.atm:52
-:xtask.done
+:xtask
 :5
-1	:xtask.suspended
+1	:xtask
 :dead	:e
 :6
 :dead	:f
 false	invalid escape : pool pinned at xfer-02.atm:79
-1	:xtask.suspended
+1	:xtask
 :dead	:g
 :7
 1

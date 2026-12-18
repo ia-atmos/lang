@@ -115,7 +115,7 @@ static AStatus stringf_x (int raw, int argc, AVal* argv) {
                     snprintf(out, len+1, spec, (long long)i);
                 }
             }
-        } else if (conv=='s' && v.type==A_TAG) {
+        } else if (conv=='s' && v.type >> 3 == A_TAG >> 3) {
             // %s of a tag: its name, with no colon (atmos-libs#28a)
             spec[k++] = 's';
             spec[k] = '\0';
@@ -125,7 +125,7 @@ static AStatus stringf_x (int raw, int argc, AVal* argv) {
             snprintf(out, len+1, spec, name);
         } else if (conv=='s' || conv=='t') {
             // %s as to.string; %t a tag as to.string, with its colon
-            if (conv=='t' && v.type!=A_TAG) {
+            if (conv=='t' && v.type >> 3 != A_TAG >> 3) {
                 st = a_error("invalid format : expected tag : got %s",
                     a_typename(v));
                 break;

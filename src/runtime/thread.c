@@ -161,7 +161,8 @@ static void each (AObj* o, Each f, void* ctx) {
                 if (t->ents[i].v.type != A_NIL) {
                     f(&t->ents[i].k, ctx);
                     f(&t->ents[i].v, ctx);
-                } else if (t->ents[i].k.type < A_TABLE) {
+                } else if (t->ents[i].k.type < A_TABLE &&
+                           t->ents[i].k.type != A_NATIVE_RESOURCE) {
                     f(&t->ents[i].k, ctx);
                 }
             }
@@ -175,13 +176,13 @@ static void each (AObj* o, Each f, void* ctx) {
             }
             break;
         }
-        case A_SLICE:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
             f(&((AFunc*)o)->caps[0], ctx);
             break;
         case A_BOX:
             f(&((ABox*)o)->v, ctx);
             break;
-        case A_NATIVE: {
+        case A_NATIVE_RESOURCE: {
             ANat* n = (ANat*) o;
             for (int i=0; i<n->nholds; i++) {
                 f(&n->holds[i], ctx);
@@ -230,7 +231,7 @@ static void foreign_inc (AVal* x, void* ctx) {
 // not count. Its first pass marks them, so that the second one tells
 // them from the values of the program.
 static void adopt (AVal v) {
-    if (v.type<A_TAG || A_CLIN(v.u.o)!=A_THR_MARK) {
+    if (v.type<A_NATIVE_RESOURCE || A_CLIN(v.u.o)!=A_THR_MARK) {
         return;
     }
     Objs l = { NULL, 0, 0 };
@@ -311,7 +312,7 @@ static void hand (AThread* t, Objs* l) {
 // values, and frozen ones; no open function, task or native.
 static void res_chk (AVal* x, void* ctx) {
     AStatus* st = (AStatus*) ctx;
-    if (*st!=A_OK || x->type<A_TAG) {
+    if (*st!=A_OK || x->type<A_NATIVE_RESOURCE) {
         return;
     }
     if (A_CLIN(x->u.o) != A_THR_MARK) {
@@ -320,8 +321,8 @@ static void res_chk (AVal* x, void* ctx) {
         }
         return;
     }
-    if ((x->type==A_FUNCTION && !A_FUNCTION_OF(*x)->closed) || x->type==A_NATIVE ||
-        x->type==A_SLICE || x->type==A_BOX)
+    if ((x->type==A_FUNCTION && !A_FUNCTION_OF(*x)->closed) || x->type==A_NATIVE_RESOURCE ||
+        x->type >> 3 == A_SLICE >> 3 || x->type==A_BOX)
     {
         *st = a_error("invalid thread : result : unexpected %s", what(*x));
     }
@@ -330,7 +331,7 @@ static void res_chk (AVal* x, void* ctx) {
 static AStatus res_deep (AVal v) {
     AStatus st = A_OK;
     res_chk(&v, &st);
-    if (st!=A_OK || v.type<A_TAG || A_CLIN(v.u.o)!=A_THR_MARK) {
+    if (st!=A_OK || v.type<A_NATIVE_RESOURCE || A_CLIN(v.u.o)!=A_THR_MARK) {
         return st;
     }
     Objs l = { NULL, 0, 0 };

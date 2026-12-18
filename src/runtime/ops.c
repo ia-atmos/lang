@@ -17,7 +17,7 @@ static int prefix (AStr* a, AStr* b) {
 // is.dot(s, p): the tag `s` is `p`, or begins with `p` and a dot; the
 // same for two strings.
 int a_dot (AVal s, AVal p) {
-    if (s.type==A_TAG && p.type==A_TAG) {
+    if (s.type >> 3 == A_TAG >> 3 && p.type >> 3 == A_TAG >> 3) {
         return a_tag_under(s, p);
     }
     return s.type==A_BYTES && p.type==A_BYTES &&
@@ -28,45 +28,29 @@ int a_dot (AVal s, AVal p) {
 // (`:xtask` of `xtask.done`, `:number` of `number.integer`, `:dead` of
 // `dead.table`).
 int a_is_type (AVal v, AVal t) {
-    if (t.type != A_TAG) {
+    if (t.type >> 3 != A_TAG >> 3) {
         return 0;
     }
-    AStr* st = A_BYTES_OF(t);
-    // the first letter of the type is that of its subtypes: most tags
-    // (`:Key`, `:X.Y`) are not a type, and stop here
-    static const char FIRST[] = {
-        [A_NIL]='n', [A_BOOLEAN]='b', [A_INTEGER]='n', [A_FLOAT]='n', [A_PTR]='n', [A_BYTES]='b',
-        [A_TAG]='t', [A_TABLE]='t', [A_FUNCTION]='f', [A_TASK]='t', [A_XTASK]='x',
-        [A_TASKS]='t', [A_NATIVE]='n', [A_SLICE]='s', [A_BOX]='b'
-    };
-    if (st->len == 0) {
+    // a type has a code apart (its first two groups zero): any other tag
+    // stops here
+    uint32_t j = A_TAG_CODE(t);
+    if (j==0 || j>=256) {
         return 0;
     }
-    if (FIRST[v.type] != st->s[0]) {
-        // `:dead.<kind>` (atmos-slices#11g): only a dead value; other
-        // tags with a `d` (`:draw`) stop at the text
-        if (st->s[0]!='d' || !a_is_dead_i(v) || st->len<4 ||
-            memcmp(st->s,"dead",4) || (st->len>4 && st->s[4]!='.')) {
-            return 0;
-        }
-    }
-    const char* type = a_typename_sub(v);
-    size_t n = strlen(type);
-    return (n >= st->len) && !memcmp(type, st->s, st->len) &&
-           (type[st->len]=='\0' || type[st->len]=='.');
+    return a_tag_under_i(a_type_code(v), j);
 }
 
 // is.tag(v, t): `v` has a tag, and `t` is it or a dot prefix of it.
 int a_is_tag (AVal v, AVal t) {
-    if (t.type != A_TAG) {
+    if (t.type >> 3 != A_TAG >> 3) {
         return 0;
     }
     if (v.type == A_TABLE) {
         // the common case, with no call: the index of its tag
-        return v.u.o->tag!=0 && a_tag_under(a_tag_str(v.u.o->tag), t);
+        return v.u.o->tag!=0 && a_tag_under_i(v.u.o->tag, A_TAG_CODE(t));
     }
     // a tag is its own tag, as `tag(v)` gives (atmos#227)
-    AVal tag = (v.type == A_TAG) ? v : a_tagof(v);
+    AVal tag = (v.type >> 3 == A_TAG >> 3) ? v : a_tagof(v);
     return (tag.type != A_NIL) && a_tag_under(tag, t);
 }
 
@@ -104,17 +88,17 @@ static int on_path (Pair* path, ATab* a, ATab* b) {
 // (atmos-slices): `f` runs on copies of the slices among `a` and `b`. A
 // slice of a dead base matches nothing but itself.
 static int by_copy (int (*f)(AVal,AVal,Pair*), AVal a, AVal b, Pair* up) {
-    if ((a.type==A_SLICE && a_is_dead_i(a)) ||
-        (b.type==A_SLICE && a_is_dead_i(b))) {
+    if ((a.type >> 3 == A_SLICE >> 3 && a_is_dead_i(a)) ||
+        (b.type >> 3 == A_SLICE >> 3 && a_is_dead_i(b))) {
         return 0;
     }
-    AVal x = (a.type == A_SLICE) ? a_slice_copy(a) : a;
-    AVal y = (b.type == A_SLICE) ? a_slice_copy(b) : b;
+    AVal x = (a.type >> 3 == A_SLICE >> 3) ? a_slice_copy(a) : a;
+    AVal y = (b.type >> 3 == A_SLICE >> 3) ? a_slice_copy(b) : b;
     int r = f(x, y, up);
-    if (a.type == A_SLICE) {
+    if (a.type >> 3 == A_SLICE >> 3) {
         a_dec(x);
     }
-    if (b.type == A_SLICE) {
+    if (b.type >> 3 == A_SLICE >> 3) {
         a_dec(y);
     }
     return r;
@@ -123,7 +107,7 @@ static int by_copy (int (*f)(AVal,AVal,Pair*), AVal a, AVal b, Pair* up) {
 static int deep (AVal a, AVal b, Pair* up) {
     if (a_eq(a, b)) {
         return 1;
-    } else if (a.type==A_SLICE || b.type==A_SLICE) {
+    } else if (a.type >> 3 == A_SLICE >> 3 || b.type >> 3 == A_SLICE >> 3) {
         return by_copy(deep, a, b, up);
     } else if (a.type==A_BYTES && b.type==A_BYTES) {
         return a_str_eq(a, b);
@@ -164,11 +148,11 @@ int a_deep (AVal a, AVal b) {
 static int sub (AVal a, AVal b, Pair* up) {
     if (a_eq(a, b)) {
         return 1;
-    } else if (a.type==A_SLICE || b.type==A_SLICE) {
+    } else if (a.type >> 3 == A_SLICE >> 3 || b.type >> 3 == A_SLICE >> 3) {
         return by_copy(sub, a, b, up);
     } else if (a.type != b.type) {
         return 0;
-    } else if (a.type == A_TAG) {
+    } else if (a.type >> 3 == A_TAG >> 3) {
         return a_dot(a, b);
     } else if (a.type == A_BYTES) {
         return a_str_eq(a, b);
@@ -206,10 +190,10 @@ int a_is_sub (AVal a, AVal b) {
 
 // a ?? b: is.type(a, b) || is.tag(a, b) || is.sub(a, b)
 int a_is (AVal v, AVal x) {
-    if (x.type == A_TAG) {
+    if (x.type >> 3 == A_TAG >> 3) {
         // the same, with no tests that cannot hold: a tag is its own tag
         // (atmos#227), and only a tag is a subtype of a tag (atmos#98)
-        if (v.type == A_TAG) {
+        if (v.type >> 3 == A_TAG >> 3) {
             return a_tag_under(v, x) || a_is_type(v, x);
         }
         return a_is_tag(v, x) || a_is_type(v, x);
@@ -221,7 +205,11 @@ int a_is (AVal v, AVal x) {
 // task (atmos#231 G1, G10), and a path is an error.
 AStatus a_isop (AVal* dst, AVal v, AVal x, int neg) {
     int ok;
-    if (A_GTAG_IS(x)) {
+    AStr* xs = (x.type >> 3 == A_TAG >> 3) ? A_TAG_OF(x) : NULL;
+    if (xs!=NULL && xs->len==8 && !memcmp(xs->s,"::dead::",8)) {
+        // the state of any value, reserved as `::done::` (atmos-tag#9)
+        ok = a_is_dead(v);
+    } else if (A_GTAG_IS(x)) {
         if (a_task_at(v, x, neg ? "!?" : "??", &ok) != A_OK) {
             return A_ERROR;
         }
@@ -298,19 +286,19 @@ static AStatus cat_tag (uint32_t ta, uint32_t tb, uint32_t* tag) {
 
 AStatus a_cat (AVal* dst, AVal a, AVal b) {
     // a slice concatenates as a copy of its elements (atmos-slices)
-    if (a.type==A_SLICE || b.type==A_SLICE) {
-        if ((a.type==A_SLICE && a_slice_chk(a)!=A_OK) ||
-            (b.type==A_SLICE && a_slice_chk(b)!=A_OK))
+    if (a.type >> 3 == A_SLICE >> 3 || b.type >> 3 == A_SLICE >> 3) {
+        if ((a.type >> 3 == A_SLICE >> 3 && a_slice_chk(a)!=A_OK) ||
+            (b.type >> 3 == A_SLICE >> 3 && a_slice_chk(b)!=A_OK))
         {
             return A_ERROR;
         }
-        AVal x = (a.type == A_SLICE) ? a_slice_copy(a) : a;
-        AVal y = (b.type == A_SLICE) ? a_slice_copy(b) : b;
+        AVal x = (a.type >> 3 == A_SLICE >> 3) ? a_slice_copy(a) : a;
+        AVal y = (b.type >> 3 == A_SLICE >> 3) ? a_slice_copy(b) : b;
         AStatus st = a_cat(dst, x, y);
-        if (a.type == A_SLICE) {
+        if (a.type >> 3 == A_SLICE >> 3) {
             a_dec(x);
         }
-        if (b.type == A_SLICE) {
+        if (b.type >> 3 == A_SLICE >> 3) {
             a_dec(y);
         }
         return st;
@@ -370,7 +358,7 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
     while (a_tab_next(A_TABLE_OF(b), &pos, &k, &v)) {
         a_born(ret, k);
         a_born(ret, v);
-        if (k.type==A_INTEGER && k.u.i==n) {
+        if (k.type==A_NUMBER_INTEGER && k.u.i==n) {
             a_tab_set(t, a_int(t->an), v);
             n++;
         } else {
@@ -405,7 +393,7 @@ AStatus a_cat_set (AVal a, AVal b) {
             return err_cat_num();
         }
         if (b.type != A_BYTES) {
-            if (b.type == A_SLICE) {
+            if (b.type >> 3 == A_SLICE >> 3) {
                 return cat_set_slice(a, b);
             }
             return a_error("invalid operation '++' : unexpected %s",
@@ -429,10 +417,10 @@ AStatus a_cat_set (AVal a, AVal b) {
         a_dec(y);
         return st;
     }
-    if (a.type == A_SLICE) {
+    if (a.type >> 3 == A_SLICE >> 3) {
         return a_error("invalid operation '++' : a slice does not grow");
     }
-    if (b.type == A_SLICE) {
+    if (b.type >> 3 == A_SLICE >> 3) {
         return cat_set_slice(a, b);
     }
     if (b.type != A_TABLE) {
@@ -472,7 +460,7 @@ AStatus a_cat_set (AVal a, AVal b) {
     for (i=0; i<n && st==A_OK; i++) {
         AVal x = es[2*i];
         AVal y = es[2*i+1];
-        if (x.type==A_INTEGER && x.u.i==seq) {
+        if (x.type==A_NUMBER_INTEGER && x.u.i==seq) {
             st = a_setindex(a, a_int(A_TABLE_OF(a)->an), y);
             seq++;
         } else {
@@ -507,7 +495,7 @@ static AStatus cat_num (const char* op, AVal dst) {
 
 // The side that changes: a mutable table, or mutable bytes.
 static AStatus cat_dst (const char* op, AVal x) {
-    if (x.type == A_SLICE) {
+    if (x.type >> 3 == A_SLICE >> 3) {
         return a_error("invalid operation '%s' : a slice does not grow", op);
     }
     if (x.type!=A_TABLE && x.type!=A_BYTES) {
@@ -531,7 +519,7 @@ static AStatus cat_bytes (const char* op, AVal* ms, size_t n, AVal* ret) {
     for (size_t i=0; i<n; i++) {
         AVal m = ms[i];
         AVal c = m;
-        if (m.type == A_SLICE) {
+        if (m.type >> 3 == A_SLICE >> 3) {
             if (a_slice_chk(m) != A_OK) {
                 a_dec(buf);
                 return A_ERROR;
@@ -545,22 +533,22 @@ static AStatus cat_bytes (const char* op, AVal* ms, size_t n, AVal* ret) {
                 return a_err_fin(c);
             }
             a_str_add(b, A_BYTES_OF(c)->s, A_BYTES_OF(c)->len);
-        } else if (c.type==A_INTEGER && c.u.i>=0 && c.u.i<=255) {
+        } else if (c.type==A_NUMBER_INTEGER && c.u.i>=0 && c.u.i<=255) {
             char x = (char) c.u.i;
             a_str_add(b, &x, 1);
         } else {
-            AStatus st = (c.type == A_INTEGER) ?
+            AStatus st = (c.type == A_NUMBER_INTEGER) ?
                 a_error("invalid operation '%s' : expected byte (0 to 255) : got %lld",
                     op, (long long) c.u.i) :
                 a_error("invalid operation '%s' : expected bytes or byte : got %s",
                     op, a_typename(c));
-            if (m.type == A_SLICE) {
+            if (m.type >> 3 == A_SLICE >> 3) {
                 a_dec(c);
             }
             a_dec(buf);
             return st;
         }
-        if (m.type == A_SLICE) {
+        if (m.type >> 3 == A_SLICE >> 3) {
             a_dec(c);
         }
     }
@@ -732,7 +720,7 @@ void a_next_bind (int nx, int n, AVal** xs) {
 }
 
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
-    int64_t p = (pos->type == A_INTEGER) ? pos->u.i : 0;
+    int64_t p = (pos->type == A_NUMBER_INTEGER) ? pos->u.i : 0;
     switch (it.type) {
         case A_TABLE: {
             if (a_is_fin(it)) {
@@ -767,7 +755,7 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             *pos = a_int(i);
             return A_OK;
         }
-        case A_SLICE: {
+        case A_SLICE_BYTES: case A_SLICE_TABLE: {
             // the positions of the slice and the elements of the base
             // (atmos-slices); the length is read at each step, as the base
             // may change (#3), and a hole of a table is skipped
@@ -813,8 +801,8 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             a_set(k, a_int(p));
             *pos = a_int(p + 1);
             return A_OK;
-        case A_INTEGER:
-        case A_FLOAT: {
+        case A_NUMBER_INTEGER:
+        case A_NUMBER_FLOAT: {
             AVal x;
             int end;
             if (step.type != A_NIL) {
@@ -830,7 +818,7 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
                 if (sgn!=-1 && sgn!=1) {
                     return a_error("invalid loop : step is 0");
                 }
-                if (it.type==A_INTEGER && step.type==A_INTEGER) {
+                if (it.type==A_NUMBER_INTEGER && step.type==A_NUMBER_INTEGER) {
                     x = a_int((AInt) ((AUInt)it.u.i + (AUInt)p*(AUInt)step.u.i));
                 } else {
                     x = a_num(a_float(it) + (AFloat)p * a_float(step));
@@ -839,7 +827,7 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
                 end = (c != -sgn);
             } else if (a_isnum(lim)) {
                 // a..b-1 (atmos-slices#14b)
-                x = (it.type == A_INTEGER) ? a_int(it.u.i + p) : a_num(it.u.n + p);
+                x = (it.type == A_NUMBER_INTEGER) ? a_int(it.u.i + p) : a_num(it.u.n + p);
                 int c = a_num_cmp(x, lim);
                 end = (c != -1);
             } else if (lim.type == A_NIL) {

@@ -207,10 +207,9 @@ AVal a_tagn (const char* s, size_t len) {
             (int) len, s);
         exit(1);
     }
-    // a tag is never collected: the registry holds it
+    // a tag is never collected: the registry holds its name
     AVal t = intern(s, len, A_TAG);
-    a_tag_id(t);
-    return t;
+    return a_tagv(a_tag_reg((AStr*) t.u.o), 0);
 }
 
 AVal a_tagz (const char* s) {
@@ -226,12 +225,12 @@ AVal a_gtagn (const char* s, size_t len) {
     memcpy(b, "::", 2);
     memcpy(b+2, s, len);
     memcpy(b+2+len, "::", 2);
-    AVal t = intern(b, len+4, A_TAG);
-    a_tag_id(t);
+    AVal t = intern(b, len+4, A_TAG_GOTO);
+    uint32_t code = a_tag_reg((AStr*) t.u.o);
     if (b != small) {
         free(b);
     }
-    return t;
+    return a_tagv(code, 1);
 }
 
 AVal a_gtagz (const char* s) {

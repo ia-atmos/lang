@@ -58,7 +58,7 @@ int main (void) {
     // a tag is interned apart from the string with the same bytes
     AVal t1 = a_tagz("hello");
     AVal t2 = a_tagn("hello!", 5);
-    assert(t1.type == A_TAG);
+    assert(t1.type >> 3 == A_TAG >> 3);
     assert(t1.u.o == t2.u.o);
     assert(t1.u.o != d.u.o);
     assert(!a_eq(t1, d));

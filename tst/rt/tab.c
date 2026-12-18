@@ -13,7 +13,7 @@ void atm_free (void) {
 
 static double len (AVal t) {
     AVal n = a_nil();
-    assert(a_len(&n, t)==A_OK && n.type==A_INTEGER);
+    assert(a_len(&n, t)==A_OK && n.type==A_NUMBER_INTEGER);
     return (double) n.u.i;
 }
 

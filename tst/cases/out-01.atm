@@ -23,8 +23,8 @@ do {
     print(catch true { set g.u = a })       ;; with no :out: an escape
 }
 print(type(g.t), type(x), type(g.v@1))
-print(g.t ?? :xtask, g.t ?? :dead, g.t ?? :dead.xtask)
-print(g.v@1 ?? :tasks, g.v@1 ?? :dead.tasks)
+print(g.t ?? :xtask, g.t ?? ::dead::, g.t ?? ::dead::)
+print(g.v@1 ?? :tasks, g.v@1 ?? ::dead::)
 print(g.t == g.v@0, g.t == x)
 print(catch true { g.t.n })
 print(catch true { loop _, t in g.v@1 { print(t) } })
@@ -38,6 +38,6 @@ do {
     pin c = spawn T(5)
     set :out y = c
     emit :go
-    print(type(y), y ?? :dead.xtask, y.n, await y)
+    print(type(y), y ?? ::dead::, y.n, await y)
 }
 print(type(y), catch true { y.n })

@@ -131,7 +131,7 @@ static AStatus io_read (AFunc* self, int argc, AVal* argv) {
         read_line(fp);
         return A_OK;
     }
-    if (mode.type != A_TAG) {
+    if (mode.type >> 3 != A_TAG >> 3) {
         return a_error("invalid argument to 'read' : expected %s : got %s",
             (i == 0) ? "file" : ":all", a_typename(mode));
     }
@@ -172,7 +172,7 @@ static AStatus lines_next (AFunc* self, int argc, AVal* argv) {
 static AStatus io_lines (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal f = arg(argc, argv, 0);
-    if (f.type==A_BYTES || f.type==A_SLICE) {
+    if (f.type==A_BYTES || f.type >> 3 == A_SLICE >> 3) {
         // a path: text for C (atmos-slices#115a)
         const char* path = NULL;
         if (a_bytes_c(f, &path) != A_OK) {

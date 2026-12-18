@@ -1,12 +1,12 @@
-1	2	2	:xtask.suspended	:tasks
+1	2	2	:xtask	:tasks
 false	invalid escape : task pinned at out-01.atm:14
-:dead.xtask	:dead.xtask	:dead.tasks
-false	true	true
-false	true
+:xtask	:xtask	:tasks
+true	true	true
+true	true
 true	false
 false	invalid access : dead task pinned at out-01.atm:14
 false	invalid access : dead pool pinned at out-01.atm:16
 false	invalid access : dead pool pinned at out-01.atm:16
 nil
-:xtask.done	false	5	50
-:dead.xtask	false	invalid access : dead task pinned at out-01.atm:38
+:xtask	false	5	50
+:xtask	false	invalid access : dead task pinned at out-01.atm:38

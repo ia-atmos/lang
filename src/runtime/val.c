@@ -458,12 +458,12 @@ void a_free (AObj* o) {
 #ifdef ATM_THREAD
         a_thr==NULL &&
 #endif
-        a_nrets>0 && (o->type==A_BYTES || o->type>=A_TABLE)) {
+        a_nrets>0 && o->type>=A_NATIVE_RESOURCE) {
         a_ret_forget(o);
     }
     switch (o->type) {
         case A_BYTES:
-        case A_TAG:
+        case A_TAG: case A_TAG_GOTO:
             a_str_free((AStr*) o);
             break;
         case A_TABLE:
@@ -481,7 +481,7 @@ void a_free (AObj* o) {
         case A_TASKS:
             a_node_free((ANode*) o);
             break;
-        case A_SLICE:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
             // its one capture that is an object (the others are numbers)
             a_dec(((AFunc*)o)->caps[0]);
             break;
@@ -496,7 +496,7 @@ void a_free (AObj* o) {
         case A_BOX:
             a_dec(((ABox*)o)->v);
             break;
-        case A_NATIVE:
+        case A_NATIVE_RESOURCE:
             a_nat_close(a_obj(o));
             if (((ANat*)o)->own != NULL) {
                 a_dec(a_obj(&((ANat*)o)->own->hdr));
@@ -556,6 +556,8 @@ AVal a_slice (AVal base, int64_t off, int64_t cap) {
     f->caps[1] = a_int(off);
     f->caps[2] = a_int(cap);
     f->closed  = (base.type == A_BYTES);
+    // its subtype, by its base (atmos-tag#10a)
+    f->hdr.type = f->closed ? A_SLICE_BYTES : A_SLICE_TABLE;
     // its floor is the block of its base, as a closure's (#4): the one
     // capture that is an object, a table or bytes (a_pdepth of either is
     // its depth)
@@ -569,7 +571,7 @@ AVal a_slice (AVal base, int64_t off, int64_t cap) {
 // The error of a_bytes_c.
 AStatus a_bytes_c_x (AVal v) {
     if (v.type != A_BYTES) {
-        if (v.type == A_SLICE) {
+        if (v.type >> 3 == A_SLICE >> 3) {
             return a_error("invalid text : expected bytes : got %s (a copy is data.copy(s))",
                 a_typename_sub(v));
         }
@@ -599,10 +601,10 @@ static void cnum_err (AVal v, const char* x, AStatus* st) {
 }
 
 AInt a_cint_x (AVal v, const char* x, AStatus* st) {
-    if (v.type == A_INTEGER) {
+    if (v.type == A_NUMBER_INTEGER) {
         return v.u.i;
     }
-    if (v.type == A_FLOAT) {
+    if (v.type == A_NUMBER_FLOAT) {
         double d = (double) v.u.n;
         // truncated toward zero, it fits if -A_INT_LIM-1 < d < A_INT_LIM
         // (with 64 bits, -A_INT_LIM-1 rounds to -A_INT_LIM, which fits)
@@ -622,10 +624,10 @@ AInt a_cint_x (AVal v, const char* x, AStatus* st) {
 }
 
 AFloat a_cnum_x (AVal v, const char* x, AStatus* st) {
-    if (v.type == A_FLOAT) {
+    if (v.type == A_NUMBER_FLOAT) {
         return v.u.n;
     }
-    if (v.type == A_INTEGER) {
+    if (v.type == A_NUMBER_INTEGER) {
         return (AFloat) v.u.i;
     }
     cnum_err(v, x, st);
@@ -682,7 +684,7 @@ AVal a_box (void) {
 AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
     ANat* n = malloc(sizeof(ANat));
     n->hdr.rc     = 1;
-    n->hdr.type   = A_NATIVE;
+    n->hdr.type   = A_NATIVE_RESOURCE;
     n->hdr.pinned = 0;
     n->hdr.depth  = 0;
     n->hdr.lin    = 0;
@@ -707,20 +709,31 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // The registry: TAGS[i] is the tag of index i (i>0), with a
-// reference; the tag's own header holds i. Every tag is registered when
+// reference, in the order of registration. Every tag is registered when
 // it is made, so no tag is ever collected, computed ones included
 // (atmos-const, the author 2026-12-04: "seria nunca coletar, mesmo para
 // tags calculadas"). TEXTS[i] is its text (`:x`, `:"a b"`), made at the
 // first conversion and kept, so that a tag converts with no allocation.
-static AVal*    TAGS  = NULL;
+// KIDS[i] counts its children so far.
+//
+// A tag is known by its CODE (atmos-tag#7, #8b): its place in the
+// hierarchy as groups of bits, read from the high bits down, 16/8/5/3
+// (a root, then three levels). The tag's own header and the header of
+// every object it tags hold the code; CODES maps a code to the index
+// in the registry, a table of Atmos (the author 2026-12-18). The types
+// have the root and the first level zero, so that the code of a type is
+// one byte, 5 bits of type and 3 of subtype (atmos-tag#10a).
+static AStr**   TAGS  = NULL;       // the name of each tag, by index
 static AVal*    TEXTS = NULL;
+static uint32_t* KIDS = NULL;
 static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
-uint32_t*       a_tag_parents = NULL;
+static ATab*    CODES = NULL;
 
 // With threads (atmos-threads#8.2): the registry is written under a
-// mutex, read with none; so it never moves (a capacity fixed at its
-// start), and the index of a tag is published last (release / acquire).
+// mutex, and CODES (which may grow) is read under it too; TAGS never
+// moves (a capacity fixed at its start), and the code of a tag is
+// published last (release / acquire).
 #ifdef ATM_THREAD
 #include <pthread.h>
 // recursive: a registration registers its parent (`a_tagn` registers
@@ -746,30 +759,133 @@ static void tg_init (void) {
 #define TG_SET(o, n) ((o)->tag = (n))
 #endif
 
-static uint32_t tag_id_ (AVal s);
+// The types and their codes (atmos-tag#10a): the code of a type is the
+// byte of its values (AType), 5 bits of type and 3 of subtype, but for
+// `nil`, whose byte is 0 (no tag), and for a native pointer, whose byte
+// sits apart, before a tag, because it is static (A_DYN).
+#define NIL_CODE (31u << 3)
+static const struct { const char* name; uint32_t code; } TYPES[] = {
+    { "nil",             NIL_CODE },
+    { "boolean",         A_BOOLEAN },
+    { "number",          A_NUMBER },
+    { "number.integer",  A_NUMBER_INTEGER },
+    { "number.float",    A_NUMBER_FLOAT },
+    { "bytes",           A_BYTES },
+    { "tag",             A_TAG },
+    { "tag.goto",        A_TAG_GOTO },
+    { "table",           A_TABLE },
+    { "function",        A_FUNCTION },
+    { "task",            A_TASK },
+    { "xtask",           A_XTASK },
+    { "tasks",           A_TASKS },
+    { "native",          A_NATIVE_TYPE },
+    { "native.resource", A_NATIVE_RESOURCE },
+    { "native.pointer",  A_NATIVE_POINTER },
+    { "slice",           A_SLICE },
+    { "slice.bytes",     A_SLICE_BYTES },
+    { "slice.table",     A_SLICE_TABLE },
+    { "box",             A_BOX }
+};
+#define NTYPES (sizeof(TYPES) / sizeof(TYPES[0]))
 
 uint32_t a_tag_id (AVal s) {
-    if (s.type != A_TAG) {
-        return 0;
-    }
-    uint32_t id = TG_GET(s.u.o);
-    if (id != 0) {
-        return id;
-    }
-    TG_LOCK();
-    id = tag_id_(s);
-    TG_UNLOCK();
-    return id;
+    return (s.type >> 3 == A_TAG >> 3) ? A_TAG_CODE(s) : 0;
 }
 
-static uint32_t tag_id_ (AVal s) {
-    AObj* o = s.u.o;
-    if (o->tag != 0) {
-        return o->tag;
+// The index in the registry of a code (0 for none).
+static uint32_t code_idx (uint32_t c) {
+    if (c==0 || CODES==NULL) {
+        return 0;
     }
-    // the parent first, so that it has a smaller index (a_tag_under)
+    AVal i = a_tab_get(CODES, a_int(c));
+    return (i.type == A_NUMBER_INTEGER) ? (uint32_t) i.u.i : 0;
+}
+
+static void tag_full (const char* what, AStr* p, uint32_t n) {
+    fflush(stdout);
+    fprintf(stderr, "==> ERROR:\n==> invalid tag : too many %s under %s%s : %u\n",
+        what, (p == NULL) ? "the root" : ":", (p == NULL) ? "" : p->s,
+        (unsigned) n);
+    exit(1);
+}
+
+// The code of the next child `x` of the tag of code `p` (0 for a root):
+// in the group under the lowest one of `p` that is not zero.
+static uint32_t tag_child (AStr* x, uint32_t p) {
+    uint32_t pi = code_idx(p);
+    uint32_t n  = ++KIDS[pi];
+    AStr*    pt = TAGS[pi];
+    if (p == 0) {
+        if (n >= (1u << 16)) {
+            tag_full("tags", pt, n);
+        }
+        return n << 16;
+    }
+    if (p & 0x7u) {
+        fflush(stdout);
+        fprintf(stderr, "==> ERROR:\n==> invalid tag : more than 4 levels : %s\n",
+            x->s);
+        exit(1);
+    }
+    uint32_t shift = (p & 0xF8u) ? 0 : (p & 0xFF00u) ? 3 : (p < 256) ? 0 : 8;
+    uint32_t width = (p & 0xF8u) ? 3 : (p & 0xFF00u) ? 5 : (p < 256) ? 3 : 8;
+    if (n >= (1u << width)) {
+        tag_full("tags", pt, n);
+    }
+    return p | (n << shift);
+}
+
+static uint32_t tag_reg_ (AStr* x);
+static uint32_t BOOT_TYPE = 0;      // the code of a type at its boot
+extern uint32_t a_tag_k_clock, a_tag_k_task, a_tag_k_parent, a_tag_k_global;
+
+static void tag_boot (void) {
+    static int boot = 0;
+    if (boot) {
+        return;
+    }
+    boot = 1;
+    TAGS  = malloc(sizeof(AStr*));      // index 0: no tag
+    TEXTS = malloc(sizeof(AVal));
+    KIDS  = malloc(sizeof(uint32_t));
+    TAGS[0]  = NULL;
+    TEXTS[0] = a_nil();
+    KIDS[0]  = 0;
+    CTAGS = 1;
+    CODES = A_TABLE_OF(a_tab());
+    // the types first, at their codes (the bytes of their values)
+    for (size_t k=0; k<NTYPES; k++) {
+        BOOT_TYPE = TYPES[k].code;
+        a_tagz(TYPES[k].name);
+    }
+    BOOT_TYPE = 0;
+    // the tags that the runtime compares on hot paths, by their codes
+    a_tag_k_clock  = A_TAG_CODE(a_tagz("clock"));
+    a_tag_k_task   = A_TAG_CODE(a_tagz("task"));
+    a_tag_k_parent = A_TAG_CODE(a_tagz("parent"));
+    a_tag_k_global = A_TAG_CODE(a_tagz("global"));
+}
+
+uint32_t a_tag_k_clock, a_tag_k_task, a_tag_k_parent, a_tag_k_global;
+
+uint32_t a_tag_reg (AStr* x) {
+    if (x->hdr.tag != 0) {
+        return TG_GET(&x->hdr);
+    }
+    TG_LOCK();
+    tag_boot();
+    uint32_t code = tag_reg_(x);
+    TG_UNLOCK();
+    return code;
+}
+
+static uint32_t tag_reg_ (AStr* x) {
+    if (x->hdr.tag != 0) {
+        return x->hdr.tag;
+    }
+    // the parent first, which gives the place of its code
+    uint32_t ty = BOOT_TYPE;
     uint32_t parent = 0;
-    AStr* x = A_TAG_OF(s);
     const char* dot = NULL;
     for (uint32_t k=x->len; k>0; k--) {
         if (x->s[k-1] == '.') {
@@ -778,16 +894,17 @@ static uint32_t tag_id_ (AVal s) {
         }
     }
     if (dot != NULL) {
-        AVal p = a_tagn(x->s, dot - x->s);
-        parent = tag_id_(p);                // registers it
-        a_dec(p);                           // the registry holds it
+        BOOT_TYPE = 0;
+        AVal p = a_tagn(x->s, dot - x->s);  // registers it
+        parent = A_TAG_CODE(p);
+        BOOT_TYPE = ty;
     }
-    if (o->tag != 0) {
-        return o->tag;
+    if (x->hdr.tag != 0) {
+        return x->hdr.tag;
     }
-    if (NTAGS == CTAGS || TAGS == NULL) {
+    if (NTAGS == CTAGS) {
 #ifdef ATM_THREAD
-        if (TAGS != NULL) {
+        if (CTAGS > 1) {
             fflush(stdout);
             fprintf(stderr, "==> ERROR:\n==> too many tags : %u with threads\n",
                 (unsigned) TG_CAP);
@@ -795,25 +912,51 @@ static uint32_t tag_id_ (AVal s) {
         }
         CTAGS = TG_CAP;
 #else
-        CTAGS = (CTAGS == 0) ? 64 : 2*CTAGS;
+        CTAGS = (CTAGS < 64) ? 64 : 2*CTAGS;
 #endif
-        TAGS  = realloc(TAGS,  CTAGS * sizeof(AVal));
+        TAGS  = realloc(TAGS,  CTAGS * sizeof(AStr*));
         TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
-        a_tag_parents = realloc(a_tag_parents, CTAGS * sizeof(uint32_t));
-        TAGS[0]  = a_nil();
-        TEXTS[0] = a_nil();
-        a_tag_parents[0] = 0;
+        KIDS  = realloc(KIDS,  CTAGS * sizeof(uint32_t));
     }
-    a_inc(s);
-    TAGS[NTAGS]  = s;
+    uint32_t code;
+    if (ty != 0) {
+        // a type, at its code; a subtype counts among its parent's children
+        code = ty;
+        if (parent != 0) {
+            KIDS[code_idx(parent)]++;
+        }
+    } else {
+        code = tag_child(x, parent);
+    }
+    TAGS[NTAGS]  = x;                   // its interned name, never freed
     TEXTS[NTAGS] = a_nil();
-    a_tag_parents[NTAGS] = parent;
-    TG_SET(o, NTAGS);
-    return NTAGS++;
+    KIDS[NTAGS]  = 0;
+    a_tab_set(CODES, a_int(code), a_int(NTAGS));
+    NTAGS++;
+    TG_SET(&x->hdr, code);
+    return code;
+}
+
+uint32_t a_type_code (AVal v) {
+    switch (v.type) {
+        case A_NIL:            return NIL_CODE;
+        default:               return v.type;
+    }
+}
+
+AStr* a_tag_ostr (uint32_t code) {
+    TG_LOCK();
+    AStr* x = TAGS[code_idx(code)];
+    TG_UNLOCK();
+    return x;
 }
 
 AVal a_tag_str (uint32_t id) {
-    return (id == 0) ? a_nil() : TAGS[id];
+    if (id == 0) {
+        return a_nil();
+    }
+    AStr* x = a_tag_ostr(id);
+    return a_tagv(id, x->hdr.type == A_TAG_GOTO);
 }
 
 int a_tag_isname (const char* s, size_t n) {
@@ -827,10 +970,11 @@ int a_tag_isname (const char* s, size_t n) {
 }
 
 AVal a_tag_text (AVal t) {
-    uint32_t id = a_tag_id(t);
+    uint32_t code = a_tag_id(t);
     TG_LOCK();
+    uint32_t id = code_idx(code);
     if (TEXTS[id].type == A_NIL) {
-        AStr* x = A_TAG_OF(t);
+        AStr* x = TAGS[id];
         if (x->s[0] == ':') {
             // a goto tag is its text (atmos#231)
             TEXTS[id] = a_str_lit(x->s, x->len);
@@ -861,7 +1005,7 @@ AVal a_tagof (AVal v) {
     switch (v.type) {
         case A_TABLE: case A_FUNCTION: case A_TASK: case A_XTASK: case A_TASKS:
             return a_tag_str(v.u.o->tag);
-        case A_NATIVE: {
+        case A_NATIVE_RESOURCE: {
             // its C kind, registered at the first read
             ANat* n = A_NATIVE_OF(v);
             if (n->hdr.tag==0 && n->kind!=NULL) {
@@ -884,7 +1028,7 @@ AVal a_tagof (AVal v) {
 }
 
 AStatus a_settag (AVal v, AVal tag) {
-    if (tag.type!=A_TAG && tag.type!=A_NIL) {
+    if (tag.type >> 3 != A_TAG >> 3 && tag.type!=A_NIL) {
         return a_error("invalid tag : expected tag or nil : got %s",
             a_typename(tag));
     }
@@ -929,7 +1073,7 @@ void a_nat_close (AVal v) {
     n->holds  = NULL;
     n->nholds = 0;
     for (int i=0; i<k; i++) {
-        if (hs[i].type == A_NATIVE) {
+        if (hs[i].type == A_NATIVE_RESOURCE) {
             ANat* p = A_NATIVE_OF(hs[i]);
             p->nheld--;
             if (p->pending && p->nheld==0) {
@@ -1015,18 +1159,18 @@ const char* a_typename_raw (AVal v) {
     switch (v.type) {
         case A_NIL:   return "nil";
         case A_BOOLEAN:  return "boolean";
-        case A_INTEGER:   return "number";
-        case A_FLOAT:   return "number";
+        case A_NUMBER_INTEGER:   return "number";
+        case A_NUMBER_FLOAT:   return "number";
         case A_BYTES:   return "bytes";
-        case A_TAG:   return "tag";
+        case A_TAG: case A_TAG_GOTO:   return "tag";
         case A_TABLE:   return "table";
         case A_FUNCTION:  return "function";
         case A_TASK:  return "task";
         case A_XTASK: return "xtask";
         case A_TASKS: return "tasks";
-        case A_NATIVE:   return "native";
-        case A_PTR:   return "native";
-        case A_SLICE: return "slice";
+        case A_NATIVE_RESOURCE:   return "native";
+        case A_NATIVE_POINTER:   return "native";
+        case A_SLICE_BYTES: case A_SLICE_TABLE: return "slice";
         case A_BOX:   return "box";
     }
     return "?";
@@ -1050,7 +1194,7 @@ void a_typename_quit (void) {
 }
 
 const char* a_typename (AVal v) {
-    if (v.type == A_PTR) {
+    if (v.type == A_NATIVE_POINTER) {
         return "native.pointer";
     }
     if (v.type!=A_FUNCTION || v.u.o->tag==0) {
@@ -1098,52 +1242,18 @@ int a_is_dead (AVal v) {
 // in scope); a value whose block ended is `dead.<kind>` (`dead.table`,
 // `dead.xtask` for a task out of scope, atmos-slices#11g), under `:dead`;
 // a number is `number.integer` or `number.float` (atmos-libs#18a).
+// The name of the type with its subtype, which is constant (atmos-tag#9):
+// a number is `number.integer` or `number.float` (atmos-libs#18a), a
+// slice `slice.bytes` or `slice.table` (atmos-slices#10), a goto tag
+// `tag.goto`. A dead value keeps its type (`v ?? :dead`, is.dead).
 const char* a_typename_sub (AVal v) {
-    if (v.type == A_PTR) {
-        return "native.pointer";
-    }
-    if (v.type == A_NATIVE && !a_is_dead(v)) {
-        return "native.resource";
-    }
-    if (v.type == A_INTEGER) {
-        return "number.integer";
-    }
-    if (v.type == A_FLOAT) {
-        return "number.float";
-    }
-    if (v.type == A_SLICE) {
-        // the kind of its base (atmos-slices#10), under `dead` when it or its
-        // base is (#11g)
-        if (a_is_dead_i(v)) {
-            return A_SLICE_BYTES(v) ? "dead.slice.bytes" : "dead.slice.table";
-        }
-        return A_SLICE_BYTES(v) ? "slice.bytes" : "slice.table";
-    }
-    if (A_GTAG_IS(v)) {
-        return "tag.goto";
-    }
-    if (v.type == A_XTASK) {
-        if (A_TASK_OF(v)->gone) {
-            return "dead.xtask";
-        }
-        switch (A_TASK_OF(v)->status) {
-            case T_RUNNING:   return "xtask.running";
-            case T_SUSPENDED: return "xtask.suspended";
-            default:          return "xtask.done";
+    uint32_t c = a_type_code(v);
+    for (size_t k=0; k<NTYPES; k++) {
+        if (TYPES[k].code == c) {
+            return TYPES[k].name;
         }
     }
-    if (!a_is_dead(v)) {
-        return a_typename_raw(v);
-    }
-    switch (v.type) {
-        case A_BYTES:   return "dead.bytes";
-        case A_TABLE:   return "dead.table";
-        case A_FUNCTION:  return "dead.function";
-        case A_TASK:  return "dead.task";
-        case A_TASKS: return "dead.tasks";
-        case A_NATIVE:   return "dead.native";
-        default:      return a_typename_raw(v);
-    }
+    return a_typename_raw(v);
 }
 
 static const char* ARITH[] = { "+", "-", "*", "/", "//", "%" };
@@ -1156,13 +1266,13 @@ AVal a_numi (double n) {
 }
 
 int a_toint (AVal v, int64_t* i) {
-    if (v.type == A_INTEGER) {
+    if (v.type == A_NUMBER_INTEGER) {
         *i = v.u.i;
         return 1;
     }
-    if (v.type == A_FLOAT) {
+    if (v.type == A_NUMBER_FLOAT) {
         AVal x = a_numi(v.u.n);
-        if (x.type == A_INTEGER) {
+        if (x.type == A_NUMBER_INTEGER) {
             *i = x.u.i;
             return 1;
         }
@@ -1190,16 +1300,16 @@ static int cmp_id (AInt i, double d) {
 }
 
 int a_num_cmp (AVal a, AVal b) {
-    if (a.type==A_INTEGER && b.type==A_INTEGER) {
+    if (a.type==A_NUMBER_INTEGER && b.type==A_NUMBER_INTEGER) {
         return (a.u.i < b.u.i) ? -1 : (a.u.i > b.u.i);
     }
-    if (a.type==A_FLOAT && b.type==A_FLOAT) {
+    if (a.type==A_NUMBER_FLOAT && b.type==A_NUMBER_FLOAT) {
         if (a.u.n!=a.u.n || b.u.n!=b.u.n) {
             return 2;
         }
         return (a.u.n < b.u.n) ? -1 : (a.u.n > b.u.n);
     }
-    if (a.type == A_INTEGER) {
+    if (a.type == A_NUMBER_INTEGER) {
         return cmp_id(a.u.i, b.u.n);
     }
     int c = cmp_id(b.u.i, a.u.n);
@@ -1241,7 +1351,7 @@ AStatus a_arith (AArith op, AVal* dst, AVal a, AVal b) {
         return a_error("invalid operation '%s' : expected number : got %s",
             ARITH[op], a_typename(x));
     }
-    if (a.type==A_INTEGER && b.type==A_INTEGER && op!=A_DIV) {
+    if (a.type==A_NUMBER_INTEGER && b.type==A_NUMBER_INTEGER && op!=A_DIV) {
         return arith_int(op, dst, a.u.i, b.u.i);
     }
     AFloat x = a_float(a);
@@ -1261,11 +1371,11 @@ AStatus a_arith (AArith op, AVal* dst, AVal a, AVal b) {
 }
 
 AStatus a_neg (AVal* dst, AVal a) {
-    if (a.type == A_INTEGER) {
+    if (a.type == A_NUMBER_INTEGER) {
         a_set(dst, a_int((AInt)(0 - (AUInt)a.u.i)));
         return A_OK;
     }
-    if (a.type != A_FLOAT) {
+    if (a.type != A_NUMBER_FLOAT) {
         return a_error("invalid operation '-' : expected number : got %s",
             a_typename(a));
     }
@@ -1346,7 +1456,7 @@ AStatus a_less (int eq, AVal* dst, AVal a, AVal b) {
         a_set(dst, a_bool(c!=2 && (eq ? c<=0 : c<0)));
         return A_OK;
     }
-    if ((a.type==A_BYTES && b.type==A_BYTES) || (a.type==A_TAG && b.type==A_TAG)) {
+    if ((a.type==A_BYTES && b.type==A_BYTES) || (a.type >> 3 == A_TAG >> 3 && b.type >> 3 == A_TAG >> 3)) {
         // byte order, shorter first on a common prefix; two tags, by
         // their names
         AStr* x = A_BYTES_OF(a);
@@ -1370,21 +1480,21 @@ AVal a_tostring (AVal v) {
             return a_bytesz("nil");
         case A_BOOLEAN:
             return a_bytesz(v.u.b ? "true" : "false");
-        case A_INTEGER:
-        case A_FLOAT:
+        case A_NUMBER_INTEGER:
+        case A_NUMBER_FLOAT:
             a_num_fmt(buf, sizeof(buf), v);
             return a_bytesz(buf);
         case A_BYTES:
             a_inc(v);
             return v;
-        case A_SLICE:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
             // a slice of bytes is text, as its bytes (atmos-slices)
             if (A_SLICE_BASE(v).type==A_BYTES && !a_is_fin(A_SLICE_BASE(v))) {
                 return a_slice_copy(v);
             }
             snprintf(buf, sizeof(buf), "%s: %p", a_typename(v), (void*)v.u.o);
             return a_bytesz(buf);
-        case A_TAG: {
+        case A_TAG: case A_TAG_GOTO: {
             // a tag shows with its colon (atmos#80), kept with the tag
             AVal r = a_tag_text(v);
             a_inc(r);
@@ -1398,7 +1508,7 @@ AVal a_tostring (AVal v) {
 }
 
 int a_num_fmt (char* buf, size_t n, AVal v) {
-    if (v.type == A_INTEGER) {
+    if (v.type == A_NUMBER_INTEGER) {
         return snprintf(buf, n, "%lld", (long long)v.u.i);
     }
 #ifdef ATM_FLOAT_32

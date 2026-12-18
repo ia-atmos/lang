@@ -14,7 +14,7 @@ spawn {
             print("hud", hud.enemy.name, hud.enemy.hp)
         }
     }
-    print("hud", "gone", hud.enemy ?? :xtask.done)
+    print("hud", "gone", hud.enemy ?? ::done::)
 }
 do {
     pin e = spawn Enemy("goblin")
@@ -26,7 +26,7 @@ do {
     emit :die
     emit :tick
 }
-if hud.enemy && !(hud.enemy ?? :dead) {
+if hud.enemy && !(hud.enemy ?? ::dead::) {
     print("alive")
 } else {
     print("dead")

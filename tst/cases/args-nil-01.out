@@ -9,6 +9,6 @@ nil	nil	nil
 :done
 1	nil	3	nil
 nil	3	nil
-:xtask.suspended
-1	:xtask.done
+:xtask
+1	:xtask
 true

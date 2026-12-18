@@ -33,16 +33,16 @@ static int     CLK_TICK = 0;
 static int64_t CLK_LATE = 0;
 
 AStatus a_clk_whole (AVal v, const char* what, int64_t* out) {
-    if (v.type == A_INTEGER) {
+    if (v.type == A_NUMBER_INTEGER) {
         *out = (int64_t) v.u.i;
         return A_OK;
     }
     double d = a_dbl(v);
-    if (v.type!=A_FLOAT || d!=floor(d) || d!=d ||
+    if (v.type!=A_NUMBER_FLOAT || d!=floor(d) || d!=d ||
         d>=9223372036854775808.0 || d<-9223372036854775808.0)
     {
         return a_error("invalid %s : expected a whole number of units of time : got %s",
-            what, (v.type==A_FLOAT) ? "a fraction" : a_typename(v));
+            what, (v.type==A_NUMBER_FLOAT) ? "a fraction" : a_typename(v));
     }
     *out = (int64_t) d;
     return A_OK;
@@ -545,6 +545,10 @@ AStatus a_task_at (AVal v, AVal q, const char* op, int* ok) {
             a_typename(v));
     }
     ATask* t = A_TASK_OF(v);
+    if (t->gone) {
+        // out of its scope (atmos-tag#9, the author: an error)
+        return a_error("invalid %s : unexpected dead task", op);
+    }
     if (at_chk(t, q, op, 1) != A_OK) {
         return A_ERROR;
     }
@@ -586,7 +590,7 @@ static int at_all_pass (ARoot* r, ATask* x) {
 // (events A8): a native, a table (vectors too) and mutable bytes
 // (atmos#230).
 static int at_val (AVal v) {
-    return v.type==A_NATIVE || v.type==A_TABLE || v.type==A_BYTES;
+    return v.type==A_NATIVE_RESOURCE || v.type==A_TABLE || v.type==A_BYTES;
 }
 
 // A constant may be one value for every instance of its code (a literal
@@ -958,15 +962,18 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 case A_BYTES:
                     r->kind = PK_IS;
                     break;
-                case A_TAG:
-                    if (!strcmp(A_TAG_OF(r->v)->s,"clock")) {
+                case A_TAG: case A_TAG_GOTO: {
+                    // a tag is its code (atmos-tag#12): no look up of its
+                    // name on every await
+                    if (A_TAG_CODE(r->v) == a_tag_k_clock) {
                         r->kind = PK_TICK;
                         return leaf_start1(r, done);
                     }
                     r->kind = PK_IS;
                     break;
-                case A_INTEGER:
-                case A_FLOAT:
+                }
+                case A_NUMBER_INTEGER:
+                case A_NUMBER_FLOAT:
                     r->kind = PK_CLK;
                     return leaf_start1(r, done);
                 case A_XTASK:
@@ -979,7 +986,7 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 case A_FUNCTION:
                     return a_error("invalid await : unexpected function");
 #ifdef ATM_THREAD
-                case A_NATIVE:
+                case A_NATIVE_RESOURCE:
                     if (a_thr_is(r->v) || a_shr_is(r->v)) {
                         r->kind = PK_THR;
                         return leaf_start1(r, done);
@@ -1202,7 +1209,7 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
 #ifdef ATM_THREAD
         case PK_THR:
             // the handle itself, emitted by the loop (atm_thr_drain)
-            if (evt.type==A_NATIVE && evt.u.o==r->v.u.o) {
+            if (evt.type==A_NATIVE_RESOURCE && evt.u.o==r->v.u.o) {
                 pay1(evt);
                 *done = 1;
             }
@@ -3217,7 +3224,7 @@ static ANode* pin_owner (int d);
 // A place that a `set :out` took out of its block, or that a module
 // holds, may be awaited anywhere: the root.
 static ANode* at_owner (AVal at) {
-    if (at.type == A_NATIVE) {
+    if (at.type == A_NATIVE_RESOURCE) {
         ANode* own = A_NATIVE_OF(at)->own;
         return (own!=NULL && !own->dead) ? own : &ROOT.node;
     }
@@ -3300,7 +3307,7 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     EVT_PH   = 0;
     // a place that ended is not a place
     ANode* own = NULL;
-    int live = (at.type == A_NATIVE) ? !A_NATIVE_OF(at)->closed :
+    int live = (at.type == A_NATIVE_RESOURCE) ? !A_NATIVE_OF(at)->closed :
                at_val(at) ? !a_is_dead_i(at) :
                (at.type != A_NIL) && !((ANode*)at.u.o)->dead;
     if (live) {
@@ -3355,6 +3362,7 @@ static AStatus emit_top (ANode* n, AVal evt) {
 // Target of an emit: :task (default), :parent, :global, a task or
 // pool, or a number of levels up.
 // `anc`: the target is the running task or an ancestor.
+
 static AStatus emit_to (ANode** ret, AVal to, int* anc) {
     ANode* n = (a_cur != NULL) ? &a_cur->node : &ROOT.node;
     double lvl = 0;
@@ -3382,12 +3390,12 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
         return A_OK;
     } else if (a_isnum(to)) {
         lvl = a_dbl(to);
-    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"task")) {
+    } else if (to.type >> 3 == A_TAG >> 3 && A_TAG_CODE(to)==a_tag_k_task) {
         // no target is the task; `@pub` is its place (events E14)
         return a_error("invalid emit : unexpected :task");
-    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"parent")) {
+    } else if (to.type >> 3 == A_TAG >> 3 && A_TAG_CODE(to)==a_tag_k_parent) {
         lvl = 1;
-    } else if (to.type==A_TAG && !strcmp(A_TAG_OF(to)->s,"global")) {
+    } else if (to.type >> 3 == A_TAG >> 3 && A_TAG_CODE(to)==a_tag_k_global) {
         *ret = &ROOT.node;
         return A_OK;
     } else {
@@ -4258,7 +4266,7 @@ AStatus a_label (ATask* t, ATrail* tr, int lab) {
 }
 
 int a_goto_is (int blk) {
-    return a_pay_n>=2 && a_pay[0].type==A_INTEGER && a_pay[0].u.i==blk;
+    return a_pay_n>=2 && a_pay[0].type==A_NUMBER_INTEGER && a_pay[0].u.i==blk;
 }
 
 int a_goto_land (ATask* t) {
@@ -4509,7 +4517,7 @@ static void pin_deep (AVal v, int d, int how) {
             break;
         }
         case A_FUNCTION:
-        case A_SLICE:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
         case A_TASK: {
             o->pinned = how;
             o->depth  = d;
@@ -4550,7 +4558,7 @@ static void pin_deep (AVal v, int d, int how) {
             }
             break;
         }
-        case A_NATIVE: {
+        case A_NATIVE_RESOURCE: {
             o->pinned = how;
             o->depth  = d;
             o->lin    = a_lin;
@@ -4595,12 +4603,12 @@ AStatus a_nat_holds (AVal nat, AVal v) {
     if (a_chk_store(v, (int)nat.u.o->depth) != A_OK) {
         return A_ERROR;
     }
-    if (v.type >= A_TAG) {
+    if (A_DYN(v)) {
         ANat* n = A_NATIVE_OF(nat);
         n->holds = realloc(n->holds, (n->nholds+1) * sizeof(AVal));
         n->holds[n->nholds++] = v;
         a_inc(v);
-        if (v.type == A_NATIVE) {
+        if (v.type == A_NATIVE_RESOURCE) {
             A_NATIVE_OF(v)->nheld++;
         }
     }
@@ -4730,7 +4738,7 @@ static int     ADOPT_CEXT  = 0;
 static int adopt_rec (AVal v, int d, int top);
 
 static int adopt_data (AObj* o) {
-    return o->type==A_TABLE || o->type==A_FUNCTION || o->type==A_SLICE || o->type==A_TASK;
+    return o->type==A_TABLE || o->type==A_FUNCTION || o->type >> 3 == A_SLICE >> 3 || o->type==A_TASK;
 }
 
 // The values that `v` refers to, for `f`.
@@ -4746,7 +4754,7 @@ static void adopt_kids (AVal v, void (*f)(AVal)) {
             break;
         }
         case A_FUNCTION:
-        case A_SLICE:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
         case A_TASK: {
             AFunc* fn = A_FUNCTION_OF(v);
             for (int i=0; i<fn->ncap; i++) {
@@ -4758,7 +4766,7 @@ static void adopt_kids (AVal v, void (*f)(AVal)) {
             f(A_TASK_OF(v)->fields);
             f(A_TASK_OF(v)->ret);
             break;
-        case A_NATIVE: {
+        case A_NATIVE_RESOURCE: {
             ANat* n = A_NATIVE_OF(v);
             for (int i=0; i<n->nholds; i++) {
                 f(n->holds[i]);
@@ -4896,7 +4904,7 @@ static int adopt_rec (AVal v, int d, int top) {
             return 1;
         }
         case A_FUNCTION:
-        case A_SLICE:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
         case A_TASK: {
             AFunc* f = A_FUNCTION_OF(v);
             for (int i=0; i<f->ncap; i++) {
@@ -4909,7 +4917,7 @@ static int adopt_rec (AVal v, int d, int top) {
         case A_XTASK:
             return adopt_rec(A_TASK_OF(v)->fields, d, 0) &&
                    adopt_rec(A_TASK_OF(v)->ret, d, 0);
-        case A_NATIVE: {
+        case A_NATIVE_RESOURCE: {
             ANat* n = A_NATIVE_OF(v);
             for (int i=0; i<n->nholds; i++) {
                 if (!adopt_rec(n->holds[i], d, 0)) {
@@ -5091,13 +5099,13 @@ static int unpin_rec (AVal v, int d) {
             m = (mk > m) ? mk : m;
             m = (mx > m) ? mx : m;
         }
-    } else if (v.type==A_FUNCTION || v.type==A_SLICE || v.type==A_TASK) {
+    } else if (v.type==A_FUNCTION || v.type >> 3 == A_SLICE >> 3 || v.type==A_TASK) {
         AFunc* f = A_FUNCTION_OF(v);
         for (int i=0; i<f->ncap; i++) {
             int mc = unpin_rec(f->caps[i], d);
             m = (mc > m) ? mc : m;
         }
-    } else if (v.type == A_NATIVE) {
+    } else if (v.type == A_NATIVE_RESOURCE) {
         ANat* n = A_NATIVE_OF(v);
         nat_own(n, NULL);
         for (int i=0; i<n->nholds; i++) {
@@ -5311,7 +5319,7 @@ static int xfer_mark (AVal v, int d) {
             m = (mk > m) ? mk : m;
             m = (mx > m) ? mx : m;
         }
-    } else if (v.type==A_FUNCTION || v.type==A_SLICE || v.type==A_TASK) {
+    } else if (v.type==A_FUNCTION || v.type >> 3 == A_SLICE >> 3 || v.type==A_TASK) {
         AFunc* f = A_FUNCTION_OF(v);
         for (int i=0; i<f->ncap; i++) {
             int mc = xfer_mark(f->caps[i], d);
@@ -5320,7 +5328,7 @@ static int xfer_mark (AVal v, int d) {
     } else if (v.type == A_BOX) {
         // a captured variable leaves with its closure
         m = xfer_mark(A_BOX_OF(v)->v, d);
-    } else if (v.type == A_NATIVE) {
+    } else if (v.type == A_NATIVE_RESOURCE) {
         ANat* n = A_NATIVE_OF(v);
         for (int i=0; i<n->nholds; i++) {
             int mh = xfer_mark(n->holds[i], d);
@@ -5372,12 +5380,12 @@ static void xfer_set (AVal v, int ok, int m, int d) {
             xfer_set(k, ok, m, d);
             xfer_set(x, ok, m, d);
         }
-    } else if (v.type==A_FUNCTION || v.type==A_SLICE || v.type==A_TASK) {
+    } else if (v.type==A_FUNCTION || v.type >> 3 == A_SLICE >> 3 || v.type==A_TASK) {
         AFunc* f = A_FUNCTION_OF(v);
         for (int i=0; i<f->ncap; i++) {
             xfer_set(f->caps[i], ok, m, d);
         }
-    } else if (v.type == A_NATIVE) {
+    } else if (v.type == A_NATIVE_RESOURCE) {
         ANat* n = A_NATIVE_OF(v);
         for (int i=0; i<n->nholds; i++) {
             xfer_set(n->holds[i], ok, m, d);
@@ -5655,12 +5663,12 @@ static void ret_children (AVal v, int d, const void* key) {
             RET_KID(k);
             RET_KID(x);
         }
-    } else if (v.type==A_FUNCTION || v.type==A_SLICE || v.type==A_TASK) {
+    } else if (v.type==A_FUNCTION || v.type >> 3 == A_SLICE >> 3 || v.type==A_TASK) {
         AFunc* f = A_FUNCTION_OF(v);
         for (int i=0; i<f->ncap; i++) {
             RET_KID(f->caps[i]);
         }
-    } else if (v.type == A_NATIVE) {
+    } else if (v.type == A_NATIVE_RESOURCE) {
         ANat* n = A_NATIVE_OF(v);
         for (int i=0; i<n->nholds; i++) {
             RET_KID(n->holds[i]);
@@ -5927,7 +5935,7 @@ static void clr_deep (AVal v, uint32_t d) {
             break;
         }
         case A_FUNCTION:
-        case A_SLICE:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
         case A_TASK: {
             AFunc* f = A_FUNCTION_OF(v);
             for (int i=0; i<f->ncap; i++) {
@@ -5938,7 +5946,7 @@ static void clr_deep (AVal v, uint32_t d) {
             a_clrs(f->caps, f->ncap);
             break;
         }
-        case A_NATIVE: {
+        case A_NATIVE_RESOURCE: {
             // what it holds is released after it
             ANat* n = A_NATIVE_OF(v);
             int   k = n->nholds;
@@ -6263,7 +6271,7 @@ int a_pin_end (ATrail* me, AVal* slot, AStatus* st, int base) {
 #endif
     AVal v = *slot;
     // only what is still pinned in this very block
-    if (v.type<A_BYTES || !v.u.o->pinned || v.u.o->depth!=(uint32_t)a_depth) {
+    if (!A_DYN(v) || !v.u.o->pinned || v.u.o->depth!=(uint32_t)a_depth) {
         return 0;
     }
 

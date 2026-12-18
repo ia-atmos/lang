@@ -11,7 +11,7 @@
 // A dead key (see hdel) holds its key only if it is not a table, a task or
 // another object that could hold the table back (a table as its own key):
 // such a key is kept as a bare address, only compared, never read.
-#define DEAD_OWNS(k) ((k).type < A_TABLE)
+#define DEAD_OWNS(k) ((k).type < A_TABLE && (k).type != A_NATIVE_RESOURCE)
 
 AVal a_tab (void) {
     ATab* t = calloc(1, sizeof(ATab));
@@ -60,17 +60,17 @@ static uint32_t hash (AVal k) {
         case A_BOOLEAN:
             x = k.u.b + 1;
             break;
-        case A_INTEGER:
+        case A_NUMBER_INTEGER:
             x = (uint64_t) k.u.i;
             break;
-        case A_FLOAT:
+        case A_NUMBER_FLOAT:
             {
                 double d = k.u.n;
                 memcpy(&x, &d, sizeof(x));
             }
             break;
         case A_BYTES:
-        case A_TAG:
+        case A_TAG: case A_TAG_GOTO:
             return A_BYTES_OF(k)->hash;
         default:
             x = (uint64_t)(uintptr_t) k.u.o;
@@ -204,12 +204,12 @@ static void hset (ATab* t, AVal k, AVal v) {
 
 // A float key with an integral value is the same key as the integer.
 static AVal norm (AVal k) {
-    return (k.type == A_FLOAT) ? a_numi(k.u.n) : k;
+    return (k.type == A_NUMBER_FLOAT) ? a_numi(k.u.n) : k;
 }
 
 // Array index of a normalized key, or -1.
 static int64_t aidx (AVal k) {
-    if (k.type==A_INTEGER && k.u.i>=0
+    if (k.type==A_NUMBER_INTEGER && k.u.i>=0
 #if A_INT_BITS > 32
         && k.u.i<4294967296LL
 #endif
@@ -486,7 +486,7 @@ AStatus a_index_x (AVal* dst, AVal t, AVal k) {
     if (t.type == A_BYTES) {
         return str_index(dst, t, k);
     }
-    if (t.type == A_SLICE) {
+    if (t.type >> 3 == A_SLICE >> 3) {
         return slice_index(dst, t, k);
     }
     if (t.type != A_TABLE) {
@@ -519,7 +519,7 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
     if (t.type == A_BYTES) {
         return str_setindex(t, k, v);
     }
-    if (t.type == A_SLICE) {
+    if (t.type >> 3 == A_SLICE >> 3) {
         return slice_setindex(t, k, v);
     }
     if (t.type != A_TABLE) {
@@ -533,14 +533,14 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
         // the same function again changes nothing: a clause of an open
         // function of a library, `var func into.string (v :T)`, sets the
         // function that it extended in place
-        if (k.type!=A_NIL && v.type>=A_FUNCTION &&
+        if (k.type!=A_NIL && (v.type>=A_FUNCTION || v.type==A_NATIVE_RESOURCE) &&
             a_same(a_tab_get(A_TABLE_OF(t),k), v))
         {
             return A_OK;
         }
         return a_err_frozen(t);
     }
-    if (k.type==A_NIL || (k.type==A_FLOAT && k.u.n!=k.u.n)) {
+    if (k.type==A_NIL || (k.type==A_NUMBER_FLOAT && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
             (k.type == A_NIL) ? "nil" : "nan");
     }
@@ -575,7 +575,7 @@ AStatus a_out_tab (AVal t, AVal k, AVal v) {
         }
         t = x->fields;
     }
-    if (t.type == A_SLICE) {
+    if (t.type >> 3 == A_SLICE >> 3) {
         return a_error("invalid set :out : unexpected slice");
     }
     AStatus st = check(t);
@@ -588,7 +588,7 @@ AStatus a_out_tab (AVal t, AVal k, AVal v) {
     if (a_is_frozen(t)) {
         return a_err_frozen(t);
     }
-    if (k.type==A_NIL || (k.type==A_FLOAT && k.u.n!=k.u.n)) {
+    if (k.type==A_NIL || (k.type==A_NUMBER_FLOAT && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
             (k.type == A_NIL) ? "nil" : "nan");
     }
@@ -606,7 +606,8 @@ void a_tab_put (ATab* t, AVal k, AVal v) {
     // (atmos-threads#3)
     if (h->pinned && !A_SHR_IS(h)) {
         AVal old = a_tab_get(t, k);
-        if (old.type>=A_TABLE && old.u.o->pinned==2 &&
+        if ((old.type>=A_TABLE || old.type==A_NATIVE_RESOURCE) &&
+            old.u.o->pinned==2 &&
             old.u.o->depth==h->depth && !(old.type==v.type && old.u.o==v.u.o))
         {
             a_inc(old);
@@ -635,7 +636,7 @@ AStatus a_len (AVal* dst, AVal v) {
         case A_TASKS:
             a_set(dst, a_int(a_tasks_len(A_TASKS_OF(v))));
             return A_OK;
-        case A_SLICE:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
             if (a_slice_chk(v) != A_OK) {
                 return A_ERROR;
             }
@@ -655,7 +656,7 @@ static __attribute__((noinline)) int64_t vlen_slice (AVal t) {
 }
 
 static inline int64_t vlen (AVal t) {
-    if (t.type == A_SLICE) {
+    if (t.type >> 3 == A_SLICE >> 3) {
         return vlen_slice(t);
     }
     return (t.type == A_BYTES) ? A_BYTES_OF(t)->len : A_TABLE_OF(t)->an;
@@ -665,7 +666,7 @@ static AStatus check (AVal t) {
     if (t.type == A_BYTES) {
         return a_is_fin(t) ? a_err_fin(t) : A_OK;
     }
-    if (t.type == A_SLICE) {
+    if (t.type >> 3 == A_SLICE >> 3) {
         return a_slice_chk(t);
     }
     if (t.type != A_TABLE) {
@@ -707,7 +708,7 @@ AStatus a_out_next (AVal* k, AVal t) {
         return a_error("invalid set :out : unexpected thread");
     }
 #endif
-    if (t.type == A_SLICE) {
+    if (t.type >> 3 == A_SLICE >> 3) {
         return a_error("invalid set : a slice does not grow");
     }
     if (check(t) != A_OK) {
@@ -718,7 +719,7 @@ AStatus a_out_next (AVal* k, AVal t) {
 }
 
 AStatus a_setindex_next (AVal t, AVal v) {
-    if (t.type == A_SLICE) {
+    if (t.type >> 3 == A_SLICE >> 3) {
         return a_error("invalid set : a slice does not grow");
     }
     if (check(t) != A_OK) {
@@ -753,7 +754,7 @@ AStatus a_err_frozen (AVal t) {
 // or the name of what it is not.
 static const char* frozen_bad (AVal v) {
     switch (v.type) {
-        case A_NIL: case A_BOOLEAN: case A_INTEGER: case A_FLOAT: case A_PTR: case A_TAG:
+        case A_NIL: case A_BOOLEAN: case A_NUMBER_INTEGER: case A_NUMBER_FLOAT: case A_NATIVE_POINTER: case A_TAG: case A_TAG_GOTO:
             return NULL;
         case A_BYTES:
             switch (A_BYTES_OF(v)->frozen) {
@@ -776,10 +777,10 @@ static const char* frozen_bad (AVal v) {
 
 // The key of an entry in an error: `@0`, `@x`, or the type of the key.
 static AStatus frozen_err (const char* op, const char* what, AVal k) {
-    if (k.type == A_INTEGER) {
+    if (k.type == A_NUMBER_INTEGER) {
         return a_error("invalid %s : %s at @%lld", op, what,
             (long long) k.u.i);
-    } else if (k.type == A_TAG) {
+    } else if (k.type >> 3 == A_TAG >> 3) {
         return a_error("invalid %s : %s at @%s", op, what,
             A_BYTES_OF(k)->s);
     } else {
@@ -857,10 +858,10 @@ static AStatus tree_err (const char* op, const char* what, AVal k, int d,
     if (d == 0) {
         return a_error("invalid %s : %s%s", op, what, hint);
     }
-    if (k.type == A_INTEGER) {
+    if (k.type == A_NUMBER_INTEGER) {
         return a_error("invalid %s : %s at @%lld%s", op, what,
             (long long) k.u.i, hint);
-    } else if (k.type == A_TAG) {
+    } else if (k.type >> 3 == A_TAG >> 3) {
         return a_error("invalid %s : %s at @%s%s", op, what,
             A_BYTES_OF(k)->s, hint);
     }

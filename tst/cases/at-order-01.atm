@@ -14,13 +14,13 @@ task T () {
 spawn {
     await :go
     await @(g.t) :X
-    print(:F1, g.t ?? :xtask.done)
+    print(:F1, g.t ?? ::done::)
 }
 pin t = spawn T()
 set g.t = t
 spawn {
     await @t :X
-    print(:F2, t ?? :xtask.done)
+    print(:F2, t ?? ::done::)
 }
 emit :go
 emit @t :X

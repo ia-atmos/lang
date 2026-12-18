@@ -1069,7 +1069,7 @@ static const char* scalar_init (Expr* v, int* k) {
             // "a_int(...)" or "a_num(...)", with a constant inside
             const char* c = gen_num(v->tk.str);
             int i = !strncmp(c, "a_int(", 6);
-            return xfmt("{ .type=%s, .u.%s=%.*s }", (i ? "A_INTEGER" : "A_FLOAT"),
+            return xfmt("{ .type=%s, .u.%s=%.*s }", (i ? "A_NUMBER_INTEGER" : "A_NUMBER_FLOAT"),
                 (i ? "i" : "n"), (int)strlen(c)-7, c+6);
         }
         case E_TAG:
