@@ -2206,3 +2206,23 @@ vals). Cases inline-01..04, inline-err-01. Merged on the author's "1"
 (sim). Gate: asan make test 0 fail (19 fsanitize; cases 988), test-cfgs
 96; TSan 8 cases 0 warnings; doom 26 traces, env-sdl, sdl-pingus pass;
 sdl-tux, sdl-flare as main; merged tree cases 995 pass.
+
+## 2026-12-18: goto tags, `t ?? ::x::`, data.at, atmos#231 (merged c2146385)
+G1 to G13 of atmos-goto. `::x::` is a value, a tag of type `:tag.goto`,
+printed, dumped and loaded as `::x::`; a path is a goto tag or a pair
+`[::x::, [elements]]` (no tagged table). `goto` takes goto tags only; a
+plain tag is an error (compile time for a literal, run time for data).
+`t ?? ::x::` and `data.at(t, p)`: the task is at the label, at any
+depth; an unknown name is an error; an ended task is at `::done::`
+only; a path right of `??` is an error; `v ?? ::x::` with no task is an
+error. `data.path` renamed `data.at`. `await @t ::x::` is "is at": now,
+or when the task crosses the label; the end does not count (replaces
+D25); `await @t` takes a goto tag only, and `await @t :done` is an
+event (the author's 1A, 1B, 1C in atmos-lang). Label names unique in a
+task or function (G13). Cases: 52 migrated, 8 new. Merged on the
+author's "2.1". Gate: asan make test 0 fail (19 fsanitize; cases 1002),
+test-cfgs 96; TSan 8 cases 0 warnings; port compile identical to main
+($S/ports, sdl-flare, sdl-tux). Ports to migrate: doom (does not compile
+with `goto :x`; a migrated scratch copy passes 26/26 traces, patch
+kept in atmos-lang's scratchpad, g31/doom-231.patch), sdl-flare
+(data.path reads), pico-endless (data.at, saved paths change format).
