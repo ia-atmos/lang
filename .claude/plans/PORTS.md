@@ -116,6 +116,12 @@ bodies, as above. The author reviews the skeleton before the code is
 written.
 This holds in every port, for every state machine (phases, modes,
 states), new or reworked; the code waits for his review.
+A state machine is any variable or field whose value selects what the
+code does next (`state`, `mode`, `phase`, `act`, `next`), or a `switch` /
+`match` on it in a per-frame step.
+The table and the skeleton are kept in the port, in
+`doc/<name>-labels.md` (as sdl-flare's `doc/hero-labels.md`), with the
+author's decision.
 
 ## 1. Why we port: the goal of the language
 
