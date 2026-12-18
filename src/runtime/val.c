@@ -1056,6 +1056,9 @@ void a_typename_quit (void) {
 }
 
 const char* a_typename (AVal v) {
+    if (v.type == A_PTR) {
+        return "native.pointer";
+    }
     if (v.type!=A_FUNC || v.u.o->tag==0) {
         return a_typename_raw(v);
     }
