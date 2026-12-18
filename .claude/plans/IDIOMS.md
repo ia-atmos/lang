@@ -35,6 +35,14 @@ the older entries keep their text until they are converted):
 - Exceptions: when the rule does not apply.
 ```
 
+Every entry below has its Id, Rule, Signal and Exceptions (converted
+2026-12-18 by `atmos` from `261218-idioms-rules.md`, at the author's
+"faça pra mim, na dúvida seja conservador"). Where the level was in
+doubt it is SHOULD and marked "uncertain" (9 entries); the author may
+raise them. Doubts not applied: #12 and #17 of that proposal (named
+lambdas `any \(t)` vs `it`, `any(hits_y)` vs `-> any hits_y`) stay as
+written until he decides.
+
 The general idea behind these rules is section 0 of `PORTS.md`, "The
 idea of Atmos": read it first.
 
@@ -46,6 +54,11 @@ secoes".)
 ## Tags & Strings
 
 ### A symbol or an enumeration is a tag, not a string (the author, 2026-12-01)
+
+- Id: `tag-not-string`
+- Rule: MUST. Name a case of a fixed set (state, kind, mode, key) with a tag, never a string.
+- Signal: `(==|!=|\?\?) *\("[a-z][a-z_]*"\)`
+- Exceptions: Text shown or read from a file
 
 A value that names one of a fixed set of cases (a state, a kind, a mode,
 a style) is a tag. A string is for text: what is shown or read from a
@@ -72,6 +85,11 @@ is not a key" below).
 
 ### A tag of the program is not named after a type (atmos#148)
 
+- Id: `tag-not-type-name`
+- Rule: SHOULD (uncertain; maybe MUST). Do not name a tag of the program after a type or runtime state (`:dead`, `:task`...).
+- Signal: `:(dead|xtask|slice)\.[A-Za-z]`
+- Exceptions: -
+
 Types, states of the runtime and tags of the program share one
 namespace: `:dead.Enemy [] ?? :dead` is true, because `:dead` is also
 the tag of dead values. Do not name a tag of the program after a type
@@ -81,6 +99,11 @@ or a state of the runtime (`:dead`, `:number`, `:table`, `:task`,
 (kept as is; the author, 2026-12-09, "A".)
 
 ### Text is not a key: the key is a tag, the text is a value (atmos#136c, #125a)
+
+- Id: `text-not-key`
+- Rule: MUST. Key a lookup of texts by a tag, with every text, the original included, as a value.
+- Signal: `@"[^"]+" *=`
+- Exceptions: `to.tag(s, :hash)` for a key built at run time, once
 
 A string is what is shown or read, not a name. When texts must be looked
 up (translations, captions, messages), the key is a tag from an
@@ -121,6 +144,11 @@ once", atmos#125a.)
 
 ### Content is compared with `??` (atmos#105c, #123a, #175)
 
+- Id: `content-with-qq`
+- Rule: MUST. Compare content with `??`, with a string literal in parentheses.
+- Signal: `(==|!=) *\("`
+- Exceptions: -
+
 `==` compares identity. `??` compares content, also of a slice. A string
 literal in a comparison goes in parentheses, `("el")`; a bare one is a
 compile error (#175).
@@ -136,6 +164,11 @@ if s@(1, 3) ?? ("el") { ... }
 
 ### A tag inside a text goes by `%s` (atmos#107a)
 
+- Id: `tag-via-format`
+- Rule: SHOULD. Put a tag in a text with `to.stringf("%s", t)`, not `++ to.string(t, true)`.
+- Signal: `to\.string\([^)]*, *true\) *\+\+|\+\+ *to\.string\([^)]*, *true\)`
+- Exceptions: -
+
 `%s` of a tag writes its name; `to.string(t, true)` gives the bare name
 alone. `++` refuses tags.
 
@@ -149,6 +182,11 @@ to.stringf("[%s]%s", color, name)
 
 ### Membership in a set is `is.in` (atmos#126a)
 
+- Id: `set-is-in`
+- Rule: SHOULD. Test membership in a literal set with `is.in(x, [...])`.
+- Signal: `-> *any *\\\{ *it *==`
+- Exceptions: -
+
 ```
 ;; not
 if [:F, :Space] -> iter.v -> any \{ it == e.key } -> run { ... }
@@ -158,6 +196,11 @@ if is.in(e.key, [:F, :Space]) { ... }
 ```
 
 ### A literal is indexed or sliced in parentheses (atmos#122c)
+
+- Id: `literal-in-parens`
+- Rule: MUST. Put a literal in parentheses before `@`, and end a slice with `#`.
+- Signal: `"@\(`
+- Exceptions: -
 
 A literal cannot take `@` directly; the parse error says so.
 
@@ -174,6 +217,11 @@ is a compile error.
 
 ### A slice is copied with `data.copy` (atmos#121b)
 
+- Id: `slice-copy`
+- Rule: MUST. Copy a slice with `data.copy` wherever it is kept, returned or passed to C.
+- Signal: `\*"" *\+\+`
+- Exceptions: A slice used and dropped at once
+
 A slice (`s@(i, j)`) is a view of its base. Where the piece is kept,
 stored, used as a key, returned or passed to C, copy it. A slice cannot
 be unpinned: it is not the owner of its bytes.
@@ -189,6 +237,11 @@ set tok.str = data.copy(buf@(a, b))
 ## Scopes & Pins
 
 ### Pin a dynamic value in the smallest scope that holds it (atmos#142, revised)
+
+- Id: `pin-smallest-scope`
+- Rule: MUST. Declare a dynamic value with `pin` in the innermost block that uses it; constants as `pin X = &[...]`.
+- Signal: review only
+- Exceptions: `val` for what leaves the block
 
 `pin` declares a lifetime and checks it: the value dies at the end of the
 block, and any way out of the block is an error with the file and line.
@@ -220,6 +273,11 @@ that uses it (an iteration, a branch, a `do`), not the other way round.
 dinâmicos".)
 
 ### What leaves a pinned block is unpinned; copy only what the block still needs (atmos#129, atmos-pin#39)
+
+- Id: `unpin-not-copy`
+- Rule: SHOULD. Move a part out of a pinned block with `unpin <place>`; copy only if the block still uses it.
+- Signal: review only
+- Exceptions: Block keeps walking the value
 
 A value pinned in a block dies with the block, with all it holds. A part
 of it that must outlive the block leaves with `unpin <place>`: the place
@@ -255,6 +313,11 @@ func langs () {
 
 ### A pool is declared where its awaiter sees it (env-ray#48)
 
+- Id: `pool-near-awaiter`
+- Rule: SHOULD. Declare a pool where its awaiter sees it (`pin p = in <ctx> w, tasks()`), with no invented event.
+- Signal: review only
+- Exceptions: -
+
 A pool whose tasks draw in a mode is bound with `in`, declared where the
 code that awaits it can see it; no invented event to get its end out.
 
@@ -282,6 +345,11 @@ await :all coins
 
 ### The source of a chain is a stage (the author, via sdl-pingus, 2026-12-09)
 
+- Id: `source-as-stage`
+- Rule: SHOULD. Write the value first and the qualified source as a stage, `xs -> iter.v -> ...`.
+- Signal: `\(iter\.(v|k|kv|range|slices)\(`
+- Exceptions: -
+
 A chain reads in the order of the data: the value comes first, and the
 source (`iter.v`, `iter.k`, `iter.range`...) is a stage after it, still
 qualified. Several arguments go as a group.
@@ -299,6 +367,11 @@ qualified. Several arguments go as a group.
 
 ### A chain used as a value ends in `-> run` (atmos-iter#98, atmos#181.2)
 
+- Id: `chain-ends-run`
+- Rule: MUST. End a chain used as a value with `-> run`.
+- Signal: `^\s*(val|set) [^=]*= .*-> *(count|sum|min|max|vector)( *\\\{.*\})? *$`
+- Exceptions: Chain passed on as an iterator
+
 A sink (`count`, `sum`, `min`, `vector`...) is a pipe: without `-> run` the
 chain is an iterator, a function tagged `:iter.pipe.sink`, not its value.
 Every function that `iter` makes is tagged `:iter.source`, `:iter.pipe` or
@@ -315,6 +388,11 @@ val n = es -> iter.v -> count \{ it.hp > 0 } -> run
 "got function :iter.pipe.sink".
 
 ### A lambda alone in a pipe stage goes without parentheses (atmos-await)
+
+- Id: `lambda-no-parens`
+- Rule: SHOULD. Write a stage whose only argument is a lambda with no parentheses.
+- Signal: `-> *(filter|map|any|all|count|take|drop)\(\\`
+- Exceptions: Stage inside an operand of a binary operator
 
 A call with no parentheses takes a lambda, so a pipe stage whose only
 argument is a lambda is written without them.
@@ -335,6 +413,11 @@ do lambda? Adicionar ao idioms?", then "Sim, manda".)
 
 ### A lambda of a stage names its value `it` when it fits on one line (atmos#187)
 
+- Id: `it-one-line`
+- Rule: SHOULD. Use `it` in a stage lambda that fits on one line.
+- Signal: `-> *\w+ *\\\(\w+\) *\{[^}]*\}`
+- Exceptions: Several lines; nested lambda hiding `it`
+
 A stage whose lambda fits on one line uses `\{ ... it ... }`. A name,
 `\(x) { ... }`, is for a body of several lines, or where a lambda inside
 another would hide the outer `it`.
@@ -348,10 +431,15 @@ s -> iter.v -> count \{ n@k >= it } -> run
 A.units -> iter.v -> count \{ classes.has_class(it, :enchanter) } -> run
 run.units -> iter.v -> map \(u) {         ;; stays: several lines, u many times
     [ character=classes.unit_character(u), level=classes.unit_level(u), ... ]
-} -> to.vector
+} -> vector -> run
 ```
 
 ### A condition that is already a function goes by its name (atmos#182)
+
+- Id: `function-by-name`
+- Rule: SHOULD. Pass a named function to a stage as is, `-> filter inside`.
+- Signal: `\\\{ *[a-z_.]+\(\) *\}`
+- Exceptions: Condition that is an expression
 
 A stage that takes a function (`filter`, `map`, `any`, `count`...) takes
 a named function as it is, with no lambda and no parentheses. The
@@ -370,6 +458,11 @@ await :mouse.motion -> filter inside
 
 ### A nested search is a named function, one chain per line (atmos-iter#99, atmos#181.1)
 
+- Id: `nested-search-named`
+- Rule: SHOULD. Make an inner search a named function, one chain per line, `run` next to its source.
+- Signal: `-> *run\b.*-> *run\b`
+- Exceptions: -
+
 ```
 ;; not
 (iter.range(0, w + 1) -> any \(x) { (iter.range(MIN, MAX + 1) -> any \(y) { ... } -> run) } -> run)
@@ -382,6 +475,11 @@ Each `run` stays next to its source.
 
 ### Words of a text are slices without the empty ones (atmos-iter#87b, atmos#181.4)
 
+- Id: `words-as-slices`
+- Rule: SHOULD. Split words with `iter.slices` and `filter \{ #it > 0 }`.
+- Signal: `string\.words`
+- Exceptions: -
+
 ```
 (s, " ") -> iter.slices -> filter \{ #it > 0 } -> vector -> run
 ```
@@ -392,6 +490,11 @@ skips.
 ## Events & Tasks
 
 ### A field compared with a value goes in the pattern; a computed condition goes in a filter (env-iup#22, #35, await-pipes)
+
+- Id: `field-in-pattern`
+- Rule: MUST. Put a field compared with a value in the pattern as `&[...]`; a filter only for a computed condition; never an `if` in the body.
+- Signal: `-> *filter *\\\{ *\(?!?it\.[a-z_.]+ *(== *(:|[0-9]|true|false|nil)|[&)}])`
+- Exceptions: Condition needs something computed in the body
 
 The loop does not wake for the events it would discard. A field that is
 only compared with a value goes in the pattern, as a partial constant
@@ -430,6 +533,11 @@ the body. In the filter, the event is `it`, or a parameter: `-> filter
 
 ### A press and a release are two tags, not a field (env-iup#25, #26)
 
+- Id: `press-release-tags`
+- Rule: SHOULD (uncertain). Give the two phases of an event two tags, not a field to test.
+- Signal: `filter *\\\{ *!?it\.(press|pressed|release|released|down|up)\b`
+- Exceptions: -
+
 An event that has two phases is two tags, so a loop that wants only one
 of them names its tag and does not test a field.
 
@@ -442,6 +550,11 @@ loop e on :mouse.button.dn { <...> }
 ```
 
 ### Few positional values go after the head; named data is a tagged table (the author, atmos-multi M8, 2026-12-17)
+
+- Id: `positional-payload`
+- Rule: SHOULD. Send a few values read at once by position after the head; named or kept data as a tagged table.
+- Signal: review only
+- Exceptions: Ports do not migrate
 
 An event, a `throw` or an `escape` is a head plus the rest. A few values
 read at once by position go after the head, with no table; fields with
@@ -459,10 +572,15 @@ loop _, dx, dy on :move { walk(dx, dy) }
 
 ;; and a table when it has names to filter or to keep
 emit :key.dn [k=:escape, mod=:shift]
-await :key.dn [k=:escape]
+await :key.dn &[k=:escape]
 ```
 
 ### A pause lets through the events that close a pair (atmos#141)
+
+- Id: `mute-lets-close`
+- Rule: SHOULD (uncertain; maybe MUST). Name in a pausing `mute` the events that close a pair (`<!:key.up>`).
+- Signal: `\bmute +on\b`
+- Exceptions: Port whose original also loses them
 
 A `mute` that pauses a part of the program names in its pattern the
 events that close a pair (a release, the end of a mode), so a task that
@@ -486,6 +604,11 @@ during a pause, the `mute` stays as it is (sdl-snxkx, the shop:
 `mute <!:draw> on :Shop.mute`; atmos#202).
 
 ### A branch of `par` ends with its value; `return` leaves the task (atmos#140)
+
+- Id: `par-branch-value`
+- Rule: MUST. End a `par` branch with its value; use `return` only to leave the task.
+- Signal: review only
+- Exceptions: Ending the task on purpose
 
 The value of a `par :any` is the value of the branch that ends first, and
 a branch ends with the value of its last expression. `return` inside a
@@ -517,6 +640,11 @@ melts and is gone).
 
 ### What is visible while something lives is a task spawned by it (pico-frescogo#38)
 
+- Id: `visible-is-task`
+- Rule: MUST. Draw what is visible during a phase from a task spawned in that phase, not from `if`s on a mode.
+- Signal: `\b(ESTADO|STATE|state|estado|modo|mode|phase)\b *(==|!=|\?\?) *:`
+- Exceptions: -
+
 The lifetime of the task is the visibility: the `if`s over the mode or
 the state leave the drawing.
 
@@ -541,6 +669,11 @@ task Apresentacao () {
 
 ### A change of state is a new task, not a flag (pico-frescogo#39)
 
+- Id: `state-change-task`
+- Rule: MUST. Make a change of state a new task or stretch of code, not a flag.
+- Signal: `(val|var) +\w+ *= *\([A-Z_]+ *== *:`
+- Exceptions: -
+
 ```
 ;; not
 val fim = (ESTADO == :fim)
@@ -555,6 +688,11 @@ spawn Relogio(\{ max(0, J.mostra) }, true)      ;; red, at the end
 ```
 
 ### A rhythm in time is `watching`/`await`, not arithmetic over the clock (pico-frescogo#40)
+
+- Id: `rhythm-await`
+- Rule: MUST. Write a rhythm in time with `watching`/`await`, not arithmetic over the clock.
+- Signal: `\b(NOW|now\(\)|clock\(\)) *%`
+- Exceptions: -
 
 ```
 ;; not
@@ -574,6 +712,11 @@ task Pisca (txt) {
 ```
 
 ### What follows a state change goes in `:enter` (env-ray#49)
+
+- Id: `enter-after-state`
+- Rule: SHOULD. Put what must follow a context's state change in its `:enter`.
+- Signal: review only
+- Exceptions: -
 
 What must happen right after a context sets its state (a clear after the
 begin) goes in its `:enter`, not in a separate first task inside the
@@ -598,10 +741,15 @@ context <:draw> {
 
 ### A phase that ends inside a task is a label that who waits awaits (the author, atmos-goto, 2026-12-16; events, 2026-12-17)
 
+- Id: `phase-label`
+- Rule: MUST. Mark the end of a phase with a label that who waits awaits, `await @t ::x::`.
+- Signal: `emit @[0-9]+ :`
+- Exceptions: -
+
 Who waits for one phase of a long task (the offer of a mission, which goes
 on as the mission when accepted) does not read where the task is from its
 data: the task names the end of the phase with a label, and who waits
-awaits the label at the task, `await @t :offered` (events P4). The await
+awaits the label at the task, `await @t ::offered::` (events P4; a goto tag since atmos#231). The await
 asks whether the task is at the label or after it, so it holds at once if
 the phase already ended (a spawn runs the task up to its first await), and
 a task that ended is after all its labels, with its value. From
@@ -651,11 +799,16 @@ task Mission (m) {
 }
 val t = spawn @missions Mission(m)
 if m.at == nil {                    ;; a new offer, not a loaded mission
-    await @t :offered               ;; at once if it already ended
+    await @t ::offered::            ;; at once if it already ended
 }
 ```
 
 ### Each way a task ends is a branch of `par :any`, with its consequence inside (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+- Id: `end-par-branch`
+- Rule: SHOULD (uncertain). Write each way a task ends as a branch of `par :any` with its consequence inside.
+- Signal: review only
+- Exceptions: -
 
 ```
 ;; not
@@ -677,11 +830,21 @@ par :any {
 
 ### An end that depends on the state is an `until` in the loop that changes it (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
+- Id: `until-in-loop`
+- Rule: MUST. Write an end that depends on state as `until (c)` in the loop that changes it.
+- Signal: `watching +true *->`
+- Exceptions: -
+
 Write `until (c)` in the loop that changes the state, not
 `watching true -> filter \{ c }`, which tests it at every event
 (birds-05..11, rocks Move).
 
 ### One task per key, each awaiting its press and then its release (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+- Id: `task-per-key`
+- Rule: SHOULD (uncertain; maybe MUST). Give each key a task that awaits its press then its release.
+- Signal: review only
+- Exceptions: -
 
 Not one loop with a `match` and a `var key`: that version lost releases
 when another key was pressed (rocks Ship).
@@ -700,6 +863,11 @@ spawn Key(:l, -0.1, 0)      ;; and :r, :u, :d
 
 ### A few named tasks go in a table; a pool is for a varying number (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
+- Id: `named-tasks-table`
+- Rule: SHOULD. Keep a few named tasks in a table; a pool for a varying number.
+- Signal: review only
+- Exceptions: -
+
 ```
 pin ships = [ L = spawn :L ts.Ship(...), R = spawn :R ts.Ship(...) ]
 val _, _, t = await <ships.L || ships.R>
@@ -707,10 +875,20 @@ val _, _, t = await <ships.L || ships.R>
 
 ### Drawing and animation go in a `spawn { }` at the start of the task (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
+- Id: `draw-spawn-first`
+- Rule: SHOULD. Put drawing and animation in a `spawn { }` at the start of the task.
+- Signal: review only
+- Exceptions: -
+
 The body of the task then reads as its life, in sequence (rocks Meteor,
 Shot).
 
 ### A direction or a side is a tag; one `match` gives all that depends on it (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+- Id: `side-tag-match`
+- Rule: SHOULD. Make a direction a tag and derive all that depends on it from one `match`.
+- Signal: review only
+- Exceptions: -
 
 ```
 val y, dy = match from.y { :N => (0, 1) ; :S => (1, -1) }
@@ -718,11 +896,21 @@ val y, dy = match from.y { :N => (0, 1) ; :S => (1, -1) }
 
 ### Who spawns draws the random choice; the task only receives it (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
+- Id: `spawner-draws-random`
+- Rule: SHOULD. Draw random choices at the spawn and pass them to the task.
+- Signal: review only
+- Exceptions: -
+
 ```
 ts.Meteor [x = math.random [:W,:E], y = math.random [:N,:S]]
 ```
 
 ### An `await` is never in the middle of an expression (the author, pico-endless, 2026-12-16)
+
+- Id: `await-statement`
+- Rule: MUST. Write an `await` as a statement or the whole right side of a declaration.
+- Signal: `\(await\b|\b(match|if|until|while|return|ifs) +\(?await\b|await\b[^;\n]*\)@`
+- Exceptions: `await(d)` as a duration
 
 The author: "await nunca em meio de expressao". An `await` is a
 statement of its own, or the whole right side of a declaration.
@@ -754,6 +942,11 @@ do {
 
 ### `super` in a function, `Super` in a task (atmos-oo#11)
 
+- Id: `super-capital`
+- Rule: MUST. Use `Super(...)` for the parent task, only in `await` or `spawn`; `super` in a function.
+- Signal: `(await|spawn) +super\(`
+- Exceptions: -
+
 The author: "deveria ser `Super` para task e `super` para funcao", as
 task names are capitalized. `Super(...)` is the parent task, to be
 awaited or spawned; only in `await` or `spawn` (lang-next oo-follow).
@@ -775,13 +968,18 @@ func area (s :Shape.Rect.Sq) { super() + 1 }
 
 ### A long predicate goes in parentheses; its terms do not (env-iup#20)
 
+- Id: `predicate-parens`
+- Rule: SHOULD. Put a long predicate in parentheses, its terms without.
+- Signal: `until +[^( ].*(|||&&)`
+- Exceptions: -
+
 The author: "Para um until desse tamanho, vale a pena parenteses em
 volta". The operators follow the precedence of C, so the terms inside
 need no parentheses of their own. A string literal in a comparison is in
 parentheses anyway (#175).
 
 ```
-loop e on :mouse.button.dn -> filter \{ it.button == :left && it.status.double } {
+loop e on :mouse.button.dn &[button=:left, status=[double=true]] {
     <...>
 }
 until (rect.x<0 || rect.x>1 || rect.y<0 || rect.y>1)
@@ -789,6 +987,11 @@ if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.rect,t2.rect) { <...> }
 ```
 
 ### Exclusive cases go in an `ifs` (env-iup#22)
+
+- Id: `exclusive-ifs`
+- Rule: SHOULD. Write exclusive cases as one `ifs`.
+- Signal: review only
+- Exceptions: -
 
 ```
 ;; before
@@ -804,6 +1007,11 @@ ifs {
 
 ### A value nobody uses needs no declaration (env-uv#25)
 
+- Id: `no-unused-val`
+- Rule: SHOULD. Drop `val _ =` and write the expression as a statement.
+- Signal: `\bval +_ *=`
+- Exceptions: -
+
 An expression is a statement: drop the `val _ =` (the author,
 2026-12-02: "pra que a val?"). A `do` that only hid a name goes with it.
 
@@ -817,6 +1025,11 @@ catch true { await uv.fs.unlink(path) }
 ```
 
 ### A statement takes its argument with no parentheses (env-iup#18)
+
+- Id: `statement-no-parens`
+- Rule: SHOULD. Write `emit`, `await`, `throw`, `return` with no parentheses; parenthesize outside as a left operand.
+- Signal: `\b(emit|throw)\(`
+- Exceptions: `await(d)` for a duration expression
 
 `emit`, as `await`, `throw`, and `return`, is a statement, not a call.
 
@@ -845,10 +1058,15 @@ set x = (f y) + 1                    ;; or f(y + 1), if that is meant
 await CONF.radar.resaque * 1ms
 ;; after
 await(CONF.radar.resaque * 1ms)      ;; the duration
-                                     ;; or (await x) * 1ms, the value of the await
+                                     ;; or `val v = await x` then `v * 1ms`
 ```
 
 ### A small function is a lambda (pico-1oom#16)
+
+- Id: `small-fn-lambda`
+- Rule: SHOULD. Pass a small function as a lambda, not `func () {...}`.
+- Signal: `[(,] *func *\(`
+- Exceptions: -
 
 The author, on getters and setters: "Pq não usar lambda?".
 
@@ -861,6 +1079,11 @@ CFG_ITEM_BOOL("undo", \{ game_opt_undo_enabled }, \{ set game_opt_undo_enabled =
 ```
 
 ### A search in chain stops at the first hit with `||` (pico-1oom#18)
+
+- Id: `search-or-chain`
+- Rule: SHOULD. Write a first-hit search with `\|\|` and `cond && f(x)`, not a table of pairs.
+- Signal: review only
+- Exceptions: -
 
 A search in chain that stops at the first hit is written with `||` (and
 `cond && f(x)` for a guarded step), not with a table of `[cond, x]` pairs
@@ -879,6 +1102,11 @@ val o = f(A) || (use_cfg && f(B))
 
 ### `print` of one literal goes without parentheses (atmos-review#15)
 
+- Id: `print-literal`
+- Rule: SHOULD. Write `print "x"` for one literal; keep parentheses otherwise.
+- Signal: `print\("[^"]*"\)`
+- Exceptions: Several arguments or an expression
+
 A `print` of one literal argument goes with no parentheses (the author,
 2026-12-11, in atmos-review: "Prefiro sem parenteses"). With several
 arguments or an expression, it keeps them. Applied in lang 99907e7.
@@ -893,6 +1121,11 @@ print("Tick", i)
 
 
 ### A kind is the tag of the task, given at the spawn (the author, env-pico rocks, 2026-12-15)
+
+- Id: `kind-is-task-tag`
+- Rule: SHOULD (uncertain). Give a task's kind as its tag at the spawn, and its children `tag(pub, me)`.
+- Signal: `set +pub\.\w+ *= *:[A-Z]\w* *\[`
+- Exceptions: -
 
 The kind of a task (a side, a sort of object) is the tag of the task
 itself, given at the spawn (atmos#216), and its data are plain fields
@@ -913,12 +1146,23 @@ if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.rect,t2.rect) { <...> }
 
 ### The data of a task are its fields (events, lang a18129be, 2026-12-17)
 
-`pub` is gone. A task writes its data as fields, `set pub.x = v`,
+- Id: `data-as-fields`
+- Rule: MUST. Write a task's data as named fields of `pub`; await its end value.
+- Signal: `\btask\.[a-z_]+` (`set pub = [...]` is valid since atmos#229)
+- Exceptions: -
+
+`pub` is the running task (atmos#229). A task writes its data as fields,
+`set pub.x = v` (or `set pub = [...]` for the whole record),
 and others read `t.x`. A value that a task gives at its end is awaited
 (`val v = await t`), not read from a field. Name each field after what
 it holds (`pub.rect`, `pub.pos`), also when there is only one.
 
 ### A constant table is a frozen literal on the call itself (env-pico#65, #76; atmos#214; the author's env-pico edits, 2026-12-14)
+
+- Id: `frozen-literal-call`
+- Rule: SHOULD. Write a table of literals passed to a call as `&[...]` on the call; last argument with `<-`.
+- Signal: `<-- *&\[`
+- Exceptions: -
 
 A table of literals passed to a call is written as `&[...]` right on the
 call, so it is built once, not at every frame:
@@ -943,14 +1187,29 @@ A prefix on a name still needs parentheses with a single pipe:
 
 ### A loop with no variable has none
 
+- Id: `loop-no-var`
+- Rule: SHOULD. Write `loop in n`, not `loop _ in n`.
+- Signal: `loop +_ +in\b`
+- Exceptions: `loop _,v in t`
+
 `loop in n {...}`, not `loop _ in n {...}` (the author, 2026-11-22). A
 `loop _,v in t` that uses the value stays.
 
 ### A constant used in one place is written there (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
+- Id: `constant-inline`
+- Rule: SHOULD. Write a constant used in one place there, not as a top-level name.
+- Signal: review only
+- Exceptions: -
+
 No `SHIP_*` name at the top of the module for a value used once.
 
 ### The library's `math.clamp` and `math.random [a, b]`, not own functions (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+- Id: `library-clamp-random`
+- Rule: SHOULD. Use `math.clamp` and `math.random [a, b]`, not own helpers.
+- Signal: `func +(between|random_signal|clamp|sign)\b`
+- Exceptions: -
 
 `x -> math.clamp(lo, hi)` (or `math.clamp(x) <- (lo, hi)`) and
 `math.random [1, -1]` (atmos#219, #220) replace a local `between` or
@@ -959,6 +1218,11 @@ No `SHIP_*` name at the top of the module for a value used once.
 ## Modules & Libraries
 
 ### The names of a module go by its prefix (sdl-tux#33)
+
+- Id: `module-prefix`
+- Rule: SHOULD. Write a module's names through its prefix, not copied out.
+- Signal: `val +[A-Z_]+(, *[A-Z_]+)+ *= *[A-Z]\w*\.[A-Z_]+, *[A-Z]\w*\.`
+- Exceptions: A single name stays a copy
 
 The author: "Pq não usar O.*? Fica mais claro, não?" (2026-12-02). Do
 not copy the names of a module out of its export table: write them
@@ -983,6 +1247,11 @@ Applied in sdl-tux 43967ea (73/73 traces identical).
 
 ### The idiom of the library is fine (env-iup#23)
 
+- Id: `library-idiom-ok`
+- Rule: SHOULD. Keep a library's own idiom (data in the control) where the C does the same.
+- Signal: review only
+- Exceptions: -
+
 A datum of the program kept in the control, as IUP does
 (`cell=id` at creation, `iup.get(e.h, "CELL")` in the event), is not a
 workaround: the C version does the same.
@@ -990,6 +1259,11 @@ workaround: the C version does the same.
 ## Environments
 
 ### An event does not carry an encoding of the library (env-iup#19, env-iup#21)
+
+- Id: `env-decodes`
+- Rule: SHOULD (uncertain; maybe MUST). Decode library encodings in the environment into tags and booleans, one name everywhere.
+- Signal: `string\.sub\([^)]*\) *(==|\?\?)|\.button *== *[0-9]`
+- Exceptions: -
 
 What the library packs in a string of fixed positions or in a bare
 number is decoded by the environment, with the tests of the library
@@ -1010,6 +1284,11 @@ The same thing has one name everywhere: the buttons are `left`,
 
 ### Extra fields pass, missing or wrong values raise (atmos#166)
 
+- Id: `border-checks`
+- Rule: MUST. At a border, raise on a missing required or wrong-type argument; ignore unknown fields.
+- Signal: review only
+- Exceptions: `nil` default where documented
+
 At a border (an environment function, a library, an option table), an
 argument that is required and missing, or a value of the wrong type,
 raises with the name of the argument. A field the function does not know
@@ -1021,6 +1300,11 @@ native code (`val a = alpha || 255`, then `$a:int`). (the author,
 digitação. O problema é não passar obrigatórios ou valores errados".)
 
 ### A scaled step once per frame is `loop dt on :clock` (atmos#165)
+
+- Id: `step-on-clock`
+- Rule: SHOULD (uncertain; maybe MUST). Write a game-speed step as `loop dt on :clock`, not `:frame` or a new event.
+- Signal: `loop +\w* *on +:frame\b`
+- Exceptions: Once per frame with timers: sum pieces
 
 In an environment with frames (env-sdl), the time passes once per frame,
 scaled by the game's factor (`sdl.clock(f)`; 0 stops it). A step that must
@@ -1036,6 +1320,11 @@ once per frame sums the pieces (sdl-snxkx `:step [us]`) until atmos-envs
 
 ### Text from Atmos is read with `$s:text`; numbers with `$x:int`/`$x:number` (atmos#120a, #160b)
 
+- Id: `native-text-arg`
+- Rule: MUST. Read a text in a native with `$s:text`, numbers with `$x:int`/`$x:number`.
+- Signal: `A_STR_OF\(\$`
+- Exceptions: -
+
 A native that reads a text argument uses `$s:text`: a slice, a dead
 string or a non-string raises instead of being skipped. A number goes by
 `$x:int` or `$x:number`, checked the same way.
@@ -1050,6 +1339,11 @@ string or a non-string raises instead of being skipped. A number goes by
 
 ### pico: sizes by height (the author's env-pico edits, 2026-12-14)
 
+- Id: `pico-height`
+- Rule: SHOULD. Size a pico image or rectangle by its height in `%`.
+- Signal: `\['%'[^]]*\bw *=`
+- Exceptions: -
+
 In pico, an image or a rectangle is sized by its height in `%` and the
 width follows the aspect ratio: `['%', ..., h=0.15]`,
 `pico.get.image(up, ['%', h=0.15])`.
@@ -1060,6 +1354,11 @@ Behaviours of the language that broke a program with no diagnostic and
 were caught only by its tests. Not style: know them when writing.
 
 ### A task spawned inside an `if` dies with the `if` (pico-frescogo#35)
+
+- Id: `spawn-in-if`
+- Rule: MUST. Spawn a task that outlives an `if` in a pool or as the `if`'s value, not with `await false`.
+- Signal: `^\s*if\b[^{]*\{\s*spawn +[A-Z]`
+- Exceptions: `await false` holding a `par` branch or kept alive by its owner
 
 `if RADAR != nil { spawn Leitor() }` is refused (`invalid spawn : task
 aborted at end of block`): the task belongs to the block of the `if`.
@@ -1081,6 +1380,11 @@ val leitor = if RADAR != nil => spawn Leitor()  ;; lives while `leitor` does
 
 ### A plain `emit` inside a named task stays in that task (pico-frescogo#36)
 
+- Id: `emit-target`
+- Rule: MUST. Name the target (`@:parent`, `@:global`) when an emit must leave its named task.
+- Signal: review only
+- Exceptions: -
+
 The default target is the running named task. A reader task that emits
 its hits with `emit e` never reaches the code that spawned it (it did
 while it was a transparent `spawn { }`). Name the target:
@@ -1094,11 +1398,21 @@ the whole program: `emit @:global e` (pico-frescogo, bccb8b9).
 
 ### A pattern takes the subtypes (pico-frescogo, bccb8b9)
 
+- Id: `sibling-layers`
+- Rule: SHOULD (uncertain; maybe MUST). Make layers that must not mix sibling tags, not parent and subtype.
+- Signal: review only
+- Exceptions: -
+
 Layers of drawing as `:desenho` and `:desenho.base` do not separate:
 `await :desenho` also takes `:desenho.base`. Make the layers siblings:
 `:tela.fundo`, `:tela.frente`.
 
 ### After `->`, a pipe of `iter` and a declared name of the same name (atmos#204.1)
+
+- Id: `pipe-name-clash`
+- Rule: MUST. Qualify (`iter.max`) or parenthesize (`(max)`) a pipe whose name is also declared.
+- Signal: review only (compile error)
+- Exceptions: -
 
 `-> max` with a local `max` (or `-> vector` after `import vector`) is a
 compile error since lang main 08854a7 (before, the declared name won
@@ -1110,6 +1424,11 @@ xs -> iter.v -> (max) -> run            ;; the declared max
 ```
 
 ### A tag value against a type name: `??` answers two questions (atmos#204.2)
+
+- Id: `tag-vs-type`
+- Rule: MUST. Ask `is.type` or `is.sub` where a variable may hold a tag; a string is `:bytes`.
+- Signal: `type\([^)]*\) *== *:string|\?\? *:string\b`
+- Exceptions: -
 
 For `ty = :number.integer`, `ty ?? :tag` is true (the type of a tag is
 `:tag`) and `ty ?? :number` is also true (`:number` is a dot prefix of the
@@ -1126,6 +1445,11 @@ A string has the type `:bytes`: `type(s) == :string` was never true
 
 ### `--test` runs no loop: a headless run is a normal run (atmos#204.4)
 
+- Id: `headless-run`
+- Rule: SHOULD. Run headless with the driver off screen, not under `--test`.
+- Signal: review only
+- Exceptions: -
+
 Under `--test` no time passes and no environment steps: an `await` left at
 the end of the main chunk ends the program silently. To run the program for
 real without a window (an export, a CI run), run it normally with the
@@ -1134,16 +1458,31 @@ driver of the library off screen, as `SDL_VIDEODRIVER=dummy` for env-sdl
 
 ### With holes, `#` is any border (atmos#153, as Lua)
 
+- Id: `no-holes`
+- Rule: MUST. Free a reusable position with `false`, never `nil`.
+- Signal: `set +[\w.]+@[0-9a-z_]+ *= *nil\b`
+- Exceptions: Removing the last element
+
 `[1, nil, 3]` and `[1, 2, 3]` after `set t@1 = nil` print the same and
 may give different `#` and `@+`. A sequence has no holes: to free a
 position that will be reused, write `false`, not `nil`.
 
 ### A spawn into a full pool gives `nil`, with no error (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
+- Id: `full-pool-nil`
+- Rule: MUST. Do not use the result of a spawn into a bounded pool unchecked; tag from inside.
+- Signal: `tag\(spawn +@`
+- Exceptions: -
+
 `tag(spawn @shots Shot(...), me)` crashed rocks at the 4th shot of
 `tasks(3)`. The task tags itself instead: `tag(pub, me)`.
 
 ### A variable inside an await pattern is read once, when the await starts (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+
+- Id: `pattern-var-once`
+- Rule: MUST. Use a filter, not the pattern, for a variable that may change during the wait.
+- Signal: review only
+- Exceptions: Variable fixed before the await
 
 `loop on :key.up [key=key]` with `key` still `nil` takes any key. If the
 variable changes during the wait, use `-> filter \{ it.key == key }`.
