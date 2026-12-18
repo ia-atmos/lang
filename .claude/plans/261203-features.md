@@ -862,3 +862,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - pat-static (static pattern of ||): the author "Merge" in atmos; sent to atmos-lang, after the full gate.
 - sdl-pingus: both migrations and would/order done (51e60aa); the author chose the field t.act (as in Céu), not state labels; PORTS line corrected.
 - atmos#230: every dynamic value as a place (the author); sent to atmos-lang for evaluation.
+- atmos#231: t ?? ::lbl:: (the author); labels kept in sdl-flare; sent to atmos-lang.
