@@ -20,9 +20,9 @@ if x { spawn T() }
 if type(x) == :string { }
 set xs@i = nil
 tag(spawn @ts T(), :x)
-val ph = data.at(t)@0
+val p = data.at(t)@1
 set pub.done = true
-emit [ok=false]
+emit @t :ask [ok=false]
 
 ;; not hits: a comment, an opt-out, a key of a table, a filter lambda
 ;; if k ?? ("play") { }

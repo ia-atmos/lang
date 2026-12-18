@@ -1,6 +1,6 @@
 # tst/idioms.sh: measurement over the ports (2026-12-18, atmos-idioms)
 
-The script reads the MUST entries of IDIOMS.md with a regex Signal (20)
+The script reads the MUST entries of IDIOMS.md with a regex Signal (23 since 6f46a9b)
 and runs them over `*.atm`, comments ignored. Ports at main, `data/`
 left out (levels of sdl-pingus and sdl-tux). Hits after tightening:
 
@@ -14,6 +14,9 @@ left out (levels of sdl-pingus and sdl-tux). Hits after tightening:
 | visible-is-task | 3 | 3 / 0 | |
 | until-in-loop | 1 | 1 / 0 | |
 | native-text-arg | 1 | 1 / 0 | |
+| field-is-data (new) | 5 | 5 / 0 | `set pub.done = true` before `await false`, `pub.dead`, `pub.on` after the phase |
+| no-round-trip (new) | 1 | 1 / 0 | pico-1oom, by file:line only |
+| phase-by-label (new) | 0 | - | |
 | the other 12 | 0 | - | |
 
 Signals changed in IDIOMS.md: `await-statement` (no `{` before `)@`),
