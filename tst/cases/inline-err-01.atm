@@ -1,0 +1,5 @@
+;; an error in an expanded body gives the same trace as a call
+func add (a, b) { a + b }
+func add2 (a, b) { add(a, b) }
+print(catch true { add(1, nil) })
+add2(1, nil)

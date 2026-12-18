@@ -2732,6 +2732,266 @@ static void gen_catch (Unit* u, Expr* e, Dst d) {
 // CALLS
 ///////////////////////////////////////////////////////////////////////////////
 
+///////////////////////////////////////////////////////////////////////////////
+// INLINE
+///////////////////////////////////////////////////////////////////////////////
+
+// A call of a `func f` of the same module whose body is one plain
+// expression is expanded in place, with no frame (doom: `has`, `touches`):
+// the arguments go to temporaries, which the parameters name, and the
+// body is compiled as an expression of the caller. The language does not
+// change: an error gives the same trace, the call and then the body.
+// Plain: names of the parameters or of globals, literals, operators,
+// indexes, and calls that are not statements in disguise; no
+// declaration, closure, block, `return`, or native code.
+
+#define INL_MAX 4
+static Expr* INL[INL_MAX];
+static int   NINL = 0;
+
+static int inl_par (Expr* fn, Var* v) {
+    for (int i=0; i<fn->u.proto.n; i++) {
+        if (fn->vars[i] == v) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int nat_ty (const char* s);
+
+// A native literal that only reads its variables, by a typed read
+// (`$x:int`), and that names nothing of the frame of a function, which the
+// caller does not have (`argc`, `self`, `L`, ...).
+static int inl_nat (Expr* e) {
+    static const char* FRAME[] = {
+        "argc", "argv", "self", "SELF", "L", "D", "t", "tr", "k", "b",
+        "base", NULL
+    };
+    const char* s;
+    NatKind kind = nat_kind(e->tk.str, &s);
+    if (kind==NAT_PRE || kind==NAT_ONCE || kind==NAT_OLD || kind==NAT_ERR) {
+        return 0;
+    }
+    while (*s != '\0') {
+        if (*s=='"' || *s=='\'') {
+            char q = *s++;
+            while (*s!='\0' && *s!=q) {
+                s += (*s=='\\' && s[1]!='\0') ? 2 : 1;
+            }
+            s += (*s != '\0');
+        } else if (*s == '$') {
+            int len = nat_id(s+1);
+            if (len>0 && nat_ty(s+1+len)<0) {
+                return 0;
+            }
+            s += 1 + len;
+            while (isalnum((unsigned char)*s) || *s=='_' || *s==':') {
+                s++;
+            }
+        } else if (isalpha((unsigned char)*s) || *s=='_') {
+            const char* id = s;
+            while (isalnum((unsigned char)*s) || *s=='_') {
+                s++;
+            }
+            int len = (int)(s - id);
+            if (id[0]=='n' && len>1 && strspn(id+1,"0123456789")==(size_t)(len-1)) {
+                return 0;
+            }
+            for (int i=0; FRAME[i]!=NULL; i++) {
+                if ((int)strlen(FRAME[i])==len && !strncmp(FRAME[i],id,len)) {
+                    return 0;
+                }
+            }
+        } else if (isdigit((unsigned char)*s)) {
+            while (isalnum((unsigned char)*s) || *s=='_' || *s=='.') {
+                s++;
+            }
+        } else {
+            s++;
+        }
+    }
+    return 1;
+}
+
+static int inl_plain (Expr* fn, Expr* e) {
+    switch (e->tag) {
+        case E_NAT:
+            return inl_nat(e);
+        case E_BLOCK:
+            for (int i=0; i<e->u.block.es.n; i++) {
+                if (!inl_plain(fn, e->u.block.es.v[i])) {
+                    return 0;
+                }
+            }
+            return 1;
+        case E_IFS:
+            if (e->u.ifs.head!=NULL && !inl_plain(fn, e->u.ifs.head)) {
+                return 0;
+            }
+            for (int i=0; i<e->u.ifs.n; i++) {
+                Case* c = &e->u.ifs.cases[i];
+                if (c->test || (c->cnd!=NULL && !inl_plain(fn, c->cnd)) ||
+                    !inl_plain(fn, c->body))
+                {
+                    return 0;
+                }
+            }
+            return 1;
+        case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
+        case E_CLK:
+            return 1;
+        case E_ACC: {
+            Var* v = e->var;
+            if (v==NULL || v->boxed) {
+                return 0;
+            }
+            return inl_par(fn,v) || v->csym!=NULL ||
+                (v->global && (NMODS==1 || v->mod==CUR));
+        }
+        case E_PARENS:
+            return inl_plain(fn, e->u.parens.e);
+        case E_UNO:
+            return !e->u.uno.shr && e->u.uno.mv==NULL &&
+                inl_plain(fn, e->u.uno.e);
+        case E_BIN:
+            return inl_plain(fn, e->u.bin.e1) && inl_plain(fn, e->u.bin.e2);
+        case E_INDEX:
+            return e->u.index.kind!=IDX_NEXT &&
+                inl_plain(fn, e->u.index.t) &&
+                (e->u.index.idx==NULL || inl_plain(fn, e->u.index.idx));
+        case E_CALL:
+            if (e->u.call.sp != SP_NONE || !inl_plain(fn, e->u.call.f)) {
+                return 0;
+            }
+            for (int i=0; i<e->u.call.es.n; i++) {
+                if (!inl_plain(fn, e->u.call.es.v[i])) {
+                    return 0;
+                }
+            }
+            return 1;
+        default:
+            return 0;
+    }
+}
+
+// The prototype of the function that a call may expand, or NULL.
+static Expr* inl_fn (Unit* u, Expr* e) {
+    Expr* f = e->u.call.f;
+    if (f->tag != E_ACC || f->var == NULL || u->proto->thread) {
+        return NULL;
+    }
+    Var* v = f->var;
+    if (!v->global || !(NMODS==1 || v->mod==CUR) || v->kind!=V_VAL ||
+        v->redef || v->nclauses>0 || v->env || v->csym!=NULL ||
+        v->boxed || v->def==NULL || v->def->tag!=E_PROTO)
+    {
+        return NULL;
+    }
+    Expr* fn = v->def;
+    if (fn->u.proto.task || fn->u.proto.dots || fn->u.proto.inl ||
+        fn->u.proto.thread || fn->u.proto.tag.str!=NULL ||
+        fn->proto==NULL || fn->vars==NULL)
+    {
+        return NULL;
+    }
+    // no expansion inside its own expansion
+    for (int i=0; i<NINL; i++) {
+        if (INL[i] == fn) {
+            return NULL;
+        }
+    }
+    if (NINL == INL_MAX) {
+        return NULL;
+    }
+    List* es = &fn->u.proto.blk->u.block.es;
+    if (es->n!=1 || !inl_plain(fn, es->v[0])) {
+        return NULL;
+    }
+    // one argument for each parameter, each a single value
+    List args = { 0, NULL };
+    flatten(&args, &e->u.call.es);
+    if (args.n != fn->u.proto.n) {
+        return NULL;
+    }
+    return fn;
+}
+
+// An argument that nothing changes while the body runs, which a parameter
+// may name with no copy: a literal, or a name that only this function
+// may assign (not in a box) or that nobody assigns.
+static int inl_fix (Unit* u, Expr* e) {
+    switch (e->tag) {
+        case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
+        case E_CLK:
+            return 1;
+        case E_ACC: {
+            Var* v = e->var;
+            return v!=NULL && !v->boxed && v->csym==NULL &&
+                ((!v->global && v->proto==u->proto) ||
+                 (v->global && v->kind==V_VAL && !v->redef &&
+                  (NMODS==1 || v->mod==CUR)));
+        }
+        default:
+            return 0;
+    }
+}
+
+static void gen_expand (Unit* u, Expr* e, Expr* fn, Dst d) {
+    List args = { 0, NULL };
+    flatten(&args, &e->u.call.es);
+    int n = fn->u.proto.n;
+    Opnd* xs = xalloc((n+1) * sizeof(Opnd));
+    for (int i=0; i<n; i++) {
+        if (inl_fix(u, args.v[i])) {
+            xs[i] = opnd_c(gen_expr(u, args.v[i]).c);
+        } else {
+            xs[i] = opnd_tmp(u);
+            gen(u, args.v[i], dst_slot(xs[i].c));
+        }
+    }
+    // the parameters name the arguments, for the body only
+    Var* ps = xalloc((n+1) * sizeof(Var));
+    for (int i=0; i<n; i++) {
+        Var* p = fn->vars[i];
+        ps[i] = *p;
+        p->proto = u->proto;
+        p->level = (u->level > 0) ? u->level : 0;
+        if (xs[i].tmp >= 0) {
+            p->slot = xs[i].tmp;
+        } else {
+            p->csym = xs[i].c;
+        }
+    }
+    int lin = lin_of(e->tk);
+    Expr* body = fn->u.proto.blk->u.block.es.v[0];
+    int up = u->cleanup;
+    int cl = ++u->nlabels;
+    u->cleanup = cl;
+    INL[NINL++] = fn;
+    out(u, "a_lin = %s;", lin_c(lin_of(body->tk)));
+    gen(u, body, d);
+    NINL--;
+    u->cleanup = up;
+    for (int i=0; i<n; i++) {
+        Var* p = fn->vars[i];
+        p->proto = ps[i].proto;
+        p->slot  = ps[i].slot;
+        p->level = ps[i].level;
+        p->csym  = ps[i].csym;
+    }
+    // a failure in the body gives the line of the call, as `a_call`
+    out(u, "if (0) {");
+    out0(u, "CL_%d: A_UNUSED;", cl);
+    out(u, "    if (st == A_ERROR) a_call_trace(%s);", lin_c(lin));
+    out(u, "    goto CL_%d;", up);
+    out(u, "}");
+    out(u, "a_lin = %s;", lin_c(lin));
+    for (int i=0; i<n; i++) {
+        opnd_rel(u, xs[i]);
+    }
+}
+
 static void gen_call (Unit* u, Expr* e, Dst d) {
     switch (e->u.call.sp) {
         case SP_NONE:
@@ -2811,6 +3071,12 @@ static void gen_call (Unit* u, Expr* e, Dst d) {
         }
         default:
             err(e->tk, "statement not implemented");
+    }
+
+    Expr* fn = inl_fn(u, e);
+    if (fn != NULL) {
+        gen_expand(u, e, fn, d);
+        return;
     }
 
     Opnd f;

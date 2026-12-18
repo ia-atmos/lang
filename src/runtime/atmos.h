@@ -1150,6 +1150,10 @@ static inline int a_dots (int argc, AVal* argv, int npar) {
 // Otherwise, the stack is unwound to `base`.
 AStatus a_call (AVal f, int base);
 
+// A call expanded in place failed at the line `lin` (inline): the trace
+// gives it, as `a_call` does.
+void a_call_trace (int lin);
+
 ///////////////////////////////////////////////////////////////////////////////
 // TASKS
 ///////////////////////////////////////////////////////////////////////////////

@@ -1,0 +1,6 @@
+false	invalid operation '+' : expected number : got nil
+==> ERROR:
+ |  inline-err-01.atm:5 (call)
+ |  inline-err-01.atm:3 (call)
+ v  inline-err-01.atm:2 (throw)
+==> invalid operation '+' : expected number : got nil

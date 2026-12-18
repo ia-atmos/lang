@@ -1,0 +1,23 @@
+;; an argument is evaluated once, before the body, even if unused
+var c = 0
+func next () { set c = c + 1 ; c }
+func dbl (x) { x + x }
+func none (x) { :none }
+print(dbl(next()), c)
+print(none(next()), c)
+;; the parameter holds the value of the argument, not its name
+var g = 1
+func side () { set g = 10 ; 0 }
+func add (a, b) { a + b }
+func h (x) { add(side(), x) }
+print(h(g), g)
+;; the body sees the globals of the function
+val k = 100
+func plus (x) { x + k }
+do {
+    val j = 1
+    print(plus(j))
+}
+;; recursion is not expanded in itself
+func down (n) { (n == 0) || down(n - 1) }
+print(down(3))

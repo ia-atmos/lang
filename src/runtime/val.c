@@ -929,6 +929,14 @@ void a_nat_close (AVal v) {
 #define A_CALLS_MAX 5000
 static A_TLS int CALLS = 0;
 
+void a_call_trace (int lin) {
+    if (TRACE_N < TRACE_MAX) {
+        TRACE_CALLS[TRACE_N++] = lin;
+    } else {
+        TRACE_MORE = 1;
+    }
+}
+
 AStatus a_call (AVal f, int base) {
     if (f.type != A_FUNC) {
         a_settop(base);

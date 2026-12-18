@@ -1,0 +1,23 @@
+;; a call of a func whose body is one plain expression is expanded in
+;; place: the same values as a call
+import bit, math
+func id (x) { x }
+func has (flags, f) { bit.and(flags, f) != 0 }
+func dist (a, b) { math.abs(a - b) }
+func touches (a, b) { (a.x < b.x+b.w) && (b.x < a.x+a.w) }
+func two (x) { id(x) }
+func pair (x) { (x, x+1) }
+func twice (x) { pair(x) }
+val p = [x=1, w=4]
+val q = [x=3, w=4]
+print(id(1), id(nil), has(5, 4), has(5, 2), dist(3, 10))
+print(touches(p, q), touches(p, [x=9, w=1]))
+print(two(:x))
+val r1, r2 = twice(10)
+print(r1, r2)
+print(id(1, 2), id())
+var n = 0
+loop i in 5 {
+    if has(i, 1) { set n = n + id(i) }
+}
+print(n)

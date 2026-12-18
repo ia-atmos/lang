@@ -1,0 +1,16 @@
+;; an if of expressions and native code that reads its parameters by type
+;; are expanded too (doom: `abs`, the accessors of sectors)
+```:prelude.c
+static int heights[4] = { 10, 20, 30, 40 };
+```
+func abs (v) { if v < 0 => -v => v }
+func sign (v) { ifs { v < 0 => -1 ; v > 0 => 1 ; else => 0 } }
+func height (s) { `:number.integer heights[$s:int]` }
+func set_height (s, h) { `heights[$s:int] = $h:int;` }
+func rawi (x) { `:number.integer $x.u.i` }
+func nargs (x) { `:number.integer argc` }
+print(abs(-3), abs(4), sign(-9), sign(0), sign(2))
+set_height(2, abs(-35))
+print(height(0), height(2))
+print(rawi(7), nargs(1))
+print(catch true { height(:x) })

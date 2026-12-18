@@ -1,0 +1,13 @@
+;; in a task, with its locals and parameters as arguments
+func near (a, b) { (a - b) < 3 }
+task T (x) {
+    var y = x
+    loop {
+        val e = await :step
+        set y = y + e.d
+        print(near(y, x), near(x, 0))
+    }
+}
+spawn T(1)
+emit :step [d=1]
+emit :step [d=5]
