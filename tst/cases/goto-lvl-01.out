@@ -1,0 +1,9 @@
+true	false	::top::
+false	true	false
+false	invalid path : incomplete path
+false	invalid path : incomplete path
+true	true
+false	false	true	::after::
+true	true
+0
+2

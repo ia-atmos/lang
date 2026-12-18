@@ -1,0 +1,55 @@
+;; The label before a level is optional (atmos-goto G14): `??` sees the
+;; labels inside at any depth; `data.at` is an error while a trail is at
+;; one of them, since no path names it; a goto inside the level is local.
+import data
+task T () {
+    ::top::
+    await :go
+    do {
+        ::x::
+        await :a
+        par :all {
+            ::p::
+            await :b
+        } with {
+            await :c
+        }
+    }
+    ::after::
+    await :never
+}
+pin t = spawn T()
+print(t ?? ::top::, t ?? ::x::, data.at(t))
+emit :go
+print(t ?? ::top::, t ?? ::x::, t ?? ::p::)
+print(catch true { data.at(t) })
+print(catch true { data.at(t, ::x::) })
+emit :a
+emit :b
+print(t ?? ::x::, t ?? ::p::)
+emit :c
+print(t ?? ::x::, t ?? ::p::, t ?? ::after::, data.at(t))
+task W () {
+    ::w::
+    spawn {
+        await :d
+        do {
+            ::deep::
+            await :never
+        }
+    }
+    await :never
+}
+pin w = spawn W()
+emit :d
+print(w ?? ::deep::, w ?? ::w::)
+func f () {
+    loop i in [1, 2, 3] {
+        if i == 1 {
+            goto ::continue::
+        }
+        print(i)
+        ::continue::
+    }
+}
+f()

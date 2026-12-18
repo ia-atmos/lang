@@ -1,5 +1,7 @@
 task T () {
+    goto ::x::
     do {
         ::x::
+        await :never
     }
 }

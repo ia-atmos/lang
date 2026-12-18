@@ -105,6 +105,9 @@ typedef struct Unit {
     int    nccl;
     char** ent;
     int    nent;
+    // the last label of the trail where the code being generated is, as
+    // `tr->lab` holds it (0: none; negative: its statement ended)
+    int    slab;
 } Unit;
 
 // Static description of a trail: its C function, parent, and the
@@ -1304,6 +1307,8 @@ typedef struct Blk {
     int pc0;
     int cdep;
     int root;
+    // the last label of the trail before the block (Unit.slab)
+    int slab0;
 } Blk;
 
 static Blk blk_open (Unit* u) {
@@ -1318,6 +1323,7 @@ static Blk blk_open (Unit* u) {
     b.pc0   = u->npcs;
     b.cdep  = u->nccl;
     b.root  = u->orph;
+    b.slab0 = u->slab;
     u->box  = 0;
     u->cleanup = b.cl;
     u->defs  = NULL;
@@ -1371,11 +1377,14 @@ static void blk_close (Unit* u, Blk b, Dst d, Hnd h) {
     // a goto to a label of the block lands before it ends (atmos-goto)
     if (b.lid >= 0) {
         gen_land(u, b);
-        // the trail is back at the label before the statement of the
-        // block, for `data.path`; the outermost block of a trail keeps
-        // its last label, as the end of a branch of a `par :all`
+        // the trail is back at its last label before the block: the
+        // label of the statement of the block, or an earlier one when the
+        // statement has none (atmos-goto G14), for `data.at`; the
+        // outermost block of a trail keeps its last label, as the end of
+        // a branch of a `par :all`
         if (u->task && !b.root) {
-            out(u, "tr->lab = %d;", u->proto->lblkhold[b.lid] + 1);
+            out(u, "tr->lab = %d;", b.slab0);
+            u->slab = b.slab0;
         }
     }
 
@@ -1652,6 +1661,7 @@ static void gen_block_x (Unit* u, List* es, Dst d, Hnd h) {
             // for who awaits at the label (events P5); `data.path` gives
             // the label all the same
             out(u, "tr->lab = %d;", -(es->v[i-1]->u.label.id + 1));
+            u->slab = -(es->v[i-1]->u.label.id + 1);
         }
         if (i < es->n-1) {
             // an unpinned task that the statement dropped is aborted
@@ -1716,6 +1726,7 @@ static void gen_label (Unit* u, Expr* e, Dst d) {
         // the last label of the trail, for `data.path`; it is an event at
         // the task, for who awaits at it (events P4)
         out_try(u, "a_label(t, tr, %d)", e->u.label.id + 1);
+        u->slab = e->u.label.id + 1;
     }
     store_void(u, d);
 }
@@ -4255,6 +4266,11 @@ static Opnd gen_expr (Unit* u, Expr* e) {
 
 // Compiles any expression against a destination.
 static void gen (Unit* u, Expr* e, Dst d) {
+    if (e->lab1>0 && u->proto->labels[e->lab1-1].e->tk.str[0]=='\0') {
+        // the label with no name of a level (atmos-goto G14): no code,
+        // only its trail
+        u->proto->labels[e->lab1-1].trail = u->trail;
+    }
     switch (e->tag) {
         case E_CALL:
             gen_call(u, e, d);
