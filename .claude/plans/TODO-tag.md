@@ -45,7 +45,7 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
   127, 31, 15). Prototype: the index stays in the header, a_tag_codes
   and a_tag_masks by index; `under` is one mask compare; a fifth level or
   a full group stops the program ("more than 4 levels", "too many tags
-  under :X"); cases tag-err-03, tag-err-04. `??` measured: a tie with
+  under :X"); cases tag-err-08, tag-err-09. `??` measured: a tie with
   main, within the noise.
 
 ## Settled by the session, to be confirmed
