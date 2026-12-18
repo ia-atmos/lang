@@ -14,3 +14,6 @@
   or the letter and may add to it (the author, 2026-12-16, in doom:
   "nao gosto destes prompts de botao. prefiro somente texto. com opcoes
   sempre enumeradas").
+- Number every point of a list, and every open question, so that he can
+  refer to each by its number (the author, 2026-12-18, in atmos:
+  "Numere sempre os pontos").
