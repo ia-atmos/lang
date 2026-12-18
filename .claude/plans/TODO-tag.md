@@ -13,7 +13,7 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#2` | How a program reaches the tag: `t.tag` and `t@"tag"` both reach the header, only `t.tag`, or a new form | Decided 2026-11-22: `#2a` (his answer: "A"); on the branch `tag-rebased` |
 | `#3` | What a tag may hold: a string or nil only (the prototype), or any value | Decided 2026-11-22: `#3a` (his answer: "a"); on the branch |
 | `#4` | Whether a tag is its own type at run time, or stays a string (`:x == 'x'`) | Decided 2026-11-22: `#4a` (his answer: "a"), a string as today |
-| `#6` | T1 (from `atmos-native`, atmos#224, 2026-12-18): the types as the first tags, at fixed indexes, so that `is.type` is the walk of `a_tag_under` | Prototype on `tag`; measured; put to him, recommended `#6a` |
+| `#6` | T1 (from `atmos-native`, atmos#224, 2026-12-18): the types as the first tags, at fixed indexes, so that `is.type` is the walk of `a_tag_under` | Prototype on `tag-types`; measured; put to him, recommended `#6a` |
 | `#7` | T2: bit-prefix codes for the hierarchy of tags | After `#6`; recommended `#7b` (no) |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
@@ -23,7 +23,7 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 
 ## Reopened 2026-12-18 (atmos-native, atmos#224)
 
-- `#6` T1. Prototype on the branch `tag` (on main ccf2541): the 32 type
+- `#6` T1. Prototype on the branch `tag-types` (on main ccf2541): the 32 type
   names (`nil` ... `dead.slice.table`) are registered first (A_TY_*),
   `a_type_id(v)` gives the index of the type with its subtype, and
   `a_is_type` is `j<=A_TY_LAST` then the parent walk. Measured (20M
