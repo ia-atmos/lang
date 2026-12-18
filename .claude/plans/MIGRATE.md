@@ -1,0 +1,169 @@
+# Migrating a program to the current lang main
+
+Kept by the session `atmos`. Written on 2026-12-18 from the merges on lang
+main since 2026-12-17 (`git log --merges`), checked against `doc/manual.md`
+and `src/runtime/atmos.h` at that date. Each item gives the commit where it
+entered, the rule, a search pattern, and whether a program that misses it
+still compiles.
+
+**Silent** marks a change that compiles and changes behavior: a test that
+became always false, an await that never wakes, a value with another shape.
+Search for every silent pattern by hand; the compiler will not point at
+them.
+
+Start from the commit your project pins (`tools/setup.sh`, `lang.pin`,
+README or CI). Skip the items at or before that commit. Then go through the
+rest in order, with the suite identical, plain and ASAN, after each group.
+
+Where this file and the manual disagree, the manual wins; tell `atmos`.
+
+Patterns are for `rg -n` over your `*.atm` (and `*.c`, `*.h` for the C
+items).
+
+---
+
+## 1. Events and fields (a18129be, 2026-12-17)
+
+1. `pub` as "the public value of a task" is gone, and came back in item 4
+   as the self reference. The net change from before a18129be: a task's
+   data are fields, `set pub.x = v` inside, `t.x` outside.
+   - `t.pub.x` → `t.x`; `t.pub` → name the field (`t.rect`).
+   - `set pub = v` with a non-table `v` → `set pub.v = v` (name it after
+     what it holds).
+   - Pattern: `\.pub\b`, `set +pub *= *[^\[]`
+2. `t.ret` is gone: `val v = await t`. Pattern: `\.ret\b`
+3. `await t` and `await T()` give the value(s) of the task; `await :any ts`
+   gives `t` and the values; `await :all ts` gives nothing.
+   - **Silent** where a site took a pair from `await T()` and the task
+     returns one value: the second name is `nil`.
+   - Pattern: `val +\w+, *\w+ *= *await\b`
+4. `emit @:task e` is an error. An emit with no `@` is local to the task;
+   `emit @pub e` is at the place of the task (also seen by `await @t` from
+   outside). Pattern: `@:task`
+5. New, no migration: `await @t :x`, `emit @t :x`, `await :any @ts :x`,
+   `await :all @ts :x`; natives as places (`emit @n :x`, `atm_emit_to`).
+
+## 2. Multiple values (25f67258, 2026-12-17)
+
+1. **Silent:** `escape :X, v` gives `:X, v`, so `val x = do :X {...}` takes
+   the tag. Write `val _, x = do :X {...}`. env-ray's gorillas broke this
+   way (`escape :fly, nil` made a tag that is truthy).
+   - Pattern: `escape[ (]+:[A-Za-z.]+ *,`, then read each `do :X` that
+     receives it.
+2. New, no migration: `emit :X, a, b`, `val e, a, b = await :X`, n values
+   from a task, `filter \(e, a, b)`, `if f() => \(ok, v)`.
+3. The values after a time (`emit 10ms, x`) are ignored.
+
+## 3. `tag(:x)` is `:x` (4794f540, 2026-12-17)
+
+1. **Silent:** `tag(v) == nil` no longer says "v is a tag". No port had it
+   on 2026-12-17. Pattern: `tag\([^)]*\) *(==|!=) *nil`
+2. `is.tag(:x.y, :x)` is true.
+
+## 4. `pub` is the running task (2bbc8ab6, 2026-12-17)
+
+1. Inside a task body, `pub` is the task: `task.x` → `pub.x`,
+   `@task` → `@pub`, `task` as a value → `pub` (`spawn Kid(pub)`,
+   `val me = pub`). `task` as a value no longer compiles.
+   - Keep `task` as a table key (`[task=...]`, `t.task`).
+   - Pattern: `\btask\.[a-z_]`, `@task\b`, `[(,=] *task *[),]`
+2. `set pub = [...]` replaces the whole field table; a non-table is an
+   error; `nil` clears it. Optional: a record set field by field at the
+   start of a task can become one `set pub = [...]`.
+3. `val pub` / `var pub` is an error: rename the local.
+4. Inside `spawn {...}` and `pin t = spawn {...}`, `pub` is the owner.
+
+## 5. Goto tags, `??` on labels, `data.at` (c2146385, 2026-12-18)
+
+1. A label is a goto tag `::x::` (type `:tag.goto`).
+   - `goto :x` → `goto ::x::` (an error otherwise).
+   - A saved or passed path: `:x` → `::x::`; a tagged path
+     `:a [:b, true]` → `[::a::, [::b::, true]]`.
+   - Pattern: `goto +:[a-z]`
+2. `data.path` → `data.at` (an error otherwise). Pattern: `data\.path\b`
+3. **Silent:** an ended task's path is `::done::`, no longer `:done`.
+   `data.at(t) == :done` and `p != :done` are always false/true.
+   Pattern: `[=!]= *:done\b`
+4. **Silent:** `await @t :lbl` is now an event named `:lbl`, not the label:
+   it never wakes. Write `await @t ::lbl::` (a goto tag only, no path).
+   `await @t :done` is an event too; the end is `::done::` (or `await t`).
+   Pattern: `await +@\S+ +:[a-z]` then read each.
+5. New: `t ?? ::x::` is true when `t` is at label `x`, anywhere in its
+   current path (also below a label after a declaration, 405299ac).
+   Replace reads of a path by position:
+   `tag(data.path(t)@0) == :down` → `t ?? ::down::`.
+   Pattern: `data\.(path|at)\([^)]*\)@`
+6. `v ?? ::x::` with a `v` that is not a task is an error.
+7. Saves: a whole path is still `data.at(t)`, dumped and given back to a
+   `goto`; its text format changed (item 5.1). Old saves do not load as
+   they are.
+
+## 6. The label before a level is optional (0b6f57e7, 2026-12-18)
+
+1. Labels that existed only so that a label inside a level could be
+   reached may go.
+2. A `goto` into a level with no label is a compile error.
+3. `data.at(t)` gives `invalid path : incomplete path` while a trail is at
+   a label inside such a level.
+
+## 7. Value type names in C (84e60b00 and 44750eb1, 2026-12-18)
+
+Natives and C files. The old names fail to build, and the error names the
+new one (`A_INTEGER_was_renamed_to_A_NUMBER_INTEGER`).
+
+| old | new |
+|---|---|
+| `A_BOOL` | `A_BOOLEAN` |
+| `A_INT`, `A_INTEGER` | `A_NUMBER_INTEGER` |
+| `A_NUM`, `A_FLOAT` | `A_NUMBER_FLOAT` |
+| `A_STR`, `A_STR_OF` | `A_BYTES`, `A_BYTES_OF` |
+| `A_TAB`, `A_TAB_OF` | `A_TABLE`, `A_TABLE_OF` |
+| `A_FUNC`, `A_FUNC_OF` | `A_FUNCTION`, `A_FUNCTION_OF` |
+| `A_NAT`, `A_NATIVE` | `A_NATIVE_RESOURCE` |
+| `A_NAT_OF` | `A_NATIVE_OF` |
+| `A_PTR` | `A_NATIVE_POINTER` |
+| `A_TIME_US` | `A_CLOCK_US` |
+| `AReal` | `AFloat` |
+
+Pattern: `\bA_(BOOL|INT|NUM|STR|TAB|FUNC|NAT|INTEGER|FLOAT|PTR|NATIVE|TIME_US)\b|\bAReal\b`
+
+## 8. Types, `::dead::` and `::done::` (b7ff856a and 44750eb1, 2026-12-18)
+
+1. The type of a value is constant: a dead table is still a `:table`.
+2. **Silent:** `v ?? :dead` and `v ?? :dead.<kind>` are always false. Write
+   `v ?? ::dead::` (or `is.dead(v)`). Sites found on 2026-12-18: env-ray 4
+   game guards, ray-lessmilk 2, env-sdl 2 tests.
+   Pattern: `\?\? *:dead\b`
+3. **Silent:** `t ?? :xtask.done` → `t ?? ::done::` (or
+   `data.status(t) == :done`). env-pico rocks had it (and env-web's copy).
+   Pattern: `:xtask\.done`
+4. `t ?? ::done::` and `data.status(t)` on a dead task are errors
+   (`invalid ?? : unexpected dead task`).
+5. The text of `type(v)` changed (subtypes): a test or a print of it
+   changes. Pattern: `type\(` then read each comparison or print.
+6. Natives are `:native.resource`; `type(x) ?? :native` is still true.
+
+## 9. Runtime changes with no edit (for the record)
+
+- Emit at a place (767899e6): the inside of the place reacts first, in
+  tree order, then who awaits it from outside. **Silent** in one case: an
+  `await @pub :X` inside `t` now wakes before a reaction of `t` that would
+  end it (before, it was lost).
+- A place taken out of its block by `set :out`, or held by a module, is
+  awaited anywhere (238bd7c9).
+- Tables and mutable bytes are places (fbfeec15); constants and slices are
+  refused as places.
+- A light pointer `:native.pointer` (f45fecda): `a_ptr(p)`, `A_PTR_OF`,
+  `$x:pointer`; not a place, not dumped.
+- One-expression funcs of the same module are inlined (7e64da4b); traces
+  unchanged.
+- A build holds a lock on its directory (a782c5fc).
+
+## 10. Checklist
+
+1. Move the pin. Build: fix every compile error with items 1, 4, 5, 7.
+2. Search every **Silent** pattern (2.1, 3.1, 5.3, 5.4, 8.2, 8.3, 8.5, 1.3)
+   and read each hit.
+3. Suite identical, plain and ASAN; or explain each difference.
+4. Small commits; report to `atmos` once: the commit, the number of sites,
+   the result.
