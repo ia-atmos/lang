@@ -24,6 +24,7 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#14` | Merge of `tag-types` (`#6` to `#13`, steps 1 to 3 and the manual) | Decided 2026-12-18: approved (his "A"); merged on main as 44750eb1 (atmos-lang), ISSUES-atmos row 224 at 0e2483fd |
 | `#15` | From `atmos-values` (his "sim"): pointer and tag swapped, `native` on the frontier, so that the byte of a native pointer is its code | Decided 2026-12-18: now, with the merge (his "troca ponteiro e tag ja, junto com o merge"); done, head ffe3c885 with the fix of :clock (his "4.1" in atmos-lang) |
 | `#16` | From `atmos-values`: `nil` with a byte of its own, byte 0 invalid, so that byte == code for every type | Decided 2026-12-18: adopt (his "sim"), a step of its own on the branch `tag-nil` (his "B" over the offset byte + 8): nil is (1<<3), byte 0 is A_INVALID; zeroed memory is made nil where read (globals A_NIL_INIT, the generated globals and constants, frames, trails, patterns, roots, threads); A_CHK stops on a value of byte 0 in the builds of the tests |
+| `#17` | Merge of `tag-nil` (`#16`) | Decided 2026-12-18: approved (his "A"); handed to `atmos-lang` |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
 ## A. Waiting for the author (one at a time)
