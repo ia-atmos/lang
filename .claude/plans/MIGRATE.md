@@ -30,7 +30,7 @@ items).
    - `t.pub.x` → `t.x`; `t.pub` → name the field (`t.rect`).
    - `set pub = v` with a non-table `v` → `set pub.v = v` (name it after
      what it holds).
-   - Pattern: `\.pub\b`, `set +pub *= *[^\[]`
+   - Pattern: `\.pub\b`, `set +pub *= *[^\[ ]`
 2. `t.ret` is gone: `val v = await t`. Pattern: `\.ret\b`
 3. `await t` and `await T()` give the value(s) of the task; `await :any ts`
    gives `t` and the values; `await :all ts` gives nothing.
@@ -57,7 +57,8 @@ items).
 ## 3. `tag(:x)` is `:x` (4794f540, 2026-12-17)
 
 1. **Silent:** `tag(v) == nil` no longer says "v is a tag". No port had it
-   on 2026-12-17. Pattern: `tag\([^)]*\) *(==|!=) *nil`
+   on 2026-12-17; on 2026-12-18 pico-slides has `tag(n) != nil` after an
+   `is(n, :table)` (fine). Pattern: `tag\([^)]*\) *(==|!=) *nil`
 2. `is.tag(:x.y, :x)` is true.
 
 ## 4. `pub` is the running task (2bbc8ab6, 2026-12-17)
@@ -83,7 +84,8 @@ items).
 2. `data.path` → `data.at` (an error otherwise). Pattern: `data\.path\b`
 3. **Silent:** an ended task's path is `::done::`, no longer `:done`.
    `data.at(t) == :done` and `p != :done` are always false/true.
-   Pattern: `[=!]= *:done\b`
+   Pattern: `[=!]= *:done\b`, then read each: it also finds events and
+   states named `:done` (pico-1oom has 5), which stay.
 4. **Silent:** `await @t :lbl` is now an event named `:lbl`, not the label:
    it never wakes. Write `await @t ::lbl::` (a goto tag only, no path).
    `await @t :done` is an event too; the end is `::done::` (or `await t`).
@@ -97,19 +99,40 @@ items).
 7. Saves: a whole path is still `data.at(t)`, dumped and given back to a
    `goto`; its text format changed (item 5.1). Old saves do not load as
    they are.
+8. A label name is unique in its whole task or function, also in blocks
+   that do not see each other (before, only among the labels in sight):
+   `invalid label : 'x' is already declared`. Rename one of them.
+9. A native that makes a label or a path for a `goto` uses `a_gtagz` /
+   `a_gtagn`, not `a_tagz` (doom's `gun_start`): a plain tag there is a
+   run-time error, `invalid goto : expected a goto tag`.
+   Pattern: `a_tagz\(` in natives, then read those that reach a `goto` or
+   a saved path.
+10. `t ?? ::x::` with a path on the right (`[::a::, [...]]`) is an error:
+    use `data.at(t, p)`.
 
 ## 6. The label before a level is optional (0b6f57e7, 2026-12-18)
 
 1. Labels that existed only so that a label inside a level could be
-   reached may go.
-2. A `goto` into a level with no label is a compile error.
-3. `data.at(t)` gives `invalid path : incomplete path` while a trail is at
-   a label inside such a level.
+   reached may go. The error `invalid label : expected a label before the
+   enclosing block` is gone.
+2. A `goto` into a level with no label is a compile error,
+   `invalid goto : ::x:: is in a level with no label`; a `goto` inside the
+   level to a label of it is fine.
+3. `data.at(t)` and `data.at(t, p)` give the run-time error
+   `invalid path : incomplete path` while a trail is at a label inside
+   such a level; `t ?? ::x::` and `await @t ::x::` see those labels.
 
 ## 7. Value type names in C (84e60b00 and 44750eb1, 2026-12-18)
 
-Natives and C files. The old names fail to build, and the error names the
-new one (`A_INTEGER_was_renamed_to_A_NUMBER_INTEGER`).
+Natives and C files, also the natives inside `*.atm` (backticks and
+preludes: env-esp32, env-iup, env-pico, env-ray, env-sdl, env-uv and
+env-web have them there). The old names fail to build, and the error names
+the new one (`A_INTEGER_was_renamed_to_A_NUMBER_INTEGER`). For `A_INT`,
+`A_NUM` and `A_NAT` the error names the name of the first rename
+(`A_INTEGER`, `A_FLOAT`, `A_NATIVE`), itself refused: go straight to this
+table. A compatibility define such as env-sdl's
+`#define A_CLOCK_US A_TIME_US` must go too. `a_tag_parents` is gone;
+`A_PTR_OF` keeps its name.
 
 | old | new |
 |---|---|
@@ -125,23 +148,45 @@ new one (`A_INTEGER_was_renamed_to_A_NUMBER_INTEGER`).
 | `A_TIME_US` | `A_CLOCK_US` |
 | `AReal` | `AFloat` |
 
-Pattern: `\bA_(BOOL|INT|NUM|STR|TAB|FUNC|NAT|INTEGER|FLOAT|PTR|NATIVE|TIME_US)\b|\bAReal\b`
+Pattern: `\bA_(BOOL|INT|NUM|STR|TAB|FUNC|NAT|INTEGER|FLOAT|PTR|NATIVE|TIME_US)\b|\bAReal\b`,
+over `*.c`, `*.h` and `*.atm`.
 
 ## 8. Types, `::dead::` and `::done::` (b7ff856a and 44750eb1, 2026-12-18)
 
 1. The type of a value is constant: a dead table is still a `:table`.
 2. **Silent:** `v ?? :dead` and `v ?? :dead.<kind>` are always false. Write
    `v ?? ::dead::` (or `is.dead(v)`). Sites found on 2026-12-18: env-ray 4
-   game guards, ray-lessmilk 2, env-sdl 2 tests.
+   game guards, ray-lessmilk 2, env-sdl 2 tests; at the ports' main late
+   on 2026-12-18, ray-lessmilk 2 remain.
    Pattern: `\?\? *:dead\b`
 3. **Silent:** `t ?? :xtask.done` → `t ?? ::done::` (or
-   `data.status(t) == :done`). env-pico rocks had it (and env-web's copy).
-   Pattern: `:xtask\.done`
+   `data.status(t) == :done`); `t ?? :xtask.running` and
+   `:xtask.suspended` → `data.status(t) == :running` (`:suspended`).
+   Sites at the ports' main late on 2026-12-18: env-web 3 (rocks), pico-1oom
+   3. Pattern: `:xtask\.`
 4. `t ?? ::done::` and `data.status(t)` on a dead task are errors
    (`invalid ?? : unexpected dead task`).
-5. The text of `type(v)` changed (subtypes): a test or a print of it
-   changes. Pattern: `type\(` then read each comparison or print.
-6. Natives are `:native.resource`; `type(x) ?? :native` is still true.
+5. **Silent:** the text of `type(v)` changed: a task is `:xtask` (no
+   longer `:xtask.running`, `:xtask.suspended`, `:xtask.done`), a dead
+   value has the type of its kind (no longer `:dead.<kind>`), a native is
+   `:native.resource` (item 8.6); numbers keep `:number.integer` and
+   `:number.float`. A comparison or a print of it changes.
+   Pattern: `type\(` then read each comparison or print.
+6. **Silent:** natives are `:native.resource` (f45fecda): `type(x) ?? :native`
+   is still true, but `type(x) == :native` is false.
+   Pattern: `(==|!=) *:native\b|:native *(==|!=)`
+7. **Silent:** a dead value keeps its type: on a dead table `x ?? :table`
+   is now true (it was false, the type was `:dead.table`); the same for
+   `:bytes`, `:xtask`, `:tasks`, `:function`. A test that relied on it to
+   tell a dead value apart goes to `x ?? ::dead::`. Pattern: read the
+   `?? :(table|bytes|xtask|tasks|function)` near the handling of dead
+   values.
+8. A tag has at most 4 levels, and a tag at most 255 children at level 2,
+   31 at level 3 and 7 at level 4 (65535 roots): more stops the program at
+   run time (`invalid tag : more than 4 levels : X`, `invalid tag : too
+   many tags under :X : N`). The ports fit on 2026-12-18 (max depth 4,
+   107 children under sdl-tux's `:level`); a tag from `to.tag(s, :name)`
+   with dots counts too, `to.tag(s, :hash)` makes roots.
 
 ## 9. Runtime changes with no edit (for the record)
 
@@ -161,9 +206,12 @@ Pattern: `\bA_(BOOL|INT|NUM|STR|TAB|FUNC|NAT|INTEGER|FLOAT|PTR|NATIVE|TIME_US)\b
 
 ## 10. Checklist
 
-1. Move the pin. Build: fix every compile error with items 1, 4, 5, 7.
-2. Search every **Silent** pattern (2.1, 3.1, 5.3, 5.4, 8.2, 8.3, 8.5, 1.3)
-   and read each hit.
-3. Suite identical, plain and ASAN; or explain each difference.
-4. Small commits; report to `atmos` once: the commit, the number of sites,
+1. Move the pin. Build: fix every compile error with items 1, 4, 5
+   (5.1, 5.2, 5.8), 6.2, 7.
+2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
+   8.5, 8.6, 8.7, and 9's emit order) and read each hit.
+3. Run every save, load and state test: the run-time errors are 5.6,
+   5.9, 5.10, 6.3, 8.4 and 8.8.
+4. Suite identical, plain and ASAN; or explain each difference.
+5. Small commits; report to `atmos` once: the commit, the number of sites,
    the result.
