@@ -152,7 +152,7 @@ typedef void (*Each) (AVal* x, void* ctx);
 
 static void each (AObj* o, Each f, void* ctx) {
     switch (o->type) {
-        case A_TAB: {
+        case A_TABLE: {
             ATab* t = (ATab*) o;
             for (uint32_t i=0; i<t->an; i++) {
                 f(&t->arr[i], ctx);
@@ -161,13 +161,13 @@ static void each (AObj* o, Each f, void* ctx) {
                 if (t->ents[i].v.type != A_NIL) {
                     f(&t->ents[i].k, ctx);
                     f(&t->ents[i].v, ctx);
-                } else if (t->ents[i].k.type < A_TAB) {
+                } else if (t->ents[i].k.type < A_TABLE) {
                     f(&t->ents[i].k, ctx);
                 }
             }
             break;
         }
-        case A_FUNC:
+        case A_FUNCTION:
         case A_TASK: {
             AFunc* fn = (AFunc*) o;
             for (int i=0; i<fn->ncap; i++) {
@@ -181,7 +181,7 @@ static void each (AObj* o, Each f, void* ctx) {
         case A_BOX:
             f(&((ABox*)o)->v, ctx);
             break;
-        case A_NAT: {
+        case A_NATIVE: {
             ANat* n = (ANat*) o;
             for (int i=0; i<n->nholds; i++) {
                 f(&n->holds[i], ctx);
@@ -250,18 +250,18 @@ static void adopt (AVal v) {
 // A frozen value, which goes by `&`: also a frozen function (#4c.1).
 static int is_frozen (AVal v) {
     return !A_DYN(v) || a_is_frozen(v) ||
-           (v.type==A_FUNC && A_FUNC_OF(v)->closed);
+           (v.type==A_FUNCTION && A_FUNCTION_OF(v)->closed);
 }
 
 // The text of a type for the messages.
 static const char* what (AVal v) {
-    if (v.type == A_FUNC) {
+    if (v.type == A_FUNCTION) {
         return "open function";
     }
-    if (v.type == A_STR) {
+    if (v.type == A_BYTES) {
         return a_is_frozen(v) ? "frozen string" : "mutable string";
     }
-    if (v.type == A_TAB) {
+    if (v.type == A_TABLE) {
         return a_is_frozen(v) ? "frozen table" : "mutable table";
     }
     return a_typename(v);
@@ -320,7 +320,7 @@ static void res_chk (AVal* x, void* ctx) {
         }
         return;
     }
-    if ((x->type==A_FUNC && !A_FUNC_OF(*x)->closed) || x->type==A_NAT ||
+    if ((x->type==A_FUNCTION && !A_FUNCTION_OF(*x)->closed) || x->type==A_NATIVE ||
         x->type==A_SLICE || x->type==A_BOX)
     {
         *st = a_error("invalid thread : result : unexpected %s", what(*x));
@@ -750,8 +750,8 @@ static void shr_objs (AVal v, uint32_t mark, Objs* l) {
         }
     }
     objs_add(l, v.u.o);
-    if (v.type == A_TAB) {
-        ATab* t = A_TAB_OF(v);
+    if (v.type == A_TABLE) {
+        ATab* t = A_TABLE_OF(v);
         for (uint32_t j=0; j<t->an; j++) {
             shr_objs(t->arr[j], mark, l);
         }
@@ -776,7 +776,7 @@ static void shr_free (AShr* s) {
             l.v[i]->rc++;
         }
         for (int i=0; i<l.n; i++) {
-            if (l.v[i]->type == A_TAB) {
+            if (l.v[i]->type == A_TABLE) {
                 a_tab_clear((ATab*) l.v[i]);
             }
         }
@@ -962,7 +962,7 @@ static int pay_ok (uint32_t mark) {
         if (!A_DYN(v)) {
             continue;
         }
-        if (v.type != A_STR) {
+        if (v.type != A_BYTES) {
             return 0;
         }
         if (A_CLIN(v.u.o) == mark) {
@@ -1067,10 +1067,10 @@ static void audit_walk (Audit* a, AVal v, uint32_t mark) {
     objs_add(&a->l, v.u.o);
     a->in = realloc(a->in, a->l.cap * sizeof(int));
     a->in[a->l.n-1] = 1;
-    if (v.type != A_TAB) {
+    if (v.type != A_TABLE) {
         return;
     }
-    ATab* t = A_TAB_OF(v);
+    ATab* t = A_TABLE_OF(v);
     for (uint32_t j=0; j<t->an; j++) {
         audit_walk(a, t->arr[j], mark);
     }
@@ -1139,7 +1139,7 @@ static AStatus lock_out (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
     AVal sg = arg(argc, argv, 1);
-    int move = (sg.type==A_STR && A_STR_OF(sg)->len>0);
+    int move = (sg.type==A_BYTES && A_BYTES_OF(sg)->len>0);
     if (!A_DYN(v)) {
         a_pushc(v);
         return A_OK;
@@ -1196,7 +1196,7 @@ static AStatus unshare (AFunc* self, int argc, AVal* argv) {
             AObj* o = l.v[i];
             o->clin   = 0;
             o->pinned = 0;
-            if (o->type == A_TAB) {
+            if (o->type == A_TABLE) {
                 ATab* t = (ATab*) o;
                 for (uint32_t j=0; j<t->an; j++) {
                     if (A_DYN(t->arr[j]) && A_SHR_IS(t->arr[j].u.o)) {
@@ -1378,7 +1378,7 @@ int a_thr_ended (AVal v) {
 
 // The name `i` of the list "a,b,c", for a message.
 static const char* list_name (AVal names, int i, char* buf, size_t n) {
-    const char* s = (names.type == A_STR) ? A_STR_OF(names)->s : "";
+    const char* s = (names.type == A_BYTES) ? A_BYTES_OF(names)->s : "";
     for (; i>0 && *s!='\0'; s++) {
         if (*s == ',') {
             i--;
@@ -1399,7 +1399,7 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal f = arg(argc, argv, 0);
     AVal names = arg(argc, argv, 1);
-    if (f.type != A_FUNC) {
+    if (f.type != A_FUNCTION) {
         return a_error("invalid thread : expected function : got %s",
             a_typename(f));
     }
@@ -1442,7 +1442,7 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
     AThread* t = calloc(1, sizeof(AThread));
     t->fn    = f;
     a_inc(f);
-    t->res   = (res.type==A_STR && A_STR_OF(res)->len>0) ? A_STR_OF(res)->s[0] : ' ';
+    t->res   = (res.type==A_BYTES && A_BYTES_OF(res)->len>0) ? A_BYTES_OF(res)->s[0] : ' ';
     t->nargs = nargs;
     t->args  = calloc((nargs > 0) ? nargs : 1, sizeof(AVal));
     for (int i=0; i<nargs; i++) {

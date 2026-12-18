@@ -1061,12 +1061,12 @@ static const char* scalar_init (Expr* v, int* k) {
             return "{ .type=A_NIL }";
         case E_BOOL:
             return !strcmp(v->tk.str,"true") ?
-                "{ .type=A_BOOL, .u.b=1 }" : "{ .type=A_BOOL, .u.b=0 }";
+                "{ .type=A_BOOLEAN, .u.b=1 }" : "{ .type=A_BOOLEAN, .u.b=0 }";
         case E_NUM: {
             // "a_int(...)" or "a_num(...)", with a constant inside
             const char* c = gen_num(v->tk.str);
             int i = !strncmp(c, "a_int(", 6);
-            return xfmt("{ .type=%s, .u.%s=%.*s }", (i ? "A_INT" : "A_NUM"),
+            return xfmt("{ .type=%s, .u.%s=%.*s }", (i ? "A_INTEGER" : "A_FLOAT"),
                 (i ? "i" : "n"), (int)strlen(c)-7, c+6);
         }
         case E_TAG:
@@ -2201,7 +2201,7 @@ static void gen_set_op (Unit* u, Expr* e) {
     if (!strcmp(op,"++")) {
         // a table or a string is extended in place; any other value is
         // rebound
-        out(u, "if (%s.type==A_TAB || %s.type==A_STR) {", cur.c, cur.c);
+        out(u, "if (%s.type==A_TABLE || %s.type==A_BYTES) {", cur.c, cur.c);
         u->ind++;
         out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
         out_try(u, "a_cat_set(%s, %s)", cur.c, v.c);
@@ -3346,7 +3346,7 @@ static Opnd gen_proto (Unit* u, Expr* e) {
         const char* name = gen_func(e);
         out(u, "a_set(&%s, a_func(%s, %d));", d.c, name, p->ncaps);
         if (p->closed) {
-            out(u, "A_FUNC_OF(%s)->closed = 1;", d.c);
+            out(u, "A_FUNCTION_OF(%s)->closed = 1;", d.c);
         }
     }
     if (e->u.proto.tag.str != NULL) {
@@ -3355,7 +3355,7 @@ static Opnd gen_proto (Unit* u, Expr* e) {
             konst_tag(tg.str+1,tg.len-1));
     }
     for (int i=0; i<p->ncaps; i++) {
-        out(u, "a_cpy(&A_FUNC_OF(%s)->caps[%d], %s);",
+        out(u, "a_cpy(&A_FUNCTION_OF(%s)->caps[%d], %s);",
             d.c, i, var_raw(u,p->caps[i]));
     }
     if (p->ncaps > 0) {
@@ -3468,7 +3468,7 @@ static void gen_dots (Unit* u, Dst d) {
             case D_NONE:
                 break;
             case D_SLOT:
-                out(u, "a_cpy(&%s, a_tab_get(A_TAB_OF(L[%d]), a_int(0)));",
+                out(u, "a_cpy(&%s, a_tab_get(A_TABLE_OF(L[%d]), a_int(0)));",
                     d.slot, u->npar);
                 break;
             case D_MULTI:
@@ -4513,7 +4513,7 @@ static char* unit_c (int mod, const char* main) {
         // --debug=on: set before the first module, the environments
         // included, executes
         buf_add(&c, "    { AVal k = a_tagz(\"DEBUG\");\n");
-        buf_add(&c, "      a_tab_set(A_TAB_OF(atm_g_G), k, a_bool(1));\n");
+        buf_add(&c, "      a_tab_set(A_TABLE_OF(atm_g_G), k, a_bool(1));\n");
         buf_add(&c, "      a_dec(k); }\n");
     }
     if (multi) {

@@ -1042,7 +1042,7 @@ string or a non-string raises instead of being skipped. A number goes by
 
 ```
 ;; not
-`:number text_width(($s.type == A_STR) ? A_STR_OF($s)->s : "")`
+`:number text_width(($s.type == A_BYTES) ? A_BYTES_OF($s)->s : "")`
 
 ;; but
 `:number text_width($s:text)`

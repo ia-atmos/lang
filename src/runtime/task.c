@@ -33,16 +33,16 @@ static int     CLK_TICK = 0;
 static int64_t CLK_LATE = 0;
 
 AStatus a_clk_whole (AVal v, const char* what, int64_t* out) {
-    if (v.type == A_INT) {
+    if (v.type == A_INTEGER) {
         *out = (int64_t) v.u.i;
         return A_OK;
     }
     double d = a_dbl(v);
-    if (v.type!=A_NUM || d!=floor(d) || d!=d ||
+    if (v.type!=A_FLOAT || d!=floor(d) || d!=d ||
         d>=9223372036854775808.0 || d<-9223372036854775808.0)
     {
         return a_error("invalid %s : expected a whole number of units of time : got %s",
-            what, (v.type==A_NUM) ? "a fraction" : a_typename(v));
+            what, (v.type==A_FLOAT) ? "a fraction" : a_typename(v));
     }
     *out = (int64_t) d;
     return A_OK;
@@ -325,10 +325,10 @@ static AStr* path_head (AVal v, AVal* es) {
     if (A_GTAG_IS(v)) {
         return A_TAG_OF(v);
     }
-    if (v.type != A_TAB) {
+    if (v.type != A_TABLE) {
         return NULL;
     }
-    ATab* tb = A_TAB_OF(v);
+    ATab* tb = A_TABLE_OF(v);
     if (tb->elive!=0 || tb->an<1 || tb->an>2 || !A_GTAG_IS(tb->arr[0])) {
         return NULL;
     }
@@ -360,7 +360,7 @@ static AStatus at_chk (ATask* t, AVal q, const char* op, int top) {
     for (int i=0; i<t->desc->nlabels; i++) {
         if (goto_is(&ls[i], h)) {
             x = i;
-            if (qe.type!=A_TAB || (uint32_t)ls[i].n==A_TAB_OF(qe)->an) {
+            if (qe.type!=A_TABLE || (uint32_t)ls[i].n==A_TABLE_OF(qe)->an) {
                 break;
             }
         }
@@ -375,10 +375,10 @@ static AStatus at_chk (ATask* t, AVal q, const char* op, int top) {
     if (qe.type == A_NIL) {
         return A_OK;
     }
-    if (qe.type != A_TAB) {
+    if (qe.type != A_TABLE) {
         return a_error("invalid %s : expected a table of elements", op);
     }
-    ATab* tb = A_TAB_OF(qe);
+    ATab* tb = A_TABLE_OF(qe);
     if (ls[x].n == 0) {
         return a_error("invalid %s : unexpected elements for ::%s::", op,
             ls[x].name);
@@ -389,7 +389,7 @@ static AStatus at_chk (ATask* t, AVal q, const char* op, int top) {
     }
     for (uint32_t k=0; k<tb->an; k++) {
         AVal e = tb->arr[k];
-        if (e.type==A_BOOL && e.u.b) {
+        if (e.type==A_BOOLEAN && e.u.b) {
             continue;
         }
         AStatus st = at_chk(t, e, op, 0);
@@ -412,12 +412,12 @@ static int path_has (AVal p, AVal q) {
     }
     if (ph == qh) {
         int ok = 1;
-        if (qe.type == A_TAB) {
-            ATab* qt = A_TAB_OF(qe);
-            ATab* pt = (pe.type == A_TAB) ? A_TAB_OF(pe) : NULL;
+        if (qe.type == A_TABLE) {
+            ATab* qt = A_TABLE_OF(qe);
+            ATab* pt = (pe.type == A_TABLE) ? A_TABLE_OF(pe) : NULL;
             for (uint32_t k=0; ok && k<qt->an; k++) {
                 AVal e = qt->arr[k];
-                if (e.type==A_BOOL && e.u.b) {
+                if (e.type==A_BOOLEAN && e.u.b) {
                     continue;
                 }
                 ok = (pt!=NULL && k<pt->an && path_has(pt->arr[k], e));
@@ -427,8 +427,8 @@ static int path_has (AVal p, AVal q) {
             return 1;
         }
     }
-    if (pe.type == A_TAB) {
-        ATab* pt = A_TAB_OF(pe);
+    if (pe.type == A_TABLE) {
+        ATab* pt = A_TABLE_OF(pe);
         for (uint32_t k=0; k<pt->an; k++) {
             if (path_has(pt->arr[k], q)) {
                 return 1;
@@ -439,6 +439,10 @@ static int path_has (AVal p, AVal q) {
 }
 
 static AVal path_trail (ATask* t, int i);
+
+// path_trail for `??`: the labels where the task is, also those that may
+// not be entered, which a goto does not restore
+static int PATH_NOW = 0;
 
 // The task `t` is at the path `q` now (atmos#231 G1, G4): a task that
 // ended is at `::done::` only.
@@ -454,7 +458,9 @@ static int at_now (ATask* t, AVal q) {
     if (t->trs==NULL || t->desc->nlabels==0) {
         return 0;
     }
+    PATH_NOW = 1;
     AVal p = path_trail(t, 0);
+    PATH_NOW = 0;
     int ok = path_has(p, q);
     a_dec(p);
     return ok;
@@ -498,7 +504,7 @@ static int lab_under (const ALabelD* ls, int l, AStr* s) {
 // or it is at the label (atmos#231 G6).
 static int at_all_pass (ARoot* r, ATask* x) {
     if (r->seen.type!=A_NIL &&
-        a_tab_get(A_TAB_OF(r->seen), a_obj(&x->node.hdr)).type!=A_NIL)
+        a_tab_get(A_TABLE_OF(r->seen), a_obj(&x->node.hdr)).type!=A_NIL)
     {
         return 1;
     }
@@ -509,7 +515,7 @@ static int at_all_pass (ARoot* r, ATask* x) {
 // (events A8): a native, a table (vectors too) and mutable bytes
 // (atmos#230).
 static int at_val (AVal v) {
-    return v.type==A_NAT || v.type==A_TAB || v.type==A_STR;
+    return v.type==A_NATIVE || v.type==A_TABLE || v.type==A_BYTES;
 }
 
 // A constant may be one value for every instance of its code (a literal
@@ -517,10 +523,10 @@ static int at_val (AVal v) {
 // (atmos#230). A value frozen at run time is a place: only its identity
 // counts.
 static AStatus at_val_chk (AVal v, const char* op) {
-    if ((v.type==A_TAB || v.type==A_STR) &&
+    if ((v.type==A_TABLE || v.type==A_BYTES) &&
         (v.u.o->pinned==A_KONST ||
-         (v.type==A_TAB && A_TAB_OF(v)->frozen==A_CONST) ||
-         (v.type==A_STR && A_STR_OF(v)->frozen==A_CONST)))
+         (v.type==A_TABLE && A_TABLE_OF(v)->frozen==A_CONST) ||
+         (v.type==A_BYTES && A_BYTES_OF(v)->frozen==A_CONST)))
     {
         return a_error("invalid %s : unexpected constant", op);
     }
@@ -616,7 +622,7 @@ static void at_match (ARoot* r, AVal evt, int* done) {
                     if (r->seen.type == A_NIL) {
                         r->seen = a_tab();
                     }
-                    a_tab_set(A_TAB_OF(r->seen), EVT_AT, a_bool(1));
+                    a_tab_set(A_TABLE_OF(r->seen), EVT_AT, a_bool(1));
                 }
                 at_all_chk(r, done);
             }
@@ -732,7 +738,7 @@ static void pay_rets (ATask* t) {
         a_pay_addc(t->ret);
         return;
     }
-    ATab* tb = A_TAB_OF(t->ret);
+    ATab* tb = A_TABLE_OF(t->ret);
     for (int i=0; i<t->nret; i++) {
         a_pay_addc(a_tab_get(tb, a_int(i)));
     }
@@ -780,7 +786,7 @@ void a_task_ret (ATask* t, int n) {
     } else {
         AVal tb = a_tab();
         for (int i=0; i<n; i++) {
-            a_tab_set(A_TAB_OF(tb), a_int(i), vs[i]);
+            a_tab_set(A_TABLE_OF(tb), a_int(i), vs[i]);
         }
         t->ret  = tb;
         t->nret = n;
@@ -799,10 +805,10 @@ static AStatus pred (AVal f, int n, AVal* res) {
     for (int i=0; i<n; i++) {
         a_pushc(a_pay[i]);
     }
-    if (f.type==A_FUNC && A_FUNC_OF(f)->step) {
+    if (f.type==A_FUNCTION && A_FUNCTION_OF(f)->step) {
         // `await P -> f` (atmos-await): the native pull of the pipes,
         // which gives a boolean, called directly (see AFunc.step)
-        AFunc* g = A_FUNC_OF(f);
+        AFunc* g = A_FUNCTION_OF(f);
         AStatus st = g->fn(g, n, &a_stk[base]);
         *res = (st==A_OK && a_top>base+n) ? a_stk[a_top-1] : a_nil();
         a_settop(base);
@@ -872,13 +878,13 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 break;
             }
             switch (r->v.type) {
-                case A_BOOL:
+                case A_BOOLEAN:
                     r->kind = r->v.u.b ? PK_TRUE : PK_FALSE;
                     break;
-                case A_TAB:
+                case A_TABLE:
                     r->kind = PK_IS;
                     break;
-                case A_STR:
+                case A_BYTES:
                     r->kind = PK_IS;
                     break;
                 case A_TAG:
@@ -888,8 +894,8 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     }
                     r->kind = PK_IS;
                     break;
-                case A_INT:
-                case A_NUM:
+                case A_INTEGER:
+                case A_FLOAT:
                     r->kind = PK_CLK;
                     return leaf_start1(r, done);
                 case A_XTASK:
@@ -899,10 +905,10 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     return a_error("invalid await : invalid event pattern");
                 case A_TASKS:
                     return a_error("invalid await : unexpected tasks pool");
-                case A_FUNC:
+                case A_FUNCTION:
                     return a_error("invalid await : unexpected function");
 #ifdef ATM_THREAD
-                case A_NAT:
+                case A_NATIVE:
                     if (a_thr_is(r->v) || a_shr_is(r->v)) {
                         r->kind = PK_THR;
                         return leaf_start1(r, done);
@@ -1125,7 +1131,7 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
 #ifdef ATM_THREAD
         case PK_THR:
             // the handle itself, emitted by the loop (atm_thr_drain)
-            if (evt.type==A_NAT && evt.u.o==r->v.u.o) {
+            if (evt.type==A_NATIVE && evt.u.o==r->v.u.o) {
                 pay1(evt);
                 *done = 1;
             }
@@ -1538,7 +1544,7 @@ static int ctx_same (ATrail* a, ATrail* b) {
     }
     AVal x = a->x->cobj;
     AVal y = b->x->cobj;
-    return x.type==A_TAB && y.type==A_TAB && x.u.o==y.u.o;
+    return x.type==A_TABLE && y.type==A_TABLE && x.u.o==y.u.o;
 }
 
 // Adds a context to the chain, unless it passes no event now or its
@@ -1670,7 +1676,7 @@ static AStatus ctx_here (void) {
 static AStatus ctx_val (AVal v, AVal tag, AVal ken, AVal klv,
                         AVal* en, AVal* lv)
 {
-    if (v.type!=A_TAB || !a_is(v, tag)) {
+    if (v.type!=A_TABLE || !a_is(v, tag)) {
         return a_error("invalid context : expected :Context : got %s",
             a_typename(v));
     }
@@ -1683,9 +1689,9 @@ static AStatus ctx_val (AVal v, AVal tag, AVal ken, AVal klv,
         a_dec(*en);
         return A_ERROR;
     }
-    if (en->type!=A_FUNC || (lv->type!=A_FUNC && lv->type!=A_NIL)) {
+    if (en->type!=A_FUNCTION || (lv->type!=A_FUNCTION && lv->type!=A_NIL)) {
         AStatus st = a_error("invalid context : expected function : got %s",
-            a_typename(en->type!=A_FUNC ? *en : *lv));
+            a_typename(en->type!=A_FUNCTION ? *en : *lv));
         a_dec(*en);
         a_dec(*lv);
         return st;
@@ -1789,7 +1795,7 @@ AStatus a_trail_context_filt (ATask* t, int i, APatt** fs, int n) {
 }
 
 static AStatus ctx_fn_chk (const char* op, AVal f) {
-    if (f.type != A_FUNC) {
+    if (f.type != A_FUNCTION) {
         return a_error("invalid %s : expected function : got %s",
             op, a_typename(f));
     }
@@ -2570,12 +2576,12 @@ static AStatus cap_find (ATrail* tr, AVal evt, uint32_t time) {
 
 // The event is `:T [b]` for the tag of a `mute on`: `b` mutes.
 static int mute_evt (AVal mtag, AVal evt, int* on) {
-    if (mtag.type==A_NIL || evt.type!=A_TAB) {
+    if (mtag.type==A_NIL || evt.type!=A_TABLE) {
         return 0;
     }
-    AVal tag = a_tag_str(A_TAB_OF(evt)->hdr.tag);
-    AVal b = a_tab_get(A_TAB_OF(evt), a_int(0));
-    if (b.type!=A_BOOL || !a_is_sub(tag, mtag)) {
+    AVal tag = a_tag_str(A_TABLE_OF(evt)->hdr.tag);
+    AVal b = a_tab_get(A_TABLE_OF(evt), a_int(0));
+    if (b.type!=A_BOOLEAN || !a_is_sub(tag, mtag)) {
         return 0;
     }
     *on = !b.u.b;
@@ -2842,12 +2848,12 @@ AStatus a_mute (AVal t, AVal mute, APatt** fs, int n) {
     AStatus st = ctx_chk("mute");
     ANode* x = (ANode*) t.u.o;
     // `mute t(true)` silences, `mute t(false)` gives the events back
-    AVal on = a_bool(mute.type==A_BOOL && !mute.u.b);
+    AVal on = a_bool(mute.type==A_BOOLEAN && !mute.u.b);
     if (st != A_OK) {
         // inside enter or leave of a context
     } else if (t.type!=A_XTASK && t.type!=A_TASKS) {
         st = a_error("invalid mute : expected task");
-    } else if (mute.type != A_BOOL) {
+    } else if (mute.type != A_BOOLEAN) {
         st = a_error("invalid mute : expected bool argument");
     } else if (on.u.b && n>0) {
         st = a_error("invalid mute : unexpected pattern");
@@ -2925,8 +2931,8 @@ AStatus a_mute (AVal t, AVal mute, APatt** fs, int n) {
 // the traversal `C` of an emit), skipping what is muted inside it.
 static AStatus mute_deliver (ANode* n, ATask* t, ATrail* tr, int b, int C) {
     AVal e = a_tab();
-    A_TAB_OF(e)->hdr.tag = a_tag_id(a_tagz("mute"));
-    a_tab_set(A_TAB_OF(e), a_int(0), a_bool(b));
+    A_TABLE_OF(e)->hdr.tag = a_tag_id(a_tagz("mute"));
+    a_tab_set(A_TABLE_OF(e), a_int(0), a_bool(b));
     evt_own(e);
     uint32_t otime = EVT_TIME;
     AVal     oval  = EVT_VAL;
@@ -3140,11 +3146,11 @@ static ANode* pin_owner (int d);
 // A place that a `set :out` took out of its block, or that a module
 // holds, may be awaited anywhere: the root.
 static ANode* at_owner (AVal at) {
-    if (at.type == A_NAT) {
-        ANode* own = A_NAT_OF(at)->own;
+    if (at.type == A_NATIVE) {
+        ANode* own = A_NATIVE_OF(at)->own;
         return (own!=NULL && !own->dead) ? own : &ROOT.node;
     }
-    if (at.type==A_TAB || at.type==A_STR) {
+    if (at.type==A_TABLE || at.type==A_BYTES) {
         ANode* own = at.u.o->pinned ? pin_owner((int)at.u.o->depth) : NULL;
         return (own != NULL) ? own : &ROOT.node;
     }
@@ -3223,7 +3229,7 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     EVT_PH   = 0;
     // a place that ended is not a place
     ANode* own = NULL;
-    int live = (at.type == A_NAT) ? !A_NAT_OF(at)->closed :
+    int live = (at.type == A_NATIVE) ? !A_NATIVE_OF(at)->closed :
                at_val(at) ? !a_is_dead_i(at) :
                (at.type != A_NIL) && !((ANode*)at.u.o)->dead;
     if (live) {
@@ -3624,7 +3630,7 @@ AVal a_tasks_tab (AVal ts) {
     int pos = 0;
     ATask* x;
     while ((x = a_tasks_next(A_TASKS_OF(ts), &pos)) != NULL) {
-        a_tab_set(A_TAB_OF(t), a_int(A_TAB_OF(t)->an), a_obj(&x->node.hdr));
+        a_tab_set(A_TABLE_OF(t), a_int(A_TABLE_OF(t)->an), a_obj(&x->node.hdr));
     }
     return t;
 }
@@ -3731,7 +3737,7 @@ AStatus a_spawn_mod (AVal* dst, AVal proto, int base) {
 
 AStatus a_spawn_in (AVal* dst, AVal proto, int base, AVal h) {
     SPAWN_NO(base)
-    if (h.type==A_TAB && h.u.o->pinned) {
+    if (h.type==A_TABLE && h.u.o->pinned) {
         SPAWN_PIN   = 2;
         SPAWN_DEPTH = h.u.o->depth;
     }
@@ -3759,7 +3765,7 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
         return a_error("stack overflow");
     }
     // a task with clauses: the one chosen by the arguments
-    if (proto.type == A_FUNC) {
+    if (proto.type == A_FUNCTION) {
         AStatus st = a_clause_pick(proto, a_top-base, &a_stk[base], &proto);
         if (st != A_OK) {
             a_settop(base);
@@ -3835,7 +3841,7 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
         a_settop(base);
         return a_error("invalid solo : expected enclosing stage");
     }
-    ATask* t = task_new(A_FUNC_OF(proto), up, base, tg);
+    ATask* t = task_new(A_FUNCTION_OF(proto), up, base, tg);
     if (a_trl!=NULL && t->mindepth>a_trl->conf) {
         a_trl->conf = t->mindepth;
     }
@@ -3940,21 +3946,21 @@ static AStatus goto_down (const ALabelD* ls, int nls, int x, AVal v,
         return A_OK;
     }
     const ALabelD* l = &ls[x];
-    if (es.type != A_TAB) {
+    if (es.type != A_TABLE) {
         return a_error("invalid goto : expected a table of elements");
     }
     if (l->n == 0) {
         return a_error("invalid goto : unexpected elements for ::%s::",
             l->name);
     }
-    ATab* t = A_TAB_OF(es);
+    ATab* t = A_TABLE_OF(es);
     if (t->an!=(uint32_t)l->n || t->elive!=0) {
         return a_error("invalid goto : ::%s:: expects %d element%s", l->name,
             l->n, (l->n == 1) ? "" : "s");
     }
     for (int k=0; k<l->n; k++) {
         AVal e = t->arr[k];
-        if (e.type==A_BOOL && e.u.b) {
+        if (e.type==A_BOOLEAN && e.u.b) {
             continue;
         }
         AVal ee;
@@ -4042,7 +4048,7 @@ static AVal path_lab (ATask* t, int l, AVal sub) {
     AVal es = a_nil();
     if (sub.type != A_NIL) {
         es = a_tab();
-        a_tab_set(A_TAB_OF(es), a_int(0), sub);
+        a_tab_set(A_TABLE_OF(es), a_int(0), sub);
         a_dec(sub);
     } else if (ls[l].kid >= 0) {
         int on = 0;
@@ -4053,7 +4059,7 @@ static AVal path_lab (ATask* t, int l, AVal sub) {
             es = a_tab();
             for (int k=0; k<ls[l].n; k++) {
                 AVal e = path_trail(t, ls[l].kid + k);
-                a_tab_set(A_TAB_OF(es), a_int(k),
+                a_tab_set(A_TABLE_OF(es), a_int(k),
                     (e.type == A_NIL) ? a_bool(1) : e);
                 a_dec(e);
             }
@@ -4063,8 +4069,8 @@ static AVal path_lab (ATask* t, int l, AVal sub) {
         return tg;
     }
     AVal v = a_tab();
-    a_tab_set(A_TAB_OF(v), a_int(0), tg);
-    a_tab_set(A_TAB_OF(v), a_int(1), es);
+    a_tab_set(A_TABLE_OF(v), a_int(0), tg);
+    a_tab_set(A_TABLE_OF(v), a_int(1), es);
     a_dec(tg);
     a_dec(es);
     return v;
@@ -4094,7 +4100,7 @@ static AVal path_trail (ATask* t, int i) {
     int lo = 0;
     for (int j=n-1; j>=0; j--) {
         int top = (j == n-1);
-        if (!ls[cs[j]].enter && !(top && ls[cs[j]].up<0)) {
+        if (!PATH_NOW && !ls[cs[j]].enter && !(top && ls[cs[j]].up<0)) {
             if (top) {
                 return a_nil();         // the trail starts again
             }
@@ -4178,7 +4184,7 @@ AStatus a_label (ATask* t, ATrail* tr, int lab) {
 }
 
 int a_goto_is (int blk) {
-    return a_pay_n>=2 && a_pay[0].type==A_INT && a_pay[0].u.i==blk;
+    return a_pay_n>=2 && a_pay[0].type==A_INTEGER && a_pay[0].u.i==blk;
 }
 
 int a_goto_land (ATask* t) {
@@ -4342,7 +4348,7 @@ AStatus a_pub_set (AVal v) {
     if (a_cur == NULL) {
         return a_error("invalid set : expected task : got nil");
     }
-    if (v.type!=A_TAB && v.type!=A_NIL) {
+    if (v.type!=A_TABLE && v.type!=A_NIL) {
         return a_error("invalid set : expected table : got %s",
             a_typename(v));
     }
@@ -4416,25 +4422,25 @@ static void pin_deep (AVal v, int d, int how) {
     }
     AObj* o = v.u.o;
     switch (v.type) {
-        case A_TAB: {
+        case A_TABLE: {
             o->pinned = how;
             o->depth  = d;
             o->lin    = a_lin;
             uint32_t pos = 0;
             AVal k, x;
-            while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+            while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
                 pin_kid(k, d);
                 pin_kid(x, d);
             }
             break;
         }
-        case A_FUNC:
+        case A_FUNCTION:
         case A_SLICE:
         case A_TASK: {
             o->pinned = how;
             o->depth  = d;
             o->lin    = a_lin;
-            AFunc* f = A_FUNC_OF(v);
+            AFunc* f = A_FUNCTION_OF(v);
             for (int i=0; i<f->ncap; i++) {
                 pin_kid(f->caps[i], d);
             }
@@ -4470,11 +4476,11 @@ static void pin_deep (AVal v, int d, int how) {
             }
             break;
         }
-        case A_NAT: {
+        case A_NATIVE: {
             o->pinned = how;
             o->depth  = d;
             o->lin    = a_lin;
-            ANat* n = A_NAT_OF(v);
+            ANat* n = A_NATIVE_OF(v);
             nat_own(n, pin_owner(d));
             for (int i=0; i<n->nholds; i++) {
                 pin_kid(n->holds[i], d);
@@ -4516,12 +4522,12 @@ AStatus a_nat_holds (AVal nat, AVal v) {
         return A_ERROR;
     }
     if (v.type >= A_TAG) {
-        ANat* n = A_NAT_OF(nat);
+        ANat* n = A_NATIVE_OF(nat);
         n->holds = realloc(n->holds, (n->nholds+1) * sizeof(AVal));
         n->holds[n->nholds++] = v;
         a_inc(v);
-        if (v.type == A_NAT) {
-            A_NAT_OF(v)->nheld++;
+        if (v.type == A_NATIVE) {
+            A_NATIVE_OF(v)->nheld++;
         }
     }
     if (nat.u.o->pinned) {
@@ -4650,25 +4656,25 @@ static int     ADOPT_CEXT  = 0;
 static int adopt_rec (AVal v, int d, int top);
 
 static int adopt_data (AObj* o) {
-    return o->type==A_TAB || o->type==A_FUNC || o->type==A_SLICE || o->type==A_TASK;
+    return o->type==A_TABLE || o->type==A_FUNCTION || o->type==A_SLICE || o->type==A_TASK;
 }
 
 // The values that `v` refers to, for `f`.
 static void adopt_kids (AVal v, void (*f)(AVal)) {
     switch (v.type) {
-        case A_TAB: {
+        case A_TABLE: {
             uint32_t pos = 0;
             AVal k, x;
-            while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+            while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
                 f(k);
                 f(x);
             }
             break;
         }
-        case A_FUNC:
+        case A_FUNCTION:
         case A_SLICE:
         case A_TASK: {
-            AFunc* fn = A_FUNC_OF(v);
+            AFunc* fn = A_FUNCTION_OF(v);
             for (int i=0; i<fn->ncap; i++) {
                 f(fn->caps[i]);
             }
@@ -4678,8 +4684,8 @@ static void adopt_kids (AVal v, void (*f)(AVal)) {
             f(A_TASK_OF(v)->fields);
             f(A_TASK_OF(v)->ret);
             break;
-        case A_NAT: {
-            ANat* n = A_NAT_OF(v);
+        case A_NATIVE: {
+            ANat* n = A_NATIVE_OF(v);
             for (int i=0; i<n->nholds; i++) {
                 f(n->holds[i]);
             }
@@ -4805,20 +4811,20 @@ static int adopt_rec (AVal v, int d, int top) {
     A_CLIN_SET(o, ADOPT_N++);
     o->pinned = ADOPT_SEEN;
     switch (v.type) {
-        case A_TAB: {
+        case A_TABLE: {
             uint32_t pos = 0;
             AVal k, x;
-            while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+            while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
                 if (!adopt_rec(k,d,0) || !adopt_rec(x,d,0)) {
                     return 0;
                 }
             }
             return 1;
         }
-        case A_FUNC:
+        case A_FUNCTION:
         case A_SLICE:
         case A_TASK: {
-            AFunc* f = A_FUNC_OF(v);
+            AFunc* f = A_FUNCTION_OF(v);
             for (int i=0; i<f->ncap; i++) {
                 if (!adopt_rec(f->caps[i], d, 0)) {
                     return 0;
@@ -4829,8 +4835,8 @@ static int adopt_rec (AVal v, int d, int top) {
         case A_XTASK:
             return adopt_rec(A_TASK_OF(v)->fields, d, 0) &&
                    adopt_rec(A_TASK_OF(v)->ret, d, 0);
-        case A_NAT: {
-            ANat* n = A_NAT_OF(v);
+        case A_NATIVE: {
+            ANat* n = A_NATIVE_OF(v);
             for (int i=0; i<n->nholds; i++) {
                 if (!adopt_rec(n->holds[i], d, 0)) {
                     return 0;
@@ -4896,7 +4902,7 @@ AStatus a_hold (AObj* h, AVal v) {
 }
 
 void a_func_scope (AVal f) {
-    AFunc* fn = A_FUNC_OF(f);
+    AFunc* fn = A_FUNCTION_OF(f);
     int d = 0;
     uint32_t lin = 0;
     for (int i=0; i<fn->ncap; i++) {
@@ -5002,23 +5008,23 @@ static int unpin_rec (AVal v, int d) {
     }
     o->pinned = 0;
     int m = 0;
-    if (v.type == A_TAB) {
+    if (v.type == A_TABLE) {
         uint32_t pos = 0;
         AVal k, x;
-        while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+        while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
             int mk = unpin_rec(k, d);
             int mx = unpin_rec(x, d);
             m = (mk > m) ? mk : m;
             m = (mx > m) ? mx : m;
         }
-    } else if (v.type==A_FUNC || v.type==A_SLICE || v.type==A_TASK) {
-        AFunc* f = A_FUNC_OF(v);
+    } else if (v.type==A_FUNCTION || v.type==A_SLICE || v.type==A_TASK) {
+        AFunc* f = A_FUNCTION_OF(v);
         for (int i=0; i<f->ncap; i++) {
             int mc = unpin_rec(f->caps[i], d);
             m = (mc > m) ? mc : m;
         }
-    } else if (v.type == A_NAT) {
-        ANat* n = A_NAT_OF(v);
+    } else if (v.type == A_NATIVE) {
+        ANat* n = A_NATIVE_OF(v);
         nat_own(n, NULL);
         for (int i=0; i<n->nholds; i++) {
             int mh = unpin_rec(n->holds[i], d);
@@ -5067,7 +5073,7 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
         return a_error("invalid unpin : unexpected thread");
     }
 #endif
-    if (t.type != A_TAB) {
+    if (t.type != A_TABLE) {
         return a_error("invalid unpin : expected table : got %s",
                        a_typename(t));
     }
@@ -5079,7 +5085,7 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
     }
     // the general read: a_tab_place gives NULL also for a key that is
     // not the first of its chain (review D-L1)
-    AVal v = a_tab_get(A_TAB_OF(t), k);
+    AVal v = a_tab_get(A_TABLE_OF(t), k);
     if (v.type == A_NIL) {
         a_set(dst, a_nil());
         return A_OK;
@@ -5222,17 +5228,17 @@ static int xfer_mark (AVal v, int d) {
             int mt = xfer_mark_task(t, d);
             m = (mt > m) ? mt : m;
         }
-    } else if (v.type == A_TAB) {
+    } else if (v.type == A_TABLE) {
         uint32_t pos = 0;
         AVal k, x;
-        while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+        while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
             int mk = xfer_mark(k, d);
             int mx = xfer_mark(x, d);
             m = (mk > m) ? mk : m;
             m = (mx > m) ? mx : m;
         }
-    } else if (v.type==A_FUNC || v.type==A_SLICE || v.type==A_TASK) {
-        AFunc* f = A_FUNC_OF(v);
+    } else if (v.type==A_FUNCTION || v.type==A_SLICE || v.type==A_TASK) {
+        AFunc* f = A_FUNCTION_OF(v);
         for (int i=0; i<f->ncap; i++) {
             int mc = xfer_mark(f->caps[i], d);
             m = (mc > m) ? mc : m;
@@ -5240,8 +5246,8 @@ static int xfer_mark (AVal v, int d) {
     } else if (v.type == A_BOX) {
         // a captured variable leaves with its closure
         m = xfer_mark(A_BOX_OF(v)->v, d);
-    } else if (v.type == A_NAT) {
-        ANat* n = A_NAT_OF(v);
+    } else if (v.type == A_NATIVE) {
+        ANat* n = A_NATIVE_OF(v);
         for (int i=0; i<n->nholds; i++) {
             int mh = xfer_mark(n->holds[i], d);
             m = (mh > m) ? mh : m;
@@ -5285,20 +5291,20 @@ static void xfer_set (AVal v, int ok, int m, int d) {
     }
     if (v.type == A_BOX) {
         xfer_set(A_BOX_OF(v)->v, ok, m, d);
-    } else if (v.type == A_TAB) {
+    } else if (v.type == A_TABLE) {
         uint32_t pos = 0;
         AVal k, x;
-        while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+        while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
             xfer_set(k, ok, m, d);
             xfer_set(x, ok, m, d);
         }
-    } else if (v.type==A_FUNC || v.type==A_SLICE || v.type==A_TASK) {
-        AFunc* f = A_FUNC_OF(v);
+    } else if (v.type==A_FUNCTION || v.type==A_SLICE || v.type==A_TASK) {
+        AFunc* f = A_FUNCTION_OF(v);
         for (int i=0; i<f->ncap; i++) {
             xfer_set(f->caps[i], ok, m, d);
         }
-    } else if (v.type == A_NAT) {
-        ANat* n = A_NAT_OF(v);
+    } else if (v.type == A_NATIVE) {
+        ANat* n = A_NATIVE_OF(v);
         for (int i=0; i<n->nholds; i++) {
             xfer_set(n->holds[i], ok, m, d);
         }
@@ -5568,20 +5574,20 @@ static void ret_children (AVal v, int d, const void* key) {
             (x).u.o->rc==1) { \
             a_inc(x); a_retire(x, d, key); \
         }
-    if (v.type == A_TAB) {
+    if (v.type == A_TABLE) {
         uint32_t pos = 0;
         AVal k, x;
-        while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+        while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
             RET_KID(k);
             RET_KID(x);
         }
-    } else if (v.type==A_FUNC || v.type==A_SLICE || v.type==A_TASK) {
-        AFunc* f = A_FUNC_OF(v);
+    } else if (v.type==A_FUNCTION || v.type==A_SLICE || v.type==A_TASK) {
+        AFunc* f = A_FUNCTION_OF(v);
         for (int i=0; i<f->ncap; i++) {
             RET_KID(f->caps[i]);
         }
-    } else if (v.type == A_NAT) {
-        ANat* n = A_NAT_OF(v);
+    } else if (v.type == A_NATIVE) {
+        ANat* n = A_NATIVE_OF(v);
         for (int i=0; i<n->nholds; i++) {
             RET_KID(n->holds[i]);
         }
@@ -5808,19 +5814,19 @@ static void clr_deep (AVal v, uint32_t d) {
     } else {
         o->pinned = A_FIN;
         o->depth  = 0;
-        if (v.type==A_TAB && !A_TAB_OF(v)->frozen) {
-            A_TAB_OF(v)->slow = 1;
+        if (v.type==A_TABLE && !A_TABLE_OF(v)->frozen) {
+            A_TABLE_OF(v)->slow = 1;
         }
     }
     // a frozen value is dead, but not emptied (atmos-threads#11): its
     // contents go with its counts, so that a thread that holds it reads
     // them until it ends. It holds no resource and forms no cycle. What
     // it holds in this block dies with it, as with any value.
-    if (a_is_frozen(v) || (v.type==A_FUNC && A_FUNC_OF(v)->closed)) {
-        if (v.type == A_TAB) {
+    if (a_is_frozen(v) || (v.type==A_FUNCTION && A_FUNCTION_OF(v)->closed)) {
+        if (v.type == A_TABLE) {
             uint32_t pos = 0;
             AVal k, x;
-            while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+            while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
                 if (clr_held(k, d)) {
                     clr_deep(k, d);
                 }
@@ -5832,10 +5838,10 @@ static void clr_deep (AVal v, uint32_t d) {
         return;
     }
     switch (v.type) {
-        case A_TAB: {
+        case A_TABLE: {
             uint32_t pos = 0;
             AVal k, x;
-            while (a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+            while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
                 if (clr_held(k, d)) {
                     clr_deep(k, d);
                 }
@@ -5843,13 +5849,13 @@ static void clr_deep (AVal v, uint32_t d) {
                     clr_deep(x, d);
                 }
             }
-            a_tab_clear(A_TAB_OF(v));
+            a_tab_clear(A_TABLE_OF(v));
             break;
         }
-        case A_FUNC:
+        case A_FUNCTION:
         case A_SLICE:
         case A_TASK: {
-            AFunc* f = A_FUNC_OF(v);
+            AFunc* f = A_FUNCTION_OF(v);
             for (int i=0; i<f->ncap; i++) {
                 if (clr_held(f->caps[i], d)) {
                     clr_deep(f->caps[i], d);
@@ -5858,9 +5864,9 @@ static void clr_deep (AVal v, uint32_t d) {
             a_clrs(f->caps, f->ncap);
             break;
         }
-        case A_NAT: {
+        case A_NATIVE: {
             // what it holds is released after it
-            ANat* n = A_NAT_OF(v);
+            ANat* n = A_NATIVE_OF(v);
             int   k = n->nholds;
             AVal* hs = malloc((k+1) * sizeof(AVal));
             for (int i=0; i<k; i++) {
@@ -6183,7 +6189,7 @@ int a_pin_end (ATrail* me, AVal* slot, AStatus* st, int base) {
 #endif
     AVal v = *slot;
     // only what is still pinned in this very block
-    if (v.type<A_STR || !v.u.o->pinned || v.u.o->depth!=(uint32_t)a_depth) {
+    if (v.type<A_BYTES || !v.u.o->pinned || v.u.o->depth!=(uint32_t)a_depth) {
         return 0;
     }
 
@@ -6270,7 +6276,7 @@ AStatus a_main (const AProto* p) {
     for (int i=1; i<ARGC; i++) {
         a_push(a_bytesz(ARGV[i]));
     }
-    MAIN = task_new(A_FUNC_OF(proto), &ROOT.node, base, 0);
+    MAIN = task_new(A_FUNCTION_OF(proto), &ROOT.node, base, 0);
     MAIN->depth = 1;
     // owned by the runtime, outside all blocks
     MAIN->node.hdr.pinned = 1;

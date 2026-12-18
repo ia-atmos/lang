@@ -11,12 +11,12 @@
 // A dead key (see hdel) holds its key only if it is not a table, a task or
 // another object that could hold the table back (a table as its own key):
 // such a key is kept as a bare address, only compared, never read.
-#define DEAD_OWNS(k) ((k).type < A_TAB)
+#define DEAD_OWNS(k) ((k).type < A_TABLE)
 
 AVal a_tab (void) {
     ATab* t = calloc(1, sizeof(ATab));
     t->hdr.rc   = 1;
-    t->hdr.type = A_TAB;
+    t->hdr.type = A_TABLE;
     A_THR_NEW(&t->hdr);
     return a_obj(&t->hdr);
 }
@@ -57,21 +57,21 @@ void a_tab_free (ATab* t) {
 static uint32_t hash (AVal k) {
     uint64_t x;
     switch (k.type) {
-        case A_BOOL:
+        case A_BOOLEAN:
             x = k.u.b + 1;
             break;
-        case A_INT:
+        case A_INTEGER:
             x = (uint64_t) k.u.i;
             break;
-        case A_NUM:
+        case A_FLOAT:
             {
                 double d = k.u.n;
                 memcpy(&x, &d, sizeof(x));
             }
             break;
-        case A_STR:
+        case A_BYTES:
         case A_TAG:
-            return A_STR_OF(k)->hash;
+            return A_BYTES_OF(k)->hash;
         default:
             x = (uint64_t)(uintptr_t) k.u.o;
             break;
@@ -204,12 +204,12 @@ static void hset (ATab* t, AVal k, AVal v) {
 
 // A float key with an integral value is the same key as the integer.
 static AVal norm (AVal k) {
-    return (k.type == A_NUM) ? a_numi(k.u.n) : k;
+    return (k.type == A_FLOAT) ? a_numi(k.u.n) : k;
 }
 
 // Array index of a normalized key, or -1.
 static int64_t aidx (AVal k) {
-    if (k.type==A_INT && k.u.i>=0
+    if (k.type==A_INTEGER && k.u.i>=0
 #if A_INT_BITS > 32
         && k.u.i<4294967296LL
 #endif
@@ -372,7 +372,7 @@ static AStatus str_index (AVal* dst, AVal s, AVal k) {
     if (str_pos(s, k, &i) != A_OK) {
         return A_ERROR;
     }
-    AStr* x = A_STR_OF(s);
+    AStr* x = A_BYTES_OF(s);
     if (i>=0 && i<(int64_t)x->len) {
         a_set(dst, a_int((unsigned char) x->s[i]));
     } else {
@@ -391,7 +391,7 @@ static AStatus str_setindex (AVal s, AVal k, AVal v) {
     if (a_str_frozen(s)) {
         return a_err_frozen_str(s);
     }
-    AStr* x = A_STR_OF(s);
+    AStr* x = A_BYTES_OF(s);
     int64_t n = x->len;
     if (v.type == A_NIL) {
         if (i == n-1) {
@@ -483,20 +483,20 @@ AStatus a_index_x (AVal* dst, AVal t, AVal k) {
         }
         return a_index(dst, t, k);
     }
-    if (t.type == A_STR) {
+    if (t.type == A_BYTES) {
         return str_index(dst, t, k);
     }
     if (t.type == A_SLICE) {
         return slice_index(dst, t, k);
     }
-    if (t.type != A_TAB) {
+    if (t.type != A_TABLE) {
         return a_error("invalid index : expected table : got %s",
             a_typename(t));
     }
     if (a_is_fin(t)) {
         return a_err_fin(t);
     }
-    a_cpy(dst, a_tab_get(A_TAB_OF(t), k));
+    a_cpy(dst, a_tab_get(A_TABLE_OF(t), k));
     return A_OK;
 }
 
@@ -516,13 +516,13 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
         }
         return a_setindex(x->fields, k, v);
     }
-    if (t.type == A_STR) {
+    if (t.type == A_BYTES) {
         return str_setindex(t, k, v);
     }
     if (t.type == A_SLICE) {
         return slice_setindex(t, k, v);
     }
-    if (t.type != A_TAB) {
+    if (t.type != A_TABLE) {
         return a_error("invalid index : expected table : got %s",
             a_typename(t));
     }
@@ -533,21 +533,21 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
         // the same function again changes nothing: a clause of an open
         // function of a library, `var func into.string (v :T)`, sets the
         // function that it extended in place
-        if (k.type!=A_NIL && v.type>=A_FUNC &&
-            a_same(a_tab_get(A_TAB_OF(t),k), v))
+        if (k.type!=A_NIL && v.type>=A_FUNCTION &&
+            a_same(a_tab_get(A_TABLE_OF(t),k), v))
         {
             return A_OK;
         }
         return a_err_frozen(t);
     }
-    if (k.type==A_NIL || (k.type==A_NUM && k.u.n!=k.u.n)) {
+    if (k.type==A_NIL || (k.type==A_FLOAT && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
             (k.type == A_NIL) ? "nil" : "nan");
     }
-    if (a_chk_tab(A_TAB_OF(t),k)!=A_OK || a_chk_tab(A_TAB_OF(t),v)!=A_OK) {
+    if (a_chk_tab(A_TABLE_OF(t),k)!=A_OK || a_chk_tab(A_TABLE_OF(t),v)!=A_OK) {
         return A_ERROR;
     }
-    a_tab_put(A_TAB_OF(t), k, v);
+    a_tab_put(A_TABLE_OF(t), k, v);
     return A_OK;
 }
 
@@ -582,20 +582,20 @@ AStatus a_out_tab (AVal t, AVal k, AVal v) {
     if (st != A_OK) {
         return st;
     }
-    if (t.type == A_STR) {
+    if (t.type == A_BYTES) {
         return str_setindex(t, k, v);
     }
     if (a_is_frozen(t)) {
         return a_err_frozen(t);
     }
-    if (k.type==A_NIL || (k.type==A_NUM && k.u.n!=k.u.n)) {
+    if (k.type==A_NIL || (k.type==A_FLOAT && k.u.n!=k.u.n)) {
         return a_error("invalid index : unexpected %s",
             (k.type == A_NIL) ? "nil" : "nan");
     }
     if (a_out_chk(v) != A_OK) {
         return A_ERROR;
     }
-    a_tab_put(A_TAB_OF(t), k, v);
+    a_tab_put(A_TABLE_OF(t), k, v);
     return A_OK;
 }
 
@@ -606,7 +606,7 @@ void a_tab_put (ATab* t, AVal k, AVal v) {
     // (atmos-threads#3)
     if (h->pinned && !A_SHR_IS(h)) {
         AVal old = a_tab_get(t, k);
-        if (old.type>=A_TAB && old.u.o->pinned==2 &&
+        if (old.type>=A_TABLE && old.u.o->pinned==2 &&
             old.u.o->depth==h->depth && !(old.type==v.type && old.u.o==v.u.o))
         {
             a_inc(old);
@@ -620,17 +620,17 @@ void a_tab_put (ATab* t, AVal k, AVal v) {
 
 AStatus a_len (AVal* dst, AVal v) {
     switch (v.type) {
-        case A_TAB:
+        case A_TABLE:
             if (a_is_fin(v)) {
                 return a_err_fin(v);
             }
-            a_set(dst, a_int(A_TAB_OF(v)->an));
+            a_set(dst, a_int(A_TABLE_OF(v)->an));
             return A_OK;
-        case A_STR:
+        case A_BYTES:
             if (a_is_fin(v)) {
                 return a_err_fin(v);
             }
-            a_set(dst, a_int(A_STR_OF(v)->len));
+            a_set(dst, a_int(A_BYTES_OF(v)->len));
             return A_OK;
         case A_TASKS:
             a_set(dst, a_int(a_tasks_len(A_TASKS_OF(v))));
@@ -658,17 +658,17 @@ static inline int64_t vlen (AVal t) {
     if (t.type == A_SLICE) {
         return vlen_slice(t);
     }
-    return (t.type == A_STR) ? A_STR_OF(t)->len : A_TAB_OF(t)->an;
+    return (t.type == A_BYTES) ? A_BYTES_OF(t)->len : A_TABLE_OF(t)->an;
 }
 
 static AStatus check (AVal t) {
-    if (t.type == A_STR) {
+    if (t.type == A_BYTES) {
         return a_is_fin(t) ? a_err_fin(t) : A_OK;
     }
     if (t.type == A_SLICE) {
         return a_slice_chk(t);
     }
-    if (t.type != A_TAB) {
+    if (t.type != A_TABLE) {
         return a_error("invalid index : expected table : got %s",
             a_typename(t));
     }
@@ -728,7 +728,7 @@ AStatus a_setindex_next (AVal t, AVal v) {
 }
 
 AStatus a_tag (AVal t, AVal tag) {
-    if (t.type != A_TAB) {
+    if (t.type != A_TABLE) {
         return a_error("invalid tag operation : expected table : got %s",
             a_typename(t));
     }
@@ -737,7 +737,7 @@ AStatus a_tag (AVal t, AVal tag) {
     if (a_is_frozen(t)) {
         return a_error("invalid tag : %s table", a_frozen_name(t));
     }
-    A_TAB_OF(t)->hdr.tag = a_tag_id(tag);
+    A_TABLE_OF(t)->hdr.tag = a_tag_id(tag);
     return A_OK;
 }
 
@@ -753,22 +753,22 @@ AStatus a_err_frozen (AVal t) {
 // or the name of what it is not.
 static const char* frozen_bad (AVal v) {
     switch (v.type) {
-        case A_NIL: case A_BOOL: case A_INT: case A_NUM: case A_TAG:
+        case A_NIL: case A_BOOLEAN: case A_INTEGER: case A_FLOAT: case A_TAG:
             return NULL;
-        case A_STR:
-            switch (A_STR_OF(v)->frozen) {
+        case A_BYTES:
+            switch (A_BYTES_OF(v)->frozen) {
                 case A_CONST:  return NULL;
                 case 0:        return "mutable bytes";
                 default:       return "frozen bytes";
             }
-        case A_TAB:
-            switch (A_TAB_OF(v)->frozen) {
+        case A_TABLE:
+            switch (A_TABLE_OF(v)->frozen) {
                 case A_CONST:  return NULL;
                 case 0:        return "mutable table";
                 default:       return "frozen table";
             }
-        case A_FUNC:
-            return A_FUNC_OF(v)->closed ? NULL : "open function";
+        case A_FUNCTION:
+            return A_FUNCTION_OF(v)->closed ? NULL : "open function";
         default:
             return a_typename(v);
     }
@@ -776,12 +776,12 @@ static const char* frozen_bad (AVal v) {
 
 // The key of an entry in an error: `@0`, `@x`, or the type of the key.
 static AStatus frozen_err (const char* op, const char* what, AVal k) {
-    if (k.type == A_INT) {
+    if (k.type == A_INTEGER) {
         return a_error("invalid %s : %s at @%lld", op, what,
             (long long) k.u.i);
     } else if (k.type == A_TAG) {
         return a_error("invalid %s : %s at @%s", op, what,
-            A_STR_OF(k)->s);
+            A_BYTES_OF(k)->s);
     } else {
         return a_error("invalid %s : %s at a key of type %s", op, what,
             a_typename(k));
@@ -798,7 +798,7 @@ static void frozen_lit (AObj* o) {
 
 // The table is born a constant (data#15): nothing in it changes state.
 AStatus a_freeze_new (AVal t, int lit) {
-    ATab* tab = A_TAB_OF(t);
+    ATab* tab = A_TABLE_OF(t);
     uint32_t pos = 0;
     AVal k, x;
     while (a_tab_next(tab, &pos, &k, &x)) {
@@ -833,7 +833,7 @@ AStatus a_freeze_new (AVal t, int lit) {
 //   not pinned; leaves static only (a box holds nothing of outside it).
 // `add`, if given, gets each part.
 static int frozen_of (AVal v) {
-    return (v.type == A_TAB) ? A_TAB_OF(v)->frozen : A_STR_OF(v)->frozen;
+    return (v.type == A_TABLE) ? A_TABLE_OF(v)->frozen : A_BYTES_OF(v)->frozen;
 }
 
 // "shared table", "pinned bytes", ...: `s` is one of the five states
@@ -847,7 +847,7 @@ static const char* part_name (AVal v, const char* s) {
     };
     int i = (s[0]=='c') ? 0 : (s[0]=='f') ? 1 : (s[0]=='m') ? 2 :
             (s[0]=='s') ? 3 : 4;
-    return T[i][v.type != A_TAB];
+    return T[i][v.type != A_TABLE];
 }
 
 // `hint` follows the message: "" or " (...)"
@@ -857,12 +857,12 @@ static AStatus tree_err (const char* op, const char* what, AVal k, int d,
     if (d == 0) {
         return a_error("invalid %s : %s%s", op, what, hint);
     }
-    if (k.type == A_INT) {
+    if (k.type == A_INTEGER) {
         return a_error("invalid %s : %s at @%lld%s", op, what,
             (long long) k.u.i, hint);
     } else if (k.type == A_TAG) {
         return a_error("invalid %s : %s at @%s%s", op, what,
-            A_STR_OF(k)->s, hint);
+            A_BYTES_OF(k)->s, hint);
     }
     return a_error("invalid %s : %s at a key of type %s%s", op, what,
         a_typename(k), hint);
@@ -872,7 +872,7 @@ static AStatus tree_chk (const char* op, AVal v, AVal k, int rc, int mode,
                          void (*add)(AObj*, void*), void* ctx, int d)
 {
     int mv = (mode==A_TREE_LEND || mode==A_TREE_OWN);
-    if (v.type!=A_TAB && v.type!=A_STR) {
+    if (v.type!=A_TABLE && v.type!=A_BYTES) {
         const char* bad = frozen_bad(v);
         if (bad==NULL && mode==A_TREE_OWN && A_DYN(v)) {
             bad = "frozen function";
@@ -912,12 +912,12 @@ static AStatus tree_chk (const char* op, AVal v, AVal k, int rc, int mode,
     if (add != NULL) {
         add(v.u.o, ctx);
     }
-    if (v.type == A_TAB) {
+    if (v.type == A_TABLE) {
         uint32_t pos = 0;
         AVal kk, x;
-        while (a_tab_next(A_TAB_OF(v), &pos, &kk, &x)) {
+        while (a_tab_next(A_TABLE_OF(v), &pos, &kk, &x)) {
             // a constant or frozen string is a key as a tag is (a field)
-            int field = (kk.type==A_STR && frozen_of(kk)!=0);
+            int field = (kk.type==A_BYTES && frozen_of(kk)!=0);
             if ((!field && tree_chk(op, kk, kk, 1, mode, add, ctx, d+1) != A_OK) ||
                 tree_chk(op, x, kk, 1, mode, add, ctx, d+1) != A_OK)
             {
@@ -937,16 +937,16 @@ AStatus a_tree_chk (const char* op, AVal v, int rc, int mode,
 // `to` for the root, `in` for the values inside (the pin, the block and
 // the tag stay as they are, #15a).
 static void exclusive_set (AVal v, int to, int in) {
-    if (v.type == A_STR) {
-        if (A_STR_OF(v)->frozen != A_CONST) {
-            A_STR_OF(v)->frozen = to;
+    if (v.type == A_BYTES) {
+        if (A_BYTES_OF(v)->frozen != A_CONST) {
+            A_BYTES_OF(v)->frozen = to;
         }
         return;
     }
-    if (v.type!=A_TAB || A_TAB_OF(v)->frozen==A_CONST) {
+    if (v.type!=A_TABLE || A_TABLE_OF(v)->frozen==A_CONST) {
         return;
     }
-    ATab* tab = A_TAB_OF(v);
+    ATab* tab = A_TABLE_OF(v);
     tab->frozen = to;
     tab->slow   = (to != 0);
     uint32_t pos = 0;
@@ -958,7 +958,7 @@ static void exclusive_set (AVal v, int to, int in) {
 }
 
 AStatus a_freeze (AVal v, int extra) {
-    if (v.type!=A_TAB && v.type!=A_STR) {
+    if (v.type!=A_TABLE && v.type!=A_BYTES) {
         const char* bad = frozen_bad(v);
         if (bad != NULL) {
             return a_error("invalid freeze : %s", bad);
@@ -980,10 +980,10 @@ AStatus a_freeze (AVal v, int extra) {
 }
 
 AStatus a_unfreeze (AVal v, int extra) {
-    if (v.type!=A_TAB && v.type!=A_STR) {
+    if (v.type!=A_TABLE && v.type!=A_BYTES) {
         return A_OK;
     }
-    const char* what = (v.type==A_TAB) ? "table" : "bytes";
+    const char* what = (v.type==A_TABLE) ? "table" : "bytes";
     switch (frozen_of(v)) {
         case 0:
             return A_OK;
@@ -1016,13 +1016,13 @@ AStatus a_frozen_chk (AVal v) {
 void a_freeze_lib (AVal t) {
     uint32_t pos = 0;
     AVal k, x;
-    while (a_tab_next(A_TAB_OF(t), &pos, &k, &x)) {
-        if (x.type == A_STR) {
-            A_STR_OF(x)->frozen = A_CONST;
+    while (a_tab_next(A_TABLE_OF(t), &pos, &k, &x)) {
+        if (x.type == A_BYTES) {
+            A_BYTES_OF(x)->frozen = A_CONST;
         }
     }
-    A_TAB_OF(t)->frozen = A_CONST;
-    A_TAB_OF(t)->slow   = 1;
+    A_TABLE_OF(t)->frozen = A_CONST;
+    A_TABLE_OF(t)->slow   = 1;
     frozen_lit(t.u.o);
 }
 
@@ -1031,9 +1031,9 @@ AStatus a_tab_fill (AVal t, int i, int n) {
     for (int j=0; j<n && st==A_OK; j++) {
         AVal v = a_stk[a_top-n+j];
         a_born(t, v);
-        st = a_chk_tab(A_TAB_OF(t), v);
+        st = a_chk_tab(A_TABLE_OF(t), v);
         if (st == A_OK) {
-            a_tab_set(A_TAB_OF(t), a_int(i+j), v);
+            a_tab_set(A_TABLE_OF(t), a_int(i+j), v);
         }
     }
     a_settop(a_top - n);
@@ -1043,19 +1043,19 @@ AStatus a_tab_fill (AVal t, int i, int n) {
 void a_args_pack (AVal t, int n) {
     AVal k = a_tagz("n");
     for (int j=0; j<n; j++) {
-        a_tab_set(A_TAB_OF(t), a_int(j), a_stk[a_top-n+j]);
+        a_tab_set(A_TABLE_OF(t), a_int(j), a_stk[a_top-n+j]);
     }
-    a_tab_set(A_TAB_OF(t), k, a_int(n));
+    a_tab_set(A_TABLE_OF(t), k, a_int(n));
     a_dec(k);
     a_settop(a_top - n);
 }
 
 int a_args_unpack (AVal t) {
     AVal k = a_tagz("n");
-    int n = (int) a_tab_get(A_TAB_OF(t), k).u.i;
+    int n = (int) a_tab_get(A_TABLE_OF(t), k).u.i;
     a_dec(k);
     for (int i=0; i<n; i++) {
-        a_pushc(a_tab_get(A_TAB_OF(t), a_int(i)));
+        a_pushc(a_tab_get(A_TABLE_OF(t), a_int(i)));
     }
     return n;
 }

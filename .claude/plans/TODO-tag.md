@@ -17,7 +17,7 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#7` | T2: bit-prefix codes for the hierarchy of tags | Decided 2026-12-18: adopt, 32 bits split 16/8/5/3, the types apart in the last 5/3 with the first two groups zero (his answers "16/7/5/4", then "tem que mudar pra 16/8/4/4 ... 4/4 so para os tipos", then "16/8/5/3"); prototype on `tag-types` |
 | `#9` | `dead` and the status of a task: not in the type, which is constant | Decided 2026-12-18 (his "B", then "C"): a type is constant; `:dead` is a state that `??` tests apart with `is.dead(v)`, with no subtypes; `:xtask.done` and the other states go, `t ?? ::done::` says it; `::x::` on a dead task is an error; a dead table is still `:table`, and its use is an error; on `tag-types` |
 | `#8` | What the header of an object holds for its tag: the index in the registry (the prototype, codes in a table by index) or the code of bits itself | Decided 2026-12-18: `#8b`, the code (his answer: "B"); not implemented yet (about 330 uses of the index; code to tag needs a hash) |
-| `#10` | From `atmos-values` (2026-12-18, his "sim, leve o byte 5/3 ao atmos-tag"): the `type` byte of AVal and of AObj is the 5/3 part of the type code | To put to him |
+| `#10` | From `atmos-values` (2026-12-18, his "sim, leve o byte 5/3 ao atmos-tag"): the `type` byte of AVal and of AObj is the 5/3 part of the type code | Decided 2026-12-18: `#10a`, adopt, together with `#8b` (his "#10A"); he asks for a table of Atmos itself as the map from code to tag |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
 ## A. Waiting for the author (one at a time)
@@ -60,6 +60,18 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
   rewritten: `:xtask.done` to `::done::`, `:dead.<kind>` to `:dead`
   (and `&& ?? :<kind>`); golden 0183 by a `sub` in adapt.py. Manual not
   updated yet (after his approval).
+
+- 2026-12-18, his answers to the review: `data.status(t)` stays
+  (`:running`, `:suspended`, `:done`; an error on a dead task);
+  the state of any value is `::dead::`, reserved as `::done::` (`v ??
+  ::dead::`), so `:dead` is a plain tag again and `is.dead` stays as
+  the raw function. On the branch, with main merged (the renames
+  A_BOOLEAN...); case dead-02; all suites and 96 configurations pass.
+- Plan for `#8b` + `#10a` (to confirm): the code read from the high
+  bits down (root 16, then 8, 5, 3 in the lowest byte), so that the code
+  of a type is its byte `type5<<3 | sub3`, the mask of a tag comes from
+  its code (the lowest group not zero), the header holds the code, and
+  the map from code to tag is a table of Atmos (ATab by integer).
 
 ## Settled by the session, to be confirmed
 

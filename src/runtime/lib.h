@@ -25,7 +25,7 @@ static inline void buf_add (Buf* b, const char* s, size_t n) {
 }
 
 static inline void buf_str (Buf* b, AVal s) {
-    buf_add(b, A_STR_OF(s)->s, A_STR_OF(s)->len);
+    buf_add(b, A_BYTES_OF(s)->s, A_BYTES_OF(s)->len);
 }
 
 // The buffer as a string (owned), releasing the buffer.
@@ -48,15 +48,15 @@ static inline void field (AVal t, const char* name, AFn fn) {
     AVal f = a_func(fn, 0);
     // a function of a library is closed (atmos-const#3a): its C code
     // reaches no mutable global of the program
-    A_FUNC_OF(f)->closed = 1;
-    a_tab_set(A_TAB_OF(t), k, f);
+    A_FUNCTION_OF(f)->closed = 1;
+    a_tab_set(A_TABLE_OF(t), k, f);
     a_dec(k);
     a_dec(f);
 }
 
 static inline void konst (AVal t, const char* name, AVal v) {
     AVal k = a_tagz(name);
-    a_tab_set(A_TAB_OF(t), k, v);
+    a_tab_set(A_TABLE_OF(t), k, v);
     a_dec(k);
 }
 
@@ -75,9 +75,9 @@ AStatus arg_text_x (int argc, AVal* argv, int i, const char* f, const char** s, 
 static inline AStatus arg_text (int argc, AVal* argv, int i, const char* f, const char** s, int64_t* n) {
     if (i < argc) {
         AVal v = argv[i];
-        if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
-            *s = A_STR_OF(v)->s;
-            *n = A_STR_OF(v)->len;
+        if (v.type==A_BYTES && v.u.o->pinned!=A_FIN) {
+            *s = A_BYTES_OF(v)->s;
+            *n = A_BYTES_OF(v)->len;
             return A_OK;
         }
     }

@@ -51,11 +51,11 @@ AVal atm_g_G;
 // its native form, unless a clause was added to it (owned).
 AStatus a_tostring_open (AVal v, AVal* out) {
     // a dead string has no content to show (atmos-pin#38)
-    if (v.type==A_STR && a_is_fin(v)) {
+    if (v.type==A_BYTES && a_is_fin(v)) {
         return a_err_fin(v);
     }
-    AFunc* g = A_FUNC_OF(atm_g_tostring);
-    if (A_TAB_OF(g->caps[1])->an <= 2) {
+    AFunc* g = A_FUNCTION_OF(atm_g_tostring);
+    if (A_TABLE_OF(g->caps[1])->an <= 2) {
         return a_deepstring(v, out);
     }
     int base = a_top;
@@ -65,7 +65,7 @@ AStatus a_tostring_open (AVal v, AVal* out) {
         return st;
     }
     AVal r = (a_top > base) ? a_stk[base] : a_nil();
-    *out = (r.type == A_STR) ? (a_inc(r), r) : a_tostring(r);
+    *out = (r.type == A_BYTES) ? (a_inc(r), r) : a_tostring(r);
     a_settop(base);
     return A_OK;
 }
@@ -76,7 +76,7 @@ static AStatus print1 (int raw, AVal v) {
     if (st != A_OK) {
         return st;
     }
-    fwrite(A_STR_OF(s)->s, 1, A_STR_OF(s)->len, stdout);
+    fwrite(A_BYTES_OF(s)->s, 1, A_BYTES_OF(s)->len, stdout);
     a_dec(s);
     return A_OK;
 }
@@ -152,11 +152,11 @@ static AStatus tostring_x (int raw, int argc, AVal* argv) {
         // to.string(t, true): the name of the tag `t`, with no colon
         // (atmos#82a)
         s = a_bytes(A_TAG_OF(v)->s, A_TAG_OF(v)->len);
-    } else if (v.type==A_STR && A_STR_OF(v)->frozen!=A_CONST) {
+    } else if (v.type==A_BYTES && A_BYTES_OF(v)->frozen!=A_CONST) {
         if (a_is_fin(v)) {
             return a_err_fin(v);
         }
-        s = a_bytes(A_STR_OF(v)->s, A_STR_OF(v)->len);
+        s = a_bytes(A_BYTES_OF(v)->s, A_BYTES_OF(v)->len);
     } else {
         AStatus st = raw ? a_deepstring_raw(v, &s) : a_deepstring(v, &s);
         if (st != A_OK) {
@@ -164,8 +164,8 @@ static AStatus tostring_x (int raw, int argc, AVal* argv) {
         }
     }
     // a constant is not written again: a thread may share it
-    if (A_STR_OF(s)->frozen != A_CONST) {
-        A_STR_OF(s)->frozen = A_CONST;
+    if (A_BYTES_OF(s)->frozen != A_CONST) {
+        A_BYTES_OF(s)->frozen = A_CONST;
     }
     a_push(s);
     return A_OK;
@@ -184,7 +184,7 @@ static AStatus raw_tostring (AFunc* self, int argc, AVal* argv) {
 // `v` as a string by the native `raw.to.string`, with no clause of the
 // program at any depth (owned).
 AStatus a_tostring_raw (AVal v, AVal* out) {
-    if (v.type==A_STR && a_is_fin(v)) {
+    if (v.type==A_BYTES && a_is_fin(v)) {
         return a_err_fin(v);
     }
     return a_deepstring_raw(v, out);
@@ -199,7 +199,7 @@ static AStatus std_tonumber (AFunc* self, int argc, AVal* argv);
 // `:number` leaves it as it is. Out of line: `to.number(v)` pays one
 // test.
 static __attribute__((noinline)) AStatus tonumber_to (AFunc* self, AVal* argv) {
-    const char* s = (argv[1].type == A_TAG) ? A_STR_OF(argv[1])->s : "";
+    const char* s = (argv[1].type == A_TAG) ? A_BYTES_OF(argv[1])->s : "";
     int k;
     if (!strcmp(s, "number.integer")) {
         k = 1;
@@ -216,11 +216,11 @@ static __attribute__((noinline)) AStatus tonumber_to (AFunc* self, AVal* argv) {
     }
     AVal* top = &a_stk[a_top-1];
     if (k == 1) {
-        if (top->type == A_NUM) {
+        if (top->type == A_FLOAT) {
             AVal x = a_numi(top->u.n);
-            *top = (x.type == A_INT) ? x : a_nil();
+            *top = (x.type == A_INTEGER) ? x : a_nil();
         }
-    } else if (top->type == A_INT) {
+    } else if (top->type == A_INTEGER) {
         *top = a_num((AFloat) top->u.i);
     }
     return A_OK;
@@ -240,7 +240,7 @@ static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
         if (a_slice_chk(v) != A_OK) {
             return A_ERROR;
         }
-        AVal c = a_bytes(A_STR_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v), a_slice_len(v));
+        AVal c = a_bytes(A_BYTES_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v), a_slice_len(v));
         AStatus st = std_tonumber(self, 1, &c);
         a_dec(c);
         return st;
@@ -249,11 +249,11 @@ static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
         a_push(v);
         return A_OK;
     }
-    if (v.type != A_STR) {
+    if (v.type != A_BYTES) {
         a_push(a_nil());
         return A_OK;
     }
-    const char* s = A_STR_OF(v)->s;
+    const char* s = A_BYTES_OF(v)->s;
     while (*s==' ' || *s=='\t' || *s=='\n') {
         s++;
     }
@@ -277,7 +277,7 @@ static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
     while (*end==' ' || *end=='\t' || *end=='\n') {
         end++;
     }
-    ok = ok && (size_t)(end - A_STR_OF(v)->s) == A_STR_OF(v)->len;
+    ok = ok && (size_t)(end - A_BYTES_OF(v)->s) == A_BYTES_OF(v)->len;
     a_push(ok ? ret : a_nil());
     return A_OK;
 }
@@ -331,7 +331,7 @@ static AStatus cur_init (const char* name, int argc, AVal* argv, int nrest,
             *next   = 3;
         }
     }
-    if (c->xs.type!=A_TAB && c->xs.type!=A_SLICE && c->xs.type!=A_TASKS && c->xs.type!=A_STR && c->xs.type!=A_FUNC && !a_isnum(c->xs)) {
+    if (c->xs.type!=A_TABLE && c->xs.type!=A_SLICE && c->xs.type!=A_TASKS && c->xs.type!=A_BYTES && c->xs.type!=A_FUNCTION && !a_isnum(c->xs)) {
         return a_error("invalid argument to '%s' : expected table, tasks, string, number or function : got %s",
             name, a_typename(c->xs));
     }
@@ -351,23 +351,23 @@ void atm_members_free (AVal* vs, size_t n) {
 AStatus atm_members (const char* op, AVal xs, AVal** vs, size_t* n) {
     *vs = NULL;
     *n  = 0;
-    if (xs.type!=A_TAB && xs.type!=A_SLICE && xs.type!=A_TASKS &&
-        xs.type!=A_STR && xs.type!=A_FUNC && !a_isnum(xs))
+    if (xs.type!=A_TABLE && xs.type!=A_SLICE && xs.type!=A_TASKS &&
+        xs.type!=A_BYTES && xs.type!=A_FUNCTION && !a_isnum(xs))
     {
         return a_error("invalid operation '%s' : expected iterable : got %s",
             op, a_typename(xs));
     }
-    size_t cap = (xs.type == A_TAB) ? (size_t) A_TAB_OF(xs)->an + 8 : 8;
+    size_t cap = (xs.type == A_TABLE) ? (size_t) A_TABLE_OF(xs)->an + 8 : 8;
     AVal* out = malloc(cap * sizeof(AVal));
     size_t i = 0;
     AStatus st = A_OK;
-    if (xs.type == A_TAB) {
+    if (xs.type == A_TABLE) {
         // its values in the order of a_next, with no walk
         if (a_is_fin(xs)) {
             free(out);
             return a_err_fin(xs);
         }
-        ATab* t = A_TAB_OF(xs);
+        ATab* t = A_TABLE_OF(xs);
         uint32_t pos = 0;
         AVal k, v;
         while (a_tab_next(t, &pos, &k, &v)) {
@@ -422,7 +422,7 @@ static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal dst = arg(argc, argv, next);
-    if (dst.type!=A_NIL && dst.type!=A_TAB) {
+    if (dst.type!=A_NIL && dst.type!=A_TABLE) {
         return a_error("invalid argument to '%s' : expected table : got %s",
             name, a_typename(dst));
     }
@@ -439,7 +439,7 @@ static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
         if (vec) {
             st = a_setindex(t, a_int(n++), a_member(c.xs, k, v));
         } else {
-            if (c.xs.type==A_FUNC && v.type==A_NIL) {
+            if (c.xs.type==A_FUNCTION && v.type==A_NIL) {
                 // an iterator gives a key and a value (atmos-iter#94)
                 st = a_error("invalid argument to 'to.table' : expected a key and a value");
                 break;
@@ -458,7 +458,7 @@ static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
     a_clr(&v);
     a_clr(&pos);
     if (st==A_OK && dst.type!=A_NIL) {
-        ATab* d = A_TAB_OF(t);
+        ATab* d = A_TABLE_OF(t);
         if (vec) {
             // the indexes after the count, from the last
             while (st==A_OK && (int64_t)d->an > n) {
@@ -469,7 +469,7 @@ static AStatus to_walk (const char* name, int vec, int argc, AVal* argv) {
             uint32_t p = 0;
             AVal k2, v2;
             while (st==A_OK && a_tab_next(d, &p, &k2, &v2)) {
-                if (a_tab_get(A_TAB_OF(seen), k2).type == A_NIL) {
+                if (a_tab_get(A_TABLE_OF(seen), k2).type == A_NIL) {
                     a_inc(k2);
                     st = a_setindex(t, k2, a_nil());
                     a_dec(k2);
@@ -522,7 +522,7 @@ static AStatus std_to_bytes (AFunc* self, int argc, AVal* argv) {
             break;
         }
         char ch = (char) b;
-        a_str_add(A_STR_OF(ret), &ch, 1);
+        a_str_add(A_BYTES_OF(ret), &ch, 1);
     }
     a_clr(&k);
     a_clr(&v);
@@ -559,7 +559,7 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     }
 #endif
     AVal v = arg(argc, argv, 0);
-    if (v.type!=A_STR && !(v.type==A_SLICE && A_SLICE_BYTES(v))) {
+    if (v.type!=A_BYTES && !(v.type==A_SLICE && A_SLICE_BYTES(v))) {
         return a_error("invalid argument to 'to.tag' : expected bytes : got %s",
             (v.type == A_SLICE) ? a_typename_sub(v) : a_typename(v));
     }
@@ -572,9 +572,9 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     AVal m = arg(argc, argv, 1);
     if (a_truthy(m)) {
         int hash = 0;
-        if (m.type==A_TAG && !strcmp(A_STR_OF(m)->s,"hash")) {
+        if (m.type==A_TAG && !strcmp(A_BYTES_OF(m)->s,"hash")) {
             hash = 1;
-        } else if (m.type!=A_TAG || strcmp(A_STR_OF(m)->s,"name")) {
+        } else if (m.type!=A_TAG || strcmp(A_BYTES_OF(m)->s,"name")) {
             return a_error("invalid argument to 'to.tag' : expected :name or :hash");
         }
         if (len == 0) {
@@ -651,7 +651,7 @@ static AStatus math_round (int up, int argc, AVal* argv) {
     if (argr(argc, argv, 0, up ? "ceil" : "floor", &x) != A_OK) {
         return A_ERROR;
     }
-    a_push((argv[0].type == A_INT) ? argv[0] : a_numi(up ? A_RF(ceil)(x) : A_RF(floor)(x)));
+    a_push((argv[0].type == A_INTEGER) ? argv[0] : a_numi(up ? A_RF(ceil)(x) : A_RF(floor)(x)));
     return A_OK;
 }
 
@@ -672,7 +672,7 @@ static AStatus math_abs (AFunc* self, int argc, AVal* argv) {
     if (argr(argc, argv, 0, "abs", &x) != A_OK) {
         return A_ERROR;
     }
-    if (argv[0].type == A_INT) {
+    if (argv[0].type == A_INTEGER) {
         AInt i = argv[0].u.i;
         a_push(a_int((i < 0) ? (AInt)(0 - (AUInt)i) : i));
     } else {
@@ -907,18 +907,18 @@ static AStatus math_random_vec (AVal v, AVal* out) {
             return A_ERROR;
         }
         AVal b = A_SLICE_BASE(v);
-        if (b.type != A_TAB) {
+        if (b.type != A_TABLE) {
             return a_error("invalid argument to 'random' : expected number "
                 "or vector : got slice of bytes");
         }
-        t   = A_TAB_OF(b);
+        t   = A_TABLE_OF(b);
         off = A_SLICE_OFF(v);
         n   = a_slice_len(v);
     } else {
         if (a_is_fin(v)) {
             return a_err_fin(v);
         }
-        t = A_TAB_OF(v);
+        t = A_TABLE_OF(v);
         if (t->elive > 0) {
             return a_error("invalid argument to 'random' : expected number "
                 "or vector : got dictionary");
@@ -941,7 +941,7 @@ static AStatus math_random_vec (AVal v, AVal* out) {
 // a step of the generator, whose state is kept for you
 static AStatus math_random (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    if (argc>0 && (argv[0].type==A_TAB || argv[0].type==A_SLICE)) {
+    if (argc>0 && (argv[0].type==A_TABLE || argv[0].type==A_SLICE)) {
         if (argc > 1) {
             return a_error("invalid argument to 'random' : expected a "
                 "single vector");
@@ -995,7 +995,7 @@ static int knum (AVal k, double* n) {
         return 1;
     }
     char* end;
-    const char* s = A_STR_OF(k)->s;
+    const char* s = A_BYTES_OF(k)->s;
     *n = strtod(s, &end);
     return (end != s) && (*end == '\0');
 }
@@ -1010,7 +1010,7 @@ static int kcmp (const void* p1, const void* p2) {
     }
     AVal s1 = a_tostring(k1);
     AVal s2 = a_tostring(k2);
-    int ret = strcmp(A_STR_OF(s1)->s, A_STR_OF(s2)->s);
+    int ret = strcmp(A_BYTES_OF(s1)->s, A_BYTES_OF(s2)->s);
     a_dec(s1);
     a_dec(s2);
     return ret;
@@ -1037,19 +1037,19 @@ static inline AStatus deep_elem (int raw, AVal v, AVal* s) {
 
 static AStatus deep_table (int raw, Buf* b, AVal v) {
     for (XPath* p=DEEP; p!=NULL; p=p->up) {
-        if (p->t == A_TAB_OF(v)) {
+        if (p->t == A_TABLE_OF(v)) {
             buf_add(b, "<cycle>", 7);
             return A_OK;
         }
     }
-    XPath path = { A_TAB_OF(v), DEEP, (DEEP == NULL) ? 0 : DEEP->d+1 };
+    XPath path = { A_TABLE_OF(v), DEEP, (DEEP == NULL) ? 0 : DEEP->d+1 };
     if (path.d > A_DEEP_MAX) {
         return a_error("invalid string : too deep");
     }
     DEEP = &path;
 
     // collects the entries
-    ATab* t = A_TAB_OF(v);
+    ATab* t = A_TABLE_OF(v);
     AEnt* es = malloc((t->an + t->en + 1) * sizeof(AEnt));
     AVal tag = a_tag_str(t->hdr.tag);
     int n = 0;
@@ -1103,7 +1103,7 @@ static AStatus deep_table (int raw, Buf* b, AVal v) {
             // only a number is positional: a tag `:0` is not (atmos#174)
             if (j<nt && a_isnum(es[j].k) && knum(es[j].k,&kn) && kn==i) {
                 i++;
-            } else if (es[j].k.type == A_STR) {
+            } else if (es[j].k.type == A_BYTES) {
                 // a string key between quotes: `@("x")=`
                 char* q = a_dump_text(es[j].k);
                 buf_add(b, "@(", 2);
@@ -1138,14 +1138,14 @@ static AStatus deep_table (int raw, Buf* b, AVal v) {
                 buf_add(b, "=", 1);
                 a_dec(s);
             }
-            if (es[j].v.type==A_SLICE && A_SLICE_BASE(es[j].v).type==A_STR &&
+            if (es[j].v.type==A_SLICE && A_SLICE_BASE(es[j].v).type==A_BYTES &&
                 a_slice_chk(es[j].v)==A_OK) {
                 AVal c = a_slice_copy(es[j].v);
                 char* q = a_dump_text(c);
                 buf_add(b, q, strlen(q));
                 free(q);
                 a_dec(c);
-            } else if (es[j].v.type == A_STR) {
+            } else if (es[j].v.type == A_BYTES) {
                 char* q = a_dump_text(es[j].v);
                 buf_add(b, q, strlen(q));
                 free(q);
@@ -1180,7 +1180,7 @@ static AStatus deep_x (int raw, AVal v, AVal* out) {
         a_dec(c);
         return st;
     }
-    if (v.type != A_TAB) {
+    if (v.type != A_TABLE) {
         *out = a_tostring(v);
         return A_OK;
     }
@@ -1218,7 +1218,7 @@ static AStatus copy (AVal* dst, AVal v, CPath* up) {
             return A_ERROR;
         }
         AVal c = a_slice_copy(v);
-        if (c.type == A_STR) {
+        if (c.type == A_BYTES) {
             // already a new string: one copy of the bytes (atmos-slices#121b)
             a_set(dst, c);
             return A_OK;
@@ -1228,14 +1228,14 @@ static AStatus copy (AVal* dst, AVal v, CPath* up) {
         return st;
     }
     // a string: a new mutable one (atmos-strings #18b)
-    if (v.type == A_STR) {
+    if (v.type == A_BYTES) {
         if (a_is_fin(v)) {
             return a_err_fin(v);
         }
-        a_set(dst, a_bytes(A_STR_OF(v)->s, A_STR_OF(v)->len));
+        a_set(dst, a_bytes(A_BYTES_OF(v)->s, A_BYTES_OF(v)->len));
         return A_OK;
     }
-    if (v.type != A_TAB) {
+    if (v.type != A_TABLE) {
         // the copy is free to go anywhere
         if (a_chk_store(v, 0) != A_OK) {
             return A_ERROR;
@@ -1244,11 +1244,11 @@ static AStatus copy (AVal* dst, AVal v, CPath* up) {
         return A_OK;
     }
     for (CPath* p=up; p!=NULL; p=p->up) {
-        if (p->t == A_TAB_OF(v)) {
+        if (p->t == A_TABLE_OF(v)) {
             return a_error("invalid copy : unexpected cycle");
         }
     }
-    CPath path = { A_TAB_OF(v), up, (up == NULL) ? 0 : up->d+1 };
+    CPath path = { A_TABLE_OF(v), up, (up == NULL) ? 0 : up->d+1 };
     if (path.d > A_DEEP_MAX) {
         return a_error("invalid copy : too deep");
     }
@@ -1256,19 +1256,19 @@ static AStatus copy (AVal* dst, AVal v, CPath* up) {
     uint32_t pos = 0;
     AVal k, x;
     AStatus st = A_OK;
-    while (st==A_OK && a_tab_next(A_TAB_OF(v), &pos, &k, &x)) {
+    while (st==A_OK && a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
         AVal c = a_nil();
         st = copy(&c, x, &path);
         if (st == A_OK) {
             st = a_chk_store(k, 0);
         }
         if (st == A_OK) {
-            a_tab_set(A_TAB_OF(ret), k, c);
+            a_tab_set(A_TABLE_OF(ret), k, c);
         }
         a_dec(c);
     }
     if (st == A_OK) {
-        A_TAB_OF(ret)->hdr.tag = A_TAB_OF(v)->hdr.tag;
+        A_TABLE_OF(ret)->hdr.tag = A_TABLE_OF(v)->hdr.tag;
         a_set(dst, ret);
     } else {
         a_dec(ret);
@@ -1416,26 +1416,26 @@ static AStatus std_env (AFunc* self, int argc, AVal* argv) {
     if (e.type == A_NIL) {
         return A_OK;    // an environment file that registers nothing
     }
-    if (e.type != A_TAB) {
+    if (e.type != A_TABLE) {
         return a_error("invalid environment : expected table");
     }
     if (atm_nenvs == ATM_ENVS_MAX) {
         return a_error("invalid environment : too many environments");
     }
     AVal k = a_tagz("mode");
-    AVal mode = a_tab_get(A_TAB_OF(e), k);
+    AVal mode = a_tab_get(A_TABLE_OF(e), k);
     a_dec(k);
     int primary = (atm_nenvs == 0);
     const char* want = primary ? "primary" : "secondary";
     AVal kw = a_tagz(want);
-    int ok = (mode.type == A_TAB) && a_truthy(a_tab_get(A_TAB_OF(mode), kw));
+    int ok = (mode.type == A_TABLE) && a_truthy(a_tab_get(A_TABLE_OF(mode), kw));
     a_dec(kw);
     if (!ok) {
         return a_error("invalid environment : expected %s mode", want);
     }
     AVal kc = a_tagz("current");
     AVal vc = a_tagz(want);
-    a_tab_set(A_TAB_OF(mode), kc, vc);
+    a_tab_set(A_TABLE_OF(mode), kc, vc);
     a_dec(kc);
     a_dec(vc);
     // the runtime owns it: a pinned table would be finalized with its
@@ -1453,11 +1453,11 @@ void atm_env_quit (void) {
     for (int i=atm_nenvs-1; i>=0; i--) {
         // `finalize`, or `quit`, its former name
         AVal k = a_tagz("finalize");
-        AVal f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
+        AVal f = a_tab_get(A_TABLE_OF(atm_envs[i]), k);
         a_dec(k);
         if (f.type == A_NIL) {
             k = a_tagz("quit");
-            f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
+            f = a_tab_get(A_TABLE_OF(atm_envs[i]), k);
             a_dec(k);
         }
         if (f.type == A_NIL) {
@@ -1480,7 +1480,7 @@ void atm_env_quit (void) {
 
 AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s) {
     AVal v = arg(argc, argv, i);
-    if (v.type != A_STR) {
+    if (v.type != A_BYTES) {
         // a slice of bytes is not text for C (atmos-slices#115a)
         return a_error("invalid argument to '%s' : expected bytes : got %s",
             f, (v.type == A_SLICE) ? a_typename_sub(v) : a_typename(v));
@@ -1489,7 +1489,7 @@ AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s) {
     if (a_bytes_c(v, &p) != A_OK) {
         return A_ERROR;
     }
-    *s = A_STR_OF(v);
+    *s = A_BYTES_OF(v);
     return A_OK;
 }
 
@@ -1499,7 +1499,7 @@ AStatus arg_text_x (int argc, AVal* argv, int i, const char* f, const char** s, 
         if (a_slice_chk(v) != A_OK) {
             return A_ERROR;
         }
-        *s = A_STR_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v);
+        *s = A_BYTES_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v);
         *n = a_slice_len(v);
         return A_OK;
     }
@@ -1552,7 +1552,7 @@ AStatus arg_int (int argc, AVal* argv, int i, const char* f, int opt,
 static AStatus clause_call (AFunc* self, int argc, AVal* argv);
 
 static int clause_is (AVal f) {
-    return f.type==A_FUNC && A_FUNC_OF(f)->fn==clause_call;
+    return f.type==A_FUNCTION && A_FUNCTION_OF(f)->fn==clause_call;
 }
 
 int a_clause_is (AVal f) {
@@ -1561,14 +1561,14 @@ int a_clause_is (AVal f) {
 
 // The clauses of an open function, and their number of slots.
 static AVal* clause_list (AFunc* g, int* n) {
-    ATab* t = A_TAB_OF(g->caps[1]);
+    ATab* t = A_TABLE_OF(g->caps[1]);
     *n = (int) t->an;
     return t->arr;
 }
 
 // A tag as stored (`false`, any value) back to nil.
 static AVal clause_tag (AVal t) {
-    return (t.type == A_BOOL) ? a_nil() : t;
+    return (t.type == A_BOOLEAN) ? a_nil() : t;
 }
 
 // The tag by which an argument is matched against a tag: itself, if
@@ -1590,7 +1590,7 @@ static int clause_score (AVal tag, AVal arg, AStr* argtag) {
     if (tag.type != A_TAG) {
         return a_is(arg, tag) ? 3 : 0;
     }
-    AStr* s = A_STR_OF(tag);
+    AStr* s = A_BYTES_OF(tag);
     if (argtag != NULL) {
         if (s==argtag || (argtag->len > s->len && argtag->s[s->len]=='.' &&
                           !memcmp(s->s, argtag->s, s->len)))
@@ -1607,7 +1607,7 @@ static int clause_score (AVal tag, AVal arg, AStr* argtag) {
 
 // The tag by which an argument is chosen, for an error message.
 static const char* clause_argname (AVal arg) {
-    AStr* s = (arg.type == A_TAB) ? clause_argtag(arg) : NULL;
+    AStr* s = (arg.type == A_TABLE) ? clause_argtag(arg) : NULL;
     return (s != NULL) ? s->s : a_typename(arg);
 }
 
@@ -1618,7 +1618,7 @@ AStatus a_clause_pick (AVal f, int argc, AVal* argv, AVal* out) {
         *out = f;
         return A_OK;
     }
-    AFunc* g = A_FUNC_OF(f);
+    AFunc* g = A_FUNCTION_OF(f);
     AStr* tags[CLAUSE_PARS];
     for (int j=0; j<CLAUSE_PARS; j++) {
         tags[j] = (j < argc) ? clause_argtag(argv[j]) : NULL;
@@ -1656,7 +1656,7 @@ AStatus a_clause_pick (AVal f, int argc, AVal* argv, AVal* out) {
                 (j > 0) ? ", " : "", clause_argname(argv[j]));
         }
         return a_error("invalid call : no clause of '%s' for (%s)",
-            A_STR_OF(g->caps[0])->s, buf);
+            A_BYTES_OF(g->caps[0])->s, buf);
     }
     *out = l[best];
     return A_OK;
@@ -1723,7 +1723,7 @@ static __attribute__((noinline)) AStatus clause_call_slow (AFunc* self, int argc
     AVal f = a_nil();
     // only a default clause (an open function nobody extended, as
     // `tostring`): no choice to make
-    ATab* t = A_TAB_OF(self->caps[1]);
+    ATab* t = A_TABLE_OF(self->caps[1]);
     int n = (int) self->caps[CLAUSE_N].u.i;
     if (t->an==2 && t->arr[1].u.i==0) {
         f = t->arr[0];
@@ -1735,9 +1735,9 @@ static __attribute__((noinline)) AStatus clause_call_slow (AFunc* self, int argc
             AVal a = arg(argc, argv, j);
             types[j] = a.type;
             // a tag: its own id; an object: the id of its tag
-            ids[j] = (a.type==A_TAG || (a.type>=A_TAB && a.type<=A_TASKS)) ?
+            ids[j] = (a.type==A_TAG || (a.type>=A_TABLE && a.type<=A_TASKS)) ?
                         a.u.o->tag : 0;
-            ok = (a.type != A_NAT);     // its type name is its kind
+            ok = (a.type != A_NATIVE);     // its type name is its kind
         }
         if (ok) {
             for (int i=0; i<CLAUSE_E; i++) {
@@ -1753,7 +1753,7 @@ static __attribute__((noinline)) AStatus clause_call_slow (AFunc* self, int argc
             }
         }
         AVal g = a_obj(&self->hdr);
-        g.type = A_FUNC;
+        g.type = A_FUNCTION;
         AStatus st = a_clause_pick(g, argc, argv, &f);
         if (st != A_OK) {
             return st;
@@ -1766,11 +1766,11 @@ static __attribute__((noinline)) AStatus clause_call_slow (AFunc* self, int argc
         }
     }
 CALL:
-    if (f.type != A_FUNC) {
+    if (f.type != A_FUNCTION) {
         return a_error("invalid call : expected function : got %s",
             a_typename(f));
     }
-    return A_FUNC_OF(f)->fn(A_FUNC_OF(f), argc, argv);
+    return A_FUNCTION_OF(f)->fn(A_FUNCTION_OF(f), argc, argv);
 }
 
 static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
@@ -1793,15 +1793,15 @@ static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
         // a type some clause names, a tag, a native value (its kind), or
         // an object with a tag
         if (((m >> a.type) & 1) ||
-            (a.type>=A_TAB && a.type<=A_TASKS && a.u.o->tag!=0)) {
+            (a.type>=A_TABLE && a.type<=A_TASKS && a.u.o->tag!=0)) {
             return clause_call_slow(self, argc, argv);
         }
     }
-    if (f.type != A_FUNC) {
+    if (f.type != A_FUNCTION) {
         return a_error("invalid call : expected function : got %s",
             a_typename(f));
     }
-    return A_FUNC_OF(f)->fn(A_FUNC_OF(f), argc, argv);
+    return A_FUNCTION_OF(f)->fn(A_FUNCTION_OF(f), argc, argv);
 }
 
 // Whether the tag `p` of a clause is as or more general than the tag
@@ -1817,8 +1817,8 @@ static int clause_above (AVal p, AVal t) {
     if (p.type!=A_TAG || t.type!=A_TAG) {
         return 0;
     }
-    AStr* a = A_STR_OF(p);
-    AStr* b = A_STR_OF(t);
+    AStr* a = A_BYTES_OF(p);
+    AStr* b = A_BYTES_OF(t);
     return b->len > a->len && b->s[a->len]=='.' && !memcmp(a->s, b->s, a->len);
 }
 
@@ -1835,7 +1835,7 @@ static AStatus super_pick (int argc, AVal* argv, AVal* ret, int* na_, AVal** arg
     if (!clause_is(f)) {
         return a_error("invalid super : expected a function with clauses");
     }
-    AFunc* g = A_FUNC_OF(f);
+    AFunc* g = A_FUNCTION_OF(f);
     AStr* tags[CLAUSE_PARS];
     for (int j=0; j<CLAUSE_PARS; j++) {
         tags[j] = (j < na) ? clause_argtag(args[j]) : NULL;
@@ -1876,7 +1876,7 @@ static AStatus super_pick (int argc, AVal* argv, AVal* ret, int* na_, AVal** arg
     }
     if (best == -1) {
         return a_error("invalid super : no parent clause of '%s'",
-            A_STR_OF(g->caps[0])->s);
+            A_BYTES_OF(g->caps[0])->s);
     }
     *ret   = l[best];
     *na_   = na;
@@ -1891,29 +1891,29 @@ static AStatus std_super (AFunc* self, int argc, AVal* argv) {
     if (st != A_OK) {
         return st;
     }
-    if (h.type != A_FUNC) {
+    if (h.type != A_FUNCTION) {
         return a_error("invalid super : expected function : got %s",
             a_typename(h));
     }
-    return A_FUNC_OF(h)->fn(A_FUNC_OF(h), na, args);
+    return A_FUNCTION_OF(h)->fn(A_FUNCTION_OF(h), na, args);
 }
 
 // A new open function named `name`, with no clauses (owned).
 static AVal open_new (AVal name) {
     AVal v = a_func(clause_call, CLAUSE_CAPS);
-    AFunc* g = A_FUNC_OF(v);
+    AFunc* g = A_FUNCTION_OF(v);
     g->caps[0] = name;
     g->caps[1] = a_tab();           // owned by the function
     g->caps[CLAUSE_N] = a_int(0);
-    g->caps[CLAUSE_M] = a_int((((AInt) 1) << A_TAG) | (((AInt) 1) << A_NAT));
+    g->caps[CLAUSE_M] = a_int((((AInt) 1) << A_TAG) | (((AInt) 1) << A_NATIVE));
     a_inc(g->caps[0]);
     return v;
 }
 
 // Adds the clause `f` of tags `tags[0..n)` to the open function `g`.
 static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
-    AFunc* fn = A_FUNC_OF(g);
-    const char* id = A_STR_OF(fn->caps[0])->s;
+    AFunc* fn = A_FUNCTION_OF(g);
+    const char* id = A_BYTES_OF(fn->caps[0])->s;
     if (n > CLAUSE_PARS) {
         return a_error("invalid clause : '%s' has too many parameters", id);
     }
@@ -1935,15 +1935,15 @@ static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
     }
     // a clause lives as long as the function: it cannot hold what a
     // deeper block owns; a new function lives as its first clause
-    ATab* t0 = A_TAB_OF(fn->caps[1]);
-    if (t0->an==0 && f.type>=A_TAB) {
+    ATab* t0 = A_TABLE_OF(fn->caps[1]);
+    if (t0->an==0 && f.type>=A_TABLE) {
         fn->hdr.depth = a_pdepth(f);
         fn->hdr.lin   = f.u.o->lin;
     } else if (a_pdepth(f) > a_pdepth(g)) {
         return a_error("invalid clause : '%s' would outlive what the "
             "clause refers to", id);
     }
-    ATab* t = A_TAB_OF(fn->caps[1]);
+    ATab* t = A_TABLE_OF(fn->caps[1]);
     a_tab_set(t, a_int(t->an), f);
     a_tab_set(t, a_int(t->an), a_int(n));
     for (int j=0; j<n; j++) {
@@ -1974,7 +1974,7 @@ static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
             for (int ty=A_NIL; ty<=A_BOX; ty++) {
                 AVal x = a_nil();
                 x.type = (AType) ty;
-                if (!strcmp(a_typename_raw(x), A_STR_OF(tags[j])->s)) {
+                if (!strcmp(a_typename_raw(x), A_BYTES_OF(tags[j])->s)) {
                     m |= ((AInt) 1) << ty;
                 }
             }
@@ -1999,13 +1999,13 @@ static AStatus std_super_task (AFunc* self, int argc, AVal* argv) {
     if (!clause_is(f)) {
         return a_error("invalid super : expected a function with clauses");
     }
-    AFunc* g = A_FUNC_OF(f);
+    AFunc* g = A_FUNCTION_OF(f);
     AVal v = open_new(g->caps[0]);
-    AFunc* h = A_FUNC_OF(v);
+    AFunc* h = A_FUNCTION_OF(v);
     h->hdr.depth = g->hdr.depth;
     h->hdr.lin   = g->hdr.lin;
     h->caps[CLAUSE_N] = a_int(-1);  // called once: no cache
-    ATab* t = A_TAB_OF(h->caps[1]);
+    ATab* t = A_TABLE_OF(h->caps[1]);
     int nl;
     AVal* l = clause_list(g, &nl);
     for (int i=0; i<nl; ) {
@@ -2029,7 +2029,7 @@ static AStatus std_super_task (AFunc* self, int argc, AVal* argv) {
     if (t->an == 0) {
         a_dec(v);
         return a_error("invalid super : no parent clause of '%s'",
-            A_STR_OF(g->caps[0])->s);
+            A_BYTES_OF(g->caps[0])->s);
     }
     a_push(v);
     return A_OK;
@@ -2047,12 +2047,12 @@ static AStatus std_open (AFunc* self, int argc, AVal* argv) {
     int  set  = a_truthy(arg(argc, argv, 2));
     AVal f    = arg(argc, argv, 3);
     int  n    = (argc > 4) ? argc-4 : 0;
-    const char* id = A_STR_OF(name)->s;
+    const char* id = A_BYTES_OF(name)->s;
 
     // the tag of the function (atmos-lang#180): only the declaration
     // that creates it gives it, another tag is an error
-    uint32_t tag = (f.type >= A_TAB) ? f.u.o->tag : 0;
-    if (cur.type==A_FUNC || cur.type==A_TASK) {
+    uint32_t tag = (f.type >= A_TABLE) ? f.u.o->tag : 0;
+    if (cur.type==A_FUNCTION || cur.type==A_TASK) {
         uint32_t ctag = cur.u.o->tag;
         if (tag!=0 && tag!=ctag) {
             return a_error("invalid clause : '%s' keeps the tag of its creation",
@@ -2067,10 +2067,10 @@ static AStatus std_open (AFunc* self, int argc, AVal* argv) {
         a_inc(g);
     } else if (cur.type == A_NIL) {
         g = open_new(name);
-    } else if (set && (cur.type==A_FUNC || cur.type==A_TASK)) {
+    } else if (set && (cur.type==A_FUNCTION || cur.type==A_TASK)) {
         g = open_new(name);
         open_add(g, cur, 0, NULL);
-    } else if (cur.type==A_FUNC || cur.type==A_TASK) {
+    } else if (cur.type==A_FUNCTION || cur.type==A_TASK) {
         return a_error("invalid clause : '%s' is not open", id);
     } else {
         return a_error("invalid clause : '%s' is not a function : got %s",
@@ -2100,7 +2100,7 @@ static AVal to_open (AVal rawto, const char* id) {
     snprintf(full, sizeof(full), "to.%s", id);
     AVal name = a_bytesz(full);
     AVal g    = open_new(name);
-    open_add(g, a_tab_get(A_TAB_OF(rawto), key), 0, NULL);
+    open_add(g, a_tab_get(A_TABLE_OF(rawto), key), 0, NULL);
     a_dec(name);
     a_dec(key);
     return g;
@@ -2160,7 +2160,7 @@ static void mod_iter (void) {
 // and the runtime convert by them; the others are born here.
 static void mod_to (void) {
     AVal k = a_tagz("to");
-    AVal rawto = a_tab_get(A_TAB_OF(atm_g_raw), k);
+    AVal rawto = a_tab_get(A_TABLE_OF(atm_g_raw), k);
     a_dec(k);
     atm_g_to = a_tab();
     for (int i=0; i<7; i++) {
@@ -2178,7 +2178,7 @@ static void mod_to (void) {
         } else {
             g = to_open(rawto, TO_NAMES[i]);
         }
-        a_tab_set(A_TAB_OF(atm_g_to), key, g);
+        a_tab_set(A_TABLE_OF(atm_g_to), key, g);
         a_dec(g);
         a_dec(key);
     }
@@ -2237,7 +2237,7 @@ AVal atm_std_mod (int i) {
 static AStatus std_import (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal n = arg(argc, argv, 0);
-    if (n.type!=A_INT || n.u.i<0 || n.u.i>=MODS_N) {
+    if (n.type!=A_INTEGER || n.u.i<0 || n.u.i>=MODS_N) {
         return a_error("invalid import : expected standard module");
     }
     AVal v = atm_std_mod((int) n.u.i);
@@ -2269,7 +2269,7 @@ void atm_std_init (void) {
         field(rawto, "tag",    std_to_tag);
         field(rawto, "bytes",  std_to_bytes);
         AVal k = a_tagz("to");
-        a_tab_set(A_TAB_OF(atm_g_raw), k, rawto);
+        a_tab_set(A_TABLE_OF(atm_g_raw), k, rawto);
         a_dec(k);
         atm_g_tostring = to_open(rawto, "string");
         atm_g_tonumber = to_open(rawto, "number");
@@ -2321,10 +2321,10 @@ void atm_std_init (void) {
     // the functions of the runtime that reach no mutable global are
     // closed (atmos-const#8a); `next`, `to.*`, `print` (which calls the
     // open `to.string`, atmos-threads 2026-12-13) and the clauses are open
-    A_FUNC_OF(atm_g_type)->closed   = 1;
-    A_FUNC_OF(atm_g_tag)->closed    = 1;
-    A_FUNC_OF(atm_g_assert)->closed = 1;
-    A_FUNC_OF(atm_g_import)->closed = 1;
+    A_FUNCTION_OF(atm_g_type)->closed   = 1;
+    A_FUNCTION_OF(atm_g_tag)->closed    = 1;
+    A_FUNCTION_OF(atm_g_assert)->closed = 1;
+    A_FUNCTION_OF(atm_g_import)->closed = 1;
 
     // `raw` is frozen (atmos-const#3a), as the standard modules; `_G` is
     // the table of the program

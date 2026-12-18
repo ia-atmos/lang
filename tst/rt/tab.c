@@ -13,19 +13,19 @@ void atm_free (void) {
 
 static double len (AVal t) {
     AVal n = a_nil();
-    assert(a_len(&n, t)==A_OK && n.type==A_INT);
+    assert(a_len(&n, t)==A_OK && n.type==A_INTEGER);
     return (double) n.u.i;
 }
 
 static double get (AVal t, AVal k) {
-    AVal v = a_tab_get(A_TAB_OF(t), k);
+    AVal v = a_tab_get(A_TABLE_OF(t), k);
     return (v.type == A_NIL) ? -1 : v.u.n;
 }
 
 int main (void) {
     atm_init(0, NULL);
     AVal t = a_tab();
-    ATab* T = A_TAB_OF(t);
+    ATab* T = A_TABLE_OF(t);
 
     // vector: 0-based, appended at #t
     assert(len(t) == 0);
@@ -78,7 +78,7 @@ int main (void) {
     a_tab_set(T, y, a_nil());
     a_tab_set(T, y, a_num(8));
     AVal u = a_tab();
-    ATab* U = A_TAB_OF(u);
+    ATab* U = A_TABLE_OF(u);
     a_tab_set(U, a_num(0), a_num(10));
     a_tab_set(U, a_num(1), a_num(11));
     a_tab_set(U, x, a_num(12));

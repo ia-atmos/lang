@@ -22,7 +22,7 @@ static AStatus run_clock (AStatus st) {
 // The function `name` of the environment `i`, or nil.
 static AVal env_fn (int i, const char* name) {
     AVal k = a_tagz(name);
-    AVal f = a_tab_get(A_TAB_OF(atm_envs[i]), k);
+    AVal f = a_tab_get(A_TABLE_OF(atm_envs[i]), k);
     a_dec(k);
     return f;
 }

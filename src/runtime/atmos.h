@@ -113,17 +113,33 @@ extern A_TLS uint32_t a_shr_leak;
 // Types from A_TAG on are heap objects with an AObj header. A tag comes
 // before a string, so that the dynamic values are one range (A_DYN).
 // A_BOX is internal: it never reaches a program as a value.
-// A_INT and A_NUM are the two subtypes of `number`: 64-bit integers
+// A_INTEGER and A_FLOAT are the two subtypes of `number`: 64-bit integers
 // and doubles.
 typedef enum {
-    A_NIL, A_BOOL, A_INT, A_NUM,
-    A_TAG, A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT, A_SLICE,
+    A_NIL, A_BOOLEAN, A_INTEGER, A_FLOAT,
+    A_TAG, A_BYTES, A_TABLE, A_FUNCTION, A_TASK, A_XTASK, A_TASKS,
+    A_NATIVE, A_SLICE,
     A_BOX
 } AType;
 
-// A dynamic value, for the pin (atmos-pin#38): a value from A_STR on.
+// The former names, refused with the new one in the message, so that a
+// native written with one does not build in silence against another
+// meaning.
+#define A_BOOL     A_BOOL_was_renamed_to_A_BOOLEAN
+#define A_INT      A_INT_was_renamed_to_A_INTEGER
+#define A_NUM      A_NUM_was_renamed_to_A_FLOAT
+#define A_STR      A_STR_was_renamed_to_A_BYTES
+#define A_STR_OF   A_STR_OF_was_renamed_to_A_BYTES_OF
+#define A_TAB      A_TAB_was_renamed_to_A_TABLE
+#define A_TAB_OF   A_TAB_OF_was_renamed_to_A_TABLE_OF
+#define A_FUNC     A_FUNC_was_renamed_to_A_FUNCTION
+#define A_FUNC_OF  A_FUNC_OF_was_renamed_to_A_FUNCTION_OF
+#define A_NAT      A_NAT_was_renamed_to_A_NATIVE
+#define A_NAT_OF   A_NAT_OF_was_renamed_to_A_NATIVE_OF
+
+// A dynamic value, for the pin (atmos-pin#38): a value from A_BYTES on.
 // Nil, booleans, numbers and tags are static.
-#define A_DYN(v) ((v).type >= A_STR)
+#define A_DYN(v) ((v).type >= A_BYTES)
 
 typedef struct AObj {
     int32_t  rc;
@@ -230,14 +246,14 @@ static inline AVal a_nil (void) {
 
 static inline AVal a_bool (int b) {
     AVal v;
-    v.type = A_BOOL;
+    v.type = A_BOOLEAN;
     v.u.b  = !!b;
     return v;
 }
 
 static inline AVal a_int (AInt i) {
     AVal v;
-    v.type = A_INT;
+    v.type = A_INTEGER;
 #ifdef ATM_INTEGER_32
     v.u.o  = NULL;  // the integer may not fill the union
 #endif
@@ -247,7 +263,7 @@ static inline AVal a_int (AInt i) {
 
 static inline AVal a_num (AFloat n) {
     AVal v;
-    v.type = A_NUM;
+    v.type = A_FLOAT;
 #ifdef ATM_FLOAT_32
     v.u.i  = 0;     // the float may not fill the union
     v.u.o  = NULL;
@@ -257,17 +273,17 @@ static inline AVal a_num (AFloat n) {
 }
 
 static inline int a_isnum (AVal v) {
-    return v.type==A_INT || v.type==A_NUM;
+    return v.type==A_INTEGER || v.type==A_FLOAT;
 }
 
 // A number as a double.
 static inline double a_dbl (AVal v) {
-    return (v.type == A_INT) ? (double)v.u.i : v.u.n;
+    return (v.type == A_INTEGER) ? (double)v.u.i : v.u.n;
 }
 
 // A number as a float.
 static inline AFloat a_float (AVal v) {
-    return (v.type == A_INT) ? (AFloat)v.u.i : v.u.n;
+    return (v.type == A_INTEGER) ? (AFloat)v.u.i : v.u.n;
 }
 
 // An integer if the value is integral and fits, else a float.
@@ -335,9 +351,6 @@ enum {
     A_TY_LAST = A_TY_BOX
 };
 
-// The index of the tag `:dead`, which `??` tests apart (is.dead).
-extern uint32_t a_tag_dead;
-
 // The index of the type of `v`, with its subtype (a_typename_sub).
 uint32_t a_type_id (AVal v);
 
@@ -371,7 +384,7 @@ int a_tag_isname (const char* s, size_t n);
 AVal a_tagof (AVal v);
 
 static inline int a_truthy (AVal v) {
-    return !(v.type==A_NIL || (v.type==A_BOOL && !v.u.b));
+    return !(v.type==A_NIL || (v.type==A_BOOLEAN && !v.u.b));
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -547,7 +560,7 @@ void a_free (AObj* o);
 // With threads, a tag is never released (str.c): it is not counted, so
 // that the program and its threads share it with no race.
 #ifdef ATM_THREAD
-#define A_COUNTED A_STR
+#define A_COUNTED A_BYTES
 #else
 #define A_COUNTED A_TAG
 #endif
@@ -827,7 +840,7 @@ typedef struct AStr {
     char     buf[];
 } AStr;
 
-#define A_STR_OF(v) ((AStr*)(v).u.o)
+#define A_BYTES_OF(v) ((AStr*)(v).u.o)
 
 // A new mutable string (a value of type `bytes`) with the given contents
 // (owned); with `s` NULL, `len` bytes to be filled by who calls. Named
@@ -842,11 +855,11 @@ AVal a_str_lit (const char* s, size_t len);
 // the bytes out of line (str.c).
 int a_str_eq_x (AStr* x, AStr* y);
 static inline int a_str_eq (AVal a, AVal b) {
-    return A_STR_OF(a)==A_STR_OF(b) || a_str_eq_x(A_STR_OF(a), A_STR_OF(b));
+    return A_BYTES_OF(a)==A_BYTES_OF(b) || a_str_eq_x(A_BYTES_OF(a), A_BYTES_OF(b));
 }
 
 static inline int a_str_frozen (AVal v) {
-    return A_STR_OF(v)->frozen;
+    return A_BYTES_OF(v)->frozen;
 }
 
 // Makes room for `n` more bytes in the mutable string `x`.
@@ -875,7 +888,7 @@ static inline AVal a_tagzn (const char* s) {
 
 // A string or a tag: both hold bytes.
 static inline int a_istext (AVal v) {
-    return v.type==A_STR || v.type==A_TAG;
+    return v.type==A_BYTES || v.type==A_TAG;
 }
 
 // A C number as an integer or as a float, according to its type.
@@ -925,7 +938,7 @@ typedef struct ATab {
     uint32_t icap;
 } ATab;
 
-#define A_TAB_OF(v) ((ATab*)(v).u.o)
+#define A_TABLE_OF(v) ((ATab*)(v).u.o)
 
 // The states of `frozen` (data#7): 0 mutable; frozen by data.freeze,
 // written again after data.unfreeze of its root (A_FROZEN_ROOT, the value
@@ -937,8 +950,8 @@ typedef struct ATab {
 
 // Nothing writes into it: frozen or a constant.
 static inline int a_is_frozen (AVal v) {
-    return (v.type==A_TAB && A_TAB_OF(v)->frozen) ||
-           (v.type==A_STR && A_STR_OF(v)->frozen);
+    return (v.type==A_TABLE && A_TABLE_OF(v)->frozen) ||
+           (v.type==A_BYTES && A_BYTES_OF(v)->frozen);
 }
 
 // New empty table (owned).
@@ -1032,7 +1045,7 @@ typedef struct AFunc {
     AVal caps[];
 } AFunc;
 
-#define A_FUNC_OF(v) ((AFunc*)(v).u.o)
+#define A_FUNCTION_OF(v) ((AFunc*)(v).u.o)
 
 // New function with `ncap` empty captures (owned).
 AVal a_func (AFn fn, int ncap);
@@ -1047,12 +1060,12 @@ void a_func_scope (AVal f);
 // `caps[2]` integers), so that the rules of memory treat it as a closure
 // over its base: it holds the base by a count, and does not leave the
 // block of a pinned base (#4).
-#define A_SLICE_BASE(v) (A_FUNC_OF(v)->caps[0])
-#define A_SLICE_OFF(v)  (A_FUNC_OF(v)->caps[1].u.i)
-#define A_SLICE_CAP(v)  (A_FUNC_OF(v)->caps[2].u.i)
+#define A_SLICE_BASE(v) (A_FUNCTION_OF(v)->caps[0])
+#define A_SLICE_OFF(v)  (A_FUNCTION_OF(v)->caps[1].u.i)
+#define A_SLICE_CAP(v)  (A_FUNCTION_OF(v)->caps[2].u.i)
 // The kind of its base, kept when the slice itself is finalized and its
 // captures cleared: 1 for bytes (in the field `closed`, unused by a slice).
-#define A_SLICE_BYTES(v) (A_FUNC_OF(v)->closed)
+#define A_SLICE_BYTES(v) (A_FUNCTION_OF(v)->closed)
 
 // New slice of `base` (a table or bytes, borrowed), from position `off`,
 // with `cap` positions (owned).
@@ -1068,7 +1081,7 @@ AVal a_slice_copy (AVal v);
 // valid while `v` is): an error for a slice of bytes, which has no NUL of
 // its own (atmos-slices#115a), for dead bytes, and for any other value.
 // A native that reads text from a value that it has not checked uses it
-// instead of `A_STR_OF(v)->s`.
+// instead of `A_BYTES_OF(v)->s`.
 // a_bytes_c_x gives its error.
 AStatus a_bytes_c_x (AVal v);
 
@@ -1147,7 +1160,7 @@ typedef struct ANat {
     uint8_t     closed;
 } ANat;
 
-#define A_NAT_OF(v) ((ANat*)(v).u.o)
+#define A_NATIVE_OF(v) ((ANat*)(v).u.o)
 
 // New box (owned). The finalizer may be NULL.
 AVal a_nat (void* ptr, void (*fin)(void*), const char* kind);
@@ -1158,10 +1171,10 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind);
 // program in partitions (`-flto`) and does not merge the literals
 // (`-fsanitize=address`).
 static inline int a_nat_is (AVal v, const char* kind) {
-    if (v.type != A_NAT) {
+    if (v.type != A_NATIVE) {
         return 0;
     }
-    const char* k = A_NAT_OF(v)->kind;
+    const char* k = A_NATIVE_OF(v)->kind;
     if (k == kind) {
         return 1;
     }
@@ -1177,7 +1190,7 @@ static inline int a_nat_is (AVal v, const char* kind) {
 
 // The pointer of a box, or NULL once it is closed.
 static inline void* a_nat_ptr (AVal v) {
-    return A_NAT_OF(v)->ptr;
+    return A_NATIVE_OF(v)->ptr;
 }
 
 // Runs the finalizer now, unless it has run.
@@ -1883,7 +1896,7 @@ AStatus a_err_pinned (AVal v);
 
 // "constant" or "frozen", for an error on a value that nothing writes
 static inline const char* a_frozen_name (AVal v) {
-    int f = (v.type == A_TAB) ? A_TAB_OF(v)->frozen : A_STR_OF(v)->frozen;
+    int f = (v.type == A_TABLE) ? A_TABLE_OF(v)->frozen : A_BYTES_OF(v)->frozen;
     return (f == A_CONST) ? "constant" : "frozen";
 }
 // "invalid set : constant table" (or frozen)
@@ -1942,8 +1955,8 @@ static inline int a_is_fin (AVal v) {
 // Inline: the readers of `vector` take it per element.
 static inline int64_t a_slice_len (AVal v) {
     AVal b = A_SLICE_BASE(v);
-    int64_t n = (b.type == A_STR) ? (int64_t) A_STR_OF(b)->len
-                                  : (int64_t) A_TAB_OF(b)->an;
+    int64_t n = (b.type == A_BYTES) ? (int64_t) A_BYTES_OF(b)->len
+                                  : (int64_t) A_TABLE_OF(b)->an;
     n -= A_SLICE_OFF(v);
     if (n < 0) {
         return 0;
@@ -1963,8 +1976,8 @@ static inline AStatus a_slice_chk (AVal v) {
 
 // See a_bytes_c_x (atmos-slices#115a).
 static inline AStatus a_bytes_c (AVal v, const char** s) {
-    if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
-        *s = A_STR_OF(v)->s;
+    if (v.type==A_BYTES && v.u.o->pinned!=A_FIN) {
+        *s = A_BYTES_OF(v)->s;
         return A_OK;
     }
     return a_bytes_c_x(v);
@@ -1972,15 +1985,15 @@ static inline AStatus a_bytes_c (AVal v, const char** s) {
 
 // See a_text (atmos-slices#120a).
 static inline const char* a_text_st (AVal v, AStatus* st) {
-    if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
-        return A_STR_OF(v)->s;
+    if (v.type==A_BYTES && v.u.o->pinned!=A_FIN) {
+        return A_BYTES_OF(v)->s;
     }
     return a_text_x(v, st);
 }
 
 // See a_cint (atmos#160).
 static inline AInt a_cint_st (AVal v, const char* x, AStatus* st) {
-    if (v.type == A_INT) {
+    if (v.type == A_INTEGER) {
         return v.u.i;
     }
     return a_cint_x(v, x, st);
@@ -1988,7 +2001,7 @@ static inline AInt a_cint_st (AVal v, const char* x, AStatus* st) {
 
 // See a_cnum (atmos#160).
 static inline AFloat a_cnum_st (AVal v, const char* x, AStatus* st) {
-    if (v.type == A_NUM) {
+    if (v.type == A_FLOAT) {
         return v.u.n;
     }
     return a_cnum_x(v, x, st);
@@ -2053,12 +2066,12 @@ static inline AStatus a_chk_tab (ATab* t, AVal v) {
 // key is matched by identity, atmos#88). NULL otherwise: the general case
 // decides.
 static inline AVal* a_tab_place (ATab* t, AVal k) {
-    if (k.type == A_INT) {
+    if (k.type == A_INTEGER) {
         if ((AUInt)k.u.i < t->an) {
             return &t->arr[k.u.i];
         }
-    } else if ((k.type==A_STR || k.type==A_TAG) && t->elive>0) {
-        int32_t e = t->idx[A_STR_OF(k)->hash & (t->icap - 1)];
+    } else if ((k.type==A_BYTES || k.type==A_TAG) && t->elive>0) {
+        int32_t e = t->idx[A_BYTES_OF(k)->hash & (t->icap - 1)];
         // the key "tag" is never an entry, a removed entry has a nil key,
         // and a dead key a nil value (atmos-iter#45a)
         if (e>=0 && t->ents[e].k.type==k.type &&
@@ -2072,8 +2085,8 @@ static inline AVal* a_tab_place (ATab* t, AVal k) {
 
 // t[k]: a table and a key that has a place are read here.
 static inline AStatus a_index (AVal* dst, AVal t, AVal k) {
-    if (t.type==A_TAB && !a_is_fin(t)) {
-        AVal* p = a_tab_place(A_TAB_OF(t), k);
+    if (t.type==A_TABLE && !a_is_fin(t)) {
+        AVal* p = a_tab_place(A_TABLE_OF(t), k);
         if (p != NULL) {
             a_cpy(dst, *p);
             return A_OK;
@@ -2087,9 +2100,9 @@ static inline AStatus a_index (AVal* dst, AVal t, AVal k) {
 // or to retire, and the shape of the table does not change.
 static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
     // neither finalized nor frozen: one test (atmos-const#22)
-    if (t.type==A_TAB && v.type>=A_BOOL && v.type<A_TAG &&
-        !A_TAB_OF(t)->slow) {
-        AVal* p = a_tab_place(A_TAB_OF(t), k);
+    if (t.type==A_TABLE && v.type>=A_BOOLEAN && v.type<A_TAG &&
+        !A_TABLE_OF(t)->slow) {
+        AVal* p = a_tab_place(A_TABLE_OF(t), k);
         if (p!=NULL && !A_DYN(*p)) {
             a_set(p, v);
             return A_OK;
@@ -2194,13 +2207,13 @@ AStatus a_arith (AArith op, AVal* dst, AVal a, AVal b);
 // Integers wrap on overflow; a mix of integer and float is float.
 #define A_ARITH_FAST(name, OP, op)                                  \
     static inline AStatus name (AVal* dst, AVal a, AVal b) {        \
-        if (a.type==A_INT && b.type==A_INT) {                       \
+        if (a.type==A_INTEGER && b.type==A_INTEGER) {                       \
             AUInt x = (AUInt) a.u.i;                                \
             AUInt y = (AUInt) b.u.i;                                \
             a_set(dst, a_int((AInt)(x op y)));                      \
             return A_OK;                                            \
         }                                                           \
-        if (a.type==A_NUM && b.type==A_NUM) {                       \
+        if (a.type==A_FLOAT && b.type==A_FLOAT) {                       \
             a_set(dst, a_num(a.u.n op b.u.n));                      \
             return A_OK;                                            \
         }                                                           \
@@ -2213,7 +2226,7 @@ A_ARITH_FAST(a_mul, A_MUL, *)
 
 // a / b: always float
 static inline AStatus a_div (AVal* dst, AVal a, AVal b) {
-    if (a.type==A_NUM && b.type==A_NUM) {
+    if (a.type==A_FLOAT && b.type==A_FLOAT) {
         a_set(dst, a_num(a.u.n / b.u.n));
         return A_OK;
     }
@@ -2239,9 +2252,9 @@ static inline int a_eq (AVal a, AVal b) {
     }
     switch (a.type) {
         case A_NIL:  return 1;
-        case A_BOOL: return a.u.b == b.u.b;
-        case A_INT:  return a.u.i == b.u.i;
-        case A_NUM:  return a.u.n == b.u.n;
+        case A_BOOLEAN: return a.u.b == b.u.b;
+        case A_INTEGER:  return a.u.i == b.u.i;
+        case A_FLOAT:  return a.u.n == b.u.n;
         default:     return a.u.o == b.u.o;
     }
 }
@@ -2258,11 +2271,11 @@ AStatus a_less (int eq, AVal* dst, AVal a, AVal b);
 
 // a < b
 static inline AStatus a_lt (AVal* dst, AVal a, AVal b) {
-    if (a.type==A_INT && b.type==A_INT) {
+    if (a.type==A_INTEGER && b.type==A_INTEGER) {
         a_set(dst, a_bool(a.u.i < b.u.i));
         return A_OK;
     }
-    if (a.type==A_NUM && b.type==A_NUM) {
+    if (a.type==A_FLOAT && b.type==A_FLOAT) {
         // as C: false if either is NaN
         a_set(dst, a_bool(a.u.n < b.u.n));
         return A_OK;
@@ -2272,11 +2285,11 @@ static inline AStatus a_lt (AVal* dst, AVal a, AVal b) {
 
 // a <= b
 static inline AStatus a_le (AVal* dst, AVal a, AVal b) {
-    if (a.type==A_INT && b.type==A_INT) {
+    if (a.type==A_INTEGER && b.type==A_INTEGER) {
         a_set(dst, a_bool(a.u.i <= b.u.i));
         return A_OK;
     }
-    if (a.type==A_NUM && b.type==A_NUM) {
+    if (a.type==A_FLOAT && b.type==A_FLOAT) {
         // as C: false if either is NaN
         a_set(dst, a_bool(a.u.n <= b.u.n));
         return A_OK;
@@ -2341,8 +2354,8 @@ void    a_next_bind (int nx, int n, AVal** xs);
 // The counted loops over integers, `loop i in n` and `loop i in (a,b)`,
 // with no call. A range with a step, `(a,b,s)`, takes the slow path.
 static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
-    if (it.type==A_INT && step.type==A_NIL && (lim.type==A_NIL || lim.type==A_INT)) {
-        AInt p = (pos->type == A_INT) ? pos->u.i : 0;
+    if (it.type==A_INTEGER && step.type==A_NIL && (lim.type==A_NIL || lim.type==A_INTEGER)) {
+        AInt p = (pos->type == A_INTEGER) ? pos->u.i : 0;
         AInt x;
         int end;
         if (lim.type == A_NIL) {
@@ -2366,8 +2379,8 @@ static inline AStatus a_next (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, 
 // A step of a loop with one name (the coder knows it): over integers,
 // the value is not written, since nobody reads it.
 static inline AStatus a_next1 (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
-    if (it.type==A_INT && step.type==A_NIL && (lim.type==A_NIL || lim.type==A_INT)) {
-        AInt p = (pos->type == A_INT) ? pos->u.i : 0;
+    if (it.type==A_INTEGER && step.type==A_NIL && (lim.type==A_NIL || lim.type==A_INTEGER)) {
+        AInt p = (pos->type == A_INTEGER) ? pos->u.i : 0;
         AInt x;
         int end;
         if (lim.type == A_NIL) {
@@ -2393,7 +2406,7 @@ static inline AVal a_elem (AVal k, AVal v) {
 // The member of a step `k, v` over `it`: of an iterator, its first value
 // (atmos-iter#77a); of a collection, its element.
 static inline AVal a_member (AVal it, AVal k, AVal v) {
-    return (it.type == A_FUNC) ? k : a_elem(k, v);
+    return (it.type == A_FUNCTION) ? k : a_elem(k, v);
 }
 
 // The tag `:todo` (atmos-iter#89): a step `nil, :todo` of an iterator is
@@ -2416,7 +2429,7 @@ static inline int a_is_todo (int base) {
 
 // Whether a step over `it` may give more than two values: a function.
 static inline int a_next_many (AVal it) {
-    return it.type == A_FUNC;
+    return it.type == A_FUNCTION;
 }
 
 // A step that may give more than two values (see a_next_x_slow); the

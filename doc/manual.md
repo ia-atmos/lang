@@ -1301,7 +1301,7 @@ The exceptions are the typed reads `$x:text`, `$x:int`, and `$x:number`,
 the value of `x` for C, checked (see below);
 a C conditional writes `$x : text` with spaces.
 The interface of the runtime (`src/runtime/atmos.h`) has the operations to inspect and
-create values, such as `a_dbl(v)` to read a number, `A_STR_OF(v)->s` to read
+create values, such as `a_dbl(v)` to read a number, `A_BYTES_OF(v)->s` to read
 a string, `A_TAG_OF(v)->s` to read the name of a tag, and `a_int(i)`,
 `a_num(d)`, `a_bytesz(s)`, and `a_tagz(name)` to create values.
 A tag is not a string in C either: the name of a field, the tag of an event,
@@ -1309,7 +1309,7 @@ and an enumeration are made with `a_tagz`, and a text with `a_bytesz`.
 A string is a key by identity, so that `a_tab_get(t, a_bytesz("k"))` never
 finds the entry `k`: a key is read with `a_tagz("k")`.
 
-`A_STR_OF(v)->s` is only for a value already known to be bytes.
+`A_BYTES_OF(v)->s` is only for a value already known to be bytes.
 A value that comes from the program may be a [slice](#slices) of bytes,
 which has no text of its own for C (no `NUL` at its end): a native reads
 text with `a_bytes_c(v, &s)`, which gives the text of bytes ended by a `NUL`,
@@ -5744,6 +5744,10 @@ valid label.
 `true` holds in that element.
 `t ?? ::x::` is its short form, with a goto tag only: `::x::` is in the path
 of `t`, in any branch and at any depth.
+`data.at(t)` is the path that a `goto` restores: below a label that is not
+entered from outside, it gives `true` for the level above it, which runs again
+from its start.
+`data.at(t, p)` and `??` see where `t` is, those labels too.
 A name that is no label of the task is an error, and a task that ended is
 at `::done::` only:
 

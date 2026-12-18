@@ -870,3 +870,6 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - doom sight cost (~6,900 M, 200x C): the author "3", nothing now.
 - PORTS section 0 "The idea of Atmos" (atmos-review draft 261218-atmos-idea.md); IDIOMS entry format. Open with the author: converting old entries, CI check tst/idioms.sh, process rule binding.
 - atmos-native session created for #224 (the author).
+- atmos-native: #224 naming decided (:native.resource, :native.pointer), prototype on branch claude/atmos224-ptr; atmos-tag unarchived (T1 fixed-index tags, T2 bit-prefix codes); atmos-values opened (value representation).
+- PORTS section 0: the skeleton before the code is MUST (the author "3A").
+- values-rename (84e60b00): the author "2": no migration sent; each port renames when it moves its lang pin.

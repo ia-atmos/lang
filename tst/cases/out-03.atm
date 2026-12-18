@@ -26,7 +26,7 @@ do {
     emit :die
     emit :tick
 }
-if hud.enemy && !(hud.enemy ?? :dead) {
+if hud.enemy && !(hud.enemy ?? ::dead::) {
     print("alive")
 } else {
     print("dead")

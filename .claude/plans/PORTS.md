@@ -104,10 +104,12 @@ repeated after each step all go.
 
 ### Process rule: the skeleton before the code
 
-Before porting a state machine, an agent writes its transitions as a
+MUST (the author, 2026-12-18: "3A"). Before porting a state machine, an agent writes its transitions as a
 table (from, event, to), then the nested skeleton with `...` for the
 bodies, as above. The author reviews the skeleton before the code is
 written.
+This holds in every port, for every state machine (phases, modes,
+states), new or reworked; the code waits for his review.
 
 ## 1. Why we port: the goal of the language
 

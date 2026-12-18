@@ -384,12 +384,12 @@ static AStatus byte (Load* l, AVal* dst) {
     if (n==1 && string(l,&v)!=A_OK) {
         return A_ERROR;
     }
-    if (n!=1 || A_STR_OF(v)->len!=1) {
+    if (n!=1 || A_BYTES_OF(v)->len!=1) {
         a_dec(v);
         return fail(l, "a literal between single quotes holds exactly one "
                        "byte (a string is between double quotes)");
     }
-    a_set(dst, a_int((unsigned char) A_STR_OF(v)->s[0]));
+    a_set(dst, a_int((unsigned char) A_BYTES_OF(v)->s[0]));
     a_dec(v);
     return A_OK;
 }
@@ -480,7 +480,7 @@ static AStatus table (Load* l, AVal t) {
         if (st==A_OK && key) {
             if (!(skip(l) && accept(l,'='))) {
                 st = fail(l, "expected '='");
-            } else if (k.type==A_NIL || (k.type==A_NUM && k.u.n!=k.u.n)) {
+            } else if (k.type==A_NIL || (k.type==A_FLOAT && k.u.n!=k.u.n)) {
                 st = fail(l, "invalid key");
             }
         }
@@ -488,7 +488,7 @@ static AStatus table (Load* l, AVal t) {
             st = value(l, &v);
         }
         if (st == A_OK) {
-            a_tab_set(A_TAB_OF(t), key ? k : a_int(n), v);
+            a_tab_set(A_TABLE_OF(t), key ? k : a_int(n), v);
             n += !key;
         }
         a_dec(k);
@@ -548,7 +548,7 @@ static AStatus value (Load* l, AVal* dst) {
         }
         l->s = p + 1;
         AVal t = a_tab();
-        A_TAB_OF(t)->hdr.tag = a_tag_id(tg);
+        A_TABLE_OF(t)->hdr.tag = a_tag_id(tg);
         a_dec(tg);
         AStatus st = table(l, t);
         if (st == A_OK) {
@@ -660,7 +660,7 @@ static AStatus import (Load* l) {
         a_dec(v);
         return A_ERROR;
     }
-    AStr* f = A_STR_OF(v);
+    AStr* f = A_BYTES_OF(v);
 
     // dir/file, unless the file is absolute
     size_t dn = (l->dir==NULL || (f->len>0 && f->s[0]=='/')) ? 0 : strlen(l->dir);
@@ -892,11 +892,11 @@ static AStatus dfail (const char* msg) {
 
 // A name that `X.load` reads as a field: `id=`.
 static int is_field (AVal k) {
-    if (k.type!=A_TAG || A_STR_OF(k)->len==0 || !is_id1(A_STR_OF(k)->s[0])) {
+    if (k.type!=A_TAG || A_BYTES_OF(k)->len==0 || !is_id1(A_BYTES_OF(k)->s[0])) {
         return 0;
     }
-    for (uint32_t i=0; i<A_STR_OF(k)->len; i++) {
-        if (!is_id(A_STR_OF(k)->s[i])) {
+    for (uint32_t i=0; i<A_BYTES_OF(k)->len; i++) {
+        if (!is_id(A_BYTES_OF(k)->s[i])) {
             return 0;
         }
     }
@@ -909,14 +909,14 @@ static AStatus dump (Dump* d, AVal v) {
         case A_NIL:
             dstr(d, "nil");
             return A_OK;
-        case A_BOOL:
+        case A_BOOLEAN:
             dstr(d, v.u.b ? "true" : "false");
             return A_OK;
-        case A_INT:
+        case A_INTEGER:
             snprintf(num, sizeof(num), "%lld", (long long)v.u.i);
             dstr(d, num);
             return A_OK;
-        case A_NUM:
+        case A_FLOAT:
             if (v.u.n != v.u.n) {
                 return dfail("unexpected nan");
             }
@@ -936,8 +936,8 @@ static AStatus dump (Dump* d, AVal v) {
                 dstr(d, ".0");
             }
             return A_OK;
-        case A_STR: {
-            AStr* s = A_STR_OF(v);
+        case A_BYTES: {
+            AStr* s = A_BYTES_OF(v);
             dstr(d, "\"");
             for (uint32_t i=0; i<s->len; i++) {
                 unsigned char c = (unsigned char) s->s[i];
@@ -965,14 +965,14 @@ static AStatus dump (Dump* d, AVal v) {
             // `:x`, or `:"a b"` (atmos-strings#17a)
             buf_str(&d->b, a_tag_text(v));
             return A_OK;
-        case A_TAB:
+        case A_TABLE:
             break;
         default:
             return a_error("invalid dump : unexpected %s", a_typename(v));
     }
 
     // table
-    ATab* t = A_TAB_OF(v);
+    ATab* t = A_TABLE_OF(v);
     for (int i=0; i<d->depth; i++) {
         if (d->path[i] == t) {
             return dfail("unexpected cycle");
@@ -1001,7 +1001,7 @@ static AStatus dump (Dump* d, AVal v) {
             dstr(d, ", ");
         }
         first = 0;
-        if (k.type==A_INT && k.u.i==nxt) {
+        if (k.type==A_INTEGER && k.u.i==nxt) {
             // positional: numbered by `X.load` in the same way
             nxt++;
         } else if (is_field(k)) {
@@ -1051,6 +1051,26 @@ char* a_dump_text (AVal v) {
     return s;
 }
 
+// data.status(t): `:running`, `:suspended` or `:done`, of a task in scope
+// (atmos-tag#9)
+static AStatus x_status (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    AVal v = arg(argc, argv, 0);
+    if (v.type != A_XTASK) {
+        return a_error("invalid status : expected task : got %s",
+            a_typename(v));
+    }
+    if (A_TASK_OF(v)->gone) {
+        return a_error("invalid status : unexpected dead task");
+    }
+    switch (A_TASK_OF(v)->status) {
+        case T_RUNNING:   a_push(a_tagz("running"));   break;
+        case T_SUSPENDED: a_push(a_tagz("suspended")); break;
+        default:          a_push(a_tagz("done"));      break;
+    }
+    return A_OK;
+}
+
 // data.at(t): the path of a goto to where the task is (atmos-goto);
 // data.at(t, p): whether the task is at the path `p` (atmos#231 G9)
 static AStatus x_at (AFunc* self, int argc, AVal* argv) {
@@ -1074,6 +1094,7 @@ static AStatus x_at (AFunc* self, int argc, AVal* argv) {
 
 void atm_lib_load_init (void) {
     field(atm_g_data, "at", x_at);
+    field(atm_g_data, "status", x_status);
     field(atm_g_data, "load", x_load);
     field(atm_g_data, "loadx", x_loadx);
     field(atm_g_data, "dump", x_dump);
