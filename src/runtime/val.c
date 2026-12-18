@@ -723,13 +723,12 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
 // in the registry, a table of Atmos (the author 2026-12-18). The types
 // have the root and the first level zero, so that the code of a type is
 // one byte, 5 bits of type and 3 of subtype (atmos-tag#10a).
-static AVal*    TAGS  = NULL;
+static AStr**   TAGS  = NULL;       // the name of each tag, by index
 static AVal*    TEXTS = NULL;
 static uint32_t* KIDS = NULL;
 static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
 static ATab*    CODES = NULL;
-
 
 // With threads (atmos-threads#8.2): the registry is written under a
 // mutex, and CODES (which may grow) is read under it too; TAGS never
@@ -759,8 +758,6 @@ static void tg_init (void) {
 #define TG_GET(o)    ((o)->tag)
 #define TG_SET(o, n) ((o)->tag = (n))
 #endif
-
-static uint32_t tag_id_ (AVal s);
 
 // The types and their codes (atmos-tag#10a): the code of a type is the
 // byte of its values (AType), 5 bits of type and 3 of subtype, but for
@@ -792,17 +789,7 @@ static const struct { const char* name; uint32_t code; } TYPES[] = {
 #define NTYPES (sizeof(TYPES) / sizeof(TYPES[0]))
 
 uint32_t a_tag_id (AVal s) {
-    if (s.type >> 3 != A_TAG >> 3) {
-        return 0;
-    }
-    uint32_t id = TG_GET(s.u.o);
-    if (id != 0) {
-        return id;
-    }
-    TG_LOCK();
-    id = tag_id_(s);
-    TG_UNLOCK();
-    return id;
+    return (s.type >> 3 == A_TAG >> 3) ? A_TAG_CODE(s) : 0;
 }
 
 // The index in the registry of a code (0 for none).
@@ -814,27 +801,20 @@ static uint32_t code_idx (uint32_t c) {
     return (i.type == A_NUMBER_INTEGER) ? (uint32_t) i.u.i : 0;
 }
 
-static void tag_full (const char* what, AVal p, uint32_t n) {
+static void tag_full (const char* what, AStr* p, uint32_t n) {
     fflush(stdout);
     fprintf(stderr, "==> ERROR:\n==> invalid tag : too many %s under %s%s : %u\n",
-        what, (p.type == A_NIL) ? "the root" : ":",
-        (p.type == A_NIL) ? "" : A_TAG_OF(p)->s, (unsigned) n);
+        what, (p == NULL) ? "the root" : ":", (p == NULL) ? "" : p->s,
+        (unsigned) n);
     exit(1);
 }
 
-// The code of the next child `s` of the tag of code `p` (0 for a root):
+// The code of the next child `x` of the tag of code `p` (0 for a root):
 // in the group under the lowest one of `p` that is not zero.
-static uint32_t tag_child (AVal s, uint32_t p, int type) {
+static uint32_t tag_child (AStr* x, uint32_t p) {
     uint32_t pi = code_idx(p);
     uint32_t n  = ++KIDS[pi];
-    AVal     pt = TAGS[pi];
-    if (type) {
-        // a type of the program, at the first registration
-        if (n >= (1u << 5)) {
-            tag_full("types", pt, n);
-        }
-        return n << 3;
-    }
+    AStr*    pt = TAGS[pi];
     if (p == 0) {
         if (n >= (1u << 16)) {
             tag_full("tags", pt, n);
@@ -844,7 +824,7 @@ static uint32_t tag_child (AVal s, uint32_t p, int type) {
     if (p & 0x7u) {
         fflush(stdout);
         fprintf(stderr, "==> ERROR:\n==> invalid tag : more than 4 levels : %s\n",
-            A_TAG_OF(s)->s);
+            x->s);
         exit(1);
     }
     uint32_t shift = (p & 0xF8u) ? 0 : (p & 0xFF00u) ? 3 : (p < 256) ? 0 : 8;
@@ -855,33 +835,49 @@ static uint32_t tag_child (AVal s, uint32_t p, int type) {
     return p | (n << shift);
 }
 
-static uint32_t tag_id_ (AVal s) {
-    AObj* o = s.u.o;
+static uint32_t tag_reg_ (AStr* x);
+static uint32_t BOOT_TYPE = 0;      // the code of a type at its boot
+
+static void tag_boot (void) {
     static int boot = 0;
-    static uint32_t type = 0;          // the code of a type at its boot
-    if (!boot) {
-        boot = 1;
-        TAGS  = malloc(sizeof(AVal));       // index 0: no tag
-        TEXTS = malloc(sizeof(AVal));
-        KIDS  = malloc(sizeof(uint32_t));
-        TAGS[0] = TEXTS[0] = a_nil();
-        KIDS[0] = 0;
-        CTAGS = 1;
-        CODES = A_TABLE_OF(a_tab());
-        // the types first, at their codes (the bytes of their values)
-        for (size_t k=0; k<NTYPES; k++) {
-            type = TYPES[k].code;
-            AVal t = a_tagz(TYPES[k].name);     // the registry holds it
-            a_dec(t);
-        }
-        type = 0;
+    if (boot) {
+        return;
     }
-    if (o->tag != 0) {
-        return o->tag;
+    boot = 1;
+    TAGS  = malloc(sizeof(AStr*));      // index 0: no tag
+    TEXTS = malloc(sizeof(AVal));
+    KIDS  = malloc(sizeof(uint32_t));
+    TAGS[0]  = NULL;
+    TEXTS[0] = a_nil();
+    KIDS[0]  = 0;
+    CTAGS = 1;
+    CODES = A_TABLE_OF(a_tab());
+    // the types first, at their codes (the bytes of their values)
+    for (size_t k=0; k<NTYPES; k++) {
+        BOOT_TYPE = TYPES[k].code;
+        a_tagz(TYPES[k].name);
+    }
+    BOOT_TYPE = 0;
+}
+
+uint32_t a_tag_reg (AStr* x) {
+    if (x->hdr.tag != 0) {
+        return TG_GET(&x->hdr);
+    }
+    TG_LOCK();
+    tag_boot();
+    uint32_t code = tag_reg_(x);
+    TG_UNLOCK();
+    return code;
+}
+
+static uint32_t tag_reg_ (AStr* x) {
+    if (x->hdr.tag != 0) {
+        return x->hdr.tag;
     }
     // the parent first, which gives the place of its code
+    uint32_t ty = BOOT_TYPE;
     uint32_t parent = 0;
-    AStr* x = A_TAG_OF(s);
     const char* dot = NULL;
     for (uint32_t k=x->len; k>0; k--) {
         if (x->s[k-1] == '.') {
@@ -889,15 +885,14 @@ static uint32_t tag_id_ (AVal s) {
             break;
         }
     }
-    uint32_t ty = type;
     if (dot != NULL) {
-        type = 0;
-        AVal p = a_tagn(x->s, dot - x->s);
-        parent = tag_id_(p);                // registers it
-        a_dec(p);                           // the registry holds it
+        BOOT_TYPE = 0;
+        AVal p = a_tagn(x->s, dot - x->s);  // registers it
+        parent = A_TAG_CODE(p);
+        BOOT_TYPE = ty;
     }
-    if (o->tag != 0) {
-        return o->tag;
+    if (x->hdr.tag != 0) {
+        return x->hdr.tag;
     }
     if (NTAGS == CTAGS) {
 #ifdef ATM_THREAD
@@ -911,7 +906,7 @@ static uint32_t tag_id_ (AVal s) {
 #else
         CTAGS = (CTAGS < 64) ? 64 : 2*CTAGS;
 #endif
-        TAGS  = realloc(TAGS,  CTAGS * sizeof(AVal));
+        TAGS  = realloc(TAGS,  CTAGS * sizeof(AStr*));
         TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
         KIDS  = realloc(KIDS,  CTAGS * sizeof(uint32_t));
     }
@@ -923,15 +918,14 @@ static uint32_t tag_id_ (AVal s) {
             KIDS[code_idx(parent)]++;
         }
     } else {
-        code = tag_child(s, parent, 0);
+        code = tag_child(x, parent);
     }
-    a_inc(s);
-    TAGS[NTAGS]  = s;
+    TAGS[NTAGS]  = x;                   // its interned name, never freed
     TEXTS[NTAGS] = a_nil();
     KIDS[NTAGS]  = 0;
     a_tab_set(CODES, a_int(code), a_int(NTAGS));
     NTAGS++;
-    TG_SET(o, code);
+    TG_SET(&x->hdr, code);
     return code;
 }
 
@@ -943,14 +937,19 @@ uint32_t a_type_code (AVal v) {
     }
 }
 
+AStr* a_tag_ostr (uint32_t code) {
+    TG_LOCK();
+    AStr* x = TAGS[code_idx(code)];
+    TG_UNLOCK();
+    return x;
+}
+
 AVal a_tag_str (uint32_t id) {
     if (id == 0) {
         return a_nil();
     }
-    TG_LOCK();
-    AVal t = TAGS[code_idx(id)];
-    TG_UNLOCK();
-    return t;
+    AStr* x = a_tag_ostr(id);
+    return a_tagv(id, x->hdr.type == A_TAG_GOTO);
 }
 
 int a_tag_isname (const char* s, size_t n) {
@@ -968,7 +967,7 @@ AVal a_tag_text (AVal t) {
     TG_LOCK();
     uint32_t id = code_idx(code);
     if (TEXTS[id].type == A_NIL) {
-        AStr* x = A_TAG_OF(t);
+        AStr* x = TAGS[id];
         if (x->s[0] == ':') {
             // a goto tag is its text (atmos#231)
             TEXTS[id] = a_str_lit(x->s, x->len);

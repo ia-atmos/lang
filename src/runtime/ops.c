@@ -33,7 +33,7 @@ int a_is_type (AVal v, AVal t) {
     }
     // a type has a code apart (its first two groups zero): any other tag
     // stops here
-    uint32_t j = t.u.o->tag;
+    uint32_t j = A_TAG_CODE(t);
     if (j==0 || j>=256) {
         return 0;
     }
@@ -47,7 +47,7 @@ int a_is_tag (AVal v, AVal t) {
     }
     if (v.type == A_TABLE) {
         // the common case, with no call: the index of its tag
-        return v.u.o->tag!=0 && a_tag_under_i(v.u.o->tag, t.u.o->tag);
+        return v.u.o->tag!=0 && a_tag_under_i(v.u.o->tag, A_TAG_CODE(t));
     }
     // a tag is its own tag, as `tag(v)` gives (atmos#227)
     AVal tag = (v.type >> 3 == A_TAG >> 3) ? v : a_tagof(v);

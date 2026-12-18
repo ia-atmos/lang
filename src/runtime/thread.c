@@ -230,7 +230,7 @@ static void foreign_inc (AVal* x, void* ctx) {
 // not count. Its first pass marks them, so that the second one tells
 // them from the values of the program.
 static void adopt (AVal v) {
-    if (v.type<A_TAG || A_CLIN(v.u.o)!=A_THR_MARK) {
+    if (v.type<A_BYTES || A_CLIN(v.u.o)!=A_THR_MARK) {
         return;
     }
     Objs l = { NULL, 0, 0 };
@@ -311,7 +311,7 @@ static void hand (AThread* t, Objs* l) {
 // values, and frozen ones; no open function, task or native.
 static void res_chk (AVal* x, void* ctx) {
     AStatus* st = (AStatus*) ctx;
-    if (*st!=A_OK || x->type<A_TAG) {
+    if (*st!=A_OK || x->type<A_BYTES) {
         return;
     }
     if (A_CLIN(x->u.o) != A_THR_MARK) {
@@ -330,7 +330,7 @@ static void res_chk (AVal* x, void* ctx) {
 static AStatus res_deep (AVal v) {
     AStatus st = A_OK;
     res_chk(&v, &st);
-    if (st!=A_OK || v.type<A_TAG || A_CLIN(v.u.o)!=A_THR_MARK) {
+    if (st!=A_OK || v.type<A_BYTES || A_CLIN(v.u.o)!=A_THR_MARK) {
         return st;
     }
     Objs l = { NULL, 0, 0 };

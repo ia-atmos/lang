@@ -4599,7 +4599,7 @@ AStatus a_nat_holds (AVal nat, AVal v) {
     if (a_chk_store(v, (int)nat.u.o->depth) != A_OK) {
         return A_ERROR;
     }
-    if (v.type >= A_TAG) {
+    if (v.type >= A_BYTES) {
         ANat* n = A_NATIVE_OF(nat);
         n->holds = realloc(n->holds, (n->nholds+1) * sizeof(AVal));
         n->holds[n->nholds++] = v;

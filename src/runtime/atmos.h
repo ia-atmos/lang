@@ -357,6 +357,12 @@ static inline AVal a_obj (AObj* o) {
 // for nil, or for any other value.
 uint32_t a_tag_id (AVal s);
 
+struct AStr;
+
+// Registers the interned name `x` of a tag, at its first use, and gives
+// its code (str.c).
+uint32_t a_tag_reg (struct AStr* x);
+
 // The tag of the code (borrowed): a tag, or nil for 0.
 AVal a_tag_str (uint32_t id);
 
@@ -375,7 +381,8 @@ static inline int a_tag_under_i (uint32_t i, uint32_t j) {
 
 // `t` is `p`, or `p` and a dot and more (is.dot of two tags).
 static inline int a_tag_under (AVal t, AVal p) {
-    return a_tag_under_i(t.u.o->tag, p.u.o->tag);
+    // the codes the values hold (A_TAG_CODE)
+    return a_tag_under_i((uint32_t)(uintptr_t) t.u.o, (uint32_t)(uintptr_t) p.u.o);
 }
 
 // The code of the type of `v`, with its subtype: its byte (AType), but
@@ -569,11 +576,9 @@ void a_free (AObj* o);
 
 // With threads, a tag is never released (str.c): it is not counted, so
 // that the program and its threads share it with no race.
-#ifdef ATM_THREAD
+// A tag is static (atmos-tag#12): the value holds its code, so only the
+// values from A_BYTES on are counted, in every build.
 #define A_COUNTED A_BYTES
-#else
-#define A_COUNTED A_TAG
-#endif
 
 static inline void a_inc (AVal v) {
     if (v.type >= A_COUNTED) {
@@ -850,7 +855,16 @@ typedef struct AStr {
     char     buf[];
 } AStr;
 
-#define A_BYTES_OF(v) ((AStr*)(v).u.o)
+// The text of a tag lives in the registry (atmos-tag#12): the object of
+// its name, by its code (val.c).
+AStr* a_tag_ostr (uint32_t code);
+
+// The bytes of a string, or the name of a tag (borrowed).
+static inline AStr* a_bytes_of (AVal v) {
+    return (A_TYPE5(v.type) == A_TYPE5(A_TAG)) ?
+        a_tag_ostr((uint32_t)(uintptr_t) v.u.o) : (AStr*) v.u.o;
+}
+#define A_BYTES_OF(v) a_bytes_of(v)
 
 // A new mutable string (a value of type `bytes`) with the given contents
 // (owned); with `s` NULL, `len` bytes to be filled by who calls. Named
@@ -889,7 +903,18 @@ AVal a_gtagn (const char* s, size_t len);
 AVal a_gtagz (const char* s);
 // a goto tag (atmos#231): `::x::`, its name at s+2 with len-4 bytes
 #define A_GTAG_IS(v) ((v).type==A_TAG_GOTO)
-#define A_TAG_OF(v) ((AStr*)(v).u.o)
+#define A_TAG_OF(v) a_bytes_of(v)
+
+// A tag is static (atmos-tag#12): the value holds the code of the tag in
+// place of a pointer, with no heap and no count; two tags are the same
+// tag when their codes are.
+#define A_TAG_CODE(v) ((uint32_t)(uintptr_t)(v).u.o)
+static inline AVal a_tagv (uint32_t code, int gto) {
+    AVal v;
+    v.type = gto ? A_TAG_GOTO : A_TAG;
+    v.u.o  = (AObj*)(uintptr_t) code;
+    return v;
+}
 
 // The tag named by a C string that may be NULL, which gives nil (owned).
 static inline AVal a_tagzn (const char* s) {
