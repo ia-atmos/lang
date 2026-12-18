@@ -193,7 +193,7 @@ over `*.c`, `*.h` and `*.atm`.
 ## 8b. `nil` has a byte of its own (691429a7, 2026-12-18)
 
 1. **Silent** (C): a `static AVal` with no initializer is zero, which is no
-   longer `nil`. Initialize it: `static AVal x = A_NIL;` (or the value it
+   longer `nil`. Initialize it: `static AVal x = A_NIL_INIT;` (or the value it
    must start with). Sites found on 2026-12-18: doom 21, env-iup 1.
    Pattern (C and natives in `*.atm`): `static +AVal +\w+ *;`
 
