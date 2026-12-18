@@ -159,14 +159,14 @@ with `&` or `*`, functions with `&` only.
 
 Found while checking `&`: the header of a function is written by more
 than the counts. `a_name` (`atmos.h`) sets the ceiling of pin on every
-named value from `A_TAB` on, functions included (strings are exempt).
+named value from `A_TABLE` on, functions included (strings are exempt).
 So a function shared with `&` needs the test in `a_name` /
 `a_unname_x` too, not only in `a_inc` / `a_dec`.
 
 A way to zero cost: a function with no captures as an immediate value
-(a type below `A_STR`, pointing to static data with `fn` and `task`):
+(a type below `A_BYTES`, pointing to static data with `fn` and `task`):
 no header, no count, no ceiling; then `&f` and `*f` are the same, and
-the existing `v.type >= A_STR` test already skips it. With strings by
+the existing `v.type >= A_BYTES` test already skips it. With strings by
 copy only, nothing is shared but the type of #3, and `a_inc` / `a_dec`
 need no test at all.
 

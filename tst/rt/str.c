@@ -19,13 +19,13 @@ int main (void) {
     // equal contents are two objects, equal by content, not the same
     AVal a = a_bytesz("hello");
     AVal b = a_bytes("hello world", 5);
-    assert(a.type == A_STR);
+    assert(a.type == A_BYTES);
     assert(a.u.o != b.u.o);
     assert(!a_eq(a, b) && a_eq(a, a));
     assert(a_str_eq(a, b));
     assert(a.u.o->rc == 1);
-    assert(A_STR_OF(a)->len == 5);
-    assert(!strcmp(A_STR_OF(a)->s, "hello"));
+    assert(A_BYTES_OF(a)->len == 5);
+    assert(!strcmp(A_BYTES_OF(a)->s, "hello"));
 
     AVal c = a_bytesz("world");
     assert(!a_str_eq(c, a));
@@ -34,12 +34,12 @@ int main (void) {
     AVal g = a_bytesz("ab");
     assert(!a_str_frozen(g));
     for (int i=0; i<100; i++) {
-        a_str_add(A_STR_OF(g), "cd", 2);
+        a_str_add(A_BYTES_OF(g), "cd", 2);
     }
-    assert(A_STR_OF(g)->len == 202);
-    assert(A_STR_OF(g)->s[202] == '\0');
-    a_str_add(A_STR_OF(g), A_STR_OF(g)->s, A_STR_OF(g)->len);
-    assert(A_STR_OF(g)->len == 404 && !memcmp(A_STR_OF(g)->s+202, "abcd", 4));
+    assert(A_BYTES_OF(g)->len == 202);
+    assert(A_BYTES_OF(g)->s[202] == '\0');
+    a_str_add(A_BYTES_OF(g), A_BYTES_OF(g)->s, A_BYTES_OF(g)->len);
+    assert(A_BYTES_OF(g)->len == 404 && !memcmp(A_BYTES_OF(g)->s+202, "abcd", 4));
     a_dec(g);
 
     // embedded NUL and the empty string
@@ -47,7 +47,7 @@ int main (void) {
     AVal z2 = a_bytes("a\0c", 3);
     assert(!a_str_eq(z1, z2));
     AVal e = a_bytesz("");
-    assert(A_STR_OF(e)->len == 0);
+    assert(A_BYTES_OF(e)->len == 0);
 
     // a released string can be created again
     a_dec(a);
