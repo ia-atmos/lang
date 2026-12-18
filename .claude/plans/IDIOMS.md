@@ -149,10 +149,12 @@ once", atmos#125a.)
 
 ### Content is compared with `is.deep` (atmos#105c, #123a, #175; the author, 2026-12-18)
 
-- Id: `content-with-qq` (the id is kept; the rule changed)
+- Id: `content-with-qq`
 - Rule: MUST. Compare the content of bytes with `is.deep`; order texts with `string.compare`.
 - Signal: `(==|!=|\?\?|!\?) *\("`
 - Exceptions: -
+
+(The id is kept from the older rule, "compare content with `??`".)
 
 `==` compares identity. `??` does not compare bytes: `is.deep(a, b)`
 compares content, also of a slice. A string literal as an operand of a
