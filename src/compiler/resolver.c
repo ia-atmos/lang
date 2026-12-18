@@ -512,12 +512,17 @@ static Proto* proto_new (int dots, int task) {
     return p;
 }
 
+static void no_str (Expr* e, int match);
+
 static void res_patt (Patt* p) {
     if (p == NULL) {
         return;
     }
     res(p->at);
     res(p->e);
+    if (p->kind==PT_VAL || p->kind==PT_AT) {
+        no_str(p->e, 0);
+    }
     for (int i=0; i<p->args.n; i++) {
         res(p->args.v[i]);
     }
@@ -940,6 +945,18 @@ static void no_str (Expr* e, int match) {
     while (e->tag == E_PARENS) {
         e = e->u.parens.e;
     }
+    if (e->tag == E_TAGGED) {
+        no_str(e->u.tagged.e, match);
+        return;
+    }
+    if (e->tag == E_TABLE) {
+        // a pattern: `??` never compares texts, at any depth (the author,
+        // 2026-12-18: a string in it is static, a compile error)
+        for (int i=0; i<e->u.table.vs.n; i++) {
+            no_str(e->u.table.vs.v[i], match);
+        }
+        return;
+    }
     if (e->tag != E_STR) {
         return;
     }
@@ -1202,8 +1219,14 @@ static void res (Expr* e) {
             if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=") ||
                 !strcmp(e->tk.str,"??") || !strcmp(e->tk.str,"!?"))
             {
-                no_str(e->u.bin.e1, 0);
-                no_str(e->u.bin.e2, 0);
+                // `==` of a table constructor is reported by no_ctor
+                int eq = (e->tk.str[0] != '?' && e->tk.str[1] != '?');
+                if (!eq || is_str(e->u.bin.e1)) {
+                    no_str(e->u.bin.e1, 0);
+                }
+                if (!eq || is_str(e->u.bin.e2)) {
+                    no_str(e->u.bin.e2, 0);
+                }
             }
             if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=")) {
                 // a string was reported above, once
@@ -1570,6 +1593,7 @@ static void res (Expr* e) {
 
         case E_CATCH:
             res(e->u.xcatch.cnd);
+            no_str(e->u.xcatch.cnd, 0);
             res_block(e->u.xcatch.blk, isvoid);
             break;
 

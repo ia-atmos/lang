@@ -148,14 +148,16 @@ int a_deep (AVal a, AVal b) {
 static int sub (AVal a, AVal b, Pair* up) {
     if (a_eq(a, b)) {
         return 1;
+    } else if (A_SLICE_IS_BYTES(a) || A_SLICE_IS_BYTES(b)) {
+        // bytes by identity only, as `==`: never an implicit comparison
+        // of texts (the author, 2026-12-18)
+        return 0;
     } else if (a.type >> 3 == A_SLICE >> 3 || b.type >> 3 == A_SLICE >> 3) {
         return by_copy(sub, a, b, up);
     } else if (a.type != b.type) {
         return 0;
     } else if (a.type >> 3 == A_TAG >> 3) {
         return a_dot(a, b);
-    } else if (a.type == A_BYTES) {
-        return a_str_eq(a, b);
     } else if (a.type == A_TABLE) {
         ATab* ta = A_TABLE_OF(a);
         ATab* tb = A_TABLE_OF(b);
@@ -180,10 +182,10 @@ static int sub (AVal a, AVal b, Pair* up) {
     }
 }
 
-// is.sub(a, b): `a` is a structural subtype of `b`. The same type, and:
-// tags, `is.dot(a, b)`; tables, `b` has no tag or `is.tag(a, tag(b))`,
-// and every field `k=v` of `b` has `is.sub(a@k, v)`; any other value,
-// `is.deep(a, b)`.
+// is.sub(a, b): `a` is a structural subtype of `b`. `a == b`, or the
+// same type and: tags, `is.dot(a, b)`; tables, `b` has no tag or
+// `is.tag(a, tag(b))`, and every field `k=v` of `b` has `is.sub(a@k, v)`.
+// Bytes compare by identity only (the author, 2026-12-18).
 int a_is_sub (AVal a, AVal b) {
     return sub(a, b, NULL);
 }

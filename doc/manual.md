@@ -1566,8 +1566,8 @@ reference (otherwise, `invalid freeze : shared bytes`).
 A string is compared by identity with `==` and `!=`, as a table: two strings
 with the same bytes are different values, and `s == nil` tests for a string.
 The contents are compared by `is.deep(a, b)` (see [`is`](#is)), and the order
-of two texts by [`string.compare`](#string): `??` does not compare bytes, and
-`<` orders numbers only.
+of two texts by [`string.compare`](#string): `??` compares strings by
+identity, as `==`, and `<` orders numbers only.
 A string is a key of a table by identity, as any reference: a dictionary by
 text is keyed by tags, as `to.tag(name, :hash)`.
 A constructor, as `"..."` or `[...]`, is a new value that no other value is
@@ -3710,10 +3710,14 @@ a test of the type of a field is written as a filter
 
 A tag is not a string: for `s = "List"`, `s ?? :List` and `s ?? :table` are
 false.
-`??` does not compare the contents of strings: `is.deep(a, b)` does.
-A string literal as an operand of `??`, `!?`, `==` or `!=` is a compile error
-(`invalid comparison : unexpected string literal : use `is.deep``), and so
-is one as the head or a case of a [`match`](#match) (`invalid match :
+`??` never compares the contents of strings, at any depth: `is.deep(a, b)`
+does.
+A string at run time is compared by identity, as by `==` (for two strings
+`a` and `b` with the same bytes, `a ?? b` and `[k=a] ?? [k=b]` are false).
+A string literal as an operand of `??`, `!?`, `==` or `!=`, or inside a
+pattern of `??`, [`await`](#await) or [`catch`](#exceptions), is a compile
+error (`invalid comparison : unexpected string literal : use `is.deep``),
+and so is one in the head or a case of a [`match`](#match) (`invalid match :
 unexpected string literal : use `to.tag(k, :name)``): a text that selects
 among a fixed set is converted once to a tag, `match to.tag(k, :name) { :r =>
 ... }`, which also guards against the slip of comparing a tag, as a key `:R`,
@@ -6775,7 +6779,7 @@ func is.tag (v, t) {
 
 `is.sub(a, b)`: `a` is a structural subtype of `b`: a tag under a dot
 prefix, a table with at least the fields of `b` and a tag under its tag, and
-any other value deeply equal (two strings with the same bytes, as `??`):
+any other value `a == b` (two strings by identity, as `??`):
 
 ```
 func is.sub (a, b) {
@@ -6784,7 +6788,7 @@ func is.sub (a, b) {
         is.type(a, :tag)   => is.dot(a, b)
         is.type(a, :table)  => ((tag(b) == nil) || is.tag(a, tag(b))) &&
                                (b -> iter.kv -> all(\(k,v) { is.sub(a@k, v) }) -> run)
-        else => is.deep(a, b)
+        else => (a == b)
     }
 }
 ```

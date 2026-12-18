@@ -1,0 +1,8 @@
+;; a string literal in a pattern: of `??`, a match, an await, a catch
+;; (the author, 2026-12-18: "erro de compilacao quando for estatico")
+val t = [k="x"]
+print(t ?? [k="x"], t ?? :T [k=("x")], t !? [[k="y"]])
+match t { [k="x"] => print(1) ; else => print(2) }
+spawn { await [k="z"] }
+catch [m="e"] { }
+print(t == [k="x"])

@@ -12,7 +12,7 @@ print(data.dump(math.huge), data.dump(-math.huge), data.dump(1h30min))
 func rt (v) {
     val s = data.dump(v)
     pin w = data.load(s)
-    print(is.deep(v, w), data.dump(w) ?? s)
+    print(is.deep(v, w), is.deep(data.dump(w), s))
 }
 rt([1, 2.0, "three", :four, nil, false])
 rt(:Config [ title="Rocks", size=[640,480], keys=[l="A", r="D"], ratio=0.1 ])

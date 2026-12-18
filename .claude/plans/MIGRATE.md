@@ -217,9 +217,13 @@ a `match` has no string cases, and `<` orders numbers only.
    no `f`): env-pico `tst/env-mouse.atm:20`; sdl-flare `tst/sheet.atm:104`,
    `src/anim.atm:280`, `tst/anim.atm:17`, `tst/font.atm:12`. `iter.min`
    and `iter.max` with no `f`: pico-1oom 3, frescogo 1.
-5. Still open (the author): a string nested in a table or `await` pattern
-   (`await [k="x"]`), and a run-time string on the right of `??`
-   (`a ?? b` for two strings). Both still compare contents.
+5. A string literal inside a pattern of `??`, `await` or `catch`
+   (`await [k="x"]`, `t ?? [k="x"]`) is the compile error of 9.1. Sites:
+   env-esp32 5, env-web 2 (await patterns).
+6. **Silent**: two strings at run time, `a ?? b`, at any depth (`t ?? [k=s]`,
+   `match v { (s) => ... }`, `await (s)`), compare by identity, as `==`
+   (before, by content). Search `\?\? *\(?[a-z_]` where both sides may be
+   strings and use `is.deep`.
 
 ## 10. Runtime changes with no edit (for the record)
 
@@ -240,9 +244,9 @@ a `match` has no string cases, and `<` orders numbers only.
 ## 11. Checklist
 
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
-   (5.1, 5.2, 5.8), 6.2, 7, 9.1, 9.2.
+   (5.1, 5.2, 5.8), 6.2, 7, 9.1, 9.2, 9.5.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
-   8.5, 8.6, 8.7, 9.3, 9.4, and 10's emit order) and read each hit.
+   8.5, 8.6, 8.7, 9.3, 9.4, 9.6, and 10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
    5.9, 5.10, 6.3, 8.4 and 8.8.
 4. Suite identical, plain and ASAN; or explain each difference.
