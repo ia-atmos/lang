@@ -2241,3 +2241,27 @@ asan make test 0 fail (19 fsanitize), test-cfgs 96; TSan 8 cases 0
 warnings; doom (migrated scratch copy) 26 traces; env-sdl, sdl-pingus
 pass; sdl-tux, sdl-flare as main. The prototype of a single traversal
 (branch emit1, the author's "3.3") was not taken.
+
+## 2026-12-18: full names for the value types (merged 84e60b00)
+Branch claude/values-rename (d621fc28) of atmos-values: A_BOOL to
+A_BOOLEAN, A_INT to A_INTEGER, A_NUM to A_FLOAT, A_STR to A_BYTES, A_TAB
+to A_TABLE, A_FUNC to A_FUNCTION, A_NAT to A_NATIVE, and their _OF
+macros; A_TASKS stays. The old names fail to build, with a message
+naming the new one. Merged on the author's "4.1", knowing that the
+natives of most ports use the old names (env-sdl, sdl-pingus, sdl-flare,
+sdl-tux by the hundreds or thousands; doom, env-*, sdl-snkrx, pico-1oom
+fewer) and do not build until renamed. Gate: asan make test 0 fail (19
+fsanitize; cases 1003), test-cfgs 96.
+
+## 2026-12-18: `??` sees where the task is (merged 405299ac)
+From sdl-flare: a `var` at the top of a `spawn {}`, before its first
+label, made `t ?? ::x::` false for the labels inside. Such a label is not
+entered from outside, so data.at (the path that a goto restores) gives
+`true` for the level above it; `??`, `data.at(t, p)` and an await at a
+label used that same path. Now they see the labels where the task is;
+data.at is unchanged. A label that holds a level keeps its exemption
+from "unexpected declaration before it" (D5). The second finding (`val
+_, p = watching ...` before a label is that error) is intended. Case
+at-now-01; manual, Goto. Merged on the author's "3.1". Gate: asan make
+test 0 fail (19 fsanitize; cases 1004), test-cfgs 96; TSan 8 cases 0
+warnings.
