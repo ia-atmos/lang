@@ -1,0 +1,11 @@
+;; a constant is not a place: it may be one value for every instance of
+;; its code; a slice is not a place either (atmos#230)
+print(catch true { emit @(&[1]) :x })
+print(catch true { emit @("lit") :x })
+print(catch true { await @(&[1]) :x })
+print(catch true { await @("lit") :x })
+pin xs = [1, 2, 3]
+print(catch true { emit @(xs@(1, 2)) :x })
+print(catch true { await @(xs@(1, 2)) :x })
+print(catch true { emit @(\{ 1 }) :x })
+print(:end)

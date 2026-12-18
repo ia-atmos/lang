@@ -471,6 +471,28 @@ static int at_all_pass (ARoot* r, ATask* x) {
     return L>=0 && lab_path(x, L, r->pat);
 }
 
+// A value that holds nothing as a place, by the rule of a native value
+// (events A8): a native, a table (vectors too) and mutable bytes
+// (atmos#230).
+static int at_val (AVal v) {
+    return v.type==A_NAT || v.type==A_TAB || v.type==A_STR;
+}
+
+// A constant may be one value for every instance of its code (a literal
+// is made once per site): as a place, it would join unrelated awaits
+// (atmos#230). A value frozen at run time is a place: only its identity
+// counts.
+static AStatus at_val_chk (AVal v, const char* op) {
+    if ((v.type==A_TAB || v.type==A_STR) &&
+        (v.u.o->pinned==A_KONST ||
+         (v.type==A_TAB && A_TAB_OF(v)->frozen==A_CONST) ||
+         (v.type==A_STR && A_STR_OF(v)->frozen==A_CONST)))
+    {
+        return a_error("invalid %s : unexpected constant", op);
+    }
+    return A_OK;
+}
+
 // Counts an await at a place, once.
 static void at_count (ARoot* r) {
     if (!r->at) {
@@ -911,11 +933,12 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
             break;
 
         case PK_AT:
-            if (r->v.type!=A_XTASK && r->v.type!=A_TASKS &&
-                r->v.type!=A_NAT)
-            {
-                return a_error("invalid await : expected task, pool, or "
-                    "native : got %s", a_typename(r->v));
+            if (r->v.type!=A_XTASK && r->v.type!=A_TASKS && !at_val(r->v)) {
+                return a_error("invalid await : expected task, pool, "
+                    "native, table, or bytes : got %s", a_typename(r->v));
+            }
+            if (at_val_chk(r->v, "await") != A_OK) {
+                return A_ERROR;
             }
             r->u.trs.lo = -1;
             if (r->v.type == A_XTASK) {
@@ -3094,17 +3117,24 @@ static AStatus solo_take (ATrail* me, ATask* t, ANode* from) {
 }
 
 static int emit_depth (ANode* n);
+static ANode* pin_owner (int d);
 
 // The owner of a place: who holds the task or the pool, beyond a pool
 // (the root for none). A native value holds nothing: who awaits at it
 // holds its reference, in the block that pins it, of the task that owns
 // it (events A8); unpinned, or with that task ended, anywhere.
+// A table or bytes, the same (atmos#230): the task whose block holds its
+// depth, among the ancestors of who emits, which holds its reference.
 // A place that a `set :out` took out of its block, or that a module
 // holds, may be awaited anywhere: the root.
 static ANode* at_owner (AVal at) {
     if (at.type == A_NAT) {
         ANode* own = A_NAT_OF(at)->own;
         return (own!=NULL && !own->dead) ? own : &ROOT.node;
+    }
+    if (at.type==A_TAB || at.type==A_STR) {
+        ANode* own = at.u.o->pinned ? pin_owner((int)at.u.o->depth) : NULL;
+        return (own != NULL) ? own : &ROOT.node;
     }
     ANode* n = (ANode*)at.u.o;
     ANode* own = n->up;
@@ -3134,7 +3164,7 @@ static int at_reach (ANode* own, AVal evt, AVal at) {
         return 1;
     }
     // who awaits at a native value holds its reference: in its block
-    if (at.type == A_NAT) {
+    if (at_val(at)) {
         int q = a_pdepth(at);
         if (q>0 && p<=q) {
             return 1;
@@ -3182,6 +3212,7 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     // a place that ended is not a place
     ANode* own = NULL;
     int live = (at.type == A_NAT) ? !A_NAT_OF(at)->closed :
+               at_val(at) ? !a_is_dead_i(at) :
                (at.type != A_NIL) && !((ANode*)at.u.o)->dead;
     if (live) {
         a_inc(at);
@@ -3238,10 +3269,11 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
         // no one: `emit @x` with `x` nil
         *ret = NULL;
         return A_OK;
-    } else if (to.type == A_NAT) {
-        // a native value is a place that holds nothing (events A8)
+    } else if (at_val(to)) {
+        // a native value is a place that holds nothing (events A8), and
+        // so are a table and bytes (atmos#230)
         *ret = NULL;
-        return A_OK;
+        return at_val_chk(to, "emit");
     } else if (to.type==A_XTASK || to.type==A_TASKS) {
         *ret = (ANode*) to.u.o;
         // the running task or an ancestor, given by value: as by level
@@ -3445,7 +3477,7 @@ static AStatus emit_vals (AVal to, AVal evt, AVal* rs, int rn) {
     if (st != A_OK) {
         return st;
     }
-    if (to.type == A_NAT) {
+    if (at_val(to)) {
         return chk_aborted(emit_nat(to, evt, rs, rn));
     }
     if (n == NULL) {
@@ -6342,9 +6374,13 @@ AStatus atm_emit_to_n (AVal to, const AVal* vs, int n) {
 }
 
 static AStatus emit_to1 (AVal to, AVal evt, AVal* rs, int rn) {
-    int nat = (to.type == A_NAT);
+    int nat = at_val(to);
     if (!nat && to.type!=A_XTASK && to.type!=A_TASKS) {
-        return a_error("invalid emit : expected task, pool, or native");
+        return a_error("invalid emit : expected task, pool, native, "
+            "table, or bytes");
+    }
+    if (nat && at_val_chk(to, "emit")!=A_OK) {
+        return A_ERROR;
     }
     if (a_isnum(evt)) {
         return a_error("invalid emit : expected global");

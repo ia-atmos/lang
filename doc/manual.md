@@ -4708,8 +4708,8 @@ with `>` is enclosed by parentheses, as in `await <(a > b) || :X>`.
 
 #### Events at a place
 
-An `emit` whose target is a value, a task or a pool, puts the event at that
-place: `emit @t :X` from outside, or `emit @pub :X` from inside the task
+An `emit` whose target is a value, as a task or a pool, puts the event at
+that place: `emit @t :X` from outside, or `emit @pub :X` from inside the task
 (see [Emit](#emit)).
 An `await @t pat` awaits an event at the place `t` that the pattern `pat`
 takes, as `e ?? pat`.
@@ -4777,6 +4777,29 @@ native value, or one whose task ended, may be anywhere.
 A native value has no labels and no end: one that is closed leaves who
 awaits at it waiting.
 A pinned event at a native value must be pinned in its block or around it.
+
+A [table](#table) (a [vector](#vector) too) and mutable [bytes](#bytes) are
+places in the same way: a passive record receives its own events, with no
+task and no id in the event.
+Who awaits at it, and who emits at it, hold its reference: in the block that
+pins it, or anywhere if unpinned.
+Only its identity counts: a table frozen at run time is a place, but a
+constant (`&[...]`, a string literal) is not, since it may be one value for
+every instance of its code, and a [slice](#slices) is not either:
+`invalid emit : unexpected constant`, `invalid await : unexpected constant`.
+
+```
+pin doors = [[id=1], [id=2]]
+task Door (d) {
+    await @d :open          ;; only an event at its record
+    print(:opened, d.id)
+}
+pin ds = tasks()
+loop _,d in doors {
+    spawn @ds Door(d)
+}
+emit @(doors@1) :open       ;; opened 2
+```
 
 A [label](#goto) of the body of a task is an event at the task, for who
 awaits at it: `await @t :fly` holds when `t` passes `::fly::`.
@@ -5050,6 +5073,8 @@ The optional target after `@` determines the scope of the broadcast:
   is the place of the current task
 - `b: native`: a [native value](#native-literals), a place that holds
   nothing: only who awaits at it sees the event
+- `x: table` or `x: bytes`: a table (a vector too) or mutable bytes, a place
+  that holds nothing, as a native value
 - `n: number`: `n`th level up in the task hierarchy (`0` = current task);
   the levels are the named tasks and the pools: a `watching`, a `par`, or a
   `spawn {}` around the `emit` does not change the level

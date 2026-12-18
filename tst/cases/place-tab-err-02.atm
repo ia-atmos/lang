@@ -1,0 +1,3 @@
+;; an event at a table is not time
+pin k = [1]
+emit @k 10ms

@@ -1,0 +1,15 @@
+;; a table pinned in a task: who awaits at it is in the task, and so is
+;; who emits, in a nested task or in a pool
+task K (b, s) { await @b :x ; print(s) }
+task E (b) { await :go ; emit @b :x }
+task T () {
+    pin box = [n=0]
+    pin ts = tasks()
+    spawn @ts K(box, :pool)
+    spawn K(box, :kid)
+    spawn { spawn E(box) ; await false }
+    await false
+}
+pin t = spawn T()
+emit @t :go
+print(:end)

@@ -1,0 +1,14 @@
+;; a pinned event at a table must be pinned in its block or around it
+task K (b) { loop { val v = await @b :x ; print(:k, v) } }
+task T () {
+    pin e1 = :x [1]
+    pin box = [0]
+    spawn K(box)
+    emit @box (e1)
+    do {
+        pin e2 = :x [2]
+        print(catch true { emit @box (e2) })
+    }
+}
+spawn T()
+print(:end)
