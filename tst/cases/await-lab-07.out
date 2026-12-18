@@ -1,9 +1,8 @@
-::fly::	::fly::
-:x1
-:x2
-::land::	[::fly::, [::up::, ::land::]]
-:up_land	[::fly::, [::up::, ::land::]]
-:x3
-:at_once
+false	false	false
+false	false	true
+false	false	true
+true	true	true
+true	true	true
 :par_end
+false	false	true
 :end

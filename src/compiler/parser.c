@@ -1516,15 +1516,9 @@ static Patt* parser_await_at (Patt* p) {
     } else {
         err(TK1, "invalid await : expected name, 'task', or '(' after '@'");
     }
-    // a tag, or a label of a task: a goto tag or a path (atmos#231)
-    if ((!check_tag(TK_TAG) && !check_str("::") && !check_str("[")) ||
-        TK0.sep!=TK1.sep)
-    {
+    // a tag, or a label of a task by its goto tag (atmos#231)
+    if ((!check_tag(TK_TAG) && !check_str("::")) || TK0.sep!=TK1.sep) {
         err(TK1, "invalid await : expected tag after the place");
-    }
-    if (check_tag(TK_TAG) && !strcmp(TK1.str, ":done")) {
-        // the end of a task is a label (atmos#231 G5)
-        err(TK1, "invalid await : expected ::done::");
     }
     p->e = parser_1_prim();
     return p;

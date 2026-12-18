@@ -1,4 +1,4 @@
-;; paths at the tasks of a pool
+;; labels at the tasks of a pool, at any depth (atmos#231 G1)
 task T (e) {
     ::fly::
     par :all {
@@ -13,11 +13,11 @@ pin ts = tasks()
 val a = spawn @ts T(:A)
 val b = spawn @ts T(:B)
 spawn {
-    val t, v = await :any @ts [::fly::, [::land::, true]]
+    val t, v = await :any @ts ::land::
     print(:any, t == b, v)
 }
 spawn {
-    await :all @ts [::fly::, [::land::, true]]
+    await :all @ts ::land::
     print(:all)
 }
 emit :B

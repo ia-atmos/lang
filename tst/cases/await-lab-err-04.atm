@@ -1,6 +1,0 @@
-;; the end of a task is the goto tag ::done:: (atmos#231 G5)
-task T () {
-    await :go
-}
-pin t = spawn T()
-await @t :done

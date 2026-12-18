@@ -471,10 +471,9 @@ AStatus a_task_at (AVal v, AVal q, const char* op, int* ok) {
     return A_OK;
 }
 
-// The pattern of an await at a task is a label: a goto tag or a path.
+// The pattern of an await at a task is a label: a goto tag (atmos#231).
 static int at_lab (AVal p) {
-    AVal es;
-    return path_head(p, &es) != NULL;
+    return A_GTAG_IS(p);
 }
 
 // The label `l` is a label of the name `s`, or in the blocks of the

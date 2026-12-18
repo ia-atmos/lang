@@ -4811,7 +4811,7 @@ A label gives nothing.
 The goto tag `::done::` is the end of the task: `await @t ::done::` is
 `await t`, and `done` is not a valid label.
 A plain `await :fly`, or `await @t :fly`, does not see a label: `:fly` is an
-event, and `await @t :done` is an error.
+event, also `:done`.
 
 ```
 task T () {
@@ -4828,15 +4828,10 @@ spawn {
 }
 ```
 
-The pattern may also be a path with elements, as the path of a
-[`goto`](#goto): `await @t [::fly::, [true, ::land::]]` holds when
-`data.at(t, p)` holds, as an `&&` with no memory: a branch that ended keeps
-its last label, and an element `true` holds.
-A path that does not fit the labels of the task is an error:
-`invalid await : ::x:: is no label of the task`,
-`invalid await : ::x:: expects 2 elements`,
-`invalid await : unexpected elements for ::x::`, or
-`invalid await : expected a goto tag`.
+The pattern is a goto tag only: a path with elements goes to
+[`data.at(t, p)`](#goto).
+A name that is no label of the task is an error:
+`invalid await : ::x:: is no label of the task`.
 
 An explicit event with the name of a label (`emit @pub :fly [1]`) is an
 event as any other: it wakes who awaits `@t :fly`, and not who awaits

@@ -1,11 +1,12 @@
 ;; an event with the name of a label is another value: `await @t :fly`
 ;; awaits the event, `await @t ::fly::` the label (atmos#231 G5, G7); a
-;; label wakes no plain await
+;; label wakes no plain await; `:done` is an event as any other
 task T () {
     await :go
     emit @pub :fly [1]
     await :go
     ::fly::
+    emit @pub :done
     await :go
 }
 pin t = spawn T()
@@ -16,6 +17,10 @@ spawn {
 spawn {
     val f = await @t ::fly::
     print(:label, f)
+}
+spawn {
+    val e = await @t :done
+    print(:done_event, e)
 }
 spawn {
     val e = await :fly
