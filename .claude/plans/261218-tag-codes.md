@@ -106,7 +106,15 @@ comments of TAGS), and the about 40 places that read `->tag` or call
    has 32 bits. For `:native.pointer` the byte of the type is enough;
    a kind under it needs another place.
 
-## 3. Step 2: `#10a`, the `type` byte is the 5/3 code
+## 3. Step 2: `#10a`, the `type` byte is the 5/3 code (DONE 2026-12-18)
+
+As built: the order of the old types is kept (a native pointer is its
+own static byte, 24, before a tag, so that `A_DYN` and `A_COUNTED` stay
+one compare); its code as a type is `native.pointer` under `native`
+(`a_type_code`). `A_NATIVE`, `A_INTEGER`, `A_FLOAT`, `A_PTR` are refused
+with the new name; `A_TAG` is a plain tag, `A_SLICE` and `A_NUMBER` the
+whole types.
+
 
 Proposed by `atmos-values` (session_011eECoiNsbTmVa2LcifXU5Z), approved
 by the author. It is the wide change: coordinate with `atmos-values`,
