@@ -1045,7 +1045,7 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
         case PK_AT:
             if (r->v.type!=A_XTASK && r->v.type!=A_TASKS && !at_val(r->v)) {
                 return a_error("invalid await : expected task, pool, "
-                    "native, table, or bytes : got %s", a_typename(r->v));
+                    "native.resource, table, or bytes : got %s", a_typename(r->v));
             }
             if (at_val_chk(r->v, "await") != A_OK) {
                 return A_ERROR;
@@ -6470,7 +6470,7 @@ AStatus atm_emit_to_n (AVal to, const AVal* vs, int n) {
 static AStatus emit_to1 (AVal to, AVal evt, AVal* rs, int rn) {
     int nat = at_val(to);
     if (!nat && to.type!=A_XTASK && to.type!=A_TASKS) {
-        return a_error("invalid emit : expected task, pool, native, "
+        return a_error("invalid emit : expected task, pool, native.resource, "
             "table, or bytes");
     }
     if (nat && at_val_chk(to, "emit")!=A_OK) {
