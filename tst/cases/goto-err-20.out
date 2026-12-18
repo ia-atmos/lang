@@ -1,4 +1,4 @@
 ==> ERROR:
  |  goto-err-20.atm:8 (call)
  v  goto-err-20.atm:2 (throw)
-==> invalid goto : :p expects 1 element
+==> invalid goto : ::p:: expects 1 element

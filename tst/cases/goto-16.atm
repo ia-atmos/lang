@@ -8,7 +8,7 @@ task T () {
         set k = k + 1
         await :Go
         if k < 2 {
-            goto :p [true, :w]
+            goto [::p::, [true, ::w::]]
         }
         print("b0 end")
     } with {
@@ -32,7 +32,7 @@ task E () {
         set n = n + 1
         await :Z
         if n < 2 {
-            goto :p
+            goto ::p::
         }
         print("b0 end", n)
     } with {

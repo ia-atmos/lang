@@ -1,5 +1,5 @@
-;; a path into a block of the same trail; a jump back to the label makes
-;; the path false again
+;; a path into a block of the same trail: the task is no longer at it
+;; after the block, nor after a jump back to the label (atmos#231 G6)
 task T () {
     ::a::
     do {
@@ -8,13 +8,13 @@ task T () {
         await :go
     }
     await :back
-    goto :a
+    goto ::a::
 }
 pin t = spawn T()
 spawn {
     loop {
-        await @t :a [:in]
-        print(:in)
+        await @t [::a::, [::in::]]
+        print(::in::)
         await :tick
     }
 }

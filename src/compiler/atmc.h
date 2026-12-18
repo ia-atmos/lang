@@ -197,8 +197,8 @@ typedef enum {
     E_CTX_FN,
     // par {...} with {...}
     E_PAR,
-    // ::x::  goto e (atmos-goto)
-    E_LABEL, E_GOTO,
+    // ::x::  goto e (atmos-goto); ::x:: as a value, a goto tag (atmos#231)
+    E_LABEL, E_GOTO, E_GTAG,
 } ETag;
 
 typedef struct Expr  Expr;

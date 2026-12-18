@@ -12,5 +12,5 @@ task T (at) {
     print(x, t@0)
     await :E
 }
-pin a = spawn T(:a)
+pin a = spawn T(::a::)
 emit :E

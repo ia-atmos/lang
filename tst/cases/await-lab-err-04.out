@@ -1,0 +1,1 @@
+await-lab-err-04.atm : line 6 : near ':done' : invalid await : expected ::done::

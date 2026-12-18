@@ -217,6 +217,27 @@ AVal a_tagz (const char* s) {
     return a_tagn(s, strlen(s));
 }
 
+// A goto tag (atmos#231 G7): `::x::`, of a label name. It is a tag with
+// its colons in the text, so it is never equal to `:x` (a plain name has
+// no colon).
+AVal a_gtagn (const char* s, size_t len) {
+    char  small[64];
+    char* b = (len+4 <= sizeof(small)) ? small : malloc(len + 4);
+    memcpy(b, "::", 2);
+    memcpy(b+2, s, len);
+    memcpy(b+2+len, "::", 2);
+    AVal t = intern(b, len+4, A_TAG);
+    a_tag_id(t);
+    if (b != small) {
+        free(b);
+    }
+    return t;
+}
+
+AVal a_gtagz (const char* s) {
+    return a_gtagn(s, strlen(s));
+}
+
 // Removes the string from the table, shifting back the entries that
 // follow it in the same probe sequence.
 void a_str_free (AStr* s) {

@@ -9,4 +9,4 @@ task T () {
     await :y
 }
 pin t = spawn T()
-await @t :a [true, true]
+await @t [::a::, [true, true]]

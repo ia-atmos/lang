@@ -1,1 +1,1 @@
-goto-err-13.atm : line 4 : near ':a' : invalid goto : unexpected table for :a
+goto-err-13.atm : line 4 : near '[' : invalid goto : unexpected elements for ::a::

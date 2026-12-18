@@ -6,8 +6,8 @@ func f (v) {
         ::q::
         print(x)
         if x > 1 {
-            goto :q
+            goto ::q::
         }
     }
 }
-f(:p [:q])
+f([::p::, [::q::]])

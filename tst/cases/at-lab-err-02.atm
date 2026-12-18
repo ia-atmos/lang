@@ -1,0 +1,11 @@
+;; a path on the right of ?? is an error: it goes to data.at (atmos#231 G10)
+task T () {
+    ::a::
+    do {
+        ::b::
+        await :go
+    }
+}
+pin t = spawn T()
+val p = [::a::, [::b::]]
+print(t ?? p)

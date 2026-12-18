@@ -15,6 +15,6 @@ task T (m) {
     print(x, y)
 }
 pin a = spawn T([at=nil])
-pin b = spawn T([at=:both [:xdone, true], x=:saved])
+pin b = spawn T([at=[::both::, [::xdone::, true]], x=:saved])
 emit :Y
 emit :X

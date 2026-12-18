@@ -32,12 +32,12 @@ task M (at) {
 }
 print("== nil")
 pin a = spawn M(nil)
-print("== :active")
-pin b = spawn M(:active)
+print("== ::active::")
+pin b = spawn M(::active::)
 print("== back")
-pin c = spawn M(:active [:back, true, true])
+pin c = spawn M([::active::, [::back::, true, true]])
 print("== back+fight")
-pin d = spawn M(:active [:back, :escort [:fight, true], true])
+pin d = spawn M([::active::, [::back::, [::escort::, [::fight::, true]], true]])
 print("== emit Return")
 emit :Return
 print("== emit Victory")

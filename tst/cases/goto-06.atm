@@ -11,7 +11,7 @@ task T () {
         par :any {
             if n==1 && !jumped {
                 set jumped = true
-                goto :p [true, :b]
+                goto [::p::, [true, ::b::]]
             }
             await :Next
         } with {
@@ -31,7 +31,7 @@ task T () {
     par :any {
         set k = k + 1
         if k == 1 {
-            goto :q [true, :c]
+            goto [::q::, [true, ::c::]]
         }
     } with {
         print("c1 start", k)

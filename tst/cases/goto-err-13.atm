@@ -1,5 +1,5 @@
 task T () {
     ::a::
     print(1)
-    goto :a [:b]
+    goto [::a::, [::b::]]
 }

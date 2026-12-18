@@ -1,0 +1,11 @@
+;; a goto tag is a value (atmos#231 G7): of type :tag.goto, printed and
+;; dumped as ::x::, read back by data.load, and not equal to :x
+import data
+val g = ::fly::
+print(g, type(g), g ?? :tag, g ?? :tag.goto, g == ::fly::, g == :fly)
+print(data.dump([::a::, [true, ::b::]]))
+print(data.load("[::a::, [true, [::b::, [::c::]]]]"))
+print(data.load("::loop::") == ::loop::)
+val t = []
+set t@(::x::) = 1
+print(t@(::x::), t@:x)

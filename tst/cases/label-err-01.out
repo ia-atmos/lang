@@ -1,0 +1,1 @@
+label-err-01.atm : line 9 : near 'idle' : invalid label : 'idle' is already declared

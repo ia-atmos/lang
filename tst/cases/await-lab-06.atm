@@ -5,13 +5,13 @@ task T (e) {
     await(e)
     ::half::
     await :back
-    goto :top
+    goto ::top::
 }
 pin ts = tasks()
 spawn @ts T(:A)
 spawn @ts T(:B)
 spawn {
-    await :all @ts :half
+    await :all @ts ::half::
     print(:all)
 }
 emit :A

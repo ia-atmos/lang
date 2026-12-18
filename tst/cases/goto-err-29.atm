@@ -1,0 +1,5 @@
+;; a plain tag never names a label (atmos#231 G5)
+func f () {
+    goto :x
+    ::x::
+}

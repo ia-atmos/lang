@@ -1,16 +1,16 @@
 offer
 nil
-:active [true, :escort [true, true], true]
-:active [:back, :escort [true, true], true]
-:active [:back, :escort [:fight, true], true]
-:active [:back, :escort [:fight, true], true]
-:after [:inside]
+[::active::, [true, [::escort::, [true, true]], true]]
+[::active::, [::back::, [::escort::, [true, true]], true]]
+[::active::, [::back::, [::escort::, [::fight::, true]], true]]
+[::active::, [::back::, [::escort::, [::fight::, true]], true]]
+[::after::, [::inside::]]
 end
 end
-:done
-:both [true, true]
-:both [:xdone, true]
-:lp
-:lp
-:done
-:done
+::done::
+[::both::, [true, true]]
+[::both::, [::xdone::, true]]
+::lp::
+::lp::
+::done::
+::done::

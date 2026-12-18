@@ -315,6 +315,11 @@ static int konst_tag (const char* s, int len) {
     return konst_x(s, len, 1);
 }
 
+// A goto tag constant (atmos#231): the name of `::x::`.
+static int konst_gtag (const char* s, int len) {
+    return konst_x(s, len, 2);
+}
+
 // Decodes the escapes of a single-line string literal, as in Lua.
 char* str_decode (Tk tk, int* len) {
     char* ret = xalloc(tk.len*4 + 1);
@@ -742,7 +747,7 @@ static int is_var (Expr* e) {
 static int is_quiet (Expr* e) {
     switch (e->tag) {
         case E_NIL: case E_BOOL: case E_NUM: case E_CLK:
-        case E_STR: case E_TAG: case E_ACC:
+        case E_STR: case E_TAG: case E_GTAG: case E_ACC:
             return 1;
         case E_PARENS:
             return is_quiet(e->u.parens.e);
@@ -941,6 +946,17 @@ static Opnd gen_bin_to (Unit* u, Expr* e, const char* to) {
     Opnd x = is_quiet(e->u.bin.e2) ?
         gen_now(u, e->u.bin.e1) : gen_expr(u, e->u.bin.e1);
     Opnd y = gen_now(u, e->u.bin.e2);
+    Expr* e2 = e->u.bin.e2;
+    if ((!strcmp(op,"??") || !strcmp(op,"!?")) &&
+        e2->tag!=E_TAG && e2->tag!=E_TAGGED)
+    {
+        // a goto tag may test a label, with errors (atmos#231 G1, G10)
+        Opnd d = (to == NULL) ? opnd_tmp(u) : opnd_c(to);
+        out_try(u, "a_isop(&%s, %s, %s, %d)", d.c, x.c, y.c, op[0]=='!');
+        opnd_rel(u, x);
+        opnd_rel(u, y);
+        return d;
+    }
     return gen_binop_to(u, e->tk, op, x, y, to);
 }
 
@@ -986,7 +1002,7 @@ static int konst_lit (Expr* e) {
     switch (e->tag) {
         case E_STR:
             return 1;
-        case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
+        case E_NIL: case E_BOOL: case E_NUM: case E_TAG: case E_GTAG:
         case E_CLK:
             return 1;
         case E_UNO:
@@ -1924,6 +1940,7 @@ static int expr_scalar (Expr* e) {
         case E_BOOL:
         case E_NUM:
         case E_TAG:
+        case E_GTAG:
         case E_CLK:
             return 1;
         case E_PARENS:
@@ -2839,7 +2856,7 @@ static int inl_plain (Expr* fn, Expr* e) {
             }
             return 1;
         case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
-        case E_CLK:
+        case E_GTAG: case E_CLK:
             return 1;
         case E_ACC: {
             Var* v = e->var;
@@ -2923,7 +2940,7 @@ static Expr* inl_fn (Unit* u, Expr* e) {
 static int inl_fix (Unit* u, Expr* e) {
     switch (e->tag) {
         case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
-        case E_CLK:
+        case E_GTAG: case E_CLK:
             return 1;
         case E_ACC: {
             Var* v = e->var;
@@ -4188,6 +4205,8 @@ static Opnd gen_expr (Unit* u, Expr* e) {
         case E_TAG:
             // a tag is the name after the colon
             return opnd_c(xfmt("atm_K[%d]", konst_tag(e->tk.str+1,e->tk.len-1)));
+        case E_GTAG:
+            return opnd_c(xfmt("atm_K[%d]", konst_gtag(e->tk.str,e->tk.len)));
         case E_ACC:
             return gen_acc(u, e);
         case E_INDEX:
@@ -4442,7 +4461,8 @@ static char* unit_c (int mod, const char* main) {
     }
     for (int i=0; i<KN; i++) {
         buf_add(&c, xfmt("    atm_K[%d] = %s(%s, %d);\n",
-            i, KS[i].tag ? "a_tagn" : "a_str_lit",
+            i, (KS[i].tag == 2) ? "a_gtagn" :
+               KS[i].tag ? "a_tagn" : "a_str_lit",
             quote(KS[i].s,KS[i].len), KS[i].len));
     }
     buf_add(&c, "}\n\n");

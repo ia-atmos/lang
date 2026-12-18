@@ -1,0 +1,12 @@
+;; a label name is unique in its whole task, also in branches that do not
+;; see each other (atmos#231 G13)
+task T () {
+    ::p::
+    par {
+        ::idle::
+        await :a
+    } with {
+        ::idle::
+        await :b
+    }
+}

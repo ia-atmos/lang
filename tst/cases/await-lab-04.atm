@@ -1,5 +1,6 @@
-;; an explicit event with the name of a label only wakes who awaits it, and
-;; gives the event (events E5); a label wakes no plain await
+;; an event with the name of a label is another value: `await @t :fly`
+;; awaits the event, `await @t ::fly::` the label (atmos#231 G5, G7); a
+;; label wakes no plain await
 task T () {
     await :go
     emit @pub :fly [1]
@@ -10,8 +11,10 @@ task T () {
 pin t = spawn T()
 spawn {
     val e = await @t :fly
-    print(:explicit, e)
-    val f = await @t :fly
+    print(:event, e)
+}
+spawn {
+    val f = await @t ::fly::
     print(:label, f)
 }
 spawn {

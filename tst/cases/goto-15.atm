@@ -4,13 +4,13 @@ func f () {
     loop {
         set i = i + 1
         if i == 3 {
-            goto :out
+            goto ::out::
         }
     }
     ::out::
     print("out of loop", i)
     val ok = catch true {
-        goto :after
+        goto ::after::
     }
     print("not here", ok)
     ::after::

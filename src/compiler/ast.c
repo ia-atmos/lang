@@ -75,6 +75,7 @@ void ast_dump (Expr* e) {
         case E_NUM:  printf("%s", e->tk.str);           break;
         case E_STR:  printf("\"%s\"", e->tk.str); break;
         case E_TAG:  printf("%s", e->tk.str);           break;
+        case E_GTAG: printf("::%s::", e->tk.str);       break;
         case E_NAT:  printf("`%s`", e->tk.str);         break;
         case E_CLK:  printf("%s", e->tk.str);           break;
         case E_DOTS: printf("...");                     break;

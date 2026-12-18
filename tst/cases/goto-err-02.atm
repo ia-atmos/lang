@@ -1,5 +1,5 @@
 task T () {
-    goto :x
+    goto ::x::
     val y = 1
     ::x::
     print(y)

@@ -1,4 +1,4 @@
 skipped?
-defer	:a
+defer	::a::
 aborted
 defer	nil

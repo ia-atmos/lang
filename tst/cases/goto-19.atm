@@ -4,7 +4,7 @@ func h () {
     ::d::
     do {
         defer { print("h defer") }
-        goto :out
+        goto ::out::
     }
     ::out::
     print("h out")
@@ -17,7 +17,7 @@ task T () {
     do {
         defer { h() }
         if n < 2 {
-            goto :top
+            goto ::top::
         }
     }
     print("T end", n)

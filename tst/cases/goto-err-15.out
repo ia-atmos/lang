@@ -1,1 +1,1 @@
-goto-err-15.atm : line 8 : near ':zz' : invalid goto : unknown label :zz
+goto-err-15.atm : line 8 : near 'zz' : invalid goto : unknown label ::zz::

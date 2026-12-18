@@ -2,8 +2,8 @@ start	nil
 a
 b
 c
-start	:one
+start	::one::
 b
 c
-start	:two
+start	::two::
 c

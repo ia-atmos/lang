@@ -7,8 +7,8 @@ task T () {
 do :X {
     pin t = spawn T()
     spawn {
-        await @t :half
-        print(:half)
+        await @t ::half::
+        print(::half::)
         escape :X
     }
     emit :go

@@ -17,9 +17,9 @@ task Parent (m) {
     val v = await Child(m.child)
     print("parent got", v)
 }
-pin p = spawn Parent([at=:wait, child=[name=:c1, at=:mid]])
+pin p = spawn Parent([at=::wait::, child=[name=:c1, at=::mid::]])
 pin ts = tasks()
-loop _, r in [[name=:a, at=nil], [name=:b, at=:mid]] {
+loop _, r in [[name=:a, at=nil], [name=:b, at=::mid::]] {
     val t = spawn @ts Child(r)
     print("v", t.v)
 }

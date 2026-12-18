@@ -217,6 +217,26 @@ int a_is (AVal v, AVal x) {
     return a_is_type(v, x) || a_is_tag(v, x) || a_is_sub(v, x);
 }
 
+// `v ?? x` where `x` is no literal tag: a goto tag tests the label of a
+// task (atmos#231 G1, G10), and a path is an error.
+AStatus a_isop (AVal* dst, AVal v, AVal x, int neg) {
+    int ok;
+    if (A_GTAG_IS(x)) {
+        if (a_task_at(v, x, neg ? "!?" : "??", &ok) != A_OK) {
+            return A_ERROR;
+        }
+    } else if (x.type==A_TAB && A_TAB_OF(x)->an==2 &&
+               A_GTAG_IS(A_TAB_OF(x)->arr[0]))
+    {
+        return a_error("invalid %s : unexpected path : use data.at",
+            neg ? "!?" : "??");
+    } else {
+        ok = a_is(v, x);
+    }
+    a_set(dst, a_bool(neg ? !ok : ok));
+    return A_OK;
+}
+
 AStatus a_in (AVal* dst, AVal v, AVal t) {
     int ret = 0;
     if (t.type == A_TASKS) {
