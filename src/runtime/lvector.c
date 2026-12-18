@@ -3,9 +3,9 @@
 
 #include "lib.h"
 
-AVal atm_g_vector;
+AVal atm_g_vector = A_NIL_INIT;
 // `$slice`: `vector.slice`, of `t@(i, j)`, which needs no import
-AVal atm_g_slice;
+AVal atm_g_slice = A_NIL_INIT;
 
 // Argument 0 of function `f` as a table, with its length.
 static AStatus arg_vec (int argc, AVal* argv, const char* f, int64_t* n) {

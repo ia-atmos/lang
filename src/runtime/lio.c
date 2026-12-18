@@ -6,7 +6,7 @@
 
 #include "lib.h"
 
-AVal atm_g_io;
+AVal atm_g_io = A_NIL_INIT;
 
 static const char* FILE_KIND = "file";
 

@@ -11,7 +11,7 @@
 
 #include "lib.h"
 
-AVal atm_g_os;
+AVal atm_g_os = A_NIL_INIT;
 
 // os.time(): seconds since the epoch.
 static AStatus os_time (AFunc* self, int argc, AVal* argv) {
