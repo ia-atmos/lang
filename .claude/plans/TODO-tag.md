@@ -14,7 +14,7 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#3` | What a tag may hold: a string or nil only (the prototype), or any value | Decided 2026-11-22: `#3a` (his answer: "a"); on the branch |
 | `#4` | Whether a tag is its own type at run time, or stays a string (`:x == 'x'`) | Decided 2026-11-22: `#4a` (his answer: "a"), a string as today |
 | `#6` | T1 (from `atmos-native`, atmos#224, 2026-12-18): the types as the first tags, at fixed indexes, so that `is.type` is the walk of `a_tag_under` | Prototype on `tag-types`; measured; put to him, recommended `#6a` |
-| `#7` | T2: bit-prefix codes for the hierarchy of tags | After `#6`; recommended `#7b` (no) |
+| `#7` | T2: bit-prefix codes for the hierarchy of tags | Decided 2026-12-18: adopt, 32 bits split 16/7/5/4 (his answer "16/7/5/4", after 16/8/4/4 and 16/6/5/5 and the counts of the ports); prototype on `tag-types` |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
 ## A. Waiting for the author (one at a time)
@@ -34,7 +34,19 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 - `#7` T2. Bit prefixes: O(1) `under`, but the walk is 0 to 3 steps in
   real hierarchies, a width per level adds an error ("too many tags under
   :X"), and the dense registry would need a second field. `#7a` adopt;
-  `#7b` no (recommended).
+  `#7b` no (recommended). He asked to reconsider (2026-12-18): the
+  state of a value stays in the object, so the code of a type is made at
+  the test, not kept in the AVal; 32 bits, not 64 (the header of every
+  object would grow from 24 to 32 bytes). Counts of the ports
+  (atmos-lang, 2437 files): 1879 roots, depth at most 4 (one tag,
+  `:Bad.Walking.Spiky.Sleeping`), at most 107 children at level 2
+  (`:level` in sdl-tux), 9 at level 3, 1 at level 4; `to.tag(...,
+  :hash)` adds roots with the assets. He chose 16/7/5/4 (65535 roots,
+  127, 31, 15). Prototype: the index stays in the header, a_tag_codes
+  and a_tag_masks by index; `under` is one mask compare; a fifth level or
+  a full group stops the program ("more than 4 levels", "too many tags
+  under :X"); cases tag-err-03, tag-err-04. `??` measured: a tie with
+  main, within the noise.
 
 ## Settled by the session, to be confirmed
 

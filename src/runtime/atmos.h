@@ -349,7 +349,7 @@ enum {
 uint32_t a_type_id (AVal v);
 
 // The code of each tag, by index (atmos-tag T2): its position in the
-// hierarchy as groups of bits, 16/6/5/5 from the lowest (a root, then up
+// hierarchy as groups of bits, 16/7/5/4 from the lowest (a root, then up
 // to three levels), so that `t` is under `p` when the code of `t`, with
 // the bits of `p`'s levels only, is the code of `p`. a_tag_masks[i] keeps
 // the bits of the levels of the tag of index i.

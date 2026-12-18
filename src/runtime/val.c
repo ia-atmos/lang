@@ -714,8 +714,8 @@ uint32_t*       a_tag_masks   = NULL;
 static uint32_t* KIDS = NULL;       // the children of each tag, so far
 
 // The groups of bits of a code, from the lowest: a root, then three
-// levels (atmos-tag T2, the author 2026-12-18: 16/6/5/5).
-static const uint32_t LEVEL_SHIFT[] = { 0, 16, 22, 27, 32 };
+// levels (atmos-tag T2, the author 2026-12-18: 16/7/5/4).
+static const uint32_t LEVEL_SHIFT[] = { 0, 16, 23, 28, 32 };
 
 // With threads (atmos-threads#8.2): the registry is written under a
 // mutex, read with none; so it never moves (a capacity fixed at its
