@@ -22,6 +22,22 @@ of `iter`, and `run`, goes bare (`filter`, `map`, `take`, `drop`, `nth`,
 environments follow env-sdl (`:key.dn`/`:key.up`,
 `:mouse.button.dn`/`.up [x,y,button]`, `:mouse.motion`).
 
+Format of a new entry (atmos-review draft 261218-atmos-idea.md, 2026-12-18;
+the older entries keep their text until they are converted):
+
+```
+### <id>. <short name>
+
+- Rule: MUST | SHOULD. One sentence.
+- Signal: what gives it away in code, with a search pattern if one exists
+  (`rg -n '<regex>'`), or "review only".
+- Before / After: the smallest real example, with its port and file.
+- Exceptions: when the rule does not apply.
+```
+
+The general idea behind these rules is section 0 of `PORTS.md`, "The
+idea of Atmos": read it first.
+
 Sections: Tags & Strings; Scopes & Pins; Iterators & Pipes; Events &
 Tasks; Syntax & Style; Modules & Libraries; Environments; Traps.
 (Reorganized on the author's request, 2026-12-09: "sugiro separar em

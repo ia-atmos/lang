@@ -15,16 +15,99 @@ port, `doc/manual.md`, and `IDIOMS.md`. The plan of a port says what is
 particular to its game; what is general is here.
 
 A program that is not a port of a game (pico-slides, an example of an
-environment) reads sections 1 to 3, 7, 8 and 11: the model, the
+environment) reads sections 0 to 3, 7, 8 and 11: the model, the
 idioms and the state variables apply; the oracle, the measures against
 an original and the documents of a port do not.
 
-Contents: 1. Why we port; 2. The Pingus study; 3. What a port must
+Contents: 0. The idea of Atmos; 1. Why we port; 2. The Pingus study; 3. What a port must
 show; 4. Choosing the game and the slice; 5. The oracle, before any
 code; 6. The shape of a port; 7. Writing the game; 8. Threads; 9.
 Graphics and the environment; 10. Measures; 11. Tests; 12. Documents;
 13. Milestones; 14. Working with the author and the other sessions;
 15. Common failures; 16. Sources.
+
+## 0. The idea of Atmos
+
+Atmos is structured synchronous concurrency: the program is written as it
+runs in time. A port that is a line-by-line translation of C, with a state
+variable and a switch per frame, compiles but misses the language. Read this
+page before porting anything with phases, modes or states.
+
+1. **The state is where the code is.** A phase is a stretch of code. It
+   has a name, its label (`::stance::`). It does not also have a variable
+   that repeats it (`h.state = STANCE`). Code outside reads it with
+   `t ?? ::stance::`.
+2. **A transition is a sequence or a nesting.** What comes next is the
+   next statement. What may interrupt a phase is a `watching` around it.
+   Where an event may not interrupt, it is not watched, so it is ignored
+   without an `if`. The shape of the code is the table of valid transitions.
+3. **Orders are events, reads are labels or data.** To change a task, emit
+   an event at it (`emit @(h.task) :hero.hit`). To read it, test a label
+   (`??`), or a field that is data in itself (a position, a score). Never a
+   field that says "what to do next" (`h.next`), and never a check of it
+   after every `await`.
+4. **Lifetime is scope.** What belongs to a phase is spawned, pinned and
+   ended inside it. A `defer` undoes it. A flag that says "still alive" is
+   the task itself (`await t`, `t ?? ::done::`).
+5. **One step, one place.** A per-frame step is an `await` in the stretch
+   that needs it. It is not a central loop that dispatches on a state.
+
+### Before and after: the hero of sdl-flare (the author, atmos-review, 2026-12-18)
+
+Before (the C state machine, translated):
+
+```
+task Stance (h) {
+    set h.state = STATE.STANCE
+    set h.next  = nil
+    loop {
+        await :hero.step
+        if h.next { break h.next.act }      ;; polls the order of outside
+        ...
+        until pressing_move(h) && move(h), Move
+    }
+}
+;; Move, HPower, HHit, HDead, HCorpse: the same shape
+;; outside: if (h.state == STANCE) || (h.state == MOVE) { set h.next = ... }
+;;          if (t.state == DEAD) { return }   ;; guards on the copy of the state
+```
+
+After (the structure accepts only the valid transitions):
+
+```
+::life:: loop {                                 ;; respawn: a new turn
+    ::alive:: watching :hero.dead {             ;; death aborts any live phase
+        ::fight:: loop {
+            ::up:: watching :hero.hit {         ;; hit aborts stance, move, power
+                ::act:: loop {
+                    val p = ::ctl:: watching :hero.power {   ;; power only here
+                        ::cycle:: loop {
+                            ::stance:: loop { await :hero.step ; ... ; until pressing_move(h) && move(h) }
+                            ::move::   loop { await :hero.step ; ... ; until !pressing_move(h) }
+                        }
+                    }
+                    ::power:: loop { ... ; until is_last(h.cur) ; await :hero.step }
+                }
+            }
+            ::hit:: ...                         ;; back to ::stance:: by the loop
+        }
+    }
+    ::dying::  loop { ... ; until played(h.cur) >= 1 ; await :hero.step }
+    ::corpse:: watching :hero.respawn { loop { await :hero.step ; ... } }
+}
+;; outside: emit @(h.task) :hero.power [id, target]
+;;          h.task ?? ::alive::         ;; no guard: a dead hero ignores :hero.hit
+```
+
+The field `h.state`, the field `h.next`, the three guards and the check
+repeated after each step all go.
+
+### Process rule: the skeleton before the code
+
+Before porting a state machine, an agent writes its transitions as a
+table (from, event, to), then the nested skeleton with `...` for the
+bodies, as above. The author reviews the skeleton before the code is
+written.
 
 ## 1. Why we port: the goal of the language
 
