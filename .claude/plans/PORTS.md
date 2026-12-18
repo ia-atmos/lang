@@ -75,31 +75,34 @@ task Stance (h) {
 ;;          if (t.state == DEAD) { return }   ;; guards on the copy of the state
 ```
 
-After (the structure accepts only the valid transitions):
+After (the structure accepts only the valid transitions; sdl-flare
+c7c785a, simplified; only the phases have labels, since a label before a
+level is optional, atmos-goto G14):
 
 ```
-::life:: loop {                                 ;; respawn: a new turn
-    ::alive:: watching :hero.dead {             ;; death aborts any live phase
-        ::fight:: loop {
-            ::up:: watching :hero.hit {         ;; hit aborts stance, move, power
-                ::act:: loop {
-                    val p = ::ctl:: watching :hero.power {   ;; power only here
-                        ::cycle:: loop {
-                            ::stance:: loop { await :hero.step ; ... ; until pressing_move(h) && move(h) }
-                            ::move::   loop { await :hero.step ; ... ; until !pressing_move(h) }
+var ok, p = nil, nil                    ;; the last order of a power
+loop {                                  ;; a respawn starts again
+    watching :hero.dead {               ;; death aborts any live phase
+        loop {
+            watching :hero.hit {        ;; a hit aborts stance, move, power
+                loop {
+                    set ok, p = watching :hero.power {   ;; a power only here
+                        loop {
+                            ::stance:: loop { await :hero.step ; until stance_step(h) }
+                            ::move::   loop { await :hero.step ; until move_step(h) }
                         }
                     }
-                    ::power:: loop { ... ; until is_last(h.cur) ; await :hero.step }
+                    ::power:: loop { until power_step(h, p) ; await :hero.step }
                 }
             }
-            ::hit:: ...                         ;; back to ::stance:: by the loop
+            ::hurt:: ...                ;; a hit again restarts it; then back to ::stance::
         }
     }
-    ::dying::  loop { ... ; until played(h.cur) >= 1 ; await :hero.step }
+    ::dying::  loop { until dying_step(h) ; await :hero.step }
     ::corpse:: watching :hero.respawn { loop { await :hero.step ; ... } }
 }
-;; outside: emit @(h.task) :hero.power [id, target]
-;;          h.task ?? ::alive::         ;; no guard: a dead hero ignores :hero.hit
+;; outside: emit @(h.task) :hero.power [power=id, target=xy]
+;;          h.task ?? ::corpse::        ;; no guard: a dead hero ignores :hero.hit
 ```
 
 The field `h.state`, the field `h.next`, the three guards and the check
