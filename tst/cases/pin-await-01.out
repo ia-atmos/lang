@@ -1,6 +1,6 @@
 :a	3
 :b	3
-:f	:native
+:f	:native.resource
 :c	3
 :v	3	nil
 :shared	true	3
