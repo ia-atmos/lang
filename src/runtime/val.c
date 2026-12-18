@@ -730,8 +730,6 @@ static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
 static ATab*    CODES = NULL;
 
-// The code of the types, by A_TY_*, filled at the first registration.
-static uint32_t TY_CODE[A_TY_LAST + 1];
 
 // With threads (atmos-threads#8.2): the registry is written under a
 // mutex, and CODES (which may grow) is read under it too; TAGS never
@@ -764,28 +762,34 @@ static void tg_init (void) {
 
 static uint32_t tag_id_ (AVal s);
 
-static const char* TYPE_NAMES[] = {
-    "nil",
-    "boolean",
-    "number",
-    "number.integer",
-    "number.float",
-    "bytes",
-    "tag",
-    "tag.goto",
-    "table",
-    "function",
-    "task",
-    "xtask",
-    "tasks",
-    "native",
-    "native.resource",
-    "native.pointer",
-    "slice",
-    "slice.bytes",
-    "slice.table",
-    "box"
+// The types and their codes (atmos-tag#10a): the code of a type is the
+// byte of its values (AType), 5 bits of type and 3 of subtype, but for
+// `nil`, whose byte is 0 (no tag), and for a native pointer, whose byte
+// sits apart, before a tag, because it is static (A_DYN).
+#define NIL_CODE (31u << 3)
+static const struct { const char* name; uint32_t code; } TYPES[] = {
+    { "nil",             NIL_CODE },
+    { "boolean",         A_BOOLEAN },
+    { "number",          A_NUMBER },
+    { "number.integer",  A_NUMBER_INTEGER },
+    { "number.float",    A_NUMBER_FLOAT },
+    { "bytes",           A_BYTES },
+    { "tag",             A_TAG },
+    { "tag.goto",        A_TAG_GOTO },
+    { "table",           A_TABLE },
+    { "function",        A_FUNCTION },
+    { "task",            A_TASK },
+    { "xtask",           A_XTASK },
+    { "tasks",           A_TASKS },
+    { "native",          A_NATIVE_CODE },
+    { "native.resource", A_NATIVE_RESOURCE },
+    { "native.pointer",  A_NATIVE_PTR_CODE },
+    { "slice",           A_SLICE },
+    { "slice.bytes",     A_SLICE_BYTES },
+    { "slice.table",     A_SLICE_TABLE },
+    { "box",             A_BOX }
 };
+#define NTYPES (sizeof(TYPES) / sizeof(TYPES[0]))
 
 uint32_t a_tag_id (AVal s) {
     if (s.type >> 3 != A_TAG >> 3) {
@@ -854,7 +858,7 @@ static uint32_t tag_child (AVal s, uint32_t p, int type) {
 static uint32_t tag_id_ (AVal s) {
     AObj* o = s.u.o;
     static int boot = 0;
-    static int type = 0;
+    static uint32_t type = 0;          // the code of a type at its boot
     if (!boot) {
         boot = 1;
         TAGS  = malloc(sizeof(AVal));       // index 0: no tag
@@ -864,11 +868,10 @@ static uint32_t tag_id_ (AVal s) {
         KIDS[0] = 0;
         CTAGS = 1;
         CODES = A_TABLE_OF(a_tab());
-        // the types first, at their codes apart (A_TY_*)
-        for (size_t k=0; k<sizeof(TYPE_NAMES)/sizeof(TYPE_NAMES[0]); k++) {
-            type = (strchr(TYPE_NAMES[k], '.') == NULL);
-            AVal t = a_tagz(TYPE_NAMES[k]);     // the registry holds it
-            TY_CODE[k+1] = t.u.o->tag;
+        // the types first, at their codes (the bytes of their values)
+        for (size_t k=0; k<NTYPES; k++) {
+            type = TYPES[k].code;
+            AVal t = a_tagz(TYPES[k].name);     // the registry holds it
             a_dec(t);
         }
         type = 0;
@@ -886,7 +889,7 @@ static uint32_t tag_id_ (AVal s) {
             break;
         }
     }
-    int ty = type;
+    uint32_t ty = type;
     if (dot != NULL) {
         type = 0;
         AVal p = a_tagn(x->s, dot - x->s);
@@ -912,7 +915,16 @@ static uint32_t tag_id_ (AVal s) {
         TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
         KIDS  = realloc(KIDS,  CTAGS * sizeof(uint32_t));
     }
-    uint32_t code = tag_child(s, parent, ty && dot==NULL);
+    uint32_t code;
+    if (ty != 0) {
+        // a type, at its code; a subtype counts among its parent's children
+        code = ty;
+        if (parent != 0) {
+            KIDS[code_idx(parent)]++;
+        }
+    } else {
+        code = tag_child(s, parent, 0);
+    }
     a_inc(s);
     TAGS[NTAGS]  = s;
     TEXTS[NTAGS] = a_nil();
@@ -923,8 +935,12 @@ static uint32_t tag_id_ (AVal s) {
     return code;
 }
 
-uint32_t a_type_code (uint32_t ty) {
-    return TY_CODE[ty];
+uint32_t a_type_code (AVal v) {
+    switch (v.type) {
+        case A_NIL:            return NIL_CODE;
+        case A_NATIVE_POINTER: return A_NATIVE_PTR_CODE;
+        default:               return v.type;
+    }
 }
 
 AVal a_tag_str (uint32_t id) {
@@ -1220,34 +1236,18 @@ int a_is_dead (AVal v) {
 // in scope); a value whose block ended is `dead.<kind>` (`dead.table`,
 // `dead.xtask` for a task out of scope, atmos-slices#11g), under `:dead`;
 // a number is `number.integer` or `number.float` (atmos-libs#18a).
-uint32_t a_type_id (AVal v) {
-    switch (v.type) {
-        case A_NIL:   return A_TY_NIL;
-        case A_BOOLEAN:  return A_TY_BOOLEAN;
-        case A_NUMBER_INTEGER:   return A_TY_NUMBER_INTEGER;
-        case A_NUMBER_FLOAT:   return A_TY_NUMBER_FLOAT;
-        case A_BYTES:   return A_TY_BYTES;
-        case A_TAG: case A_TAG_GOTO:   return A_GTAG_IS(v) ? A_TY_TAG_GOTO : A_TY_TAG;
-        case A_TABLE:   return A_TY_TABLE;
-        case A_FUNCTION:  return A_TY_FUNCTION;
-        case A_TASK:  return A_TY_TASK;
-        case A_XTASK: return A_TY_XTASK;
-        case A_TASKS: return A_TY_TASKS;
-        case A_NATIVE_RESOURCE:   return A_TY_NATIVE_RESOURCE;
-        case A_NATIVE_POINTER:      return A_TY_NATIVE_POINTER;
-        case A_SLICE_BYTES: case A_SLICE_TABLE: return A_SLICE_IS_BYTES(v) ? A_TY_SLICE_BYTES : A_TY_SLICE_TABLE;
-        case A_BOX:   return A_TY_BOX;
-    }
-    return A_TY_NONE;
-}
-
 // The name of the type with its subtype, which is constant (atmos-tag#9):
 // a number is `number.integer` or `number.float` (atmos-libs#18a), a
 // slice `slice.bytes` or `slice.table` (atmos-slices#10), a goto tag
 // `tag.goto`. A dead value keeps its type (`v ?? :dead`, is.dead).
 const char* a_typename_sub (AVal v) {
-    uint32_t i = a_type_id(v);
-    return (i == A_TY_NONE) ? a_typename_raw(v) : TYPE_NAMES[i-1];
+    uint32_t c = a_type_code(v);
+    for (size_t k=0; k<NTYPES; k++) {
+        if (TYPES[k].code == c) {
+            return TYPES[k].name;
+        }
+    }
+    return a_typename_raw(v);
 }
 
 static const char* ARITH[] = { "+", "-", "*", "/", "//", "%" };

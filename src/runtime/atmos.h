@@ -133,12 +133,17 @@ typedef enum {
     A_TASK            = 8 << 3,
     A_XTASK           = 9 << 3,
     A_TASKS           = 10 << 3,
-    A_NATIVE_RESOURCE = 11 << 3,
+    A_NATIVE_RESOURCE = (11 << 3) | 1,
     A_SLICE           = 12 << 3,
     A_SLICE_BYTES     = (12 << 3) | 1,
     A_SLICE_TABLE     = (12 << 3) | 2,
     A_BOX             = 13 << 3
 } AType;
+
+// The codes of the type `native` and of a native pointer under it (the
+// byte of a pointer sits apart, A_NATIVE_POINTER).
+#define A_NATIVE_CODE     (11 << 3)
+#define A_NATIVE_PTR_CODE ((11 << 3) | 2)
 
 // The whole type of a byte, with no subtype.
 #define A_TYPE5(t) ((t) >> 3)
@@ -355,40 +360,6 @@ uint32_t a_tag_id (AVal s);
 // The tag of the code (borrowed): a tag, or nil for 0.
 AVal a_tag_str (uint32_t id);
 
-// The types and their subtypes are the first tags registered, in this
-// order (atmos-tag#6). Their codes are apart from those of the other
-// tags: the root and the first level are zero, the type takes the next
-// 5 bits and the subtype the last 3 (atmos-tag#7, 16/8/5/3). A type is
-// constant: the state of a value (`dead`, the status of a task) is not
-// in it (atmos-tag#9).
-enum {
-    A_TY_NONE = 0,
-    A_TY_NIL,
-    A_TY_BOOLEAN,
-    A_TY_NUMBER,
-    A_TY_NUMBER_INTEGER,
-    A_TY_NUMBER_FLOAT,
-    A_TY_BYTES,
-    A_TY_TAG,
-    A_TY_TAG_GOTO,
-    A_TY_TABLE,
-    A_TY_FUNCTION,
-    A_TY_TASK,
-    A_TY_XTASK,
-    A_TY_TASKS,
-    A_TY_NATIVE,
-    A_TY_NATIVE_RESOURCE,
-    A_TY_NATIVE_POINTER,
-    A_TY_SLICE,
-    A_TY_SLICE_BYTES,
-    A_TY_SLICE_TABLE,
-    A_TY_BOX,
-    A_TY_LAST = A_TY_BOX
-};
-
-// The index of the type of `v`, with its subtype (a_typename_sub).
-uint32_t a_type_id (AVal v);
-
 // The mask of the levels of a code (atmos-tag#7): its bits down to its
 // lowest group that is not zero (16/8/5/3, from the high bits).
 static inline uint32_t a_tag_mask (uint32_t c) {
@@ -407,8 +378,9 @@ static inline int a_tag_under (AVal t, AVal p) {
     return a_tag_under_i(t.u.o->tag, p.u.o->tag);
 }
 
-// The code of the type A_TY_* (a byte: 5 bits of type, 3 of subtype).
-uint32_t a_type_code (uint32_t ty);
+// The code of the type of `v`, with its subtype: its byte (AType), but
+// for nil and a native pointer (val.c, TYPES).
+uint32_t a_type_code (AVal v);
 
 // The text of the tag `t` (borrowed): `:x`, or `:"a b"` for a name that
 // is not made of letters, digits, `_` and `.` (atmos-strings#17a).
