@@ -1,11 +1,13 @@
-;; a string literal in parentheses compares contents (atmos#175)
+import is, to ; ;; `??` does not compare bytes: `is.deep` compares their contents,
+;; and a match over a text converts it once with `to.tag` (atmos-idioms,
+;; the author, 2026-12-18; before, atmos#175 took `("R")`)
 val k = :R
 val s = "R"
-print(k ?? ("R"), s ?? ("R"), ("R") ?? :R, k !? ("R"), ("x") ?? :bytes)
-match s {
-    :R    => print(:tag)
-    ("R") => print(:str)
+print(k ?? :R, is.deep(s, "R"), s ?? :bytes, s ?? :R, !is.deep(s, "x"))
+match to.tag(s, :name) {
+    :R   => print(:tag)
+    else => print(:else)
 }
-match ("x") {
+match s {
     :bytes => print(:bytes)
 }

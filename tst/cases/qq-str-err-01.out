@@ -1,0 +1,7 @@
+qq-str-err-01.atm : line 4 : near 'x' : invalid comparison : unexpected string literal : use `is.deep`
+qq-str-err-01.atm : line 4 : near 'x' : invalid comparison : unexpected string literal : use `is.deep`
+qq-str-err-01.atm : line 4 : near 'y' : invalid comparison : unexpected string literal : use `is.deep`
+qq-str-err-01.atm : line 5 : near 'x' : invalid match : unexpected string literal : use `to.tag(k, :name)`
+qq-str-err-01.atm : line 6 : near 'z' : invalid comparison : unexpected string literal : use `is.deep`
+qq-str-err-01.atm : line 7 : near 'e' : invalid comparison : unexpected string literal : use `is.deep`
+qq-str-err-01.atm : line 8 : near '[' : invalid operation '==' : unexpected constructor : use `??` to compare contents

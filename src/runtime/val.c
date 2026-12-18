@@ -1458,18 +1458,13 @@ AStatus a_less (int eq, AVal* dst, AVal a, AVal b) {
         a_set(dst, a_bool(c!=2 && (eq ? c<=0 : c<0)));
         return A_OK;
     }
-    if ((a.type==A_BYTES && b.type==A_BYTES) || (a.type >> 3 == A_TAG >> 3 && b.type >> 3 == A_TAG >> 3)) {
-        // byte order, shorter first on a common prefix; two tags, by
-        // their names
-        AStr* x = A_BYTES_OF(a);
-        AStr* y = A_BYTES_OF(b);
-        size_t n = (x->len < y->len) ? x->len : y->len;
-        int c = memcmp(x->s, y->s, n);
-        if (c == 0) {
-            c = (x->len > y->len) - (x->len < y->len);
-        }
-        a_set(dst, a_bool(eq ? c<=0 : c<0));
-        return A_OK;
+    if ((a.type==A_BYTES || a.type==A_SLICE_BYTES) &&
+        (b.type==A_BYTES || b.type==A_SLICE_BYTES))
+    {
+        // only numbers are ordered: text by `string.compare` (atmos-idioms,
+        // the author, 2026-12-18)
+        return a_error("invalid comparison : %s with %s : "
+            "use string.compare", a_typename(a), a_typename(b));
     }
     return a_error("invalid comparison : %s with %s",
         a_typename(a), a_typename(b));

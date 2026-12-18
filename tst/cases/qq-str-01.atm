@@ -1,0 +1,16 @@
+import data, is ; ;; `??` never compares texts: a string literal in a pattern is a
+;; compile error (qq-str-err-01), a string at run time compares by
+;; identity, as `==`, at any depth (the author, 2026-12-18)
+val s = "x"
+val c = data.copy(s)
+val t = [k=s]
+print(s ?? s, s ?? c, is.deep(s, c), s ?? :bytes, s@(0, 1) ?? s)
+print(t ?? [k=s], t ?? [k=c], is.deep(t, [k=c]))
+func f (v) { match v { (s) => :same ; else => :other } }
+print(f(s), f(c))
+spawn {
+    val e = await (c)
+    print(:got, e == c)
+}
+emit(s)
+emit(c)

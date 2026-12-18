@@ -1,1 +1,1 @@
-strlit-err-02.atm : line 4 : near 'R' : invalid operation '==' : unexpected constructor : use `??` to compare contents
+strlit-err-02.atm : line 4 : near 'R' : invalid comparison : unexpected string literal : use `is.deep`

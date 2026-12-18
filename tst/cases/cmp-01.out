@@ -1,2 +1,7 @@
 true	false	true	true	false
-true	false	true	true	false
+false	invalid comparison : bytes with bytes : use string.compare
+false	invalid comparison : tag with tag
+false	invalid comparison : table with table
+:lt	:gt	:eq
+:gt	:lt	:lt
+:gt	false	invalid argument to 'compare' : expected bytes : got tag

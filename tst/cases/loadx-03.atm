@@ -52,5 +52,5 @@ print(data.loadx(m ++ "[K0, K999, K1999]"))
 ;; a dump of what was read with names is read back by xval.load, equal
 val a = data.loadx(io.read(io.open("inc/slides.atm"), :all))
 val d = data.dump(a)
-print(is.deep(data.load(d), a), is.deep(data.loadx(d), a), data.dump(data.load(d)) ?? d)
+print(is.deep(data.load(d), a), is.deep(data.loadx(d), a), is.deep(data.dump(data.load(d)), d))
 print(d)

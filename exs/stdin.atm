@@ -38,8 +38,9 @@ int main (int argc, char** argv) {
 }
 ```
 
+import is
 var n = 0
-watching :Line ["quit"] {
+watching :Line -> filter \{ is.deep(it@0, "quit") } {
     loop e on :Line {
         set n += 1
         print(n, e@0)

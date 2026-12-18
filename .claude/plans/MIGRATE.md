@@ -201,7 +201,42 @@ over `*.c`, `*.h` and `*.atm`.
 3. An ASAN build stops at a value never written ("invalid value : memory
    never written") and finds what is left (the author, atmos-tag#18).
 
-## 9. Runtime changes with no edit (for the record)
+## 9. Strings: `??`, `match` and `<` (qqbytes, 2026-12-18)
+
+The author (2026-12-18, via atmos-idioms): `??` no longer compares bytes,
+a `match` has no string cases, and `<` orders numbers only.
+
+1. A string literal, in parentheses or not, as an operand of `??`, `!?`,
+   `==` or `!=` is a compile error: `invalid comparison : unexpected string
+   literal : use `is.deep``. Write `is.deep(x, "lit")`, or
+   `!is.deep(x, "lit")` for `!?`. Sites (`?? ("`): about 280: sdl-flare
+   200, pico-1oom 23, sdl-tux 12, sdl-pingus 11, env-pico 8, env-uv 7,
+   slides 7, doom 4, frescogo 4, iup 2, web 2.
+2. A string literal as the head or a case of a `match` is a compile error:
+   `invalid match : unexpected string literal : use `to.tag(k, :name)``.
+   Convert the text once and match tags: `match to.tag(k, :name) { :R =>
+   ... }`. Sites: about 274: sdl-flare 239, frescogo 14, sdl-tux 12, snkrx
+   6, web 3. A text that is not a tag name (a space, say) is matched with
+   `is.deep` in an `if` chain instead.
+3. Run time: `<`, `<=`, `>`, `>=` of two strings raise `invalid comparison
+   : bytes with bytes : use string.compare`; of two tags, `invalid
+   comparison : tag with tag`. The order of texts is `string.compare(a, b)`,
+   which gives `:lt`, `:eq` or `:gt`.
+4. Run time: `vector.sort(t)` and `iter.min`/`iter.max` with no `f` use `<`,
+   so over strings they raise. Write `vector.sort(ns, \(a, b) {
+   string.compare(a, b) == :lt })`. Sites to read (`vector.sort(x)` with
+   no `f`): env-pico `tst/env-mouse.atm:20`; sdl-flare `tst/sheet.atm:104`,
+   `src/anim.atm:280`, `tst/anim.atm:17`, `tst/font.atm:12`. `iter.min`
+   and `iter.max` with no `f`: pico-1oom 3, frescogo 1.
+5. A string literal inside a pattern of `??`, `await` or `catch`
+   (`await [k="x"]`, `t ?? [k="x"]`) is the compile error of 9.1. Sites:
+   env-esp32 5, env-web 2 (await patterns).
+6. **Silent**: two strings at run time, `a ?? b`, at any depth (`t ?? [k=s]`,
+   `match v { (s) => ... }`, `await (s)`), compare by identity, as `==`
+   (before, by content). Search `\?\? *\(?[a-z_]` where both sides may be
+   strings and use `is.deep`.
+
+## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
   tree order, then who awaits it from outside. **Silent** in one case: an
@@ -217,16 +252,15 @@ over `*.c`, `*.h` and `*.atm`.
   unchanged.
 - A build holds a lock on its directory (a782c5fc).
 
-## 10. Checklist
+## 11. Checklist
 
 0. Since bccb56c8 lang has `tst/idioms.sh` (`make test-idioms`): the CI
    check of the MUST idioms, for step 3 of the ports.
 
-
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
-   (5.1, 5.2, 5.8), 6.2, 7.
+   (5.1, 5.2, 5.8), 6.2, 7, 9.1, 9.2, 9.5.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
-   8.5, 8.6, 8.7, and 9's emit order) and read each hit.
+   8.5, 8.6, 8.7, 8b.1, 9.3, 9.4, 9.6, and 10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
    5.9, 5.10, 6.3, 8.4 and 8.8.
 4. Suite identical, plain and ASAN; or explain each difference.
