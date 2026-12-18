@@ -2281,3 +2281,22 @@ rewritten for the new error; new goto-err-30, goto-lvl-01; manual, Goto.
 Merged on the author's "sim". Gate: asan make test 0 fail (19
 fsanitize; cases 1006), test-cfgs 96; TSan 8 cases 0 warnings; port
 compile identical to main ($S/ports, sdl-tux, sdl-flare, doom).
+
+## 2026-12-18: nil has a byte of its own (atmos-tag #16/#17, tag-nil)
+The type byte 0 is no value (A_INVALID); nil has a byte of its own, and
+zeroed memory is made nil where the runtime reads it. Risk for natives: a
+C `static AVal` with no initializer was nil and is now no value (doom 21
+declarations, env-iup 1); only a sanitizer build catches a read of one.
+Merged (691429a7) on the author's "sim". Gate: asan make test 0 fail (19
+fsanitize; cases 1011), test-cfgs 96; TSan 0 warnings; port compile
+identical to main; callgrind p 231.28 M (main 231.25), q 860.62 M (main
+860.50).
+
+## 2026-12-18: tst/idioms.sh, the CI check of the MUST idioms (atmos-idioms)
+claude/idioms-ci (643b5744, 73eb1831): tst/idioms.sh reads the MUST
+entries of IDIOMS.md with a regex Signal and reports each hit over *.atm
+(opt-out `;; idiom-ok <id>: <reason>`); `make test-idioms`, in `make
+test`, checks one hit per rule over tst/idioms/sample.atm and none over
+exs/. Merged (bccb56c8) on the author's "sim"; 3ba7cd3b adds sample lines
+for the three rules that came to main meanwhile (6f46a9b2), 23 rules.
+Gate: asan make test 0 fail (19 fsanitize; cases 1011), test-cfgs 96.

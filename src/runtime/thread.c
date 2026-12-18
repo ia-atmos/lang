@@ -840,6 +840,7 @@ AStatus a_share (AVal* dst, AVal v) {
         return st;
     }
     AShr* s = calloc(1, sizeof(AShr));
+    s->v = a_nil();             // memory set to zero is no value
     pthread_mutex_init(&s->mx, NULL);
     pthread_mutex_lock(&MX);
     s->mark = A_SHR_BOX | (++SHR_IDS & 0xFFFFFF);
@@ -1446,6 +1447,8 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
     t->res   = (res.type==A_BYTES && A_BYTES_OF(res)->len>0) ? A_BYTES_OF(res)->s[0] : ' ';
     t->nargs = nargs;
     t->args  = calloc((nargs > 0) ? nargs : 1, sizeof(AVal));
+    a_nils(t->args, (nargs > 0) ? nargs : 1);
+    t->ret   = a_nil();
     for (int i=0; i<nargs; i++) {
         AVal v = argv[3+i];
         char buf[64];
@@ -1538,8 +1541,8 @@ static AStatus thr_ret (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-AVal atm_g_thread;
-AVal atm_g_thread_ret;
+AVal atm_g_thread = A_NIL_INIT;
+AVal atm_g_thread_ret = A_NIL_INIT;
 
 AVal atm_g_lock, atm_g_lock_call, atm_g_lock_out, atm_g_unlock;
 AVal atm_g_shr_free, atm_g_unshare;

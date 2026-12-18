@@ -43,12 +43,15 @@ page before porting anything with phases, modes or states.
    without an `if`. The shape of the code is the table of valid transitions.
 3. **Orders are events, reads are labels or data.** To change a task, emit
    an event at it (`emit @(h.task) :hero.hit`). To read it, test a label
-   (`??`), or a field that is data in itself (a position, a score). Never a
+   (`??`), or a field that is data in itself (a position, a score, or a
+   value chosen from a table that drives what runs, as `t.act` in
+   sdl-pingus). Never a
    field that says "what to do next" (`h.next`), and never a check of it
    after every `await`.
 4. **Lifetime is scope.** What belongs to a phase is spawned, pinned and
    ended inside it. A `defer` undoes it. A flag that says "still alive" is
-   the task itself (`await t`, `t ?? ::done::`).
+   the task itself (`await t`, `t ?? ::done::`, and `t ?? ::dead::` once
+   it left its scope).
 5. **One step, one place.** A per-frame step is an `await` in the stretch
    that needs it. It is not a central loop that dispatches on a state.
 
@@ -72,31 +75,34 @@ task Stance (h) {
 ;;          if (t.state == DEAD) { return }   ;; guards on the copy of the state
 ```
 
-After (the structure accepts only the valid transitions):
+After (the structure accepts only the valid transitions; sdl-flare
+c7c785a, simplified; only the phases have labels, since a label before a
+level is optional, atmos-goto G14):
 
 ```
-::life:: loop {                                 ;; respawn: a new turn
-    ::alive:: watching :hero.dead {             ;; death aborts any live phase
-        ::fight:: loop {
-            ::up:: watching :hero.hit {         ;; hit aborts stance, move, power
-                ::act:: loop {
-                    val p = ::ctl:: watching :hero.power {   ;; power only here
-                        ::cycle:: loop {
-                            ::stance:: loop { await :hero.step ; ... ; until pressing_move(h) && move(h) }
-                            ::move::   loop { await :hero.step ; ... ; until !pressing_move(h) }
+var ok, p = nil, nil                    ;; the last order of a power
+loop {                                  ;; a respawn starts again
+    watching :hero.dead {               ;; death aborts any live phase
+        loop {
+            watching :hero.hit {        ;; a hit aborts stance, move, power
+                loop {
+                    set ok, p = watching :hero.power {   ;; a power only here
+                        loop {
+                            ::stance:: loop { await :hero.step ; until stance_step(h) }
+                            ::move::   loop { await :hero.step ; until move_step(h) }
                         }
                     }
-                    ::power:: loop { ... ; until is_last(h.cur) ; await :hero.step }
+                    ::power:: loop { until power_step(h, p) ; await :hero.step }
                 }
             }
-            ::hit:: ...                         ;; back to ::stance:: by the loop
+            ::hurt:: ...                ;; a hit again restarts it; then back to ::stance::
         }
     }
-    ::dying::  loop { ... ; until played(h.cur) >= 1 ; await :hero.step }
+    ::dying::  loop { until dying_step(h) ; await :hero.step }
     ::corpse:: watching :hero.respawn { loop { await :hero.step ; ... } }
 }
-;; outside: emit @(h.task) :hero.power [id, target]
-;;          h.task ?? ::alive::         ;; no guard: a dead hero ignores :hero.hit
+;; outside: emit @(h.task) :hero.power [power=id, target=xy]
+;;          h.task ?? ::corpse::        ;; no guard: a dead hero ignores :hero.hit
 ```
 
 The field `h.state`, the field `h.next`, the three guards and the check
@@ -110,6 +116,12 @@ bodies, as above. The author reviews the skeleton before the code is
 written.
 This holds in every port, for every state machine (phases, modes,
 states), new or reworked; the code waits for his review.
+A state machine is any variable or field whose value selects what the
+code does next (`state`, `mode`, `phase`, `act`, `next`), or a `switch` /
+`match` on it in a per-frame step.
+The table and the skeleton are kept in the port, in
+`doc/<name>-labels.md` (as sdl-flare's `doc/hero-labels.md`), with the
+author's decision.
 
 ## 1. Why we port: the goal of the language
 

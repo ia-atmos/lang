@@ -1105,7 +1105,7 @@ static Opnd gen_table_tag (Unit* u, Expr* e, Expr* tag) {
     Opnd d = opnd_tmp(u);
     if (once) {
         kt = NKTABS++;
-        out(u, "static AVal atm_KT%d;", kt);
+        out(u, "static AVal atm_KT%d = A_NIL_INIT;", kt);
         if (OPT_THREAD) {
             // only the program fills the cache, and says so with an
             // atomic; a thread that comes before builds its own table
@@ -4458,7 +4458,7 @@ static char* unit_c (int mod, const char* main) {
 
     // top-level variables: its own, and those it uses of other units
     for (int i=0; i<nglobals; i++) {
-        buf_add(&c, xfmt("%sAVal %s;\n", multi ? "" : "static ",
+        buf_add(&c, xfmt("%sAVal %s = A_NIL_INIT;\n", multi ? "" : "static ",
             var_raw(&u,globals[i])));
     }
     for (int i=0; i<o->nexts; i++) {
@@ -4471,7 +4471,8 @@ static char* unit_c (int mod, const char* main) {
     buf_add(&c, "\n");
 
     // constants
-    buf_add(&c, xfmt("static AVal atm_K[%d];\n\n", (KN > 0) ? KN : 1));
+    buf_add(&c, xfmt("static AVal atm_K[%d] = { [0 ... %d] = A_NIL_INIT };\n\n",
+        (KN > 0) ? KN : 1, ((KN > 0) ? KN : 1) - 1));
     if (multi) {
         buf_add(&c, xfmt("void atm_U_%s_init (void) {\n", name));
     } else {

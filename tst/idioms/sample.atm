@@ -1,0 +1,34 @@
+;; One line per MUST rule of IDIOMS.md with a regex Signal: each gives
+;; one hit of tst/idioms.sh (check.sh). Not a program: never compiled.
+if k ?? ("play") { }
+set names@"Ok" = 1
+if s != ("x") { }
+print("abc"@(0))
+val s = *"" ++ x
+val n = xs -> count
+await :key.dn -> filter \{ it.key == :Escape }
+if mode == :play { }
+val playing = (STATE == :play)
+if now() % 2 { }
+emit @2 :over
+watching true -> filter \{ done } { }
+print(await f())
+await super(x)
+val t = task.x
+`f(A_STR_OF($s));`
+if x { spawn T() }
+if type(x) == :string { }
+set xs@i = nil
+tag(spawn @ts T(), :x)
+val ph = data.at(t)@0
+set pub.done = true
+emit [ok=false]
+
+;; not hits: a comment, an opt-out, a key of a table, a filter lambda
+;; if k ?? ("play") { }
+if k == ("play") { }    ;; idiom-ok content-with-qq, tag-not-string: read from a file
+set life.byid@id = nil
+await :mouse.button.dn -> filter \{ xs@(0).text !? k }
+;;;
+if k ?? ("play") { }
+;;;

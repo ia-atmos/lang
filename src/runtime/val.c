@@ -759,13 +759,10 @@ static void tg_init (void) {
 #define TG_SET(o, n) ((o)->tag = (n))
 #endif
 
-// The types and their codes (atmos-tag#10a): the code of a type is the
-// byte of its values (AType), 5 bits of type and 3 of subtype, but for
-// `nil`, whose byte is 0 (no tag), and for a native pointer, whose byte
-// sits apart, before a tag, because it is static (A_DYN).
-#define NIL_CODE (31u << 3)
+// The types and their codes (atmos-tag#10a, #16): the code of a type is
+// the byte of its values (AType).
 static const struct { const char* name; uint32_t code; } TYPES[] = {
-    { "nil",             NIL_CODE },
+    { "nil",             A_NIL },
     { "boolean",         A_BOOLEAN },
     { "number",          A_NUMBER },
     { "number.integer",  A_NUMBER_INTEGER },
@@ -938,11 +935,16 @@ static uint32_t tag_reg_ (AStr* x) {
 }
 
 uint32_t a_type_code (AVal v) {
-    switch (v.type) {
-        case A_NIL:            return NIL_CODE;
-        default:               return v.type;
-    }
+    return v.type;
 }
+
+#if defined(__SANITIZE_ADDRESS__) || defined(ATM_CHECK)
+void a_invalid (void) {
+    fflush(stdout);
+    fprintf(stderr, "==> ERROR:\n==> invalid value : memory never written (atmos-tag#16)\n");
+    abort();
+}
+#endif
 
 AStr* a_tag_ostr (uint32_t code) {
     TG_LOCK();

@@ -239,9 +239,9 @@ static AStatus ev_get (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-AVal atm_g_evsrc;
-AVal atm_g_evstep;
-AVal atm_g_evget;
+AVal atm_g_evsrc = A_NIL_INIT;
+AVal atm_g_evstep = A_NIL_INIT;
+AVal atm_g_evget = A_NIL_INIT;
 
 static AVal ev_fn (AFn fn) {
     AVal f = a_func(fn, 0);

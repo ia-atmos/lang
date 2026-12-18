@@ -7,7 +7,7 @@
 
 #include "lib.h"
 
-AVal atm_g_string;
+AVal atm_g_string = A_NIL_INIT;
 
 static AStatus str_case (int up, int argc, AVal* argv) {
     const char* s;

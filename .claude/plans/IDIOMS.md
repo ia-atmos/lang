@@ -22,17 +22,18 @@ of `iter`, and `run`, goes bare (`filter`, `map`, `take`, `drop`, `nth`,
 environments follow env-sdl (`:key.dn`/`:key.up`,
 `:mouse.button.dn`/`.up [x,y,button]`, `:mouse.motion`).
 
-Format of a new entry (atmos-review draft 261218-atmos-idea.md, 2026-12-18;
-the older entries keep their text until they are converted):
+Format of an entry (atmos-review draft 261218-atmos-idea.md, 2026-12-18):
 
 ```
-### <id>. <short name>
+### <short name> (<where it came from>)
 
+- Id: `<id>`
 - Rule: MUST | SHOULD. One sentence.
 - Signal: what gives it away in code, with a search pattern if one exists
   (`rg -n '<regex>'`), or "review only".
-- Before / After: the smallest real example, with its port and file.
 - Exceptions: when the rule does not apply.
+
+Then the text, with the smallest real Before / After, its port and file.
 ```
 
 Every entry below has its Id, Rule, Signal and Exceptions (converted
@@ -752,7 +753,7 @@ context <:draw> {
 
 - Id: `phase-label`
 - Rule: MUST. Mark the end of a phase with a label that who waits awaits, `await @t ::x::`.
-- Signal: `emit @[0-9]+ :`
+- Signal: review only (a numeric `emit @2` is caught by `emit-target`)
 - Exceptions: -
 
 Who waits for one phase of a long task (the offer of a mission, which goes
@@ -918,7 +919,7 @@ ts.Meteor [x = math.random [:W,:E], y = math.random [:N,:S]]
 
 - Id: `await-statement`
 - Rule: MUST. Write an `await` as a statement or the whole right side of a declaration.
-- Signal: `\(await\b|\b(match|if|until|while|return|ifs) +\(?await\b|await\b[^;\n]*\)@`
+- Signal: `\(await\b|\b(match|if|until|while|return|ifs) +\(?await\b|await\b[^;\n{]*\)@`
 - Exceptions: `await(d)` as a duration
 
 The author: "await nunca em meio de expressao". An `await` is a
@@ -973,13 +974,75 @@ task Bad (b :Bad.Walker) {
 func area (s :Shape.Rect.Sq) { super() + 1 }
 ```
 
+### A phase of a task is read by its label (the author, atmos#231, 2026-12-18)
+
+- Id: `phase-by-label`
+- Rule: MUST. Read the phase of a task with `t ?? ::x::`, never with a field that repeats it or with `data.at(t)` by position.
+- Signal: `data\.(path|at)\([^)]*\)@|\.(state|phase|mode) *(==|!=) *:`
+- Exceptions: a whole path saved to a file (`data.at(t)` dumped for a `goto`)
+
+A phase is a stretch of code with a label; who is outside tests the label.
+`data.at(t)` is the path a `goto` restores, not a query: indexing it
+depends on the shape of the code and breaks silently when a `par` branch
+moves.
+
+```
+;; before (sdl-flare, src/hud.atm, de88afe)
+(tag(data.path(t)@0) == :down) && inside(b)
+;; after (3d12f65)
+(t ?? ::down::) && inside(b)
+```
+
+### A field is data, not a phase (the author, sdl-pingus, 2026-12-17)
+
+- Id: `field-is-data`
+- Rule: MUST. Keep in a field only a value that is data in itself (a position, a score, the action chosen from a table that drives what runs), never a copy of where the code is.
+- Signal: `set +pub\.(on|done|dead|active|landed|ready|down) *= *(true|false)`
+- Exceptions: a value the original prints or saves as data (say so in the port's doc)
+
+In sdl-pingus the action of a pingu is a value chosen from a table
+(`await ACTIONS@act(...)`), so `pub.act` is data and others read `t.act`,
+as `pingu.current_action` in Céu. A flag set when control enters a phase
+and cleared when it leaves is a copy of the label: use the label.
+
+```
+;; before (env-ray, classics/asteroids.atm)
+set pub.on = true ; par {...} with { await :hit } ; set pub.on = false
+if m.on && collide(...)
+;; after
+::on:: par {...} with { await :hit } ; ::off::
+if (m ?? ::on::) && collide(...)
+```
+
+### A question to a task is not an event that comes back (the author, sdl-pingus, 2026-12-17)
+
+- Id: `no-round-trip`
+- Rule: MUST. Never ask a task with an emit whose payload has a reply field that the receiver sets; read its label or field.
+- Signal: `\[[^]]*\b(ok|reply|resp|answer) *= *(false|nil)\b`
+- Exceptions: -
+
+The author: "trocou ler uma variavel por um evento de ida e volta? se for
+isso, pessimo!". An order is an event (`emit @t :x`); a question is a read
+(`t ?? ::x::`, `t.x`).
+
+```
+;; before (sdl-pingus, game/pingu/pingu.atm, 3de031b)
+func would (t, act) {
+    val e = :pingu.would [act=act, ok=false]
+    emit @t (e)
+    e.ok
+}
+;; after (440a2e9)
+func would (t, act) { t.act != act }
+```
+
 ## Syntax & Style
 
 ### A long predicate goes in parentheses; its terms do not (env-iup#20)
 
 - Id: `predicate-parens`
 - Rule: SHOULD. Put a long predicate in parentheses, its terms without.
-- Signal: `until +[^( ].*(|||&&)`
+- Signal: `until +[^( ].*(\|\||&&)`
 - Exceptions: -
 
 The author: "Para um until desse tamanho, vale a pena parenteses em
@@ -1391,7 +1454,7 @@ val leitor = if RADAR != nil => spawn Leitor()  ;; lives while `leitor` does
 
 - Id: `emit-target`
 - Rule: MUST. Name the target (`@:parent`, `@:global`) when an emit must leave its named task.
-- Signal: review only
+- Signal: `emit @[0-9]+ :` (a level by number: name the target)
 - Exceptions: -
 
 The default target is the running named task. A reader task that emits
@@ -1469,7 +1532,7 @@ driver of the library off screen, as `SDL_VIDEODRIVER=dummy` for env-sdl
 
 - Id: `no-holes`
 - Rule: MUST. Free a reusable position with `false`, never `nil`.
-- Signal: `set +[\w.]+@[0-9a-z_]+ *= *nil\b`
+- Signal: `set +[\w.]+@(i|j|n|idx|[0-9]+) *= *nil\b` (an index, not a key of a table)
 - Exceptions: Removing the last element
 
 `[1, nil, 3]` and `[1, 2, 3]` after `set t@1 = nil` print the same and
