@@ -140,11 +140,12 @@ which works on the same lines of `val.c` / `str.c`.
 6. The environments and ports with C natives that name `A_*` types
    compile again against the new header: `atmos-lang` measures.
 
-## 4. Step 3: `#12`, the static tag (to put to the author first)
+## 4. Step 3: `#12`, the static tag (decided: adopt)
 
 Proposed by `atmos-values`, brought here with his "sim, leve a tag
-estatica ao atmos-tag"; NOT decided. Ask it as `#12` after steps 1
-and 2, with a recommendation.
+estatica ao atmos-tag"; adopted (atmos-values recorded "how and when
+are decided there"; the author confirmed it is decided). Done after
+step 2.
 
 1. A tag value holds its code in the `AVal` (`uint32_t` in the union),
    with no pointer to the heap: a copy has no count, `:a.b ?? :a` reads
