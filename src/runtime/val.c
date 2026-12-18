@@ -798,46 +798,43 @@ static uint32_t code_idx (uint32_t c) {
     return (i.type == A_INTEGER) ? (uint32_t) i.u.i : 0;
 }
 
-static void tag_full (const char* what, AVal p) {
+static void tag_full (const char* what, AVal p, uint32_t n) {
     fflush(stdout);
-    if (p.type == A_NIL) {
-        fprintf(stderr, "==> ERROR:\n==> invalid tag : too many %s\n", what);
-    } else {
-        fprintf(stderr, "==> ERROR:\n==> invalid tag : too many %s under :%s\n",
-            what, A_TAG_OF(p)->s);
-    }
+    fprintf(stderr, "==> ERROR:\n==> invalid tag : too many %s under %s%s : %u\n",
+        what, (p.type == A_NIL) ? "the root" : ":",
+        (p.type == A_NIL) ? "" : A_TAG_OF(p)->s, (unsigned) n);
     exit(1);
 }
 
-// The code of the next child of the tag of code `p` (0 for a root): in
-// the group under the lowest one of `p` that is not zero.
-static uint32_t tag_child (uint32_t p, int type) {
+// The code of the next child `s` of the tag of code `p` (0 for a root):
+// in the group under the lowest one of `p` that is not zero.
+static uint32_t tag_child (AVal s, uint32_t p, int type) {
     uint32_t pi = code_idx(p);
     uint32_t n  = ++KIDS[pi];
     AVal     pt = TAGS[pi];
     if (type) {
         // a type of the program, at the first registration
         if (n >= (1u << 5)) {
-            tag_full("types", pt);
+            tag_full("types", pt, n);
         }
         return n << 3;
     }
     if (p == 0) {
         if (n >= (1u << 16)) {
-            tag_full("tags", pt);
+            tag_full("tags", pt, n);
         }
         return n << 16;
     }
     if (p & 0x7u) {
         fflush(stdout);
-        fprintf(stderr, "==> ERROR:\n==> invalid tag : more than 4 levels : under :%s\n",
-            A_TAG_OF(pt)->s);
+        fprintf(stderr, "==> ERROR:\n==> invalid tag : more than 4 levels : %s\n",
+            A_TAG_OF(s)->s);
         exit(1);
     }
     uint32_t shift = (p & 0xF8u) ? 0 : (p & 0xFF00u) ? 3 : (p < 256) ? 0 : 8;
     uint32_t width = (p & 0xF8u) ? 3 : (p & 0xFF00u) ? 5 : (p < 256) ? 3 : 8;
     if (n >= (1u << width)) {
-        tag_full("tags", pt);
+        tag_full("tags", pt, n);
     }
     return p | (n << shift);
 }
@@ -903,7 +900,7 @@ static uint32_t tag_id_ (AVal s) {
         TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
         KIDS  = realloc(KIDS,  CTAGS * sizeof(uint32_t));
     }
-    uint32_t code = tag_child(parent, ty && dot==NULL);
+    uint32_t code = tag_child(s, parent, ty && dot==NULL);
     a_inc(s);
     TAGS[NTAGS]  = s;
     TEXTS[NTAGS] = a_nil();
