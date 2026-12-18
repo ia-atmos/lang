@@ -87,7 +87,7 @@ recommended option first.
     second (names must be tags before strings compare by identity), and
     each is measured apart: the first touches comparisons (~527 in the
     ports, 82 `a_strz` in C), the second the memory rules and the C that
-    keeps `A_STR_OF(v)->s` (136).
+    keeps `A_BYTES_OF(v)->s` (136).
   - `#6b` One step with everything: each port and environment migrated
     once, but a larger branch, and two kinds of breakage mixed.
 

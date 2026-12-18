@@ -73,7 +73,7 @@ static AStatus os_fail (const char* path) {
 
 static void tfield (AVal t, const char* k, AVal v) {
     AVal key = a_tagz(k);
-    a_tab_set(A_TAB_OF(t), key, v);
+    a_tab_set(A_TABLE_OF(t), key, v);
     a_dec(key);
 }
 

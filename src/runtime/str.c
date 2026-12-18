@@ -126,7 +126,7 @@ AVal a_bytes (const char* s, size_t len) {
     static A_TLS uint32_t ids = 0;
     AStr* x = malloc(sizeof(AStr) + len + 1);
     x->hdr.rc     = 1;
-    x->hdr.type   = A_STR;
+    x->hdr.type   = A_BYTES;
     x->hdr.pinned = 0;
     x->hdr.depth  = 0;
     x->hdr.lin    = 0;
@@ -151,7 +151,7 @@ AVal a_bytes (const char* s, size_t len) {
 AVal a_str_lit (const char* s, size_t len) {
     AVal v = a_bytes(s, len);
     v.u.o->pinned = A_KONST;
-    A_STR_OF(v)->frozen = A_CONST;
+    A_BYTES_OF(v)->frozen = A_CONST;
     return v;
 }
 
@@ -241,7 +241,7 @@ AVal a_gtagz (const char* s) {
 // Removes the string from the table, shifting back the entries that
 // follow it in the same probe sequence.
 void a_str_free (AStr* s) {
-    if (s->hdr.type == A_STR) {
+    if (s->hdr.type == A_BYTES) {
         // not interned; its own buffer, once it grew
         if (s->s != s->buf) {
             free(s->s);

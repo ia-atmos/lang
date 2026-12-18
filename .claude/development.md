@@ -55,7 +55,7 @@ From the [original implementation][atmos-lua], which compiles to Lua:
   string is written `"..."`; a literal is frozen, one per site, and
   `*"..."` is a new mutable one at each evaluation (atmos#91d); `==` on a
   string is by identity, as on a table (atmos#105c; `??` compares the bytes);
-  `++` takes two strings. In C, `A_STR_OF(v)->s` is valid until the next
+  `++` takes two strings. In C, `A_BYTES_OF(v)->s` is valid until the next
   write into the string, and `a_str_add` appends to a mutable one.
 - An unknown identifier is a compile error: globals are static.
 - `await` is only valid lexically inside a task body.

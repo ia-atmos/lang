@@ -14,13 +14,13 @@ static AStatus arg_vec (int argc, AVal* argv, const char* f, int64_t* n) {
         // a slice does not grow nor shrink (atmos-slices)
         return a_error("invalid argument to '%s' : unexpected slice", f);
     }
-    if (t.type!=A_TAB && t.type!=A_STR) {
+    if (t.type!=A_TABLE && t.type!=A_BYTES) {
         return a_error("invalid argument to '%s' : expected table : got %s",
             f, a_typename(t));
     }
     // every function of `vector` writes into its table
     if (a_is_frozen(t)) {
-        return (t.type == A_STR) ? a_err_frozen_str(t) : a_err_frozen(t);
+        return (t.type == A_BYTES) ? a_err_frozen_str(t) : a_err_frozen(t);
     }
     AVal len = a_nil();
     if (a_len(&len, t) != A_OK) {
@@ -55,12 +55,12 @@ static AStatus vec_insert (AFunc* self, int argc, AVal* argv) {
     if (i<0 || i>n) {
         return a_error("invalid argument to 'insert' : position out of bounds");
     }
-    if (t.type == A_STR) {
+    if (t.type == A_BYTES) {
         // appended, then moved to its position
         if (a_setindex(t, a_int(n), argv[2]) != A_OK) {
             return A_ERROR;
         }
-        AStr* x = A_STR_OF(t);
+        AStr* x = A_BYTES_OF(t);
         char c = x->s[n];
         memmove(x->s+i+1, x->s+i, n-i);
         x->s[i] = c;
@@ -68,13 +68,13 @@ static AStatus vec_insert (AFunc* self, int argc, AVal* argv) {
         return A_OK;
     }
     // the table must be able to hold the value
-    if (a_chk_tab(A_TAB_OF(t), argv[2]) != A_OK) {
+    if (a_chk_tab(A_TABLE_OF(t), argv[2]) != A_OK) {
         return A_ERROR;
     }
     for (int64_t j=n; j>i; j--) {
-        a_tab_set(A_TAB_OF(t), a_int(j), a_tab_get(A_TAB_OF(t),a_int(j-1)));
+        a_tab_set(A_TABLE_OF(t), a_int(j), a_tab_get(A_TABLE_OF(t),a_int(j-1)));
     }
-    a_tab_set(A_TAB_OF(t), a_int(i), argv[2]);
+    a_tab_set(A_TABLE_OF(t), a_int(i), argv[2]);
     a_pushc(argv[2]);
     return A_OK;
 }
@@ -86,12 +86,12 @@ static AStatus vec_clear (AFunc* self, int argc, AVal* argv) {
     if (arg_vec(argc, argv, "clear", &n) != A_OK) {
         return A_ERROR;
     }
-    if (argv[0].type == A_STR) {
-        A_STR_OF(argv[0])->len = 0;
-        A_STR_OF(argv[0])->s[0] = '\0';
+    if (argv[0].type == A_BYTES) {
+        A_BYTES_OF(argv[0])->len = 0;
+        A_BYTES_OF(argv[0])->s[0] = '\0';
         return A_OK;
     }
-    ATab* t = A_TAB_OF(argv[0]);
+    ATab* t = A_TABLE_OF(argv[0]);
     for (int64_t j=n-1; j>=0; j--) {
         a_tab_put(t, a_int(j), a_nil());
     }
@@ -116,14 +116,14 @@ static AStatus vec_remove (AFunc* self, int argc, AVal* argv) {
     if (i<0 || i>=n) {
         return a_error("invalid argument to 'remove' : position out of bounds");
     }
-    if (argv[0].type == A_STR) {
-        AStr* x = A_STR_OF(argv[0]);
+    if (argv[0].type == A_BYTES) {
+        AStr* x = A_BYTES_OF(argv[0]);
         a_push(a_int((unsigned char) x->s[i]));
         memmove(x->s+i, x->s+i+1, n-i);     // the NUL too
         x->len--;
         return A_OK;
     }
-    ATab* t = A_TAB_OF(argv[0]);
+    ATab* t = A_TABLE_OF(argv[0]);
     a_pushc(a_tab_get(t, a_int(i)));
     for (int64_t j=i; j<n-1; j++) {
         a_tab_set(t, a_int(j), a_tab_get(t,a_int(j+1)));
@@ -197,7 +197,7 @@ static AStatus vec_sort (AFunc* self, int argc, AVal* argv) {
     int64_t n;
     if (arg(argc,argv,0).type == A_SLICE) {
         AVal cmp = arg(argc, argv, 1);
-        if (cmp.type!=A_NIL && cmp.type!=A_FUNC) {
+        if (cmp.type!=A_NIL && cmp.type!=A_FUNCTION) {
             return a_error("invalid argument to 'sort' : expected function : got %s",
                 a_typename(cmp));
         }
@@ -207,15 +207,15 @@ static AStatus vec_sort (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal cmp = arg(argc, argv, 1);
-    if (cmp.type!=A_NIL && cmp.type!=A_FUNC) {
+    if (cmp.type!=A_NIL && cmp.type!=A_FUNCTION) {
         return a_error("invalid argument to 'sort' : expected function : got %s",
             a_typename(cmp));
     }
     // the comparator may change the table: sorts a copy
     AVal* v   = malloc((n+1) * sizeof(AVal));
     AVal* tmp = malloc((n+1) * sizeof(AVal));
-    if (argv[0].type == A_STR) {
-        AStr* x = A_STR_OF(argv[0]);
+    if (argv[0].type == A_BYTES) {
+        AStr* x = A_BYTES_OF(argv[0]);
         for (int64_t i=0; i<n; i++) {
             v[i] = a_int((unsigned char) x->s[i]);
         }
@@ -229,7 +229,7 @@ static AStatus vec_sort (AFunc* self, int argc, AVal* argv) {
         free(tmp);
         return st;
     }
-    ATab* t = A_TAB_OF(argv[0]);
+    ATab* t = A_TABLE_OF(argv[0]);
     for (int64_t i=0; i<n; i++) {
         v[i] = a_tab_get(t, a_int(i));
         a_inc(v[i]);
@@ -314,8 +314,8 @@ static AStatus vec_reverse (AFunc* self, int argc, AVal* argv) {
     if (arg_vec(argc, argv, "reverse", &n) != A_OK) {
         return A_ERROR;
     }
-    if (v.type == A_STR) {
-        char* x = A_STR_OF(v)->s;
+    if (v.type == A_BYTES) {
+        char* x = A_BYTES_OF(v)->s;
         for (int64_t i=0, j=n-1; i<j; i++, j--) {
             char c = x[i];
             x[i] = x[j];
@@ -323,7 +323,7 @@ static AStatus vec_reverse (AFunc* self, int argc, AVal* argv) {
         }
         return A_OK;
     }
-    ATab* t = A_TAB_OF(v);
+    ATab* t = A_TABLE_OF(v);
     for (int64_t i=0, j=n-1; i<j; i++, j--) {
         AVal a = a_tab_get(t, a_int(i));
         AVal b = a_tab_get(t, a_int(j));
@@ -363,25 +363,25 @@ static const char* seq_kind (const Seq* q) {
 static inline __attribute__((always_inline)) AStatus seq_of (AVal v, Seq* q, int* ok) {
     *ok = 1;
     switch (v.type) {
-        case A_STR:
+        case A_BYTES:
             if (a_is_fin(v)) {
                 return a_err_fin(v);
             }
             q->bytes = 1;
-            q->s     = A_STR_OF(v)->s;
+            q->s     = A_BYTES_OF(v)->s;
             q->t     = NULL;
             q->off   = 0;
-            q->n     = A_STR_OF(v)->len;
+            q->n     = A_BYTES_OF(v)->len;
             return A_OK;
-        case A_TAB:
+        case A_TABLE:
             if (a_is_fin(v)) {
                 return a_err_fin(v);
             }
             q->bytes = 0;
             q->s     = NULL;
-            q->t     = A_TAB_OF(v);
+            q->t     = A_TABLE_OF(v);
             q->off   = 0;
-            q->n     = A_TAB_OF(v)->an;
+            q->n     = A_TABLE_OF(v)->an;
             return A_OK;
         case A_SLICE: {
             if (a_slice_chk(v) != A_OK) {
@@ -390,14 +390,14 @@ static inline __attribute__((always_inline)) AStatus seq_of (AVal v, Seq* q, int
             AVal b = A_SLICE_BASE(v);
             q->n   = a_slice_len(v);
             q->off = A_SLICE_OFF(v);
-            if (b.type == A_STR) {
+            if (b.type == A_BYTES) {
                 q->bytes = 1;
-                q->s     = A_STR_OF(b)->s + q->off;
+                q->s     = A_BYTES_OF(b)->s + q->off;
                 q->t     = NULL;
             } else {
                 q->bytes = 0;
                 q->s     = NULL;
-                q->t     = A_TAB_OF(b);
+                q->t     = A_TABLE_OF(b);
             }
             return A_OK;
         }
@@ -445,11 +445,11 @@ static AVal seq_new (const Seq* q) {
 
 // Appends the elements `i..j-1` of `src` to `dst`, of the same kind.
 static AStatus seq_add (AVal dst, const Seq* src, int64_t i, int64_t j) {
-    if (dst.type == A_STR) {
-        a_str_add(A_STR_OF(dst), src->s + i, j - i);
+    if (dst.type == A_BYTES) {
+        a_str_add(A_BYTES_OF(dst), src->s + i, j - i);
         return A_OK;
     }
-    ATab* t = A_TAB_OF(dst);
+    ATab* t = A_TABLE_OF(dst);
     for (; i<j; i++) {
         AVal x = seq_get(src, i);
         if (a_chk_tab(t, x) != A_OK) {
@@ -599,7 +599,7 @@ static AStatus vec_repeat (AFunc* self, int argc, AVal* argv) {
         // one buffer of the final size
         int64_t total = (n > 0) ? n*a.n + (n-1)*m : 0;
         AVal ret = a_bytes(NULL, total);
-        char* d = A_STR_OF(ret)->s;
+        char* d = A_BYTES_OF(ret)->s;
         for (int64_t i=0; i<n; i++) {
             if (i>0 && sep) {
                 memcpy(d, b.s, m);
@@ -654,7 +654,7 @@ static AStatus vec_slices (AFunc* self, int argc, AVal* argv) {
         int64_t at = seq_find(&v, &x, lo);
         int64_t hi = (at < 0) ? v.n : at;
         AVal piece = a_slice(base, off + lo, hi - lo);
-        a_tab_set(A_TAB_OF(ret), a_int(A_TAB_OF(ret)->an), piece);
+        a_tab_set(A_TABLE_OF(ret), a_int(A_TABLE_OF(ret)->an), piece);
         a_dec(piece);
         if (at < 0) {
             break;
@@ -729,7 +729,7 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
             total += x.n + ((i>0 && sep) ? m : 0);
         }
         AVal ret = a_bytes(NULL, total);
-        char* d = A_STR_OF(ret)->s;
+        char* d = A_BYTES_OF(ret)->s;
         for (int64_t i=0; i<n; i++) {
             if (i>0 && sep) {
                 memcpy(d, b.s, m);
@@ -740,11 +740,11 @@ static AStatus vec_join (AFunc* self, int argc, AVal* argv) {
             AVal e = seq_get(&vs, i);
             const char* xs;
             int64_t xn;
-            if (e.type == A_STR) {
-                xs = A_STR_OF(e)->s;
-                xn = A_STR_OF(e)->len;
+            if (e.type == A_BYTES) {
+                xs = A_BYTES_OF(e)->s;
+                xn = A_BYTES_OF(e)->len;
             } else {
-                xs = A_STR_OF(A_SLICE_BASE(e))->s + A_SLICE_OFF(e);
+                xs = A_BYTES_OF(A_SLICE_BASE(e))->s + A_SLICE_OFF(e);
                 xn = a_slice_len(e);
             }
             memcpy(d, xs, xn);
@@ -826,12 +826,12 @@ AStatus atm_iter_split_next (AVal v, AVal sep, AVal* pos, AVal* k, AVal* e) {
     if (seq_arg(v,"slices",&q)!=A_OK || seq_arg(sep,"slices",&x)!=A_OK) {
         return A_ERROR;
     }
-    if (pos->type != A_FUNC) {
+    if (pos->type != A_FUNCTION) {
         a_set(pos, a_func(hold, 2));
-        A_FUNC_OF(*pos)->caps[0] = a_int(0);
-        A_FUNC_OF(*pos)->caps[1] = a_int(0);
+        A_FUNCTION_OF(*pos)->caps[0] = a_int(0);
+        A_FUNCTION_OF(*pos)->caps[1] = a_int(0);
     }
-    AVal* c = A_FUNC_OF(*pos)->caps;
+    AVal* c = A_FUNCTION_OF(*pos)->caps;
     int64_t lo = c[0].u.i;
     if (lo < 0) {
         a_clr(k);
@@ -856,11 +856,11 @@ AStatus atm_iter_split_next (AVal v, AVal sep, AVal* pos, AVal* k, AVal* e) {
 
 // iter.join(F, sep): the arguments.
 AStatus atm_iter_join_chk (AVal vs, AVal sep) {
-    if (vs.type==A_STR || (vs.type==A_SLICE && A_SLICE_BYTES(vs))) {
+    if (vs.type==A_BYTES || (vs.type==A_SLICE && A_SLICE_BYTES(vs))) {
         return a_error("invalid argument to 'join' : expected table : got %s",
             a_typename(vs));
     }
-    if (vs.type!=A_TAB && vs.type!=A_SLICE && vs.type!=A_FUNC) {
+    if (vs.type!=A_TABLE && vs.type!=A_SLICE && vs.type!=A_FUNCTION) {
         return a_error("invalid argument to 'join' : expected table or function : got %s",
             a_typename(vs));
     }
@@ -883,20 +883,20 @@ enum { J_POS, J_K, J_V, J_I, J_SEP, J_OUT, J_KIND, J_STATE, J_FIRST, J_N };
 
 AStatus atm_iter_join_next (AVal vs, AVal sep, AVal* pos, AVal* k, AVal* e) {
     int has = (sep.type != A_NIL);
-    if (pos->type != A_FUNC) {
+    if (pos->type != A_FUNCTION) {
         Seq b = {0};
         if (has && seq_arg(sep,"join",&b)!=A_OK) {
             return A_ERROR;
         }
         a_set(pos, a_func(hold, J_N));
-        AVal* c = A_FUNC_OF(*pos)->caps;
+        AVal* c = A_FUNCTION_OF(*pos)->caps;
         c[J_I]     = a_int(0);
         c[J_SEP]   = a_int(-1);
         c[J_OUT]   = a_int(0);
         c[J_KIND]  = a_int(has ? b.bytes : -1);
         c[J_STATE] = a_int(0);
     }
-    AVal* c = A_FUNC_OF(*pos)->caps;
+    AVal* c = A_FUNCTION_OF(*pos)->caps;
     AVal el;
     while (1) {
         if (c[J_SEP].u.i >= 0) {
@@ -977,7 +977,7 @@ void atm_lib_vector_quit (void) {
 
 void atm_lib_slice_init (void) {
     atm_g_slice = a_func(vec_slice, 0);
-    A_FUNC_OF(atm_g_slice)->closed = 1;
+    A_FUNCTION_OF(atm_g_slice)->closed = 1;
     a_own(atm_g_slice);
 }
 

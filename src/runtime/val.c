@@ -83,7 +83,7 @@ AStatus a_err_owned (AVal v) {
 
 AStatus a_err_pinned (AVal v) {
     AVal msg = err_pinned(v);
-    AStatus st = a_error("%s", A_STR_OF(msg)->s);
+    AStatus st = a_error("%s", A_BYTES_OF(msg)->s);
     a_dec(msg);
     return st;
 }
@@ -180,7 +180,7 @@ const char* a_error_msg (void) {
         return "";
     }
     AVal s = a_tostring(a_pay[0]);
-    snprintf(ERR, sizeof(ERR), "%s", A_STR_OF(s)->s);
+    snprintf(ERR, sizeof(ERR), "%s", A_BYTES_OF(s)->s);
     a_dec(s);
     return ERR;
 }
@@ -275,7 +275,7 @@ void a_error_dump (void) {
     APay pay;
     a_pay_save(&pay);
     for (int i=0; i<pay.n; i++) {
-        char* txt = (pay.v[i].type == A_TAB) ? a_dump_text(pay.v[i]) : NULL;
+        char* txt = (pay.v[i].type == A_TABLE) ? a_dump_text(pay.v[i]) : NULL;
         const char* sep = (i > 0) ? ", " : "";
         if (txt != NULL) {
             // long data is cut
@@ -284,7 +284,7 @@ void a_error_dump (void) {
             free(txt);
         } else {
             AVal s = a_tostring(pay.v[i]);
-            fprintf(stderr, "%s%s", sep, A_STR_OF(s)->s);
+            fprintf(stderr, "%s%s", sep, A_BYTES_OF(s)->s);
             a_dec(s);
         }
     }
@@ -366,7 +366,7 @@ void a_pay_drop (APay* s) {
 // of the stack go to an internal table in *dst, with their count at -1.
 void a_vals_pack (AVal* dst, int n) {
     AVal tb = a_tab();
-    ATab* t = A_TAB_OF(tb);
+    ATab* t = A_TABLE_OF(tb);
     for (int i=0; i<n; i++) {
         a_tab_set(t, a_int(i), a_stk[a_top-n+i]);
     }
@@ -377,19 +377,19 @@ void a_vals_pack (AVal* dst, int n) {
 }
 
 int a_vals_n (AVal vs) {
-    return (int) a_tab_get(A_TAB_OF(vs), a_int(-1)).u.i;
+    return (int) a_tab_get(A_TABLE_OF(vs), a_int(-1)).u.i;
 }
 
 AVal a_vals_at (AVal vs, int i) {
-    return a_tab_get(A_TAB_OF(vs), a_int(i));
+    return a_tab_get(A_TABLE_OF(vs), a_int(i));
 }
 
 AStatus a_catch (AVal cnd, int* ok) {
-    if (cnd.type == A_BOOL) {
+    if (cnd.type == A_BOOLEAN) {
         *ok = cnd.u.b;
         return A_OK;
     }
-    if (cnd.type != A_FUNC) {
+    if (cnd.type != A_FUNCTION) {
         *ok = a_is((a_pay_n > 0) ? a_pay[0] : a_nil(), cnd);
         return A_OK;
     }
@@ -443,7 +443,7 @@ static void fq_free (void) {
 }
 
 void a_free (AObj* o) {
-    if (FDEPTH>=FDEPTH_MAX && o->type==A_TAB) {
+    if (FDEPTH>=FDEPTH_MAX && o->type==A_TABLE) {
         if (FQN == FQCAP) {
             FQCAP = (FQCAP == 0) ? 64 : FQCAP*2;
             FQ = realloc(FQ, FQCAP * sizeof(AObj*));
@@ -458,15 +458,15 @@ void a_free (AObj* o) {
 #ifdef ATM_THREAD
         a_thr==NULL &&
 #endif
-        a_nrets>0 && (o->type==A_STR || o->type>=A_TAB)) {
+        a_nrets>0 && (o->type==A_BYTES || o->type>=A_TABLE)) {
         a_ret_forget(o);
     }
     switch (o->type) {
-        case A_STR:
+        case A_BYTES:
         case A_TAG:
             a_str_free((AStr*) o);
             break;
-        case A_TAB:
+        case A_TABLE:
             FDEPTH++;
             a_tab_free((ATab*) o);
             FDEPTH--;
@@ -486,7 +486,7 @@ void a_free (AObj* o) {
             a_dec(((AFunc*)o)->caps[0]);
             break;
         case A_TASK:
-        case A_FUNC: {
+        case A_FUNCTION: {
             AFunc* f = (AFunc*) o;
             for (int i=0; i<f->ncap; i++) {
                 a_dec(f->caps[i]);
@@ -496,7 +496,7 @@ void a_free (AObj* o) {
         case A_BOX:
             a_dec(((ABox*)o)->v);
             break;
-        case A_NAT:
+        case A_NATIVE:
             a_nat_close(a_obj(o));
             if (((ANat*)o)->own != NULL) {
                 a_dec(a_obj(&((ANat*)o)->own->hdr));
@@ -520,7 +520,7 @@ void a_stk_overflow (void) {
 AVal a_func (AFn fn, int ncap) {
     AFunc* f = malloc(sizeof(AFunc) + ncap*sizeof(AVal));
     f->hdr.rc     = 1;
-    f->hdr.type   = A_FUNC;
+    f->hdr.type   = A_FUNCTION;
     f->hdr.pinned = 0;
     f->hdr.depth  = 0;
     f->hdr.lin    = 0;
@@ -555,7 +555,7 @@ AVal a_slice (AVal base, int64_t off, int64_t cap) {
     f->caps[0] = base;
     f->caps[1] = a_int(off);
     f->caps[2] = a_int(cap);
-    f->closed  = (base.type == A_STR);
+    f->closed  = (base.type == A_BYTES);
     // its floor is the block of its base, as a closure's (#4): the one
     // capture that is an object, a table or bytes (a_pdepth of either is
     // its depth)
@@ -568,7 +568,7 @@ AVal a_slice (AVal base, int64_t off, int64_t cap) {
 
 // The error of a_bytes_c.
 AStatus a_bytes_c_x (AVal v) {
-    if (v.type != A_STR) {
+    if (v.type != A_BYTES) {
         if (v.type == A_SLICE) {
             return a_error("invalid text : expected bytes : got %s (a copy is data.copy(s))",
                 a_typename_sub(v));
@@ -580,8 +580,8 @@ AStatus a_bytes_c_x (AVal v) {
 }
 
 const char* a_text_x (AVal v, AStatus* st) {
-    if (v.type==A_STR && v.u.o->pinned!=A_FIN) {
-        return A_STR_OF(v)->s;
+    if (v.type==A_BYTES && v.u.o->pinned!=A_FIN) {
+        return A_BYTES_OF(v)->s;
     }
     if (*st == A_OK) {
         // the first error stays: a second one would replace its payload
@@ -599,10 +599,10 @@ static void cnum_err (AVal v, const char* x, AStatus* st) {
 }
 
 AInt a_cint_x (AVal v, const char* x, AStatus* st) {
-    if (v.type == A_INT) {
+    if (v.type == A_INTEGER) {
         return v.u.i;
     }
-    if (v.type == A_NUM) {
+    if (v.type == A_FLOAT) {
         double d = (double) v.u.n;
         // truncated toward zero, it fits if -A_INT_LIM-1 < d < A_INT_LIM
         // (with 64 bits, -A_INT_LIM-1 rounds to -A_INT_LIM, which fits)
@@ -622,10 +622,10 @@ AInt a_cint_x (AVal v, const char* x, AStatus* st) {
 }
 
 AFloat a_cnum_x (AVal v, const char* x, AStatus* st) {
-    if (v.type == A_NUM) {
+    if (v.type == A_FLOAT) {
         return v.u.n;
     }
-    if (v.type == A_INT) {
+    if (v.type == A_INTEGER) {
         return (AFloat) v.u.i;
     }
     cnum_err(v, x, st);
@@ -636,13 +636,13 @@ AVal a_slice_copy (AVal v) {
     AVal b = A_SLICE_BASE(v);
     int64_t off = A_SLICE_OFF(v);
     int64_t n   = a_slice_len(v);
-    if (b.type == A_STR) {
-        return a_bytes(A_STR_OF(b)->s + off, (size_t) n);
+    if (b.type == A_BYTES) {
+        return a_bytes(A_BYTES_OF(b)->s + off, (size_t) n);
     }
     AVal t = a_tab();
-    ATab* x = A_TAB_OF(b);
+    ATab* x = A_TABLE_OF(b);
     for (int64_t i=0; i<n; i++) {
-        a_tab_set(A_TAB_OF(t), a_int(i), x->arr[off + i]);
+        a_tab_set(A_TABLE_OF(t), a_int(i), x->arr[off + i]);
     }
     return t;
 }
@@ -651,7 +651,7 @@ AVal a_task (const AProto* p, int ncap) {
     AVal v = a_func(NULL, ncap);
     v.type = A_TASK;
     v.u.o->type = A_TASK;
-    A_FUNC_OF(v)->task = p;
+    A_FUNCTION_OF(v)->task = p;
     return v;
 }
 
@@ -674,7 +674,7 @@ AVal a_box (void) {
 AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
     ANat* n = malloc(sizeof(ANat));
     n->hdr.rc     = 1;
-    n->hdr.type   = A_NAT;
+    n->hdr.type   = A_NATIVE;
     n->hdr.pinned = 0;
     n->hdr.depth  = 0;
     n->hdr.lin    = 0;
@@ -851,11 +851,11 @@ AVal a_tag_text (AVal t) {
 
 AVal a_tagof (AVal v) {
     switch (v.type) {
-        case A_TAB: case A_FUNC: case A_TASK: case A_XTASK: case A_TASKS:
+        case A_TABLE: case A_FUNCTION: case A_TASK: case A_XTASK: case A_TASKS:
             return a_tag_str(v.u.o->tag);
-        case A_NAT: {
+        case A_NATIVE: {
             // its C kind, registered at the first read
-            ANat* n = A_NAT_OF(v);
+            ANat* n = A_NATIVE_OF(v);
             if (n->hdr.tag==0 && n->kind!=NULL) {
                 AVal k = a_tagz(n->kind);
                 uint32_t id = a_tag_id(k);
@@ -881,7 +881,7 @@ AStatus a_settag (AVal v, AVal tag) {
             a_typename(tag));
     }
     switch (v.type) {
-        case A_TAB: case A_XTASK: case A_TASKS:
+        case A_TABLE: case A_XTASK: case A_TASKS:
             if (a_is_fin(v)) {
                 return a_err_fin(v);
             }
@@ -892,7 +892,7 @@ AStatus a_settag (AVal v, AVal tag) {
             }
             v.u.o->tag = a_tag_id(tag);
             return A_OK;
-        case A_FUNC: case A_TASK:
+        case A_FUNCTION: case A_TASK:
             return a_error("invalid tag : a %s keeps the tag of its creation",
                 a_typename_raw(v));
         default:
@@ -901,7 +901,7 @@ AStatus a_settag (AVal v, AVal tag) {
 }
 
 void a_nat_close (AVal v) {
-    ANat* n = A_NAT_OF(v);
+    ANat* n = A_NATIVE_OF(v);
     if (n->closed) {
         return;
     }
@@ -921,8 +921,8 @@ void a_nat_close (AVal v) {
     n->holds  = NULL;
     n->nholds = 0;
     for (int i=0; i<k; i++) {
-        if (hs[i].type == A_NAT) {
-            ANat* p = A_NAT_OF(hs[i]);
+        if (hs[i].type == A_NATIVE) {
+            ANat* p = A_NATIVE_OF(hs[i]);
             p->nheld--;
             if (p->pending && p->nheld==0) {
                 a_nat_close(hs[i]);
@@ -946,7 +946,7 @@ void a_call_trace (int lin) {
 }
 
 AStatus a_call (AVal f, int base) {
-    if (f.type != A_FUNC) {
+    if (f.type != A_FUNCTION) {
         a_settop(base);
         return a_error("invalid call : expected function : got %s",
             a_typename(f));
@@ -1006,17 +1006,17 @@ AStatus a_call (AVal f, int base) {
 const char* a_typename_raw (AVal v) {
     switch (v.type) {
         case A_NIL:   return "nil";
-        case A_BOOL:  return "boolean";
-        case A_INT:   return "number";
-        case A_NUM:   return "number";
-        case A_STR:   return "bytes";
+        case A_BOOLEAN:  return "boolean";
+        case A_INTEGER:   return "number";
+        case A_FLOAT:   return "number";
+        case A_BYTES:   return "bytes";
         case A_TAG:   return "tag";
-        case A_TAB:   return "table";
-        case A_FUNC:  return "function";
+        case A_TABLE:   return "table";
+        case A_FUNCTION:  return "function";
         case A_TASK:  return "task";
         case A_XTASK: return "xtask";
         case A_TASKS: return "tasks";
-        case A_NAT:   return "native";
+        case A_NATIVE:   return "native";
         case A_SLICE: return "slice";
         case A_BOX:   return "box";
     }
@@ -1041,7 +1041,7 @@ void a_typename_quit (void) {
 }
 
 const char* a_typename (AVal v) {
-    if (v.type!=A_FUNC || v.u.o->tag==0) {
+    if (v.type!=A_FUNCTION || v.u.o->tag==0) {
         return a_typename_raw(v);
     }
     uint32_t id = v.u.o->tag;
@@ -1087,10 +1087,10 @@ int a_is_dead (AVal v) {
 // `dead.xtask` for a task out of scope, atmos-slices#11g), under `:dead`;
 // a number is `number.integer` or `number.float` (atmos-libs#18a).
 const char* a_typename_sub (AVal v) {
-    if (v.type == A_INT) {
+    if (v.type == A_INTEGER) {
         return "number.integer";
     }
-    if (v.type == A_NUM) {
+    if (v.type == A_FLOAT) {
         return "number.float";
     }
     if (v.type == A_SLICE) {
@@ -1118,12 +1118,12 @@ const char* a_typename_sub (AVal v) {
         return a_typename_raw(v);
     }
     switch (v.type) {
-        case A_STR:   return "dead.bytes";
-        case A_TAB:   return "dead.table";
-        case A_FUNC:  return "dead.function";
+        case A_BYTES:   return "dead.bytes";
+        case A_TABLE:   return "dead.table";
+        case A_FUNCTION:  return "dead.function";
         case A_TASK:  return "dead.task";
         case A_TASKS: return "dead.tasks";
-        case A_NAT:   return "dead.native";
+        case A_NATIVE:   return "dead.native";
         default:      return a_typename_raw(v);
     }
 }
@@ -1138,13 +1138,13 @@ AVal a_numi (double n) {
 }
 
 int a_toint (AVal v, int64_t* i) {
-    if (v.type == A_INT) {
+    if (v.type == A_INTEGER) {
         *i = v.u.i;
         return 1;
     }
-    if (v.type == A_NUM) {
+    if (v.type == A_FLOAT) {
         AVal x = a_numi(v.u.n);
-        if (x.type == A_INT) {
+        if (x.type == A_INTEGER) {
             *i = x.u.i;
             return 1;
         }
@@ -1172,16 +1172,16 @@ static int cmp_id (AInt i, double d) {
 }
 
 int a_num_cmp (AVal a, AVal b) {
-    if (a.type==A_INT && b.type==A_INT) {
+    if (a.type==A_INTEGER && b.type==A_INTEGER) {
         return (a.u.i < b.u.i) ? -1 : (a.u.i > b.u.i);
     }
-    if (a.type==A_NUM && b.type==A_NUM) {
+    if (a.type==A_FLOAT && b.type==A_FLOAT) {
         if (a.u.n!=a.u.n || b.u.n!=b.u.n) {
             return 2;
         }
         return (a.u.n < b.u.n) ? -1 : (a.u.n > b.u.n);
     }
-    if (a.type == A_INT) {
+    if (a.type == A_INTEGER) {
         return cmp_id(a.u.i, b.u.n);
     }
     int c = cmp_id(b.u.i, a.u.n);
@@ -1223,7 +1223,7 @@ AStatus a_arith (AArith op, AVal* dst, AVal a, AVal b) {
         return a_error("invalid operation '%s' : expected number : got %s",
             ARITH[op], a_typename(x));
     }
-    if (a.type==A_INT && b.type==A_INT && op!=A_DIV) {
+    if (a.type==A_INTEGER && b.type==A_INTEGER && op!=A_DIV) {
         return arith_int(op, dst, a.u.i, b.u.i);
     }
     AFloat x = a_float(a);
@@ -1243,11 +1243,11 @@ AStatus a_arith (AArith op, AVal* dst, AVal a, AVal b) {
 }
 
 AStatus a_neg (AVal* dst, AVal a) {
-    if (a.type == A_INT) {
+    if (a.type == A_INTEGER) {
         a_set(dst, a_int((AInt)(0 - (AUInt)a.u.i)));
         return A_OK;
     }
-    if (a.type != A_NUM) {
+    if (a.type != A_FLOAT) {
         return a_error("invalid operation '-' : expected number : got %s",
             a_typename(a));
     }
@@ -1328,11 +1328,11 @@ AStatus a_less (int eq, AVal* dst, AVal a, AVal b) {
         a_set(dst, a_bool(c!=2 && (eq ? c<=0 : c<0)));
         return A_OK;
     }
-    if ((a.type==A_STR && b.type==A_STR) || (a.type==A_TAG && b.type==A_TAG)) {
+    if ((a.type==A_BYTES && b.type==A_BYTES) || (a.type==A_TAG && b.type==A_TAG)) {
         // byte order, shorter first on a common prefix; two tags, by
         // their names
-        AStr* x = A_STR_OF(a);
-        AStr* y = A_STR_OF(b);
+        AStr* x = A_BYTES_OF(a);
+        AStr* y = A_BYTES_OF(b);
         size_t n = (x->len < y->len) ? x->len : y->len;
         int c = memcmp(x->s, y->s, n);
         if (c == 0) {
@@ -1350,18 +1350,18 @@ AVal a_tostring (AVal v) {
     switch (v.type) {
         case A_NIL:
             return a_bytesz("nil");
-        case A_BOOL:
+        case A_BOOLEAN:
             return a_bytesz(v.u.b ? "true" : "false");
-        case A_INT:
-        case A_NUM:
+        case A_INTEGER:
+        case A_FLOAT:
             a_num_fmt(buf, sizeof(buf), v);
             return a_bytesz(buf);
-        case A_STR:
+        case A_BYTES:
             a_inc(v);
             return v;
         case A_SLICE:
             // a slice of bytes is text, as its bytes (atmos-slices)
-            if (A_SLICE_BASE(v).type==A_STR && !a_is_fin(A_SLICE_BASE(v))) {
+            if (A_SLICE_BASE(v).type==A_BYTES && !a_is_fin(A_SLICE_BASE(v))) {
                 return a_slice_copy(v);
             }
             snprintf(buf, sizeof(buf), "%s: %p", a_typename(v), (void*)v.u.o);
@@ -1380,7 +1380,7 @@ AVal a_tostring (AVal v) {
 }
 
 int a_num_fmt (char* buf, size_t n, AVal v) {
-    if (v.type == A_INT) {
+    if (v.type == A_INTEGER) {
         return snprintf(buf, n, "%lld", (long long)v.u.i);
     }
 #ifdef ATM_FLOAT_32

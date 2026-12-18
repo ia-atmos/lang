@@ -86,7 +86,7 @@ static AStatus io_write (AFunc* self, int argc, AVal* argv) {
     }
     for (; i<argc; i++) {
         AVal s = a_tostring(argv[i]);
-        fwrite(A_STR_OF(s)->s, 1, A_STR_OF(s)->len, fp);
+        fwrite(A_BYTES_OF(s)->s, 1, A_BYTES_OF(s)->len, fp);
         a_dec(s);
     }
     return A_OK;
@@ -135,7 +135,7 @@ static AStatus io_read (AFunc* self, int argc, AVal* argv) {
         return a_error("invalid argument to 'read' : expected %s : got %s",
             (i == 0) ? "file" : ":all", a_typename(mode));
     }
-    if (strcmp(A_STR_OF(mode)->s,"all") != 0) {
+    if (strcmp(A_BYTES_OF(mode)->s,"all") != 0) {
         return a_error("invalid argument to 'read' : expected :all");
     }
     Buf b = { NULL, 0, 0 };
@@ -172,7 +172,7 @@ static AStatus lines_next (AFunc* self, int argc, AVal* argv) {
 static AStatus io_lines (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal f = arg(argc, argv, 0);
-    if (f.type==A_STR || f.type==A_SLICE) {
+    if (f.type==A_BYTES || f.type==A_SLICE) {
         // a path: text for C (atmos-slices#115a)
         const char* path = NULL;
         if (a_bytes_c(f, &path) != A_OK) {
@@ -192,7 +192,7 @@ static AStatus io_lines (AFunc* self, int argc, AVal* argv) {
         a_inc(f);
     }
     AVal it = a_func(lines_next, 1);
-    A_FUNC_OF(it)->caps[0] = f;
+    A_FUNCTION_OF(it)->caps[0] = f;
     a_iter_tag(it, A_ITER_SOURCE);
     a_func_scope(it);
     a_push(it);
