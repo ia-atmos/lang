@@ -5744,6 +5744,10 @@ valid label.
 `true` holds in that element.
 `t ?? ::x::` is its short form, with a goto tag only: `::x::` is in the path
 of `t`, in any branch and at any depth.
+`data.at(t)` is the path that a `goto` restores: below a label that is not
+entered from outside, it gives `true` for the level above it, which runs again
+from its start.
+`data.at(t, p)` and `??` see where `t` is, those labels too.
 A name that is no label of the task is an error, and a task that ended is
 at `::done::` only:
 

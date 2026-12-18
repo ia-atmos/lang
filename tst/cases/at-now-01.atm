@@ -1,0 +1,20 @@
+;; `t ?? ::x::` sees where the task is, also at a label that a goto may not
+;; enter (a declaration before it); data.at gives the path that a goto
+;; restores, which runs that block again from its start (sdl-flare)
+import data
+task H () {
+    ::acts::
+    spawn {
+        var x = nil
+        ::life::
+        loop {
+            ::a::
+            await :never
+        }
+    }
+    await :never
+}
+pin t = spawn H()
+print(data.at(t))
+print(t ?? ::acts::, t ?? ::life::, t ?? ::a::)
+print(data.at(t, [::acts::, [[::life::, [::a::]]]]))

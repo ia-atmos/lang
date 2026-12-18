@@ -440,6 +440,10 @@ static int path_has (AVal p, AVal q) {
 
 static AVal path_trail (ATask* t, int i);
 
+// path_trail for `??`: the labels where the task is, also those that may
+// not be entered, which a goto does not restore
+static int PATH_NOW = 0;
+
 // The task `t` is at the path `q` now (atmos#231 G1, G4): a task that
 // ended is at `::done::` only.
 static int at_now (ATask* t, AVal q) {
@@ -454,7 +458,9 @@ static int at_now (ATask* t, AVal q) {
     if (t->trs==NULL || t->desc->nlabels==0) {
         return 0;
     }
+    PATH_NOW = 1;
     AVal p = path_trail(t, 0);
+    PATH_NOW = 0;
     int ok = path_has(p, q);
     a_dec(p);
     return ok;
@@ -4090,7 +4096,7 @@ static AVal path_trail (ATask* t, int i) {
     int lo = 0;
     for (int j=n-1; j>=0; j--) {
         int top = (j == n-1);
-        if (!ls[cs[j]].enter && !(top && ls[cs[j]].up<0)) {
+        if (!PATH_NOW && !ls[cs[j]].enter && !(top && ls[cs[j]].up<0)) {
             if (top) {
                 return a_nil();         // the trail starts again
             }
