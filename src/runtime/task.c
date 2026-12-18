@@ -288,6 +288,9 @@ static int NAT = 0;
 // trail that awaited after the first (`EVT_T1`) does not awake.
 static AVal     EVT_AT;
 static int      EVT_PH = 0;
+// The place of the first traversal of an emit at a task or a pool, which
+// the second one skips (atmos-lang, the author 2026-12-18: "3.4")
+static ANode*   EVT_SKIP = NULL;
 static uint32_t EVT_T1 = 0;
 
 // The values after the head of the event (multi M1): they go along to
@@ -1045,11 +1048,16 @@ static void leaf_match (ARoot* r, ATask* t, AVal evt, int* done) {
 static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
     *done = 0;
     // the second traversal of an emit at a place awakes only who awaits
-    // at the place, and the first one does not (events E12)
+    // at the place (events E12); the first one, inside the place, awakes
+    // them too, so that the second one skips it
     if (EVT_PH) {
         if (is_at(r->kind)) {
             at_match(r, evt, done);
         }
+        return;
+    }
+    if (EVT_AT.type!=A_NIL && is_at(r->kind)) {
+        at_match(r, evt, done);
         return;
     }
     switch (r->kind) {
@@ -2748,7 +2756,7 @@ out:
 
 // Traverses the subtree of a node.
 A_INLINE AStatus emit_node_g (ANode* n, uint32_t time, AVal evt, const int C) {
-    if (n->dead || n->doomed) {
+    if (n->dead || n->doomed || (EVT_PH==1 && n==EVT_SKIP)) {
         return A_OK;
     }
     AVal me = a_obj(&n->hdr);
@@ -3221,7 +3229,11 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
             a_inc(a_obj(&own->hdr));
         }
     }
-    // a native value holds nothing: no first traversal
+    // a native value holds nothing: no first traversal; the first one
+    // also awakes who awaits at the place inside it
+    ANode* oskip = EVT_SKIP;
+    EVT_SKIP = NULL;
+    EVT_AT   = live ? at : a_nil();
     AStatus st = (n == NULL) ? A_OK : emit_node(n, EVT_TIME, evt);
     int reach = (own!=NULL && NAT>0 && at_reach(own,evt,at));
     for (int i=0; reach && i<EVT_RN; i++) {
@@ -3232,8 +3244,10 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
         EVT_TIME = ++TIME;
         EVT_AT   = at;
         EVT_PH   = 1;
+        EVT_SKIP = n;
         st = emit_node(own, EVT_TIME, evt);
     }
+    EVT_SKIP = oskip;
     if (own != NULL) {
         if (own != &ROOT.node) {
             a_dec(a_obj(&own->hdr));
