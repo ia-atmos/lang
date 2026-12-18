@@ -131,7 +131,13 @@ which works on the same lines of `val.c` / `str.c`.
    `AObj.type` gets the same byte (`a_obj` copies it to the value).
 4. `a_type_id(v)` becomes `v.type` (with `nil` apart, 1.5), and
    `a_is_type` is `under(v.type, code(t))` with `code(t) < 256`.
-5. The environments and ports with C natives that name `A_*` types
+5. Names (`#13`, from `atmos-values`, to put to him before this step):
+   `A_NUMBER`, `A_NUMBER_INTEGER`, `A_NUMBER_FLOAT`, `A_NATIVE_RESOURCE`,
+   `A_NATIVE_POINTER`, `A_SLICE_BYTES`, `A_SLICE_TABLE`, `A_TAG`,
+   `A_TAG_GOTO`, one list with `A_TY_*`; the old names refused with
+   `#define A_X A_X_was_renamed_to_...`. Cost: a second rename for the
+   ports right after 84e60b0.
+6. The environments and ports with C natives that name `A_*` types
    compile again against the new header: `atmos-lang` measures.
 
 ## 4. Step 3: `#12`, the static tag (to put to the author first)
