@@ -18,6 +18,8 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#9` | `dead` and the status of a task: not in the type, which is constant | Decided 2026-12-18 (his "B", then "C"): a type is constant; `:dead` is a state that `??` tests apart with `is.dead(v)`, with no subtypes; `:xtask.done` and the other states go, `t ?? ::done::` says it; `::x::` on a dead task is an error; a dead table is still `:table`, and its use is an error; on `tag-types` |
 | `#8` | What the header of an object holds for its tag: the index in the registry (the prototype, codes in a table by index) or the code of bits itself | Decided 2026-12-18: `#8b`, the code (his answer: "B"); not implemented yet (about 330 uses of the index; code to tag needs a hash) |
 | `#10` | From `atmos-values` (2026-12-18, his "sim, leve o byte 5/3 ao atmos-tag"): the `type` byte of AVal and of AObj is the 5/3 part of the type code | Decided 2026-12-18: `#10a`, adopt, together with `#8b` (his "#10A"); he asks for a table of Atmos itself as the map from code to tag |
+| `#11` | The plan for `#8b` + `#10a`: the code read from the high bits down, the type in the last byte | Decided 2026-12-18: approved (his "sim"); the plan is `261218-tag-codes.md` |
+| `#12` | From `atmos-values` (his "sim, leve a tag estatica ao atmos-tag"): a tag value holds its code, with no pointer | To put to him after `#8b` and `#10a` |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
 ## A. Waiting for the author (one at a time)
