@@ -21,6 +21,7 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#11` | The plan for `#8b` + `#10a`: the code read from the high bits down, the type in the last byte | Decided 2026-12-18: approved (his "sim"); the plan is `261218-tag-codes.md` |
 | `#12` | From `atmos-values` (his "sim, leve a tag estatica ao atmos-tag"): a tag value holds its code, with no pointer | Decided 2026-12-18: adopt (his "sim, leve a tag estatica ao atmos-tag"; atmos-values recorded "how and when are decided there"; his "nao decidido? confira"); done on `tag-types` (step 3): a tag value holds its code, its name lives in the registry (`a_tag_ostr`), `A_BYTES_OF`/`A_TAG_OF` of a tag go there; `A_COUNTED` is `A_BYTES` in every build; all suites and 96 configurations pass; `??` and copies a tie with main |
 | `#13` | From `atmos-values` (his "1.1", 2026-12-18): C names with the subtype (`A_NUMBER_INTEGER`, `A_NATIVE_RESOURCE`, `A_SLICE_BYTES`, `A_TAG_GOTO`...), one list with `A_TY_*`; a second rename for the ports | Decided 2026-12-18: `#13a`, the names with the subtype, with step 2 (his "#13a") |
+| `#14` | Merge of `tag-types` (`#6` to `#13`, steps 1 to 3 and the manual) | To put to him |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
 ## A. Waiting for the author (one at a time)
@@ -48,7 +49,7 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
   `:Bad.Walking.Spiky.Sleeping`), at most 107 children at level 2
   (`:level` in sdl-tux), 9 at level 3, 1 at level 4; `to.tag(...,
   :hash)` adds roots with the assets. He chose 16/7/5/4 (65535 roots,
-  127, 31, 15). Prototype: the index stays in the header, a_tag_codes
+  127, 31, 15), then 16/8/5/3 (`#7`, the final split). Prototype: the index stays in the header, a_tag_codes
   and a_tag_masks by index; `under` is one mask compare; a fifth level or
   a full group stops the program ("more than 4 levels", "too many tags
   under :X"); cases tag-err-08, tag-err-09. `??` measured: a tie with

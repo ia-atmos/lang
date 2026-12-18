@@ -165,7 +165,7 @@ step 2.
    a table that is a tag hashes by its code; `data.dump` / `data.load`
    write names, since codes differ between runs.
 
-## 5. Closing
+## 5. Closing (manual DONE 2026-12-18)
 
 1. The manual: "Hierarchical Tags" (the code, the limits 65535 / 255 /
    31 / 7 and 4 levels, the two errors), "Equivalence" (`is.type` over

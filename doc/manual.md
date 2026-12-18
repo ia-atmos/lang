@@ -280,6 +280,17 @@ An empty `s` is an error in both (`invalid argument to 'to.tag' : expected a
 name`), which catches an empty name parsed from a text.
 The tag with no name is written `:`, in code and in data.
 A tag is never collected, even one made at run time.
+
+The hierarchy of tags has at most four levels (`:a.b.c.d`), with at most
+65535 tags with no dot, 255 under each of them, 31 under each of those and
+7 under the last: each tag is a code of 32 bits, 16, 8, 5 and 3 bits per
+level, and a test of the hierarchy (`??`, `is.dot`) is one comparison of
+codes.
+A fifth level, or one more tag in a full level, stops the program
+(`invalid tag : more than 4 levels : a.b.c.d.e`, `invalid tag : too many
+tags under :w : 256`).
+The types are tags of their own, apart from the others: `:number` and
+`:number.integer` never collide with a tag of the program.
 Two tags compare with `<` by their names; the length `#`, the concatenation
 `++`, and an index `@` of a tag are errors.
 
@@ -3106,7 +3117,7 @@ do {                                ;; a map
     set :out hud.enemy = e          ;; a table outside refers to it
     <...>
 }                                   ;; the enemy is aborted, and out of scope
-print(hud.enemy ?? :dead)           ;; --> true
+print(hud.enemy ?? ::dead::)        ;; --> true
 ```
 
 The place may be a field or an index of a table, the next index of a
@@ -3181,24 +3192,24 @@ Without `unpin`, a value that leaves is copied: `data.copy(lvl.head.name)`.
 A task ends in two steps:
 
 - It terminates: its body ends, or it is aborted.
-  The task is done (`t ?? :xtask.done`).
+  The task is done (`t ?? ::done::`, and `data.status(t)` is `:done`).
   While it is in scope, its fields and its final value remain:
   `t.x`, and `await t`, which returns at once.
 - It leaves its scope: the block that the task is attached to terminates.
-  The task is dead (`t ?? :dead.xtask`): its fields and its final value are
+  The task is dead (`t ?? ::dead::`): its fields and its final value are
   gone, and only a place written with `set :out` may still refer to it.
 
 A pool and pinned data have the second step only: when their block
 terminates, a pool is aborted, and data is finalized.
 
-A dead value has the type `dead.<kind>`, under `:dead`, instead of the
-type of its kind: `dead.table`, `dead.bytes`, `dead.function`,
-`dead.task`, `dead.xtask`, `dead.tasks`, `dead.native`, and
-`dead.slice.table` or `dead.slice.bytes` for a [slice](#slices) of a dead
-base.
-Hence, `v ?? :dead` tests whether any value is dead, and a dead table is
-no longer a `:table` (`x ?? :table` is false, `x ?? :dead.table` is
-true).
+The type of a value is constant: a dead value keeps the type of its kind
+(a dead table is still a `:table`), and a use of what it held is an
+error.
+Its state is tested apart, with the goto tag `::dead::`, reserved as
+`::done::`: `v ?? ::dead::` tests whether any value is dead, as
+`is.dead(v)`.
+A test of `::done::` on a dead task is an error
+(`invalid ?? : unexpected dead task`), as is `data.status(t)`.
 
 A reference to a value whose block terminated remains valid, and what the
 value held is gone:
@@ -3222,7 +3233,7 @@ If the task leaves its scope, the name refers to a dead value:
 ```
 val bag = hud.enemy.bag             ;; a table that the enemy owns
 await :next_map                     ;; the map of the enemy terminates
-print(bag ?? :dead.table)           ;; --> true
+print(bag ?? ::dead::, bag ?? :table)   ;; --> true, true
 print(#bag)                         ;; ERROR: invalid access : dead table ...
 ```
 
@@ -3674,8 +3685,9 @@ The expression `a ?? b` is true if any of the following is true, each a
 function of the library [`is`](#is):
 
 - `is.type(a, b)`: `b` is `type(a)`, or a "dot prefix" of it (e.g.,
-  `[] ?? :table`, `1 ?? :number`, `t ?? :xtask` for a task `t` of type
-  `xtask.done`, and `x ?? :dead` for a value `x` of type `dead.table`)
+  `[] ?? :table`, `1 ?? :number`, `1 ?? :number.integer`); the type of a
+  value is constant, and its state is tested with the reserved goto tags
+  `::dead::` (any value, `is.dead`) and `::done::` (a task)
 - `is.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
   `f ?? :X` for a function `func f :X.Y (...)`)
 - `is.sub(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
@@ -5949,11 +5961,10 @@ The examples of this manual assume that the modules they use are imported.
   A number has its kind as a subtype: `number.integer` or `number.float`, a
   native value `native.resource` or `native.pointer`, and
   a slice the kind of its base: `slice.table` or `slice.bytes`.
-  The type of a spawned task has its state as a subtype: `xtask.running`,
-  `xtask.suspended`, and `xtask.done` when it terminated in its scope.
-  A [dead value](#dead-values), whose block terminated, has the type
-  `dead.<kind>`, as `dead.table`, `dead.tasks`, and `dead.xtask` for a
-  task out of its scope: `v ?? :dead` holds for any of them.
+  The type of a value is constant: the state of a task is
+  `data.status(t)` (`:running`, `:suspended`, `:done`) or `t ?? ::done::`,
+  and a [dead value](#dead-values), whose block terminated, keeps its type
+  and is tested with `v ?? ::dead::`.
   A type is tested with `??` or [`is.type`](#is), which accept the subtypes:
   `v ?? :xtask`, `1 ?? :number`
 - `tag(v)`: the [tag](#hierarchical-tags) of `v`, or `nil`
@@ -6454,8 +6465,8 @@ true, and `s ?? :table` and `s ?? :bytes` are false.
   count, and, when the base is pinned, it does not leave the block of the pin.
   It may not be frozen (`data.freeze(s)` is an error), nor is it a constant
   (`&s` is an error).
-- A slice whose base is [dead](#dead-values), or that is itself, is dead:
-  its type is `dead.slice.table` or `dead.slice.bytes`.
+- A slice whose base is [dead](#dead-values), or that is itself, is dead
+  (`s ?? ::dead::`), and keeps its type.
 - A copy is `data.copy(s)`: bytes for a slice of bytes, and a table for a
   slice of a table, deep.
   `data.copy("") ++ s` (bytes) and `[] ++ s` (a table) also copy.
@@ -6520,6 +6531,8 @@ and writes and reads them as text.
 - `data.loadx([dir,] s)`: reads a value written as data, with names and imports
 - `data.at(t)`: the path of a [`goto`](#goto) to where the task `t` is, or
   `::done::` if it ended; `data.at(t, p)`: whether `t` is at the path `p`
+- `data.status(t)`: the state of the task `t` in its scope: `:running`,
+  `:suspended` or `:done`; an error on a [dead](#dead-values) task
 
 ### Load and Dump
 
@@ -6711,11 +6724,13 @@ The library `is` holds the questions about values, each with the value
 first: `is.f(a, b)` reads "`a` is f of `b`".
 The equivalence operator [`??`](#equivalence) is three of them together.
 
-Two are primitive:
+Three are primitive:
 
 - `is.deep(a, b)`: deep equality: `a` and `b` are the same value
   (`raw.equal`), or have the same type and are strings with the same bytes,
   or tables with the same tag and the same fields, each `is.deep`
+- `is.dead(v)`: the block of `v` terminated (a [dead value](#dead-values)),
+  as `v ?? ::dead::`
 - `is.dot(s, p)`: the tag `s` is `p`, or begins with `p` and a dot: `:x.y`
   is `:x`, `:xy` is not; the same for two strings; an error if `s` and `p`
   are not two tags or two strings
