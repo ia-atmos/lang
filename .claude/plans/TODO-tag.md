@@ -20,7 +20,7 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#10` | From `atmos-values` (2026-12-18, his "sim, leve o byte 5/3 ao atmos-tag"): the `type` byte of AVal and of AObj is the 5/3 part of the type code | Decided 2026-12-18: `#10a`, adopt, together with `#8b` (his "#10A"); he asks for a table of Atmos itself as the map from code to tag |
 | `#11` | The plan for `#8b` + `#10a`: the code read from the high bits down, the type in the last byte | Decided 2026-12-18: approved (his "sim"); the plan is `261218-tag-codes.md` |
 | `#12` | From `atmos-values` (his "sim, leve a tag estatica ao atmos-tag"): a tag value holds its code, with no pointer | To put to him after `#8b` and `#10a` |
-| `#13` | From `atmos-values` (his "1.1", 2026-12-18): C names with the subtype (`A_NUMBER_INTEGER`, `A_NATIVE_RESOURCE`, `A_SLICE_BYTES`, `A_TAG_GOTO`...), one list with `A_TY_*`; a second rename for the ports | To put to him with step 2 (`#10a`) |
+| `#13` | From `atmos-values` (his "1.1", 2026-12-18): C names with the subtype (`A_NUMBER_INTEGER`, `A_NATIVE_RESOURCE`, `A_SLICE_BYTES`, `A_TAG_GOTO`...), one list with `A_TY_*`; a second rename for the ports | Decided 2026-12-18: `#13a`, the names with the subtype, with step 2 (his "#13a") |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
 ## A. Waiting for the author (one at a time)
