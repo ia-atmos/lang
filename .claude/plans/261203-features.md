@@ -866,3 +866,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - inlining of one-expression funcs (for doom): the author "sim, faz o inlining num branch"; sent to atmos-lang.
 - #231 decided in atmos-goto: t ?? ::lbl::, ::x:: as :tag.goto, data.path -> data.at; atmos-lang implements.
 - inlining with vals: declined by the author ("2"); inline (one expression) pending his sim in atmos-lang; doom told.
+- #231 merged (c2146385); migration sent to doom (does not compile), sdl-flare (data.path reads -> t ?? ::x::), pico-endless (saved paths). emit @t order: the author chose 1,2 with pruning (branch emitprune, merge pending).
