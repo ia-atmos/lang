@@ -1,5 +1,6 @@
 ;; a light pointer (atmos#224): static, compared by address, a key,
 ;; not a place, no tag
+import data
 ```:prelude.c
 static int A, B;
 ```
@@ -21,3 +22,4 @@ func at (x) {
 }
 print(at(p), at(r))
 print(catch true { at(10) })
+print(catch true { data.dump([p]) })
