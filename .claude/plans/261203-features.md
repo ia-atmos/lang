@@ -874,3 +874,5 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - PORTS section 0: the skeleton before the code is MUST (the author "3A").
 - values-rename (84e60b00): the author "2": no migration sent; each port renames when it moves its lang pin.
 - doom: a task born during emit @pool does not get that emit: by design (the author: "dois awaits diferentes (ou em loop) nao podem acordar na mesma reacao"); doom keeps its own loop for P_RunThinkers.
+- IDIOMS.md converted: Id/Rule/Signal/Exceptions on all 66 entries (9 uncertain kept SHOULD), 6 obsolete examples fixed (pub, ::offered::, &[...], await value, -> vector -> run, field pattern).
+- MIGRATE.md written: every breaking change since 2026-12-17, with silent ones marked and search patterns.
