@@ -315,6 +315,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 
 | Session | Id | Topic |
 |---|---|---|
+| `atmos-values` | session_011eECoiNsbTmVa2LcifXU5Z | the internal representation of static and dynamic values (opened 2026-12-18 by `atmos-native`, at the author's request) |
 | `atmos-native` | session_011eECoebC9cmmXvuhtLr7bW | atmos#224, a light pointer value (created 2026-12-18 by `atmos`, the author: "Falemos somente lá") |
 | `atmos-lang` | session_011eECogKVQ7ZzmWCoMST2wK | the compiler; measurements on the ports; merges |
 | `atmos-pin-old` | session_011eECogSDhkVfyt7qme5DLh | the rules of `pin` until 2026-12-02 (renamed by the author; could not receive messages) |
