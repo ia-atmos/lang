@@ -2191,3 +2191,18 @@ place-tab-err-01..02 (at-evt-err-06 adjusted); manual, emit targets and
 events at a place. Merged on the author's "sim, merge places". Gate:
 asan make test 0 fail (19 fsanitize; cases 990), test-cfgs 96; TSan 8
 cases 0 warnings; port compile identical to main.
+
+## 2026-12-18: calls of one-expression funcs expanded in place (merged 327deff1)
+For doom (call cost). A call of a func of the same module (immutable,
+no clauses, `...`, tag, task or thread) whose body is one plain
+expression (names of parameters or globals, literals, operators,
+indexes, plain calls, an if/ifs of such, native code reading its names
+by type and naming nothing of a function frame) is compiled in the
+caller; arguments to temporaries, or named with no copy when nothing can
+change them; an error gives the same trace (a_call_trace). No language
+change. Per call: id 350 -> 106, doom has 571 -> 242, abs 495 -> 247,
+native accessor 479 -> 246. Doom demo1 -1.1% (hot functions declare
+vals). Cases inline-01..04, inline-err-01. Merged on the author's "1"
+(sim). Gate: asan make test 0 fail (19 fsanitize; cases 988), test-cfgs
+96; TSan 8 cases 0 warnings; doom 26 traces, env-sdl, sdl-pingus pass;
+sdl-tux, sdl-flare as main; merged tree cases 995 pass.
