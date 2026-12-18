@@ -1735,8 +1735,8 @@ static __attribute__((noinline)) AStatus clause_call_slow (AFunc* self, int argc
             AVal a = arg(argc, argv, j);
             types[j] = a.type;
             // a tag: its own id; an object: the id of its tag
-            ids[j] = (a.type >> 3 == A_TAG >> 3 || (a.type>=A_TABLE && a.type<=A_TASKS)) ?
-                        a.u.o->tag : 0;
+            ids[j] = (a.type >> 3 == A_TAG >> 3) ? A_TAG_CODE(a) :
+                     (a.type>=A_TABLE && a.type<=A_TASKS) ? a.u.o->tag : 0;
             ok = (a.type != A_NATIVE_RESOURCE);     // its type name is its kind
         }
         if (ok) {
