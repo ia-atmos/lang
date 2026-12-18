@@ -16,6 +16,8 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#6` | T1 (from `atmos-native`, atmos#224, 2026-12-18): the types as the first tags, at fixed indexes, so that `is.type` is the walk of `a_tag_under` | Prototype on `tag-types`; measured; put to him, recommended `#6a` |
 | `#7` | T2: bit-prefix codes for the hierarchy of tags | Decided 2026-12-18: adopt, 32 bits split 16/8/5/3, the types apart in the last 5/3 with the first two groups zero (his answers "16/7/5/4", then "tem que mudar pra 16/8/4/4 ... 4/4 so para os tipos", then "16/8/5/3"); prototype on `tag-types` |
 | `#9` | `dead` and the status of a task: not in the type, which is constant | Decided 2026-12-18 (his "B", then "C"): a type is constant; `:dead` is a state that `??` tests apart with `is.dead(v)`, with no subtypes; `:xtask.done` and the other states go, `t ?? ::done::` says it; `::x::` on a dead task is an error; a dead table is still `:table`, and its use is an error; on `tag-types` |
+| `#8` | What the header of an object holds for its tag: the index in the registry (the prototype, codes in a table by index) or the code of bits itself | Decided 2026-12-18: `#8b`, the code (his answer: "B"); not implemented yet (about 330 uses of the index; code to tag needs a hash) |
+| `#10` | From `atmos-values` (2026-12-18, his "sim, leve o byte 5/3 ao atmos-tag"): the `type` byte of AVal and of AObj is the 5/3 part of the type code | To put to him |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
 ## A. Waiting for the author (one at a time)
@@ -52,9 +54,9 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 - `#9`, on the branch (2026-12-18): `type(v)` is constant (`:xtask`,
   `:table`, never `:xtask.done` nor `:dead.table`); `:dead` is a
   registered tag that `a_is` tests first (a_tag_dead); `is.dead(v)`;
-  `a_task_at` errors on a task out of scope ("unexpected dead task"); a
-  tag under `:xtask` or `:dead` stops the program ("is no type"), so an
-  old `:xtask.done` or `:dead.table` is not silently false. Tests
+  `a_task_at` errors on a task out of scope ("unexpected dead task"); no
+  guard for the old `:xtask.done` and `:dead.table` (the author: no
+  worry about legacy), they are plain tags. Tests
   rewritten: `:xtask.done` to `::done::`, `:dead.<kind>` to `:dead`
   (and `&& ?? :<kind>`); golden 0183 by a `sub` in adapt.py. Manual not
   updated yet (after his approval).

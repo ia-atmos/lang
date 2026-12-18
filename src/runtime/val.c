@@ -791,11 +791,9 @@ uint32_t a_tag_id (AVal s) {
 static uint32_t tag_id_ (AVal s) {
     AObj* o = s.u.o;
     static int boot = 0;
-    static int booting = 0;
     if (!boot) {
         // the types first, at their fixed indexes (A_TY_*)
         boot = 1;
-        booting = 1;
         uint32_t ty = 0;
         for (size_t k=0; k<sizeof(TYPE_NAMES)/sizeof(TYPE_NAMES[0]); k++) {
             AVal t = a_tagz(TYPE_NAMES[k]);     // the registry holds it
@@ -810,7 +808,6 @@ static uint32_t tag_id_ (AVal s) {
         AVal d = a_tagz("dead");
         a_tag_dead = d.u.o->tag;
         a_dec(d);
-        booting = 0;
     }
     if (o->tag != 0) {
         return o->tag;
@@ -857,15 +854,6 @@ static uint32_t tag_id_ (AVal s) {
         a_tag_codes[0] = 0;
         a_tag_masks[0] = 0;
         KIDS[0] = 0;
-    }
-    // no tag under `:xtask` nor `:dead`, the states that left the types
-    // (atmos-tag#9): `:xtask.done` is `::done::`, `:dead.table` is gone
-    if (!booting && parent!=0 &&
-        (parent==a_tag_dead || parent==A_TY_XTASK)) {
-        fflush(stdout);
-        fprintf(stderr, "==> ERROR:\n==> invalid tag : :%s is no type\n",
-            A_TAG_OF(s)->s);
-        exit(1);
     }
     // its code: under a type, the next subtype (the last 3 bits)
     if (parent!=0 && (a_tag_codes[parent] & 0xFFFFu)==0) {
