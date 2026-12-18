@@ -175,13 +175,13 @@ static void each (AObj* o, Each f, void* ctx) {
             }
             break;
         }
-        case A_SLICE:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
             f(&((AFunc*)o)->caps[0], ctx);
             break;
         case A_BOX:
             f(&((ABox*)o)->v, ctx);
             break;
-        case A_NATIVE: {
+        case A_NATIVE_RESOURCE: {
             ANat* n = (ANat*) o;
             for (int i=0; i<n->nholds; i++) {
                 f(&n->holds[i], ctx);
@@ -320,8 +320,8 @@ static void res_chk (AVal* x, void* ctx) {
         }
         return;
     }
-    if ((x->type==A_FUNCTION && !A_FUNCTION_OF(*x)->closed) || x->type==A_NATIVE ||
-        x->type==A_SLICE || x->type==A_BOX)
+    if ((x->type==A_FUNCTION && !A_FUNCTION_OF(*x)->closed) || x->type==A_NATIVE_RESOURCE ||
+        x->type >> 3 == A_SLICE >> 3 || x->type==A_BOX)
     {
         *st = a_error("invalid thread : result : unexpected %s", what(*x));
     }

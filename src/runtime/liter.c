@@ -93,7 +93,7 @@ static AStatus want_it (const char* name, AVal F) {
 }
 
 static int is_coll (AVal x) {
-    return x.type==A_TABLE || x.type==A_SLICE || x.type==A_BYTES || x.type==A_TASKS;
+    return x.type==A_TABLE || x.type >> 3 == A_SLICE >> 3 || x.type==A_BYTES || x.type==A_TASKS;
 }
 
 static AStatus want_coll (const char* name, AVal x) {
@@ -272,7 +272,7 @@ static AStatus walk_next (AFunc* self, int argc, AVal* argv) {
     if (c[0].type==A_TABLE && c[0].u.o->pinned!=A_FIN) {
         // a table: by its position alone, with no copy of the key and the
         // value (a key cleared in the walk stays as a dead key, #45a)
-        uint32_t i = (c[1].type == A_INTEGER) ? (uint32_t) c[1].u.i : 0;
+        uint32_t i = (c[1].type == A_NUMBER_INTEGER) ? (uint32_t) c[1].u.i : 0;
         AVal k, v;
         if (!a_tab_next(A_TABLE_OF(c[0]), &i, &k, &v)) {
             a_push(a_nil());
@@ -379,7 +379,7 @@ static AStatus vec_next (AFunc* self, int argc, AVal* argv) {
 
 static AStatus src_vec (const char* name, int withv, int argc, AVal* argv) {
     AVal x = arg(argc, argv, 0);
-    if (x.type!=A_TABLE && x.type!=A_SLICE && x.type!=A_BYTES) {
+    if (x.type!=A_TABLE && x.type >> 3 != A_SLICE >> 3 && x.type!=A_BYTES) {
         return a_error("invalid argument to '%s' : expected table or string : got %s",
             name, a_typename(x));
     }
@@ -414,7 +414,7 @@ static AStatus named_next (AFunc* self, int argc, AVal* argv) {
             a_push(a_nil());
             return A_OK;
         }
-        if (c[2].type==A_INTEGER || c[2].type==A_FLOAT) {
+        if (c[2].type==A_NUMBER_INTEGER || c[2].type==A_NUMBER_FLOAT) {
             continue;
         }
         a_pushc(c[2]);
@@ -1234,7 +1234,7 @@ static AStatus pipe_slide (AFunc* self, int argc, AVal* argv) {
     }
     AVal m = arg(argc, argv, 1);
     AVal st = arg(argc, argv, 2);
-    if (m.type!=A_INTEGER || m.u.i<1 || st.type!=A_INTEGER || st.u.i<1) {
+    if (m.type!=A_NUMBER_INTEGER || m.u.i<1 || st.type!=A_NUMBER_INTEGER || st.u.i<1) {
         return a_error("invalid argument to 'slide' : expected size and step, positive integers");
     }
     AVal it = a_func(slide_next, 6);
@@ -1440,7 +1440,7 @@ static inline __attribute__((always_inline)) AStatus fast_step (AFunc* s, AVal* 
     }
     int keys = (c[4].u.i == M_K);
     if (c[0].type==A_TABLE && c[0].u.o->pinned!=A_FIN) {
-        uint32_t i = (c[1].type == A_INTEGER) ? (uint32_t) c[1].u.i : 0;
+        uint32_t i = (c[1].type == A_NUMBER_INTEGER) ? (uint32_t) c[1].u.i : 0;
         AVal k, v;
         *some = a_tab_next(A_TABLE_OF(c[0]), &i, &k, &v);
         if (*some) {

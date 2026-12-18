@@ -226,7 +226,7 @@ AVal a_gtagn (const char* s, size_t len) {
     memcpy(b, "::", 2);
     memcpy(b+2, s, len);
     memcpy(b+2+len, "::", 2);
-    AVal t = intern(b, len+4, A_TAG);
+    AVal t = intern(b, len+4, A_TAG_GOTO);
     a_tag_id(t);
     if (b != small) {
         free(b);

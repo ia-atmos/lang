@@ -10,7 +10,7 @@ AVal atm_g_slice;
 // Argument 0 of function `f` as a table, with its length.
 static AStatus arg_vec (int argc, AVal* argv, const char* f, int64_t* n) {
     AVal t = arg(argc, argv, 0);
-    if (t.type == A_SLICE) {
+    if (t.type >> 3 == A_SLICE >> 3) {
         // a slice does not grow nor shrink (atmos-slices)
         return a_error("invalid argument to '%s' : unexpected slice", f);
     }
@@ -195,7 +195,7 @@ static AStatus slice_sort (AVal s, AVal cmp);
 static AStatus vec_sort (AFunc* self, int argc, AVal* argv) {
     (void) self;
     int64_t n;
-    if (arg(argc,argv,0).type == A_SLICE) {
+    if (arg(argc,argv,0).type >> 3 == A_SLICE >> 3) {
         AVal cmp = arg(argc, argv, 1);
         if (cmp.type!=A_NIL && cmp.type!=A_FUNCTION) {
             return a_error("invalid argument to 'sort' : expected function : got %s",
@@ -287,7 +287,7 @@ static AStatus slice_sort (AVal s, AVal cmp) {
 static AStatus vec_reverse (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
-    if (v.type == A_SLICE) {
+    if (v.type >> 3 == A_SLICE >> 3) {
         if (a_slice_chk(v) != A_OK) {
             return A_ERROR;
         }
@@ -383,7 +383,7 @@ static inline __attribute__((always_inline)) AStatus seq_of (AVal v, Seq* q, int
             q->off   = 0;
             q->n     = A_TABLE_OF(v)->an;
             return A_OK;
-        case A_SLICE: {
+        case A_SLICE_BYTES: case A_SLICE_TABLE: {
             if (a_slice_chk(v) != A_OK) {
                 return A_ERROR;
             }
@@ -565,7 +565,7 @@ static AStatus vec_slice (AFunc* self, int argc, AVal* argv) {
         j = n;
     }
     int64_t cap = (i < j) ? j-i : 0;
-    if (v.type == A_SLICE) {
+    if (v.type >> 3 == A_SLICE >> 3) {
         a_push(a_slice(A_SLICE_BASE(v), A_SLICE_OFF(v)+i, cap));
     } else {
         a_push(a_slice(v, i, cap));
@@ -645,8 +645,8 @@ static AStatus vec_slices (AFunc* self, int argc, AVal* argv) {
         return a_error("invalid argument to 'slices' : empty separator");
     }
     AVal src  = argv[0];
-    AVal base = (src.type == A_SLICE) ? A_SLICE_BASE(src) : src;
-    int64_t off = (src.type == A_SLICE) ? A_SLICE_OFF(src) : 0;
+    AVal base = (src.type >> 3 == A_SLICE >> 3) ? A_SLICE_BASE(src) : src;
+    int64_t off = (src.type >> 3 == A_SLICE >> 3) ? A_SLICE_OFF(src) : 0;
     AVal ret = a_tab();
     AStatus st = A_OK;
     int64_t lo = 0;
@@ -843,7 +843,7 @@ AStatus atm_iter_split_next (AVal v, AVal sep, AVal* pos, AVal* k, AVal* e) {
     }
     int64_t at = seq_find(&q, &x, lo);
     int64_t hi = (at < 0) ? q.n : at;
-    if (v.type == A_SLICE) {
+    if (v.type >> 3 == A_SLICE >> 3) {
         a_set(e, a_slice(A_SLICE_BASE(v), A_SLICE_OFF(v)+lo, hi-lo));
     } else {
         a_set(e, a_slice(v, lo, hi-lo));
@@ -856,11 +856,11 @@ AStatus atm_iter_split_next (AVal v, AVal sep, AVal* pos, AVal* k, AVal* e) {
 
 // iter.join(F, sep): the arguments.
 AStatus atm_iter_join_chk (AVal vs, AVal sep) {
-    if (vs.type==A_BYTES || (vs.type==A_SLICE && A_SLICE_BYTES(vs))) {
+    if (vs.type==A_BYTES || (vs.type >> 3 == A_SLICE >> 3 && A_SLICE_IS_BYTES(vs))) {
         return a_error("invalid argument to 'join' : expected table : got %s",
             a_typename(vs));
     }
-    if (vs.type!=A_TABLE && vs.type!=A_SLICE && vs.type!=A_FUNCTION) {
+    if (vs.type!=A_TABLE && vs.type >> 3 != A_SLICE >> 3 && vs.type!=A_FUNCTION) {
         return a_error("invalid argument to 'join' : expected table or function : got %s",
             a_typename(vs));
     }

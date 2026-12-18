@@ -125,7 +125,7 @@ static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
     if (argc < 2) {
-        AVal t = (v.type == A_TAG) ? v : a_tagof(v);
+        AVal t = (v.type >> 3 == A_TAG >> 3) ? v : a_tagof(v);
         a_inc(t);
         a_push(t);
         return A_OK;
@@ -148,7 +148,7 @@ static AStatus std_tag (AFunc* self, int argc, AVal* argv) {
 static AStatus tostring_x (int raw, int argc, AVal* argv) {
     AVal v = arg(argc,argv,0);
     AVal s;
-    if (v.type==A_TAG && a_truthy(arg(argc,argv,1))) {
+    if (v.type >> 3 == A_TAG >> 3 && a_truthy(arg(argc,argv,1))) {
         // to.string(t, true): the name of the tag `t`, with no colon
         // (atmos#82a)
         s = a_bytes(A_TAG_OF(v)->s, A_TAG_OF(v)->len);
@@ -199,7 +199,7 @@ static AStatus std_tonumber (AFunc* self, int argc, AVal* argv);
 // `:number` leaves it as it is. Out of line: `to.number(v)` pays one
 // test.
 static __attribute__((noinline)) AStatus tonumber_to (AFunc* self, AVal* argv) {
-    const char* s = (argv[1].type == A_TAG) ? A_BYTES_OF(argv[1])->s : "";
+    const char* s = (argv[1].type >> 3 == A_TAG >> 3) ? A_BYTES_OF(argv[1])->s : "";
     int k;
     if (!strcmp(s, "number.integer")) {
         k = 1;
@@ -216,11 +216,11 @@ static __attribute__((noinline)) AStatus tonumber_to (AFunc* self, AVal* argv) {
     }
     AVal* top = &a_stk[a_top-1];
     if (k == 1) {
-        if (top->type == A_FLOAT) {
+        if (top->type == A_NUMBER_FLOAT) {
             AVal x = a_numi(top->u.n);
-            *top = (x.type == A_INTEGER) ? x : a_nil();
+            *top = (x.type == A_NUMBER_INTEGER) ? x : a_nil();
         }
-    } else if (top->type == A_INTEGER) {
+    } else if (top->type == A_NUMBER_INTEGER) {
         *top = a_num((AFloat) top->u.i);
     }
     return A_OK;
@@ -234,7 +234,7 @@ static AStatus std_tonumber (AFunc* self, int argc, AVal* argv) {
         return tonumber_to(self, argv);
     }
     AVal v = arg(argc, argv, 0);
-    if (v.type==A_SLICE && A_SLICE_BYTES(v)) {
+    if (v.type >> 3 == A_SLICE >> 3 && A_SLICE_IS_BYTES(v)) {
         // the parse of C needs a NUL at the end: its bytes with one
         // (atmos-slices#118b)
         if (a_slice_chk(v) != A_OK) {
@@ -331,7 +331,7 @@ static AStatus cur_init (const char* name, int argc, AVal* argv, int nrest,
             *next   = 3;
         }
     }
-    if (c->xs.type!=A_TABLE && c->xs.type!=A_SLICE && c->xs.type!=A_TASKS && c->xs.type!=A_BYTES && c->xs.type!=A_FUNCTION && !a_isnum(c->xs)) {
+    if (c->xs.type!=A_TABLE && c->xs.type >> 3 != A_SLICE >> 3 && c->xs.type!=A_TASKS && c->xs.type!=A_BYTES && c->xs.type!=A_FUNCTION && !a_isnum(c->xs)) {
         return a_error("invalid argument to '%s' : expected table, tasks, string, number or function : got %s",
             name, a_typename(c->xs));
     }
@@ -351,7 +351,7 @@ void atm_members_free (AVal* vs, size_t n) {
 AStatus atm_members (const char* op, AVal xs, AVal** vs, size_t* n) {
     *vs = NULL;
     *n  = 0;
-    if (xs.type!=A_TABLE && xs.type!=A_SLICE && xs.type!=A_TASKS &&
+    if (xs.type!=A_TABLE && xs.type >> 3 != A_SLICE >> 3 && xs.type!=A_TASKS &&
         xs.type!=A_BYTES && xs.type!=A_FUNCTION && !a_isnum(xs))
     {
         return a_error("invalid operation '%s' : expected iterable : got %s",
@@ -559,9 +559,9 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     }
 #endif
     AVal v = arg(argc, argv, 0);
-    if (v.type!=A_BYTES && !(v.type==A_SLICE && A_SLICE_BYTES(v))) {
+    if (v.type!=A_BYTES && !(v.type >> 3 == A_SLICE >> 3 && A_SLICE_IS_BYTES(v))) {
         return a_error("invalid argument to 'to.tag' : expected bytes : got %s",
-            (v.type == A_SLICE) ? a_typename_sub(v) : a_typename(v));
+            (v.type >> 3 == A_SLICE >> 3) ? a_typename_sub(v) : a_typename(v));
     }
     // bytes, or a slice of bytes in place (atmos-slices#118b)
     const char* s;
@@ -572,9 +572,9 @@ static AStatus std_to_tag (AFunc* self, int argc, AVal* argv) {
     AVal m = arg(argc, argv, 1);
     if (a_truthy(m)) {
         int hash = 0;
-        if (m.type==A_TAG && !strcmp(A_BYTES_OF(m)->s,"hash")) {
+        if (m.type >> 3 == A_TAG >> 3 && !strcmp(A_BYTES_OF(m)->s,"hash")) {
             hash = 1;
-        } else if (m.type!=A_TAG || strcmp(A_BYTES_OF(m)->s,"name")) {
+        } else if (m.type >> 3 != A_TAG >> 3 || strcmp(A_BYTES_OF(m)->s,"name")) {
             return a_error("invalid argument to 'to.tag' : expected :name or :hash");
         }
         if (len == 0) {
@@ -651,7 +651,7 @@ static AStatus math_round (int up, int argc, AVal* argv) {
     if (argr(argc, argv, 0, up ? "ceil" : "floor", &x) != A_OK) {
         return A_ERROR;
     }
-    a_push((argv[0].type == A_INTEGER) ? argv[0] : a_numi(up ? A_RF(ceil)(x) : A_RF(floor)(x)));
+    a_push((argv[0].type == A_NUMBER_INTEGER) ? argv[0] : a_numi(up ? A_RF(ceil)(x) : A_RF(floor)(x)));
     return A_OK;
 }
 
@@ -672,7 +672,7 @@ static AStatus math_abs (AFunc* self, int argc, AVal* argv) {
     if (argr(argc, argv, 0, "abs", &x) != A_OK) {
         return A_ERROR;
     }
-    if (argv[0].type == A_INTEGER) {
+    if (argv[0].type == A_NUMBER_INTEGER) {
         AInt i = argv[0].u.i;
         a_push(a_int((i < 0) ? (AInt)(0 - (AUInt)i) : i));
     } else {
@@ -902,7 +902,7 @@ static AStatus math_random_vec (AVal v, AVal* out) {
     ATab* t = NULL;
     int64_t off = 0;
     int64_t n = 0;
-    if (v.type == A_SLICE) {
+    if (v.type >> 3 == A_SLICE >> 3) {
         if (a_slice_chk(v) != A_OK) {
             return A_ERROR;
         }
@@ -941,7 +941,7 @@ static AStatus math_random_vec (AVal v, AVal* out) {
 // a step of the generator, whose state is kept for you
 static AStatus math_random (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    if (argc>0 && (argv[0].type==A_TABLE || argv[0].type==A_SLICE)) {
+    if (argc>0 && (argv[0].type==A_TABLE || argv[0].type >> 3 == A_SLICE >> 3)) {
         if (argc > 1) {
             return a_error("invalid argument to 'random' : expected a "
                 "single vector");
@@ -1110,13 +1110,13 @@ static AStatus deep_table (int raw, Buf* b, AVal v) {
                 buf_add(b, q, strlen(q));
                 buf_add(b, ")=", 2);
                 free(q);
-            } else if (es[j].k.type==A_TAG && A_TAG_OF(es[j].k)->len>0 &&
+            } else if (es[j].k.type >> 3 == A_TAG >> 3 && A_TAG_OF(es[j].k)->len>0 &&
                        !isdigit((unsigned char)A_TAG_OF(es[j].k)->s[0]) &&
                        a_tag_isname(A_TAG_OF(es[j].k)->s, A_TAG_OF(es[j].k)->len)) {
                 // a field: `x=`
                 buf_str(b, es[j].k);
                 buf_add(b, "=", 1);
-            } else if (es[j].k.type == A_TAG) {
+            } else if (es[j].k.type >> 3 == A_TAG >> 3) {
                 // a tag key that is not a field: `@(:0)=`
                 buf_add(b, "@(", 2);
                 buf_str(b, a_tag_text(es[j].k));
@@ -1138,7 +1138,7 @@ static AStatus deep_table (int raw, Buf* b, AVal v) {
                 buf_add(b, "=", 1);
                 a_dec(s);
             }
-            if (es[j].v.type==A_SLICE && A_SLICE_BASE(es[j].v).type==A_BYTES &&
+            if (es[j].v.type >> 3 == A_SLICE >> 3 && A_SLICE_BASE(es[j].v).type==A_BYTES &&
                 a_slice_chk(es[j].v)==A_OK) {
                 AVal c = a_slice_copy(es[j].v);
                 char* q = a_dump_text(c);
@@ -1171,7 +1171,7 @@ static AStatus deep_table (int raw, Buf* b, AVal v) {
 static AStatus deep_x (int raw, AVal v, AVal* out) {
     // a slice shows as its elements, as the vector of its base
     // (atmos-slices)
-    if (v.type == A_SLICE) {
+    if (v.type >> 3 == A_SLICE >> 3) {
         if (a_slice_chk(v) != A_OK) {
             return A_ERROR;
         }
@@ -1213,7 +1213,7 @@ typedef struct CPath {
 static AStatus copy (AVal* dst, AVal v, CPath* up) {
     // a slice: a copy of its elements, of the kind of its base
     // (atmos-slices#10)
-    if (v.type == A_SLICE) {
+    if (v.type >> 3 == A_SLICE >> 3) {
         if (a_slice_chk(v) != A_OK) {
             return A_ERROR;
         }
@@ -1483,7 +1483,7 @@ AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s) {
     if (v.type != A_BYTES) {
         // a slice of bytes is not text for C (atmos-slices#115a)
         return a_error("invalid argument to '%s' : expected bytes : got %s",
-            f, (v.type == A_SLICE) ? a_typename_sub(v) : a_typename(v));
+            f, (v.type >> 3 == A_SLICE >> 3) ? a_typename_sub(v) : a_typename(v));
     }
     const char* p;
     if (a_bytes_c(v, &p) != A_OK) {
@@ -1495,7 +1495,7 @@ AStatus arg_str (int argc, AVal* argv, int i, const char* f, AStr** s) {
 
 AStatus arg_text_x (int argc, AVal* argv, int i, const char* f, const char** s, int64_t* n) {
     AVal v = arg(argc, argv, i);
-    if (v.type==A_SLICE && A_SLICE_BYTES(v)) {
+    if (v.type >> 3 == A_SLICE >> 3 && A_SLICE_IS_BYTES(v)) {
         if (a_slice_chk(v) != A_OK) {
             return A_ERROR;
         }
@@ -1574,11 +1574,11 @@ static AVal clause_tag (AVal t) {
 // The tag by which an argument is matched against a tag: itself, if
 // a tag, or its tag, if an object (atmos-lang#180). NULL otherwise.
 static AStr* clause_argtag (AVal arg) {
-    if (arg.type == A_TAG) {
+    if (arg.type >> 3 == A_TAG >> 3) {
         return A_TAG_OF(arg);
     }
     AVal tag = a_tagof(arg);
-    return (tag.type == A_TAG) ? A_TAG_OF(tag) : NULL;
+    return (tag.type >> 3 == A_TAG >> 3) ? A_TAG_OF(tag) : NULL;
 }
 
 // How specific a tag is for an argument, as `arg ?? tag`: 0 if it does
@@ -1587,7 +1587,7 @@ static int clause_score (AVal tag, AVal arg, AStr* argtag) {
     if (tag.type == A_NIL) {
         return 1;
     }
-    if (tag.type != A_TAG) {
+    if (tag.type >> 3 != A_TAG >> 3) {
         return a_is(arg, tag) ? 3 : 0;
     }
     AStr* s = A_BYTES_OF(tag);
@@ -1735,9 +1735,9 @@ static __attribute__((noinline)) AStatus clause_call_slow (AFunc* self, int argc
             AVal a = arg(argc, argv, j);
             types[j] = a.type;
             // a tag: its own id; an object: the id of its tag
-            ids[j] = (a.type==A_TAG || (a.type>=A_TABLE && a.type<=A_TASKS)) ?
+            ids[j] = (a.type >> 3 == A_TAG >> 3 || (a.type>=A_TABLE && a.type<=A_TASKS)) ?
                         a.u.o->tag : 0;
-            ok = (a.type != A_NATIVE);     // its type name is its kind
+            ok = (a.type != A_NATIVE_RESOURCE);     // its type name is its kind
         }
         if (ok) {
             for (int i=0; i<CLAUSE_E; i++) {
@@ -1792,7 +1792,7 @@ static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
         AVal a = argv[j];
         // a type some clause names, a tag, a native value (its kind), or
         // an object with a tag
-        if (((m >> a.type) & 1) ||
+        if (((m >> A_TYPE5(a.type)) & 1) ||
             (a.type>=A_TABLE && a.type<=A_TASKS && a.u.o->tag!=0)) {
             return clause_call_slow(self, argc, argv);
         }
@@ -1814,7 +1814,7 @@ static int clause_above (AVal p, AVal t) {
     if (a_eq(p, t)) {
         return 1;
     }
-    if (p.type!=A_TAG || t.type!=A_TAG) {
+    if (p.type >> 3 != A_TAG >> 3 || t.type >> 3 != A_TAG >> 3) {
         return 0;
     }
     AStr* a = A_BYTES_OF(p);
@@ -1905,7 +1905,7 @@ static AVal open_new (AVal name) {
     g->caps[0] = name;
     g->caps[1] = a_tab();           // owned by the function
     g->caps[CLAUSE_N] = a_int(0);
-    g->caps[CLAUSE_M] = a_int((((AInt) 1) << A_TAG) | (((AInt) 1) << A_NATIVE));
+    g->caps[CLAUSE_M] = a_int((((AInt) 1) << A_TYPE5(A_TAG)) | (((AInt) 1) << A_TYPE5(A_NATIVE_RESOURCE)));
     a_inc(g->caps[0]);
     return v;
 }
@@ -1954,7 +1954,7 @@ static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
     clause_reset(fn);
     AInt cn = fn->caps[CLAUSE_N].u.i;
     for (int j=0; cn>=0 && j<n; j++) {
-        if (tags[j].type!=A_NIL && tags[j].type!=A_TAG) {
+        if (tags[j].type!=A_NIL && tags[j].type >> 3 != A_TAG >> 3) {
             cn = -1;                // matched by value
         }
     }
@@ -1970,12 +1970,14 @@ static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
             continue;
         }
         dflt = 0;
-        if (tags[j].type == A_TAG) {
+        if (tags[j].type >> 3 == A_TAG >> 3) {
+            // a bit per whole type (A_TYPE5)
             for (int ty=A_NIL; ty<=A_BOX; ty++) {
                 AVal x = a_nil();
                 x.type = (AType) ty;
-                if (!strcmp(a_typename_raw(x), A_BYTES_OF(tags[j])->s)) {
-                    m |= ((AInt) 1) << ty;
+                if (strcmp(a_typename_raw(x), "?") &&
+                    !strcmp(a_typename_raw(x), A_BYTES_OF(tags[j])->s)) {
+                    m |= ((AInt) 1) << A_TYPE5(ty);
                 }
             }
         }
@@ -2237,7 +2239,7 @@ AVal atm_std_mod (int i) {
 static AStatus std_import (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal n = arg(argc, argv, 0);
-    if (n.type!=A_INTEGER || n.u.i<0 || n.u.i>=MODS_N) {
+    if (n.type!=A_NUMBER_INTEGER || n.u.i<0 || n.u.i>=MODS_N) {
         return a_error("invalid import : expected standard module");
     }
     AVal v = atm_std_mod((int) n.u.i);

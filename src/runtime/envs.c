@@ -214,7 +214,7 @@ static AVal env_get (int i, const char* name) {
 }
 
 static void snap_add (AVal fd) {
-    if (fd.type==A_INTEGER && NSNAP<FDS_MAX) {
+    if (fd.type==A_NUMBER_INTEGER && NSNAP<FDS_MAX) {
         SNAP[NSNAP++] = (int) fd.u.i;
     }
 }
@@ -233,7 +233,7 @@ static int snap (void) {
                 }
                 snap_add(v);
             }
-        } else if (fd.type == A_INTEGER) {
+        } else if (fd.type == A_NUMBER_INTEGER) {
             snap_add(fd);
         } else if (env_get(i,"step").type != A_NIL) {
             poller = 1;
@@ -336,7 +336,7 @@ AStatus atm_env_round (AInt dt, int* end) {
 AStatus atm_env_loop (AStatus st) {
     AVal sleep = env_get(0, "sleep");
     AVal wake  = env_get(0, "wake");
-    WAKE = (wake.type == A_NATIVE) ? (void (*)(void)) a_nat_ptr(wake) : NULL;
+    WAKE = (wake.type == A_NATIVE_RESOURCE) ? (void (*)(void)) a_nat_ptr(wake) : NULL;
     pipe_init();
 #ifdef ATM_THREAD
     atomic_store(&WAKE_OK, 1);

@@ -480,7 +480,7 @@ static AStatus table (Load* l, AVal t) {
         if (st==A_OK && key) {
             if (!(skip(l) && accept(l,'='))) {
                 st = fail(l, "expected '='");
-            } else if (k.type==A_NIL || (k.type==A_FLOAT && k.u.n!=k.u.n)) {
+            } else if (k.type==A_NIL || (k.type==A_NUMBER_FLOAT && k.u.n!=k.u.n)) {
                 st = fail(l, "invalid key");
             }
         }
@@ -892,7 +892,7 @@ static AStatus dfail (const char* msg) {
 
 // A name that `X.load` reads as a field: `id=`.
 static int is_field (AVal k) {
-    if (k.type!=A_TAG || A_BYTES_OF(k)->len==0 || !is_id1(A_BYTES_OF(k)->s[0])) {
+    if (k.type >> 3 != A_TAG >> 3 || A_BYTES_OF(k)->len==0 || !is_id1(A_BYTES_OF(k)->s[0])) {
         return 0;
     }
     for (uint32_t i=0; i<A_BYTES_OF(k)->len; i++) {
@@ -912,11 +912,11 @@ static AStatus dump (Dump* d, AVal v) {
         case A_BOOLEAN:
             dstr(d, v.u.b ? "true" : "false");
             return A_OK;
-        case A_INTEGER:
+        case A_NUMBER_INTEGER:
             snprintf(num, sizeof(num), "%lld", (long long)v.u.i);
             dstr(d, num);
             return A_OK;
-        case A_FLOAT:
+        case A_NUMBER_FLOAT:
             if (v.u.n != v.u.n) {
                 return dfail("unexpected nan");
             }
@@ -961,7 +961,7 @@ static AStatus dump (Dump* d, AVal v) {
             dstr(d, "\"");
             return A_OK;
         }
-        case A_TAG:
+        case A_TAG: case A_TAG_GOTO:
             // `:x`, or `:"a b"` (atmos-strings#17a)
             buf_str(&d->b, a_tag_text(v));
             return A_OK;
@@ -1001,7 +1001,7 @@ static AStatus dump (Dump* d, AVal v) {
             dstr(d, ", ");
         }
         first = 0;
-        if (k.type==A_INTEGER && k.u.i==nxt) {
+        if (k.type==A_NUMBER_INTEGER && k.u.i==nxt) {
             // positional: numbered by `X.load` in the same way
             nxt++;
         } else if (is_field(k)) {
