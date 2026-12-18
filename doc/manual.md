@@ -291,7 +291,7 @@ A fifth level, or one more tag in a full level, stops the program
 tags under :w : 256`).
 The types are tags of their own, apart from the others: `:number` and
 `:number.integer` never collide with a tag of the program.
-Two tags compare with `<` by their names; the length `#`, the concatenation
+Tags have no order: `<` of two tags, the length `#`, the concatenation
 `++`, and an index `@` of a tag are errors.
 
 Tags are typically used as keys in table (e.g., `:x`, `:y`), or as enumerations
@@ -1565,18 +1565,20 @@ reference (otherwise, `invalid freeze : shared bytes`).
 
 A string is compared by identity with `==` and `!=`, as a table: two strings
 with the same bytes are different values, and `s == nil` tests for a string.
-The contents are compared by `a ?? b` (see [Equivalence](#equivalence)).
+The contents are compared by `is.deep(a, b)` (see [`is`](#is)), and the order
+of two texts by [`string.compare`](#string): `??` does not compare bytes, and
+`<` orders numbers only.
 A string is a key of a table by identity, as any reference: a dictionary by
 text is keyed by tags, as `to.tag(name, :hash)`.
 A constructor, as `"..."` or `[...]`, is a new value that no other value is
 or holds as a key: an operand of `==` or `!=` that is a constructor, and an
 index that is a constructor (`t@("x")`, `[@("x")=1]`), are compile errors.
-The error for `==` and `!=` points to `??`: a piece of a string is compared
-with a literal as `s@(i, j) ?? ("el")`.
-A string literal that is compared, by `==`, `!=`, `??` or `!?` or as the
-case of a [`match`](#match), is written in parentheses, `("el")`: a bare one
-is a compile error, against the slip of comparing a tag with a text (see
-[Equivalence](#equivalence)).
+A string literal, in parentheses or not, as an operand of `==`, `!=`, `??`
+or `!?`, is a compile error that points to `is.deep`: a piece of a string is
+compared with a literal as `is.deep(s@(i, j), "el")`.
+A string literal as the head or a case of a [`match`](#match) is a compile
+error that points to `to.tag`: a match over a text converts it once,
+`match to.tag(k, :name) { :r => ... }`.
 
 Examples:
 
@@ -1586,11 +1588,12 @@ set s@0 = 'H'
 set s@+ = '!'
 set s ++= " bye"
 print(s, #s, s@1)               ;; --> Hello! bye   10   101
-print(s ?? ("Hello! bye"))      ;; --> true
-print(s@(1, 3) ?? ("el"))       ;; --> true
+print(is.deep(s, "Hello! bye"))     ;; --> true
+print(is.deep(s@(1, 3), "el"))      ;; --> true
+print(string.compare(s, "Hi"))      ;; --> :lt
 set "abc"@0 = 'x'               ;; ERROR: invalid set : constant bytes
-s ?? "x"                        ;; ERROR: unexpected string literal : use ("x")
-s == ("x")                      ;; ERROR: unexpected constructor : use `??`
+s ?? ("x")                      ;; ERROR: unexpected string literal : use `is.deep`
+s < "x"                         ;; ERROR: invalid comparison : use string.compare
 ```
 
 ## Table
@@ -3617,7 +3620,9 @@ set a, b = b, a         ;; swaps a and b
 Atmos provides the [operators](#operators) as follows:
 
 - equivalence: `==` `!=` `??` `!?`
-- relational: `>` `<` `>=` `<=`
+- relational: `>` `<` `>=` `<=`, of numbers only (two texts are ordered
+  by [`string.compare`](#string); other values have no order:
+  `invalid comparison : bytes with bytes : use string.compare`)
 - arithmetic: `+` `-` `*` `/` `//` `%`
 - logical: `!` `||` `&&`
 - length: `#`
@@ -3691,7 +3696,7 @@ function of the library [`is`](#is):
 - `is.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
   `f ?? :X` for a function `func f :X.Y (...)`)
 - `is.sub(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
-  `10 ?? 10`); or strings with the same bytes (e.g., `s ?? ("abc")`); or tags, `b` is "dot prefix" of `a` (e.g.,
+  `10 ?? 10`); or tags, `b` is "dot prefix" of `a` (e.g.,
   `:x.y.z ?? :x.y`); or tables, every field `k=v` of `b` has
   `is.sub(a@(k), v)`, and the tag of `b`, if any, is a tag of `a` (e.g.,
   `[x=1,y=2] ?? [x=1]`)
@@ -3704,16 +3709,16 @@ a test of the type of a field is written as a filter
 (`await :Pt -> filter \{ it.x ?? :number }`).
 
 A tag is not a string: for `s = "List"`, `s ?? :List` and `s ?? :table` are
-false, and two strings match only if they have the same bytes
-(`("x.y") ?? ("x")` is false).
-A string literal as an operand of `??`, `!?`, `==` or `!=`, or as the head or
-a case of a [`match`](#match), is written in parentheses: `k ?? ("R")`,
-`match k { ("R") => ... }`.
-A bare one is a compile error (`invalid comparison : unexpected string literal
-: use ("R")`): the parentheses make the comparison with a text visible, which
-guards against the slip of comparing a tag, as a key `:R`, with the text
-`"R"`, which is always false.
-A string matches its type: `("ab") ?? :bytes` is true.
+false.
+`??` does not compare the contents of strings: `is.deep(a, b)` does.
+A string literal as an operand of `??`, `!?`, `==` or `!=` is a compile error
+(`invalid comparison : unexpected string literal : use `is.deep``), and so
+is one as the head or a case of a [`match`](#match) (`invalid match :
+unexpected string literal : use `to.tag(k, :name)``): a text that selects
+among a fixed set is converted once to a tag, `match to.tag(k, :name) { :r =>
+... }`, which also guards against the slip of comparing a tag, as a key `:R`,
+with the text `"R"`.
+A string matches its type: `s ?? :bytes` is true.
 The type of a string is `:bytes`, never `:string`: `type(s) == :string` is
 always false.
 For a value that is itself a tag, both rules of `??` apply: for
@@ -3744,8 +3749,7 @@ nil ?? nil          ;; --> true
 [] ?? []            ;; --> true
 :P [x=1,y=2] ?? :P [x=1]    ;; --> true
 [x=1] ?? [x=1,y=2]  ;; --> false
-("ab") ?? :bytes    ;; --> true (the type of a string)
-("ab") ?? ("ab")    ;; --> true (the same bytes)
+s ?? :bytes         ;; --> true (for a string s, its type)
 :List ?? :List []   ;; --> false (asks for a table tagged :List)
 ```
 
@@ -4280,7 +4284,7 @@ Examples:
 ```
 match f() {
     :table    => print("f() is a table")
-    ("hello") => print("f() is hello")
+    :bytes    => print("f() is a string")
     \{it>10}  => print("f() > 10")
     else      => \{ print("f() is", it) }
 }
@@ -6164,6 +6168,8 @@ The operations on sequences, for bytes and tables alike, are in
 
 A text is formatted by [`to.stringf`](#to), as `string.format` of Lua.
 
+- `string.compare(a, b)`: the order of the texts `a` and `b`, byte by byte
+  unsigned, a prefix first: `:lt`, `:eq` or `:gt` (`<` orders numbers only)
 - `string.upper(s)`, `string.lower(s)`: converts the letters in `s`, as new
   bytes
 
@@ -6176,6 +6182,9 @@ Examples:
 to.stringf("%5.2f|%s", 3.14159, :ok)        ;; " 3.14|ok"
 to.stringf("%s|%t", :class.ranger, :x)      ;; "class.ranger|:x"
 string.upper("ok")                          ;; OK
+string.compare("ab", "b")                   ;; :lt
+vector.sort(ns, \(a, b) { string.compare(a, b) == :lt })
+                                            ;; ns sorted by name
 (" one  two ", " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
                                             ;; ["one", "two"]
 ```
@@ -6320,8 +6329,8 @@ values of each step):
 - `iter.sum(F)`, `iter.mul(F)`: the sum or the product of the first values,
   which are numbers; `0` or `1` if there is none
 - `iter.min(F [, f])`, `iter.max(F [, f])`: the least or the greatest first
-  value, compared with `<` by itself or by `f(...)`; the first of those that
-  tie; none if `F` gives none
+  value, compared with `<` by itself (numbers only) or by `f(...)`; the first
+  of those that tie; none if `F` gives none
 - `iter.any(F, f)`, `iter.all(F, f)`: whether `f(...)` is truthy for some step,
   or for every step (`true` if there is none); `any` gives `true`, and `all`
   `false`, at the first step that decides; to test that a value is in a set,
@@ -6376,7 +6385,8 @@ These functions change the vector in place:
 - `vector.remove(t [, i])`: removes and evaluates to the element at position
   `i`, which defaults to the last, shifting down the elements after it
 - `vector.sort(t [, f])`: sorts `t` in place; `f(a,b)` tells if `a` comes
-  before `b`, and defaults to `a < b`; the sort is stable
+  before `b`, and defaults to `a < b` (numbers only: texts are sorted by
+  `\(a, b) { string.compare(a, b) == :lt }`); the sort is stable
 - `vector.reverse(t)`: reverses the order of the elements of `t` in place (a
   backward walk with no change is a [range](#iter) with a negative step)
 

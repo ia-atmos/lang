@@ -1,10 +1,10 @@
-;; a bare string literal as an operand of a comparison or a case of a
-;; match: each one is reported (atmos#175)
+;; a string literal, in parentheses or not, as an operand of a comparison
+;; or a case of a match: each one is reported (atmos-idioms, 2026-12-18)
 val k = :R
-print(k ?? "R", "R" !? k)
-print(k == "R", "R" != k)
+print(k ?? "R", ("R") !? k)
+print(k == "R", ("R") != k)
 match k {
-    "R" => print(1)
+    ("R") => print(1)
     else => print(2)
 }
 match "R" {

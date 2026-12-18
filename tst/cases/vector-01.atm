@@ -1,4 +1,4 @@
-import vector, iter, to ; pin t = [10, 20, 30]
+import vector, iter, to, string ; pin t = [10, 20, 30]
 vector.insert(t, 40)
 vector.insert(t, 0, 5)
 vector.insert(t, 2, 15)
@@ -17,7 +17,8 @@ print(v)
 vector.sort(v, func (a, b) { a > b })
 print(v)
 pin ws = ["pear", "fig", "apple", "kiwi"]
-vector.sort(ws)
+print(catch true { vector.sort(ws) })
+vector.sort(ws, \(a, b) { string.compare(a, b) == :lt })
 print(ws)
 ;; stable
 pin ps = [[k=2,n="a"], [k=1,n="b"], [k=2,n="c"], [k=1,n="d"]]

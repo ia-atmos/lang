@@ -1,4 +1,4 @@
-;; == with a string literal in parentheses is still a constructor
-;; (atmos#175, atmos-strings #8a)
+;; == with a string literal in parentheses points to is.deep
+;; (atmos#175, atmos-strings #8a, atmos-idioms 2026-12-18)
 val s = "R"
 print(s == ("R"))

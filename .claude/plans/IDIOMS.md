@@ -60,6 +60,11 @@ secoes".)
 - Signal: `(==|!=|\?\?) *\("[a-z][a-z_]*"\)`
 - Exceptions: Text shown or read from a file
 
+Since 2026-12-18 the compiler refuses a string literal as an operand of
+a comparison or a case of a `match`; a text read from a file that
+selects among a fixed set is converted once, `to.tag(k, :name)`, and
+matched by tags.
+
 A value that names one of a fixed set of cases (a state, a kind, a mode,
 a style) is a tag. A string is for text: what is shown or read from a
 file.
@@ -142,24 +147,26 @@ set cache@(key) = img
 this replaces the older entry "A text used as a key becomes a tag
 once", atmos#125a.)
 
-### Content is compared with `??` (atmos#105c, #123a, #175)
+### Content is compared with `is.deep` (atmos#105c, #123a, #175; the author, 2026-12-18)
 
-- Id: `content-with-qq`
-- Rule: MUST. Compare content with `??`, with a string literal in parentheses.
-- Signal: `(==|!=) *\("`
+- Id: `content-with-qq` (the id is kept; the rule changed)
+- Rule: MUST. Compare the content of bytes with `is.deep`; order texts with `string.compare`.
+- Signal: `(==|!=|\?\?|!\?) *\("`
 - Exceptions: -
 
-`==` compares identity. `??` compares content, also of a slice. A string
-literal in a comparison goes in parentheses, `("el")`; a bare one is a
-compile error (#175).
+`==` compares identity. `??` does not compare bytes: `is.deep(a, b)`
+compares content, also of a slice. A string literal as an operand of a
+comparison is a compile error that points to `is.deep`. `<` orders
+numbers only: `string.compare(a, b)` gives `:lt`, `:eq` or `:gt`.
 
 ```
 ;; not
-if s@(1, 3) == "el" { ... }
-if s@(1, 3) ?? "el" { ... }        ;; error: use ("el")
+if s@(1, 3) ?? ("el") { ... }      ;; error: use `is.deep`
+if a < b { ... }                   ;; for texts, a run-time error
 
 ;; but
-if s@(1, 3) ?? ("el") { ... }
+if is.deep(s@(1, 3), "el") { ... }
+if string.compare(a, b) == :lt { ... }
 ```
 
 ### A tag inside a text goes by `%s` (atmos#107a)

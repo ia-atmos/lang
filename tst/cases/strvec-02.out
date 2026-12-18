@@ -1,1 +1,1 @@
-strvec-02.atm : line 3 : near 'x' : invalid operation '==' : unexpected constructor : use `??` to compare contents
+strvec-02.atm : line 3 : near 'x' : invalid comparison : unexpected string literal : use `is.deep`
