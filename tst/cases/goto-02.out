@@ -4,7 +4,7 @@ b0 start
 e0 start
 e1 start
 b2 start
-== :active
+== ::active::
 b0 start
 e0 start
 e1 start

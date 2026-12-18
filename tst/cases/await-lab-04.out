@@ -1,3 +1,4 @@
-:explicit	:fly [1]
+:event	:fly [1]
 :label	nil
+:done_event	:done
 :end

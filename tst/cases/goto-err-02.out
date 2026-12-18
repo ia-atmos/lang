@@ -1,1 +1,1 @@
-goto-err-02.atm : line 2 : near ':x' : invalid goto : :x is out of reach
+goto-err-02.atm : line 2 : near 'x' : invalid goto : ::x:: is out of reach

@@ -10,6 +10,6 @@ task W (at) {
     }
     print("stopped")
 }
-pin a = spawn W(:w [:inner])
-pin b = spawn W(:w)
+pin a = spawn W([::w::, [::inner::]])
+pin b = spawn W(::w::)
 emit :Stop

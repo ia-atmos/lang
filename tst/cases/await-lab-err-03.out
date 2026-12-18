@@ -1,3 +1,4 @@
 ==> ERROR:
- v  await-lab-err-03.atm:12 (throw)
-==> invalid await : unexpected table for :b
+ |  await-lab-err-03.atm:13 (call)
+ v  await-lab-err-03.atm:13 (throw)
+==> invalid at : unexpected elements for ::b::

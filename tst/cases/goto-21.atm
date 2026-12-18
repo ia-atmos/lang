@@ -4,7 +4,7 @@ func f () {
     ::lp::
     loop i in [1, 2, 3] {
         if i == 1 {
-            goto :continue
+            goto ::continue::
         }
         print(i)
         ::continue::
@@ -23,5 +23,5 @@ func g (v) {
         print(:at_do)
     }
 }
-g(:in)
-g(:if [:do])
+g(::in::)
+g([::if::, [::do::]])

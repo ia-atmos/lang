@@ -1,5 +1,5 @@
 task T () {
     ::x::
     pin y = []
-    goto :x
+    goto ::x::
 }

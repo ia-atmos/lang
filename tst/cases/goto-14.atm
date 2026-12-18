@@ -11,9 +11,9 @@ func f (k) {
         do {
             defer { print("d2", i) }
             if i < k {
-                goto :again
+                goto ::again::
             }
-            goto :out
+            goto ::out::
         }
     }
     print("not here")

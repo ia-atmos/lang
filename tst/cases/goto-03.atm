@@ -27,9 +27,9 @@ func f (at) {
     }
 }
 print("-- nil") ; f(nil)
-print("-- :d [:dd]") ; f(:d [:dd])
-print("-- :i [:t]") ; f(:i [:t])
-print("-- :i [:e]") ; f(:i [:e])
-print("-- :i") ; f(:i)
-print("-- :i [true]") ; f(:i [true])
-print("-- :lp [:body]") ; f(:lp [:body])
+print("-- [::d::, [::dd::]]") ; f([::d::, [::dd::]])
+print("-- [::i::, [::t::]]") ; f([::i::, [::t::]])
+print("-- [::i::, [::e::]]") ; f([::i::, [::e::]])
+print("-- ::i::") ; f(::i::)
+print("-- [::i::, [true]]") ; f([::i::, [true]])
+print("-- [::lp::, [::body::]]") ; f([::lp::, [::body::]])

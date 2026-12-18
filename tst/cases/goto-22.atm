@@ -1,6 +1,6 @@
-;; data.path: the path of a goto to where a task is, from the last label of
+;; data.at: the path of a goto to where a task is, from the last label of
 ;; each of its trails; a goto to it resumes there; a task that ended gives
-;; :done (atmos-goto D29)
+;; ::done:: (atmos-goto D29)
 import data
 task M (m) {
     goto m.path
@@ -31,15 +31,15 @@ task M (m) {
     print("end")
 }
 pin t = spawn M([path=nil])
-val show = \{ print(data.dump(data.path(t))) }
+val show = \{ print(data.dump(data.at(t))) }
 show()
 emit :Accept ; show()
 emit :Visit ; show()
 emit :Attack ; show()
-pin t2 = spawn M([path=data.load(data.dump(data.path(t)))])
-print(data.dump(data.path(t2)))
+pin t2 = spawn M([path=data.load(data.dump(data.at(t)))])
+print(data.dump(data.at(t2)))
 emit :Return ; show()
-emit :Z ; print(data.path(t))
+emit :Z ; print(data.at(t))
 
 ;; a branch of a par :all that ended keeps its label; a label in the body
 ;; of a loop with names gives the label before the loop
@@ -58,10 +58,10 @@ task A () {
     }
 }
 pin a = spawn A()
-val sa = \{ print(data.dump(data.path(a))) }
+val sa = \{ print(data.dump(data.at(a))) }
 sa()
 emit :X ; sa()
 emit :Y ; sa()
 emit :S ; sa()
 emit :S ; sa()
-print(data.path(a))
+print(data.at(a))

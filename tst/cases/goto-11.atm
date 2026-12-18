@@ -9,9 +9,9 @@ task S () {
     spawn {
         await :X
         if n < 3 {
-            goto :top
+            goto ::top::
         }
-        goto :fin
+        goto ::fin::
     }
     await :never
     ::fin::
@@ -30,7 +30,7 @@ task E () {
     spawn {
         await :Y
         if n < 2 {
-            goto :top
+            goto ::top::
         }
     }
     print("emit", n)

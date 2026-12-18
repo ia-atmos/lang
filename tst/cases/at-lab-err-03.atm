@@ -1,0 +1,3 @@
+;; a goto tag on the right of ?? expects a task
+val x = 10
+print(x ?? ::a::)

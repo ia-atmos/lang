@@ -5,29 +5,29 @@ then
 then t
 loop
 loop body
--- :d [:dd]
+-- [::d::, [::dd::]]
 do dd
 else
 else e
 loop
 loop body
--- :i [:t]
+-- [::i::, [::t::]]
 then t
 loop
 loop body
--- :i [:e]
+-- [::i::, [::e::]]
 else e
 loop
 loop body
--- :i
+-- ::i::
 else
 else e
 loop
 loop body
--- :i [true]
+-- [::i::, [true]]
 else
 else e
 loop
 loop body
--- :lp [:body]
+-- [::lp::, [::body::]]
 loop body

@@ -6,4 +6,4 @@ func f (v) {
         print(i)
     }
 }
-f(:lp [:continue])
+f([::lp::, [::continue::]])

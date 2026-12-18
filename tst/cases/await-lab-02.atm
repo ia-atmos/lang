@@ -1,4 +1,5 @@
-;; a jump back makes the label false again (atmos-goto D25)
+;; a jump back makes the label false again: the task is no longer at it
+;; (atmos#231 G6)
 import data
 task T () {
     ::a::
@@ -9,27 +10,27 @@ task T () {
     }
     ::b::
     await :back
-    goto :a
+    goto ::a::
 }
 pin t = spawn T()
 spawn {
     loop {
-        await @t :b
-        print(:at_b, data.path(t))
+        await @t ::b::
+        print(:at_b, data.at(t))
         await :tick
     }
 }
 emit :go
-print(:p1, data.path(t))
+print(:p1, data.at(t))
 emit :go
-print(:p2, data.path(t))
+print(:p2, data.at(t))
 emit :tick
 print(:p3)
 emit :back
-print(:p4, data.path(t))
+print(:p4, data.at(t))
 emit :tick
 emit :go
 emit :go
-print(:p5, data.path(t))
-emit @t :b
+print(:p5, data.at(t))
+emit @t ::b::
 print(:p6)

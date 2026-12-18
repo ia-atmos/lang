@@ -6,10 +6,10 @@ task T () {
         ::lp::
         loop {
             set i = i + 1
-            goto (i % 2 == 0) && :even || :odd
+            goto (i % 2 == 0) && ::even:: || ::odd::
             ::odd::
             print("odd", i)
-            goto :next
+            goto ::next::
             ::even::
             print("even", i)
             ::next::

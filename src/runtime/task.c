@@ -314,69 +314,82 @@ static void pay_evt (AVal evt) {
 static ATask* LAB_T = NULL;
 static int    LAB_L = -1;
 
-static AStr* goto_name (AVal v);
-static int goto_is (const ALabelD* l, AStr* s);
-
-// The label of the body of the task `t` (of its outermost block) that the
-// pattern names, or -1: another name is an event only (events E5).
-static int lab_find (ATask* t, AVal pat) {
-    AStr* s = goto_name(pat);
-    if (s == NULL) {
-        return -1;
+// The goto tag of a path (atmos#231 G11): the tag itself, or the head of
+// a pair `[::x::, elements]`; NULL if `v` is no path. `*es` gets the
+// second item of a pair (nil if none).
+static AStr* path_head (AVal v, AVal* es) {
+    *es = a_nil();
+    if (A_GTAG_IS(v)) {
+        return A_TAG_OF(v);
     }
-    const ALabelD* ls = t->desc->labels;
-    for (int i=0; i<t->desc->nlabels; i++) {
-        if (ls[i].up==-1 && ls[i].trail==0 && goto_is(&ls[i],s)) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-// The label of the element `k` of the level of label `x` that `e` names,
-// or -1.
-static int lab_elem (const ALabelD* ls, int nls, int x, int k, AVal e) {
-    AStr* s = goto_name(e);
-    if (s == NULL) {
-        return -1;
-    }
-    for (int i=0; i<nls; i++) {
-        if (ls[i].up==x && ls[i].elem==k && goto_is(&ls[i],s)) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-// A path with elements, as the path of a `goto` (atmos-goto R2).
-static AStatus lab_chk (const ALabelD* ls, int nls, int x, AVal v) {
     if (v.type != A_TAB) {
-        return A_OK;
-    }
-    const ALabelD* l = &ls[x];
-    if (l->n == 0) {
-        return a_error("invalid await : unexpected table for :%s", l->name);
+        return NULL;
     }
     ATab* tb = A_TAB_OF(v);
-    if (tb->an!=(uint32_t)l->n || tb->elive!=0) {
-        return a_error("invalid await : :%s expects %d element%s", l->name,
-            l->n, (l->n == 1) ? "" : "s");
+    if (tb->elive!=0 || tb->an<1 || tb->an>2 || !A_GTAG_IS(tb->arr[0])) {
+        return NULL;
     }
-    for (int k=0; k<l->n; k++) {
+    if (tb->an == 2) {
+        *es = tb->arr[1];
+    }
+    return A_TAG_OF(tb->arr[0]);
+}
+
+// The label `l` has the name of the goto tag `s` (`::x::`).
+static int goto_is (const ALabelD* l, AStr* s) {
+    return strlen(l->name)==s->len-4 && !memcmp(l->name, s->s+2, s->len-4);
+}
+
+static int path_done (AStr* s) {
+    return s->len==8 && !memcmp(s->s, "::done::", 8);
+}
+
+// The path `q` names labels of the task `t` (atmos#231 G3), with the
+// number of elements of their levels.
+static AStatus at_chk (ATask* t, AVal q, const char* op, int top) {
+    AVal qe;
+    AStr* h = path_head(q, &qe);
+    if (h == NULL) {
+        return a_error("invalid %s : expected a goto tag", op);
+    }
+    const ALabelD* ls = t->desc->labels;
+    int x = -1;
+    for (int i=0; i<t->desc->nlabels; i++) {
+        if (goto_is(&ls[i], h)) {
+            x = i;
+            if (qe.type!=A_TAB || (uint32_t)ls[i].n==A_TAB_OF(qe)->an) {
+                break;
+            }
+        }
+    }
+    if (x < 0) {
+        if (top && qe.type==A_NIL && path_done(h)) {
+            return A_OK;
+        }
+        return a_error("invalid %s : %.*s is no label of the task", op,
+            (int)h->len, h->s);
+    }
+    if (qe.type == A_NIL) {
+        return A_OK;
+    }
+    if (qe.type != A_TAB) {
+        return a_error("invalid %s : expected a table of elements", op);
+    }
+    ATab* tb = A_TAB_OF(qe);
+    if (ls[x].n == 0) {
+        return a_error("invalid %s : unexpected elements for ::%s::", op,
+            ls[x].name);
+    }
+    if (tb->an!=(uint32_t)ls[x].n || tb->elive!=0) {
+        return a_error("invalid %s : ::%s:: expects %d element%s", op,
+            ls[x].name, ls[x].n, (ls[x].n == 1) ? "" : "s");
+    }
+    for (uint32_t k=0; k<tb->an; k++) {
         AVal e = tb->arr[k];
         if (e.type==A_BOOL && e.u.b) {
             continue;
         }
-        AStr* s = goto_name(e);
-        if (s == NULL) {
-            return a_error("invalid await : expected a label or true");
-        }
-        int j = lab_elem(ls, nls, x, k, e);
-        if (j < 0) {
-            return a_error("invalid await : unknown label :%.*s",
-                (int)s->len, s->s);
-        }
-        AStatus st = lab_chk(ls, nls, j, e);
+        AStatus st = at_chk(t, e, op, 0);
         if (st != A_OK) {
             return st;
         }
@@ -384,75 +397,90 @@ static AStatus lab_chk (const ALabelD* ls, int nls, int x, AVal v) {
     return A_OK;
 }
 
-// Where the trail of label `x` is, in the block of `x`, from the chain of
-// its last label (atmos-goto D25): 0, before `x`; 1, at `x` or in the
-// blocks of its statement; 2, after its statement. A trail that is off
-// ended its branch, and a task that ended is after all its labels.
-static int lab_pos (ATask* t, int x) {
-    if (t->status==T_DONE || t->node.dead || t->trs==NULL) {
-        return 2;
+// The path `p` (of `data.at`) holds the path `q` at any depth (atmos#231
+// G1, G10): a label of `p` is the head of `q`, and each element of `q`
+// that is not `true` holds in that element of the label.
+static int path_has (AVal p, AVal q) {
+    AVal pe, qe;
+    AStr* ph = path_head(p, &pe);
+    AStr* qh = path_head(q, &qe);
+    if (ph==NULL || qh==NULL) {
+        return 0;
     }
-    const ALabelD* ls = t->desc->labels;
-    int i = ls[x].trail;
-    if (i!=0 && t->trs[i].status==TR_OFF) {
-        return 2;
-    }
-    // negative: the statement after that label ended
-    int lab = t->trs[i].lab;
-    int after = (lab < 0);
-    int l = ((lab < 0) ? -lab : lab) - 1;
-    while (l>=0 && ls[l].esc>=0) {
-        // in the body of a loop with names: the label before the loop
-        l = ls[l].esc;
-        after = 0;
-    }
-    for (; l>=0; l=ls[l].up) {
-        if (ls[l].blk == ls[x].blk) {
-            if (l == x) {
-                return after ? 2 : 1;
+    if (ph == qh) {
+        int ok = 1;
+        if (qe.type == A_TAB) {
+            ATab* qt = A_TAB_OF(qe);
+            ATab* pt = (pe.type == A_TAB) ? A_TAB_OF(pe) : NULL;
+            for (uint32_t k=0; ok && k<qt->an; k++) {
+                AVal e = qt->arr[k];
+                if (e.type==A_BOOL && e.u.b) {
+                    continue;
+                }
+                ok = (pt!=NULL && k<pt->an && path_has(pt->arr[k], e));
             }
-            return (ls[l].ord > ls[x].ord) ? 2 : 0;
         }
-        after = 0;
+        if (ok) {
+            return 1;
+        }
+    }
+    if (pe.type == A_TAB) {
+        ATab* pt = A_TAB_OF(pe);
+        for (uint32_t k=0; k<pt->an; k++) {
+            if (path_has(pt->arr[k], q)) {
+                return 1;
+            }
+        }
     }
     return 0;
 }
 
-// Whether the task `t` is at the path of label `x` or after it, from
-// where it is now (atmos-goto D25, R2): at `x` or after it, and each
-// element of its level that the path names, as an `&&` with no memory. A
-// jump back makes it false again.
-static int lab_path (ATask* t, int x, AVal v) {
-    int pos = lab_pos(t, x);
-    if (pos != 1) {
-        return pos == 2;
+static AVal path_trail (ATask* t, int i);
+
+// The task `t` is at the path `q` now (atmos#231 G1, G4): a task that
+// ended is at `::done::` only.
+static int at_now (ATask* t, AVal q) {
+    AVal qe;
+    AStr* h = path_head(q, &qe);
+    if (h == NULL) {
+        return 0;
     }
-    if (v.type != A_TAB) {
-        return 1;
+    if (t->status==T_DONE || t->node.dead) {
+        return qe.type==A_NIL && path_done(h);
     }
-    const ALabelD* ls = t->desc->labels;
-    ATab* tb = A_TAB_OF(v);
-    for (int k=0; k<ls[x].n && k<(int)tb->an; k++) {
-        AVal e = tb->arr[k];
-        if (e.type==A_BOOL && e.u.b) {
-            continue;
-        }
-        // the task passes `x` now: its statement did not start
-        if (LAB_T==t && LAB_L==x) {
-            return 0;
-        }
-        int y = lab_elem(ls, t->desc->nlabels, x, k, e);
-        if (y<0 || !lab_path(t, y, e)) {
-            return 0;
-        }
+    if (t->trs==NULL || t->desc->nlabels==0) {
+        return 0;
     }
-    return 1;
+    AVal p = path_trail(t, 0);
+    int ok = path_has(p, q);
+    a_dec(p);
+    return ok;
 }
 
-// The label `l` is `x`, or in the blocks of the statement of `x`.
-static int lab_under (const ALabelD* ls, int l, int x) {
+// `t ?? ::x::` and `data.at(t, p)` (atmos#231 G1, G9, G10).
+AStatus a_task_at (AVal v, AVal q, const char* op, int* ok) {
+    if (v.type != A_XTASK) {
+        return a_error("invalid %s : expected task : got %s", op,
+            a_typename(v));
+    }
+    ATask* t = A_TASK_OF(v);
+    if (at_chk(t, q, op, 1) != A_OK) {
+        return A_ERROR;
+    }
+    *ok = at_now(t, q);
+    return A_OK;
+}
+
+// The pattern of an await at a task is a label: a goto tag (atmos#231).
+static int at_lab (AVal p) {
+    return A_GTAG_IS(p);
+}
+
+// The label `l` is a label of the name `s`, or in the blocks of the
+// statement of one.
+static int lab_under (const ALabelD* ls, int l, AStr* s) {
     for (; l>=0; l=ls[l].up) {
-        if (l == x) {
+        if (goto_is(&ls[l], s)) {
             return 1;
         }
     }
@@ -460,15 +488,14 @@ static int lab_under (const ALabelD* ls, int l, int x) {
 }
 
 // The task `x` of a pool passes `:all @ts pat`: the event happened at it,
-// or it is at the label or after it.
+// or it is at the label (atmos#231 G6).
 static int at_all_pass (ARoot* r, ATask* x) {
     if (r->seen.type!=A_NIL &&
         a_tab_get(A_TAB_OF(r->seen), a_obj(&x->node.hdr)).type!=A_NIL)
     {
         return 1;
     }
-    int L = lab_find(x, r->pat);
-    return L>=0 && lab_path(x, L, r->pat);
+    return at_lab(r->pat) && at_now(x, r->pat);
 }
 
 // A value that holds nothing as a place, by the rule of a native value
@@ -527,14 +554,12 @@ static void at_match (ARoot* r, AVal evt, int* done) {
             }
             if (lab) {
                 // any label of the task: the test again, since a goto
-                // may land after the label without passing it
-                if (r->u.trs.lo>=0 &&
-                    lab_path(A_TASK_OF(r->v), r->u.trs.lo, r->pat))
-                {
+                // may land in the label without passing it
+                if (r->u.trs.lo>=0 && at_now(A_TASK_OF(r->v), r->pat)) {
                     a_pay_clear();
                     *done = 1;
                 }
-            } else if (a_is(evt, r->pat)) {
+            } else if (r->u.trs.lo<0 && a_is(evt, r->pat)) {
                 if (lab) {
                     a_pay_clear();
                 } else {
@@ -555,14 +580,15 @@ static void at_match (ARoot* r, AVal evt, int* done) {
                 // `:any` is event only: the task reaches the path as it
                 // passes this label (events E6)
                 ATask* x = A_TASK_OF(EVT_AT);
-                int L = lab_find(x, r->pat);
-                if (L<0 || (r->kind==PK_ANYAT &&
-                    (!lab_under(x->desc->labels,LAB_L,L) ||
-                     !lab_path(x,L,r->pat))))
+                AVal es;
+                AStr* h = path_head(r->pat, &es);
+                if (h==NULL || (r->kind==PK_ANYAT &&
+                    (!lab_under(x->desc->labels,LAB_L,h) ||
+                     !at_now(x,r->pat))))
                 {
                     break;
                 }
-            } else if (!a_is(evt,r->pat)) {
+            } else if (at_lab(r->pat) || !a_is(evt,r->pat)) {
                 break;
             }
             if (r->kind == PK_ANYAT) {
@@ -941,36 +967,29 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 return A_ERROR;
             }
             r->u.trs.lo = -1;
-            if (r->v.type == A_XTASK) {
+            if (at_lab(r->pat)) {
+                // a label of the task: it is at it now, or when it
+                // crosses it; the end does not count (atmos#231 G6)
+                if (r->v.type != A_XTASK) {
+                    return a_error("invalid await : expected task : got %s",
+                        a_typename(r->v));
+                }
                 ATask* x = A_TASK_OF(r->v);
-                // `await @t :done` is `await t` (atmos-goto R5)
-                if (r->pat.type==A_TAG && !strcmp(A_STR_OF(r->pat)->s,"done")) {
+                // `await @t ::done::` is `await t` (atmos-goto R5)
+                if (A_GTAG_IS(r->pat) && path_done(A_TAG_OF(r->pat))) {
                     a_dec(r->pat);
                     r->pat  = a_nil();
                     r->kind = PK_TASK;
                     return leaf_start1(r, done);
                 }
-                // a label of its body: the task is at it or after it
-                // gives nothing, and a task that ended gives its value
-                // (atmos-goto D24, D25)
-                r->u.trs.lo = lab_find(x, r->pat);
-                if (r->u.trs.lo >= 0) {
-                    // a table is a path, as for a `goto` (atmos-goto R2)
-                    AStatus st = lab_chk(x->desc->labels, x->desc->nlabels,
-                        r->u.trs.lo, r->pat);
-                    if (st != A_OK) {
-                        return st;
-                    }
-                    if (x->status==T_DONE || x->node.dead) {
-                        pay_task(r->v, r->own);
-                        *done = 1;
-                        break;
-                    }
-                    if (lab_path(x, r->u.trs.lo, r->pat)) {
-                        a_pay_clear();
-                        *done = 1;
-                        break;
-                    }
+                if (at_chk(x, r->pat, "await", 1) != A_OK) {
+                    return A_ERROR;
+                }
+                r->u.trs.lo = 0;
+                if (at_now(x, r->pat)) {
+                    a_pay_clear();
+                    *done = 1;
+                    break;
                 }
             }
             at_count(r);
@@ -983,7 +1002,7 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
             }
             at_count(r);
             // a pool that is empty, or dead, holds at once, and so does
-            // one whose tasks are all at the label or after it
+            // one whose tasks are all at the label
             if (r->kind == PK_ALLAT) {
                 if (a_is_dead(r->v)) {
                     a_pay_clear();
@@ -1066,25 +1085,6 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
                 a_pay_clear();
                 a_pay_addc(evt);
                 a_pay_add(a_int((AInt)CLK_LATE));
-                *done = 1;
-            }
-            break;
-
-        case PK_AT:
-            // the task ended: after any label of its body, with its value
-            // (atmos-goto D24)
-            if (r->u.trs.lo>=0 && a_eq(evt,r->v)) {
-                pay_task(r->v, r->own);
-                *done = 1;
-            }
-            break;
-
-        case PK_ANYAT:
-            // a task of the pool ended, and the label is of its body
-            if (evt.type==A_XTASK && A_TASK_OF(evt)->pool==A_TASKS_OF(r->v) &&
-                lab_find(A_TASK_OF(evt),r->pat)>=0)
-            {
-                pay_any(evt);
                 *done = 1;
             }
             break;
@@ -3902,45 +3902,36 @@ AStatus a_trail_spawn (ATask* t, int i) {
 // GOTO (atmos-goto)
 ///////////////////////////////////////////////////////////////////////////////
 
-// The name of a label in a path: a tag, or the tag of a table.
-static AStr* goto_name (AVal v) {
-    if (v.type == A_TAG) {
-        return A_STR_OF(v);
-    }
-    if (v.type == A_TAB) {
-        AVal tg = a_tag_str(v.u.o->tag);
-        return (tg.type == A_TAG) ? A_STR_OF(tg) : NULL;
-    }
-    return NULL;
-}
-
-static int goto_is (const ALabelD* l, AStr* s) {
-    return strlen(l->name)==s->len && !memcmp(l->name, s->s, s->len);
-}
-
 static AStatus goto_unknown (const ALabelD* ls, int nls, AStr* s) {
     for (int i=0; i<nls; i++) {
         if (goto_is(&ls[i], s)) {
-            return a_error("invalid goto : :%s is out of reach", ls[i].name);
+            return a_error("invalid goto : ::%s:: is out of reach", ls[i].name);
         }
     }
-    return a_error("invalid goto : unknown label :%.*s", (int)s->len, s->s);
+    return a_error("invalid goto : unknown label %.*s", (int)s->len, s->s);
 }
 
-// The elements of the level of label `x`, from the table `v`.
+// The elements of the level of label `x`, from the path `v` (atmos#231
+// G11).
 static AStatus goto_down (const ALabelD* ls, int nls, int x, AVal v,
                           int16_t* pcs)
 {
-    if (v.type != A_TAB) {
+    AVal es;
+    path_head(v, &es);
+    if (es.type == A_NIL) {
         return A_OK;
     }
     const ALabelD* l = &ls[x];
-    if (l->n == 0) {
-        return a_error("invalid goto : unexpected table for :%s", l->name);
+    if (es.type != A_TAB) {
+        return a_error("invalid goto : expected a table of elements");
     }
-    ATab* t = A_TAB_OF(v);
+    if (l->n == 0) {
+        return a_error("invalid goto : unexpected elements for ::%s::",
+            l->name);
+    }
+    ATab* t = A_TAB_OF(es);
     if (t->an!=(uint32_t)l->n || t->elive!=0) {
-        return a_error("invalid goto : :%s expects %d element%s", l->name,
+        return a_error("invalid goto : ::%s:: expects %d element%s", l->name,
             l->n, (l->n == 1) ? "" : "s");
     }
     for (int k=0; k<l->n; k++) {
@@ -3948,9 +3939,10 @@ static AStatus goto_down (const ALabelD* ls, int nls, int x, AVal v,
         if (e.type==A_BOOL && e.u.b) {
             continue;
         }
-        AStr* s = goto_name(e);
+        AVal ee;
+        AStr* s = path_head(e, &ee);
         if (s == NULL) {
-            return a_error("invalid goto : expected a label or true");
+            return a_error("invalid goto : expected a goto tag or true");
         }
         int j = -1;
         for (int i=0; i<nls; i++) {
@@ -3960,11 +3952,12 @@ static AStatus goto_down (const ALabelD* ls, int nls, int x, AVal v,
             }
         }
         if (j < 0) {
-            return a_error("invalid goto : unknown label :%.*s",
+            return a_error("invalid goto : unknown label %.*s",
                 (int)s->len, s->s);
         }
         if (!ls[j].enter) {
-            return a_error("invalid goto : :%s is out of reach", ls[j].name);
+            return a_error("invalid goto : ::%s:: is out of reach",
+                ls[j].name);
         }
         // the deepest label of a trail is where it goes
         pcs[ls[j].trail] = ls[j].pc;
@@ -3982,9 +3975,10 @@ AStatus a_goto (ATask* t, AVal v, const ALabelD* ls, int nls,
     if (v.type == A_NIL) {
         return A_OK;
     }
-    AStr* s = goto_name(v);
+    AVal es;
+    AStr* s = path_head(v, &es);
     if (s == NULL) {
-        return a_error("invalid goto : expected a label");
+        return a_error("invalid goto : expected a goto tag");
     }
     int x = -1;
     for (int i=0; reach[i]>=0; i++) {
@@ -4023,16 +4017,14 @@ AStatus a_goto (ATask* t, AVal v, const ALabelD* ls, int nls,
 }
 
 // The path of the elements of label `l`, if the trails of its statement
-// are running; a label alone otherwise.
-static AVal path_trail (ATask* t, int i);
-
+// are running; its goto tag alone otherwise (atmos#231 G11).
 static AVal path_lab (ATask* t, int l, AVal sub) {
     const ALabelD* ls = t->desc->labels;
-    AVal tg = a_tagz(ls[l].name);
-    AVal v = tg;
+    AVal tg = a_gtagz(ls[l].name);
+    AVal es = a_nil();
     if (sub.type != A_NIL) {
-        v = a_tab();
-        a_tab_set(A_TAB_OF(v), a_int(0), sub);
+        es = a_tab();
+        a_tab_set(A_TAB_OF(es), a_int(0), sub);
         a_dec(sub);
     } else if (ls[l].kid >= 0) {
         int on = 0;
@@ -4040,19 +4032,23 @@ static AVal path_lab (ATask* t, int l, AVal sub) {
             on = on || (t->trs[ls[l].kid+k].status != TR_OFF);
         }
         if (on) {
-            v = a_tab();
+            es = a_tab();
             for (int k=0; k<ls[l].n; k++) {
                 AVal e = path_trail(t, ls[l].kid + k);
-                a_tab_set(A_TAB_OF(v), a_int(k),
+                a_tab_set(A_TAB_OF(es), a_int(k),
                     (e.type == A_NIL) ? a_bool(1) : e);
                 a_dec(e);
             }
         }
     }
-    if (v.type == A_TAB) {
-        A_TAB_OF(v)->hdr.tag = a_tag_id(tg);
-        a_dec(tg);
+    if (es.type == A_NIL) {
+        return tg;
     }
+    AVal v = a_tab();
+    a_tab_set(A_TAB_OF(v), a_int(0), tg);
+    a_tab_set(A_TAB_OF(v), a_int(1), es);
+    a_dec(tg);
+    a_dec(es);
     return v;
 }
 
@@ -4103,7 +4099,7 @@ AStatus a_task_path (AVal v, AVal* out) {
     ATask* t = A_TASK_OF(v);
     if (t->status==T_DONE || t->node.dead) {
         // the end of a task is its last label (atmos-goto D29)
-        *out = a_tagz("done");
+        *out = a_gtagz("done");
         return A_OK;
     }
     if (t->trs==NULL || t->desc->nlabels==0) {
@@ -4124,7 +4120,7 @@ AStatus a_label (ATask* t, ATrail* tr, int lab) {
     }
     AVal at = a_obj(&t->node.hdr);
     ANode* own = at_owner(at);
-    AVal evt = a_tagz(ld->name);
+    AVal evt = a_gtagz(ld->name);
     uint32_t otime = EVT_TIME;
     AVal     oval  = EVT_VAL;
     AVal     oat   = EVT_AT;

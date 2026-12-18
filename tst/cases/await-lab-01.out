@@ -1,11 +1,10 @@
 :a
-:before	:start
+:before	::start::
 :start_already
-:fly_passed	:fly
+:fly_passed	::fly::
 :after1
 :fly_already
 :land
 :done	10
-:end	:done
-:fly_ended	10
+:end	::done::
 :x

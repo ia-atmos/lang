@@ -1005,6 +1005,7 @@ static void res (Expr* e) {
         case E_NUM:
         case E_STR:
         case E_TAG:
+        case E_GTAG:
         case E_CLK:
             break;
 
@@ -1851,7 +1852,7 @@ static int expr_konst (Expr* e) {
     switch (e->tag) {
         case E_STR:
             return 1;
-        case E_NIL: case E_BOOL: case E_NUM: case E_TAG:
+        case E_NIL: case E_BOOL: case E_NUM: case E_TAG: case E_GTAG:
         case E_CLK:
             return 1;
         case E_PARENS:

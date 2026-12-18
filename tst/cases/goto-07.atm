@@ -8,7 +8,7 @@ task T (at) {
     pin v = [1, 2]
     await false
 }
-pin t1 = spawn T(:a)
+pin t1 = spawn T(::a::)
 pin t2 = spawn T(nil)
 abort t1
 print("aborted")

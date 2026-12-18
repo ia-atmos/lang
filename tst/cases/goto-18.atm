@@ -7,7 +7,7 @@ func fact (n) {
     if i > 1 {
         set acc = acc * i
         set i = i - 1
-        goto :lp
+        goto ::lp::
     }
     acc
 }
@@ -19,7 +19,7 @@ func r (n) {
         defer { print("leave", n) }
         if n > 0 {
             print("in", n, r(n - 1))
-            goto :out
+            goto ::out::
         }
     }
     ::out::

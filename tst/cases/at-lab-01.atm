@@ -1,0 +1,36 @@
+;; `t ?? ::x::` tests that the task is at the label, in any branch and at any
+;; depth (atmos#231 G1); a task that ended is at ::done:: only (G4)
+import data
+task Guard () {
+    ::cycle::
+    loop {
+        ::idle::
+        await :Seen
+        ::chase::
+        par {
+            ::run::
+            await :Lost
+        } with {
+            ::bark::
+            await :never
+        }
+    }
+}
+pin g = spawn Guard()
+print(g ?? ::cycle::, g ?? ::idle::, g ?? ::chase::, g ?? ::done::)
+emit :Seen
+print(g ?? ::cycle::, g ?? ::idle::, g ?? ::chase::, g ?? ::run::, g ?? ::bark::)
+print(data.at(g), data.at(g, [::chase::, [::run::, true]]),
+    data.at(g, [::chase::, [::bark::, true]]), data.at(g, ::run::))
+emit :Lost
+print(g ?? ::idle::, g ?? ::run::)
+val x = ::chase::
+print(g ?? x, g !? x)
+task E () {
+    ::only::
+    await :go
+}
+pin e = spawn E()
+print(e ?? ::only::, e ?? ::done::)
+emit :go
+print(e ?? ::only::, e ?? ::done::, data.at(e))

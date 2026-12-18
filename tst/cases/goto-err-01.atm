@@ -1,3 +1,3 @@
 task T () {
-    goto :x
+    goto ::x::
 }

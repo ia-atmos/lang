@@ -1,0 +1,7 @@
+;; a name that is no label of the task is an error (atmos#231 G3)
+task T () {
+    ::a::
+    await :go
+}
+pin t = spawn T()
+print(t ?? ::zz::)

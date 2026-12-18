@@ -819,6 +819,10 @@ uint64_t a_hash64 (const char* s, size_t len);
 // Interned tag with the given name, with no colon (owned).
 AVal a_tagn (const char* s, size_t len);
 AVal a_tagz (const char* s);
+AVal a_gtagn (const char* s, size_t len);
+AVal a_gtagz (const char* s);
+// a goto tag (atmos#231): `::x::`, its name at s+2 with len-4 bytes
+#define A_GTAG_IS(v) ((v).type==A_TAG && A_TAG_OF(v)->s[0]==':')
 #define A_TAG_OF(v) ((AStr*)(v).u.o)
 
 // The tag named by a C string that may be NULL, which gives nil (owned).
@@ -1545,6 +1549,7 @@ int a_goto_land (struct ATask* t);
 // data.path(t): the path of a goto to where the task `t` is, from the last
 // label that each of its trails passed (owned); nil if none.
 AStatus a_task_path (AVal t, AVal* out);
+AStatus a_task_at (AVal t, AVal p, const char* op, int* ok);
 
 // The trail `tr` of `t` passes the label `lab-1`: its last label, and an
 // event at the task for who awaits at it (events P4).
@@ -2264,6 +2269,7 @@ int a_is_sub  (AVal a, AVal b);   // is.sub: structural subtype
 
 // v ?? x: is.type(v, x) || is.tag(v, x) || is.sub(v, x)
 int a_is (AVal v, AVal x);
+AStatus a_isop (AVal* dst, AVal v, AVal x, int neg);
 
 // is.in(v, t): `v` is a value or a non-numeric key of a table, a task
 // of a pool, or a number in a range.

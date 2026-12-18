@@ -397,6 +397,20 @@ static AStatus byte (Load* l, AVal* dst) {
 // TAG: the name after the colon, or a string after it (`:"a b"`).
 static AStatus tag (Load* l, AVal* dst) {
     const char* s = ++l->s;
+    if (l->s<l->end && *l->s==':') {
+        // a goto tag (atmos#231): `::x::`
+        const char* n = ++l->s;
+        while (l->s<l->end && is_id(*l->s)) {
+            l->s++;
+        }
+        size_t len = l->s - n;
+        if (len==0 || l->end-l->s<2 || l->s[0]!=':' || l->s[1]!=':') {
+            return fail(l, "expected a goto tag (::x::)");
+        }
+        l->s += 2;
+        a_set(dst, a_gtagn(n, len));
+        return A_OK;
+    }
     if (l->s<l->end && *l->s=='"') {
         // no tag has a quoted name, as in code (atmos#174)
         return fail(l, "expected a name after ':' (letters, digits, _ and .)");
@@ -528,7 +542,7 @@ static AStatus value (Load* l, AVal* dst) {
         while (p<l->end && (*p==' ' || *p=='\t')) {
             p++;
         }
-        if (p>=l->end || *p!='[') {
+        if (p>=l->end || *p!='[' || A_GTAG_IS(tg)) {
             a_set(dst, tg);
             return A_OK;
         }
@@ -1037,9 +1051,19 @@ char* a_dump_text (AVal v) {
     return s;
 }
 
-// data.path(t): the path of a goto to where the task is (atmos-goto)
-static AStatus x_path (AFunc* self, int argc, AVal* argv) {
+// data.at(t): the path of a goto to where the task is (atmos-goto);
+// data.at(t, p): whether the task is at the path `p` (atmos#231 G9)
+static AStatus x_at (AFunc* self, int argc, AVal* argv) {
     (void) self;
+    if (argc >= 2) {
+        int ok = 0;
+        AStatus st = a_task_at(arg(argc,argv,0), arg(argc,argv,1), "at",
+                               &ok);
+        if (st == A_OK) {
+            a_push(a_bool(ok));
+        }
+        return st;
+    }
     AVal p;
     AStatus st = a_task_path(arg(argc,argv,0), &p);
     if (st == A_OK) {
@@ -1049,7 +1073,7 @@ static AStatus x_path (AFunc* self, int argc, AVal* argv) {
 }
 
 void atm_lib_load_init (void) {
-    field(atm_g_data, "path", x_path);
+    field(atm_g_data, "at", x_at);
     field(atm_g_data, "load", x_load);
     field(atm_g_data, "loadx", x_loadx);
     field(atm_g_data, "dump", x_dump);

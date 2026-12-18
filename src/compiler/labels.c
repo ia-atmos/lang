@@ -285,23 +285,6 @@ static int lab_is (int i, const char* name) {
     return !strcmp(lab(i)->e->tk.str, name);
 }
 
-// The label of name `name` seen from the statement `i` of `b`, that a
-// goto there may reach (`*ok`), or -1.
-static int lab_seen (LBlk* b, int i, const char* name, int* ok) {
-    for (; b!=NULL; i=b->hold, b=b->upb) {
-        for (int j=0; j<b->es->n; j++) {
-            Expr* x = b->es->v[j];
-            if (x->tag==E_LABEL && x->u.label.id>=0 &&
-                lab_is(x->u.label.id,name))
-            {
-                *ok = reachable(b->es, j, i);
-                return x->u.label.id;
-            }
-        }
-    }
-    return -1;
-}
-
 // A label of the element `elem` of the level of label `up`.
 static int lab_elem (int up, int elem, const char* name) {
     for (int i=0; i<P->nlabels; i++) {
@@ -312,56 +295,83 @@ static int lab_elem (int up, int elem, const char* name) {
     return -1;
 }
 
-static const char* tag_name (Expr* t) {
-    return t->tk.str + 1;
+// The goto tag of a literal path (atmos#231 G11): `::x::`, or the head of
+// a pair `[::x::, [...]]`, or NULL; `*es` gets the table of elements.
+static Expr* path_head (Expr* v, Expr** es) {
+    *es = NULL;
+    if (v->tag == E_GTAG) {
+        return v;
+    }
+    if (v->tag != E_TABLE) {
+        return NULL;
+    }
+    int n = v->u.table.vs.n;
+    for (int k=0; k<n; k++) {
+        if (v->u.table.ks.v[k] != NULL) {
+            return NULL;
+        }
+    }
+    if (n<1 || n>2 || v->u.table.vs.v[0]->tag!=E_GTAG) {
+        return NULL;
+    }
+    if (n == 2) {
+        *es = v->u.table.vs.v[1];
+    }
+    return v->u.table.vs.v[0];
 }
 
 // A literal path, checked as the runtime would.
 static void chk_path (Expr* v, int x) {
-    if (v->tag != E_TAGGED) {
+    Expr* es;
+    path_head(v, &es);
+    if (es == NULL) {
         return;
     }
-    Expr* t = v->u.tagged.e;
+    if (es->tag!=E_TABLE && es->tag!=E_ACC && es->tag!=E_CALL &&
+        es->tag!=E_INDEX && es->tag!=E_PARENS)
+    {
+        err(es->tk, "invalid goto : expected a table of elements");
+    }
     if (lab(x)->n == 0) {
-        err(v->tk, "invalid goto : unexpected table for :%s",
+        err(v->tk, "invalid goto : unexpected elements for ::%s::",
             lab(x)->e->tk.str);
     }
-    if (t->tag != E_TABLE) {
+    if (es->tag != E_TABLE) {
         return;
     }
-    int n = t->u.table.vs.n;
+    int n = es->u.table.vs.n;
     for (int k=0; k<n; k++) {
-        if (t->u.table.ks.v[k] != NULL) {
-            err(v->tk, "invalid goto : :%s expects %d element%s",
+        if (es->u.table.ks.v[k] != NULL) {
+            err(es->tk, "invalid goto : ::%s:: expects %d element%s",
                 lab(x)->e->tk.str, lab(x)->n, (lab(x)->n==1) ? "" : "s");
         }
     }
     if (n != lab(x)->n) {
-        err(v->tk, "invalid goto : :%s expects %d element%s",
+        err(es->tk, "invalid goto : ::%s:: expects %d element%s",
             lab(x)->e->tk.str, lab(x)->n, (lab(x)->n==1) ? "" : "s");
     }
     for (int k=0; k<n; k++) {
-        Expr* el = t->u.table.vs.v[k];
-        const char* nm = NULL;
+        Expr* el = es->u.table.vs.v[k];
+        Expr* ee;
+        Expr* h = path_head(el, &ee);
         if (el->tag==E_BOOL && !strcmp(el->tk.str,"true")) {
             continue;
-        } else if (el->tag == E_TAG) {
-            nm = tag_name(el);
-        } else if (el->tag == E_TAGGED) {
-            nm = tag_name(el);
-        } else if (el->tag==E_BOOL || el->tag==E_NIL || el->tag==E_NUM ||
-                   el->tag==E_STR || el->tag==E_TABLE)
-        {
-            err(el->tk, "invalid goto : expected a label or true");
-        } else {
+        } else if (h == NULL) {
+            if (el->tag==E_BOOL || el->tag==E_NIL || el->tag==E_NUM ||
+                el->tag==E_STR || el->tag==E_TABLE || el->tag==E_TAG ||
+                el->tag==E_TAGGED)
+            {
+                err(el->tk, "invalid goto : expected a goto tag or true");
+            }
             continue;
         }
+        const char* nm = h->tk.str;
         int j = lab_elem(x, k, nm);
         if (j < 0) {
-            err(el->tk, "invalid goto : unknown label :%s", nm);
+            err(h->tk, "invalid goto : unknown label ::%s::", nm);
         }
         if (!lab(j)->enter) {
-            err(el->tk, "invalid goto : :%s is out of reach", nm);
+            err(h->tk, "invalid goto : ::%s:: is out of reach", nm);
         }
         chk_path(el, j);
     }
@@ -400,10 +410,21 @@ static void chk_gotos (void) {
     for (int i=0; i<P->ngotos; i++) {
         Goto* g = &P->gotos[i];
         Expr* v = g->e->u.xgoto.e;
-        if (v->tag!=E_TAG && v->tag!=E_TAGGED) {
+        if (v->tag==E_TAG || v->tag==E_TAGGED) {
+            // a tag only comes as data (atmos#231 G5)
+            err(v->tk, "invalid goto : expected a goto tag");
+        }
+        Expr* es;
+        Expr* h = path_head(v, &es);
+        if (h == NULL) {
+            if (v->tag==E_TABLE || v->tag==E_BOOL || v->tag==E_NUM ||
+                v->tag==E_STR)
+            {
+                err(v->tk, "invalid goto : expected a goto tag");
+            }
             continue;
         }
-        const char* nm = tag_name(v);
+        const char* nm = h->tk.str;
         int x = -1;
         for (int k=0; k<g->nreach; k++) {
             if (lab_is(g->reach[k], nm)) {
@@ -413,10 +434,10 @@ static void chk_gotos (void) {
         if (x < 0) {
             for (int k=0; k<P->nlabels; k++) {
                 if (lab_is(k, nm)) {
-                    err(v->tk, "invalid goto : :%s is out of reach", nm);
+                    err(h->tk, "invalid goto : ::%s:: is out of reach", nm);
                 }
             }
-            err(v->tk, "invalid goto : unknown label :%s", nm);
+            err(h->tk, "invalid goto : unknown label ::%s::", nm);
         }
         chk_path(v, x);
     }
@@ -479,14 +500,13 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         if (upb!=NULL && hold>=1 && upb->es->v[hold-1]->tag==E_LABEL) {
             lab(upb->es->v[hold-1]->u.label.id)->hold = 1;
         }
-        // unique among the labels that it sees, and of its level
-        // (atmos-goto D18)
-        int ok;
-        if (lab_seen(&b, i, x->tk.str, &ok) >= 0) {
-            err(x->tk, "invalid label : '%s' is already declared", x->tk.str);
-        }
-        if (up>=0 && lab_elem(up, elem, x->tk.str)>=0) {
-            err(x->tk, "invalid label : '%s' is already declared", x->tk.str);
+        // unique in its whole task or function (atmos#231 G13), so that
+        // `t ?? ::x::` names one label
+        for (int k=0; k<P->nlabels; k++) {
+            if (lab_is(k, x->tk.str)) {
+                err(x->tk, "invalid label : '%s' is already declared",
+                    x->tk.str);
+            }
         }
         if (b.id < 0) {
             P->lblks = realloc(P->lblks, (P->nlblks+1) * sizeof(List*));
@@ -552,7 +572,7 @@ static void walk (Expr* e) {
     }
     switch (e->tag) {
         case E_NIL: case E_BOOL: case E_NUM: case E_STR: case E_TAG:
-        case E_NAT: case E_CLK: case E_DOTS: case E_ACC: case E_ME:
+        case E_GTAG: case E_NAT: case E_CLK: case E_DOTS: case E_ACC: case E_ME:
             break;
         case E_INDEX:
             walk(e->u.index.t);

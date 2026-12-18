@@ -823,6 +823,14 @@ AVal a_tag_text (AVal t) {
     TG_LOCK();
     if (TEXTS[id].type == A_NIL) {
         AStr* x = A_TAG_OF(t);
+        if (x->s[0] == ':') {
+            // a goto tag is its text (atmos#231)
+            TEXTS[id] = a_str_lit(x->s, x->len);
+            TEXTS[id].u.o->clin = 0;
+            AVal r = TEXTS[id];
+            TG_UNLOCK();
+            return r;
+        }
         // every name is plain (atmos#174): the colon and the name
         char  small[64];
         char* s = (x->len+1 <= sizeof(small)) ? small : malloc(x->len + 1);
@@ -1092,6 +1100,9 @@ const char* a_typename_sub (AVal v) {
             return A_SLICE_BYTES(v) ? "dead.slice.bytes" : "dead.slice.table";
         }
         return A_SLICE_BYTES(v) ? "slice.bytes" : "slice.table";
+    }
+    if (A_GTAG_IS(v)) {
+        return "tag.goto";
     }
     if (v.type == A_XTASK) {
         if (A_TASK_OF(v)->gone) {

@@ -1,6 +1,6 @@
 func f (v) {
     goto v
     ::a::
-    print(:a)
+    print(::a::)
 }
 f(:zz)

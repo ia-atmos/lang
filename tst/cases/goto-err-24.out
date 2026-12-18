@@ -1,4 +1,4 @@
 ==> ERROR:
  |  goto-err-24.atm:13 (call)
  v  goto-err-24.atm:2 (throw)
-==> invalid goto : :q is out of reach
+==> invalid goto : ::q:: is out of reach

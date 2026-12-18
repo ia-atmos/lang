@@ -1,4 +1,4 @@
 ==> ERROR:
  |  goto-err-17.atm:6 (call)
  v  goto-err-17.atm:2 (throw)
-==> invalid goto : expected a label
+==> invalid goto : expected a goto tag

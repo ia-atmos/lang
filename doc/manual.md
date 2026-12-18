@@ -4801,20 +4801,17 @@ loop _,d in doors {
 emit @(doors@1) :open       ;; opened 2
 ```
 
-A [label](#goto) of the body of a task is an event at the task, for who
-awaits at it: `await @t :fly` holds when `t` passes `::fly::`.
-Since a task may also be resumed after a label, or jump back to it, the
-await asks whether the task is at the label or after it, from where it is
-now:
-it holds at once if so, and otherwise at the next label that `t` passes
-from which it is so.
-A jump back to before the label makes it false again.
-A label gives nothing, and a task that ends is after all its labels, and
-gives its value: `await @t :fly` is `await t` once `t` ended.
-The name `:done` is the end of the task: `await @t :done` is `await t`, and
-`done` is not a valid label.
-Only the labels of the outermost block of the body are events, and only for
-who awaits at the place: a plain `await :fly` does not see a label.
+A [label](#goto) of a task is a place to await, by its goto tag:
+`await @t ::fly::` asks whether `t` is at `::fly::`, as `t ?? ::fly::` does:
+it holds at once if so, and otherwise when `t` crosses the label, or lands in
+it by a `goto`.
+A task already past the label, or one that ended, does not hold:
+`await <@t ::fly:: || t>` is "crossed or ended".
+A label gives nothing.
+The goto tag `::done::` is the end of the task: `await @t ::done::` is
+`await t`, and `done` is not a valid label.
+A plain `await :fly`, or `await @t :fly`, does not see a label: `:fly` is an
+event, also `:done`.
 
 ```
 task T () {
@@ -4825,30 +4822,24 @@ task T () {
 }
 pin t = spawn T()
 spawn {
-    await @t :fly           ;; after `:go`
-    await @t :start         ;; at once: `t` is after `::start::`
-    await @t :done          ;; after `:land`, as `await t`
+    await @t ::start::      ;; at once: `t` is at `::start::`
+    await @t ::fly::        ;; after `:go`
+    await @t ::done::       ;; after `:land`, as `await t`
 }
 ```
 
-The pattern may also be a path with elements, as the path of a
-[`goto`](#goto): `await @t :fly [true, :land]` holds when `t` is at
-`::fly::` or after it, and the trail of each element that names a label is
-at that label or after it, as an `&&` with no memory: a branch that ended
-is after its labels, and an element `true` holds.
-A path that does not fit the labels of the task is an error:
-`invalid await : unknown label :x`, `invalid await : :x expects 2 elements`,
-`invalid await : unexpected table for :x`, or
-`invalid await : expected a label or true`.
+The pattern is a goto tag only: a path with elements goes to
+[`data.at(t, p)`](#goto).
+A name that is no label of the task is an error:
+`invalid await : ::x:: is no label of the task`.
 
 An explicit event with the name of a label (`emit @pub :fly [1]`) is an
-event as any other: it wakes who awaits `@t :fly`, gives the event, and does
-not change where the task is.
-In a pool, `await :any @ts :fly` holds when a task of the pool passes the
-label, and gives the task and `nil`, or as a task of the pool ends, with its
-value.
-An `await :all @ts :fly` holds when every task of the pool that is alive is
-at the label or after it, at once if so.
+event as any other: it wakes who awaits `@t :fly`, and not who awaits
+`@t ::fly::`.
+In a pool, `await :any @ts ::fly::` holds when a task of the pool crosses the
+label, and gives the task and `nil`; the end of a task does not count.
+An `await :all @ts ::fly::` holds when every task of the pool that is alive is
+at the label, at once if so.
 
 The pattern at a place may be an operand of `&&` and `||`, and take pipes
 (`loop e on @t :X -> filter \{ ... }`), but not of `!`.
@@ -5657,13 +5648,20 @@ Label : `::´ ID `::´
 Goto  : `goto´ Expr
 ```
 
+A label is written by hand as a *goto tag*, `::x::`, which is also an
+expression: a value of type `:tag.goto`.
+It prints, and `data.dump` writes it, as `::x::`, and `data.load` reads it
+back; `::x:: ?? :tag` holds, and `::x::` is not equal to `:x`.
+A plain tag, as `:x`, never names a label: `goto :x` is an error.
+
 The value of a `goto` is the path of the jump, which is data: `nil`, which
-does not jump, a tag that names a label, or a tagged table that names a
-label and goes into the blocks of the statement after it:
+does not jump, a goto tag, or a pair of a goto tag and the table of the
+elements of the blocks of the statement after its label:
 
 ```
-Path : `nil´ | TAG | TAG `[´ { Elem `,´ } `]´
-Elem : `true´ | TAG | TAG `[´ { Elem `,´ } `]´
+Path : `nil´ | GTAG | `[´ GTAG `,´ `[´ { Elem `,´ } `]´ `]´
+Elem : `true´ | GTAG | `[´ GTAG `,´ `[´ { Elem `,´ } `]´ `]´
+GTAG : `::´ ID `::´
 ```
 
 A path is meant to be saved with [`data.dump`](#load-and-dump), and used
@@ -5682,7 +5680,7 @@ task Mission (m) {
         await :Abort
     }
 }
-spawn Mission([at = :active [:back, true]])     ;; at `await :Return`
+spawn Mission([at = [::active::, [::back::, true]]])   ;; at `await :Return`
 ```
 
 The first label of a path is a label that the `goto` sees: of its own block,
@@ -5706,14 +5704,16 @@ The path goes into its blocks with a table of one element per block:
 
 An element is `true`, which starts its block from the beginning, or the path
 of a label of that block.
-A label alone, as `:active`, is the same as its table with all elements
-`true`.
+A goto tag alone, as `::active::` or `[::active::]`, is the same as its
+pair with all elements `true`.
 A label in the blocks of a statement requires a label before the statement,
 also when the statement is no level.
 The body of a `loop` with names is one: a path does not go into it, and only a
 `goto` inside it reaches its labels.
-The name of a label is any name, a keyword included, as the name of a tag:
-`::in::`, `goto :in`.
+The name of a label is any name, a keyword included: `::in::`,
+`goto ::in::`.
+It is unique in its whole task or function, also in blocks that do not see
+each other; a nested task or function has its own labels.
 
 The statement of a label runs from its start, but for the blocks that the
 path goes into:
@@ -5732,25 +5732,48 @@ in the next step of a `loop`.
 What a jump skips is the programmer's to keep: in the parameters, or in what
 was declared before the `goto`.
 
-The function `data.path(t)` gives the path to where the task `t` is, from the
-last label that each of its trails passed, or `nil` if none, or `:done` if
+The function `data.at(t)` gives the path to where the task `t` is, from the
+last label that each of its trails passed, or `nil` if none, or `::done::` if
 `t` has ended: the end of a task is its last label, and `done` is not a
 valid label.
-A label of the body of a task is also an event for who awaits at the task
+`data.at(t, p)` gives whether `t` is at the path `p`: a label of the path of
+`t`, at any depth, is the label of `p`, and each element of `p` that is not
+`true` holds in that element.
+`t ?? ::x::` is its short form, with a goto tag only: `::x::` is in the path
+of `t`, in any branch and at any depth.
+A name that is no label of the task is an error, and a task that ended is
+at `::done::` only:
+
+```
+task Guard () {
+    ::cycle::
+    loop {
+        ::idle::
+        await :Seen
+        ::chase::
+        await :Lost
+    }
+}
+pin g = spawn Guard()
+emit :Seen
+print(g ?? ::chase::, g ?? ::cycle::, g ?? ::idle::)   ;; --> true  true  false
+```
+
+A label of the body of a task is also a place to await, `await @t ::x::`
 (see [Events at a place](#events-at-a-place)).
 A block that ends takes its trail back to the label before its statement, which
 a `goto` runs again from its start; the outermost block of a branch keeps its
 last label, so that a branch of a `par :all` that ended with a label stays
 ended.
 The body of a `loop` with names gives the label before the loop.
-A save is `data.dump(data.path(t))`, and a load gives it to the `goto` of the
+A save is `data.dump(data.at(t))`, and a load gives it to the `goto` of the
 task:
 
 ```
 pin t = spawn Mission([at=nil])
 emit :Land
 emit :Visit
-val s = data.dump(data.path(t))     ;; :active [:back, true]
+val s = data.dump(data.at(t))       ;; [::active::, [::back::, true]]
 pin u = spawn Mission(data.load("[at=" ++ s ++ "]"))
 ```
 
@@ -5758,17 +5781,20 @@ A clock, an `&&`, or a pipe of a pattern await again from their start.
 
 Errors:
 
-- `invalid goto : unknown label :x`
-- `invalid goto : :x is out of reach`: a declaration between the `goto` and
-  the label, or before a label of a level
-- `invalid goto : unexpected table for :x`, `invalid goto : :x expects 2
-  elements`, `invalid goto : expected a label or true`,
-  `invalid goto : expected a label`
+- `invalid goto : unknown label ::x::`
+- `invalid goto : ::x:: is out of reach`: a declaration between the `goto`
+  and the label, or before a label of a level
+- `invalid goto : unexpected elements for ::x::`, `invalid goto : ::x::
+  expects 2 elements`, `invalid goto : expected a goto tag or true`,
+  `invalid goto : expected a table of elements`,
+  `invalid goto : expected a goto tag`: also a plain tag, as `:x`
+- `invalid ?? : ::x:: is no label of the task` (also `data.at`, `await`),
+  `invalid ?? : expected task`, `invalid ?? : unexpected path : use data.at`
 - `invalid label : expected a label before the enclosing block`
 - `invalid label : unexpected declaration before it`: no `goto` reaches it
 - `invalid label : 'done' is reserved`
-- `invalid label : 'x' is already declared`: a label sees no other label of
-  the same name, nor one of the same level
+- `invalid label : 'x' is already declared`: another label of the task or
+  function has the same name
 - `invalid label : unexpected defer` (or `lambda`, `enclosing block`): a
   label or a `goto` is not valid inside a `defer`, a lambda of an `if`, or a
   block of an expression
@@ -5783,7 +5809,7 @@ func fact (n) {
     if i > 1 {
         set acc = acc * i
         set i = i - 1
-        goto :lp                ;; back
+        goto ::lp::             ;; back
     }
     acc
 }
@@ -5806,7 +5832,7 @@ task Door (d) {
         until d.height == 0
     }
 }
-spawn Door([at=:closing, height=3, top=8])      ;; a saved door
+spawn Door([at=::closing::, height=3, top=8])   ;; a saved door
 ```
 
 # STANDARD LIBRARIES
@@ -6422,8 +6448,8 @@ and writes and reads them as text.
 - `data.dump(v)`: writes a value as data
 - `data.load(s)`: reads a value written as data
 - `data.loadx([dir,] s)`: reads a value written as data, with names and imports
-- `data.path(t)`: the path of a [`goto`](#goto) to where the task `t` is, or
-  `:done` if it ended
+- `data.at(t)`: the path of a [`goto`](#goto) to where the task `t` is, or
+  `::done::` if it ended; `data.at(t, p)`: whether `t` is at the path `p`
 
 ### Load and Dump
 

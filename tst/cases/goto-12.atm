@@ -12,7 +12,7 @@ func f (at) {
     print("caught")
 }
 f(nil)
-f(:c [:x])
+f([::c::, [::x::]])
 
 func g (at) {
     goto at
@@ -28,7 +28,7 @@ func g (at) {
     }
     print("caught :A")
 }
-g(:c1 [:c2 [:x]])
+g([::c1::, [[::c2::, [::x::]]]])
 
 val Ctx = :Context [enter=\{ print("enter") }, leave=\{ print("leave") }]
 task T (at) {
@@ -56,7 +56,7 @@ task T (at) {
     }
     print("end")
 }
-pin t = spawn T(:m [:m1])
+pin t = spawn T([::m::, [::m1::]])
 emit :E
 emit :E
 emit :E

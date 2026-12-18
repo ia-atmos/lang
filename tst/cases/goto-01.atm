@@ -9,5 +9,5 @@ task T (at) {
     print("c")
 }
 spawn T(nil)
-spawn T(:one)
-spawn T(:two)
+spawn T(::one::)
+spawn T(::two::)

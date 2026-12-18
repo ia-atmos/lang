@@ -21,7 +21,7 @@ task T (at) {
         }
     }
 }
-val s = data.dump(:p [:x, :q [true, :y]])
+val s = data.dump([::p::, [::x::, [::q::, [true, ::y::]]]])
 print(s)
 pin t = spawn T(data.load(s))
 print("ok")

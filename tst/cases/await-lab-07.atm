@@ -1,5 +1,7 @@
-;; a path with elements: an && with no memory over the branches of the
-;; level, and a branch that ended is after its labels (atmos-goto R2)
+;; a path with elements, by data.at (an await takes a goto tag only): an
+;; && with no memory over the branches of the level; a branch that ended
+;; keeps its label, and a task past the level is no longer at the path
+;; (atmos#231 G6, G10)
 import data
 task T () {
     await :go
@@ -17,32 +19,15 @@ task T () {
     await :end
 }
 pin t = spawn T()
-spawn {
-    await @t :fly [true, :land]
-    print(:land, data.path(t))
+val show = \{
+    print(data.at(t, [::fly::, [true, ::land::]]),
+        data.at(t, [::fly::, [::up::, ::land::]]),
+        data.at(t, [::fly::, [true, true]]))
 }
-spawn {
-    await @t :fly [:up, :land]
-    print(:up_land, data.path(t))
-}
-spawn {
-    await @t :fly [true, true]
-    print(:fly, data.path(t))
-}
-emit :go
-print(:x1)
-emit :a1
-print(:x2)
-emit :b1
-print(:x3)
-spawn {
-    await @t :fly [:up, :land]
-    print(:at_once)
-}
-emit :b2
-emit :a2
-spawn {
-    await @t :fly [:up, :land]
-    print(:after_par)
-}
+show()
+emit :go ; show()
+emit :a1 ; show()
+emit :b1 ; show()
+emit :b2 ; show()
+emit :a2 ; show()
 print(:end)

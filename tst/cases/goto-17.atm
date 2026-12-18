@@ -2,7 +2,7 @@
 ;; do not run; entered from outside with declarations before it
 task F (b) {
     if b {
-        goto :end
+        goto ::end::
     }
     val x = 10
     pin y = [1]
@@ -26,4 +26,4 @@ func g (at) {
     }
     print("g end")
 }
-g(:d [:fin])
+g([::d::, [::fin::]])

@@ -1,9 +1,9 @@
-:p1	:a [:in]
-:at_b	:b
-:p2	:b
-:at_b	:b
+:p1	[::a::, [::in::]]
+:at_b	::b::
+:p2	::b::
+:at_b	::b::
 :p3
-:p4	:a
-:at_b	:b
-:p5	:b
+:p4	::a::
+:at_b	::b::
+:p5	::b::
 :p6

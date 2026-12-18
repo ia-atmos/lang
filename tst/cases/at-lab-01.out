@@ -1,0 +1,7 @@
+true	true	false	false
+true	false	true	true	true
+[::cycle::, [[::chase::, [::run::, ::bark::]]]]	true	false	true
+false	true
+true	false
+true	false
+false	true	::done::

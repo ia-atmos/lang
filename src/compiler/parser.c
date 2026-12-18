@@ -496,6 +496,20 @@ static Expr* parser_import_std (Tk itk) {
     return NULL;    // unreachable
 }
 
+// After `::`: the name of a label and its closing `::`, a label (a
+// statement) or a goto tag (a value, atmos#231).
+static Expr* parser_gtag (int tag, const char* what) {
+    if (!accept_tag(TK_KEY)) {
+        accept_tag_err(TK_ID);
+    }
+    Expr* e = mk(tag, TK0);
+    if (memchr(TK0.str, '.', TK0.len) != NULL) {
+        err(TK0, xfmt("invalid %s : unexpected '.'", what));
+    }
+    accept_str_err("::");
+    return e;
+}
+
 static List parser_stmts (const char* clo) {
     List l = { 0, NULL };
     int angle = ANGLE;
@@ -510,16 +524,8 @@ static List parser_stmts (const char* clo) {
         STMT_HEAD = TK1.str;
         STMT_LIST = &l;
         if (accept_str("::")) {
-            // ::x:: a label (atmos-goto), with any name, as a tag
-            if (!accept_tag(TK_KEY)) {
-                accept_tag_err(TK_ID);
-            }
-            Expr* e = mk(E_LABEL, TK0);
-            if (memchr(TK0.str, '.', TK0.len) != NULL) {
-                err(TK0, "invalid label : unexpected '.'");
-            }
-            accept_str_err("::");
-            list_add(&l, e);
+            // ::x:: a label (atmos-goto), with any name
+            list_add(&l, parser_gtag(E_LABEL, "label"));
             continue;
         }
         list_add(&l, parser());
@@ -1510,7 +1516,8 @@ static Patt* parser_await_at (Patt* p) {
     } else {
         err(TK1, "invalid await : expected name, 'task', or '(' after '@'");
     }
-    if (!check_tag(TK_TAG) || TK0.sep!=TK1.sep) {
+    // a tag, or a label of a task by its goto tag (atmos#231)
+    if ((!check_tag(TK_TAG) && !check_str("::")) || TK0.sep!=TK1.sep) {
         err(TK1, "invalid await : expected tag after the place");
     }
     p->e = parser_1_prim();
@@ -2342,6 +2349,10 @@ static Expr* parser_1_prim_ (void) {
     if (shr_kw("lock")) {
         next();
         return parser_lock(TK0);
+    }
+    // ::x:: a goto tag (atmos#231 G2), of a label name
+    if (accept_str("::")) {
+        return parser_gtag(E_GTAG, "goto tag");
     }
     // literals: nil, true, false, ..., num, str, nat, clk
     if (accept_str("nil")) {

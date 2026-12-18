@@ -14,10 +14,10 @@ task T () {
 }
 pin t = spawn T()
 spawn {
-    await @t :top
-    print(:top)
-    await @t :after
-    print(:after)
+    await @t ::top::
+    print(::top::)
+    await @t ::after::
+    print(::after::)
 }
 loop _ in [1,2,3,4] {
     emit :go

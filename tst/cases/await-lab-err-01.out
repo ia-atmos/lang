@@ -1,3 +1,4 @@
 ==> ERROR:
- v  await-lab-err-01.atm:12 (throw)
-==> invalid await : unknown label :zz
+ |  await-lab-err-01.atm:13 (call)
+ v  await-lab-err-01.atm:13 (throw)
+==> invalid at : ::zz:: is no label of the task

@@ -1,0 +1,5 @@
+::fly::	:tag.goto	true	true	true	false
+[::a::, [true, ::b::]]
+[::a::, [true, [::b::, [::c::]]]]
+true
+1	nil
