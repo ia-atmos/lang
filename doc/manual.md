@@ -4742,6 +4742,9 @@ emit @t :X                  ;; D and F
 
 So an emit at a place has two audiences: the inside of the place, as
 before, and who awaits at it.
+The inside comes first, in the order of the tree, who awaits at the place
+from inside it included; then who awaits at it from outside, in the order
+of the tree: every one outside sees the place after its reaction.
 Only an emit whose target is a value is at a place: with no target, or with
 a tag or a number (`@:parent`, `@:global`, `@n`), the event is not seen at
 any place.

@@ -1,0 +1,27 @@
+;; the order of an emit at a task: its inside first, in the order of the
+;; tree, who awaits at it from inside included; then who awaits at it from
+;; outside, in the order of the tree, after its reaction (the author
+;; 2026-12-18, "3.4")
+pin g = [t=nil]
+task T () {
+    spawn {
+        await @pub :X
+        print(:P)
+    }
+    await :X
+    print(:D)
+}
+spawn {
+    await :go
+    await @(g.t) :X
+    print(:F1, g.t ?? :xtask.done)
+}
+pin t = spawn T()
+set g.t = t
+spawn {
+    await @t :X
+    print(:F2, t ?? :xtask.done)
+}
+emit :go
+emit @t :X
+print(:end)
