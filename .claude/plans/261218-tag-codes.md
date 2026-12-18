@@ -69,7 +69,7 @@ One 32-bit code per tag, read from the HIGH bits down:
    most 107 children at level 2 (`:level`, sdl-tux), 9 at level 3, 1 at
    level 4, depth at most 4. All fit.
 
-## 2. Step 1: `#8b`, the header holds the code
+## 2. Step 1: `#8b`, the header holds the code (DONE 2026-12-18)
 
 Scope: `src/runtime/val.c` (registry), `atmos.h` (`a_tag_under`,
 comments of TAGS), and the about 40 places that read `->tag` or call
