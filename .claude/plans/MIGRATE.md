@@ -190,6 +190,13 @@ over `*.c`, `*.h` and `*.atm`.
    107 children under sdl-tux's `:level`); a tag from `to.tag(s, :name)`
    with dots counts too, `to.tag(s, :hash)` makes roots.
 
+## 8b. `nil` has a byte of its own (691429a7, 2026-12-18)
+
+1. **Silent** (C): a `static AVal` with no initializer is zero, which is no
+   longer `nil`. Initialize it: `static AVal x = A_NIL;` (or the value it
+   must start with). Sites found on 2026-12-18: doom 21, env-iup 1.
+   Pattern (C and natives in `*.atm`): `static +AVal +\w+ *;`
+
 ## 9. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
@@ -207,6 +214,10 @@ over `*.c`, `*.h` and `*.atm`.
 - A build holds a lock on its directory (a782c5fc).
 
 ## 10. Checklist
+
+0. Since bccb56c8 lang has `tst/idioms.sh` (`make test-idioms`): the CI
+   check of the MUST idioms, for step 3 of the ports.
+
 
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
    (5.1, 5.2, 5.8), 6.2, 7.
