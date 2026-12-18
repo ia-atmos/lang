@@ -877,3 +877,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - IDIOMS.md converted: Id/Rule/Signal/Exceptions on all 66 entries (9 uncertain kept SHOULD), 6 obsolete examples fixed (pub, ::offered::, &[...], await value, -> vector -> run, field pattern).
 - MIGRATE.md written: every breaking change since 2026-12-17, with silent ones marked and search patterns.
 - IDIOMS: entry format matches the entries (title, then Id); 3 new MUST entries: phase-by-label, field-is-data, no-round-trip (the author).
+- General review started (the author "Começa"): pilot env-ray then ray-lessmilk; 3A suspended in this phase.

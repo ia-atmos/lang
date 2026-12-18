@@ -110,6 +110,8 @@ repeated after each step all go.
 
 ### Process rule: the skeleton before the code
 
+SUSPENDED during the general review of 2026-12-18 (the author: "sim suspende a 3A"): the port writes the table and the skeleton in `doc/<name>-labels.md` and goes on; the author reads them at the end.
+
 MUST (the author, 2026-12-18: "3A"). Before porting a state machine, an agent writes its transitions as a
 table (from, event, to), then the nested skeleton with `...` for the
 bodies, as above. The author reviews the skeleton before the code is
