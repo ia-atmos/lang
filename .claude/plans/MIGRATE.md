@@ -196,6 +196,10 @@ over `*.c`, `*.h` and `*.atm`.
    longer `nil`. Initialize it: `static AVal x = A_NIL_INIT;` (or the value it
    must start with). Sites found on 2026-12-18: doom 21, env-iup 1.
    Pattern (C and natives in `*.atm`): `static +AVal +\w+ *;`
+2. Arrays: `static AVal xs[N] = { [0 ... N-1] = A_NIL_INIT };`. A struct
+   with `AVal` fields from `calloc`/`memset`: set them with `a_nil()`.
+3. An ASAN build stops at a value never written ("invalid value : memory
+   never written") and finds what is left (the author, atmos-tag#18).
 
 ## 9. Runtime changes with no edit (for the record)
 
