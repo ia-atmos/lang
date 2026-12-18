@@ -2300,3 +2300,24 @@ test`, checks one hit per rule over tst/idioms/sample.atm and none over
 exs/. Merged (bccb56c8) on the author's "sim"; 3ba7cd3b adds sample lines
 for the three rules that came to main meanwhile (6f46a9b2), 23 rules.
 Gate: asan make test 0 fail (19 fsanitize; cases 1011), test-cfgs 96.
+
+## 2026-12-18: `??` never compares texts; `<` of numbers only (qqbytes)
+The author (2026-12-18, via atmos-idioms, then here: "comparação de
+strings implícita, nunca"; "erro de compilação quando for estático,
+comparação de ponteiros nos outros casos"). A string literal, in
+parentheses or not, as an operand of `==`, `!=`, `??`, `!?`, or inside a
+pattern of `??`, `await` or `catch`, at any depth, is a compile error
+pointing to `is.deep`; in the head or a case of a `match`, one pointing
+to `to.tag(k, :name)`. At run time `??` compares bytes and slices of
+bytes by identity, as `==`, at any depth (is.sub). `<`, `<=`, `>`, `>=`
+order numbers only: two strings raise "use string.compare", tags have no
+order; vector.sort and iter.min/max with no `f` follow. New
+`string.compare(a, b)`: `:lt`, `:eq`, `:gt`, byte by byte unsigned, a
+prefix first. Manual (Tag, Operations, Bytes, Equivalence, match, String,
+iter, vector, is.sub), IDIOMS content-with-qq (Id kept) and
+tag-not-string, MIGRATE 9, exs/stdin.atm with a filter; 16 cases
+rewritten, new qq-str-01, qq-str-err-01. Merged (447ff1ff) on the
+author's "sim". Gate: asan make test 0 fail (19 fsanitize; cases 1013),
+test-cfgs 96; TSan 0 warnings; callgrind p 231.276 M, q 860.619 M (main
+the same); ports: only the new string literal errors (at least 468 `??`
+and 362 `match` in the first file of each program).
