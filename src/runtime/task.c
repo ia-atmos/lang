@@ -962,13 +962,16 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 case A_BYTES:
                     r->kind = PK_IS;
                     break;
-                case A_TAG: case A_TAG_GOTO:
-                    if (!strcmp(A_TAG_OF(r->v)->s,"clock")) {
+                case A_TAG: case A_TAG_GOTO: {
+                    // a tag is its code (atmos-tag#12): no look up of its
+                    // name on every await
+                    if (A_TAG_CODE(r->v) == a_tag_k_clock) {
                         r->kind = PK_TICK;
                         return leaf_start1(r, done);
                     }
                     r->kind = PK_IS;
                     break;
+                }
                 case A_NUMBER_INTEGER:
                 case A_NUMBER_FLOAT:
                     r->kind = PK_CLK;
@@ -3359,6 +3362,7 @@ static AStatus emit_top (ANode* n, AVal evt) {
 // Target of an emit: :task (default), :parent, :global, a task or
 // pool, or a number of levels up.
 // `anc`: the target is the running task or an ancestor.
+
 static AStatus emit_to (ANode** ret, AVal to, int* anc) {
     ANode* n = (a_cur != NULL) ? &a_cur->node : &ROOT.node;
     double lvl = 0;
@@ -3386,12 +3390,12 @@ static AStatus emit_to (ANode** ret, AVal to, int* anc) {
         return A_OK;
     } else if (a_isnum(to)) {
         lvl = a_dbl(to);
-    } else if (to.type >> 3 == A_TAG >> 3 && !strcmp(A_TAG_OF(to)->s,"task")) {
+    } else if (to.type >> 3 == A_TAG >> 3 && A_TAG_CODE(to)==a_tag_k_task) {
         // no target is the task; `@pub` is its place (events E14)
         return a_error("invalid emit : unexpected :task");
-    } else if (to.type >> 3 == A_TAG >> 3 && !strcmp(A_TAG_OF(to)->s,"parent")) {
+    } else if (to.type >> 3 == A_TAG >> 3 && A_TAG_CODE(to)==a_tag_k_parent) {
         lvl = 1;
-    } else if (to.type >> 3 == A_TAG >> 3 && !strcmp(A_TAG_OF(to)->s,"global")) {
+    } else if (to.type >> 3 == A_TAG >> 3 && A_TAG_CODE(to)==a_tag_k_global) {
         *ret = &ROOT.node;
         return A_OK;
     } else {

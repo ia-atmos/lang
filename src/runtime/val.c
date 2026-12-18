@@ -837,6 +837,7 @@ static uint32_t tag_child (AStr* x, uint32_t p) {
 
 static uint32_t tag_reg_ (AStr* x);
 static uint32_t BOOT_TYPE = 0;      // the code of a type at its boot
+extern uint32_t a_tag_k_clock, a_tag_k_task, a_tag_k_parent, a_tag_k_global;
 
 static void tag_boot (void) {
     static int boot = 0;
@@ -858,7 +859,14 @@ static void tag_boot (void) {
         a_tagz(TYPES[k].name);
     }
     BOOT_TYPE = 0;
+    // the tags that the runtime compares on hot paths, by their codes
+    a_tag_k_clock  = A_TAG_CODE(a_tagz("clock"));
+    a_tag_k_task   = A_TAG_CODE(a_tagz("task"));
+    a_tag_k_parent = A_TAG_CODE(a_tagz("parent"));
+    a_tag_k_global = A_TAG_CODE(a_tagz("global"));
 }
+
+uint32_t a_tag_k_clock, a_tag_k_task, a_tag_k_parent, a_tag_k_global;
 
 uint32_t a_tag_reg (AStr* x) {
     if (x->hdr.tag != 0) {

@@ -362,6 +362,10 @@ struct AStr;
 // its code (str.c).
 uint32_t a_tag_reg (struct AStr* x);
 
+// The codes of the tags that the runtime compares on hot paths, set when
+// the first tag is made: `:clock`, `:task`, `:parent`, `:global`.
+extern uint32_t a_tag_k_clock, a_tag_k_task, a_tag_k_parent, a_tag_k_global;
+
 // The tag of the code (borrowed): a tag, or nil for 0.
 AVal a_tag_str (uint32_t id);
 
