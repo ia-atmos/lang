@@ -865,3 +865,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos#231: t ?? ::lbl:: (the author); labels kept in sdl-flare; sent to atmos-lang.
 - inlining of one-expression funcs (for doom): the author "sim, faz o inlining num branch"; sent to atmos-lang.
 - #231 decided in atmos-goto: t ?? ::lbl::, ::x:: as :tag.goto, data.path -> data.at; atmos-lang implements.
+- inlining with vals: declined by the author ("2"); inline (one expression) pending his sim in atmos-lang; doom told.
