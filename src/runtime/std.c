@@ -1730,7 +1730,7 @@ static __attribute__((noinline)) AStatus clause_call_slow (AFunc* self, int argc
             // a tag: its own id; an object: the id of its tag
             ids[j] = (a.type==A_TAG || (a.type>=A_TAB && a.type<=A_TASKS)) ?
                         a.u.o->tag : 0;
-            ok = (a.type != A_NAT);     // its type name is its kind
+            ok = (a.type!=A_NAT && a.type!=A_PTR);  // its type name is its kind
         }
         if (ok) {
             for (int i=0; i<CLAUSE_E; i++) {
@@ -1898,7 +1898,8 @@ static AVal open_new (AVal name) {
     g->caps[0] = name;
     g->caps[1] = a_tab();           // owned by the function
     g->caps[CLAUSE_N] = a_int(0);
-    g->caps[CLAUSE_M] = a_int((((AInt) 1) << A_TAG) | (((AInt) 1) << A_NAT));
+    g->caps[CLAUSE_M] = a_int((((AInt) 1) << A_TAG) | (((AInt) 1) << A_NAT) |
+                                (((AInt) 1) << A_PTR));
     a_inc(g->caps[0]);
     return v;
 }

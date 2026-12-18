@@ -116,7 +116,7 @@ extern A_TLS uint32_t a_shr_leak;
 // A_INT and A_NUM are the two subtypes of `number`: 64-bit integers
 // and doubles.
 typedef enum {
-    A_NIL, A_BOOL, A_INT, A_NUM,
+    A_NIL, A_BOOL, A_INT, A_NUM, A_PTR,
     A_TAG, A_STR, A_TAB, A_FUNC, A_TASK, A_XTASK, A_TASKS, A_NAT, A_SLICE,
     A_BOX
 } AType;
@@ -212,7 +212,10 @@ typedef uint64_t AUInt;
 #endif
 
 typedef struct AVal {
-    uint8_t type;
+    uint8_t  type;
+    // the kind of a pointer (A_PTR): the index of its tag, 0 for none;
+    // it takes the padding after the type, and is not set for others
+    uint16_t k;
     union {
         int     b;
         AInt    i;
@@ -258,6 +261,28 @@ static inline AVal a_num (AFloat n) {
 
 static inline int a_isnum (AVal v) {
     return v.type==A_INT || v.type==A_NUM;
+}
+
+// A light pointer (atmos#224): a C pointer held in the value itself,
+// with no allocation, no reference count and no finalizer, static as a
+// number. Its kind is the index of a tag (`a_ptr_kind`), 0 for none.
+// What it points to is the C side's: it may dangle.
+static inline AVal a_ptr (void* p, uint16_t kind) {
+    AVal v;
+    v.type = A_PTR;
+    v.k    = kind;
+    v.u.o  = (AObj*) p;
+    return v;
+}
+
+#define A_PTR_OF(v) ((void*)(v).u.o)
+
+// The kind of a pointer for the tag of the name (`"mobj"` for `:mobj`),
+// registered once: kept by the C side, as in `static uint16_t MOBJ`.
+uint16_t a_ptr_kind (const char* name);
+
+static inline int a_ptr_is (AVal v, uint16_t kind) {
+    return v.type==A_PTR && v.k==kind;
 }
 
 // A number as a double.
@@ -543,6 +568,7 @@ static inline void a_dec (AVal v) {
 // of a struct) cannot be forwarded from the stores, and stalls.
 static inline void a_put (AVal* dst, AVal v) {
     dst->type = v.type;
+    dst->k    = v.k;
     dst->u    = v.u;
 }
 
@@ -2199,6 +2225,7 @@ static inline int a_eq (AVal a, AVal b) {
         case A_BOOL: return a.u.b == b.u.b;
         case A_INT:  return a.u.i == b.u.i;
         case A_NUM:  return a.u.n == b.u.n;
+        case A_PTR:  return a.u.o==b.u.o && a.k==b.k;
         default:     return a.u.o == b.u.o;
     }
 }

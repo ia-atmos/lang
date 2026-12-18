@@ -35,7 +35,7 @@ int a_is_type (AVal v, AVal t) {
     // the first letter of the type is that of its subtypes: most tags
     // (`:Key`, `:X.Y`) are not a type, and stop here
     static const char FIRST[] = {
-        [A_NIL]='n', [A_BOOL]='b', [A_INT]='n', [A_NUM]='n', [A_STR]='b',
+        [A_NIL]='n', [A_BOOL]='b', [A_INT]='n', [A_NUM]='n', [A_PTR]='n', [A_STR]='b',
         [A_TAG]='t', [A_TAB]='t', [A_FUNC]='f', [A_TASK]='t', [A_XTASK]='x',
         [A_TASKS]='t', [A_NAT]='n', [A_SLICE]='s', [A_BOX]='b'
     };

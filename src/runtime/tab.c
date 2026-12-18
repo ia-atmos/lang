@@ -753,7 +753,7 @@ AStatus a_err_frozen (AVal t) {
 // or the name of what it is not.
 static const char* frozen_bad (AVal v) {
     switch (v.type) {
-        case A_NIL: case A_BOOL: case A_INT: case A_NUM: case A_TAG:
+        case A_NIL: case A_BOOL: case A_INT: case A_NUM: case A_PTR: case A_TAG:
             return NULL;
         case A_STR:
             switch (A_STR_OF(v)->frozen) {
