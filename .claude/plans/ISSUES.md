@@ -2192,7 +2192,7 @@ events at a place. Merged on the author's "sim, merge places". Gate:
 asan make test 0 fail (19 fsanitize; cases 990), test-cfgs 96; TSan 8
 cases 0 warnings; port compile identical to main.
 
-## 2026-12-18: calls of one-expression funcs expanded in place (merged 327deff1)
+## 2026-12-18: calls of one-expression funcs expanded in place (merged 7e64da4b)
 For doom (call cost). A call of a func of the same module (immutable,
 no clauses, `...`, tag, task or thread) whose body is one plain
 expression (names of parameters or globals, literals, operators,
