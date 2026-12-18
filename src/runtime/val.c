@@ -632,6 +632,14 @@ AFloat a_cnum_x (AVal v, const char* x, AStatus* st) {
     return 0;
 }
 
+void* a_cptr_x (AVal v, const char* x, AStatus* st) {
+    if (*st == A_OK) {
+        *st = a_error("invalid argument '%s' : expected native.pointer : got %s",
+            x, a_typename(v));
+    }
+    return NULL;
+}
+
 AVal a_slice_copy (AVal v) {
     AVal b = A_SLICE_BASE(v);
     int64_t off = A_SLICE_OFF(v);
@@ -1017,6 +1025,7 @@ const char* a_typename_raw (AVal v) {
         case A_XTASK: return "xtask";
         case A_TASKS: return "tasks";
         case A_NATIVE:   return "native";
+        case A_PTR:   return "native";
         case A_SLICE: return "slice";
         case A_BOX:   return "box";
     }
@@ -1041,6 +1050,9 @@ void a_typename_quit (void) {
 }
 
 const char* a_typename (AVal v) {
+    if (v.type == A_PTR) {
+        return "native.pointer";
+    }
     if (v.type!=A_FUNCTION || v.u.o->tag==0) {
         return a_typename_raw(v);
     }
@@ -1087,6 +1099,12 @@ int a_is_dead (AVal v) {
 // `dead.xtask` for a task out of scope, atmos-slices#11g), under `:dead`;
 // a number is `number.integer` or `number.float` (atmos-libs#18a).
 const char* a_typename_sub (AVal v) {
+    if (v.type == A_PTR) {
+        return "native.pointer";
+    }
+    if (v.type == A_NATIVE && !a_is_dead(v)) {
+        return "native.resource";
+    }
     if (v.type == A_INTEGER) {
         return "number.integer";
     }

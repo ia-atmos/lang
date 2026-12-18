@@ -3389,11 +3389,13 @@ static int  NPRES = 0;
 
 // The typed reads of a variable in a native literal, `$x:text`: the
 // text of bytes (atmos-slices#120a), `$x:int` and `$x:number`: a number
-// as a C integer and as a C float (atmos#160). Each is checked.
+// as a C integer and as a C float (atmos#160), `$x:pointer`: a light
+// pointer as a `void*` (atmos#224). Each is checked.
 static const struct { const char* ty; const char* fmt; } NAT_TYS[] = {
     { "text",   "a_text(%s)"          },
     { "int",    "a_cint(%s, \"%.*s\")" },
     { "number", "a_cnum(%s, \"%.*s\")" },
+    { "pointer", "a_cptr(%s, \"%.*s\")" },
 };
 
 // The typed read after the name of a variable in a native literal, at
