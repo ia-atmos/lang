@@ -743,7 +743,7 @@ context <:draw> {
 
 - Id: `phase-label`
 - Rule: MUST. Mark the end of a phase with a label that who waits awaits, `await @t ::x::`.
-- Signal: `emit @[0-9]+ :`
+- Signal: review only (a numeric `emit @2` is caught by `emit-target`)
 - Exceptions: -
 
 Who waits for one phase of a long task (the offer of a mission, which goes
@@ -1382,7 +1382,7 @@ val leitor = if RADAR != nil => spawn Leitor()  ;; lives while `leitor` does
 
 - Id: `emit-target`
 - Rule: MUST. Name the target (`@:parent`, `@:global`) when an emit must leave its named task.
-- Signal: review only
+- Signal: `emit @[0-9]+ :` (a level by number: name the target)
 - Exceptions: -
 
 The default target is the running named task. A reader task that emits
