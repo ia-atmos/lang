@@ -1,0 +1,391 @@
+{
+    "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+    "name": "Atmos",
+    "scopeName": "source.atmos",
+    "fileTypes": [
+        "atm"
+    ],
+    "patterns": [
+        { "include": "#comments" },
+        { "include": "#strings" },
+        { "include": "#bytes" },
+        { "include": "#natives" },
+        { "include": "#labels" },
+        { "include": "#tags" },
+        { "include": "#func-decl" },
+        { "include": "#import-std" },
+        { "include": "#stdlib" },
+        { "include": "#fields" },
+        { "include": "#keywords" },
+        { "include": "#builtins" },
+        { "include": "#numbers" },
+        { "include": "#operators" }
+    ],
+    "repository": {
+        "todo": {
+            "match": "\\b(?:TODO|FIXME|XXX|NOTE)\\b",
+            "name": "keyword.other.todo.atmos"
+        },
+        "comments": {
+            "patterns": [
+                {
+                    "name": "comment.block.atmos",
+                    "begin": "(;;;+)",
+                    "beginCaptures": {
+                        "1": { "name": "punctuation.definition.comment.atmos" }
+                    },
+                    "end": "(\\1)",
+                    "endCaptures": {
+                        "1": { "name": "punctuation.definition.comment.atmos" }
+                    },
+                    "patterns": [
+                        { "include": "#todo" }
+                    ]
+                },
+                {
+                    "name": "comment.line.double-semicolon.atmos",
+                    "begin": ";;",
+                    "beginCaptures": {
+                        "0": { "name": "punctuation.definition.comment.atmos" }
+                    },
+                    "end": "$",
+                    "patterns": [
+                        { "include": "#todo" }
+                    ]
+                }
+            ]
+        },
+        "escape": {
+            "match": "\\\\(?:x[0-9A-Fa-f]{2}|[0-9]{1,3}|.)",
+            "name": "constant.character.escape.atmos"
+        },
+        "strings": {
+            "patterns": [
+                {
+                    "name": "string.quoted.triple.atmos",
+                    "begin": "(\"\"\"(?:\"\")*)",
+                    "beginCaptures": {
+                        "1": { "name": "punctuation.definition.string.begin.atmos" }
+                    },
+                    "end": "(\\1)",
+                    "endCaptures": {
+                        "1": { "name": "punctuation.definition.string.end.atmos" }
+                    }
+                },
+                {
+                    "match": "\"\"(?!\")",
+                    "name": "string.quoted.double.atmos"
+                },
+                {
+                    "name": "string.quoted.double.atmos",
+                    "begin": "\"(?!\"\")",
+                    "beginCaptures": {
+                        "0": { "name": "punctuation.definition.string.begin.atmos" }
+                    },
+                    "end": "\"|$",
+                    "endCaptures": {
+                        "0": { "name": "punctuation.definition.string.end.atmos" }
+                    },
+                    "patterns": [
+                        { "include": "#escape" }
+                    ]
+                }
+            ]
+        },
+        "bytes": {
+            "patterns": [
+                {
+                    "match": "(')(\\\\(?:x[0-9A-Fa-f]{2}|[0-9]{1,3}|.))(')",
+                    "captures": {
+                        "1": { "name": "punctuation.definition.character.begin.atmos" },
+                        "2": { "name": "constant.character.escape.atmos" },
+                        "3": { "name": "punctuation.definition.character.end.atmos" }
+                    }
+                },
+                {
+                    "match": "(')([^\\\\'])(')",
+                    "captures": {
+                        "1": { "name": "punctuation.definition.character.begin.atmos" },
+                        "2": { "name": "constant.character.atmos" },
+                        "3": { "name": "punctuation.definition.character.end.atmos" }
+                    }
+                }
+            ]
+        },
+        "nat-var": {
+            "match": "\\$[A-Za-z_][A-Za-z0-9_]*(?::(?:text|int|number)\\b)?",
+            "name": "variable.other.interpolated.atmos"
+        },
+        "natives": {
+            "patterns": [
+                {
+                    "match": "``(?!`)",
+                    "name": "punctuation.definition.raw.atmos"
+                },
+                {
+                    "name": "meta.embedded.block.c.atmos",
+                    "begin": "(```(?:``)*)(:[A-Za-z_][A-Za-z0-9_.]*)?",
+                    "beginCaptures": {
+                        "1": { "name": "punctuation.definition.raw.atmos" },
+                        "2": { "name": "storage.type.native.atmos" }
+                    },
+                    "end": "(\\1)",
+                    "endCaptures": {
+                        "1": { "name": "punctuation.definition.raw.atmos" }
+                    },
+                    "patterns": [
+                        { "include": "#nat-var" },
+                        { "include": "source.c" }
+                    ]
+                },
+                {
+                    "name": "meta.embedded.inline.c.atmos",
+                    "begin": "(`)(?!``)(:[A-Za-z_][A-Za-z0-9_.]*)?",
+                    "beginCaptures": {
+                        "1": { "name": "punctuation.definition.raw.atmos" },
+                        "2": { "name": "storage.type.native.atmos" }
+                    },
+                    "end": "(`)|(?=$)",
+                    "endCaptures": {
+                        "1": { "name": "punctuation.definition.raw.atmos" }
+                    },
+                    "patterns": [
+                        { "include": "#nat-var" },
+                        { "include": "source.c" }
+                    ]
+                }
+            ]
+        },
+        "labels": {
+            "match": "::[A-Za-z_][A-Za-z0-9_]*::",
+            "name": "entity.name.label.atmos"
+        },
+        "tags": {
+            "match": ":[A-Za-z0-9_.]+",
+            "name": "entity.name.type.tag.atmos"
+        },
+        "func-decl": {
+            "match": "(?<!\\.)\\b(func|task)\\s+([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)",
+            "captures": {
+                "1": { "name": "storage.type.function.atmos" },
+                "2": { "name": "entity.name.function.atmos" }
+            }
+        },
+        "import-std": {
+            "begin": "(?<!\\.)\\b(import)\\b",
+            "beginCaptures": {
+                "1": { "name": "keyword.control.import.atmos" }
+            },
+            "end": "(?=;|;;|$|\"|\\(|\\)|\\[|\\]|\\{|\\})",
+            "patterns": [
+                {
+                    "match": "\\b(?:math|string|vector|iter|io|os|to|is|data|bit)\\b",
+                    "name": "support.class.module.atmos"
+                },
+                {
+                    "match": ",",
+                    "name": "punctuation.separator.atmos"
+                }
+            ]
+        },
+        "stdlib": {
+            "patterns": [
+                {
+                    "match": "(?<!\\.)\\b(math)(\\.)(abs|acos|asin|atan2|atan|ceil|clamp|cos|exp|floor|huge|log|max|min|pi|pow|randomseed|random|sin|sqrt|tan)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(string)(\\.)(lower|upper)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(vector)(\\.)(clear|find|insert|join|remove|repeat|reverse|slices|slice|sort)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(iter)(\\.)(all|any|chain|count|cycle|dedup|drop|filter|flatten|fold|group|index|iv|i|join|kv|k|map|max|min|mul|nth|nv|n|orbit|partition|random|range|run|scan|slices|slide|split|sum|table|take|unzip|vector|v|zip)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(io)(\\.)(close|lines|open|read|write)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(os)(\\.)(clock|date|exit|getenv|remove|time)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(to)(\\.)(bytes|number|stringf|string|table|tag|vector)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(is)(\\.)(deep|dot|in|sub|sup|tag|type)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(data)(\\.)(copy|dump|freeze|loadx|load|path|unfreeze)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(raw)(\\.)(equal|print|to\\.bytes|to\\.number|to\\.stringf|to\\.string|to\\.table|to\\.tag|to\\.vector)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(bit)(\\.)(and|not|or|shl|shr|xor)\\b",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "support.function.atmos" }
+                    }
+                },
+                {
+                    "match": "(?<!\\.)\\b(math|string|vector|iter|io|os|to|is|data|raw|bit)(\\.)([A-Za-z_][A-Za-z0-9_]*)",
+                    "captures": {
+                        "1": { "name": "support.class.module.atmos" },
+                        "2": { "name": "punctuation.accessor.atmos" },
+                        "3": { "name": "meta.field.atmos" }
+                    }
+                }
+            ]
+        },
+        "fields": {
+            "match": "(\\.)([A-Za-z_][A-Za-z0-9_]*)",
+            "captures": {
+                "1": { "name": "punctuation.accessor.atmos" },
+                "2": { "name": "meta.field.atmos" }
+            }
+        },
+        "keywords": {
+            "patterns": [
+                {
+                    "match": "\\b(?:if|ifs|else|match)\\b",
+                    "name": "keyword.control.conditional.atmos"
+                },
+                {
+                    "match": "\\b(?:loop|while|until|break|skip)\\b",
+                    "name": "keyword.control.loop.atmos"
+                },
+                {
+                    "match": "\\b(?:catch|throw)\\b",
+                    "name": "keyword.control.exception.atmos"
+                },
+                {
+                    "match": "\\bimport\\b",
+                    "name": "keyword.control.import.atmos"
+                },
+                {
+                    "match": "\\b(?:val|var|pin|unpin|func|task|tasks|move|share|unshare)\\b",
+                    "name": "storage.type.atmos"
+                },
+                {
+                    "match": "\\b(?:abort|await|context|defer|do|emit|escape|in|mute|on|par|return|set|solo|spawn|stage|test|thread|lock|goto|watching|where|with)\\b",
+                    "name": "keyword.control.atmos"
+                },
+                {
+                    "match": "\\b(?:true|false)\\b",
+                    "name": "constant.language.boolean.atmos"
+                },
+                {
+                    "match": "\\bnil\\b",
+                    "name": "constant.language.null.atmos"
+                },
+                {
+                    "match": "\\b(?:it|super|Super)\\b",
+                    "name": "variable.language.atmos"
+                }
+            ]
+        },
+        "builtins": {
+            "match": "\\b(?:print|type|tag|assert|_G)\\b",
+            "name": "support.function.builtin.atmos"
+        },
+        "numbers": {
+            "patterns": [
+                {
+                    "match": "\\b(?:\\d+(?:\\.\\d+)?(?:day|h|min|s|ms|us))+\\b",
+                    "name": "constant.numeric.clock.atmos"
+                },
+                {
+                    "match": "\\b0[xX][0-9A-Fa-f]+(?:\\.[0-9A-Fa-f]+)?(?:[pP][+-]?\\d+)?\\b",
+                    "name": "constant.numeric.hex.atmos"
+                },
+                {
+                    "match": "\\b\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b",
+                    "name": "constant.numeric.decimal.atmos"
+                }
+            ]
+        },
+        "operators": {
+            "patterns": [
+                {
+                    "match": "(?<!&)&(?!&|=)",
+                    "name": "storage.modifier.const.atmos"
+                },
+                {
+                    "match": "<--|<-|-->|->",
+                    "name": "keyword.operator.pipe.atmos"
+                },
+                {
+                    "match": "=>",
+                    "name": "keyword.operator.arrow.atmos"
+                },
+                {
+                    "match": "@[+#]?",
+                    "name": "keyword.operator.index.atmos"
+                },
+                {
+                    "match": "\\\\",
+                    "name": "storage.type.function.lambda.atmos"
+                },
+                {
+                    "match": "[-+*/%<>=|&?!#~^]+",
+                    "name": "keyword.operator.atmos"
+                },
+                {
+                    "match": "(?:\\.\\.\\.|[\\[\\]{}(),;])",
+                    "name": "punctuation.separator.atmos"
+                }
+            ]
+        }
+    }
+}

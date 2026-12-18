@@ -1,0 +1,76 @@
+{
+    "name": "atmos",
+    "displayName": "Atmos",
+    "description": "Syntax highlighting for the Atmos programming language, including embedded C and environment APIs.",
+    "version": "0.1.0",
+    "publisher": "ia-atmos",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/ia-atmos/lang"
+    },
+    "engines": {
+        "vscode": "^1.60.0"
+    },
+    "categories": [
+        "Programming Languages"
+    ],
+    "activationEvents": [
+        "onLanguage:atmos"
+    ],
+    "main": "./extension.js",
+    "contributes": {
+        "languages": [
+            {
+                "id": "atmos",
+                "aliases": [
+                    "Atmos",
+                    "atmos"
+                ],
+                "extensions": [
+                    ".atm"
+                ],
+                "filenames": [
+                    "main.cfg",
+                    "env.cfg"
+                ],
+                "configuration": "./language-configuration.json"
+            }
+        ],
+        "grammars": [
+            {
+                "language": "atmos",
+                "scopeName": "source.atmos",
+                "path": "./syntaxes/atmos.tmLanguage.json",
+                "embeddedLanguages": {
+                    "meta.embedded.block.c.atmos": "c",
+                    "meta.embedded.inline.c.atmos": "c"
+                }
+            },
+            {
+                "scopeName": "atmos.native.injection",
+                "path": "./syntaxes/atmos-native-injection.tmLanguage.json",
+                "injectTo": [
+                    "source.atmos"
+                ]
+            }
+        ],
+        "configuration": {
+            "title": "Atmos",
+            "properties": {
+                "atmos.highlightEnv": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Highlight the API of environments declared in the project's .cfg files (similar to etc/vim/autoload/atmos/env.vim)."
+                },
+                "atmos.envDirs": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "default": [],
+                    "description": "Fallback directories to search for environment directories when a path in a .cfg file is missing."
+                }
+            }
+        }
+    }
+}
