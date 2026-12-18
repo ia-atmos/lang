@@ -2226,3 +2226,18 @@ test-cfgs 96; TSan 8 cases 0 warnings; port compile identical to main
 with `goto :x`; a migrated scratch copy passes 26/26 traces, patch
 kept in atmos-lang's scratchpad, g31/doom-231.patch), sdl-flare
 (data.path reads), pico-endless (data.at, saved paths change format).
+
+## 2026-12-18: an emit at a place, the second traversal skips the place (merged 767899e6)
+The author's "3.4" of the order of `emit @t`. The first traversal, inside
+the place, also awakes who awaits at the place from inside it (`await
+@pub :X`), in the order of the tree; the second one, from the owner,
+skips the subtree of the place. Who awaits from outside sees the place
+after its reaction, as before. Change: a `await @t :X` inside `t` wakes
+in the first traversal, before a reaction of `t` that would end it (it
+was lost before). Callgrind, 1000 emits: 300 kids in the place, -17.4%;
+with 10 sibling tasks of 300 kids, -7.9%. Case at-order-01; manual,
+events at a place. Merged on the author's "sim, merge emitprune". Gate:
+asan make test 0 fail (19 fsanitize), test-cfgs 96; TSan 8 cases 0
+warnings; doom (migrated scratch copy) 26 traces; env-sdl, sdl-pingus
+pass; sdl-tux, sdl-flare as main. The prototype of a single traversal
+(branch emit1, the author's "3.3") was not taken.
