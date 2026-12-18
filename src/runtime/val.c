@@ -740,6 +740,41 @@ static void tg_init (void) {
 
 static uint32_t tag_id_ (AVal s);
 
+static const char* TYPE_NAMES[] = {
+    "nil",
+    "boolean",
+    "number",
+    "number.integer",
+    "number.float",
+    "bytes",
+    "tag",
+    "tag.goto",
+    "table",
+    "function",
+    "task",
+    "xtask",
+    "xtask.running",
+    "xtask.suspended",
+    "xtask.done",
+    "tasks",
+    "native",
+    "slice",
+    "slice.bytes",
+    "slice.table",
+    "box",
+    "dead",
+    "dead.xtask",
+    "dead.bytes",
+    "dead.table",
+    "dead.function",
+    "dead.task",
+    "dead.tasks",
+    "dead.native",
+    "dead.slice",
+    "dead.slice.bytes",
+    "dead.slice.table"
+};
+
 uint32_t a_tag_id (AVal s) {
     if (s.type != A_TAG) {
         return 0;
@@ -756,6 +791,14 @@ uint32_t a_tag_id (AVal s) {
 
 static uint32_t tag_id_ (AVal s) {
     AObj* o = s.u.o;
+    static int boot = 0;
+    if (!boot) {
+        // the types first, at their fixed indexes (A_TY_*)
+        boot = 1;
+        for (size_t k=0; k<sizeof(TYPE_NAMES)/sizeof(TYPE_NAMES[0]); k++) {
+            a_tagz(TYPE_NAMES[k]);      // the registry holds it
+        }
+    }
     if (o->tag != 0) {
         return o->tag;
     }
@@ -1086,6 +1129,43 @@ int a_is_dead (AVal v) {
 // in scope); a value whose block ended is `dead.<kind>` (`dead.table`,
 // `dead.xtask` for a task out of scope, atmos-slices#11g), under `:dead`;
 // a number is `number.integer` or `number.float` (atmos-libs#18a).
+uint32_t a_type_id (AVal v) {
+    switch (v.type) {
+        case A_NIL:  return A_TY_NIL;
+        case A_BOOL: return A_TY_BOOLEAN;
+        case A_INT:  return A_TY_NUMBER_INTEGER;
+        case A_NUM:  return A_TY_NUMBER_FLOAT;
+        case A_BOX:  return A_TY_BOX;
+        case A_TAG:  return A_GTAG_IS(v) ? A_TY_TAG_GOTO : A_TY_TAG;
+        case A_SLICE:
+            if (a_is_dead_i(v)) {
+                return A_SLICE_BYTES(v) ? A_TY_DEAD_SLICE_BYTES : A_TY_DEAD_SLICE_TABLE;
+            }
+            return A_SLICE_BYTES(v) ? A_TY_SLICE_BYTES : A_TY_SLICE_TABLE;
+        case A_XTASK:
+            if (A_TASK_OF(v)->gone) {
+                return A_TY_DEAD_XTASK;
+            }
+            switch (A_TASK_OF(v)->status) {
+                case T_RUNNING:   return A_TY_XTASK_RUNNING;
+                case T_SUSPENDED: return A_TY_XTASK_SUSPENDED;
+                default:          return A_TY_XTASK_DONE;
+            }
+        default:
+            break;
+    }
+    int dead = a_is_dead(v);
+    switch (v.type) {
+        case A_STR:   return dead ? A_TY_DEAD_BYTES    : A_TY_BYTES;
+        case A_TAB:   return dead ? A_TY_DEAD_TABLE    : A_TY_TABLE;
+        case A_FUNC:  return dead ? A_TY_DEAD_FUNCTION : A_TY_FUNCTION;
+        case A_TASK:  return dead ? A_TY_DEAD_TASK     : A_TY_TASK;
+        case A_TASKS: return dead ? A_TY_DEAD_TASKS    : A_TY_TASKS;
+        case A_NAT:   return dead ? A_TY_DEAD_NATIVE   : A_TY_NATIVE;
+        default:      return A_TY_NONE;
+    }
+}
+
 const char* a_typename_sub (AVal v) {
     if (v.type == A_INT) {
         return "number.integer";

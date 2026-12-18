@@ -31,29 +31,16 @@ int a_is_type (AVal v, AVal t) {
     if (t.type != A_TAG) {
         return 0;
     }
-    AStr* st = A_STR_OF(t);
-    // the first letter of the type is that of its subtypes: most tags
-    // (`:Key`, `:X.Y`) are not a type, and stop here
-    static const char FIRST[] = {
-        [A_NIL]='n', [A_BOOL]='b', [A_INT]='n', [A_NUM]='n', [A_STR]='b',
-        [A_TAG]='t', [A_TAB]='t', [A_FUNC]='f', [A_TASK]='t', [A_XTASK]='x',
-        [A_TASKS]='t', [A_NAT]='n', [A_SLICE]='s', [A_BOX]='b'
-    };
-    if (st->len == 0) {
+    // the types are the first tags (A_TY_*): any other tag stops here
+    uint32_t j = t.u.o->tag;
+    if (j==0 || j>A_TY_LAST) {
         return 0;
     }
-    if (FIRST[v.type] != st->s[0]) {
-        // `:dead.<kind>` (atmos-slices#11g): only a dead value; other
-        // tags with a `d` (`:draw`) stop at the text
-        if (st->s[0]!='d' || !a_is_dead_i(v) || st->len<4 ||
-            memcmp(st->s,"dead",4) || (st->len>4 && st->s[4]!='.')) {
-            return 0;
-        }
+    uint32_t i = a_type_id(v);
+    while (i > j) {
+        i = a_tag_parents[i];
     }
-    const char* type = a_typename_sub(v);
-    size_t n = strlen(type);
-    return (n >= st->len) && !memcmp(type, st->s, st->len) &&
-           (type[st->len]=='\0' || type[st->len]=='.');
+    return i == j;
 }
 
 // is.tag(v, t): `v` has a tag, and `t` is it or a dot prefix of it.

@@ -306,6 +306,48 @@ AVal a_tag_str (uint32_t id);
 // with no bytes.
 extern uint32_t* a_tag_parents;
 
+// The types and their subtypes are the first tags registered, in this
+// order, so that a test of a type compares indexes (atmos-tag T1).
+enum {
+    A_TY_NONE = 0,
+    A_TY_NIL,
+    A_TY_BOOLEAN,
+    A_TY_NUMBER,
+    A_TY_NUMBER_INTEGER,
+    A_TY_NUMBER_FLOAT,
+    A_TY_BYTES,
+    A_TY_TAG,
+    A_TY_TAG_GOTO,
+    A_TY_TABLE,
+    A_TY_FUNCTION,
+    A_TY_TASK,
+    A_TY_XTASK,
+    A_TY_XTASK_RUNNING,
+    A_TY_XTASK_SUSPENDED,
+    A_TY_XTASK_DONE,
+    A_TY_TASKS,
+    A_TY_NATIVE,
+    A_TY_SLICE,
+    A_TY_SLICE_BYTES,
+    A_TY_SLICE_TABLE,
+    A_TY_BOX,
+    A_TY_DEAD,
+    A_TY_DEAD_XTASK,
+    A_TY_DEAD_BYTES,
+    A_TY_DEAD_TABLE,
+    A_TY_DEAD_FUNCTION,
+    A_TY_DEAD_TASK,
+    A_TY_DEAD_TASKS,
+    A_TY_DEAD_NATIVE,
+    A_TY_DEAD_SLICE,
+    A_TY_DEAD_SLICE_BYTES,
+    A_TY_DEAD_SLICE_TABLE,
+    A_TY_LAST = A_TY_DEAD_SLICE_TABLE
+};
+
+// The index of the type of `v`, with its subtype (a_typename_sub).
+uint32_t a_type_id (AVal v);
+
 // `t` is `p`, or `p` and a dot and more (is.dot of two tags).
 static inline int a_tag_under (AVal t, AVal p) {
     uint32_t i = t.u.o->tag;
