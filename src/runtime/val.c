@@ -699,31 +699,34 @@ AVal a_nat (void* ptr, void (*fin)(void*), const char* kind) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // The registry: TAGS[i] is the tag of index i (i>0), with a
-// reference; the tag's own header holds i. Every tag is registered when
+// reference, in the order of registration. Every tag is registered when
 // it is made, so no tag is ever collected, computed ones included
 // (atmos-const, the author 2026-12-04: "seria nunca coletar, mesmo para
 // tags calculadas"). TEXTS[i] is its text (`:x`, `:"a b"`), made at the
 // first conversion and kept, so that a tag converts with no allocation.
+// KIDS[i] counts its children so far.
+//
+// A tag is known by its CODE (atmos-tag#7, #8b): its place in the
+// hierarchy as groups of bits, read from the high bits down, 16/8/5/3
+// (a root, then three levels). The tag's own header and the header of
+// every object it tags hold the code; CODES maps a code to the index
+// in the registry, a table of Atmos (the author 2026-12-18). The types
+// have the root and the first level zero, so that the code of a type is
+// one byte, 5 bits of type and 3 of subtype (atmos-tag#10a).
 static AVal*    TAGS  = NULL;
 static AVal*    TEXTS = NULL;
+static uint32_t* KIDS = NULL;
 static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
-uint32_t*       a_tag_parents = NULL;
-uint32_t*       a_tag_codes   = NULL;
-uint32_t*       a_tag_masks   = NULL;
-static uint32_t* KIDS = NULL;       // the children of each tag, so far
+static ATab*    CODES = NULL;
 
-// The groups of bits of a code, from the lowest: a root, then three
-// levels (atmos-tag#7, the author 2026-12-18: 16/8/5/3). The types
-// take the last two groups, with the first two zero (a_tag_in_types).
-#define TY_MASK  0x1FFFFFFFu        // the bits of a type, with no subtype
-#define TY_SHIFT 24
-#define SUB_SHIFT 29
-static const uint32_t LEVEL_SHIFT[] = { 0, 16, 24, 29, 32 };
+// The code of the types, by A_TY_*, filled at the first registration.
+static uint32_t TY_CODE[A_TY_LAST + 1];
 
 // With threads (atmos-threads#8.2): the registry is written under a
-// mutex, read with none; so it never moves (a capacity fixed at its
-// start), and the index of a tag is published last (release / acquire).
+// mutex, and CODES (which may grow) is read under it too; TAGS never
+// moves (a capacity fixed at its start), and the code of a tag is
+// published last (release / acquire).
 #ifdef ATM_THREAD
 #include <pthread.h>
 // recursive: a registration registers its parent (`a_tagn` registers
@@ -772,7 +775,6 @@ static const char* TYPE_NAMES[] = {
     "box"
 };
 
-
 uint32_t a_tag_id (AVal s) {
     if (s.type != A_TAG) {
         return 0;
@@ -787,28 +789,85 @@ uint32_t a_tag_id (AVal s) {
     return id;
 }
 
+// The index in the registry of a code (0 for none).
+static uint32_t code_idx (uint32_t c) {
+    if (c==0 || CODES==NULL) {
+        return 0;
+    }
+    AVal i = a_tab_get(CODES, a_int(c));
+    return (i.type == A_INTEGER) ? (uint32_t) i.u.i : 0;
+}
+
+static void tag_full (const char* what, AVal p) {
+    fflush(stdout);
+    if (p.type == A_NIL) {
+        fprintf(stderr, "==> ERROR:\n==> invalid tag : too many %s\n", what);
+    } else {
+        fprintf(stderr, "==> ERROR:\n==> invalid tag : too many %s under :%s\n",
+            what, A_TAG_OF(p)->s);
+    }
+    exit(1);
+}
+
+// The code of the next child of the tag of code `p` (0 for a root): in
+// the group under the lowest one of `p` that is not zero.
+static uint32_t tag_child (uint32_t p, int type) {
+    uint32_t pi = code_idx(p);
+    uint32_t n  = ++KIDS[pi];
+    AVal     pt = TAGS[pi];
+    if (type) {
+        // a type of the program, at the first registration
+        if (n >= (1u << 5)) {
+            tag_full("types", pt);
+        }
+        return n << 3;
+    }
+    if (p == 0) {
+        if (n >= (1u << 16)) {
+            tag_full("tags", pt);
+        }
+        return n << 16;
+    }
+    if (p & 0x7u) {
+        fflush(stdout);
+        fprintf(stderr, "==> ERROR:\n==> invalid tag : more than 4 levels : under :%s\n",
+            A_TAG_OF(pt)->s);
+        exit(1);
+    }
+    uint32_t shift = (p & 0xF8u) ? 0 : (p & 0xFF00u) ? 3 : (p < 256) ? 0 : 8;
+    uint32_t width = (p & 0xF8u) ? 3 : (p & 0xFF00u) ? 5 : (p < 256) ? 3 : 8;
+    if (n >= (1u << width)) {
+        tag_full("tags", pt);
+    }
+    return p | (n << shift);
+}
+
 static uint32_t tag_id_ (AVal s) {
     AObj* o = s.u.o;
     static int boot = 0;
+    static int type = 0;
     if (!boot) {
-        // the types first, at their fixed indexes (A_TY_*)
         boot = 1;
-        uint32_t ty = 0;
+        TAGS  = malloc(sizeof(AVal));       // index 0: no tag
+        TEXTS = malloc(sizeof(AVal));
+        KIDS  = malloc(sizeof(uint32_t));
+        TAGS[0] = TEXTS[0] = a_nil();
+        KIDS[0] = 0;
+        CTAGS = 1;
+        CODES = A_TABLE_OF(a_tab());
+        // the types first, at their codes apart (A_TY_*)
         for (size_t k=0; k<sizeof(TYPE_NAMES)/sizeof(TYPE_NAMES[0]); k++) {
+            type = (strchr(TYPE_NAMES[k], '.') == NULL);
             AVal t = a_tagz(TYPE_NAMES[k]);     // the registry holds it
-            if (strchr(TYPE_NAMES[k], '.') == NULL) {
-                // a type: its code is apart, with its subtypes under it
-                uint32_t i = t.u.o->tag;
-                a_tag_codes[i] = (++ty) << TY_SHIFT;
-                a_tag_masks[i] = TY_MASK;
-            }
+            TY_CODE[k+1] = t.u.o->tag;
             a_dec(t);
         }
+        type = 0;
     }
     if (o->tag != 0) {
         return o->tag;
     }
-    // the parent first, so that it has a smaller index (a_tag_under)
+    // the parent first, which gives the place of its code
     uint32_t parent = 0;
     AStr* x = A_TAG_OF(s);
     const char* dot = NULL;
@@ -818,7 +877,9 @@ static uint32_t tag_id_ (AVal s) {
             break;
         }
     }
+    int ty = type;
     if (dot != NULL) {
+        type = 0;
         AVal p = a_tagn(x->s, dot - x->s);
         parent = tag_id_(p);                // registers it
         a_dec(p);                           // the registry holds it
@@ -826,9 +887,9 @@ static uint32_t tag_id_ (AVal s) {
     if (o->tag != 0) {
         return o->tag;
     }
-    if (NTAGS == CTAGS || TAGS == NULL) {
+    if (NTAGS == CTAGS) {
 #ifdef ATM_THREAD
-        if (TAGS != NULL) {
+        if (CTAGS > 1) {
             fflush(stdout);
             fprintf(stderr, "==> ERROR:\n==> too many tags : %u with threads\n",
                 (unsigned) TG_CAP);
@@ -836,70 +897,35 @@ static uint32_t tag_id_ (AVal s) {
         }
         CTAGS = TG_CAP;
 #else
-        CTAGS = (CTAGS == 0) ? 64 : 2*CTAGS;
+        CTAGS = (CTAGS < 64) ? 64 : 2*CTAGS;
 #endif
         TAGS  = realloc(TAGS,  CTAGS * sizeof(AVal));
         TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
-        a_tag_parents = realloc(a_tag_parents, CTAGS * sizeof(uint32_t));
-        a_tag_codes   = realloc(a_tag_codes,   CTAGS * sizeof(uint32_t));
-        a_tag_masks   = realloc(a_tag_masks,   CTAGS * sizeof(uint32_t));
-        KIDS          = realloc(KIDS,          CTAGS * sizeof(uint32_t));
-        TAGS[0]  = a_nil();
-        TEXTS[0] = a_nil();
-        a_tag_parents[0] = 0;
-        a_tag_codes[0] = 0;
-        a_tag_masks[0] = 0;
-        KIDS[0] = 0;
+        KIDS  = realloc(KIDS,  CTAGS * sizeof(uint32_t));
     }
-    // its code: under a type, the next subtype (the last 3 bits)
-    if (parent!=0 && (a_tag_codes[parent] & 0xFFFFu)==0) {
-        uint32_t slot = ++KIDS[parent];
-        if (a_tag_masks[parent]!=TY_MASK || slot>=(1u << (32-SUB_SHIFT))) {
-            fflush(stdout);
-            fprintf(stderr, "==> ERROR:\n==> invalid tag : too many tags under :%s\n",
-                A_TAG_OF(TAGS[parent])->s);
-            exit(1);
-        }
-        a_tag_codes[NTAGS] = a_tag_codes[parent] | (slot << SUB_SHIFT);
-        a_tag_masks[NTAGS] = 0xFFFFFFFFu;
-        KIDS[NTAGS] = 0;
-        goto coded;
-    }
-    // else, the next child of its parent, in the group of its level
-    uint32_t lvl = 0;
-    for (uint32_t q=parent; q!=0; q=a_tag_parents[q]) {
-        lvl++;
-    }
-    if (lvl >= 4) {
-        fflush(stdout);
-        fprintf(stderr, "==> ERROR:\n==> invalid tag : more than 4 levels : %s\n",
-            A_TAG_OF(s)->s);
-        exit(1);
-    }
-    uint32_t width = LEVEL_SHIFT[lvl+1] - LEVEL_SHIFT[lvl];
-    uint32_t slot  = ++KIDS[parent];
-    if (slot >= (1u << width)) {
-        fflush(stdout);
-        fprintf(stderr, "==> ERROR:\n==> invalid tag : too many tags under %s%s : %u\n",
-            (parent==0) ? "the root" : ":",
-            (parent==0) ? "" : A_TAG_OF(TAGS[parent])->s, (unsigned) slot);
-        exit(1);
-    }
-    a_tag_codes[NTAGS] = a_tag_codes[parent] | (slot << LEVEL_SHIFT[lvl]);
-    a_tag_masks[NTAGS] = (LEVEL_SHIFT[lvl+1] == 32) ? 0xFFFFFFFFu
-                       : ((1u << LEVEL_SHIFT[lvl+1]) - 1);
-    KIDS[NTAGS] = 0;
-coded:
+    uint32_t code = tag_child(parent, ty && dot==NULL);
     a_inc(s);
     TAGS[NTAGS]  = s;
     TEXTS[NTAGS] = a_nil();
-    a_tag_parents[NTAGS] = parent;
-    TG_SET(o, NTAGS);
-    return NTAGS++;
+    KIDS[NTAGS]  = 0;
+    a_tab_set(CODES, a_int(code), a_int(NTAGS));
+    NTAGS++;
+    TG_SET(o, code);
+    return code;
+}
+
+uint32_t a_type_code (uint32_t ty) {
+    return TY_CODE[ty];
 }
 
 AVal a_tag_str (uint32_t id) {
-    return (id == 0) ? a_nil() : TAGS[id];
+    if (id == 0) {
+        return a_nil();
+    }
+    TG_LOCK();
+    AVal t = TAGS[code_idx(id)];
+    TG_UNLOCK();
+    return t;
 }
 
 int a_tag_isname (const char* s, size_t n) {
@@ -913,8 +939,9 @@ int a_tag_isname (const char* s, size_t n) {
 }
 
 AVal a_tag_text (AVal t) {
-    uint32_t id = a_tag_id(t);
+    uint32_t code = a_tag_id(t);
     TG_LOCK();
+    uint32_t id = code_idx(code);
     if (TEXTS[id].type == A_NIL) {
         AStr* x = A_TAG_OF(t);
         if (x->s[0] == ':') {

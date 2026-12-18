@@ -309,18 +309,12 @@ static inline AVal a_obj (AObj* o) {
 // change their tag; a function or a task prototype has the tag it was
 // created with; a native has its C kind; the other values have none.
 
-// The index of the tag `s` (an A_TAG), registered at its first use; 0
+// The code of the tag `s` (an A_TAG), registered at its first use; 0
 // for nil, or for any other value.
 uint32_t a_tag_id (AVal s);
 
-// The tag of the index (borrowed): a tag, or nil for 0.
+// The tag of the code (borrowed): a tag, or nil for 0.
 AVal a_tag_str (uint32_t id);
-
-// The hierarchy of tags, by index (atmos#98): the parent of `:a.b.c` is
-// `:a.b` (its name up to the last dot), and `:a` has none (0). Filled when
-// a tag is registered, so that a test of the hierarchy compares indexes,
-// with no bytes.
-extern uint32_t* a_tag_parents;
 
 // The types and their subtypes are the first tags registered, in this
 // order (atmos-tag#6). Their codes are apart from those of the other
@@ -354,23 +348,26 @@ enum {
 // The index of the type of `v`, with its subtype (a_typename_sub).
 uint32_t a_type_id (AVal v);
 
-// The code of each tag, by index (atmos-tag T2): its position in the
-// hierarchy as groups of bits, 16/7/5/4 from the lowest (a root, then up
-// to three levels), so that `t` is under `p` when the code of `t`, with
-// the bits of `p`'s levels only, is the code of `p`. a_tag_masks[i] keeps
-// the bits of the levels of the tag of index i.
-extern uint32_t* a_tag_codes;
-extern uint32_t* a_tag_masks;
+// The mask of the levels of a code (atmos-tag#7): its bits down to its
+// lowest group that is not zero (16/8/5/3, from the high bits).
+static inline uint32_t a_tag_mask (uint32_t c) {
+    return (c & 0x7u)    ? 0xFFFFFFFFu :
+           (c & 0xF8u)   ? ~0x7u :
+           (c & 0xFF00u) ? ~0xFFu : ~0xFFFFu;
+}
 
-// The index `i` is `j`, or a tag under it.
+// The code `i` is `j`, or a code under it.
 static inline int a_tag_under_i (uint32_t i, uint32_t j) {
-    return (a_tag_codes[i] & a_tag_masks[j]) == a_tag_codes[j];
+    return (i & a_tag_mask(j)) == j;
 }
 
 // `t` is `p`, or `p` and a dot and more (is.dot of two tags).
 static inline int a_tag_under (AVal t, AVal p) {
     return a_tag_under_i(t.u.o->tag, p.u.o->tag);
 }
+
+// The code of the type A_TY_* (a byte: 5 bits of type, 3 of subtype).
+uint32_t a_type_code (uint32_t ty);
 
 // The text of the tag `t` (borrowed): `:x`, or `:"a b"` for a name that
 // is not made of letters, digits, `_` and `.` (atmos-strings#17a).
