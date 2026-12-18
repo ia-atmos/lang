@@ -1067,6 +1067,13 @@ AFloat a_cnum_x (AVal v, const char* x, AStatus* st);
 #define a_cint(v,x) a_cint_st((v), (x), &st)
 #define a_cnum(v,x) a_cnum_st((v), (x), &st)
 
+// a_cptr(v, "x"): the pointer `v` (atmos#224) as a C `void*`, for native
+// code, as a_cint: on a value that is not a pointer, it sets `st` to the
+// error, unless `st` holds one already, and gives NULL. `$x:pointer` in a
+// native literal is `a_cptr($x, "x")`. a_cptr_x is its slow path.
+void* a_cptr_x (AVal v, const char* x, AStatus* st);
+#define a_cptr(v,x) a_cptr_st((v), (x), &st)
+
 
 // A captured mutable variable lives in a box, shared by the function
 // that declares it and by the closures that capture it.
@@ -1963,6 +1970,14 @@ static inline AFloat a_cnum_st (AVal v, const char* x, AStatus* st) {
         return v.u.n;
     }
     return a_cnum_x(v, x, st);
+}
+
+// See a_cptr (atmos#224).
+static inline void* a_cptr_st (AVal v, const char* x, AStatus* st) {
+    if (v.type == A_PTR) {
+        return A_PTR_OF(v);
+    }
+    return a_cptr_x(v, x, st);
 }
 
 // set :out place = v: a place of an outer block refers to a task or a

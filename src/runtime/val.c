@@ -632,6 +632,14 @@ AFloat a_cnum_x (AVal v, const char* x, AStatus* st) {
     return 0;
 }
 
+void* a_cptr_x (AVal v, const char* x, AStatus* st) {
+    if (*st == A_OK) {
+        *st = a_error("invalid argument '%s' : expected native.pointer : got %s",
+            x, a_typename(v));
+    }
+    return NULL;
+}
+
 AVal a_slice_copy (AVal v) {
     AVal b = A_SLICE_BASE(v);
     int64_t off = A_SLICE_OFF(v);

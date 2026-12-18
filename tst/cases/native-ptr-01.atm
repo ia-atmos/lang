@@ -15,3 +15,9 @@ print(t@q, t@r)
 print(catch true { emit @p :x })
 print(catch true { await @p :x })
 print(catch true { tag(p, :X) })
+;; the typed read in a native literal
+func at (x) {
+    `:boolean $x:pointer == &A`
+}
+print(at(p), at(r))
+print(catch true { at(10) })

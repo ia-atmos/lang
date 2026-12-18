@@ -5,3 +5,5 @@ true
 false	invalid emit : invalid target
 false	invalid await : expected task, pool, native.resource, table, or bytes : got native.pointer
 false	invalid tag : unexpected native.pointer
+true	false
+false	invalid argument 'x' : expected native.pointer : got number
