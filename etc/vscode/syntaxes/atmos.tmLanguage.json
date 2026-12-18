@@ -162,7 +162,7 @@
         },
         "tags": {
             "match": ":[A-Za-z0-9_.]+",
-            "name": "entity.name.type.tag.atmos"
+            "name": "constant.language.tag.atmos"
         },
         "func-decl": {
             "match": "(?<!\\.)\\b(func|task)\\s+([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)",
@@ -343,15 +343,15 @@
             "patterns": [
                 {
                     "match": "\\b(?:\\d+(?:\\.\\d+)?(?:day|h|min|s|ms|us))+\\b",
-                    "name": "constant.numeric.clock.atmos"
+                    "name": "constant.language.clock.atmos"
                 },
                 {
                     "match": "\\b0[xX][0-9A-Fa-f]+(?:\\.[0-9A-Fa-f]+)?(?:[pP][+-]?\\d+)?\\b",
-                    "name": "constant.numeric.hex.atmos"
+                    "name": "constant.language.numeric.hex.atmos"
                 },
                 {
                     "match": "\\b\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b",
-                    "name": "constant.numeric.decimal.atmos"
+                    "name": "constant.language.numeric.decimal.atmos"
                 }
             ]
         },
