@@ -94,10 +94,14 @@ test-guide: all
 	tst/guide/check.py
 
 # The examples of exs/, run as exs/README.md shows.
+# tst/idioms.sh, the check of the idioms that the ports call in their CI
+test-idioms:
+	tst/idioms/check.sh
+
 test-exs: all
 	tst/exs/run.sh
 
-test: test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide test-exs
+test: test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide test-exs test-idioms
 
 # Every configuration of the runtime, from clean and with -Werror, in
 # build/cfgs (the libraries of build/ are not touched). Not part of
@@ -112,4 +116,4 @@ cfgs-all: $(BLD)/libatmos.a $(foreach c,$(CFGS),$(BLD)/libatmos$(c).a)
 clean:
 	rm -rf build
 
-.PHONY: all test test-cfgs cfgs-all test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide clean
+.PHONY: all test test-cfgs cfgs-all test-rt test-lex test-ast test-cases test-golden test-env test-cli test-guide test-exs test-idioms clean
