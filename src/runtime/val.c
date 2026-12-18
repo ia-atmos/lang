@@ -709,6 +709,13 @@ static AVal*    TEXTS = NULL;
 static uint32_t NTAGS = 1;
 static uint32_t CTAGS = 0;
 uint32_t*       a_tag_parents = NULL;
+uint32_t*       a_tag_codes   = NULL;
+uint32_t*       a_tag_masks   = NULL;
+static uint32_t* KIDS = NULL;       // the children of each tag, so far
+
+// The groups of bits of a code, from the lowest: a root, then three
+// levels (atmos-tag T2, the author 2026-12-18: 16/6/5/5).
+static const uint32_t LEVEL_SHIFT[] = { 0, 16, 22, 27, 32 };
 
 // With threads (atmos-threads#8.2): the registry is written under a
 // mutex, read with none; so it never moves (a capacity fixed at its
@@ -835,10 +842,40 @@ static uint32_t tag_id_ (AVal s) {
         TAGS  = realloc(TAGS,  CTAGS * sizeof(AVal));
         TEXTS = realloc(TEXTS, CTAGS * sizeof(AVal));
         a_tag_parents = realloc(a_tag_parents, CTAGS * sizeof(uint32_t));
+        a_tag_codes   = realloc(a_tag_codes,   CTAGS * sizeof(uint32_t));
+        a_tag_masks   = realloc(a_tag_masks,   CTAGS * sizeof(uint32_t));
+        KIDS          = realloc(KIDS,          CTAGS * sizeof(uint32_t));
         TAGS[0]  = a_nil();
         TEXTS[0] = a_nil();
         a_tag_parents[0] = 0;
+        a_tag_codes[0] = 0;
+        a_tag_masks[0] = 0;
+        KIDS[0] = 0;
     }
+    // its code: the next child of its parent, in the group of its level
+    uint32_t lvl = 0;
+    for (uint32_t q=parent; q!=0; q=a_tag_parents[q]) {
+        lvl++;
+    }
+    if (lvl >= 4) {
+        fflush(stdout);
+        fprintf(stderr, "==> ERROR:\n==> invalid tag : more than 4 levels : %s\n",
+            A_TAG_OF(s)->s);
+        exit(1);
+    }
+    uint32_t width = LEVEL_SHIFT[lvl+1] - LEVEL_SHIFT[lvl];
+    uint32_t slot  = ++KIDS[parent];
+    if (slot >= (1u << width)) {
+        fflush(stdout);
+        fprintf(stderr, "==> ERROR:\n==> invalid tag : too many tags under %s%s : %u\n",
+            (parent==0) ? "the root" : ":",
+            (parent==0) ? "" : A_TAG_OF(TAGS[parent])->s, (unsigned) slot);
+        exit(1);
+    }
+    a_tag_codes[NTAGS] = a_tag_codes[parent] | (slot << LEVEL_SHIFT[lvl]);
+    a_tag_masks[NTAGS] = (LEVEL_SHIFT[lvl+1] == 32) ? 0xFFFFFFFFu
+                       : ((1u << LEVEL_SHIFT[lvl+1]) - 1);
+    KIDS[NTAGS] = 0;
     a_inc(s);
     TAGS[NTAGS]  = s;
     TEXTS[NTAGS] = a_nil();

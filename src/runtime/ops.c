@@ -36,11 +36,7 @@ int a_is_type (AVal v, AVal t) {
     if (j==0 || j>A_TY_LAST) {
         return 0;
     }
-    uint32_t i = a_type_id(v);
-    while (i > j) {
-        i = a_tag_parents[i];
-    }
-    return i == j;
+    return a_tag_under_i(a_type_id(v), j);
 }
 
 // is.tag(v, t): `v` has a tag, and `t` is it or a dot prefix of it.

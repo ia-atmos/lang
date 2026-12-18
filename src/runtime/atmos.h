@@ -348,14 +348,22 @@ enum {
 // The index of the type of `v`, with its subtype (a_typename_sub).
 uint32_t a_type_id (AVal v);
 
+// The code of each tag, by index (atmos-tag T2): its position in the
+// hierarchy as groups of bits, 16/6/5/5 from the lowest (a root, then up
+// to three levels), so that `t` is under `p` when the code of `t`, with
+// the bits of `p`'s levels only, is the code of `p`. a_tag_masks[i] keeps
+// the bits of the levels of the tag of index i.
+extern uint32_t* a_tag_codes;
+extern uint32_t* a_tag_masks;
+
+// The index `i` is `j`, or a tag under it.
+static inline int a_tag_under_i (uint32_t i, uint32_t j) {
+    return (a_tag_codes[i] & a_tag_masks[j]) == a_tag_codes[j];
+}
+
 // `t` is `p`, or `p` and a dot and more (is.dot of two tags).
 static inline int a_tag_under (AVal t, AVal p) {
-    uint32_t i = t.u.o->tag;
-    uint32_t j = p.u.o->tag;
-    while (i > j) {             // a parent is registered before its child
-        i = a_tag_parents[i];
-    }
-    return i == j;
+    return a_tag_under_i(t.u.o->tag, p.u.o->tag);
 }
 
 // The text of the tag `t` (borrowed): `:x`, or `:"a b"` for a name that
