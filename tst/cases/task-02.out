@@ -2,6 +2,6 @@
 :X
 true	:task
 20
-true	:xtask.suspended	:xtask.suspended
+true	:xtask	:xtask
 :X
-:xtask.done
+:xtask

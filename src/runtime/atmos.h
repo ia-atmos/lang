@@ -307,7 +307,11 @@ AVal a_tag_str (uint32_t id);
 extern uint32_t* a_tag_parents;
 
 // The types and their subtypes are the first tags registered, in this
-// order, so that a test of a type compares indexes (atmos-tag T1).
+// order (atmos-tag#6). Their codes are apart from those of the other
+// tags: the root and the first level are zero, the type takes the next
+// 5 bits and the subtype the last 3 (atmos-tag#7, 16/8/5/3). A type is
+// constant: the state of a value (`dead`, the status of a task) is not
+// in it (atmos-tag#9).
 enum {
     A_TY_NONE = 0,
     A_TY_NIL,
@@ -322,28 +326,17 @@ enum {
     A_TY_FUNCTION,
     A_TY_TASK,
     A_TY_XTASK,
-    A_TY_XTASK_RUNNING,
-    A_TY_XTASK_SUSPENDED,
-    A_TY_XTASK_DONE,
     A_TY_TASKS,
     A_TY_NATIVE,
     A_TY_SLICE,
     A_TY_SLICE_BYTES,
     A_TY_SLICE_TABLE,
     A_TY_BOX,
-    A_TY_DEAD,
-    A_TY_DEAD_XTASK,
-    A_TY_DEAD_BYTES,
-    A_TY_DEAD_TABLE,
-    A_TY_DEAD_FUNCTION,
-    A_TY_DEAD_TASK,
-    A_TY_DEAD_TASKS,
-    A_TY_DEAD_NATIVE,
-    A_TY_DEAD_SLICE,
-    A_TY_DEAD_SLICE_BYTES,
-    A_TY_DEAD_SLICE_TABLE,
-    A_TY_LAST = A_TY_DEAD_SLICE_TABLE
+    A_TY_LAST = A_TY_BOX
 };
+
+// The index of the tag `:dead`, which `??` tests apart (is.dead).
+extern uint32_t a_tag_dead;
 
 // The index of the type of `v`, with its subtype (a_typename_sub).
 uint32_t a_type_id (AVal v);

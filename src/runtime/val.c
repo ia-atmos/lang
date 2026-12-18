@@ -714,8 +714,12 @@ uint32_t*       a_tag_masks   = NULL;
 static uint32_t* KIDS = NULL;       // the children of each tag, so far
 
 // The groups of bits of a code, from the lowest: a root, then three
-// levels (atmos-tag T2, the author 2026-12-18: 16/7/5/4).
-static const uint32_t LEVEL_SHIFT[] = { 0, 16, 23, 28, 32 };
+// levels (atmos-tag#7, the author 2026-12-18: 16/8/5/3). The types
+// take the last two groups, with the first two zero (a_tag_in_types).
+#define TY_MASK  0x1FFFFFFFu        // the bits of a type, with no subtype
+#define TY_SHIFT 24
+#define SUB_SHIFT 29
+static const uint32_t LEVEL_SHIFT[] = { 0, 16, 24, 29, 32 };
 
 // With threads (atmos-threads#8.2): the registry is written under a
 // mutex, read with none; so it never moves (a capacity fixed at its
@@ -760,27 +764,15 @@ static const char* TYPE_NAMES[] = {
     "function",
     "task",
     "xtask",
-    "xtask.running",
-    "xtask.suspended",
-    "xtask.done",
     "tasks",
     "native",
     "slice",
     "slice.bytes",
     "slice.table",
-    "box",
-    "dead",
-    "dead.xtask",
-    "dead.bytes",
-    "dead.table",
-    "dead.function",
-    "dead.task",
-    "dead.tasks",
-    "dead.native",
-    "dead.slice",
-    "dead.slice.bytes",
-    "dead.slice.table"
+    "box"
 };
+
+uint32_t a_tag_dead = 0;
 
 uint32_t a_tag_id (AVal s) {
     if (s.type != A_TAG) {
@@ -799,12 +791,26 @@ uint32_t a_tag_id (AVal s) {
 static uint32_t tag_id_ (AVal s) {
     AObj* o = s.u.o;
     static int boot = 0;
+    static int booting = 0;
     if (!boot) {
         // the types first, at their fixed indexes (A_TY_*)
         boot = 1;
+        booting = 1;
+        uint32_t ty = 0;
         for (size_t k=0; k<sizeof(TYPE_NAMES)/sizeof(TYPE_NAMES[0]); k++) {
-            a_tagz(TYPE_NAMES[k]);      // the registry holds it
+            AVal t = a_tagz(TYPE_NAMES[k]);     // the registry holds it
+            if (strchr(TYPE_NAMES[k], '.') == NULL) {
+                // a type: its code is apart, with its subtypes under it
+                uint32_t i = t.u.o->tag;
+                a_tag_codes[i] = (++ty) << TY_SHIFT;
+                a_tag_masks[i] = TY_MASK;
+            }
+            a_dec(t);
         }
+        AVal d = a_tagz("dead");
+        a_tag_dead = d.u.o->tag;
+        a_dec(d);
+        booting = 0;
     }
     if (o->tag != 0) {
         return o->tag;
@@ -852,7 +858,30 @@ static uint32_t tag_id_ (AVal s) {
         a_tag_masks[0] = 0;
         KIDS[0] = 0;
     }
-    // its code: the next child of its parent, in the group of its level
+    // no tag under `:xtask` nor `:dead`, the states that left the types
+    // (atmos-tag#9): `:xtask.done` is `::done::`, `:dead.table` is gone
+    if (!booting && parent!=0 &&
+        (parent==a_tag_dead || parent==A_TY_XTASK)) {
+        fflush(stdout);
+        fprintf(stderr, "==> ERROR:\n==> invalid tag : :%s is no type\n",
+            A_TAG_OF(s)->s);
+        exit(1);
+    }
+    // its code: under a type, the next subtype (the last 3 bits)
+    if (parent!=0 && (a_tag_codes[parent] & 0xFFFFu)==0) {
+        uint32_t slot = ++KIDS[parent];
+        if (a_tag_masks[parent]!=TY_MASK || slot>=(1u << (32-SUB_SHIFT))) {
+            fflush(stdout);
+            fprintf(stderr, "==> ERROR:\n==> invalid tag : too many tags under :%s\n",
+                A_TAG_OF(TAGS[parent])->s);
+            exit(1);
+        }
+        a_tag_codes[NTAGS] = a_tag_codes[parent] | (slot << SUB_SHIFT);
+        a_tag_masks[NTAGS] = 0xFFFFFFFFu;
+        KIDS[NTAGS] = 0;
+        goto coded;
+    }
+    // else, the next child of its parent, in the group of its level
     uint32_t lvl = 0;
     for (uint32_t q=parent; q!=0; q=a_tag_parents[q]) {
         lvl++;
@@ -876,6 +905,7 @@ static uint32_t tag_id_ (AVal s) {
     a_tag_masks[NTAGS] = (LEVEL_SHIFT[lvl+1] == 32) ? 0xFFFFFFFFu
                        : ((1u << LEVEL_SHIFT[lvl+1]) - 1);
     KIDS[NTAGS] = 0;
+coded:
     a_inc(s);
     TAGS[NTAGS]  = s;
     TEXTS[NTAGS] = a_nil();
@@ -1168,81 +1198,31 @@ int a_is_dead (AVal v) {
 // a number is `number.integer` or `number.float` (atmos-libs#18a).
 uint32_t a_type_id (AVal v) {
     switch (v.type) {
-        case A_NIL:  return A_TY_NIL;
-        case A_BOOL: return A_TY_BOOLEAN;
-        case A_INT:  return A_TY_NUMBER_INTEGER;
-        case A_NUM:  return A_TY_NUMBER_FLOAT;
-        case A_BOX:  return A_TY_BOX;
-        case A_TAG:  return A_GTAG_IS(v) ? A_TY_TAG_GOTO : A_TY_TAG;
-        case A_SLICE:
-            if (a_is_dead_i(v)) {
-                return A_SLICE_BYTES(v) ? A_TY_DEAD_SLICE_BYTES : A_TY_DEAD_SLICE_TABLE;
-            }
-            return A_SLICE_BYTES(v) ? A_TY_SLICE_BYTES : A_TY_SLICE_TABLE;
-        case A_XTASK:
-            if (A_TASK_OF(v)->gone) {
-                return A_TY_DEAD_XTASK;
-            }
-            switch (A_TASK_OF(v)->status) {
-                case T_RUNNING:   return A_TY_XTASK_RUNNING;
-                case T_SUSPENDED: return A_TY_XTASK_SUSPENDED;
-                default:          return A_TY_XTASK_DONE;
-            }
-        default:
-            break;
+        case A_NIL:   return A_TY_NIL;
+        case A_BOOL:  return A_TY_BOOLEAN;
+        case A_INT:   return A_TY_NUMBER_INTEGER;
+        case A_NUM:   return A_TY_NUMBER_FLOAT;
+        case A_STR:   return A_TY_BYTES;
+        case A_TAG:   return A_GTAG_IS(v) ? A_TY_TAG_GOTO : A_TY_TAG;
+        case A_TAB:   return A_TY_TABLE;
+        case A_FUNC:  return A_TY_FUNCTION;
+        case A_TASK:  return A_TY_TASK;
+        case A_XTASK: return A_TY_XTASK;
+        case A_TASKS: return A_TY_TASKS;
+        case A_NAT:   return A_TY_NATIVE;
+        case A_SLICE: return A_SLICE_BYTES(v) ? A_TY_SLICE_BYTES : A_TY_SLICE_TABLE;
+        case A_BOX:   return A_TY_BOX;
     }
-    int dead = a_is_dead(v);
-    switch (v.type) {
-        case A_STR:   return dead ? A_TY_DEAD_BYTES    : A_TY_BYTES;
-        case A_TAB:   return dead ? A_TY_DEAD_TABLE    : A_TY_TABLE;
-        case A_FUNC:  return dead ? A_TY_DEAD_FUNCTION : A_TY_FUNCTION;
-        case A_TASK:  return dead ? A_TY_DEAD_TASK     : A_TY_TASK;
-        case A_TASKS: return dead ? A_TY_DEAD_TASKS    : A_TY_TASKS;
-        case A_NAT:   return dead ? A_TY_DEAD_NATIVE   : A_TY_NATIVE;
-        default:      return A_TY_NONE;
-    }
+    return A_TY_NONE;
 }
 
+// The name of the type with its subtype, which is constant (atmos-tag#9):
+// a number is `number.integer` or `number.float` (atmos-libs#18a), a
+// slice `slice.bytes` or `slice.table` (atmos-slices#10), a goto tag
+// `tag.goto`. A dead value keeps its type (`v ?? :dead`, is.dead).
 const char* a_typename_sub (AVal v) {
-    if (v.type == A_INT) {
-        return "number.integer";
-    }
-    if (v.type == A_NUM) {
-        return "number.float";
-    }
-    if (v.type == A_SLICE) {
-        // the kind of its base (atmos-slices#10), under `dead` when it or its
-        // base is (#11g)
-        if (a_is_dead_i(v)) {
-            return A_SLICE_BYTES(v) ? "dead.slice.bytes" : "dead.slice.table";
-        }
-        return A_SLICE_BYTES(v) ? "slice.bytes" : "slice.table";
-    }
-    if (A_GTAG_IS(v)) {
-        return "tag.goto";
-    }
-    if (v.type == A_XTASK) {
-        if (A_TASK_OF(v)->gone) {
-            return "dead.xtask";
-        }
-        switch (A_TASK_OF(v)->status) {
-            case T_RUNNING:   return "xtask.running";
-            case T_SUSPENDED: return "xtask.suspended";
-            default:          return "xtask.done";
-        }
-    }
-    if (!a_is_dead(v)) {
-        return a_typename_raw(v);
-    }
-    switch (v.type) {
-        case A_STR:   return "dead.bytes";
-        case A_TAB:   return "dead.table";
-        case A_FUNC:  return "dead.function";
-        case A_TASK:  return "dead.task";
-        case A_TASKS: return "dead.tasks";
-        case A_NAT:   return "dead.native";
-        default:      return a_typename_raw(v);
-    }
+    uint32_t i = a_type_id(v);
+    return (i == A_TY_NONE) ? a_typename_raw(v) : TYPE_NAMES[i-1];
 }
 
 static const char* ARITH[] = { "+", "-", "*", "/", "//", "%" };

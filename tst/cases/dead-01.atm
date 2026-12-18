@@ -19,7 +19,7 @@ spawn {
     print(type(bag), type(s), type(f), type(g.t), type(g.ts))
     print(bag ?? :dead, s ?? :dead, f ?? :dead, g.t ?? :dead, g.ts ?? :dead)
     print(bag ?? :table, s ?? :bytes, f ?? :function, g.t ?? :xtask, g.ts ?? :tasks)
-    print(bag ?? :dead.table, bag ?? :dead.bytes, g.t ?? :dead.xtask, g.t ?? :xtask.done)
+    print(bag ?? :dead && bag ?? :table, bag ?? :dead && bag ?? :bytes, g.t ?? :dead, g.t ?? :xtask)
     val x = await bag               ;; at once, with the value
     print(x == bag)
     val t, v = await :any g.ts      ;; at once, as a drained pool
@@ -36,7 +36,7 @@ do {
     emit :start
     print(type(t), t ?? :xtask, t ?? :dead)
     emit :die
-    print(type(t), t ?? :xtask.done, t ?? :dead, await t)
+    print(type(t), t ?? ::done::, t ?? :dead, await t)
 }
 emit :go
 print(:ok)

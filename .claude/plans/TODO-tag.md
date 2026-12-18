@@ -14,7 +14,8 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#3` | What a tag may hold: a string or nil only (the prototype), or any value | Decided 2026-11-22: `#3a` (his answer: "a"); on the branch |
 | `#4` | Whether a tag is its own type at run time, or stays a string (`:x == 'x'`) | Decided 2026-11-22: `#4a` (his answer: "a"), a string as today |
 | `#6` | T1 (from `atmos-native`, atmos#224, 2026-12-18): the types as the first tags, at fixed indexes, so that `is.type` is the walk of `a_tag_under` | Prototype on `tag-types`; measured; put to him, recommended `#6a` |
-| `#7` | T2: bit-prefix codes for the hierarchy of tags | Decided 2026-12-18: adopt, 32 bits split 16/7/5/4 (his answer "16/7/5/4", after 16/8/4/4 and 16/6/5/5 and the counts of the ports); prototype on `tag-types` |
+| `#7` | T2: bit-prefix codes for the hierarchy of tags | Decided 2026-12-18: adopt, 32 bits split 16/8/5/3, the types apart in the last 5/3 with the first two groups zero (his answers "16/7/5/4", then "tem que mudar pra 16/8/4/4 ... 4/4 so para os tipos", then "16/8/5/3"); prototype on `tag-types` |
+| `#9` | `dead` and the status of a task: not in the type, which is constant | Decided 2026-12-18 (his "B", then "C"): a type is constant; `:dead` is a state that `??` tests apart with `is.dead(v)`, with no subtypes; `:xtask.done` and the other states go, `t ?? ::done::` says it; `::x::` on a dead task is an error; a dead table is still `:table`, and its use is an error; on `tag-types` |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
 ## A. Waiting for the author (one at a time)
@@ -47,6 +48,16 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
   a full group stops the program ("more than 4 levels", "too many tags
   under :X"); cases tag-err-08, tag-err-09. `??` measured: a tie with
   main, within the noise.
+
+- `#9`, on the branch (2026-12-18): `type(v)` is constant (`:xtask`,
+  `:table`, never `:xtask.done` nor `:dead.table`); `:dead` is a
+  registered tag that `a_is` tests first (a_tag_dead); `is.dead(v)`;
+  `a_task_at` errors on a task out of scope ("unexpected dead task"); a
+  tag under `:xtask` or `:dead` stops the program ("is no type"), so an
+  old `:xtask.done` or `:dead.table` is not silently false. Tests
+  rewritten: `:xtask.done` to `::done::`, `:dead.<kind>` to `:dead`
+  (and `&& ?? :<kind>`); golden 0183 by a `sub` in adapt.py. Manual not
+  updated yet (after his approval).
 
 ## Settled by the session, to be confirmed
 

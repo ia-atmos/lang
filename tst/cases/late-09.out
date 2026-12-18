@@ -2,13 +2,13 @@
 :A	U ends
 :A	defer U
 :A	defer orphan
-:xtask.done
+:xtask
 -- orphan running
 :B	U ends
 :B	defer U
 :B	defer orphan
 B terminated
-:xtask.done
+:xtask
 :M	defer orphan
 -- end
 defer main

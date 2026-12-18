@@ -1,9 +1,9 @@
-:xtask.suspended	true	false
-:xtask.done	true	false	10
-:dead.table	:dead.bytes	:dead.function	:dead.xtask	:dead.tasks
+:xtask	true	false
+:xtask	true	false	10
+:table	:bytes	:function	:xtask	:tasks
 true	true	true	true	true
-false	false	false	false	false
-true	false	true	false
+true	true	true	true	true
+true	false	true	true
 true
 nil	nil
 :watched

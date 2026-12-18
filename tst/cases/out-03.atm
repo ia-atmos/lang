@@ -14,7 +14,7 @@ spawn {
             print("hud", hud.enemy.name, hud.enemy.hp)
         }
     }
-    print("hud", "gone", hud.enemy ?? :xtask.done)
+    print("hud", "gone", hud.enemy ?? ::done::)
 }
 do {
     pin e = spawn Enemy("goblin")

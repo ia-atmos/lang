@@ -31,9 +31,10 @@ int a_is_type (AVal v, AVal t) {
     if (t.type != A_TAG) {
         return 0;
     }
-    // the types are the first tags (A_TY_*): any other tag stops here
+    // a type has a code apart (its first two groups zero): any other tag
+    // stops here
     uint32_t j = t.u.o->tag;
-    if (j==0 || j>A_TY_LAST) {
+    if (j==0 || (a_tag_codes[j] & 0xFFFFu)!=0) {
         return 0;
     }
     return a_tag_under_i(a_type_id(v), j);
@@ -190,6 +191,10 @@ int a_is_sub (AVal a, AVal b) {
 // a ?? b: is.type(a, b) || is.tag(a, b) || is.sub(a, b)
 int a_is (AVal v, AVal x) {
     if (x.type == A_TAG) {
+        // `:dead` is a state, not a type (atmos-tag#9)
+        if (x.u.o->tag == a_tag_dead) {
+            return a_is_dead(v);
+        }
         // the same, with no tests that cannot hold: a tag is its own tag
         // (atmos#227), and only a tag is a subtype of a tag (atmos#98)
         if (v.type == A_TAG) {

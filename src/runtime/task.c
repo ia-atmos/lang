@@ -467,6 +467,10 @@ AStatus a_task_at (AVal v, AVal q, const char* op, int* ok) {
             a_typename(v));
     }
     ATask* t = A_TASK_OF(v);
+    if (t->gone) {
+        // out of its scope (atmos-tag#9, the author: an error)
+        return a_error("invalid %s : unexpected dead task", op);
+    }
     if (at_chk(t, q, op, 1) != A_OK) {
         return A_ERROR;
     }

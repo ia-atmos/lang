@@ -1342,6 +1342,13 @@ static AStatus is_deep (AFunc* self, int argc, AVal* argv) {
 }
 
 // is.type(v, t)
+// is.dead(v): the block of `v` ended (atmos-tag#9): `v ?? :dead`.
+static AStatus is_dead (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    a_push(a_bool(a_is_dead(arg(argc,argv,0))));
+    return A_OK;
+}
+
 static AStatus is_type (AFunc* self, int argc, AVal* argv) {
     (void) self;
     a_push(a_bool(a_is_type(arg(argc,argv,0), arg(argc,argv,1))));
@@ -2179,6 +2186,7 @@ static void mod_to (void) {
 
 static void mod_is (void) {
     atm_g_is = a_tab();
+    field(atm_g_is, "dead", is_dead);
     field(atm_g_is, "deep", is_deep);
     field(atm_g_is, "dot",  is_dot);
     field(atm_g_is, "in",   is_in);
