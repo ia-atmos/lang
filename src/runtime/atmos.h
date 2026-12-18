@@ -112,7 +112,10 @@ extern A_TLS uint32_t a_shr_leak;
 
 // The type of a value is one byte, 5 bits of type and 3 of subtype
 // (atmos-tag#10a, #13a): `number.integer` is A_NUMBER_INTEGER, under
-// A_NUMBER; a test of a whole type compares the byte shifted by 3
+// A_NUMBER. The byte of a type is its code as a tag, with no exception
+// (atmos-tag#16): `nil` has a byte of its own, and the byte 0 is no value
+// (A_INVALID), memory that was never written. A test of a whole type
+// compares the byte shifted by 3
 // (A_TYPE5). From A_NATIVE_RESOURCE on, the values are dynamic, heap
 // objects with an AObj header (A_DYN, A_COUNTED): a tag is static
 // (atmos-tag#12), and `native` sits on the frontier, its static pointer
@@ -120,26 +123,27 @@ extern A_TLS uint32_t a_shr_leak;
 // never reaches a program as a value. A_NUMBER, A_NATIVE, A_SLICE are the
 // bytes of the whole types, which no value has.
 typedef enum {
-    A_NIL             = 0,
-    A_BOOLEAN         = 1 << 3,
-    A_NUMBER          = 2 << 3,
-    A_NUMBER_INTEGER  = (2 << 3) | 1,
-    A_NUMBER_FLOAT    = (2 << 3) | 2,
-    A_TAG             = 3 << 3,
-    A_TAG_GOTO        = (3 << 3) | 1,
-    A_NATIVE_TYPE     = 4 << 3,
-    A_NATIVE_POINTER  = (4 << 3) | 1,
-    A_NATIVE_RESOURCE = (4 << 3) | 2,
-    A_BYTES           = 5 << 3,
-    A_TABLE           = 6 << 3,
-    A_FUNCTION        = 7 << 3,
-    A_TASK            = 8 << 3,
-    A_XTASK           = 9 << 3,
-    A_TASKS           = 10 << 3,
-    A_SLICE           = 11 << 3,
-    A_SLICE_BYTES     = (11 << 3) | 1,
-    A_SLICE_TABLE     = (11 << 3) | 2,
-    A_BOX             = 12 << 3
+    A_INVALID         = 0,          // no value: memory not written yet
+    A_NIL             = 1 << 3,
+    A_BOOLEAN         = 2 << 3,
+    A_NUMBER          = 3 << 3,
+    A_NUMBER_INTEGER  = (3 << 3) | 1,
+    A_NUMBER_FLOAT    = (3 << 3) | 2,
+    A_TAG             = 4 << 3,
+    A_TAG_GOTO        = (4 << 3) | 1,
+    A_NATIVE_TYPE     = 5 << 3,
+    A_NATIVE_POINTER  = (5 << 3) | 1,
+    A_NATIVE_RESOURCE = (5 << 3) | 2,
+    A_BYTES           = 6 << 3,
+    A_TABLE           = 7 << 3,
+    A_FUNCTION        = 8 << 3,
+    A_TASK            = 9 << 3,
+    A_XTASK           = 10 << 3,
+    A_TASKS           = 11 << 3,
+    A_SLICE           = 12 << 3,
+    A_SLICE_BYTES     = (12 << 3) | 1,
+    A_SLICE_TABLE     = (12 << 3) | 2,
+    A_BOX             = 13 << 3
 } AType;
 
 
@@ -266,6 +270,19 @@ typedef struct AVal {
     } u;
 } AVal;
 
+// A nil in a static initializer (atmos-tag#16: memory set to zero is no
+// value, not nil).
+#define A_NIL_INIT { .type = A_NIL }
+
+// In the builds of the tests (the sanitizers, or ATM_CHECK), a value of
+// byte 0, never written, stops the program where it is read.
+#if defined(__SANITIZE_ADDRESS__) || defined(ATM_CHECK)
+void a_invalid (void);
+#define A_CHK(v) do { if ((v).type == A_INVALID) a_invalid(); } while (0)
+#else
+#define A_CHK(v) ((void) 0)
+#endif
+
 static inline AVal a_nil (void) {
     AVal v;
     v.type = A_NIL;
@@ -388,8 +405,7 @@ static inline int a_tag_under (AVal t, AVal p) {
     return a_tag_under_i((uint32_t)(uintptr_t) t.u.o, (uint32_t)(uintptr_t) p.u.o);
 }
 
-// The code of the type of `v`, with its subtype: its byte (AType), but
-// for nil and a native pointer (val.c, TYPES).
+// The code of the type of `v`, with its subtype: its byte (AType).
 uint32_t a_type_code (AVal v);
 
 // The text of the tag `t` (borrowed): `:x`, or `:"a b"` for a name that
@@ -404,6 +420,7 @@ int a_tag_isname (const char* s, size_t n);
 AVal a_tagof (AVal v);
 
 static inline int a_truthy (AVal v) {
+    A_CHK(v);
     return !(v.type==A_NIL || (v.type==A_BOOLEAN && !v.u.b));
 }
 
@@ -584,6 +601,7 @@ void a_free (AObj* o);
 #define A_COUNTED A_NATIVE_RESOURCE
 
 static inline void a_inc (AVal v) {
+    A_CHK(v);
     if (v.type >= A_COUNTED) {
         if (A_THR_FOREIGN(v.u.o)) {
             return;

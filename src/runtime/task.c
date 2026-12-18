@@ -214,6 +214,14 @@ APatt* a_pt_reuse (ATrail* tr, const void* site, int n) {
     return NULL;
 }
 
+// Memory set to zero is no value (atmos-tag#16): the values of a root of
+// an await, made zero, are nil.
+static void root_nil (ARoot* r) {
+    r->v    = a_nil();
+    r->pat  = a_nil();
+    r->seen = a_nil();
+}
+
 static APatt* patt_new (PKind kind) {
     APatt* p;
     if (PT_AN > 0) {
@@ -224,6 +232,10 @@ static APatt* patt_new (PKind kind) {
     } else {
         p = calloc(1, sizeof(APatt));
     }
+    root_nil(&p->r);
+    p->args = a_nil();
+    p->ra   = a_nil();
+    p->rb   = a_nil();
     p->r.kind = kind;
     return p;
 }
@@ -286,7 +298,7 @@ static int NAT = 0;
 // owner of the place, in which only an await at the place awakes; 2, the
 // same for a label that the task at the place passed (events P4). A
 // trail that awaited after the first (`EVT_T1`) does not awake.
-static AVal     EVT_AT;
+static AVal     EVT_AT = A_NIL_INIT;
 static int      EVT_PH = 0;
 // The place of the first traversal of an emit at a task or a pool, which
 // the second one skips (atmos-lang, the author 2026-12-18: "3.4")
@@ -1519,6 +1531,12 @@ static void node_unmute (ANode* n) {
 static ATrailX* trail_x (ATrail* tr) {
     if (tr->x == NULL) {
         tr->x = calloc(1, sizeof(ATrailX));
+        // memory set to zero is no value (atmos-tag#16)
+        tr->x->mtag  = a_nil();
+        tr->x->enter = a_nil();
+        tr->x->leave = a_nil();
+        tr->x->cval  = a_nil();
+        tr->x->cobj  = a_nil();
     }
     return tr->x;
 }
@@ -1582,7 +1600,7 @@ static int     LAZY = 0;
 // The emit being traversed, for the filters of `context <P>`: time 0
 // outside an emit (a spawn, an abort from code), where they never pass.
 static uint32_t EVT_TIME = 0;
-static AVal     EVT_VAL;
+static AVal     EVT_VAL = A_NIL_INIT;
 // the time of the emit that delivers `:mute [b]` (atmos#222): what is
 // muted inside gets nothing, whatever its pattern
 static uint32_t MUTE_TIME = 0;
@@ -3737,7 +3755,12 @@ static ATask* task_new (AFunc* f, ANode* up, int base, uint32_t tg) {
     t->L   = (AVal*) (t->trs + p->ntrails);
     for (int i=0; i<p->ntrails; i++) {
         t->trs[i].idx = i;
+        root_nil(&t->trs[i].root);
     }
+    // memory set to zero is no value (atmos-tag#16)
+    a_nils(t->L, p->nslots);
+    t->fields = a_nil();
+    t->ret    = a_nil();
     t->status = T_RUNNING;
     // a task is confined like its prototype, if it is a closure
     t->mindepth = a_pdepth(a_obj(&f->hdr));
@@ -4300,6 +4323,7 @@ AStatus a_tasks (AVal* dst, AVal max) {
     if (PEND.on || GPEND.kind!=0) {
         // a trail that stands for the pool in the chains
         ts->ctx = calloc(1, sizeof(ATrail));
+        root_nil(&ts->ctx->root);
         ts->ctx->status = TR_SUSPENDED;
     }
     AStatus st = A_OK;
@@ -4333,6 +4357,7 @@ AStatus a_await (ATrail* tr, APatt* p) {
     PT_REUSE = 0;
     ARoot r;
     memset(&r, 0, sizeof(r));
+    root_nil(&r);
     r.kind = PK_HEAP;
     r.u.p  = p;
     if (tr->aborted) {
@@ -4380,6 +4405,7 @@ static AStatus await_leaf (ATrail* tr, ARoot* r) {
 AStatus a_await_val (ATrail* tr, AVal v) {
     ARoot r;
     memset(&r, 0, sizeof(r));
+    root_nil(&r);
     r.kind = PK_VAL;
     r.v    = v;
     a_inc(v);
@@ -4389,6 +4415,7 @@ AStatus a_await_val (ATrail* tr, AVal v) {
 AStatus a_await_trails (ATrail* tr, int lo, int n) {
     ARoot r;
     memset(&r, 0, sizeof(r));
+    root_nil(&r);
     r.kind = PK_TRAILS;
     r.u.trs.lo = lo;
     r.u.trs.n  = n;
@@ -5220,7 +5247,7 @@ AStatus a_unpin_var (AVal* dst, AVal* slot, const char* op) {
 // Something held by what leaves cannot leave: a task with arguments
 // pinned in the block, or a task of a pool that stays.
 static int XFER_OK;
-static AVal XFER_BAD;
+static AVal XFER_BAD = A_NIL_INIT;
 
 // Pools of the block with a task that leaves: they must leave too.
 static ATasks** XFER_PS = NULL;

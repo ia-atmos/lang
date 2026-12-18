@@ -10,38 +10,38 @@
 #include "atmos.h"
 #include "lib.h"
 
-AVal atm_tag_todo;
-AVal atm_tag_iter[A_ITER_N];
+AVal atm_tag_todo = A_NIL_INIT;
+AVal atm_tag_iter[A_ITER_N] = { [0 ... A_ITER_N-1] = A_NIL_INIT };
 
 void a_iter_tag (AVal f, int kind) {
     f.u.o->tag = a_tag_id(atm_tag_iter[kind]);
 }
-AVal atm_g_print;
-AVal atm_g_type;
-AVal atm_g_tag;
-AVal atm_g_tostring;
-AVal atm_g_tonumber;
-AVal atm_g_tostringf;
-AVal atm_g_assert;
-AVal atm_g_iter;
-AVal atm_g_open;
-AVal atm_g_raw;
+AVal atm_g_print = A_NIL_INIT;
+AVal atm_g_type = A_NIL_INIT;
+AVal atm_g_tag = A_NIL_INIT;
+AVal atm_g_tostring = A_NIL_INIT;
+AVal atm_g_tonumber = A_NIL_INIT;
+AVal atm_g_tostringf = A_NIL_INIT;
+AVal atm_g_assert = A_NIL_INIT;
+AVal atm_g_iter = A_NIL_INIT;
+AVal atm_g_open = A_NIL_INIT;
+AVal atm_g_raw = A_NIL_INIT;
 // `to`: the conversions, all open (atmos-iter#33d, #39a; named `into`
 // by atmos#77, `xto` by atmos#79, and `to` again by atmos-libs#31a,
 // once a module is a name only where it is imported)
-AVal atm_g_to;
+AVal atm_g_to = A_NIL_INIT;
 // `$import`: a standard module (atmos-libs#30a)
-AVal atm_g_import;
-AVal atm_g_super;
-AVal atm_g_super_task;
-AVal atm_g_is;
-AVal atm_g_data;
-AVal atm_g_env;
-AVal atm_g_math;
+AVal atm_g_import = A_NIL_INIT;
+AVal atm_g_super = A_NIL_INIT;
+AVal atm_g_super_task = A_NIL_INIT;
+AVal atm_g_is = A_NIL_INIT;
+AVal atm_g_data = A_NIL_INIT;
+AVal atm_g_env = A_NIL_INIT;
+AVal atm_g_math = A_NIL_INIT;
 // `bit`: the bitwise operations (atmos#214)
-AVal atm_g_bit;
+AVal atm_g_bit = A_NIL_INIT;
 // `_G`: the table of the program, seen by every module
-AVal atm_g_G;
+AVal atm_g_G = A_NIL_INIT;
 
 ///////////////////////////////////////////////////////////////////////////////
 // BASE
@@ -1407,7 +1407,7 @@ static AStatus raw_equal (AFunc* self, int argc, AVal* argv) {
 // other is a secondary, and must support it. The runtime writes the
 // mode it got in `mode.current` (:primary or :secondary). The generic
 // `main` (src/runtime/main.c) calls the steps in order and the quits in reverse.
-AVal atm_envs[ATM_ENVS_MAX];
+AVal atm_envs[ATM_ENVS_MAX] = { [0 ... ATM_ENVS_MAX-1] = A_NIL_INIT };
 int  atm_nenvs = 0;
 
 static AStatus std_env (AFunc* self, int argc, AVal* argv) {
@@ -1784,7 +1784,7 @@ static AStatus clause_call (AFunc* self, int argc, AVal* argv) {
     AInt m = self->caps[CLAUSE_M].u.i;
     for (int j=0; j<n; j++) {
         if (j >= argc) {
-            if (m & 1) {            // a clause names `nil`
+            if ((m >> A_TYPE5(A_NIL)) & 1) {    // a clause names `nil`
                 return clause_call_slow(self, argc, argv);
             }
             break;
