@@ -458,7 +458,7 @@ void a_free (AObj* o) {
 #ifdef ATM_THREAD
         a_thr==NULL &&
 #endif
-        a_nrets>0 && (o->type==A_BYTES || o->type>=A_TABLE)) {
+        a_nrets>0 && o->type>=A_NATIVE_RESOURCE) {
         a_ret_forget(o);
     }
     switch (o->type) {
@@ -778,9 +778,9 @@ static const struct { const char* name; uint32_t code; } TYPES[] = {
     { "task",            A_TASK },
     { "xtask",           A_XTASK },
     { "tasks",           A_TASKS },
-    { "native",          A_NATIVE_CODE },
+    { "native",          A_NATIVE_TYPE },
     { "native.resource", A_NATIVE_RESOURCE },
-    { "native.pointer",  A_NATIVE_PTR_CODE },
+    { "native.pointer",  A_NATIVE_POINTER },
     { "slice",           A_SLICE },
     { "slice.bytes",     A_SLICE_BYTES },
     { "slice.table",     A_SLICE_TABLE },
@@ -932,7 +932,6 @@ static uint32_t tag_reg_ (AStr* x) {
 uint32_t a_type_code (AVal v) {
     switch (v.type) {
         case A_NIL:            return NIL_CODE;
-        case A_NATIVE_POINTER: return A_NATIVE_PTR_CODE;
         default:               return v.type;
     }
 }

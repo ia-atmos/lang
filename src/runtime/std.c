@@ -1936,7 +1936,7 @@ static AStatus open_add (AVal g, AVal f, int n, AVal* tags) {
     // a clause lives as long as the function: it cannot hold what a
     // deeper block owns; a new function lives as its first clause
     ATab* t0 = A_TABLE_OF(fn->caps[1]);
-    if (t0->an==0 && f.type>=A_TABLE) {
+    if (t0->an==0 && (f.type>=A_TABLE || f.type==A_NATIVE_RESOURCE)) {
         fn->hdr.depth = a_pdepth(f);
         fn->hdr.lin   = f.u.o->lin;
     } else if (a_pdepth(f) > a_pdepth(g)) {
@@ -2053,7 +2053,7 @@ static AStatus std_open (AFunc* self, int argc, AVal* argv) {
 
     // the tag of the function (atmos-lang#180): only the declaration
     // that creates it gives it, another tag is an error
-    uint32_t tag = (f.type >= A_TABLE) ? f.u.o->tag : 0;
+    uint32_t tag = (f.type>=A_TABLE || f.type==A_NATIVE_RESOURCE) ? f.u.o->tag : 0;
     if (cur.type==A_FUNCTION || cur.type==A_TASK) {
         uint32_t ctag = cur.u.o->tag;
         if (tag!=0 && tag!=ctag) {

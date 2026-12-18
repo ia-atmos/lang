@@ -11,7 +11,7 @@
 // A dead key (see hdel) holds its key only if it is not a table, a task or
 // another object that could hold the table back (a table as its own key):
 // such a key is kept as a bare address, only compared, never read.
-#define DEAD_OWNS(k) ((k).type < A_TABLE)
+#define DEAD_OWNS(k) ((k).type < A_TABLE && (k).type != A_NATIVE_RESOURCE)
 
 AVal a_tab (void) {
     ATab* t = calloc(1, sizeof(ATab));
@@ -533,7 +533,7 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
         // the same function again changes nothing: a clause of an open
         // function of a library, `var func into.string (v :T)`, sets the
         // function that it extended in place
-        if (k.type!=A_NIL && v.type>=A_FUNCTION &&
+        if (k.type!=A_NIL && (v.type>=A_FUNCTION || v.type==A_NATIVE_RESOURCE) &&
             a_same(a_tab_get(A_TABLE_OF(t),k), v))
         {
             return A_OK;
@@ -606,7 +606,8 @@ void a_tab_put (ATab* t, AVal k, AVal v) {
     // (atmos-threads#3)
     if (h->pinned && !A_SHR_IS(h)) {
         AVal old = a_tab_get(t, k);
-        if (old.type>=A_TABLE && old.u.o->pinned==2 &&
+        if ((old.type>=A_TABLE || old.type==A_NATIVE_RESOURCE) &&
+            old.u.o->pinned==2 &&
             old.u.o->depth==h->depth && !(old.type==v.type && old.u.o==v.u.o))
         {
             a_inc(old);

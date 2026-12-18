@@ -22,6 +22,8 @@ other sessions. The branch of this session is `tag-rebased` (the author, 2026-11
 | `#12` | From `atmos-values` (his "sim, leve a tag estatica ao atmos-tag"): a tag value holds its code, with no pointer | Decided 2026-12-18: adopt (his "sim, leve a tag estatica ao atmos-tag"; atmos-values recorded "how and when are decided there"; his "nao decidido? confira"); done on `tag-types` (step 3): a tag value holds its code, its name lives in the registry (`a_tag_ostr`), `A_BYTES_OF`/`A_TAG_OF` of a tag go there; `A_COUNTED` is `A_BYTES` in every build; all suites and 96 configurations pass; `??` and copies a tie with main |
 | `#13` | From `atmos-values` (his "1.1", 2026-12-18): C names with the subtype (`A_NUMBER_INTEGER`, `A_NATIVE_RESOURCE`, `A_SLICE_BYTES`, `A_TAG_GOTO`...), one list with `A_TY_*`; a second rename for the ports | Decided 2026-12-18: `#13a`, the names with the subtype, with step 2 (his "#13a") |
 | `#14` | Merge of `tag-types` (`#6` to `#13`, steps 1 to 3 and the manual) | Decided 2026-12-18: approved (his "A"); handed to `atmos-lang` |
+| `#15` | From `atmos-values` (his "sim"): pointer and tag swapped, `native` on the frontier, so that the byte of a native pointer is its code | Decided 2026-12-18: now, with the merge (his "troca ponteiro e tag ja, junto com o merge") |
+| `#16` | From `atmos-values`, open: `nil` with a byte of its own, byte 0 invalid, so that byte == code for every type | To put to him after the merge |
 | `#5` | Merge of `tag-rebased`: hand it to `atmos-lang` to measure the ports and merge | Decided 2026-11-22: approved (his answer: "Sim"); handed to `atmos-lang` |
 
 ## A. Waiting for the author (one at a time)

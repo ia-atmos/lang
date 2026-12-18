@@ -113,37 +113,35 @@ extern A_TLS uint32_t a_shr_leak;
 // The type of a value is one byte, 5 bits of type and 3 of subtype
 // (atmos-tag#10a, #13a): `number.integer` is A_NUMBER_INTEGER, under
 // A_NUMBER; a test of a whole type compares the byte shifted by 3
-// (A_TYPE5). The order of the types is kept: from A_TAG on, heap objects
-// with an AObj header; from A_BYTES on, dynamic values (A_DYN). A
-// native pointer (atmos#224) is static, before a tag. A_BOX is internal:
-// it never reaches a program as a value. A_NUMBER, A_SLICE are the bytes
-// of the whole types, which no value has.
+// (A_TYPE5). From A_NATIVE_RESOURCE on, the values are dynamic, heap
+// objects with an AObj header (A_DYN, A_COUNTED): a tag is static
+// (atmos-tag#12), and `native` sits on the frontier, its static pointer
+// (atmos#224) before its resource (atmos-tag#15). A_BOX is internal: it
+// never reaches a program as a value. A_NUMBER, A_NATIVE, A_SLICE are the
+// bytes of the whole types, which no value has.
 typedef enum {
     A_NIL             = 0,
     A_BOOLEAN         = 1 << 3,
     A_NUMBER          = 2 << 3,
     A_NUMBER_INTEGER  = (2 << 3) | 1,
     A_NUMBER_FLOAT    = (2 << 3) | 2,
-    A_NATIVE_POINTER  = 3 << 3,
-    A_TAG             = 4 << 3,
-    A_TAG_GOTO        = (4 << 3) | 1,
+    A_TAG             = 3 << 3,
+    A_TAG_GOTO        = (3 << 3) | 1,
+    A_NATIVE_TYPE     = 4 << 3,
+    A_NATIVE_POINTER  = (4 << 3) | 1,
+    A_NATIVE_RESOURCE = (4 << 3) | 2,
     A_BYTES           = 5 << 3,
     A_TABLE           = 6 << 3,
     A_FUNCTION        = 7 << 3,
     A_TASK            = 8 << 3,
     A_XTASK           = 9 << 3,
     A_TASKS           = 10 << 3,
-    A_NATIVE_RESOURCE = (11 << 3) | 1,
-    A_SLICE           = 12 << 3,
-    A_SLICE_BYTES     = (12 << 3) | 1,
-    A_SLICE_TABLE     = (12 << 3) | 2,
-    A_BOX             = 13 << 3
+    A_SLICE           = 11 << 3,
+    A_SLICE_BYTES     = (11 << 3) | 1,
+    A_SLICE_TABLE     = (11 << 3) | 2,
+    A_BOX             = 12 << 3
 } AType;
 
-// The codes of the type `native` and of a native pointer under it (the
-// byte of a pointer sits apart, A_NATIVE_POINTER).
-#define A_NATIVE_CODE     (11 << 3)
-#define A_NATIVE_PTR_CODE ((11 << 3) | 2)
 
 // The whole type of a byte, with no subtype.
 #define A_TYPE5(t) ((t) >> 3)
@@ -167,9 +165,10 @@ typedef enum {
 #define A_PTR      A_PTR_was_renamed_to_A_NATIVE_POINTER
 #define A_NATIVE   A_NATIVE_was_renamed_to_A_NATIVE_RESOURCE
 
-// A dynamic value, for the pin (atmos-pin#38): a value from A_BYTES on.
-// Nil, booleans, numbers and tags are static.
-#define A_DYN(v) ((v).type >= A_BYTES)
+// A dynamic value, for the pin (atmos-pin#38): a value from
+// A_NATIVE_RESOURCE on. Nil, booleans, numbers, tags and native pointers
+// are static.
+#define A_DYN(v) ((v).type >= A_NATIVE_RESOURCE)
 
 typedef struct AObj {
     int32_t  rc;
@@ -577,8 +576,8 @@ void a_free (AObj* o);
 // With threads, a tag is never released (str.c): it is not counted, so
 // that the program and its threads share it with no race.
 // A tag is static (atmos-tag#12): the value holds its code, so only the
-// values from A_BYTES on are counted, in every build.
-#define A_COUNTED A_BYTES
+// dynamic values are counted, in every build.
+#define A_COUNTED A_NATIVE_RESOURCE
 
 static inline void a_inc (AVal v) {
     if (v.type >= A_COUNTED) {
