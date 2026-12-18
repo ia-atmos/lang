@@ -208,13 +208,13 @@ static void bridge_round (void) {
 
 static AVal env_get (int i, const char* name) {
     AVal k = a_tagz(name);
-    AVal v = a_tab_get(A_TAB_OF(atm_envs[i]), k);
+    AVal v = a_tab_get(A_TABLE_OF(atm_envs[i]), k);
     a_dec(k);
     return v;
 }
 
 static void snap_add (AVal fd) {
-    if (fd.type==A_INT && NSNAP<FDS_MAX) {
+    if (fd.type==A_INTEGER && NSNAP<FDS_MAX) {
         SNAP[NSNAP++] = (int) fd.u.i;
     }
 }
@@ -225,15 +225,15 @@ static int snap (void) {
     int poller = 0;
     for (int i=1; i<atm_nenvs; i++) {
         AVal fd = env_get(i, "fd");
-        if (fd.type == A_TAB) {
+        if (fd.type == A_TABLE) {
             for (int j=0; ; j++) {
-                AVal v = a_tab_get(A_TAB_OF(fd), a_int(j));
+                AVal v = a_tab_get(A_TABLE_OF(fd), a_int(j));
                 if (v.type == A_NIL) {
                     break;
                 }
                 snap_add(v);
             }
-        } else if (fd.type == A_INT) {
+        } else if (fd.type == A_INTEGER) {
             snap_add(fd);
         } else if (env_get(i,"step").type != A_NIL) {
             poller = 1;
@@ -260,9 +260,9 @@ static AStatus clock_sleep (AFunc* self, int argc, AVal* argv);
 // `step.pos`. Nil if none.
 static AVal env_phase (int i, const char* ph) {
     AVal s = env_get(i, "step");
-    if (s.type == A_TAB) {
+    if (s.type == A_TABLE) {
         AVal k = a_tagz(ph);
-        AVal f = a_tab_get(A_TAB_OF(s), k);
+        AVal f = a_tab_get(A_TABLE_OF(s), k);
         a_dec(k);
         return f;
     }
@@ -274,7 +274,7 @@ static AVal env_phase (int i, const char* ph) {
 static AStatus env_steps_chk (void) {
     for (int i=0; i<atm_nenvs; i++) {
         AVal s = env_get(i, "step");
-        if (s.type!=A_NIL && s.type!=A_TAB) {
+        if (s.type!=A_NIL && s.type!=A_TABLE) {
             return a_error("invalid environment : step : expected a table "
                 "[pre=func (dt) {...}, pos=func () {...}] : got %s "
                 "(use step.pre or step.pos)", a_typename(s));
@@ -336,7 +336,7 @@ AStatus atm_env_round (AInt dt, int* end) {
 AStatus atm_env_loop (AStatus st) {
     AVal sleep = env_get(0, "sleep");
     AVal wake  = env_get(0, "wake");
-    WAKE = (wake.type == A_NAT) ? (void (*)(void)) a_nat_ptr(wake) : NULL;
+    WAKE = (wake.type == A_NATIVE) ? (void (*)(void)) a_nat_ptr(wake) : NULL;
     pipe_init();
 #ifdef ATM_THREAD
     atomic_store(&WAKE_OK, 1);
@@ -367,8 +367,8 @@ AStatus atm_env_loop (AStatus st) {
 
         // the clock alone with no timer: nothing can awake the program
         // (but a thread)
-        if (nxt<0 && atm_nenvs==1 && sleep.type==A_FUNC &&
-            A_FUNC_OF(sleep)->fn==clock_sleep
+        if (nxt<0 && atm_nenvs==1 && sleep.type==A_FUNCTION &&
+            A_FUNCTION_OF(sleep)->fn==clock_sleep
 #ifdef ATM_THREAD
             && !atm_thr_pending()
 #endif
@@ -456,7 +456,7 @@ AVal atm_env_clock (void) {
     AVal m = a_tab();
     konst(m, "primary", a_bool(1));
     AVal k = a_tagz("mode");
-    a_tab_set(A_TAB_OF(e), k, m);
+    a_tab_set(A_TABLE_OF(e), k, m);
     a_dec(k);
     a_dec(m);
     return e;

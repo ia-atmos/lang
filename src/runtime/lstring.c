@@ -137,9 +137,9 @@ static AStatus stringf_x (int raw, int argc, AVal* argv) {
             if (st != A_OK) {
                 break;
             }
-            len = snprintf(NULL, 0, spec, A_STR_OF(s)->s);
+            len = snprintf(NULL, 0, spec, A_BYTES_OF(s)->s);
             out = malloc(len + 1);
-            snprintf(out, len+1, spec, A_STR_OF(s)->s);
+            snprintf(out, len+1, spec, A_BYTES_OF(s)->s);
             a_dec(s);
         } else {
             if (!a_isnum(v)) {

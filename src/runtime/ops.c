@@ -20,8 +20,8 @@ int a_dot (AVal s, AVal p) {
     if (s.type==A_TAG && p.type==A_TAG) {
         return a_tag_under(s, p);
     }
-    return s.type==A_STR && p.type==A_STR &&
-           prefix(A_STR_OF(p), A_STR_OF(s));
+    return s.type==A_BYTES && p.type==A_BYTES &&
+           prefix(A_BYTES_OF(p), A_BYTES_OF(s));
 }
 
 // is.type(v, t): `t` is the type of `v`, or a dot prefix of it
@@ -31,13 +31,13 @@ int a_is_type (AVal v, AVal t) {
     if (t.type != A_TAG) {
         return 0;
     }
-    AStr* st = A_STR_OF(t);
+    AStr* st = A_BYTES_OF(t);
     // the first letter of the type is that of its subtypes: most tags
     // (`:Key`, `:X.Y`) are not a type, and stop here
     static const char FIRST[] = {
-        [A_NIL]='n', [A_BOOL]='b', [A_INT]='n', [A_NUM]='n', [A_STR]='b',
-        [A_TAG]='t', [A_TAB]='t', [A_FUNC]='f', [A_TASK]='t', [A_XTASK]='x',
-        [A_TASKS]='t', [A_NAT]='n', [A_SLICE]='s', [A_BOX]='b'
+        [A_NIL]='n', [A_BOOLEAN]='b', [A_INTEGER]='n', [A_FLOAT]='n', [A_BYTES]='b',
+        [A_TAG]='t', [A_TABLE]='t', [A_FUNCTION]='f', [A_TASK]='t', [A_XTASK]='x',
+        [A_TASKS]='t', [A_NATIVE]='n', [A_SLICE]='s', [A_BOX]='b'
     };
     if (st->len == 0) {
         return 0;
@@ -61,7 +61,7 @@ int a_is_tag (AVal v, AVal t) {
     if (t.type != A_TAG) {
         return 0;
     }
-    if (v.type == A_TAB) {
+    if (v.type == A_TABLE) {
         // the common case, with no call: the index of its tag
         return v.u.o->tag!=0 && a_tag_under(a_tag_str(v.u.o->tag), t);
     }
@@ -125,13 +125,13 @@ static int deep (AVal a, AVal b, Pair* up) {
         return 1;
     } else if (a.type==A_SLICE || b.type==A_SLICE) {
         return by_copy(deep, a, b, up);
-    } else if (a.type==A_STR && b.type==A_STR) {
+    } else if (a.type==A_BYTES && b.type==A_BYTES) {
         return a_str_eq(a, b);
-    } else if (a.type!=A_TAB || b.type!=A_TAB) {
+    } else if (a.type!=A_TABLE || b.type!=A_TABLE) {
         return 0;
     }
-    ATab* ta = A_TAB_OF(a);
-    ATab* tb = A_TAB_OF(b);
+    ATab* ta = A_TABLE_OF(a);
+    ATab* tb = A_TABLE_OF(b);
     if (on_path(up, ta, tb)) {
         return 1;
     }
@@ -170,11 +170,11 @@ static int sub (AVal a, AVal b, Pair* up) {
         return 0;
     } else if (a.type == A_TAG) {
         return a_dot(a, b);
-    } else if (a.type == A_STR) {
+    } else if (a.type == A_BYTES) {
         return a_str_eq(a, b);
-    } else if (a.type == A_TAB) {
-        ATab* ta = A_TAB_OF(a);
-        ATab* tb = A_TAB_OF(b);
+    } else if (a.type == A_TABLE) {
+        ATab* ta = A_TABLE_OF(a);
+        ATab* tb = A_TABLE_OF(b);
         if (on_path(up, ta, tb)) {
             return 1;
         }
@@ -225,8 +225,8 @@ AStatus a_isop (AVal* dst, AVal v, AVal x, int neg) {
         if (a_task_at(v, x, neg ? "!?" : "??", &ok) != A_OK) {
             return A_ERROR;
         }
-    } else if (x.type==A_TAB && A_TAB_OF(x)->an==2 &&
-               A_GTAG_IS(A_TAB_OF(x)->arr[0]))
+    } else if (x.type==A_TABLE && A_TABLE_OF(x)->an==2 &&
+               A_GTAG_IS(A_TABLE_OF(x)->arr[0]))
     {
         return a_error("invalid %s : unexpected path : use data.at",
             neg ? "!?" : "??");
@@ -246,11 +246,11 @@ AStatus a_in (AVal* dst, AVal v, AVal t) {
         a_dec(x);
         return st;
     }
-    if (t.type == A_TAB) {
+    if (t.type == A_TABLE) {
         // any value, or any non-numeric key
         uint32_t pos = 0;
         AVal k, x;
-        while (!ret && a_tab_next(A_TAB_OF(t), &pos, &k, &x)) {
+        while (!ret && a_tab_next(A_TABLE_OF(t), &pos, &k, &x)) {
             ret = a_is_sub(x, v) || (!a_isnum(k) && a_is_sub(k, v));
         }
     } else if (a_isnum(t)) {
@@ -277,10 +277,10 @@ static AStatus err_cat_num (void) {
 
 // Two strings: a new mutable string (atmos-strings #2b).
 static AStatus cat_str (AVal* dst, AVal a, AVal b) {
-    AStr* x = A_STR_OF(a);
-    AStr* y = A_STR_OF(b);
+    AStr* x = A_BYTES_OF(a);
+    AStr* y = A_BYTES_OF(b);
     AVal ret = a_bytes(x->s, x->len);
-    a_str_add(A_STR_OF(ret), y->s, y->len);
+    a_str_add(A_BYTES_OF(ret), y->s, y->len);
     a_set(dst, ret);
     return A_OK;
 }
@@ -290,7 +290,7 @@ static AStatus cat_str (AVal* dst, AVal a, AVal b) {
 static AStatus cat_tag (uint32_t ta, uint32_t tb, uint32_t* tag) {
     if (ta!=0 && tb!=0 && ta!=tb) {
         return a_error("invalid operation '++' : different tags :%s and :%s",
-            A_STR_OF(a_tag_str(ta))->s, A_STR_OF(a_tag_str(tb))->s);
+            A_BYTES_OF(a_tag_str(ta))->s, A_BYTES_OF(a_tag_str(tb))->s);
     }
     *tag = (tb != 0) ? tb : ta;
     return A_OK;
@@ -330,7 +330,7 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
     }
     // a string only with a string: a number is not turned into text, and
     // a byte is appended by `set s@+ = b` (atmos-strings #16b)
-    if (a.type==A_STR && b.type==A_STR) {
+    if (a.type==A_BYTES && b.type==A_BYTES) {
         if (a_is_fin(a)) {
             return a_err_fin(a);
         }
@@ -339,10 +339,10 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
         }
         return cat_str(dst, a, b);
     }
-    if (a.type!=A_TAB || b.type!=A_TAB) {
-        int ok_a = (a.type==A_TAB || (a.type==A_STR && b.type!=A_TAB));
+    if (a.type!=A_TABLE || b.type!=A_TABLE) {
+        int ok_a = (a.type==A_TABLE || (a.type==A_BYTES && b.type!=A_TABLE));
         AVal x = ok_a ? b : a;
-        if ((a.type==A_STR || b.type==A_STR) && a_isnum(x)) {
+        if ((a.type==A_BYTES || b.type==A_BYTES) && a_isnum(x)) {
             return err_cat_num();
         }
         return a_error("invalid operation '++' : unexpected %s",
@@ -355,10 +355,10 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
     }
     // the result is an unpinned table, born with what the operands hold
     AVal ret = a_tab();
-    ATab* t = A_TAB_OF(ret);
+    ATab* t = A_TABLE_OF(ret);
     uint32_t pos = 0;
     AVal k, v;
-    while (a_tab_next(A_TAB_OF(a), &pos, &k, &v)) {
+    while (a_tab_next(A_TABLE_OF(a), &pos, &k, &v)) {
         a_born(ret, k);
         a_born(ret, v);
         a_tab_set(t, k, v);
@@ -367,10 +367,10 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
     // keys 0,1,... of `b` in sequence are appended
     int64_t n = 0;
     pos = 0;
-    while (a_tab_next(A_TAB_OF(b), &pos, &k, &v)) {
+    while (a_tab_next(A_TABLE_OF(b), &pos, &k, &v)) {
         a_born(ret, k);
         a_born(ret, v);
-        if (k.type==A_INT && k.u.i==n) {
+        if (k.type==A_INTEGER && k.u.i==n) {
             a_tab_set(t, a_int(t->an), v);
             n++;
         } else {
@@ -400,11 +400,11 @@ static AStatus cat_set_slice (AVal a, AVal b) {
 
 AStatus a_cat_set (AVal a, AVal b) {
     // a string: the bytes of `b` appended in place
-    if (a.type == A_STR) {
+    if (a.type == A_BYTES) {
         if (a_isnum(b)) {
             return err_cat_num();
         }
-        if (b.type != A_STR) {
+        if (b.type != A_BYTES) {
             if (b.type == A_SLICE) {
                 return cat_set_slice(a, b);
             }
@@ -420,7 +420,7 @@ AStatus a_cat_set (AVal a, AVal b) {
         if (a_str_frozen(a)) {
             return a_err_frozen_str(a);
         }
-        a_str_add(A_STR_OF(a), A_STR_OF(b)->s, A_STR_OF(b)->len);
+        a_str_add(A_BYTES_OF(a), A_BYTES_OF(b)->s, A_BYTES_OF(b)->len);
         return A_OK;
     }
     if (b.type == A_TASKS) {
@@ -435,17 +435,17 @@ AStatus a_cat_set (AVal a, AVal b) {
     if (b.type == A_SLICE) {
         return cat_set_slice(a, b);
     }
-    if (b.type != A_TAB) {
+    if (b.type != A_TABLE) {
         return a_error("invalid operation '++' : unexpected %s",
             a_typename(b));
     }
     if (a_is_fin(b)) {
         return a_err_fin(b);
     }
-    ATab* tb = A_TAB_OF(b);
-    if (a.type == A_TAB) {
+    ATab* tb = A_TABLE_OF(b);
+    if (a.type == A_TABLE) {
         uint32_t tg;
-        if (cat_tag(A_TAB_OF(a)->hdr.tag, tb->hdr.tag, &tg) != A_OK) {
+        if (cat_tag(A_TABLE_OF(a)->hdr.tag, tb->hdr.tag, &tg) != A_OK) {
             return A_ERROR;
         }
     }
@@ -472,15 +472,15 @@ AStatus a_cat_set (AVal a, AVal b) {
     for (i=0; i<n && st==A_OK; i++) {
         AVal x = es[2*i];
         AVal y = es[2*i+1];
-        if (x.type==A_INT && x.u.i==seq) {
-            st = a_setindex(a, a_int(A_TAB_OF(a)->an), y);
+        if (x.type==A_INTEGER && x.u.i==seq) {
+            st = a_setindex(a, a_int(A_TABLE_OF(a)->an), y);
             seq++;
         } else {
             st = a_setindex(a, x, y);
         }
     }
     if (st==A_OK && tag!=0) {
-        A_TAB_OF(a)->hdr.tag = tag;
+        A_TABLE_OF(a)->hdr.tag = tag;
     }
     for (i=0; i<n; i++) {
         a_dec(es[2*i]);
@@ -498,7 +498,7 @@ AStatus a_cat_set (AVal a, AVal b) {
 // n-1): `t <++ 3` would read as appending 3, and `s <++ 65` as the byte A
 // (atmos#131b).
 static AStatus cat_num (const char* op, AVal dst) {
-    if (dst.type == A_STR) {
+    if (dst.type == A_BYTES) {
         return err_cat_num_op(op);
     }
     return a_error("invalid operation '%s' : unexpected number : use "
@@ -510,24 +510,24 @@ static AStatus cat_dst (const char* op, AVal x) {
     if (x.type == A_SLICE) {
         return a_error("invalid operation '%s' : a slice does not grow", op);
     }
-    if (x.type!=A_TAB && x.type!=A_STR) {
+    if (x.type!=A_TABLE && x.type!=A_BYTES) {
         return a_error("invalid operation '%s' : expected table or bytes : got %s",
             op, a_typename(x));
     }
     if (a_is_fin(x)) {
         return a_err_fin(x);
     }
-    if (x.type == A_STR) {
+    if (x.type == A_BYTES) {
         return a_str_frozen(x) ? a_err_frozen_str(x) : A_OK;
     }
-    return A_TAB_OF(x)->frozen ? a_err_frozen(x) : A_OK;
+    return A_TABLE_OF(x)->frozen ? a_err_frozen(x) : A_OK;
 }
 
 // The bytes of the members, for bytes that change: a string gives its
 // bytes, an integer from 0 to 255 is one byte. In a new string (owned).
 static AStatus cat_bytes (const char* op, AVal* ms, size_t n, AVal* ret) {
     AVal buf = a_bytes("", 0);
-    AStr* b = A_STR_OF(buf);
+    AStr* b = A_BYTES_OF(buf);
     for (size_t i=0; i<n; i++) {
         AVal m = ms[i];
         AVal c = m;
@@ -538,18 +538,18 @@ static AStatus cat_bytes (const char* op, AVal* ms, size_t n, AVal* ret) {
             }
             c = a_slice_copy(m);
         }
-        if (c.type == A_STR) {
+        if (c.type == A_BYTES) {
             // only a member itself may be gone: a copy of a slice is new
             if (a_is_fin(c)) {
                 a_dec(buf);
                 return a_err_fin(c);
             }
-            a_str_add(b, A_STR_OF(c)->s, A_STR_OF(c)->len);
-        } else if (c.type==A_INT && c.u.i>=0 && c.u.i<=255) {
+            a_str_add(b, A_BYTES_OF(c)->s, A_BYTES_OF(c)->len);
+        } else if (c.type==A_INTEGER && c.u.i>=0 && c.u.i<=255) {
             char x = (char) c.u.i;
             a_str_add(b, &x, 1);
         } else {
-            AStatus st = (c.type == A_INT) ?
+            AStatus st = (c.type == A_INTEGER) ?
                 a_error("invalid operation '%s' : expected byte (0 to 255) : got %lld",
                     op, (long long) c.u.i) :
                 a_error("invalid operation '%s' : expected bytes or byte : got %s",
@@ -575,18 +575,18 @@ AStatus a_cat_in (AVal* dst, AVal a, AVal b) {
         return A_ERROR;
     }
     // bytes with a string: no walk
-    if (a.type==A_STR && b.type==A_STR) {
+    if (a.type==A_BYTES && b.type==A_BYTES) {
         if (a_is_fin(b)) {
             return a_err_fin(b);
         }
-        AStr* y = A_STR_OF(b);
+        AStr* y = A_BYTES_OF(b);
         if (a.u.o == b.u.o) {
             // grows what it reads: a copy first
             AVal c = a_bytes(y->s, y->len);
-            a_str_add(A_STR_OF(a), A_STR_OF(c)->s, A_STR_OF(c)->len);
+            a_str_add(A_BYTES_OF(a), A_BYTES_OF(c)->s, A_BYTES_OF(c)->len);
             a_dec(c);
         } else {
-            a_str_add(A_STR_OF(a), y->s, y->len);
+            a_str_add(A_BYTES_OF(a), y->s, y->len);
         }
         a_cpy(dst, a);
         return A_OK;
@@ -600,11 +600,11 @@ AStatus a_cat_in (AVal* dst, AVal a, AVal b) {
         return A_ERROR;
     }
     AStatus st = A_OK;
-    if (a.type == A_STR) {
+    if (a.type == A_BYTES) {
         AVal buf;
         st = cat_bytes("<++", ms, n, &buf);
         if (st == A_OK) {
-            a_str_add(A_STR_OF(a), A_STR_OF(buf)->s, A_STR_OF(buf)->len);
+            a_str_add(A_BYTES_OF(a), A_BYTES_OF(buf)->s, A_BYTES_OF(buf)->len);
             a_dec(buf);
         }
     } else {
@@ -635,12 +635,12 @@ AStatus a_cat_pre (AVal* dst, AVal a, AVal b) {
         return A_ERROR;
     }
     AStatus st = A_OK;
-    if (b.type == A_STR) {
+    if (b.type == A_BYTES) {
         AVal buf;
         st = cat_bytes("++>", ms, n, &buf);
         if (st == A_OK) {
-            AStr* x = A_STR_OF(b);
-            AStr* y = A_STR_OF(buf);
+            AStr* x = A_BYTES_OF(b);
+            AStr* y = A_BYTES_OF(buf);
             uint32_t len = x->len;
             a_str_add(x, y->s, y->len);
             memmove(x->s + y->len, x->s, len);
@@ -649,7 +649,7 @@ AStatus a_cat_pre (AVal* dst, AVal a, AVal b) {
         }
     } else {
         // the vector of `b`, read before the first store
-        ATab* t = A_TAB_OF(b);
+        ATab* t = A_TABLE_OF(b);
         size_t len = t->an;
         AVal* olds = malloc((len + 1) * sizeof(AVal));
         for (size_t i=0; i<len; i++) {
@@ -674,8 +674,8 @@ AStatus a_cat_pre (AVal* dst, AVal a, AVal b) {
 // F(): a call with no arguments; a step of `iter` directly (see
 // AFunc.step).
 static inline AStatus call_iter (AVal it, int base) {
-    if (A_FUNC_OF(it)->step && it.u.o->pinned!=A_FIN) {
-        AFunc* f = A_FUNC_OF(it);
+    if (A_FUNCTION_OF(it)->step && it.u.o->pinned!=A_FIN) {
+        AFunc* f = A_FUNCTION_OF(it);
         AStatus st = f->fn(f, 0, &a_stk[base]);
         if (st != A_OK) {
             a_settop(base);
@@ -700,7 +700,7 @@ static void next_rets (int base, AVal* k, AVal* v, int* nx) {
 
 AStatus a_next_x_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v, int* nx) {
     *nx = 0;
-    if (it.type == A_FUNC) {
+    if (it.type == A_FUNCTION) {
         // F(): an iterator, called with no arguments (atmos-iter#73d);
         // again after `nil, :todo` (#89)
         int base = a_top;
@@ -732,15 +732,15 @@ void a_next_bind (int nx, int n, AVal** xs) {
 }
 
 AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) {
-    int64_t p = (pos->type == A_INT) ? pos->u.i : 0;
+    int64_t p = (pos->type == A_INTEGER) ? pos->u.i : 0;
     switch (it.type) {
-        case A_TAB: {
+        case A_TABLE: {
             if (a_is_fin(it)) {
                 return a_err_fin(it);
             }
             uint32_t i = (uint32_t) p;
             AVal x, y;
-            if (a_tab_next(A_TAB_OF(it), &i, &x, &y)) {
+            if (a_tab_next(A_TABLE_OF(it), &i, &x, &y)) {
                 a_cpy(k, x);
                 a_cpy(v, y);
             } else {
@@ -777,17 +777,17 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             AVal b = A_SLICE_BASE(it);
             int64_t off = A_SLICE_OFF(it);
             int64_t n   = a_slice_len(it);
-            if (b.type == A_TAB) {
-                while (p<n && A_TAB_OF(b)->arr[off+p].type==A_NIL) {
+            if (b.type == A_TABLE) {
+                while (p<n && A_TABLE_OF(b)->arr[off+p].type==A_NIL) {
                     p++;
                 }
             }
             if (p < n) {
                 a_set(k, a_int(p));
-                if (b.type == A_STR) {
-                    a_set(v, a_int((unsigned char) A_STR_OF(b)->s[off+p]));
+                if (b.type == A_BYTES) {
+                    a_set(v, a_int((unsigned char) A_BYTES_OF(b)->s[off+p]));
                 } else {
-                    a_cpy(v, A_TAB_OF(b)->arr[off+p]);
+                    a_cpy(v, A_TABLE_OF(b)->arr[off+p]);
                 }
             } else {
                 a_clr(k);
@@ -796,12 +796,12 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             *pos = a_int(p + 1);
             return A_OK;
         }
-        case A_STR: {
+        case A_BYTES: {
             // the index and each byte, an integer (atmos-strings #4);
             // the length is read at each step, as the string may change
-            if (p < A_STR_OF(it)->len) {
+            if (p < A_BYTES_OF(it)->len) {
                 a_set(k, a_int(p));
-                a_set(v, a_int((unsigned char) A_STR_OF(it)->s[p]));
+                a_set(v, a_int((unsigned char) A_BYTES_OF(it)->s[p]));
             } else {
                 a_clr(k);
                 a_clr(v);
@@ -813,8 +813,8 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             a_set(k, a_int(p));
             *pos = a_int(p + 1);
             return A_OK;
-        case A_INT:
-        case A_NUM: {
+        case A_INTEGER:
+        case A_FLOAT: {
             AVal x;
             int end;
             if (step.type != A_NIL) {
@@ -830,7 +830,7 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
                 if (sgn!=-1 && sgn!=1) {
                     return a_error("invalid loop : step is 0");
                 }
-                if (it.type==A_INT && step.type==A_INT) {
+                if (it.type==A_INTEGER && step.type==A_INTEGER) {
                     x = a_int((AInt) ((AUInt)it.u.i + (AUInt)p*(AUInt)step.u.i));
                 } else {
                     x = a_num(a_float(it) + (AFloat)p * a_float(step));
@@ -839,7 +839,7 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
                 end = (c != -sgn);
             } else if (a_isnum(lim)) {
                 // a..b-1 (atmos-slices#14b)
-                x = (it.type == A_INT) ? a_int(it.u.i + p) : a_num(it.u.n + p);
+                x = (it.type == A_INTEGER) ? a_int(it.u.i + p) : a_num(it.u.n + p);
                 int c = a_num_cmp(x, lim);
                 end = (c != -1);
             } else if (lim.type == A_NIL) {
@@ -856,7 +856,7 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
             *pos = a_int(p + 1);
             return A_OK;
         }
-        case A_FUNC: {
+        case A_FUNCTION: {
             // F(): an iterator, called with no arguments (atmos-iter#73d);
             // again after `nil, :todo` (#89)
             int base = a_top;

@@ -21,9 +21,9 @@
 static AStatus pull (AVal F, int* n) {
     int base = a_top;
     AStatus st;
-    if (F.type==A_FUNC && A_FUNC_OF(F)->step && F.u.o->pinned!=A_FIN) {
+    if (F.type==A_FUNCTION && A_FUNCTION_OF(F)->step && F.u.o->pinned!=A_FIN) {
         // a stage of `iter`: called directly (see AFunc.step)
-        AFunc* f = A_FUNC_OF(F);
+        AFunc* f = A_FUNCTION_OF(F);
         st = f->fn(f, 0, &a_stk[base]);
         if (st != A_OK) {
             a_settop(base);
@@ -76,7 +76,7 @@ static AStatus call_on (AVal f, int base, int n, AVal* r) {
 }
 
 static AStatus want_fn (const char* name, AVal f) {
-    if (f.type != A_FUNC) {
+    if (f.type != A_FUNCTION) {
         return a_error("invalid argument to '%s' : expected function : got %s",
             name, a_typename(f));
     }
@@ -85,7 +85,7 @@ static AStatus want_fn (const char* name, AVal f) {
 
 // the iterator of a stage: a collection is refused (atmos-iter#74a)
 static AStatus want_it (const char* name, AVal F) {
-    if (F.type != A_FUNC) {
+    if (F.type != A_FUNCTION) {
         return a_error("invalid argument to '%s' : expected iterator : got %s (use a source, as iter.v)",
             name, a_typename(F));
     }
@@ -93,7 +93,7 @@ static AStatus want_it (const char* name, AVal F) {
 }
 
 static int is_coll (AVal x) {
-    return x.type==A_TAB || x.type==A_SLICE || x.type==A_STR || x.type==A_TASKS;
+    return x.type==A_TABLE || x.type==A_SLICE || x.type==A_BYTES || x.type==A_TASKS;
 }
 
 static AStatus want_coll (const char* name, AVal x) {
@@ -108,12 +108,12 @@ static AStatus want_coll (const char* name, AVal x) {
 // `m` from `vs` (the rest nil)
 static AVal it_new (AFn fn, int n, int m, AVal* vs) {
     AVal it = a_func(fn, n);
-    AVal* c = A_FUNC_OF(it)->caps;
+    AVal* c = A_FUNCTION_OF(it)->caps;
     for (int i=0; i<m; i++) {
         a_inc(vs[i]);
         c[i] = vs[i];
     }
-    A_FUNC_OF(it)->step = 1;
+    A_FUNCTION_OF(it)->step = 1;
     a_iter_tag(it, A_ITER_PIPE);
     a_func_scope(it);
     return it;
@@ -154,7 +154,7 @@ static AStatus ev_src (AFunc* self, int argc, AVal* argv) {
     (void) argv;
     AVal F = it_new(ev_next, 2 + 2*EV_MAX, 0, NULL);
     a_iter_tag(F, A_ITER_SOURCE);
-    A_FUNC_OF(F)->caps[1] = a_int(-1);
+    A_FUNCTION_OF(F)->caps[1] = a_int(-1);
     a_push(F);
     return A_OK;
 }
@@ -165,7 +165,7 @@ static AStatus ev_src (AFunc* self, int argc, AVal* argv) {
 // end, it is satisfied, and the source keeps the step.
 // caps: the source, the pipes
 static AStatus ev_pred (AFunc* self, int argc, AVal* argv) {
-    AVal* fc = A_FUNC_OF(self->caps[0])->caps;
+    AVal* fc = A_FUNCTION_OF(self->caps[0])->caps;
     // no values: a pull with no event; an event `nil` is not seen, since
     // a first `nil` would end the source
     if (argc>0 && argv[0].type==A_NIL) {
@@ -213,10 +213,10 @@ static AStatus ev_step (AFunc* self, int argc, AVal* argv) {
     (void) self;
     (void) argc;
     AVal f = a_func(ev_pred, 2);
-    AVal* c = A_FUNC_OF(f)->caps;
+    AVal* c = A_FUNCTION_OF(f)->caps;
     a_cpy(&c[0], argv[0]);
     a_cpy(&c[1], argv[1]);
-    A_FUNC_OF(f)->step = 1;
+    A_FUNCTION_OF(f)->step = 1;
     a_func_scope(f);
     a_push(f);
     return A_OK;
@@ -227,7 +227,7 @@ static AStatus ev_step (AFunc* self, int argc, AVal* argv) {
 static AStatus ev_get (AFunc* self, int argc, AVal* argv) {
     (void) self;
     (void) argc;
-    AVal* fc = A_FUNC_OF(argv[0])->caps;
+    AVal* fc = A_FUNCTION_OF(argv[0])->caps;
     int n = (int) fc[1].u.i;
     fc[1] = a_int(-1);
     if (n <= 0) {
@@ -245,7 +245,7 @@ AVal atm_g_evget;
 
 static AVal ev_fn (AFn fn) {
     AVal f = a_func(fn, 0);
-    A_FUNC_OF(f)->closed = 1;
+    A_FUNCTION_OF(f)->closed = 1;
     a_own(f);
     return f;
 }
@@ -269,12 +269,12 @@ static AStatus walk_next (AFunc* self, int argc, AVal* argv) {
     (void) argc;
     (void) argv;
     AVal* c = self->caps;
-    if (c[0].type==A_TAB && c[0].u.o->pinned!=A_FIN) {
+    if (c[0].type==A_TABLE && c[0].u.o->pinned!=A_FIN) {
         // a table: by its position alone, with no copy of the key and the
         // value (a key cleared in the walk stays as a dead key, #45a)
-        uint32_t i = (c[1].type == A_INT) ? (uint32_t) c[1].u.i : 0;
+        uint32_t i = (c[1].type == A_INTEGER) ? (uint32_t) c[1].u.i : 0;
         AVal k, v;
-        if (!a_tab_next(A_TAB_OF(c[0]), &i, &k, &v)) {
+        if (!a_tab_next(A_TABLE_OF(c[0]), &i, &k, &v)) {
             a_push(a_nil());
             return A_OK;
         }
@@ -326,7 +326,7 @@ static AStatus src_walk (const char* name, int mode, int argc, AVal* argv) {
     }
     AVal it = it_new(walk_next, 5, 1, &x);
     a_iter_tag(it, A_ITER_SOURCE);
-    A_FUNC_OF(it)->caps[4] = a_int(mode);
+    A_FUNCTION_OF(it)->caps[4] = a_int(mode);
     a_push(it);
     return A_OK;
 }
@@ -379,14 +379,14 @@ static AStatus vec_next (AFunc* self, int argc, AVal* argv) {
 
 static AStatus src_vec (const char* name, int withv, int argc, AVal* argv) {
     AVal x = arg(argc, argv, 0);
-    if (x.type!=A_TAB && x.type!=A_SLICE && x.type!=A_STR) {
+    if (x.type!=A_TABLE && x.type!=A_SLICE && x.type!=A_BYTES) {
         return a_error("invalid argument to '%s' : expected table or string : got %s",
             name, a_typename(x));
     }
     AVal it = it_new(vec_next, 3, 1, &x);
     a_iter_tag(it, A_ITER_SOURCE);
-    A_FUNC_OF(it)->caps[1] = a_int(0);
-    A_FUNC_OF(it)->caps[2] = a_bool(withv);
+    A_FUNCTION_OF(it)->caps[1] = a_int(0);
+    A_FUNCTION_OF(it)->caps[2] = a_bool(withv);
     a_push(it);
     return A_OK;
 }
@@ -414,7 +414,7 @@ static AStatus named_next (AFunc* self, int argc, AVal* argv) {
             a_push(a_nil());
             return A_OK;
         }
-        if (c[2].type==A_INT || c[2].type==A_NUM) {
+        if (c[2].type==A_INTEGER || c[2].type==A_FLOAT) {
             continue;
         }
         a_pushc(c[2]);
@@ -427,13 +427,13 @@ static AStatus named_next (AFunc* self, int argc, AVal* argv) {
 
 static AStatus src_named (const char* name, int withv, int argc, AVal* argv) {
     AVal x = arg(argc, argv, 0);
-    if (x.type != A_TAB) {
+    if (x.type != A_TABLE) {
         return a_error("invalid argument to '%s' : expected table : got %s",
             name, a_typename(x));
     }
     AVal it = it_new(named_next, 5, 1, &x);
     a_iter_tag(it, A_ITER_SOURCE);
-    A_FUNC_OF(it)->caps[4] = a_bool(withv);
+    A_FUNCTION_OF(it)->caps[4] = a_bool(withv);
     a_push(it);
     return A_OK;
 }
@@ -511,7 +511,7 @@ static AStatus src_cycle (AFunc* self, int argc, AVal* argv) {
     }
     AVal it = it_new(cycle_next, 5, 1, &x);
     a_iter_tag(it, A_ITER_SOURCE);
-    A_FUNC_OF(it)->caps[4] = a_bool(0);
+    A_FUNCTION_OF(it)->caps[4] = a_bool(0);
     a_push(it);
     return A_OK;
 }
@@ -543,7 +543,7 @@ static AStatus src_orbit (AFunc* self, int argc, AVal* argv) {
     }
     AVal it = it_new(orbit_next, 3, 2, argv);
     a_iter_tag(it, A_ITER_SOURCE);
-    A_FUNC_OF(it)->caps[2] = a_bool(0);
+    A_FUNCTION_OF(it)->caps[2] = a_bool(0);
     a_push(it);
     return A_OK;
 }
@@ -580,8 +580,8 @@ static AStatus src_random (AFunc* self, int argc, AVal* argv) {
     }
     AVal it = a_func(random_next, 4);
     a_iter_tag(it, A_ITER_SOURCE);
-    A_FUNC_OF(it)->step = 1;
-    AVal* c = A_FUNC_OF(it)->caps;
+    A_FUNCTION_OF(it)->step = 1;
+    AVal* c = A_FUNCTION_OF(it)->caps;
     c[0] = a_int((AInt) ((sd.type == A_NIL) ? atm_rng_auto() : atm_rng_seed(a_dbl(sd))));
     c[1] = arg(argc, argv, 1);
     c[2] = arg(argc, argv, 2);
@@ -707,7 +707,7 @@ static AStatus take_next (AFunc* self, int argc, AVal* argv) {
     if (c[3].u.b) {
         return ret_end(0);
     }
-    int byf = (c[1].type == A_FUNC);
+    int byf = (c[1].type == A_FUNCTION);
     if (!byf && c[2].u.i>=(int64_t)a_dbl(c[1])) {
         c[3] = a_bool(1);
         return ret_end(0);
@@ -748,13 +748,13 @@ static AStatus take_drop_new (const char* name, AFn fn, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal x = arg(argc, argv, 1);
-    if (x.type!=A_FUNC && !a_isnum(x)) {
+    if (x.type!=A_FUNCTION && !a_isnum(x)) {
         return a_error("invalid argument to '%s' : expected number or function : got %s",
             name, a_typename(x));
     }
     AVal it = it_new(fn, 4, 2, argv);
-    A_FUNC_OF(it)->caps[2] = a_int(0);
-    A_FUNC_OF(it)->caps[3] = a_bool(0);
+    A_FUNCTION_OF(it)->caps[2] = a_int(0);
+    A_FUNCTION_OF(it)->caps[3] = a_bool(0);
     a_push(it);
     return A_OK;
 }
@@ -783,7 +783,7 @@ static AStatus drop_next (AFunc* self, int argc, AVal* argv) {
             return A_OK;
         }
         int skip;
-        if (c[1].type == A_FUNC) {
+        if (c[1].type == A_FUNCTION) {
             AVal r = a_nil();
             if (call_on(c[1], base, n, &r) != A_OK) {
                 a_settop(base);
@@ -853,9 +853,9 @@ static AStatus pipe_nth (AFunc* self, int argc, AVal* argv) {
             a_typename(i));
     }
     AVal it = it_new(nth_next, 4, 1, argv);
-    A_FUNC_OF(it)->caps[1] = a_int(k);
-    A_FUNC_OF(it)->caps[2] = a_int(0);
-    A_FUNC_OF(it)->caps[3] = a_bool(0);
+    A_FUNCTION_OF(it)->caps[1] = a_int(k);
+    A_FUNCTION_OF(it)->caps[2] = a_int(0);
+    A_FUNCTION_OF(it)->caps[3] = a_bool(0);
     a_push(it);
     return A_OK;
 }
@@ -938,7 +938,7 @@ static AStatus pipe_chain (AFunc* self, int argc, AVal* argv) {
         }
     }
     AVal it = it_new(chain_next, argc+1, argc, argv);
-    A_FUNC_OF(it)->caps[argc] = a_int(0);
+    A_FUNCTION_OF(it)->caps[argc] = a_int(0);
     a_push(it);
     return A_OK;
 }
@@ -969,7 +969,7 @@ static AStatus pipe_index (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal it = it_new(index_next, 2, 1, argv);
-    A_FUNC_OF(it)->caps[1] = a_int(0);
+    A_FUNCTION_OF(it)->caps[1] = a_int(0);
     a_push(it);
     return A_OK;
 }
@@ -982,7 +982,7 @@ static AStatus flatten_next (AFunc* self, int argc, AVal* argv) {
     (void) argv;
     AVal* c = self->caps;
     while (1) {
-        if (c[2].type == A_FUNC) {
+        if (c[2].type == A_FUNCTION) {
             int n;
             if (pull(c[2], &n) != A_OK) {
                 return A_ERROR;
@@ -1018,7 +1018,7 @@ static AStatus flatten_next (AFunc* self, int argc, AVal* argv) {
             return ret_end(n);
         }
         AVal in;
-        if (c[1].type == A_FUNC) {
+        if (c[1].type == A_FUNCTION) {
             if (call_on(c[1], base, n, &in) != A_OK) {
                 a_settop(base);
                 return A_ERROR;
@@ -1028,7 +1028,7 @@ static AStatus flatten_next (AFunc* self, int argc, AVal* argv) {
             a_inc(in);
         }
         a_settop(base);
-        if (in.type!=A_FUNC && !is_coll(in)) {
+        if (in.type!=A_FUNCTION && !is_coll(in)) {
             AStatus st = a_error("invalid argument to 'flatten' : expected iterator or collection : got %s",
                 a_typename(in));
             a_dec(in);
@@ -1083,7 +1083,7 @@ static AStatus pipe_scan (AFunc* self, int argc, AVal* argv) {
 
 // the key of a step for dedup and group: f(values), or its first value
 static AStatus step_key (AVal f, int base, int n, AVal* key) {
-    if (f.type == A_FUNC) {
+    if (f.type == A_FUNCTION) {
         return call_on(f, base, n, key);
     }
     *key = a_stk[base];
@@ -1114,9 +1114,9 @@ static AStatus dedup_next (AFunc* self, int argc, AVal* argv) {
         }
         int seen;
         if (all) {
-            seen = (key.type!=A_NIL && a_tab_get(A_TAB_OF(c[3]), key).type!=A_NIL);
+            seen = (key.type!=A_NIL && a_tab_get(A_TABLE_OF(c[3]), key).type!=A_NIL);
             if (!seen && key.type!=A_NIL) {
-                a_tab_set(A_TAB_OF(c[3]), key, a_bool(1));
+                a_tab_set(A_TABLE_OF(c[3]), key, a_bool(1));
             }
             a_dec(key);
         } else {
@@ -1152,8 +1152,8 @@ static AStatus pipe_dedup (AFunc* self, int argc, AVal* argv) {
     }
     AVal it = a_func(dedup_next, 5);
     a_iter_tag(it, A_ITER_PIPE);
-    A_FUNC_OF(it)->step = 1;
-    AVal* c = A_FUNC_OF(it)->caps;
+    A_FUNCTION_OF(it)->step = 1;
+    AVal* c = A_FUNCTION_OF(it)->caps;
     a_inc(argv[0]);
     c[0] = argv[0];
     c[1] = a_bool(is_all);
@@ -1192,7 +1192,7 @@ static AStatus slide_next (AFunc* self, int argc, AVal* argv) {
         }
         if (n == 0) {
             c[5] = a_bool(1);
-            if (s>=m && A_TAB_OF(c[3])->an>0) {
+            if (s>=m && A_TABLE_OF(c[3])->an>0) {
                 a_push(c[3]);           // the last block, shorter
                 c[3] = a_nil();
                 return A_OK;
@@ -1204,19 +1204,19 @@ static AStatus slide_next (AFunc* self, int argc, AVal* argv) {
             a_settop(base);
             continue;
         }
-        AStatus st = a_setindex(c[3], a_int(A_TAB_OF(c[3])->an), a_stk[base]);
+        AStatus st = a_setindex(c[3], a_int(A_TABLE_OF(c[3])->an), a_stk[base]);
         a_settop(base);
         if (st != A_OK) {
             return st;
         }
-        if ((int64_t) A_TAB_OF(c[3])->an == m) {
+        if ((int64_t) A_TABLE_OF(c[3])->an == m) {
             // the window goes out; the next starts s values after it
             AVal out = c[3];
             new_tab(&c[3]);
             if (s < m) {
-                ATab* w = A_TAB_OF(out);
+                ATab* w = A_TABLE_OF(out);
                 for (int64_t i=s; i<m; i++) {
-                    a_tab_set(A_TAB_OF(c[3]), a_int(i-s), w->arr[i]);
+                    a_tab_set(A_TABLE_OF(c[3]), a_int(i-s), w->arr[i]);
                 }
             } else {
                 c[4] = a_int(s - m);
@@ -1234,13 +1234,13 @@ static AStatus pipe_slide (AFunc* self, int argc, AVal* argv) {
     }
     AVal m = arg(argc, argv, 1);
     AVal st = arg(argc, argv, 2);
-    if (m.type!=A_INT || m.u.i<1 || st.type!=A_INT || st.u.i<1) {
+    if (m.type!=A_INTEGER || m.u.i<1 || st.type!=A_INTEGER || st.u.i<1) {
         return a_error("invalid argument to 'slide' : expected size and step, positive integers");
     }
     AVal it = a_func(slide_next, 6);
     a_iter_tag(it, A_ITER_PIPE);
-    A_FUNC_OF(it)->step = 1;
-    AVal* c = A_FUNC_OF(it)->caps;
+    A_FUNCTION_OF(it)->step = 1;
+    AVal* c = A_FUNCTION_OF(it)->caps;
     a_inc(argv[0]);
     c[0] = argv[0];
     c[1] = m;
@@ -1255,7 +1255,7 @@ static AStatus pipe_slide (AFunc* self, int argc, AVal* argv) {
 
 // Appends `x` to the vector `t`.
 static AStatus push_to (AVal t, AVal x) {
-    return a_setindex(t, a_int(A_TAB_OF(t)->an), x);
+    return a_setindex(t, a_int(A_TABLE_OF(t)->an), x);
 }
 
 // group(F [, f]): the first values in a row with the same key (f, or
@@ -1281,7 +1281,7 @@ static AStatus group_next (AFunc* self, int argc, AVal* argv) {
         }
         if (n == 0) {
             c[4] = a_bool(1);
-            if (A_TAB_OF(c[2])->an == 0) {
+            if (A_TABLE_OF(c[2])->an == 0) {
                 return ret_end(0);
             }
             a_push(c[2]);
@@ -1297,7 +1297,7 @@ static AStatus group_next (AFunc* self, int argc, AVal* argv) {
         a_inc(x);
         a_settop(base);
         AVal out = a_nil();
-        if (A_TAB_OF(c[2])->an>0 && !a_eq(c[3], key)) {
+        if (A_TABLE_OF(c[2])->an>0 && !a_eq(c[3], key)) {
             // a new run: the one so far goes out
             out = c[2];
             new_tab(&c[2]);
@@ -1325,7 +1325,7 @@ static AStatus pipe_group (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal it = it_new(group_next, 5, (argc < 2) ? argc : 2, argv);
-    A_FUNC_OF(it)->caps[4] = a_bool(0);
+    A_FUNCTION_OF(it)->caps[4] = a_bool(0);
     a_push(it);
     return A_OK;
 }
@@ -1378,7 +1378,7 @@ static AStatus pipe_split (AFunc* self, int argc, AVal* argv) {
         return A_ERROR;
     }
     AVal it = it_new(split_next, 4, (argc < 2) ? argc : 2, argv);
-    A_FUNC_OF(it)->caps[3] = a_bool(0);
+    A_FUNCTION_OF(it)->caps[3] = a_bool(0);
     a_push(it);
     return A_OK;
 }
@@ -1418,10 +1418,10 @@ static AStatus pipe_join (AFunc* self, int argc, AVal* argv) {
 // `v`), which `sum` and `mul` step themselves, with no call per element
 // (atmos-lang set B): the numbers of a range walk as a loop walks them.
 static inline AFunc* fast_src (AVal F) {
-    if (F.type!=A_FUNC || !A_FUNC_OF(F)->step) {
+    if (F.type!=A_FUNCTION || !A_FUNCTION_OF(F)->step) {
         return NULL;
     }
-    AFunc* s = A_FUNC_OF(F);
+    AFunc* s = A_FUNCTION_OF(F);
     if (s->fn==range_next || (s->fn==walk_next && s->caps[4].u.i!=M_KV)) {
         return s;
     }
@@ -1439,10 +1439,10 @@ static inline __attribute__((always_inline)) AStatus fast_step (AFunc* s, AVal* 
         return st;
     }
     int keys = (c[4].u.i == M_K);
-    if (c[0].type==A_TAB && c[0].u.o->pinned!=A_FIN) {
-        uint32_t i = (c[1].type == A_INT) ? (uint32_t) c[1].u.i : 0;
+    if (c[0].type==A_TABLE && c[0].u.o->pinned!=A_FIN) {
+        uint32_t i = (c[1].type == A_INTEGER) ? (uint32_t) c[1].u.i : 0;
         AVal k, v;
-        *some = a_tab_next(A_TAB_OF(c[0]), &i, &k, &v);
+        *some = a_tab_next(A_TABLE_OF(c[0]), &i, &k, &v);
         if (*some) {
             c[1] = a_int(i);
             *x = keys ? k : v;
@@ -1497,7 +1497,7 @@ static AStatus acc_emit (AVal* c, int kind) {
                 return ret_end(0);
             }
             for (int i=0; i<m; i++) {
-                a_pushc(A_TAB_OF(c[2])->arr[i]);
+                a_pushc(A_TABLE_OF(c[2])->arr[i]);
             }
             return A_OK;
         }
@@ -1581,7 +1581,7 @@ static AStatus acc_next (AFunc* self, int argc, AVal* argv) {
                 c[6] = a_int(n);
                 for (int i=0; i<n; i++) {
                     AVal t = a_tab();
-                    a_tab_set(A_TAB_OF(c[2]), a_int(i), t);
+                    a_tab_set(A_TABLE_OF(c[2]), a_int(i), t);
                     a_dec(t);
                 }
             }
@@ -1589,7 +1589,7 @@ static AStatus acc_next (AFunc* self, int argc, AVal* argv) {
             for (int i=0; i<m && st==A_OK; i++) {
                 AVal x = (i < n) ? a_stk[base+i] : a_nil();
                 if (x.type != A_NIL) {
-                    st = push_to(A_TAB_OF(c[2])->arr[i], x);
+                    st = push_to(A_TABLE_OF(c[2])->arr[i], x);
                 }
             }
             a_settop(base);
@@ -1611,7 +1611,7 @@ static AStatus acc_next (AFunc* self, int argc, AVal* argv) {
             continue;
         }
         AVal r = a_nil();
-        if (c[1].type == A_FUNC) {
+        if (c[1].type == A_FUNCTION) {
             if ((st = call_on(c[1], base, n, &r)) != A_OK) {
                 a_settop(base);
                 return st;
@@ -1623,7 +1623,7 @@ static AStatus acc_next (AFunc* self, int argc, AVal* argv) {
         int stop = 0;
         switch (kind) {
             case R_COUNT:
-                if (c[1].type!=A_FUNC || a_truthy(r)) {
+                if (c[1].type!=A_FUNCTION || a_truthy(r)) {
                     c[2] = a_int(c[2].u.i + 1);
                 }
                 break;
@@ -1633,7 +1633,7 @@ static AStatus acc_next (AFunc* self, int argc, AVal* argv) {
                 break;
             case R_MIN:
             case R_MAX: {
-                AVal by = (c[1].type == A_FUNC) ? r : x;
+                AVal by = (c[1].type == A_FUNCTION) ? r : x;
                 int better = !c[6].u.b;
                 if (!better) {
                     AVal lt = a_nil();
@@ -1696,8 +1696,8 @@ static AStatus acc_new (int kind, int fmode, AVal F, AVal f, AVal acc, AVal acc2
     }
     AVal it = a_func(acc_next, 7);
     a_iter_tag(it, A_ITER_SINK);
-    A_FUNC_OF(it)->step = 1;
-    AVal* c = A_FUNC_OF(it)->caps;
+    A_FUNCTION_OF(it)->step = 1;
+    AVal* c = A_FUNCTION_OF(it)->caps;
     a_inc(F);
     a_inc(f);
     c[0] = F;

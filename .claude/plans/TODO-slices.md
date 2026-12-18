@@ -33,7 +33,7 @@ next week's credits (2026-11-23): this session waits for his answer to
   the layout of a function of three captures (the base, `off`, `cap`), so
   that every walk of the rules of `pin` (pin, adopt, transfer, finalize,
   free) treats it as a closure over its base (`rt/task.c`, the cases of
-  `A_FUNC` take `A_VIEW`). `a_view`, `a_view_len`, `a_view_tab`.
+  `A_FUNCTION` take `A_VIEW`). `a_view`, `a_view_len`, `a_view_tab`.
 - `rt/tab.c`: `a_index`, `a_setindex`, `a_len`, `@#`, `@+` on a view;
   `rt/ops.c`: `a_next` (loop), `a_cat` (`++` copies); `rt/std.c`: the
   functions of `iter` take a view; `rt/lvector.c`: `vector.view`, and
@@ -179,7 +179,7 @@ The author decided `#113a` in `atmos` ("slices pode entrar?", then
   split/join/slice +2.29% (a slice object instead of a copy of 6 bytes),
   tag ?? 0.00%, `++=` +0.40%, startup +0.07%.
 - Ports (default branches, 16 clones): 0 `vector.slice`, 88 `string.sub`
-  still to migrate; 136 reads of `A_STR_OF` in C (natives and envs).
+  still to migrate; 136 reads of `A_BYTES_OF` in C (natives and envs).
 - Put to `atmos` as #15 to #18 (not covered by a decision).
 
 ## Rebased (2026-12-04)
@@ -220,7 +220,7 @@ idx +0.05, wr +0.06, table loop +0.04, iter.sum +0.03, string.format
 
 ## #120a: a_text and `$x:text` (2026-12-04)
 
-From sdl-snxkx finding 26 (a native that tests `v.type == A_STR` turns a view
+From sdl-snxkx finding 26 (a native that tests `v.type == A_BYTES` turns a view
 into "no text" silently). Decision by the author (#120a, via atmos).
 
 - `a_text(v)` (atmos.h): macro over the inline `a_text_st(v, &st)`, slow path
@@ -233,7 +233,7 @@ into "no text" silently). Decision by the author (#120a, via atmos).
   conditional `c ? $x:text` with a C name `text`; written `$x : text`.
   No `$id:` in lang or the 16 ports.
 - Lang's own C natives already use arg_text/a_bytes_c (no `st` in scope); the
-  splice replaces `A_STR_OF($name)->s` in tests native-11/13, repin-01/02.
+  splice replaces `A_BYTES_OF($name)->s` in tests native-11/13, repin-01/02.
 - Test native-14 (bytes, slice, number, tag, two texts, dead bytes, C goes on
   with "", `$x : text` as C). Manual: Native Literals next to a_bytes_c.
 - Gate: ASAN make test (cases 663), plain, test-cfgs 48.
