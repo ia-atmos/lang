@@ -49,7 +49,8 @@ items).
    the tag. Write `val _, x = do :X {...}`. env-ray's gorillas broke this
    way (`escape :fly, nil` made a tag that is truthy).
    - Pattern: `escape[ (]+:[A-Za-z.]+ *,`, then read each `do :X` that
-     receives it.
+     receives it. At the ports' main late on 2026-12-18: env-pico birds-10
+     and birds-11, `escape(:Track, b)`.
 2. New, no migration: `emit :X, a, b`, `val e, a, b = await :X`, n values
    from a task, `filter \(e, a, b)`, `if f() => \(ok, v)`.
 3. The values after a time (`emit 10ms, x`) are ignored.
@@ -156,14 +157,15 @@ over `*.c`, `*.h` and `*.atm`.
 1. The type of a value is constant: a dead table is still a `:table`.
 2. **Silent:** `v ?? :dead` and `v ?? :dead.<kind>` are always false. Write
    `v ?? ::dead::` (or `is.dead(v)`). Sites found on 2026-12-18: env-ray 4
-   game guards, ray-lessmilk 2, env-sdl 2 tests; at the ports' main late
-   on 2026-12-18, ray-lessmilk 2 remain.
+   game guards, ray-lessmilk 2, env-sdl 2 tests; all still there at the
+   ports' main late on 2026-12-18.
    Pattern: `\?\? *:dead\b`
 3. **Silent:** `t ?? :xtask.done` → `t ?? ::done::` (or
    `data.status(t) == :done`); `t ?? :xtask.running` and
    `:xtask.suspended` → `data.status(t) == :running` (`:suspended`).
-   Sites at the ports' main late on 2026-12-18: env-web 3 (rocks), pico-1oom
-   3. Pattern: `:xtask\.`
+   Sites at the ports' main late on 2026-12-18: env-pico 1 and env-web 3
+   (rocks `battle.atm`), pico-1oom 3, sdl-tux 1 (`session ?? :xtask.dead`
+   in `game/main.atm`). Pattern: `:xtask\.`
 4. `t ?? ::done::` and `data.status(t)` on a dead task are errors
    (`invalid ?? : unexpected dead task`).
 5. **Silent:** the text of `type(v)` changed: a task is `:xtask` (no
