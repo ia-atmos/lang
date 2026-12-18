@@ -1,0 +1,10 @@
+task T () {
+    ::a::
+    do {
+        do {
+            ::b::
+            await :never
+        }
+    }
+    goto [::a::, [::b::]]
+}

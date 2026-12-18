@@ -548,9 +548,6 @@ struct Proto {
     int    ngotos;
     List** lblks;
     int    nlblks;
-    // the label before the statement that holds each of those blocks
-    // (-1: none, the body)
-    int*   lblkhold;
 };
 
 // Binds every access to its declaration and checks assignments.

@@ -3,6 +3,6 @@ false	invalid emit : unexpected constant
 false	invalid await : unexpected constant
 false	invalid await : unexpected constant
 false	invalid emit : invalid target
-false	invalid await : expected task, pool, native, table, or bytes : got slice
+false	invalid await : expected task, pool, native.resource, table, or bytes : got slice
 false	invalid emit : invalid target
 :end

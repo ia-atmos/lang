@@ -337,8 +337,9 @@ Each kind of value has its own rule:
 |------------------------------|-------------------------------------------|
 | table, task instance, pool   | given at creation, changed by `tag(v,:T)` |
 | function, task prototype     | given at creation, fixed                  |
-| native                       | its C kind, fixed                         |
+| native resource              | its C kind, fixed                         |
 | nil, boolean, number, string | none: `tag(v)` is `nil`                   |
+| native pointer               | none: `tag(v)` is `nil`                   |
 | tag                          | itself: `tag(:x)` is `:x`                 |
 
 A function or task prototype takes its tag after its name, or after `func`,
@@ -1297,7 +1298,8 @@ variable holds: a plain `$x = v` leaks a string or a table that is there.
 Only a variable can follow the `$`: what comes after its name is C, such that
 `$t.x` is the member `x` of the `AVal`, and not the field `x` of the table `t`,
 which must be read into a variable first.
-The exceptions are the typed reads `$x:text`, `$x:int`, and `$x:number`,
+The exceptions are the typed reads `$x:text`, `$x:int`, `$x:number`, and
+`$x:pointer`,
 the value of `x` for C, checked (see below);
 a C conditional writes `$x : text` with spaces.
 The interface of the runtime (`src/runtime/atmos.h`) has the operations to inspect and
@@ -1348,6 +1350,10 @@ infinity, is an error.
 A value that is not a number is an error that names the variable, as
 `invalid argument 'x' : expected number : got nil`, and the C around it goes
 on with `0`, as with `$x:text`.
+`$x:pointer` is the [native pointer](#native) `x` as a C `void*`
+(`a_cptr($x, "x")`), and any other value is an error, as
+`invalid argument 'x' : expected native.pointer : got number`, with `NULL`
+for the C around it.
 An optional argument gets its default in Atmos, before the literal:
 
 ````
@@ -1436,8 +1442,8 @@ Atmos also provides the type [`tag`](#hierarchical-tags), and three new types
 related to tasks:
     `task`, `xtask`, and `tasks`.
 
-The type `native` represents resources of [C](#native), such as
-files.
+The type `native` represents values of [C](#native): a resource, such as a
+file (`native.resource`), or a bare pointer (`native.pointer`).
 
 Finally, the type `slice` is a piece of a vector with no copy (see
 [Slices](#slices)), `slice.table` or `slice.bytes` after its base.
@@ -1445,10 +1451,10 @@ Finally, the type `slice` is a piece of a vector with no copy (see
 Atmos differentiates between *value* and *reference* types:
 
 - Value types are built from the [basic literals](#literals):
-    `nil`, `boolean`, `number`, and `tag`.
+    `nil`, `boolean`, `number`, and `tag`; and, from C, `native.pointer`.
 - Reference types are built from constructors:
-    `bytes`, `function`, `table`, `task`, `xtask`, `tasks`, `native`, and
-    `slice`.
+    `bytes`, `function`, `table`, `task`, `xtask`, `tasks`,
+    `native.resource`, and `slice`.
 
 A `number` is either an `integer` with 64 bits or a `float` with double
 precision, as in Lua.
@@ -2226,8 +2232,15 @@ task Ship () {
 
 ## Native
 
-The `native` reference type represents a resource of C, such as an open file.
-A native value holds a pointer and a finalizer, which releases the resource
+The type `native` represents a value of C, in one of two subtypes:
+`native.resource`, a resource with a finalizer, such as an open file, and
+`native.pointer`, a bare C pointer.
+`v ?? :native` holds for both.
+
+### Native Resource
+
+A native resource is a reference type.
+It holds a pointer and a finalizer, which releases the resource
 exactly once: when the value is explicitly closed, when it is no longer
 referenced, or when its [pin](#pin) block terminates.
 
@@ -2249,10 +2262,36 @@ Examples:
 ```
 do {
     pin f = io.open("/tmp/x.txt", "w")
-    print(type(f))          ;; --> :native
+    print(type(f))          ;; --> :native.resource
     io.write(f, "hello\n")
 }                           ;; the file is closed here
 ```
+
+### Native Pointer
+
+A native pointer is a C pointer held in the value itself, as a light userdata
+of Lua: it is a value type, as a number, with no allocation, no finalizer and
+no [pin](#pin).
+It is created in C with `a_ptr(p)` (`` `:atmos a_ptr(p)` `` in a native
+literal), and read with `$x:pointer` or `A_PTR_OF(v)`.
+Two pointers are equal if they hold the same address, and a pointer may be a
+key of a table.
+It has no tag and no kind: the C code that reads it must know what it points
+to.
+It is not a [place](#events-at-a-place) for `emit` or `await`, and it cannot
+be dumped.
+What it points to belongs to C: a pointer to memory that C released dangles,
+and its address may come back in a new object.
+
+````
+```:prelude.c
+static int A;
+```
+val p = `:atmos a_ptr(&A)`
+print(type(p))                      ;; --> :native.pointer
+print(p == `:atmos a_ptr(&A)`)      ;; --> true
+print(`:boolean $p:pointer == &A`)  ;; --> true
+````
 
 # EXPRESSIONS
 
@@ -4771,7 +4810,8 @@ A [pinned](#pin) event that cannot leave the place (a value pinned in a
 block that the holder of the place outlives) reaches only the inside of the
 place.
 
-A [native value](#native-literals) is also a place, one that holds nothing:
+A [native resource](#native) is also a place, one that holds nothing
+(a [native pointer](#native-pointer) is not a place):
 `emit @b :clicked` reaches only who awaits at it, `await @b :clicked`, as
 does `atm_emit_to(b, evt)` from an [environment](#environments).
 As with a task, who awaits lives where the place is: in the task whose block
@@ -5709,8 +5749,27 @@ An element is `true`, which starts its block from the beginning, or the path
 of a label of that block.
 A goto tag alone, as `::active::` or `[::active::]`, is the same as its
 pair with all elements `true`.
-A label in the blocks of a statement requires a label before the statement,
-also when the statement is no level.
+The label before a level is optional.
+With no label before it, no path goes into its blocks: only a `goto` inside
+them reaches their labels, `??` sees them, and `data.at` is an error while a
+trail is at one of them (`invalid path : incomplete path`):
+
+```
+task Badguy () {
+    await :Spawn
+    par {
+        ::walk::                ;; no label before the par
+        await :never
+    } with {
+        await :never
+    }
+}
+pin b = spawn Badguy()
+emit :Spawn
+print(b ?? ::walk::)            ;; --> true
+data.at(b)                      ;; --> error: incomplete path
+```
+
 The body of a `loop` with names is one: a path does not go into it, and only a
 `goto` inside it reaches its labels.
 The name of a label is any name, a keyword included: `::in::`,
@@ -5768,8 +5827,8 @@ print(g ?? ::chase::, g ?? ::cycle::, g ?? ::idle::)   ;; --> true  true  false
 
 A label of the body of a task is also a place to await, `await @t ::x::`
 (see [Events at a place](#events-at-a-place)).
-A block that ends takes its trail back to the label before its statement, which
-a `goto` runs again from its start; the outermost block of a branch keeps its
+A block that ends takes its trail back to its last label before the
+statement, which a `goto` runs again from its start; the outermost block of a branch keeps its
 last label, so that a branch of a `par :all` that ended with a label stays
 ended.
 The body of a `loop` with names gives the label before the loop.
@@ -5797,7 +5856,10 @@ Errors:
   `invalid goto : expected a goto tag`: also a plain tag, as `:x`
 - `invalid ?? : ::x:: is no label of the task` (also `data.at`, `await`),
   `invalid ?? : expected task`, `invalid ?? : unexpected path : use data.at`
-- `invalid label : expected a label before the enclosing block`
+- `invalid goto : ::x:: is in a level with no label`: the path goes into
+  a level with no label before it
+- `invalid path : incomplete path` (`data.at`): a trail is at a label of a
+  level with no label before it
 - `invalid label : unexpected declaration before it`: no `goto` reaches it
 - `invalid label : 'done' is reserved`
 - `invalid label : 'x' is already declared`: another label of the task or
@@ -5884,7 +5946,8 @@ The examples of this manual assume that the modules they use are imported.
 - `type(v)`: the type of `v` as a tag: `:nil`, `:boolean`, `:number`,
   `:bytes`, `:tag`, `:table`, `function`, `task`, `xtask`, `tasks`, `native`, or
   `slice`.
-  A number has its kind as a subtype: `number.integer` or `number.float`, and
+  A number has its kind as a subtype: `number.integer` or `number.float`, a
+  native value `native.resource` or `native.pointer`, and
   a slice the kind of its base: `slice.table` or `slice.bytes`.
   The type of a spawned task has its state as a subtype: `xtask.running`,
   `xtask.suspended`, and `xtask.done` when it terminated in its scope.

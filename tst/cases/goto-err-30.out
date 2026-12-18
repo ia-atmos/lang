@@ -1,0 +1,1 @@
+goto-err-30.atm : line 9 : near 'b' : invalid goto : ::b:: is in a level with no label

@@ -340,7 +340,9 @@ static AStr* path_head (AVal v, AVal* es) {
 
 // The label `l` has the name of the goto tag `s` (`::x::`).
 static int goto_is (const ALabelD* l, AStr* s) {
-    return strlen(l->name)==s->len-4 && !memcmp(l->name, s->s+2, s->len-4);
+    // a label with no name (atmos-goto G14) is no goto tag
+    return l->name[0]!='\0' && strlen(l->name)==s->len-4 &&
+           !memcmp(l->name, s->s+2, s->len-4);
 }
 
 static int path_done (AStr* s) {
@@ -440,9 +442,76 @@ static int path_has (AVal p, AVal q) {
 
 static AVal path_trail (ATask* t, int i);
 
-// path_trail for `??`: the labels where the task is, also those that may
-// not be entered, which a goto does not restore
+// path_trail for `data.at(t, p)`: the labels where the task is, also
+// those that may not be entered, which a goto does not restore
 static int PATH_NOW = 0;
+
+// The last label of trail `i`, or -1: a label in the body of a loop with
+// names gives the label before the loop. A trail that ended keeps its
+// last label while the level that started it runs, as the end of a branch
+// of a `par :all` (as `data.at` gives it).
+static int trail_lab (ATask* t, int i) {
+    const ALabelD* ls = t->desc->labels;
+    int l = abs(t->trs[i].lab) - 1;
+    while (l>=0 && ls[l].esc>=0) {
+        l = ls[l].esc;
+    }
+    if (l<0 || t->trs[i].status!=TR_OFF) {
+        return l;
+    }
+    int x = l;
+    while (ls[x].up>=0 && ls[ls[x].up].trail==i) {
+        x = ls[x].up;
+    }
+    int h = ls[x].up;
+    if (h<0 || ls[h].kid<0 || i<ls[h].kid || i>=ls[h].kid+ls[h].n) {
+        return -1;
+    }
+    for (int k=0; k<ls[h].n; k++) {
+        if (t->trs[ls[h].kid+k].status != TR_OFF) {
+            return l;
+        }
+    }
+    return -1;
+}
+
+// A label with no name: the compiler gave it to a level with no label
+// before it (atmos-goto G14), and no path names it.
+static int lab_anon (const ALabelD* l) {
+    return l->name[0] == '\0';
+}
+
+// The task `t` is at the label `s`: the last label of a running trail, or
+// a label of a level that holds it, at any depth, with or without labels
+// before the levels between them (atmos-goto G14).
+static int lab_now (ATask* t, AStr* s) {
+    const ALabelD* ls = t->desc->labels;
+    for (int i=0; i<t->desc->ntrails; i++) {
+        for (int x=trail_lab(t,i); x>=0; x=ls[x].up) {
+            if (goto_is(&ls[x], s)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
+// A running trail of `t` is at a label in a level with no label before
+// it, at any depth: no path names it (atmos-goto G14).
+static int path_cut (ATask* t) {
+    if (t->status==T_DONE || t->node.dead || t->trs==NULL) {
+        return 0;
+    }
+    const ALabelD* ls = t->desc->labels;
+    for (int i=0; i<t->desc->ntrails; i++) {
+        for (int x=trail_lab(t,i); x>=0; x=ls[x].up) {
+            if (lab_anon(&ls[x])) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
 
 // The task `t` is at the path `q` now (atmos#231 G1, G4): a task that
 // ended is at `::done::` only.
@@ -457,6 +526,9 @@ static int at_now (ATask* t, AVal q) {
     }
     if (t->trs==NULL || t->desc->nlabels==0) {
         return 0;
+    }
+    if (qe.type == A_NIL) {
+        return lab_now(t, h);
     }
     PATH_NOW = 1;
     AVal p = path_trail(t, 0);
@@ -479,6 +551,9 @@ AStatus a_task_at (AVal v, AVal q, const char* op, int* ok) {
     }
     if (at_chk(t, q, op, 1) != A_OK) {
         return A_ERROR;
+    }
+    if (!strcmp(op,"at") && path_cut(t)) {
+        return a_error("invalid path : incomplete path");
     }
     *ok = at_now(t, q);
     return A_OK;
@@ -974,7 +1049,7 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
         case PK_AT:
             if (r->v.type!=A_XTASK && r->v.type!=A_TASKS && !at_val(r->v)) {
                 return a_error("invalid await : expected task, pool, "
-                    "native, table, or bytes : got %s", a_typename(r->v));
+                    "native.resource, table, or bytes : got %s", a_typename(r->v));
             }
             if (at_val_chk(r->v, "await") != A_OK) {
                 return A_ERROR;
@@ -4130,6 +4205,9 @@ AStatus a_task_path (AVal v, AVal* out) {
         *out = a_nil();
         return A_OK;
     }
+    if (path_cut(t)) {
+        return a_error("invalid path : incomplete path");
+    }
     *out = path_trail(t, 0);
     return A_OK;
 }
@@ -6396,7 +6474,7 @@ AStatus atm_emit_to_n (AVal to, const AVal* vs, int n) {
 static AStatus emit_to1 (AVal to, AVal evt, AVal* rs, int rn) {
     int nat = at_val(to);
     if (!nat && to.type!=A_XTASK && to.type!=A_TASKS) {
-        return a_error("invalid emit : expected task, pool, native, "
+        return a_error("invalid emit : expected task, pool, native.resource, "
             "table, or bytes");
     }
     if (nat && at_val_chk(to, "emit")!=A_OK) {

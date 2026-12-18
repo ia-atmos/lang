@@ -24,11 +24,13 @@ typedef struct LBlk {
     struct LBlk* upb;
     int   hold;
     // the label of the level that holds it, and its element in it (-1:
-    // none, -2: a level with no label before it)
+    // none, -2: a level with no label before it, atmos-goto G14)
     int   up;
     int   elem;
     // index in `lblks` of the function, or -1 if it holds no label
     int   id;
+    // the body of a loop with names after a label: that label (-1: none)
+    int   esc;
 } LBlk;
 
 static Proto* P = NULL;
@@ -262,8 +264,8 @@ static void walk_level (Expr* s, LBlk* b, int i, int up) {
 }
 
 // A statement of a block that is no level: a loop with names keeps its
-// own state, so its body is entered only from inside. Its labels require
-// a label before it all the same (atmos-goto D5): `id`, or -2 for none.
+// own state, so its body is entered only from inside. The label before
+// it is optional (atmos-goto G14): `id`, or -2 for none.
 static void walk_stmt (Expr* s, LBlk* b, int i, int id) {
     if (s->tag == E_LOOP) {
         walk(s->u.loop.itr);
@@ -283,6 +285,77 @@ static Label* lab (int i) {
 
 static int lab_is (int i, const char* name) {
     return !strcmp(lab(i)->e->tk.str, name);
+}
+
+// A label that the compiler gives to a level with no label before it
+// (atmos-goto G14): it has no name, and no path names it.
+static int lab_anon (int i) {
+    return lab(i)->e->tk.str[0] == '\0';
+}
+
+// The label `i` is in a level with no label before it, at any depth.
+static int lab_nolab (int i) {
+    int x = i;
+    while (x >= 0) {
+        if (lab_anon(x)) {
+            return 1;
+        }
+        x = (lab(x)->up >= 0) ? lab(x)->up : lab(x)->esc;
+    }
+    return 0;
+}
+
+static int lab_new (Expr* x, int blk, int up, int elem, int esc, int ord) {
+    P->labels = realloc(P->labels, (P->nlabels+1) * sizeof(Label));
+    Label* l = &P->labels[P->nlabels];
+    memset(l, 0, sizeof(Label));
+    l->e     = x;
+    l->blk   = blk;
+    l->up    = up;
+    l->elem  = elem;
+    l->esc   = esc;
+    l->ord   = ord;
+    l->kid   = -1;
+    return P->nlabels++;
+}
+
+// The label of the level that holds block `b`, or -1: with no label
+// before the level (-2), one with no name, made once, so that the labels
+// inside it have their levels all the same (atmos-goto G14).
+static int lab_level (LBlk* b) {
+    if (b->up != -2) {
+        return b->up;
+    }
+    Expr* s  = b->upb->es->v[b->hold];
+    Expr* lv = level_of(s);
+    Expr* o  = (lv != NULL) ? lv : s;           // or a loop with names
+    if (o->lab1 > 0) {
+        return o->lab1 - 1;
+    }
+    int up = lab_level(b->upb);
+    Expr* x = calloc(1, sizeof(Expr));
+    x->tag = E_LABEL;
+    x->tk  = s->tk;
+    x->tk.str = "";
+    x->tk.len = 0;
+    int id = lab_new(x, b->upb->id, up, b->upb->elem, b->upb->esc, b->hold);
+    lab(id)->enter = 1;
+    lab(id)->hold  = 1;
+    lab(id)->n     = (lv != NULL) ? level_n(lv) : 0;
+    x->u.label.id = id;
+    o->lab1 = id + 1;
+    return id;
+}
+
+// The label of the function named `name`, or -1 (names are unique:
+// atmos#231 G13).
+static int lab_named (const char* name) {
+    for (int i=0; i<P->nlabels; i++) {
+        if (lab_is(i, name)) {
+            return i;
+        }
+    }
+    return -1;
 }
 
 // A label of the element `elem` of the level of label `up`.
@@ -368,6 +441,11 @@ static void chk_path (Expr* v, int x) {
         const char* nm = h->tk.str;
         int j = lab_elem(x, k, nm);
         if (j < 0) {
+            int o = lab_named(nm);
+            if (o>=0 && lab_nolab(o)) {
+                err(h->tk, "invalid goto : ::%s:: is in a level with no label",
+                    nm);
+            }
             err(h->tk, "invalid goto : unknown label ::%s::", nm);
         }
         if (!lab(j)->enter) {
@@ -432,10 +510,13 @@ static void chk_gotos (void) {
             }
         }
         if (x < 0) {
-            for (int k=0; k<P->nlabels; k++) {
-                if (lab_is(k, nm)) {
-                    err(h->tk, "invalid goto : ::%s:: is out of reach", nm);
-                }
+            int o = lab_named(nm);
+            if (o>=0 && lab_nolab(o)) {
+                err(h->tk, "invalid goto : ::%s:: is in a level with no label",
+                    nm);
+            }
+            if (o >= 0) {
+                err(h->tk, "invalid goto : ::%s:: is out of reach", nm);
             }
             err(h->tk, "invalid goto : unknown label ::%s::", nm);
         }
@@ -466,12 +547,13 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
     List* es = &blk->u.block.es;
     // -3: the body of a loop with names, after a label, which no path
     // enters
-    LBlk b = { es, upb, hold, (up == -3) ? -1 : up, elem, -1 };
     // the label before the statement that holds it
     int holder = -1;
     if (upb!=NULL && hold>=1 && upb->es->v[hold-1]->tag==E_LABEL) {
         holder = upb->es->v[hold-1]->u.label.id;
     }
+    LBlk b = { es, upb, hold, (up == -3) ? -1 : up, elem, -1,
+               (up == -3) ? holder : -1 };
 
     // the labels first, so that a goto sees those after it
     for (int i=0; i<es->n; i++) {
@@ -494,9 +576,6 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         if (P == NULL) {
             err(x->tk, "invalid label : expected the body of a function");
         }
-        if (up == -2) {
-            err(x->tk, "invalid label : expected a label before the enclosing block");
-        }
         if (upb!=NULL && hold>=1 && upb->es->v[hold-1]->tag==E_LABEL) {
             lab(upb->es->v[hold-1]->u.label.id)->hold = 1;
         }
@@ -511,22 +590,24 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         if (b.id < 0) {
             P->lblks = realloc(P->lblks, (P->nlblks+1) * sizeof(List*));
             P->lblks[P->nlblks] = es;
-            P->lblkhold = realloc(P->lblkhold, (P->nlblks+1) * sizeof(int));
-            P->lblkhold[P->nlblks] = holder;
             b.id = P->nlblks++;
         }
-        P->labels = realloc(P->labels, (P->nlabels+1) * sizeof(Label));
-        Label* l = &P->labels[P->nlabels];
-        memset(l, 0, sizeof(Label));
-        l->e     = x;
-        l->blk   = b.id;
-        l->up    = up;
-        l->elem  = elem;
-        l->enter = enterable(es, i);
-        l->esc   = (up == -3) ? holder : -1;
-        l->ord   = i;
-        l->kid   = -1;
-        x->u.label.id = P->nlabels++;
+        // in a level with no label before it, the label of the level is
+        // one with no name; in the body of a loop with names, the label
+        // that the path gives
+        int lu  = (up == -3) ? -1 : up;
+        int esc = b.esc;
+        if (up == -2) {
+            if (level_of(upb->es->v[hold]) != NULL) {
+                lu = lab_level(&b);
+            } else {
+                lu  = -1;
+                esc = lab_level(&b);
+            }
+        }
+        int id = lab_new(x, b.id, lu, elem, esc, i);
+        lab(id)->enter = enterable(es, i);
+        x->u.label.id = id;
     }
 
     for (int i=0; i<es->n; i++) {

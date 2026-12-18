@@ -632,6 +632,14 @@ AFloat a_cnum_x (AVal v, const char* x, AStatus* st) {
     return 0;
 }
 
+void* a_cptr_x (AVal v, const char* x, AStatus* st) {
+    if (*st == A_OK) {
+        *st = a_error("invalid argument '%s' : expected native.pointer : got %s",
+            x, a_typename(v));
+    }
+    return NULL;
+}
+
 AVal a_slice_copy (AVal v) {
     AVal b = A_SLICE_BASE(v);
     int64_t off = A_SLICE_OFF(v);
@@ -769,6 +777,8 @@ static const char* TYPE_NAMES[] = {
     "xtask",
     "tasks",
     "native",
+    "native.resource",
+    "native.pointer",
     "slice",
     "slice.bytes",
     "slice.table",
@@ -1135,6 +1145,7 @@ const char* a_typename_raw (AVal v) {
         case A_XTASK: return "xtask";
         case A_TASKS: return "tasks";
         case A_NATIVE:   return "native";
+        case A_PTR:   return "native";
         case A_SLICE: return "slice";
         case A_BOX:   return "box";
     }
@@ -1159,6 +1170,9 @@ void a_typename_quit (void) {
 }
 
 const char* a_typename (AVal v) {
+    if (v.type == A_PTR) {
+        return "native.pointer";
+    }
     if (v.type!=A_FUNCTION || v.u.o->tag==0) {
         return a_typename_raw(v);
     }
@@ -1217,7 +1231,8 @@ uint32_t a_type_id (AVal v) {
         case A_TASK:  return A_TY_TASK;
         case A_XTASK: return A_TY_XTASK;
         case A_TASKS: return A_TY_TASKS;
-        case A_NATIVE:   return A_TY_NATIVE;
+        case A_NATIVE:   return A_TY_NATIVE_RESOURCE;
+        case A_PTR:      return A_TY_NATIVE_POINTER;
         case A_SLICE: return A_SLICE_BYTES(v) ? A_TY_SLICE_BYTES : A_TY_SLICE_TABLE;
         case A_BOX:   return A_TY_BOX;
     }

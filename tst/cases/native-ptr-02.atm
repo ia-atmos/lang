@@ -1,0 +1,6 @@
+;; a light pointer keeps a 64-bit address under integer=32 (atmos#224)
+```:prelude.c
+static int A;
+```
+val p = `:atmos a_ptr(&A)`
+print(`:boolean $p:pointer == &A`, `:boolean sizeof(AInt) == 4`)

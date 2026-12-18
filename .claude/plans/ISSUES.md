@@ -2265,3 +2265,19 @@ _, p = watching ...` before a label is that error) is intended. Case
 at-now-01; manual, Goto. Merged on the author's "3.1". Gate: asan make
 test 0 fail (19 fsanitize; cases 1004), test-cfgs 96; TSan 8 cases 0
 warnings.
+
+## 2026-12-18: the label before a level is optional (atmos-goto G14)
+G14 replaces G12 and D5 (sdl-tux's proposal "B", game/badguy.atm). A
+level with no label before it gets a label with no name in the tables,
+so that the labels inside have their levels: `??` and `await @t ::x::`
+see them at any depth, and a branch of a `par :all` that ended keeps its
+last label. No path names it: a goto into it is a compile error
+(`invalid goto : ::x:: is in a level with no label`), and data.at (also
+`data.at(t, p)`) is an error while a trail is at one of its labels
+(`invalid path : incomplete path`). A block that ends takes its trail
+back to its last label before the statement (the coder tracks it), also
+with no label there; lblkhold is gone. Cases goto-err-06 and goto-err-26
+rewritten for the new error; new goto-err-30, goto-lvl-01; manual, Goto.
+Merged on the author's "sim". Gate: asan make test 0 fail (19
+fsanitize; cases 1006), test-cfgs 96; TSan 8 cases 0 warnings; port
+compile identical to main ($S/ports, sdl-tux, sdl-flare, doom).
