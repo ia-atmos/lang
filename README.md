@@ -116,6 +116,18 @@ ln -s /path/to/lang/etc/vim ~/.vim/pack/atmos/start/atmos
 
 with `filetype plugin on` and `syntax on` in `~/.vimrc`.
 
+## VS Code
+
+Syntax highlighting, with embedded C and environment APIs, is in
+[`etc/vscode/`](etc/vscode/package.json), a local VS Code extension:
+
+```
+mkdir -p ~/.vscode/extensions
+ln -s /path/to/lang/etc/vscode ~/.vscode/extensions/atmos
+```
+
+Then reload the VS Code window (`Developer: Reload Window`).
+
 # Documentation
 
 - [Guide][guide]

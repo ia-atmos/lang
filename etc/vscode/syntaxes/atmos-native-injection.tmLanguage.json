@@ -1,0 +1,10 @@
+{
+    "scopeName": "atmos.native.injection",
+    "injectionSelector": "L:meta.embedded.block.c.atmos -comment -string, L:meta.embedded.inline.c.atmos -comment -string",
+    "patterns": [
+        {
+            "match": "\\$[A-Za-z_][A-Za-z0-9_]*(?::(?:text|int|number)\\b)?",
+            "name": "variable.other.interpolated.atmos"
+        }
+    ]
+}
