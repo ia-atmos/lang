@@ -1,3 +1,3 @@
-false	invalid await : expected task, pool, or native : got table
+false	invalid await : unexpected constant
 false	invalid await : expected tasks pool
 false	invalid emit : unexpected :task

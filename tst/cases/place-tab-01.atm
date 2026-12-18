@@ -1,0 +1,12 @@
+;; a table is a place that holds nothing: only who awaits at it sees an
+;; event emitted at it (atmos#230)
+pin door = [name="d1"]
+pin other = [name="d2"]
+spawn { loop { val v = await @door :open ; print(:door, v) } }
+spawn { loop { await @other :open ; print(:other) } }
+spawn { loop { await :open ; print(:plain) } }
+emit @door :open [1]
+emit @other :open
+emit @(door) :close
+emit :open
+print(:end)

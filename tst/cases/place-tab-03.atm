@@ -1,0 +1,18 @@
+;; a row of a list as a channel; the switch holds the record of its door
+pin doors = [[id=1], [id=2], [id=3]]
+task Door (d) {
+    await @d :open
+    print(:opened, d.id)
+}
+pin ds = tasks()
+loop _,d in doors {
+    spawn @ds Door(d)
+}
+task Switch (door) {
+    await :press
+    emit @door :open
+}
+spawn Switch(doors@1)
+spawn Switch(doors@2)
+emit :press
+print(:end)

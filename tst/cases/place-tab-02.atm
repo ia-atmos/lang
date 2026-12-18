@@ -1,0 +1,13 @@
+;; a vector and mutable bytes are places; a frozen value made at run
+;; time too: only its identity counts (atmos#230)
+import to, data
+pin xs = [1, 2, 3]
+pin bs = to.bytes([72, 105])
+pin fz = data.freeze([a=1])
+spawn { await @xs :x ; print(:xs) }
+spawn { await @bs :x ; print(:bs) }
+spawn { await @fz :x ; print(:fz) }
+emit @bs :x
+emit @fz :x
+emit @xs :x
+print(:end)
