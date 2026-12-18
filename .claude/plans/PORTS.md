@@ -43,12 +43,15 @@ page before porting anything with phases, modes or states.
    without an `if`. The shape of the code is the table of valid transitions.
 3. **Orders are events, reads are labels or data.** To change a task, emit
    an event at it (`emit @(h.task) :hero.hit`). To read it, test a label
-   (`??`), or a field that is data in itself (a position, a score). Never a
+   (`??`), or a field that is data in itself (a position, a score, or a
+   value chosen from a table that drives what runs, as `t.act` in
+   sdl-pingus). Never a
    field that says "what to do next" (`h.next`), and never a check of it
    after every `await`.
 4. **Lifetime is scope.** What belongs to a phase is spawned, pinned and
    ended inside it. A `defer` undoes it. A flag that says "still alive" is
-   the task itself (`await t`, `t ?? ::done::`).
+   the task itself (`await t`, `t ?? ::done::`, and `t ?? ::dead::` once
+   it left its scope).
 5. **One step, one place.** A per-frame step is an `await` in the stretch
    that needs it. It is not a central loop that dispatches on a state.
 
