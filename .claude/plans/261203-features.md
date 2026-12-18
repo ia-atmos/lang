@@ -876,3 +876,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - doom: a task born during emit @pool does not get that emit: by design (the author: "dois awaits diferentes (ou em loop) nao podem acordar na mesma reacao"); doom keeps its own loop for P_RunThinkers.
 - IDIOMS.md converted: Id/Rule/Signal/Exceptions on all 66 entries (9 uncertain kept SHOULD), 6 obsolete examples fixed (pub, ::offered::, &[...], await value, -> vector -> run, field pattern).
 - MIGRATE.md written: every breaking change since 2026-12-17, with silent ones marked and search patterns.
+- IDIOMS: entry format matches the entries (title, then Id); 3 new MUST entries: phase-by-label, field-is-data, no-round-trip (the author).
