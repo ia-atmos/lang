@@ -909,7 +909,7 @@ ts.Meteor [x = math.random [:W,:E], y = math.random [:N,:S]]
 
 - Id: `await-statement`
 - Rule: MUST. Write an `await` as a statement or the whole right side of a declaration.
-- Signal: `\(await\b|\b(match|if|until|while|return|ifs) +\(?await\b|await\b[^;\n]*\)@`
+- Signal: `\(await\b|\b(match|if|until|while|return|ifs) +\(?await\b|await\b[^;\n{]*\)@`
 - Exceptions: `await(d)` as a duration
 
 The author: "await nunca em meio de expressao". An `await` is a
@@ -970,7 +970,7 @@ func area (s :Shape.Rect.Sq) { super() + 1 }
 
 - Id: `predicate-parens`
 - Rule: SHOULD. Put a long predicate in parentheses, its terms without.
-- Signal: `until +[^( ].*(|||&&)`
+- Signal: `until +[^( ].*(\|\||&&)`
 - Exceptions: -
 
 The author: "Para um until desse tamanho, vale a pena parenteses em
@@ -1460,7 +1460,7 @@ driver of the library off screen, as `SDL_VIDEODRIVER=dummy` for env-sdl
 
 - Id: `no-holes`
 - Rule: MUST. Free a reusable position with `false`, never `nil`.
-- Signal: `set +[\w.]+@[0-9a-z_]+ *= *nil\b`
+- Signal: `set +[\w.]+@(i|j|n|idx|[0-9]+) *= *nil\b` (an index, not a key of a table)
 - Exceptions: Removing the last element
 
 `[1, nil, 3]` and `[1, 2, 3]` after `set t@1 = nil` print the same and
