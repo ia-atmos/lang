@@ -804,18 +804,6 @@ static uint32_t tag_id_ (AVal s) {
     return NTAGS++;
 }
 
-uint16_t a_ptr_kind (const char* name) {
-    AVal k = a_tagz(name);
-    uint32_t id = a_tag_id(k);
-    a_dec(k);
-    if (id > UINT16_MAX) {
-        fflush(stdout);
-        fprintf(stderr, "==> ERROR:\n==> too many tags for a pointer kind : %s\n", name);
-        exit(1);
-    }
-    return (uint16_t) id;
-}
-
 AVal a_tag_str (uint32_t id) {
     return (id == 0) ? a_nil() : TAGS[id];
 }
@@ -882,8 +870,6 @@ AVal a_tagof (AVal v) {
             }
             return a_tag_str(n->hdr.tag);
         }
-        case A_PTR:
-            return a_tag_str(v.k);
         default:
             return a_nil();
     }

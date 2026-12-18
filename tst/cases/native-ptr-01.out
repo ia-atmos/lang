@@ -1,0 +1,7 @@
+:native.pointer	true	true	false
+nil	true	false	true
+true
+10	nil
+false	invalid emit : invalid target
+false	invalid await : expected task, pool, native.resource, table, or bytes : got native.pointer
+false	invalid tag : unexpected native.pointer

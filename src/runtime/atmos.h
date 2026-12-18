@@ -211,23 +211,8 @@ typedef uint64_t AUInt;
 #define A_CLOCK_US 1
 #endif
 
-// The type and the kind of a pointer (A_PTR: the index of its tag, 0 for
-// none) are one word of 32 bits, `tk`, written and copied whole: the
-// kind takes the padding after the type, and costs no store.
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__==__ORDER_BIG_ENDIAN__
-#define A_TK(t,k) ((((uint32_t)(t)) << 24) | (uint32_t)(k))
-#else
-#define A_TK(t,k) (((uint32_t)(t)) | (((uint32_t)(k)) << 16))
-#endif
 typedef struct AVal {
-    union {
-        struct {
-            uint8_t  type;
-            uint8_t  pad_;
-            uint16_t k;
-        };
-        uint32_t tk;
-    };
+    uint8_t type;
     union {
         int     b;
         AInt    i;
@@ -238,21 +223,21 @@ typedef struct AVal {
 
 static inline AVal a_nil (void) {
     AVal v;
-    v.tk   = A_TK(A_NIL,0);
+    v.type = A_NIL;
     v.u.o  = NULL;
     return v;
 }
 
 static inline AVal a_bool (int b) {
     AVal v;
-    v.tk   = A_TK(A_BOOL,0);
+    v.type = A_BOOL;
     v.u.b  = !!b;
     return v;
 }
 
 static inline AVal a_int (AInt i) {
     AVal v;
-    v.tk   = A_TK(A_INT,0);
+    v.type = A_INT;
 #ifdef ATM_INTEGER_32
     v.u.o  = NULL;  // the integer may not fill the union
 #endif
@@ -262,7 +247,7 @@ static inline AVal a_int (AInt i) {
 
 static inline AVal a_num (AFloat n) {
     AVal v;
-    v.tk   = A_TK(A_NUM,0);
+    v.type = A_NUM;
 #ifdef ATM_FLOAT_32
     v.u.i  = 0;     // the float may not fill the union
     v.u.o  = NULL;
@@ -275,26 +260,19 @@ static inline int a_isnum (AVal v) {
     return v.type==A_INT || v.type==A_NUM;
 }
 
-// A light pointer (atmos#224): a C pointer held in the value itself,
-// with no allocation, no reference count and no finalizer, static as a
-// number. Its kind is the index of a tag (`a_ptr_kind`), 0 for none.
-// What it points to is the C side's: it may dangle.
-static inline AVal a_ptr (void* p, uint16_t kind) {
+// A light pointer (atmos#224, as a light userdata of Lua): a C pointer
+// held in the value itself, with no allocation, no reference count, no
+// finalizer and no kind, static as a number: `:native.pointer`. It is
+// compared by address and may be a key; it is not a place. What it
+// points to is the C side's: it may dangle.
+static inline AVal a_ptr (void* p) {
     AVal v;
-    v.tk   = A_TK(A_PTR,kind);
+    v.type = A_PTR;
     v.u.o  = (AObj*) p;
     return v;
 }
 
 #define A_PTR_OF(v) ((void*)(v).u.o)
-
-// The kind of a pointer for the tag of the name (`"mobj"` for `:mobj`),
-// registered once: kept by the C side, as in `static uint16_t MOBJ`.
-uint16_t a_ptr_kind (const char* name);
-
-static inline int a_ptr_is (AVal v, uint16_t kind) {
-    return v.type==A_PTR && v.k==kind;
-}
 
 // A number as a double.
 static inline double a_dbl (AVal v) {
@@ -315,7 +293,7 @@ int a_toint (AVal v, int64_t* i);
 
 static inline AVal a_obj (AObj* o) {
     AVal v;
-    v.tk   = A_TK(o->type,0);
+    v.type = o->type;
     v.u.o  = o;
     return v;
 }
@@ -578,14 +556,14 @@ static inline void a_dec (AVal v) {
 // of the whole value right after them (as a compiler does for the copy
 // of a struct) cannot be forwarded from the stores, and stalls.
 static inline void a_put (AVal* dst, AVal v) {
-    dst->tk   = v.tk;
+    dst->type = v.type;
     dst->u    = v.u;
 }
 
 // Stores an owned value into a slot, releasing the old one.
 static inline void a_set (AVal* dst, AVal v) {
     AVal old;
-    old.tk   = dst->tk;
+    old.type = dst->type;
     old.u    = dst->u;
     a_put(dst, v);
     a_dec(old);
@@ -2235,7 +2213,6 @@ static inline int a_eq (AVal a, AVal b) {
         case A_BOOL: return a.u.b == b.u.b;
         case A_INT:  return a.u.i == b.u.i;
         case A_NUM:  return a.u.n == b.u.n;
-        case A_PTR:  return a.u.o==b.u.o && a.k==b.k;
         default:     return a.u.o == b.u.o;
     }
 }
