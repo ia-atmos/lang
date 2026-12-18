@@ -148,7 +148,7 @@ which works on the same lines of `val.c` / `str.c`.
 6. The environments and ports with C natives that name `A_*` types
    compile again against the new header: `atmos-lang` measures.
 
-## 4. Step 3: `#12`, the static tag (decided: adopt)
+## 4. Step 3: `#12`, the static tag (DONE 2026-12-18)
 
 Proposed by `atmos-values`, brought here with his "sim, leve a tag
 estatica ao atmos-tag"; adopted (atmos-values recorded "how and when
