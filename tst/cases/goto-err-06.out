@@ -1,1 +1,1 @@
-goto-err-06.atm : line 3 : near 'x' : invalid label : expected a label before the enclosing block
+goto-err-06.atm : line 2 : near 'x' : invalid goto : ::x:: is in a level with no label

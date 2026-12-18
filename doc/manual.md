@@ -5709,8 +5709,27 @@ An element is `true`, which starts its block from the beginning, or the path
 of a label of that block.
 A goto tag alone, as `::active::` or `[::active::]`, is the same as its
 pair with all elements `true`.
-A label in the blocks of a statement requires a label before the statement,
-also when the statement is no level.
+The label before a level is optional.
+With no label before it, no path goes into its blocks: only a `goto` inside
+them reaches their labels, `??` sees them, and `data.at` is an error while a
+trail is at one of them (`invalid path : incomplete path`):
+
+```
+task Badguy () {
+    await :Spawn
+    par {
+        ::walk::                ;; no label before the par
+        await :never
+    } with {
+        await :never
+    }
+}
+pin b = spawn Badguy()
+emit :Spawn
+print(b ?? ::walk::)            ;; --> true
+data.at(b)                      ;; --> error: incomplete path
+```
+
 The body of a `loop` with names is one: a path does not go into it, and only a
 `goto` inside it reaches its labels.
 The name of a label is any name, a keyword included: `::in::`,
@@ -5768,8 +5787,8 @@ print(g ?? ::chase::, g ?? ::cycle::, g ?? ::idle::)   ;; --> true  true  false
 
 A label of the body of a task is also a place to await, `await @t ::x::`
 (see [Events at a place](#events-at-a-place)).
-A block that ends takes its trail back to the label before its statement, which
-a `goto` runs again from its start; the outermost block of a branch keeps its
+A block that ends takes its trail back to its last label before the
+statement, which a `goto` runs again from its start; the outermost block of a branch keeps its
 last label, so that a branch of a `par :all` that ended with a label stays
 ended.
 The body of a `loop` with names gives the label before the loop.
@@ -5797,7 +5816,10 @@ Errors:
   `invalid goto : expected a goto tag`: also a plain tag, as `:x`
 - `invalid ?? : ::x:: is no label of the task` (also `data.at`, `await`),
   `invalid ?? : expected task`, `invalid ?? : unexpected path : use data.at`
-- `invalid label : expected a label before the enclosing block`
+- `invalid goto : ::x:: is in a level with no label`: the path goes into
+  a level with no label before it
+- `invalid path : incomplete path` (`data.at`): a trail is at a label of a
+  level with no label before it
 - `invalid label : unexpected declaration before it`: no `goto` reaches it
 - `invalid label : 'done' is reserved`
 - `invalid label : 'x' is already declared`: another label of the task or
