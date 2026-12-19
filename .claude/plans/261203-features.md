@@ -903,3 +903,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - The author: until/while inside < > not now (a); the ports wait for awu and migrate once (sub + monitor + awu).
 - awu merged (eacbcc57, the author's 'sim' in atmos-lang): until/while after patterns. MIGRATE 9d and the IDIOMS header updated. Next: the ports migrate in small groups (sub + monitor + awu).
 - atmos-idioms: MUST idiom await-until (the author) on claude/idioms-until, 299 hits; handed to atmos-lang, merges on his 'sim' there. MIGRATE 9d says MUST.
+- env-pico merged astar and migrated to sub+monitor (main d76b47c4; 63 is.deep reverted, is.order; lang pin b7731eb0, before awu). Suite 81/81 plain+ASAN. New pin for the pico group and env-web: d76b47c4.
