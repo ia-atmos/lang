@@ -255,7 +255,7 @@ a `match` has no string cases, and `<` orders numbers only.
 2. `await @t ::x::` (also `:any @ts`, `:all @ts`) at a label with no mark
    is an error, `invalid await : ::x:: emits nothing`: at compile time when
    `t` is `val`/`pin t = spawn T()`, else at run time when the await starts.
-   Mark the label. Sites on 2026-12-19: none (no port awaits at a label).
+   Mark the label. Sites on 2026-12-19: pico-endless `await @t ::active::` (game/text/main.atm:186; its generator tools/convert/missions.py:675 writes the label). Pattern: `await +@\S+ +::`
 
 ## 10. Runtime changes with no edit (for the record)
 
