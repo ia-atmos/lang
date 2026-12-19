@@ -1596,3 +1596,5 @@ session changed to Opus 5.5).
   - tests thread-84..88; thread-47, 48, 78 rewritten.
   Checks: ATMOS_ASAN=1 make test (cases 1024, no failure), make
   test-cfgs 96, TSan 0 on thread-38, 48, 73, 84..87.
+- The author, 2026-12-19: "Sim, autorizo o merge da monitor" (code at
+  616941ea). atmos-lang merges.
