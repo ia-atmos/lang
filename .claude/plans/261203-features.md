@@ -891,3 +891,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - IDIOMS: category-not-text (SHOULD, signal is.deep with a word), empty text #s == 0 (the author, from sdl-pingus).
 - G17 merged (3ac27798, the author's "sim" in atmos-lang): a label after a declaration that no goto reaches is no error. Closes the final-report proposal (frescogo D2, 1oom D6, sdl-flare). MIGRATE note updated.
 - sdl-flare (682f57f, the author's flag there): texts as tags at entry; ini.load gives sections and keys as tags, a new parse.tag converts enumerated values once; is.deep 470 -> 12 (real texts only). Plain+ASAN identical, 38 traces same, idioms 0 hits. The category-not-text idiom applied in full; weakens the final-report note on an operator for equal contents.
+- General review COMPLETE: sdl-tux done (4e23f18; 73/73, ASan 73/73, idioms 0; 11 doubts; badguy phases to labels). Final report: 261219-review.md.
