@@ -383,7 +383,7 @@ void ast_dump (Expr* e) {
             printf(")");
             break;
         case E_LABEL:
-            printf("(:: %s)", e->tk.str);
+            printf("(:: %s%s)", e->tk.str, e->u.label.emit ? " -> emit" : "");
             break;
         case E_GOTO:
             printf("(goto ");

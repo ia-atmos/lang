@@ -752,14 +752,16 @@ context <:draw> {
 ### A phase that ends inside a task is a label that who waits awaits (the author, atmos-goto, 2026-12-16; events, 2026-12-17)
 
 - Id: `phase-label`
-- Rule: MUST. Mark the end of a phase with a label that who waits awaits, `await @t ::x::`.
+- Rule: MUST. Mark the end of a phase with a label marked to emit, `::x:: -> emit`, that who waits awaits, `await @t ::x::`.
 - Signal: review only (a numeric `emit @2` is caught by `emit-target`)
 - Exceptions: -
 
 Who waits for one phase of a long task (the offer of a mission, which goes
 on as the mission when accepted) does not read where the task is from its
 data: the task names the end of the phase with a label, and who waits
-awaits the label at the task, `await @t ::offered::` (events P4; a goto tag since atmos#231). The await
+awaits the label at the task, `await @t ::offered::` (events P4; a goto tag since atmos#231). Only a
+label marked `::offered:: -> emit` emits (atmos-goto G15, G16): an await at
+a label with no mark is an error. The await
 asks whether the task is at the label or after it, so it holds at once if
 the phase already ended (a spawn runs the task up to its first await), and
 a task that ended is after all its labels, with its value. From
@@ -802,7 +804,7 @@ task Mission (m) {
         val c = await <:yes || :no>
         set m.ok = c ?? :yes
     }
-    ::offered::                     ;; the offer ended, accepted or not
+    ::offered:: -> emit             ;; the offer ended, accepted or not
     if !m.ok { return }
     ::active::
     ...

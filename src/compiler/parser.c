@@ -524,8 +524,14 @@ static List parser_stmts (const char* clo) {
         STMT_HEAD = TK1.str;
         STMT_LIST = &l;
         if (accept_str("::")) {
-            // ::x:: a label (atmos-goto), with any name
-            list_add(&l, parser_gtag(E_LABEL, "label"));
+            // ::x:: a label (atmos-goto), with any name; `::x:: -> emit`
+            // (or `-->`) marks it to emit when crossed (atmos-goto G15)
+            Expr* x = parser_gtag(E_LABEL, "label");
+            if (accept_str("->") || accept_str("-->")) {
+                accept_str_err("emit");
+                x->u.label.emit = 1;
+            }
+            list_add(&l, x);
             continue;
         }
         list_add(&l, parser());

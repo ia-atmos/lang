@@ -1,0 +1,1 @@
+await-lab-err-mark-03.atm : line 3 : near 'print' : expected 'emit'

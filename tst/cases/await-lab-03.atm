@@ -3,7 +3,7 @@
 ;; tests every task (D30)
 task T (e) {
     await(e)
-    ::half::
+    ::half:: -> emit
     await :end
     e
 }

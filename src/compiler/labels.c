@@ -49,9 +49,75 @@ static void walk_list (List* l) {
     }
 }
 
+// `await @t ::x::` where the prototype of `t` is known: the awaits to
+// check once every function has its labels (atmos-goto G16).
+static Patt** MUTE = NULL;
+static Proto** MUTE_P = NULL;
+static int NMUTE = 0;
+
+// The prototype of the task that `t` holds, when the compiler knows it:
+// `val t = spawn T()` or `pin t = spawn T()`, with `T` a name with a
+// single definition.
+static Proto* task_of (Expr* t) {
+    while (t->tag == E_PARENS) {
+        t = t->u.parens.e;
+    }
+    if (t->tag!=E_ACC || t->var==NULL) {
+        return NULL;
+    }
+    Var* v = t->var;
+    if ((v->kind!=V_VAL && v->kind!=V_PIN) || v->pmut || v->init==NULL) {
+        return NULL;
+    }
+    Expr* s = v->init;
+    while (s->tag == E_PARENS) {
+        s = s->u.parens.e;
+    }
+    if (s->tag != E_SPAWN) {
+        return NULL;
+    }
+    Expr* f = s->u.spawn.f;
+    while (f->tag == E_PARENS) {
+        f = f->u.parens.e;
+    }
+    if (f->tag==E_ACC && f->var!=NULL && !f->var->redef) {
+        f = f->var->def;
+    }
+    if (f==NULL || f->tag!=E_PROTO || !f->u.proto.task) {
+        return NULL;
+    }
+    return f->proto;
+}
+
+static void chk_mutes (void) {
+    for (int i=0; i<NMUTE; i++) {
+        Expr* g = MUTE[i]->e;
+        Proto* p = MUTE_P[i];
+        for (int j=0; j<p->nlabels; j++) {
+            Expr* l = p->labels[j].e;
+            if (l->tk.len>0 && !strcmp(l->tk.str, g->tk.str) &&
+                !l->u.label.emit)
+            {
+                err(g->tk, "invalid await : ::%s:: emits nothing",
+                    g->tk.str);
+            }
+        }
+    }
+}
+
 static void walk_patt (Patt* p) {
     if (p == NULL) {
         return;
+    }
+    if (p->kind==PT_AT && p->e!=NULL && p->e->tag==E_GTAG && p->at!=NULL) {
+        Proto* tp = task_of(p->at);
+        if (tp != NULL) {
+            MUTE   = realloc(MUTE,   (NMUTE+1) * sizeof(Patt*));
+            MUTE_P = realloc(MUTE_P, (NMUTE+1) * sizeof(Proto*));
+            MUTE[NMUTE]   = p;
+            MUTE_P[NMUTE] = tp;
+            NMUTE++;
+        }
     }
     walk(p->e);
     walk(p->at);
@@ -798,4 +864,5 @@ static void walk (Expr* e) {
 
 void labels_main (Expr* prog) {
     walk_fun(PROTO_MAIN, prog);
+    chk_mutes();
 }

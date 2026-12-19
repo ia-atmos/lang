@@ -1649,6 +1649,8 @@ typedef struct ALabelD {
     // its position among the statements of its block
     int16_t ord;
     uint8_t enter;
+    // marked `::x:: -> emit`: an event when crossed (atmos-goto G15)
+    uint8_t emit;
 } ALabelD;
 
 // goto v: `v` is nil (no jump), or the path of a jump. `reach` has the
