@@ -879,3 +879,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - IDIOMS: entry format matches the entries (title, then Id); 3 new MUST entries: phase-by-label, field-is-data, no-round-trip (the author).
 - General review started (the author "Começa"): pilot env-ray then ray-lessmilk; 3A suspended in this phase.
 - General review: the author "B,C,A vá em frente em sequência, sem interromper". Group B started: env-pico first (then slides, frescogo, 1oom, endless, env-web).
+- Review env-pico done (b68fc365): migrate (65 C renames, 63 string comparisons -> is.deep, rocks ::done::), storm has_collided -> labels, test-idioms 0, SHOULD 572 -> 240. Note for the author: an operator for equal contents (60 is.deep in tests). Sent to pico-slides, pico-frescogo, pico-1oom, pico-endless, env-web.
