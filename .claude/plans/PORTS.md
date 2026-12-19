@@ -36,7 +36,9 @@ page before porting anything with phases, modes or states.
 1. **The state is where the code is.** A phase is a stretch of code. It
    has a name, its label (`::stance::`). It does not also have a variable
    that repeats it (`h.state = STANCE`). Code outside reads it with
-   `t ?? ::stance::`.
+   `t ?? ::stance::`. A trail keeps its last label after the stretch ends:
+   a phase that others read with `??` ends at the next label (`::idle::`),
+   not at the end of its block (sdl-pingus).
 2. **A transition is a sequence or a nesting.** What comes next is the
    next statement. What may interrupt a phase is a `watching` around it.
    Where an event may not interrupt, it is not watched, so it is ignored
