@@ -1554,3 +1554,11 @@ session changed to Opus 5.5).
   of the program. Branch `rng`, test thread-83.
 - The author, 2026-12-14, to "Autoriza o merge da `rng` na main da
   linguagem?" (head 89625d46): "Sim". atmos-lang merges.
+- The author, 2026-12-19, on signalling (#3e.1, #3j, #3k.1, #3l):
+  "monitor com uma condição. Mas pode ser emit em vez de notify". The
+  shared value is a monitor with one condition: `lock await s (...) {
+  ... }` waits for an `emit s` and wakes inside the lock; `emit s` is
+  written inside a `lock` of `s` (the one emit allowed in a lock); the
+  same in the program (the task suspends) and in a thread (it blocks on
+  a condition variable). To implement on branch `monitor`; the names
+  (#10: share/unshare, monitor, protect, guard, sync) come first.
