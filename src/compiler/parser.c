@@ -1930,7 +1930,8 @@ static int parser_tlist (const char* what, Tk** pns, char** psg) {
     }
     accept_str_err(")");
     // (a wait of a monitor takes a filter before its body)
-    if (!check_str("{") && !(!strcmp(what,"lock") && check_str("->"))) {
+    if (!check_str("{") && !(!strcmp(what,"lock") &&
+          (check_str("->") || check_str("until") || check_str("while")))) {
         err(TK1, "expected '{'");
     }
     *pns = ns;
@@ -2213,6 +2214,33 @@ static Expr* parser_lock (Tk tk, int awt) {
         fc->u.proto.blk = proto_body();
         LOCK_BODY--;
         LOCK_X = lx;
+    } else if (awt && (accept_str("until") || accept_str("while"))) {
+        // `await lock x (...) until c`: `-> filter \{ c }`, with the
+        // names of the list (no event: `it` is not declared)
+        Tk wtk = TK0;
+        m = list_nomove(n, ns, sg, &ms, &mg);
+        fc = lock_proto(tk, x, m, ms);
+        const char* lx = LOCK_X;
+        LOCK_X = x.str;
+        LOCK_BODY++;
+        Expr* c = parser();
+        LOCK_BODY--;
+        LOCK_X = lx;
+        if (!strcmp(wtk.str, "while")) {
+            Tk t = wtk;
+            t.tag = TK_OP;
+            t.str = "!";
+            t.len = 1;
+            Expr* u = mk(E_UNO, t);
+            Expr* ps = mk(E_PARENS, wtk);
+            ps->u.parens.e = c;
+            u->u.uno.e = ps;
+            c = u;
+        }
+        fc->u.proto.blk = block1(c);
+        if (!check_str("{")) {
+            err(TK1, "expected '{'");
+        }
     }
     Expr* f = lock_proto(tk, x, n, ns);
     const char* lx = LOCK_X;
