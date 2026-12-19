@@ -1,5 +1,17 @@
-task T () {
+;; a label after a declaration, which no goto reaches, is valid: it serves
+;; ??, await and data.at (atmos-goto G17); entering it from outside stays
+;; refused, by a goto at compile time and by a path at run time
+import data
+task T (p) {
+    goto p
     val y = 1
-    ::a::
+    ::a:: -> emit
     print(y)
+    await :E
 }
+pin t = spawn T(nil)
+print(t ?? ::a::, data.at(t))
+spawn {
+    print(catch true { spawn T(::a::) })
+}
+print(:end)

@@ -41,7 +41,6 @@ static const char* NO = NULL;
 static void walk (Expr* e);
 static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem);
 static void chk_gotos (void);
-static void chk_labels (void);
 
 static void walk_list (List* l) {
     for (int i=0; i<l->n; i++) {
@@ -147,7 +146,6 @@ static void walk_fun (Proto* p, Expr* blk) {
     NO = NULL;
     walk_block(blk, NULL, -1, -1, 0);
     chk_gotos();
-    chk_labels();
     P  = o;
     NO = no;
 }
@@ -587,25 +585,6 @@ static void chk_gotos (void) {
             err(h->tk, "invalid goto : unknown label ::%s::", nm);
         }
         chk_path(v, x);
-    }
-}
-
-// A label that no goto may reach, and that may not be entered: an error.
-// A label that names a level is needed by the labels inside it (D5).
-static void chk_labels (void) {
-    for (int i=0; i<P->nlabels; i++) {
-        if (lab(i)->enter || lab(i)->hold) {
-            continue;
-        }
-        int ok = 0;
-        for (int k=0; k<P->ngotos && !ok; k++) {
-            for (int j=0; j<P->gotos[k].nreach; j++) {
-                ok = ok || (P->gotos[k].reach[j] == i);
-            }
-        }
-        if (!ok) {
-            err(lab(i)->e->tk, "invalid label : unexpected declaration before it");
-        }
     }
 }
 
