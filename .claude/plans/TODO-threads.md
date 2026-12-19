@@ -1565,3 +1565,8 @@ session changed to Opus 5.5).
 - The author, 2026-12-19, on the names (#10): "1": `monitor` /
   `unmonitor` (`pin s = monitor [n=0]`, `await unmonitor s`), replacing
   `share` / `unshare`; `lock` stays.
+- The author, 2026-12-19: "1": `unmonitor s` with no `await`: it takes
+  the mutex, closes the monitor and gives the value at once; a later
+  `lock s` in a thread that still holds it is an error, and who waits in
+  an `await lock s` wakes with it. The program never waits for a thread.
+  (It replaces data#17 for unshare.)
