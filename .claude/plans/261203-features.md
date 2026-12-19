@@ -895,3 +895,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-tux applied G17 (323e5fb): BadGuy's kill in one branch, a label after the val; 73/73, ASan 73/73.
 - pico-endless (133b513): all 45 prologue missions converted; 29 plans equal to the oracle (plain, ASAN), draws equal. Escort chain; new doubts D4 (flight abstraction), D5 (link order). No requests.
 - atmos-threads: branch monitor (head 616941ea, from ce594c6d), the author's decisions of 12-19: monitor/unmonitor replace share/unshare (breaking); unmonitor closes at once; one condition per monitor (emit s inside lock wakes await lock s -> filter). ASAN make test green (1024), test-cfgs 96, TSan 0. Not merged: the author's go in atmos-lang.
+- The author (2026-12-19): sugar for filters; sent to atmos-lang to evaluate the return of await/loop-on/await-lock 'until c' and 'while c' with it (value is the event; fixes old #146); cost, ambiguity, port sites.
