@@ -1,7 +1,7 @@
-import is ;         print(is.sup(10, 10))
-        print(is.sup(10, 20))
-        print(is.sup(:x, :x.y))
-        print(is.sup(:x.y, :x))
-        print(is.sup([], [1,2,3]))
-        print(is.sup([1,2,3], []))
+import is ;         print(is.over(10, 10))
+        print(is.over(10, 20))
+        print(is.over(:x, :x.y))
+        print(is.over(:x.y, :x))
+        print(is.over([], [1,2,3]))
+        print(is.over([1,2,3], []))
     

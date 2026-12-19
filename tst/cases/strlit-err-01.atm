@@ -1,5 +1,5 @@
-;; a string literal, in parentheses or not, as an operand of a comparison
-;; or a case of a match: each one is reported (atmos-idioms, 2026-12-18)
+;; a string literal: bare in `??`, `!?` or a match, and in parentheses or
+;; not in `==`, `!=`; each one is reported (atmos#175, atmos-sub S4, S5)
 val k = :R
 print(k ?? "R", ("R") !? k)
 print(k == "R", ("R") != k)

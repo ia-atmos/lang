@@ -284,15 +284,18 @@ A tag is never collected, even one made at run time.
 The hierarchy of tags has at most four levels (`:a.b.c.d`), with at most
 65535 tags with no dot, 255 under each of them, 31 under each of those and
 7 under the last: each tag is a code of 32 bits, 16, 8, 5 and 3 bits per
-level, and a test of the hierarchy (`??`, `is.dot`) is one comparison of
+level, and a test of the hierarchy (`??`, `<=`) is one comparison of
 codes.
 A fifth level, or one more tag in a full level, stops the program
 (`invalid tag : more than 4 levels : a.b.c.d.e`, `invalid tag : too many
 tags under :w : 256`).
 The types are tags of their own, apart from the others: `:number` and
 `:number.integer` never collide with a tag of the program.
-Tags have no order: `<` of two tags, the length `#`, the concatenation
-`++`, and an index `@` of a tag are errors.
+Two tags are ordered by the hierarchy: `a <= b` when `b` is `a` or a dot
+prefix of it (`:a.b <= :a`), `a < b` when strictly (`:a.b < :a`, not
+`:a < :a`), and `>=`, `>` the other way; two unrelated tags are false both
+ways (`:a < :b` and `:b < :a`).
+The length `#`, the concatenation `++`, and an index `@` of a tag are errors.
 
 Tags are typically used as keys in table (e.g., `:x`, `:y`), or as enumerations
 representing states (e.g., `:pending`, `:done`).
@@ -1565,20 +1568,21 @@ reference (otherwise, `invalid freeze : shared bytes`).
 
 A string is compared by identity with `==` and `!=`, as a table: two strings
 with the same bytes are different values, and `s == nil` tests for a string.
-The contents are compared by `is.deep(a, b)` (see [`is`](#is)), and the order
-of two texts by [`string.compare`](#string): `??` compares strings by
-identity, as `==`, and `<` orders numbers only.
+The contents are compared by `??` (see [Equivalence](#equivalence)) or
+`is.deep(a, b)` (see [`is`](#is)), equal bytes only, and the order of two
+texts by [`is.order`](#is): `<` does not take strings.
 A string is a key of a table by identity, as any reference: a dictionary by
 text is keyed by tags, as `to.tag(name, :hash)`.
 A constructor, as `"..."` or `[...]`, is a new value that no other value is
 or holds as a key: an operand of `==` or `!=` that is a constructor, and an
 index that is a constructor (`t@("x")`, `[@("x")=1]`), are compile errors.
-A string literal, in parentheses or not, as an operand of `==`, `!=`, `??`
-or `!?`, is a compile error that points to `is.deep`: a piece of a string is
-compared with a literal as `is.deep(s@(i, j), "el")`.
-A string literal as the head or a case of a [`match`](#match) is a compile
-error that points to `to.tag`: a match over a text converts it once,
-`match to.tag(k, :name) { :r => ... }`.
+A string literal, in parentheses or not, as an operand of `==` or `!=`, is a
+compile error that points to `is.deep`.
+A string literal as an operand of `??` or `!?`, or as the head or a case of
+a [`match`](#match), is written in parentheses, `("el")`: a bare one is a
+compile error, against the slip of comparing a tag with a text (see
+[Equivalence](#equivalence)).
+A piece of a string is compared with a literal as `s@(i, j) ?? ("el")`.
 
 Examples:
 
@@ -1588,12 +1592,13 @@ set s@0 = 'H'
 set s@+ = '!'
 set s ++= " bye"
 print(s, #s, s@1)               ;; --> Hello! bye   10   101
-print(is.deep(s, "Hello! bye"))     ;; --> true
-print(is.deep(s@(1, 3), "el"))      ;; --> true
-print(string.compare(s, "Hi"))      ;; --> :lt
+print(s ?? ("Hello! bye"))          ;; --> true
+print(s@(1, 3) ?? ("el"))           ;; --> true
+print(is.order(s, "Hi"))            ;; --> :lt
 set "abc"@0 = 'x'               ;; ERROR: invalid set : constant bytes
-s ?? ("x")                      ;; ERROR: unexpected string literal : use `is.deep`
-s < "x"                         ;; ERROR: invalid comparison : use string.compare
+s ?? "x"                        ;; ERROR: unexpected string literal : use ("x")
+s == ("x")                      ;; ERROR: unexpected string literal : use `is.deep`
+s < "x"                         ;; ERROR: invalid comparison : use is.order
 ```
 
 ## Table
@@ -3620,9 +3625,10 @@ set a, b = b, a         ;; swaps a and b
 Atmos provides the [operators](#operators) as follows:
 
 - equivalence: `==` `!=` `??` `!?`
-- relational: `>` `<` `>=` `<=`, of numbers only (two texts are ordered
-  by [`string.compare`](#string); other values have no order:
-  `invalid comparison : bytes with bytes : use string.compare`)
+- relational: `>` `<` `>=` `<=`, of two numbers, or of two tags by their
+  hierarchy (`:a.b < :a`); any other value is an error (two texts are
+  ordered by [`is.order`](#is): `invalid comparison : bytes with bytes :
+  use is.order`)
 - arithmetic: `+` `-` `*` `/` `//` `%`
 - logical: `!` `||` `&&`
 - length: `#`
@@ -3695,11 +3701,13 @@ function of the library [`is`](#is):
   `::dead::` (any value, `is.dead`) and `::done::` (a task)
 - `is.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
   `f ?? :X` for a function `func f :X.Y (...)`)
-- `is.sub(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
-  `10 ?? 10`); or tags, `b` is "dot prefix" of `a` (e.g.,
-  `:x.y.z ?? :x.y`); or tables, every field `k=v` of `b` has
-  `is.sub(a@(k), v)`, and the tag of `b`, if any, is a tag of `a` (e.g.,
-  `[x=1,y=2] ?? [x=1]`)
+- `is.under(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
+  `10 ?? 10`); or tags, `a <= b` (e.g., `:x.y.z ?? :x.y`); or strings with
+  the same bytes (e.g., `s ?? ("abc")`); or tables, every field `k=v` of
+  `b` has `is.under(a@(k), v)`, and the tag of `b`, if any, is a tag of `a`
+  (e.g., `[x=1,y=2] ?? [x=1]`)
+
+The function of `??` is [`is.match(v, x)`](#is).
 
 In the last rule, the table `b` works as a pattern: `a` may have other fields.
 The tag of the pattern follows the rule of tags, so that a pattern with a tag
@@ -3709,19 +3717,16 @@ a test of the type of a field is written as a filter
 (`await :Pt -> filter \{ it.x ?? :number }`).
 
 A tag is not a string: for `s = "List"`, `s ?? :List` and `s ?? :table` are
-false.
-`??` never compares the contents of strings, at any depth: `is.deep(a, b)`
-does.
-A string at run time is compared by identity, as by `==` (for two strings
-`a` and `b` with the same bytes, `a ?? b` and `[k=a] ?? [k=b]` are false).
-A string literal as an operand of `??`, `!?`, `==` or `!=`, or inside a
-pattern of `??`, [`await`](#await) or [`catch`](#exceptions), is a compile
-error (`invalid comparison : unexpected string literal : use `is.deep``),
-and so is one in the head or a case of a [`match`](#match) (`invalid match :
-unexpected string literal : use `to.tag(k, :name)``): a text that selects
-among a fixed set is converted once to a tag, `match to.tag(k, :name) { :r =>
-... }`, which also guards against the slip of comparing a tag, as a key `:R`,
-with the text `"R"`.
+false, and two strings match only if they have the same bytes, at any depth
+(`("x.y") ?? ("x")` is false, `[k="ab"] ?? [k="ab"]` is true).
+A string literal as an operand of `??` or `!?`, or as the head or a case of
+a [`match`](#match), is written in parentheses: `k ?? ("R")`, `match k {
+("R") => ... }`.
+A bare one is a compile error (`invalid comparison : unexpected string literal
+: use ("R")`): the parentheses make the comparison with a text visible, which
+guards against the slip of comparing a tag, as a key `:R`, with the text
+`"R"`, which is always false.
+Inside a table pattern, as `[k="x"]`, a string needs no parentheses.
 A string matches its type: `s ?? :bytes` is true.
 The type of a string is `:bytes`, never `:string`: `type(s) == :string` is
 always false.
@@ -3729,8 +3734,8 @@ For a value that is itself a tag, both rules of `??` apply: for
 `ty = :number.integer`, `ty ?? :tag` is true (its type) and `ty ?? :number` is
 also true (a dot prefix of the tag), although `ty` is not a number.
 Where a variable may hold a tag, ask the question meant, with
-[`is.type`](#is) (`is.type(ty, :number)` is false) or `is.sub`
-(`is.sub(ty, :number)` is true).
+[`is.type`](#is) (`is.type(ty, :number)` is false) or `is.under`
+(`is.under(ty, :number)` is true).
 A pattern that is a tag matches the tag itself, its subtypes, and any value
 tagged with them; a pattern that is a tagged table asks for a table:
 `v ?? :List []` is true for `:List [...]` and its subtypes, and false for the
@@ -3753,7 +3758,8 @@ nil ?? nil          ;; --> true
 [] ?? []            ;; --> true
 :P [x=1,y=2] ?? :P [x=1]    ;; --> true
 [x=1] ?? [x=1,y=2]  ;; --> false
-s ?? :bytes         ;; --> true (for a string s, its type)
+("ab") ?? :bytes    ;; --> true (the type of a string)
+("ab") ?? ("ab")    ;; --> true (the same bytes)
 :List ?? :List []   ;; --> false (asks for a table tagged :List)
 ```
 
@@ -6180,10 +6186,11 @@ The operations on sequences, for bytes and tables alike, are in
 
 A text is formatted by [`to.stringf`](#to), as `string.format` of Lua.
 
-- `string.compare(a, b)`: the order of the texts `a` and `b`, byte by byte
-  unsigned, a prefix first: `:lt`, `:eq` or `:gt` (`<` orders numbers only)
 - `string.upper(s)`, `string.lower(s)`: converts the letters in `s`, as new
   bytes
+
+Two texts are ordered by [`is.order`](#is), byte by byte unsigned, a prefix
+first (`<` does not take strings).
 
 The words of a text are its [`vector.slices`](#vector) by a blank, less the
 empty pieces.
@@ -6194,8 +6201,8 @@ Examples:
 to.stringf("%5.2f|%s", 3.14159, :ok)        ;; " 3.14|ok"
 to.stringf("%s|%t", :class.ranger, :x)      ;; "class.ranger|:x"
 string.upper("ok")                          ;; OK
-string.compare("ab", "b")                   ;; :lt
-vector.sort(ns, \(a, b) { string.compare(a, b) == :lt })
+is.order("ab", "b")                         ;; :lt
+vector.sort(ns, \(a, b) { is.order(a, b) == :lt })
                                             ;; ns sorted by name
 (" one  two ", " ") -> iter.slices -> filter \{ #it > 0 } -> to.vector
                                             ;; ["one", "two"]
@@ -6341,7 +6348,7 @@ values of each step):
 - `iter.sum(F)`, `iter.mul(F)`: the sum or the product of the first values,
   which are numbers; `0` or `1` if there is none
 - `iter.min(F [, f])`, `iter.max(F [, f])`: the least or the greatest first
-  value, compared with `<` by itself (numbers only) or by `f(...)`; the first
+  value, compared with `<` by itself (numbers) or by `f(...)`; the first
   of those that tie; none if `F` gives none
 - `iter.any(F, f)`, `iter.all(F, f)`: whether `f(...)` is truthy for some step,
   or for every step (`true` if there is none); `any` gives `true`, and `all`
@@ -6397,8 +6404,8 @@ These functions change the vector in place:
 - `vector.remove(t [, i])`: removes and evaluates to the element at position
   `i`, which defaults to the last, shifting down the elements after it
 - `vector.sort(t [, f])`: sorts `t` in place; `f(a,b)` tells if `a` comes
-  before `b`, and defaults to `a < b` (numbers only: texts are sorted by
-  `\(a, b) { string.compare(a, b) == :lt }`); the sort is stable
+  before `b`, and defaults to `a < b` (numbers: texts are sorted by
+  `\(a, b) { is.order(a, b) == :lt }`); the sort is stable
 - `vector.reverse(t)`: reverses the order of the elements of `t` in place (a
   backward walk with no change is a [range](#iter) with a negative step)
 
@@ -6744,78 +6751,106 @@ TITLE                   ;; --> [anchor=C, color=red]
 
 The library `is` holds the questions about values, each with the value
 first: `is.f(a, b)` reads "`a` is f of `b`".
-The equivalence operator [`??`](#equivalence) is three of them together.
+The equivalence operator [`??`](#equivalence) is [`is.match`](#is).
 
-Three are primitive:
+Two are primitive:
 
 - `is.deep(a, b)`: deep equality: `a` and `b` are the same value
   (`raw.equal`), or have the same type and are strings with the same bytes,
   or tables with the same tag and the same fields, each `is.deep`
 - `is.dead(v)`: the block of `v` terminated (a [dead value](#dead-values)),
   as `v ?? ::dead::`
-- `is.dot(s, p)`: the tag `s` is `p`, or begins with `p` and a dot: `:x.y`
-  is `:x`, `:xy` is not; the same for two strings; an error if `s` and `p`
-  are not two tags or two strings
 
 ```
 is.deep([1,[2]], [1,[2]])       ;; --> true
 is.deep(:T [x=1], [x=1])        ;; --> false (different tags)
 is.deep([@(k1)=1], [@(k2)=1])   ;; --> false (two tables k1, k2 as keys: not the same key)
-is.dot("x.y", "x")              ;; --> true
-is.dot("xy", "x")               ;; --> false
 ```
 
-The others are defined with them, as follows.
+The others are defined with them and with `<=` of
+[tags](#hierarchical-tags) (`:x.y <= :x`), as follows.
 
-`is.type(v, t)`: `t` is the [type](#basic-functions) of `v`, or a dot prefix
+`is.type(v, x)`: `x` is the [type](#basic-functions) of `v`, or a dot prefix
 of it:
 
 ```
-func is.type (v, t) {
-    is.dot(type(v), t)
+func is.type (v, x) {
+    (type(x) == :tag) && (type(v) <= x)
 }
 ```
 
-`is.tag(v, t)`: `v` has a [tag](#hierarchical-tags), and `t` is it or a dot
-prefix of it:
+`is.tag(v, x)`: `v` has a tag, and `x` is it or a dot prefix of it:
 
 ```
-func is.tag (v, t) {
-    (tag(v) != nil) && is.dot(tag(v), t)
+func is.tag (v, x) {
+    (type(x) == :tag) && (tag(v) != nil) && (tag(v) <= x)
 }
 ```
 
-`is.sub(a, b)`: `a` is a structural subtype of `b`: a tag under a dot
-prefix, a table with at least the fields of `b` and a tag under its tag, and
-any other value `a == b` (two strings by identity, as `??`):
+`is.under(a, b)`: `a` is a structural subtype of `b`: a tag under a dot
+prefix, strings with the same bytes, a table with at least the fields of `b`
+and a tag under its tag, and any other value `a == b`:
 
 ```
-func is.sub (a, b) {
+func is.under (a, b) {
     ifs {
-        !is.deep(type(a), type(b)) => false   ;; (integer and float are numbers)
-        is.type(a, :tag)   => is.dot(a, b)
-        is.type(a, :table)  => ((tag(b) == nil) || is.tag(a, tag(b))) &&
-                               (b -> iter.kv -> all(\(k,v) { is.sub(a@k, v) }) -> run)
-        else => (a == b)
+        a == b              => true
+        type(a) != type(b)  => false    ;; (integer and float are numbers)
+        type(a) == :tag     => a <= b
+        type(a) == :bytes   => is.deep(a, b)
+        type(a) == :table   => ((tag(b) == nil) || is.tag(a, tag(b))) &&
+            (b -> iter.kv -> all(\(k,v) { is.under(a@k, v) }) -> run)
+        else                => false
     }
 }
 ```
 
-`is.sup(a, b)`: `a` is a structural supertype of `b`:
+`is.over(a, b)`: `a` is a structural supertype of `b`:
 
 ```
-func is.sup (a, b) {
-    is.sub(b, a)
+func is.over (a, b) {
+    is.under(b, a)
 }
 ```
 
 The order is partial: `[x=1]` and `[y=1]` are unrelated, so that
-`is.sup(a, b)` is not `!is.sub(a, b)`.
+`is.over(a, b)` is not `!is.under(a, b)`.
 
-`is.in(v, t)`: `v` is a member of `t`: in a table, `is.sup(v, x)` for a value
-`x` or for a key `x` that is not a number; in a pool, one of its tasks; in a
-number `n`, an integer from `0` to `n-1`.
-It is the test of membership in a set, as `is.in(it.key, [:F, :Space])`.
+`is.match(v, x)`: the function of `v ?? x`, a type, a tag or a subtype, the
+end of a block, or a [label](#goto) of a task:
+
+```
+func is.match (v, x) {
+    ifs {
+        x == ::dead::         => is.dead(v)
+        type(x) == :tag.goto  => data.at(v, x)
+        else                  => is.type(v, x) || is.tag(v, x) || is.under(v, x)
+    }
+}
+```
+
+`is.in(v, t)`: `v` is a member of `t`: in a table, `is.match(v, x)` for a
+value `x`, or for a key `x` that is not a number; in a pool, one of its tasks;
+in a number `n`, an integer from `0` to `n-1`.
+It is the test of membership in a set, as `is.in(it.key, [:F, :Space])`, or in
+a set of categories, as `is.in(e, [:Enemy, :Item])`.
+
+`is.order(a, b)`: the order of `a` and `b`, `:lt`, `:eq` or `:gt`, or `nil`
+if they have none (as two values of different types):
+
+```
+func is.order (a, b) {
+    ifs {
+        is.deep(a, b)         => :eq
+        type(a) != type(b)    => nil    ;; (integer and float are numbers)
+        type(a) == :number    => (a < b) && :lt || (a > b) && :gt || nil
+        type(a) == :bytes     => ...    ;; byte by byte unsigned, a prefix first
+        type(a) == :tag       => (a < b) && :lt || (a > b) && :gt || nil
+        type(a) == :table     => is.under(a, b) && :lt || is.under(b, a) && :gt || nil
+        else                  => nil
+    }
+}
+```
 
 Examples:
 
@@ -6823,17 +6858,24 @@ Examples:
 is.type(1, :number)                     ;; --> true
 is.type(1, :number.float)               ;; --> false
 is.tag(:Pos.Abs [], :Pos)               ;; --> true
-is.sub([x=1, y=2], [x=1])               ;; --> true
-is.sub(:Enemy.Boss [x=1], :Enemy [])    ;; --> true
-is.sub([x=1], [x=:number])              ;; --> false (a field is a value)
-is.sup(:x, :x.y)                        ;; --> true
+is.under([x=1, y=2], [x=1])             ;; --> true
+is.under(:Enemy.Boss [x=1], :Enemy [])  ;; --> true
+is.under([x=1], [x=:number])            ;; --> false (a field is a value)
+is.under("ab", "ab")                    ;; --> true (the same bytes)
+is.over(:x, :x.y)                       ;; --> true
+is.match(:Key.F [], :Key)               ;; --> true (as :Key.F [] ?? :Key)
 is.in(:x, [x=10, y=20])                 ;; --> true
+is.in(:Key.F, [:Key, :Mouse])           ;; --> true
 !is.in(1, [10,20,30])                   ;; --> true
+is.order("ab", "b")                     ;; --> :lt
+is.order(:x.y, :x)                      ;; --> :lt
+is.order(:x, :y)                        ;; --> nil
+is.order(1, "a")                        ;; --> nil
 ```
 
 ### Cycles
 
-`is.deep` and `is.sub` (and so `is.sup`, `is.in` and `??`) walk tables
+`is.deep` and `is.under` (and so `is.over`, `is.match`, `is.in` and `??`) walk tables
 that may hold cycles.
 On the way down, they keep the pairs of tables being compared; a pair met
 again on its own path is a cycle, and holds.

@@ -1,4 +1,5 @@
-true	false	true	true	false
-true	false	true
-:same	:other
-:got	true
+true	true	true	true	true
+true	true	true	false	false
+:same	:same	:other
+:got	x
+true	false	true	true
