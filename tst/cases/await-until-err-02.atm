@@ -1,0 +1,5 @@
+spawn {
+    loop {
+        await :X until it.n > 3, 1
+    }
+}

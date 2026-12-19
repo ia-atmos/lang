@@ -1,0 +1,28 @@
+spawn {
+    val e = await :X until it.n > 3
+    print(:a, e)
+    val f = await :X until f.n > 5
+    print(:b, f)
+    val g = await :X while g.n < 8
+    print(:c, g)
+}
+spawn {
+    loop e on :X until e.n % 2 == 0 {
+        print(:loop, e.n)
+    }
+}
+spawn {
+    watching :X until it.n == 9 {
+        await :never
+    }
+    print(:watched)
+}
+spawn {
+    val a, b = await :Y until b > 1
+    print(:ab, a, b)
+}
+loop i in 10 {
+    emit :X [n=i]
+}
+emit :Y, 1
+emit :Y, 2

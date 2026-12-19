@@ -209,6 +209,7 @@ sessions, `atmos-await#N`.
 
 | `#` | Question | Status |
 |-----|----------|--------|
+| `#86` | `until c` / `while c` per alternative inside `< >` (`<:X until (c) \|\| :Y while d>`): free in the runtime (the predicate node wraps any part), but inside `< >` the condition must be an atom or in parens, since `>` closes and `\|\|` is also an operator; 0 port sites (30 `< >` patterns, none with a filter) | deferred (the author, 2026-12-19: "A, não agora (adicionar em TODO)"); `await <:X \|\| :Y> until c` works on the whole |
 | `#10` | `nil` alone: the same as `nil, :done`, or an error | decided 2026-12-09: the same (his "10: ok") |
 | `#11` | An `iter.sink` (`count`, `sum`...) that gets `nil, :todo` | decided 2026-12-09: `#11d`, it pulls again until a value or `:done`; blocking is the user's concern, the source may be fed by a thread (his "isso nao é problema dele. poderia estar um `thread` tb", then "d") |
 | `#12` | Confirm the whole: `iter.sink` one function, old sinks as pipes | moved to atmos-iter |
