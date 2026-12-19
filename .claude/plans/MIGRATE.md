@@ -255,6 +255,15 @@ author, 2026-12-19). Against a pin before 447ff1ff, the final state is:
    `t` is `val`/`pin t = spawn T()`, else at run time when the await starts.
    Mark the label. Sites on 2026-12-19: pico-endless `await @t ::active::` (game/text/main.atm:186; its generator tools/convert/missions.py:675 writes the label). Pattern: `await +@\S+ +::`
 
+## 9c. Monitors (monitor a4249083, atmos-threads, 2026-12-19)
+
+1. `share`/`unshare` are `monitor`/`unmonitor` (keywords; a name
+   `monitor` is now an error). Sites: env-pico `exs/astar/main.atm:140`.
+2. `unmonitor s` closes at once and gives the value; a thread that still
+   holds it gets `invalid lock : closed monitor` at its next lock or wait.
+3. New: one condition per monitor. `emit s` inside a lock of `s` wakes
+   `await lock s (...) -> filter \{ c } { ... }`.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
@@ -277,11 +286,11 @@ author, 2026-12-19). Against a pin before 447ff1ff, the final state is:
    check of the MUST idioms, for step 3 of the ports.
 
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
-   (5.1, 5.2, 5.8), 6.2, 7, 9.6, 9b.2.
+   (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
-   8.5, 8.6, 8.7, 8b.1, 9.3, 9.4, 9.5, 9.7, and 10's emit order) and read each hit.
+   8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, and 10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
-   5.9, 5.10, 6.3, 8.4 and 8.8.
+   5.9, 5.10, 6.3, 8.4, 8.8, 9.3, 9.4 and 9c.2.
 4. Suite identical, plain and ASAN; or explain each difference.
 5. Small commits; report to `atmos` once: the commit, the number of sites,
    the result.
