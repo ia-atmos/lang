@@ -767,6 +767,9 @@ body); while it is false, it releases the mutex and waits for an `emit s`,
 which a lock of `s`, in the program or in a thread, makes; once true, the
 body runs in the same lock.
 With no filter, `await lock s (...) { ... }` waits for the next `emit s`.
+The condition may be written `await lock s (...) until c { ... }` (or
+`while c`), as [an await](#until-and-while): `c` sees the monitor and the
+names of the list, and no `it`, since `emit s` carries no event.
 In the program the task awaits; in a thread, which writes it in its
 block, the thread sleeps.
 A thread receives a monitor by `&s`, and holds it until it ends.
@@ -4739,7 +4742,8 @@ do {
 An `await` suspends a [task](#tasks) until a matching [emit](#emit) occurs:
 
 ```
-Await : `await´ Patt { `->´ Expr }          ;; pipes after the pattern
+Await : `await´ Patt [(`until´ | `while´) Expr]    ;; a condition
+      | `await´ Patt { `->´ Expr }          ;; pipes after the pattern
 Patt  : Bare | `<´ Full `>´                 ;; bare or full patterns
 Bare  : [`:any´ | `:all´] Expr
       | [`:any´ | `:all´] Place
@@ -4931,6 +4935,35 @@ The pattern at a place may be an operand of `&&` and `||`, and take pipes
 (`loop e on @t :X -> filter \{ ... }`), but not of `!`.
 It is an error in the filter of a `mute`, `solo`, `stage` or `context`,
 which see the event by its value.
+
+#### Until and while
+
+A pattern takes a condition in the same line, `until c` or `while c`, as the
+last clause: the await awakes with the first event that the pattern matches
+and for which `c` holds (`until`) or does not hold (`while`).
+In `c`, `it` is the event, as in `-> filter \{ c }`, and so are the names
+that the await gives, in `val e = await P until c` and in `loop e on P until
+c {...}` (with `n` values, the names take them in order):
+
+```
+val e = await :X until it.n > 3         ;; e is the event
+val e = await :X until e.n > 3          ;; the same
+loop e on :X while e.n == 0 { ... }     ;; each :X with a n not 0
+watching :Key until it.key == :Esc { ... }
+```
+
+The await gives the event, with all of its values.
+A condition is the short form of a filter that is the only pipe, `await :X
+-> filter \{ c }`, and it costs less: it is tested when the pattern matches,
+with no source and no pipes.
+On the next line, `until c` is the exit of a [loop](#loop).
+A condition takes no pipe after it (`until c -> f` is `until (c -> f)`), and
+none before it: `await :X -> f until c` is an error, written `await :X -> f
+-> filter \{ c }`.
+Inside `<...>` it is an error; `await <:X || :Y> until c` tests the
+event of either one.
+The patterns of [solo](#solo), [stage](#solo), [mute](#mute) and
+[context](#context) take no condition.
 
 #### Pipes after a pattern
 

@@ -1311,11 +1311,14 @@ static AStatus patt_start1 (APatt* p, int* done) {
         }
 
         case PK_PIPE:
-            // the pipes may give a step with no event: a pull first
+            // the pipes may give a step with no event: a pull first; a
+            // plain predicate (`P until c`) tests events only
             a_pay_clear();
-            st = patt_pred(p, done);
-            if (st!=A_OK || *done) {
-                return st;
+            if (p->r.v.type==A_FUNCTION && A_FUNCTION_OF(p->r.v)->step) {
+                st = patt_pred(p, done);
+                if (st!=A_OK || *done) {
+                    return st;
+                }
             }
             st = patt_start(p->a, done);
             if (st==A_OK && *done) {

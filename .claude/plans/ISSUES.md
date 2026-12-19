@@ -2376,3 +2376,21 @@ lines stay). Merged on the author's "sim" in atmos-lang, after sub
 cases 1024), test-cfgs 96; TSan 0 warnings (thread-19 ... thread-88, 15
 programs); callgrind p 231.276 M, q 860.619 M (main the same); ports
 identical but that site.
+
+## 2026-12-19: `await P until c`, `while c` (the author, via atmos, 2b)
+A condition after the pattern, in the same line, as the last clause:
+`await P until c`, `loop e on P until c {`, `watching P until c {`,
+`await lock s (...) until c {`; `while c` is `until !(c)`. `it` is the
+event, and so are the names that the await gives (`val e = await :X until
+e.n > 3`, 2b); in `await lock` there is no event, only the monitor and
+the names of the list. Lowered to a predicate of the pattern (PT_PIPE
+with a plain function; the runtime skips the initial pull for it): no
+source, no iter, -16% against `-> filter \{ c }` (callgrind, 1M events).
+Errors: after pipes ("use '-> filter'"), inside `< >`, in the filters of
+solo/stage/mute/context. Per alternative inside `< >` deferred
+(TODO-await #86, the author: "A, não agora"). Manual "Until and while".
+Merged on the author's "sim" (eacbcc57). Gate: asan make test 0 fail (19
+fsanitize; cases 1030), test-cfgs 96; TSan 0 warnings (17 thread
+programs); callgrind p 231.276 M, q 860.619 M (main the same); port
+compile identical. atmos-idioms holds the idiom await-until
+(claude/idioms-until) for after this merge.

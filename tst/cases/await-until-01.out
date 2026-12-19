@@ -1,0 +1,10 @@
+:loop	0
+:loop	2
+:a	:X [n=4]
+:loop	4
+:b	:X [n=6]
+:loop	6
+:c	:X [n=8]
+:loop	8
+:watched
+:ab	:Y	2
