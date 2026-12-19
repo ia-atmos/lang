@@ -1,16 +1,16 @@
-import data, is ; ;; `??` never compares texts: a string literal in a pattern is a
-;; compile error (qq-str-err-01), a string at run time compares by
-;; identity, as `==`, at any depth (the author, 2026-12-18)
+import data, is ; ;; `??` compares the contents of two strings, at any depth, equal
+;; only, no prefix: is.under of bytes is is.deep (atmos-sub S3, S4)
 val s = "x"
 val c = data.copy(s)
 val t = [k=s]
 print(s ?? s, s ?? c, is.deep(s, c), s ?? :bytes, s@(0, 1) ?? s)
-print(t ?? [k=s], t ?? [k=c], is.deep(t, [k=c]))
-func f (v) { match v { (s) => :same ; else => :other } }
-print(f(s), f(c))
+print(t ?? [k=s], t ?? [k=c], t ?? [k=("x")], t ?? [k="xy"], ("xy") ?? ("x"))
+func f (v) { match v { ("x") => :same ; else => :other } }
+print(f(s), f(c), f("y"))
 spawn {
-    val e = await (c)
-    print(:got, e == c)
+    val e = await [k="x"]
+    print(:got, e.k)
 }
-emit(s)
-emit(c)
+emit([k="y"])
+emit([k=c])
+print(is.under(s, c), is.under("xy", "x"), is.over(c, s), is.match(c, s))

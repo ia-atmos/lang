@@ -6,9 +6,9 @@ false	false	true	false	true	false
 true	:y	true
 :he63f991904833892	:k
 true	false	false
-true	true	false	invalid is.dot : expected tags or bytes : got tag and bytes
+true	true	false	invalid comparison : tag with bytes
 :lt
-false	false	invalid comparison : tag with bytes
+true	false	invalid comparison : tag with bytes
 false	invalid operation '#' : unexpected tag
 false	invalid operation '++' : unexpected tag
 false	invalid index : expected table : got tag

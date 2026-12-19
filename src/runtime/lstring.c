@@ -177,31 +177,8 @@ AStatus atm_raw_tostringf (AFunc* self, int argc, AVal* argv) {
     return stringf_x(1, argc, argv);
 }
 
-// string.compare(a, b): the order of two texts, byte by byte unsigned,
-// a prefix first: `:lt`, `:eq` or `:gt` (atmos-idioms, the author,
-// 2026-12-18). Only numbers are ordered by `<`.
-static AStatus str_compare (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    const char* x;
-    const char* y;
-    int64_t nx, ny;
-    if (arg_text(argc, argv, 0, "compare", &x, &nx) != A_OK ||
-        arg_text(argc, argv, 1, "compare", &y, &ny) != A_OK)
-    {
-        return A_ERROR;
-    }
-    int64_t n = (nx < ny) ? nx : ny;
-    int c = memcmp(x, y, (size_t)n);
-    if (c == 0) {
-        c = (nx > ny) - (nx < ny);
-    }
-    a_push(a_tagz((c < 0) ? "lt" : (c > 0) ? "gt" : "eq"));
-    return A_OK;
-}
-
 void atm_lib_string_init (void) {
     atm_g_string = a_tab();
-    field(atm_g_string, "compare", str_compare);
     field(atm_g_string, "lower",  str_lower);
     field(atm_g_string, "upper",  str_upper);
 }

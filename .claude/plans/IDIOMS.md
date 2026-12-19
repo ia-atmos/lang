@@ -61,11 +61,6 @@ secoes".)
 - Signal: `(==|!=|\?\?) *\("[a-z][a-z_]*"\)`
 - Exceptions: Text shown or read from a file
 
-Since 2026-12-18 the compiler refuses a string literal as an operand of
-a comparison or a case of a `match`; a text read from a file that
-selects among a fixed set is converted once, `to.tag(k, :name)`, and
-matched by tags.
-
 A value that names one of a fixed set of cases (a state, a kind, a mode,
 a style) is a tag. A string is for text: what is shown or read from a
 file.
@@ -148,28 +143,27 @@ set cache@(key) = img
 this replaces the older entry "A text used as a key becomes a tag
 once", atmos#125a.)
 
-### Content is compared with `is.deep` (atmos#105c, #123a, #175; the author, 2026-12-18)
+### Content is compared with `??` or `is.deep` (atmos#105c, #123a, #175; atmos-sub, 2026-12-19)
 
 - Id: `content-with-qq`
-- Rule: MUST. Compare the content of bytes with `is.deep`; order texts with `string.compare`.
-- Signal: `(==|!=|\?\?|!\?) *\("`
+- Rule: MUST. Compare the content of bytes with `??` (a literal in parentheses) or `is.deep`, never `==`; order texts with `is.order`.
+- Signal: `(==|!=) *\("`
 - Exceptions: -
 
-(The id is kept from the older rule, "compare content with `??`".)
-
-`==` compares identity. `??` does not compare bytes: `is.deep(a, b)`
-compares content, also of a slice. A string literal as an operand of a
-comparison is a compile error that points to `is.deep`. `<` orders
-numbers only: `string.compare(a, b)` gives `:lt`, `:eq` or `:gt`.
+`==` compares identity, and a string literal as its operand is a compile
+error that points to `is.deep`. `??` compares two strings by content, at
+any depth, as `is.deep` at the top: a literal operand is written in
+parentheses, `("el")`. `<` does not take strings: `is.order(a, b)` gives
+`:lt`, `:eq` or `:gt`.
 
 ```
 ;; not
-if s@(1, 3) ?? ("el") { ... }      ;; error: use `is.deep`
+if s@(1, 3) == ("el") { ... }      ;; error: use `is.deep`
 if a < b { ... }                   ;; for texts, a run-time error
 
 ;; but
-if is.deep(s@(1, 3), "el") { ... }
-if string.compare(a, b) == :lt { ... }
+if s@(1, 3) ?? ("el") { ... }
+if is.order(a, b) == :lt { ... }
 ```
 
 `is.deep` is for content: file names, paths, text from the user or from a
@@ -1532,7 +1526,7 @@ xs -> iter.v -> (max) -> run            ;; the declared max
 ### A tag value against a type name: `??` answers two questions (atmos#204.2)
 
 - Id: `tag-vs-type`
-- Rule: MUST. Ask `is.type` or `is.sub` where a variable may hold a tag; a string is `:bytes`.
+- Rule: MUST. Ask `is.type` or `is.under` where a variable may hold a tag; a string is `:bytes`.
 - Signal: `type\([^)]*\) *== *:string|\?\? *:string\b`
 - Exceptions: -
 
@@ -1543,7 +1537,7 @@ the question you mean (the author, 2026-12-09, "a, sim"):
 
 ```
 is.type(ty, :number)        ;; false: the type of ty is :tag
-is.sub(ty, :number)         ;; true: the tag ty is under :number
+is.under(ty, :number)       ;; true: the tag ty is under :number
 ```
 
 A string has the type `:bytes`: `type(s) == :string` was never true

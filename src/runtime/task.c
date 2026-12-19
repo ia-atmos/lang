@@ -2706,7 +2706,7 @@ static int mute_evt (AVal mtag, AVal evt, int* on) {
     }
     AVal tag = a_tag_str(A_TABLE_OF(evt)->hdr.tag);
     AVal b = a_tab_get(A_TABLE_OF(evt), a_int(0));
-    if (b.type!=A_BOOLEAN || !a_is_sub(tag, mtag)) {
+    if (b.type!=A_BOOLEAN || !a_is_under(tag, mtag)) {
         return 0;
     }
     *on = !b.u.b;

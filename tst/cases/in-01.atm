@@ -1,4 +1,6 @@
 import is ; val i = is.in
+;; `v ?? x` for some value, or non-numeric key, `x` (atmos-sub S7)
 print(i(10, [10,20,30]), i(1, [10,20,30]), i(:x, [x=10,y=20]), i(10, [x=10]))
 print(!i(10, [10,20,30]), !i(1, [10,20,30]), i([1], [[1,2]]), i(0, [10]))
-print(i(2, 3), i(3, 3), i(:x, [:x.y]))
+print(i(2, 3), i(3, 3), i(:x, [:x.y]), i(:x.y, [:x]), i([1,2], [[1]]))
+print(i(:Key.F, [:Key]), i(1, [:number]), i("ab", ["ab"]), i("abc", ["ab"]))

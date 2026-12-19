@@ -208,45 +208,42 @@ over `*.c`, `*.h` and `*.atm`.
 3. An ASAN build stops at a value never written ("invalid value : memory
    never written") and finds what is left (the author, atmos-tag#18).
 
-## 9. Strings: `??`, `match` and `<` (qqbytes, 2026-12-18)
+## 9. Strings, tags and `is` (qqbytes 447ff1ff, then sub, 2026-12-19)
 
-The author (2026-12-18, via atmos-idioms): `??` no longer compares bytes,
-a `match` has no string cases, and `<` orders numbers only.
+qqbytes (2026-12-18) was undone in part by sub (atmos-sub S1-S10, the
+author, 2026-12-19). Against a pin before 447ff1ff, the final state is:
 
-1. A string literal, in parentheses or not, as an operand of `??`, `!?`,
-   `==` or `!=` is a compile error: `invalid comparison : unexpected string
-   literal : use `is.deep``. Write `is.deep(x, "lit")`, or
-   `!is.deep(x, "lit")` for `!?`. Sites (`?? ("`): about 280: sdl-flare
-   200, pico-1oom 23, sdl-tux 12, sdl-pingus 11, env-pico 8, env-uv 7,
-   slides 7, doom 4, frescogo 4, iup 2, web 2.
-2. A string literal as the head or a case of a `match` is a compile error:
-   `invalid match : unexpected string literal : use `to.tag(k, :name)``.
-   Convert the text once and match tags: `match to.tag(k, :name) { :R =>
-   ... }`. Sites: about 274: sdl-flare 239, frescogo 14, sdl-tux 12, snkrx
-   6, web 3. A text that is not a tag name (a space, say) is matched with
-   `is.deep` in an `if` chain instead.
+1. No change: `??`, `!?`, `match`, `await` and `catch` compare two strings
+   by content, at any depth, as before; a bare string literal operand is
+   written in parentheses, `("x")`, as before (atmos#175).
+2. A string literal as an operand of `==` or `!=` is still a compile
+   error; its message is now `invalid comparison : unexpected string
+   literal : use `is.deep``.
 3. Run time: `<`, `<=`, `>`, `>=` of two strings raise `invalid comparison
-   : bytes with bytes : use string.compare`; of two tags, `invalid
-   comparison : tag with tag`. The order of texts is `string.compare(a, b)`,
-   which gives `:lt`, `:eq` or `:gt`.
-4. Run time: `vector.sort(t)` and `iter.min`/`iter.max` with no `f` use `<`,
-   so over strings they raise. Write `vector.sort(ns, \(a, b) {
-   string.compare(a, b) == :lt })`. Sites to read (`vector.sort(x)` with
-   no `f`): env-pico `tst/env-mouse.atm:20`; sdl-flare `tst/sheet.atm:104`,
+   : bytes with bytes : use is.order` (before, byte order). The order of
+   texts is `is.order(a, b)`: `:lt`, `:eq`, `:gt`.
+4. Run time: `vector.sort(t)` and `iter.min`/`iter.max` with no `f` use
+   `<`, so over strings they raise. Write `vector.sort(ns, \(a, b) {
+   is.order(a, b) == :lt })`. Sites to read (`vector.sort(x)` with no
+   `f`): env-pico `tst/env-mouse.atm:20`; sdl-flare `tst/sheet.atm:104`,
    `src/anim.atm:280`, `tst/anim.atm:17`, `tst/font.atm:12`. `iter.min`
    and `iter.max` with no `f`: pico-1oom 3, frescogo 1.
-5. A string literal inside a pattern of `??`, `await` or `catch`
-   (`await [k="x"]`, `t ?? [k="x"]`) is the compile error of 9.1. Sites:
-   env-esp32 5, env-web 2 (await patterns).
-6. **Silent**: two strings at run time, `a ?? b`, at any depth (`t ?? [k=s]`,
-   `match v { (s) => ... }`, `await (s)`), compare by identity, as `==`
-   (before, by content). Search `\?\? *\(?[a-z_]` where both sides may be
-   strings and use `is.deep`.
-
-7. **Silent**: `is.in(text, vector)` compares by identity too (it falls to
-   `==`), so a text built at run time is not found in a vector of texts
-   (env-uv's tst/dns-01 broke this way). Compare with `is.deep` in a loop,
-   or keep the set as tags. Pattern: `is\.in\(`
+5. **Silent**: `<` of two tags is the hierarchy, `:a.b < :a` (before, the
+   byte order of the names; between 2026-12-18 and sub, an error). Two
+   unrelated tags are false both ways, so a sort of tags with no `f` gives
+   no useful order. Search `vector.sort`, `iter.min`, `iter.max` with no
+   `f` over tags, and `<` between tags.
+6. Removed or renamed (sites on 2026-12-19: none, but env-pico 1 for
+   `string.compare`): `is.dot(a, b)` is `a <= b` of two tags;
+   `is.sub`/`is.sup` are `is.under`/`is.over`; `string.compare(a, b)` is
+   `is.order(a, b)` (env-pico `tst/env-mouse.atm:20`).
+7. **Silent**: `is.in(v, t)` is `v ?? x` for some value (or non-number
+   key) `x` of `t` (before, `x` under `v`): `is.in(:Key.F, [:Key])` is now
+   true, `is.in(:Key, [:Key.F])` now false; texts by content. Pattern
+   `is\.in\(`: env-uv 1, pico-1oom 18, pico-frescogo 7, sdl-flare 6,
+   sdl-pingus 14, sdl-snkrx 33; a hit changes only where `v` and an element
+   are distinct tags on one branch, or tables.
+8. New: `is.match(v, x)` (the function of `??`), `is.order(a, b)`.
 
 ## 9b. A label emits only when marked (g15, atmos-goto G15/G16, 2026-12-19)
 
@@ -280,9 +277,9 @@ a `match` has no string cases, and `<` orders numbers only.
    check of the MUST idioms, for step 3 of the ports.
 
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
-   (5.1, 5.2, 5.8), 6.2, 7, 9.1, 9.2, 9.5, 9b.2.
+   (5.1, 5.2, 5.8), 6.2, 7, 9.6, 9b.2.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
-   8.5, 8.6, 8.7, 8b.1, 9.3, 9.4, 9.6, and 10's emit order) and read each hit.
+   8.5, 8.6, 8.7, 8b.1, 9.3, 9.4, 9.5, 9.7, and 10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
    5.9, 5.10, 6.3, 8.4 and 8.8.
 4. Suite identical, plain and ASAN; or explain each difference.
