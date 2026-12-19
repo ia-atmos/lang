@@ -2338,3 +2338,12 @@ label (2026-12-19). Manual, IDIOMS phase-label, MIGRATE 9b; cases
 await-lab-* marked, 6 new. Merged on the author's "sim". Gate: asan make
 test 0 fail (19 fsanitize; cases 1019), test-cfgs 96; TSan 0 warnings;
 port compile identical; callgrind p/q identical to main.
+
+## 2026-12-19: a label that no goto reaches is no error (atmos-goto G17)
+The author (via atmos-goto, row G17 of 261216-goto.md). Labels serve
+`??`, `await @t` and data.at, not only goto: chk_labels and its error
+"invalid label : unexpected declaration before it" are gone. Entering
+such a label from outside stays refused (a goto: "is out of reach"; a
+path: the enter flag). goto-err-16 rewritten; manual, Goto. Merged on the
+author's "sim". Gate: asan make test 0 fail (19 fsanitize; cases 1019),
+test-cfgs 96; port compile identical (compiler only, no TSan).
