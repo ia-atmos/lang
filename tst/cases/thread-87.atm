@@ -1,0 +1,13 @@
+;; an abort stops a thread that waits in a monitor; a wait with no filter
+pin s = monitor [n=0]
+watching 20ms {
+    print(thread (&s) { await lock s () -> filter \{ false } { 1 } })
+}
+print("out")
+spawn {
+    print("woke", thread (&s) { await lock s () { s.n } })
+}
+await 10ms
+lock s () { set s.n = 7 ; emit s }
+await 20ms
+print(unmonitor s)

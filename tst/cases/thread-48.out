@@ -1,2 +1,2 @@
-:ok
-[n=1000]	nil
+true	nil
+false	invalid lock : closed monitor

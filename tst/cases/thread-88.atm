@@ -1,0 +1,9 @@
+;; emit s only inside a lock of s; a filter reads, and a moved name is not
+;; in it
+pin s = monitor [l=[]]
+print(catch true { thread (&s) { emit s ; 1 } })
+var t = [1]
+spawn {
+    lock s () { emit s }
+}
+print(await lock s (move t) -> filter \{ true } { set s.l@+ = t ; #s.l }, t)

@@ -691,7 +691,7 @@ hold a static value or a constant, declared before the thread, also for what
 the functions that it calls reach; unlike a frozen function, the block and
 those functions may have native code.
 The names that an environment declares are not reached.
-A thread has no task, pool, `emit`, `pin`, `unpin` or `share`, also in a
+A thread has no task, pool, `emit`, `pin`, `unpin` or `monitor`, also in a
 function that it calls.
 The list of the thread names variables of the task, which the block sees
 under the same names: a name with no sign holds a static value (nil, a
@@ -732,9 +732,9 @@ An abort of the task does not wait for the thread: the program goes on at
 once, and the thread stops at its next step of a loop or call, or, if it is
 blocked in a call of the system, by a cancel; a thread stuck in C does not
 hold the end of the program.
-A shared value holds data that the program and its threads change
-together: `share e` makes one from a table (or any value), with no copy
-(a `var` `e` is left with nil, a `pin` gives its value by `share unpin e`,
+A monitor holds data that the program and its threads change
+together: `monitor e` makes one from a table (or any value), with no copy
+(a `var` `e` is left with nil, a `pin` gives its value by `monitor unpin e`,
 and a frozen value inside it is an error: a copy is explicit, as
 `data.copy(e)`),
 and its value is reached only inside `lock s (...) { ... }`, which takes
@@ -742,28 +742,37 @@ its mutex: the program and a thread block until it is free (the body of a
 lock never awaits, so the wait is short; a thread stuck in C inside a lock
 holds the program too).
 The body of a lock follows the rules of the body of a thread: it reaches
-`s`, the value of the box, and the names of its list, in the same way
+`s`, the value of the monitor, and the names of its list, in the same way
 (`lock s (k, move item, &cfg) { ... }`: a static value, a value that
-enters the box and leaves `item` with nil, a frozen value that the body
+enters the monitor and leaves `item` with nil, a frozen value that the body
 reads), and it reaches the same global names and functions as a thread,
 native code included.
-A table or a string made inside a lock is of the box
-(`set s.best = [k, data.copy(cfg.name)]`), and a box holds no value of
+A table or a string made inside a lock is of the monitor
+(`set s.best = [k, data.copy(cfg.name)]`), and a monitor holds no value of
 outside it, frozen or not.
-A value leaves the box as the value of the lock: a static value
+A value leaves the monitor as the value of the lock: a static value
 (`lock s () { s.done }`), or `move e`, an exclusive tree, which the place
 it came from no longer holds (`lock s () { move s.best }` leaves `s.best`
 with nil; a copy is `lock s () { move data.copy(s.best) }`).
 A `throw` or an `escape` out of a lock carries only static values and
-strings that are not held by the box.
-A lock has nothing that awaits, no `emit` (also in a function that it
-calls), no task, and no other lock.
-A thread receives a shared value by `&s`, and holds it until it ends.
-`await unshare s` gives the value of the box, with no copy, once no thread
-holds it (it awaits them, hence the `await`), and closes the box.
-As in `unpin s`, `s` is a `pin`, it is left with nil, and the box has no
-other reference.
-`share`, `unshare`, `lock` and `move` are keywords, which need `thread=true`.
+strings that are not held by the monitor.
+A lock has nothing that awaits, no task, and no other lock; its one `emit`
+is `emit s`, written in it.
+A monitor has one condition: `await lock s (...) -> filter \{ c } { ... }`
+takes its mutex and tests the filter `c` inside it (with the rules of the
+body); while it is false, it releases the mutex and waits for an `emit s`,
+which a lock of `s`, in the program or in a thread, makes; once true, the
+body runs in the same lock.
+With no filter, `await lock s (...) { ... }` waits for the next `emit s`.
+In the program the task awaits; in a thread, which writes it in its
+block, the thread sleeps.
+A thread receives a monitor by `&s`, and holds it until it ends.
+`unmonitor s` gives the value of the monitor, with no copy, at once, and
+closes it: it waits for no thread, and a later lock, or a wait in the
+monitor, is an error (`invalid lock : closed monitor`).
+As in `unpin s`, `s` is a `pin`, and it is left with nil.
+`monitor`, `unmonitor`, `lock` and `move` are keywords, which need
+`thread=true`.
 The flags of the C compiler come in this order: `-O1`; those of each
 `env.cfg`, in the order of the environments; those of the `.cfg` of the
 program, so that its `-O` wins (the C compiler takes the last one); and those
@@ -1092,18 +1101,19 @@ The following keywords are reserved in Atmos:
     in                  ;; in iterator, in context
     import              ;; import module
     it                  ;; implicit parameter
-    lock                ;; lock a shared value
+    lock                ;; lock a monitor
     loop                ;; loop block                       (20)
     match               ;; match block
+    monitor             ;; monitor a value
+    move                ;; move a value
     mute                ;; mute task or block
     nil                 ;; nil value
     on                  ;; on event clause
     par                 ;; par block
     pin                 ;; pin declaration
     pub                 ;; running task
-    return              ;; escape prototype
+    return              ;; escape prototype                 (30)
     set                 ;; assign expression
-    share               ;; shared value                     (30)
     skip                ;; loop skip
     solo                ;; solo block
     spawn               ;; spawn task
@@ -1112,18 +1122,18 @@ The following keywords are reserved in Atmos:
     Super               ;; parent clause of a task
     task                ;; task prototype
     tasks               ;; task pool
-    test                ;; test block
-    thread              ;; thread block                     (40)
+    test                ;; test block                       (40)
+    thread              ;; thread block
     throw               ;; throw error
     true                ;; true value
+    unmonitor           ;; unmonitor a value
     unpin               ;; unpin place
-    unshare             ;; unshare a value
     until               ;; until loop condition
     val                 ;; constant declaration
     var                 ;; variable declaration
     watching            ;; watching block
-    where               ;; where block
-    while               ;; while loop condition             (50)
+    where               ;; where block                      (50)
+    while               ;; while loop condition
     with                ;; with block
 ```
 

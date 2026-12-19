@@ -1,0 +1,15 @@
+;; unmonitor wakes who waits, with an error: a task and a thread
+pin s = monitor [n=0]
+var a1, a2, b1, b2
+par :all {
+    set a1, a2 = catch true { await lock s () -> filter \{ s.n > 0 } { s.n } }
+} with {
+    set b1, b2 = catch true { thread (&s) {
+        await lock s () -> filter \{ s.n > 0 } { s.n }
+    } }
+} with {
+    await 20ms
+    print(unmonitor s)
+}
+print(a1, a2)
+print(b1, b2)

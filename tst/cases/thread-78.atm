@@ -1,3 +1,3 @@
-;; the wait of `unshare` is written: `await unshare s` (data#17)
-pin s = share [n=0]
-val v = unshare s
+;; unmonitor does not await (the author, 2026-12-19)
+pin s = monitor [n=0]
+val v = await unmonitor s

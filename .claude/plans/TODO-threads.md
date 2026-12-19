@@ -1575,3 +1575,24 @@ session changed to Opus 5.5).
   { ... }`. The filter runs inside the lock (the rules of its body);
   false releases the lock and sleeps until an `emit s`. With no filter,
   it waits for the next `emit s`. No counting. Sugar: to discuss.
+- 2026-12-19, implemented on branch `monitor` (the decisions above):
+  - keywords `monitor` / `unmonitor` replace `share` / `unshare`
+    (lexer, parser, resolver, messages: "invalid monitor", "closed
+    monitor", "a value enters a monitor by 'move'"); the keyword list
+    of the manual adds `move`;
+  - `unmonitor s` takes the mutex, closes the monitor and gives its
+    value at once; another reference to the handle may stay (who waits
+    holds one); a later lock or wait is "invalid lock : closed monitor";
+    `await unmonitor` is an error;
+  - `emit s` in a lock of `s` ($lock_emit): broadcasts the condition of
+    the monitor (threads) and notes it for the loop, which emits the
+    handle (the program);
+  - `await lock s (...) -> filter \{ c } { ... }` ($lock_cond): the
+    filter runs inside the lock with the names of the list that are not
+    moved; in the program, false releases the mutex and the task awaits
+    the handle, then tests again; in a thread (written in its block),
+    it sleeps on the condition (timed, to see an abort); with no filter
+    it waits for the next emit;
+  - tests thread-84..88; thread-47, 48, 78 rewritten.
+  Checks: ATMOS_ASAN=1 make test (cases 1024, no failure), make
+  test-cfgs 96, TSan 0 on thread-38, 48, 73, 84..87.

@@ -1,1 +1,1 @@
-thread-78.atm : line 3 : near 'unshare' : invalid unshare : expected 'await unshare'
+thread-78.atm : line 3 : near 'unmonitor' : invalid await : 'unmonitor' does not await

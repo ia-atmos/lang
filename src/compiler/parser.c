@@ -1843,7 +1843,8 @@ static int parser_tlist (const char* what, Tk** pns, char** psg) {
         }
     }
     accept_str_err(")");
-    if (!check_str("{")) {
+    // (a wait of a monitor takes a filter before its body)
+    if (!check_str("{") && !(!strcmp(what,"lock") && check_str("->"))) {
         err(TK1, "expected '{'");
     }
     *pns = ns;
@@ -1994,35 +1995,28 @@ static Expr* parser_share (Tk tk, Expr* x) {
     return e;
 }
 
-// `loop { until $shr_free(h) ; await(h) }`: the program awaits the end of
-// the threads that hold the box (`unshare`, #3i.1)
-static Expr* shr_await (Tk tk, const char* what, const char* h) {
-    Expr* loop = mk(E_LOOP, tk);
-    loop->u.loop.blk = mk(E_BLOCK, tk);
-    List* b = &loop->u.loop.blk->u.block.es;
-    list_add(b, ab_until(tk, ab_call(tk, ab_acc(tk, what), ab_acc(tk, h), NULL)));
+// await(h): the program awaits the handle of a monitor, which the loop
+// emits after an `emit s` in a lock of it (the author, 2026-12-19)
+static Expr* ab_await_val (Tk tk, const char* h) {
     Patt* p = mkp(PT_VAL, tk);
     p->e = ab_acc(tk, h);
     Expr* awt = mk(E_AWAIT, tk);
     awt->u.await.p = p;
-    list_add(b, awt);
-    return loop;
+    return awt;
 }
 
-// unshare x: the value of the box, with no copy, once no thread holds it
-// (an await); the box is closed (#3h, #3i.1)
-//  do { loop { until $shr_free(x) ; await(x) } ;
-//       val $shrN = $unshare(x) ; $shrN }
+// unmonitor x: the value of the monitor, with no copy, at once; the
+// monitor is closed (#3h; the author, 2026-12-19: no await)
+//  do { val $shrN = $unshare(unpin x) ; $shrN }
 static Expr* parser_unshare (Tk tk) {
     if (THR_BODY > 0) {
-        err(tk, "invalid unshare : unexpected thread");
+        err(tk, "invalid unmonitor : unexpected thread");
     }
     accept_tag_err(TK_ID);
     Tk x = TK0;
     Expr* e = mk(E_DO, tk);
     e->u.xdo.blk = mk(E_BLOCK, tk);
     List* l = &e->u.xdo.blk->u.block.es;
-    list_add(l, shr_await(tk, "$shr_free", x.str));
     // the box leaves `x` as in `unpin x`: `x` is left with nil
     Expr* unp = mk(E_UNO, tk);
     unp->tk.str = "unpin";
@@ -2045,7 +2039,63 @@ static Expr* parser_unshare (Tk tk) {
 // a copy that leaves it (#3b.1).
 //  do { val $shrN = x ; $lock($shrN) ; defer { $unlock($shrN) } ;
 //       $lock_out($lock_call(func (x, ...) {...}, "x,...", $shrN, ...), "*"|"") }
-static Expr* parser_lock (Tk tk) {
+static const char* LOCK_X = NULL;
+
+// The names of the list without the moved ones: the filter of a wait
+// reads, and moves nothing.
+static int list_nomove (int n, Tk* ns, char* sg, Tk** ms, char** mg) {
+    *ms = xalloc((n>0 ? n : 1) * sizeof(Tk));
+    *mg = xalloc((n>0 ? n : 1) + 1);
+    int m = 0;
+    for (int i=0; i<n; i++) {
+        if (sg[i] != '*') {
+            (*ms)[m] = ns[i];
+            (*mg)[m] = sg[i];
+            m++;
+        }
+    }
+    return m;
+}
+
+static Expr* lock_proto (Tk tk, Tk x, int n, Tk* ns) {
+    Expr* f = mk(E_PROTO, tk);
+    f->u.proto.thread = 2;
+    {
+        Tk par = x;
+        par.same = 1;
+        proto_par(f, par, 0);
+    }
+    for (int i=0; i<n; i++) {
+        Tk par = ns[i];
+        par.same = 1;
+        proto_par(f, par, 0);
+    }
+    return f;
+}
+
+static Expr* lock_args (Tk tk, const char* fn, Expr* f, const char* h,
+                        int n, Tk* ns, char* sg)
+{
+    Expr* call = mk(E_CALL, tk);
+    call->u.call.f = ab_acc(tk, fn);
+    list_add(&call->u.call.es, f);
+    list_add(&call->u.call.es, list_names(tk, n, ns, sg));
+    list_add(&call->u.call.es, ab_acc(tk, h));
+    for (int i=0; i<n; i++) {
+        list_add(&call->u.call.es, list_arg(tk, ns[i], sg[i], 1));
+    }
+    return call;
+}
+
+// await lock x (...) -> filter \{ c } {...}: a monitor with one
+// condition (the author, 2026-12-19). The filter runs inside the lock;
+// false releases it and waits for an `emit x`. In the program:
+//  do { val $h = x ; defer { $unlock($h) } ;
+//       loop { until $lock_cond(fc, "...", $h, ...) ; await($h) } ;
+//       $lock_out($lock_call(f, ...), sign) }
+// with no filter: `await($h) ; $lock_cond(nil, ...)`. In a thread, the
+// wait is inside $lock_cond (a condition variable), with no loop.
+static Expr* parser_lock (Tk tk, int awt) {
     accept_tag_err(TK_ID);
     Tk x = TK0;
     if (!check_str("(")) {
@@ -2059,21 +2109,32 @@ static Expr* parser_lock (Tk tk) {
             err(ns[i], "invalid lock : '%s' is repeated in the list", x.str);
         }
     }
-    Expr* f = mk(E_PROTO, tk);
-    f->u.proto.thread = 2;
-    {
-        Tk par = x;
-        par.same = 1;
-        proto_par(f, par, 0);
+    Expr* fc = NULL;
+    Tk* ms = NULL;
+    char* mg = NULL;
+    int m = 0;
+    if (awt && accept_str("->")) {
+        accept_tag_err(TK_ID);
+        if (strcmp(TK0.str, "filter")) {
+            err(TK0, "invalid await lock : expected 'filter'");
+        }
+        accept_str_err("\\");
+        m = list_nomove(n, ns, sg, &ms, &mg);
+        fc = lock_proto(tk, x, m, ms);
+        const char* lx = LOCK_X;
+        LOCK_X = x.str;
+        LOCK_BODY++;
+        fc->u.proto.blk = proto_body();
+        LOCK_BODY--;
+        LOCK_X = lx;
     }
-    for (int i=0; i<n; i++) {
-        Tk par = ns[i];
-        par.same = 1;
-        proto_par(f, par, 0);
-    }
+    Expr* f = lock_proto(tk, x, n, ns);
+    const char* lx = LOCK_X;
+    LOCK_X = x.str;
     LOCK_BODY++;
     f->u.proto.blk = proto_body();
     LOCK_BODY--;
+    LOCK_X = lx;
     const char* sign = "";
     {
         List* es = &f->u.proto.blk->u.block.es;
@@ -2091,18 +2152,33 @@ static Expr* parser_lock (Tk tk) {
     Tk* id = xalloc(sizeof(Tk));
     id[0] = tk_id(tk, h);
     list_add(l, ab_dcl(tk, "val", 1, id, mk(E_ACC, x)));
-    list_add(l, ab_call(tk, ab_acc(tk, "$lock"), ab_acc(tk, h), NULL));
+    if (!awt) {
+        list_add(l, ab_call(tk, ab_acc(tk, "$lock"), ab_acc(tk, h), NULL));
+    }
     Expr* dfr = mk(E_DEFER, tk);
     dfr->u.defer.blk = block1(ab_call(tk, ab_acc(tk, "$unlock"), ab_acc(tk, h), NULL));
     list_add(l, dfr);
-    Expr* call = mk(E_CALL, tk);
-    call->u.call.f = ab_acc(tk, "$lock_call");
-    list_add(&call->u.call.es, f);
-    list_add(&call->u.call.es, list_names(tk, n, ns, sg));
-    list_add(&call->u.call.es, ab_acc(tk, h));
-    for (int i=0; i<n; i++) {
-        list_add(&call->u.call.es, list_arg(tk, ns[i], sg[i], 1));
+    if (awt) {
+        Expr* cf = (fc != NULL) ? fc : ab_nil(tk);
+        Expr* cnd = (fc != NULL) ?
+            lock_args(tk, "$lock_cond", cf, h, m, ms, mg) :
+            lock_args(tk, "$lock_cond", cf, h, 0, NULL, NULL);
+        if (THR_BODY > 0) {
+            // in a thread: the wait is a condition variable, inside
+            list_add(l, cnd);
+        } else if (fc == NULL) {
+            list_add(l, ab_await_val(tk, h));
+            list_add(l, cnd);
+        } else {
+            Expr* loop = mk(E_LOOP, tk);
+            loop->u.loop.blk = mk(E_BLOCK, tk);
+            List* b = &loop->u.loop.blk->u.block.es;
+            list_add(b, ab_until(tk, cnd));
+            list_add(b, ab_await_val(tk, h));
+            list_add(l, loop);
+        }
     }
+    Expr* call = lock_args(tk, "$lock_call", f, h, n, ns, sg);
     list_add(l, ab_call(tk, ab_acc(tk, "$lock_out"), call,
         mk(E_STR, tk_id(tk, sign))));
     return e;
@@ -2354,7 +2430,7 @@ static Expr* parser_1_prim_ (void) {
     // lock x {...} (atmos-threads#3), a keyword with threads only
     if (shr_kw("lock")) {
         next();
-        return parser_lock(TK0);
+        return parser_lock(TK0, 0);
     }
     // ::x:: a goto tag (atmos#231 G2), of a label name
     if (accept_str("::")) {
@@ -2604,6 +2680,12 @@ static Expr* parser_1_prim_ (void) {
     // emit @to (e)
     } else if (accept_str("emit")) {
         Tk tk = TK0;
+        // emit s, inside a lock of `s`: wakes who waits in `await lock s`
+        // (the author, 2026-12-19)
+        if (LOCK_X!=NULL && check_tag(TK_ID) && !strcmp(TK1.str, LOCK_X)) {
+            next();
+            return ab_call(tk, ab_acc(tk, "$lock_emit"), NULL, NULL);
+        }
         Expr* e = mk(E_EMIT, tk);
         if (accept_str("@")) {
             if (accept_str("pub")) {
@@ -2653,9 +2735,16 @@ static Expr* parser_1_prim_ (void) {
 
     // await P
     } else if (accept_str("await")) {
-        if (shr_kw("unshare")) {
+        if (shr_kw("unmonitor")) {
+            err(TK1, "invalid await : 'unmonitor' does not await");
+        }
+        // await lock s (...) -> filter \{...} {...} (the author, 2026-12-19)
+        if (shr_kw("lock")) {
             next();
-            return parser_7_out(parser_unshare(TK0));
+            if (LOCK_BODY > 0) {
+                err(TK0, "invalid lock : unexpected enclosing lock");
+            }
+            return parser_7_out(parser_lock(TK0, 1));
         }
         Expr* e = mk(E_AWAIT, TK0);
         int bare = !check_str("(") && !check_str("<") && !check_str("<<");
@@ -3207,15 +3296,17 @@ static Expr* parser_4_pre_ (Expr* pre) {
     if (pre==NULL && check_tag(TK_OP) && !strcmp(TK1.str,"*")) {
         err(TK1, "invalid '*' : a mutable string or a copy is data.copy(e)");
     }
-    // share e (atmos-threads#3)
-    if (pre==NULL && shr_kw("share")) {
+    // monitor e (atmos-threads#3, the author 2026-12-19: the name)
+    if (pre==NULL && shr_kw("monitor")) {
         next();
         Tk tk = TK0;
         return parser_share(tk, parser_4_pre(NULL));
     }
-    // the wait of `unshare` is written: `await unshare s` (data#17)
-    if (pre==NULL && shr_kw("unshare")) {
-        err(TK1, "invalid unshare : expected 'await unshare'");
+    // unmonitor s: the value of the monitor, at once (the author,
+    // 2026-12-19: no await)
+    if (pre==NULL && shr_kw("unmonitor")) {
+        next();
+        return parser_unshare(TK0);
     }
     // move e: the value leaves its place; only in a list, and as the last
     // expression of a thread or of a lock (data#2, data#3)

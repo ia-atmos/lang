@@ -2591,7 +2591,7 @@ extern AVal atm_g_evget;    // $evget, internal: await P -> f
 extern AVal atm_g_thread;      // $thread, internal: thread () {...}
 extern AVal atm_g_thread_ret;  // $thread_ret, internal
 extern AVal atm_g_lock, atm_g_lock_call, atm_g_lock_out, atm_g_unlock;
-extern AVal atm_g_shr_free, atm_g_unshare;
+extern AVal atm_g_lock_cond, atm_g_lock_emit, atm_g_unshare;
 extern AVal atm_g_assert;
 extern AVal atm_g_is;
 extern AVal atm_g_data;

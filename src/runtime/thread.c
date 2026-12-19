@@ -102,13 +102,17 @@ typedef struct AThread {
 // lock, as a thread does (`a_thr_box`).
 typedef struct AShr {
     pthread_mutex_t mx;
+    // the one condition of the monitor: `emit s` in a lock wakes who
+    // waits in `await lock s` (the author, 2026-12-19)
+    pthread_cond_t  cv;
+    uint64_t        ver;
     uint32_t mark;
     AVal     v;
     // threads that hold it (`&x`), counted by the program
     int      holds;
-    // its handle was released, or `unshare` took its value
+    // its handle was released, or `unmonitor` took its value
     int      closed;
-    // the program awaits the end of the threads that hold it (`unshare`)
+    // unused since `unmonitor` waits for no thread (kept at 0)
     int      waiting;
     // in NOTES, to be emitted by the loop
     int      noted;
@@ -117,6 +121,7 @@ typedef struct AShr {
 } AShr;
 
 static void shr_note (AShr* s);
+static struct timespec after (double us);
 static void shr_free (AShr* s);
 
 A_TLS AThread*     a_thr      = NULL;
@@ -705,7 +710,7 @@ static void thr_fin (void* p) {
 ///////////////////////////////////////////////////////////////////////////////
 
 
-static const char* KIND_SHR = "shared";
+static const char* KIND_SHR = "monitor";
 static uint32_t SHR_IDS = 0;
 // the boxes whose handle the loop emits: the last thread that held one
 // ended while the program waited for it (`unshare`)
@@ -788,6 +793,7 @@ static void shr_free (AShr* s) {
     }
     a_dec(v);
     pthread_mutex_destroy(&s->mx);
+    pthread_cond_destroy(&s->cv);
     free(s);
 }
 
@@ -825,16 +831,16 @@ static void shr_note (AShr* s) {
 AStatus a_share (AVal* dst, AVal v) {
     // a box is of the program: a thread makes none (nor takes one apart)
     if (a_thr != NULL) {
-        return a_error("invalid share : unexpected thread");
+        return a_error("invalid monitor : unexpected thread");
     }
     if (a_shr_held) {
-        return a_error("invalid share : unexpected lock");
+        return a_error("invalid monitor : unexpected lock");
     }
     // share e: the tree of `v` moves into a new box, with no copy; a
     // frozen value inside it is an error (a box holds nothing of outside
     // it, #3c A)
     Objs l = { NULL, 0, 0 };
-    AStatus st = tree_chk(v, &l, 0, "share", 0);
+    AStatus st = tree_chk(v, &l, 0, "monitor", 0);
     if (st != A_OK) {
         free(l.v);
         return st;
@@ -842,6 +848,7 @@ AStatus a_share (AVal* dst, AVal v) {
     AShr* s = calloc(1, sizeof(AShr));
     s->v = a_nil();             // memory set to zero is no value
     pthread_mutex_init(&s->mx, NULL);
+    pthread_cond_init(&s->cv, NULL);
     pthread_mutex_lock(&MX);
     s->mark = A_SHR_BOX | (++SHR_IDS & 0xFFFFFF);
     pthread_mutex_unlock(&MX);
@@ -902,12 +909,43 @@ AStatus a_shr_chk (AObj* h, AVal v) {
     uint32_t m  = A_SHR_IS(h) ? A_CLIN(h) : 0;
     uint32_t mx = A_SHR_IS(v.u.o) ? A_CLIN(v.u.o) : 0;
     if (mx!=0 && mx!=m) {
-        return a_error("invalid set : a value of a shared box leaves it only by 'move'");
+        return a_error("invalid set : a value of a monitor leaves it only by 'move'");
     }
     if (mx != m) {
-        return a_error("invalid set : a value enters a shared box by 'move', "
+        return a_error("invalid set : a value enters a monitor by 'move', "
             "or as a copy made inside its lock");
     }
+    return A_OK;
+}
+
+// Takes the mutex of `s`; a closed monitor is an error, tested under it
+// (`unmonitor` closes it under it).
+static AStatus lock_take (AShr* s) {
+    int old = 0;
+    if (a_thr != NULL) {
+        pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &old);
+    }
+    pthread_mutex_lock(&s->mx);
+    pthread_mutex_lock(&MX);
+    int closed = s->closed;
+    pthread_mutex_unlock(&MX);
+    if (closed) {
+        pthread_mutex_unlock(&s->mx);
+        if (a_thr != NULL) {
+            int x;
+            pthread_setcancelstate(old, &x);
+        }
+        return a_error("invalid lock : closed monitor");
+    }
+    if (a_thr != NULL) {
+        LOCK_OLD = old;
+        a_thr->lockd = s;
+    } else {
+        PROG_BOX = s;
+    }
+    a_thr_box = s->mark;
+    a_shr_held = 1;
+    a_shr_leak = 0;
     return A_OK;
 }
 
@@ -920,30 +958,12 @@ static AStatus lock_ (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AShr* s = shr_of(arg(argc, argv, 0));
     if (s == NULL) {
-        return a_error("invalid lock : expected shared value");
+        return a_error("invalid lock : expected monitor");
     }
     if (shr_cur() != NULL) {
         return a_error("invalid lock : unexpected enclosing lock");
     }
-    pthread_mutex_lock(&MX);
-    int closed = s->closed;
-    pthread_mutex_unlock(&MX);
-    if (closed) {
-        return a_error("invalid lock : closed shared value");
-    }
-    if (a_thr != NULL) {
-        pthread_setcancelstate(PTHREAD_CANCEL_DISABLE, &LOCK_OLD);
-        pthread_mutex_lock(&s->mx);
-        a_thr->lockd = s;
-        a_thr_box = s->mark;
-    } else {
-        pthread_mutex_lock(&s->mx);
-        PROG_BOX = s;
-        a_thr_box = s->mark;
-    }
-    a_shr_held = 1;
-    a_shr_leak = 0;
-    return A_OK;
+    return lock_take(s);
 }
 
 static const char* list_name (AVal names, int i, char* buf, size_t n);
@@ -989,7 +1009,7 @@ static AStatus lock_call (AFunc* self, int argc, AVal* argv) {
     AVal names = arg(argc, argv, 1);
     AShr* s = shr_of(arg(argc, argv, 2));
     if (s==NULL || s!=shr_cur()) {
-        return a_error("invalid lock : expected shared value");
+        return a_error("invalid lock : expected monitor");
     }
     int nargs = (argc > 3) ? argc-3 : 0;
     for (int i=0; i<nargs; i++) {
@@ -1091,7 +1111,7 @@ static void audit (AShr* s) {
     audit_walk(&a, s->v, s->mark);
     for (int i=0; i<a.l.n; i++) {
         if (a.l.v[i]->rc != a.in[i]) {
-            fprintf(stderr, "==> AUDIT: lock : %s of a shared value with %d "
+            fprintf(stderr, "==> AUDIT: lock : %s of a monitor with %d "
                 "references outside it (line %u)\n",
                 a_typename(a_obj(a.l.v[i])), a.l.v[i]->rc - a.in[i],
                 (unsigned) a_lin);
@@ -1127,7 +1147,7 @@ static AStatus unlock (AFunc* self, int argc, AVal* argv) {
     }
     if (leak != 0) {
         a_lin = leak;
-        return a_error("invalid lock : a value of a shared box leaves it, "
+        return a_error("invalid lock : a value of a monitor leaves it, "
             "or enters it, only by 'move'");
     }
     return A_OK;
@@ -1165,31 +1185,146 @@ static AStatus lock_out (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// $shr_free(h): no thread holds the box (else the program awaits it).
-static AStatus shr_free_ (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AShr* s = shr_of(arg(argc, argv, 0));
-    if (s==NULL || s->closed) {
-        return a_error("invalid unshare : expected shared value");
+// $lock_emit(): `emit s` inside a lock of `s` (the author, 2026-12-19):
+// wakes who waits in `await lock s`: a thread on the condition of the
+// monitor, the program by the handle, which the loop emits.
+static AStatus lock_emit (AFunc* self, int argc, AVal* argv) {
+    (void) self; (void) argc; (void) argv;
+    AShr* s = shr_cur();
+    if (s == NULL) {
+        return a_error("invalid emit : expected enclosing lock");
     }
+    s->ver++;
+    pthread_cond_broadcast(&s->cv);
     pthread_mutex_lock(&MX);
-    int free_ = (s->holds == 0);
-    s->waiting = !free_;
+    shr_note(s);
+    if (a_thr != NULL) {
+        pthread_cond_broadcast(&CV);
+    }
     pthread_mutex_unlock(&MX);
-    a_push(a_bool(free_));
+    if (a_thr != NULL) {
+        atm_env_wake();
+    }
+    a_push(a_nil());
     return A_OK;
 }
 
-// $unshare(h): the value of the box leaves it, with no copy (#3h).
+// In a thread, under the mutex of `s`: sleeps until an `emit s` after
+// `v0` (0), the monitor closes (1), or the thread is asked to stop (2).
+static int cv_wait (AShr* s, uint64_t v0) {
+    while (s->ver == v0) {
+        struct timespec ts = after(20000);
+        pthread_cond_timedwait(&s->cv, &s->mx, &ts);
+        pthread_mutex_lock(&MX);
+        int closed = s->closed;
+        pthread_mutex_unlock(&MX);
+        if (closed) {
+            return 1;
+        }
+        if (a_thr_stop!=NULL && atomic_load(a_thr_stop)) {
+            return 2;
+        }
+    }
+    return 0;
+}
+
+// The end of a wait that did not hold: the mutex is released first, so
+// that the message of the error is not an object of the monitor.
+static AStatus cv_fail (AVal h, int w) {
+    (void) unlock(NULL, 1, &h);
+    if (w == 2) {
+        return A_ABORT;
+    }
+    return a_error("invalid lock : closed monitor");
+}
+
+// $lock_cond(f, "a,&b", h, a, b): `await lock s (...) -> filter \{...}`
+// (the author, 2026-12-19): takes the mutex and tests the filter `f`
+// inside it. True: the mutex stays taken, for the body. False: in the
+// program, the mutex is released and the result is false (the program
+// awaits the handle and tests again); in a thread, it sleeps on the
+// condition and tests again. With no filter (`f` nil), the program has
+// awaited already, and a thread sleeps until the next `emit s`.
+static AStatus lock_cond (AFunc* self, int argc, AVal* argv) {
+    AVal f = arg(argc, argv, 0);
+    AVal h = arg(argc, argv, 2);
+    AShr* s = shr_of(h);
+    if (s == NULL) {
+        return a_error("invalid lock : expected monitor");
+    }
+    if (shr_cur() != NULL) {
+        return a_error("invalid lock : unexpected enclosing lock");
+    }
+    AStatus st = lock_take(s);
+    if (st != A_OK) {
+        return st;
+    }
+    if (f.type == A_NIL) {
+        if (a_thr != NULL) {
+            int w = cv_wait(s, s->ver);
+            if (w != 0) {
+                return cv_fail(h, w);
+            }
+        }
+        a_push(a_bool(1));
+        return A_OK;
+    }
+    while (1) {
+        int base = a_top;
+        st = lock_call(self, argc, argv);
+        if (st != A_OK) {
+            a_settop(base);
+            (void) unlock(NULL, 1, &h);
+            return st;
+        }
+        int ok = (a_top > base) && a_truthy(a_stk[base]);
+        a_settop(base);
+        if (ok) {
+            a_push(a_bool(1));
+            return A_OK;
+        }
+        if (a_thr == NULL) {
+            st = unlock(NULL, 1, &h);
+            if (st != A_OK) {
+                return st;
+            }
+            a_push(a_bool(0));
+            return A_OK;
+        }
+        int w = cv_wait(s, s->ver);
+        if (w != 0) {
+            return cv_fail(h, w);
+        }
+    }
+}
+
+// $unshare(h): `unmonitor s`: the value of the monitor leaves it, with no
+// copy, at once (the author, 2026-12-19: the program waits for no
+// thread). It takes the mutex (at most the time of a lock), closes the
+// monitor, and wakes who waits in it: a later lock of a thread that
+// still holds it is an error.
 static AStatus unshare (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    AShr* s = shr_of(arg(argc, argv, 0));
-    if (s==NULL || s->closed || s->holds>0) {
-        return a_error("invalid unshare : expected shared value");
+    AVal h = arg(argc, argv, 0);
+    AShr* s = shr_of(h);
+    if (s==NULL || s->closed) {
+        return a_error("invalid unmonitor : expected monitor");
     }
+    if (shr_cur() != NULL) {
+        return a_error("invalid unmonitor : unexpected lock");
+    }
+    pthread_mutex_lock(&s->mx);
+    pthread_mutex_lock(&MX);
+    s->closed = 1;
+    pthread_mutex_unlock(&MX);
+    pthread_cond_broadcast(&s->cv);
     AVal v = s->v;
     s->v = a_nil();
-    s->closed = 1;
+    pthread_mutex_unlock(&s->mx);
+    // the program waiting in `await lock s` wakes, and finds it closed
+    pthread_mutex_lock(&MX);
+    shr_note(s);
+    pthread_mutex_unlock(&MX);
     // its objects become the program's
     if (A_DYN(v)) {
         Objs l = { NULL, 0, 0 };
@@ -1422,11 +1557,11 @@ static AStatus thr_start (AFunc* self, int argc, AVal* argv) {
                     x+1, what(v));
             }
             if (a_shr_is(v) && shr_of(v)->closed) {
-                return a_error("invalid thread : '%s' : closed shared value", x+1);
+                return a_error("invalid thread : '%s' : closed monitor", x+1);
             }
         } else if (x[0] == '*') {
             if (a_shr_is(v)) {
-                return a_error("invalid thread : '%s' : a shared value goes by '&'", x+1);
+                return a_error("invalid thread : '%s' : a monitor goes by '&'", x+1);
             }
             Objs l = { NULL, 0, 0 };
             if (tree_chk(v, &l, 1, "move", 0) != A_OK) {
@@ -1545,7 +1680,7 @@ AVal atm_g_thread = A_NIL_INIT;
 AVal atm_g_thread_ret = A_NIL_INIT;
 
 AVal atm_g_lock, atm_g_lock_call, atm_g_lock_out, atm_g_unlock;
-AVal atm_g_shr_free, atm_g_unshare;
+AVal atm_g_lock_cond, atm_g_lock_emit, atm_g_unshare;
 
 static void fn (AVal* g, AFn f) {
     *g = a_func(f, 0);
@@ -1559,7 +1694,8 @@ void atm_lib_thread_init (void) {
     fn(&atm_g_lock_call,  lock_call);
     fn(&atm_g_lock_out,   lock_out);
     fn(&atm_g_unlock,     unlock);
-    fn(&atm_g_shr_free,   shr_free_);
+    fn(&atm_g_lock_cond,  lock_cond);
+    fn(&atm_g_lock_emit,  lock_emit);
     fn(&atm_g_unshare,    unshare);
 }
 
@@ -1570,7 +1706,8 @@ void atm_lib_thread_quit (void) {
     a_clr(&atm_g_lock_call);
     a_clr(&atm_g_lock_out);
     a_clr(&atm_g_unlock);
-    a_clr(&atm_g_shr_free);
+    a_clr(&atm_g_lock_cond);
+    a_clr(&atm_g_lock_emit);
     a_clr(&atm_g_unshare);
 }
 
