@@ -520,7 +520,7 @@ skips.
 
 - Id: `field-in-pattern`
 - Rule: MUST. Put a field compared with a value in the pattern as `&[...]`; a filter only for a computed condition; never an `if` in the body.
-- Signal: `-> *filter *\\\{ *\(?!?it\.[a-z_.]+ *(== *(:|[0-9]|'|true|false|nil)|[&)}])`
+- Signal: `(-> *filter *\\\{|\b(until|while)) *\(?!?it\.[a-z_.]+ *(== *(:|[0-9]|'|true|false|nil)|[&)}{]|$)`
 - Exceptions: Condition needs something computed in the body
 
 The loop does not wake for the events it would discard. A field that is
@@ -557,6 +557,27 @@ focus?". The pattern is a constant table, as the author asked there.
 It does not apply when the condition needs something computed inside
 the body. In the filter, the event is `it`, or a parameter: `-> filter
 \(e) { ... }` (atmos#182, #18 kept).
+
+### A condition on an await is `until`/`while`, not `-> filter` (the author, 2026-12-19)
+
+- Id: `await-until`
+- Rule: MUST. Write a computed condition on `await`, `loop on`, `watching` or `await lock` as `until c` / `while c` after the pattern, not as a final `-> filter`.
+- Signal: `\b(await|on|watching)\b[^;]*-> *filter *\\\{[^}]*\}\s*(\{.*)?$|await lock \w+ *\([^)]*\) *-> *filter`
+- Exceptions: a filter after another pipe, or a named one (`-> filter(f)`); inside `< >` alternatives
+
+The condition goes on the line of the pattern, as its last clause, and
+sees the event as `it` and as the bound name (atmos-lang, branch `awu`).
+A field compared with a constant still goes in the pattern (`field-in-pattern`).
+
+```
+;; before
+await :scripts -> filter \{ t < SP.game_time() }
+loop h on :Hit -> filter \{ it.to == c } { ... }
+
+;; after
+await :scripts until t < SP.game_time()
+loop h on :Hit until h.to == c { ... }
+```
 
 ### A press and a release are two tags, not a field (env-iup#25, #26)
 
