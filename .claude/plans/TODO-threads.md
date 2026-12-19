@@ -1570,3 +1570,8 @@ session changed to Opus 5.5).
   `lock s` in a thread that still holds it is an error, and who waits in
   an `await lock s` wakes with it. The program never waits for a thread.
   (It replaces data#17 for unshare.)
+- The author, 2026-12-19: "1": the condition of the wait is a filter,
+  as in an await of an event: `await lock s (...) -> filter \{ cond }
+  { ... }`. The filter runs inside the lock (the rules of its body);
+  false releases the lock and sleeps until an `emit s`. With no filter,
+  it waits for the next `emit s`. No counting. Sugar: to discuss.
