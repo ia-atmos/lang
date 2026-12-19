@@ -889,3 +889,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - Review done: env-sdl (a06340b), sdl-flare (55ebd52; ~440 string sites: 239 match cases became \{ is.deep(it, "x") } lambdas, enemy AI to labels). Note for the final report: the cost of qqbytes on texts read from data files (sdl-flare doubt 1, env-pico #94): an operator or match form for equal contents.
 - Review done: sdl-snkrx (a14bb5a; stunned/silenced/aims/dashes to labels, Sorcery request/reply to label ::due::, 13 MUST fixed). field-in-pattern misses char literals: sent to atmos-idioms.
 - IDIOMS: category-not-text (SHOULD, signal is.deep with a word), empty text #s == 0 (the author, from sdl-pingus).
+- G17 merged (3ac27798, the author's "sim" in atmos-lang): a label after a declaration that no goto reaches is no error. Closes the final-report proposal (frescogo D2, 1oom D6, sdl-flare). MIGRATE note updated.
