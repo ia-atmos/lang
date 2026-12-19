@@ -503,7 +503,7 @@ skips.
 
 - Id: `field-in-pattern`
 - Rule: MUST. Put a field compared with a value in the pattern as `&[...]`; a filter only for a computed condition; never an `if` in the body.
-- Signal: `-> *filter *\\\{ *\(?!?it\.[a-z_.]+ *(== *(:|[0-9]|true|false|nil)|[&)}])`
+- Signal: `-> *filter *\\\{ *\(?!?it\.[a-z_.]+ *(== *(:|[0-9]|'|true|false|nil)|[&)}])`
 - Exceptions: Condition needs something computed in the body
 
 The loop does not wake for the events it would discard. A field that is

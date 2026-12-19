@@ -7,6 +7,7 @@ print("abc"@(0))
 val s = *"" ++ x
 val n = xs -> count
 await :key.dn -> filter \{ it.key == :Escape }
+await :key.char -> filter \{ it.char == 'r' }
 if mode == :play { }
 val playing = (STATE == :play)
 if now() % 2 { }
