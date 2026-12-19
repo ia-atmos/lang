@@ -5815,7 +5815,8 @@ A jump does not skip a declaration (`val`, `var`, `pin`, `defer`, a `spawn`
 statement, a `spawn {...}`, or a named function), unless the label ends its
 block.
 A label with a declaration before it, in its block, is not entered from
-outside.
+outside (`invalid goto : ::x:: is out of reach`); no `goto` needs to reach
+it, since it is still a state for `??`, `await @t` and `data.at`.
 A jump back crosses `val` and `var` only: they end, and are declared again, as
 in the next step of a `loop`.
 What a jump skips is the programmer's to keep: in the parameters, or in what
@@ -5888,7 +5889,6 @@ Errors:
   a level with no label before it
 - `invalid path : incomplete path` (`data.at`): a trail is at a label of a
   level with no label before it
-- `invalid label : unexpected declaration before it`: no `goto` reaches it
 - `invalid label : 'done' is reserved`
 - `invalid label : 'x' is already declared`: another label of the task or
   function has the same name
