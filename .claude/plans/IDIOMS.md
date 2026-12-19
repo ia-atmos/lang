@@ -172,6 +172,29 @@ if is.deep(s@(1, 3), "el") { ... }
 if string.compare(a, b) == :lt { ... }
 ```
 
+`is.deep` is for content: file names, paths, text from the user or from a
+file. An empty text is `#s == 0`, not `is.deep(s, "")`.
+
+### A word compared with `is.deep` is a category (sdl-pingus, the author, 2026-12-19)
+
+- Id: `category-not-text`
+- Rule: SHOULD. A text compared with a fixed word (`is.deep(x, "en")`, `is.deep(m, "none")`) is a category: convert it to a tag once, where it enters (or in the converter of the data), and compare tags.
+- Signal: `is\.deep\([^()]*, *"[a-z][a-z_]*"\)|is\.deep\("[a-z][a-z_]*"`
+- Exceptions: texts from data files that `to.tag` cannot take (empty, odd characters), until the reader converts them (sdl-flare)
+
+After the strings change (MIGRATE 9), a category compared with a word
+escapes both `tag-not-string` and the compiler. In sdl-pingus this hid
+language codes (`"en"`), music sentinels (`"none"`, `""`), credit markers
+(`"-"`, `"_"`) and resolutions (`"800x600"`); the author had them turned
+into tags or data, and the converter writes them.
+
+```
+;; not
+if is.deep(lang, "en") { ... }
+;; but (at the entry: val lang = to.tag(code, :lang))
+if lang == :lang.en { ... }
+```
+
 ### A tag inside a text goes by `%s` (atmos#107a)
 
 - Id: `tag-via-format`
