@@ -2394,3 +2394,11 @@ fsanitize; cases 1030), test-cfgs 96; TSan 0 warnings (17 thread
 programs); callgrind p 231.276 M, q 860.619 M (main the same); port
 compile identical. atmos-idioms holds the idiom await-until
 (claude/idioms-until) for after this merge.
+
+## 2026-12-19: MUST idiom await-until (atmos-idioms)
+Branch claude/idioms-until (6d8260f7) by atmos-idioms: IDIOMS entry
+await-until (a `-> filter \{ c }` that is the only and last pipe of
+await / loop on / watching, or of `await lock`, is `until c`), with the
+Signal of atmos-lang; field-in-pattern also over `until it.x == :y`; a
+sample line. make test-idioms: 24 rules, one hit each; exs/ clean. Ports:
+299 hits (a sample of 12, all true). Merged on the author's "sim".
