@@ -1,0 +1,3 @@
+spawn {
+    await :X -> map(\{ it }) until it.n > 3
+}
