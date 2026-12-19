@@ -12,10 +12,13 @@ correction needs a change of the compiler, it goes to `atmos-lang`.
 
 The examples follow lang main. The standard modules
 (`iter`, `to`, `is`, `data`, `vector`, `string`, `math`...) need an
-`import`; the examples leave it out. Since `await-pipes` (c7cf05e)
-`until`, `while` and counts are not in patterns: a filter is a pipe stage
-after the pattern, `-> filter \{ it.button == :left }`, and `await(n, P)`
-is `P -> drop(n-1)` (or `P -> nth(n-1)`). After `->`, every pipe and sink
+`import`; the examples leave it out. Since `awu` (eacbcc57) a single
+filter is `until c` or `while c` on the line of the pattern, as its last
+clause (`await :X until it.button == :left`; `it` or the bound name is
+the event), in `await`, `loop e on`, `watching` and `await lock`; more
+pipes keep `-> filter \{ ... }`, and `until` after a pipe is an error.
+Counts are not in patterns: `await(n, P)` is `P -> drop(n-1)` (or
+`P -> nth(n-1)`). After `->`, every pipe and sink
 of `iter`, and `run`, goes bare (`filter`, `map`, `take`, `drop`, `nth`,
 `count`, `sum`, `vector`, `run`...); only a source keeps its prefix
 (`iter.v`, `iter.kv`, `iter.range`, `iter.slices`...). The events of

@@ -264,6 +264,23 @@ author, 2026-12-19). Against a pin before 447ff1ff, the final state is:
 3. New: one condition per monitor. `emit s` inside a lock of `s` wakes
    `await lock s (...) -> filter \{ c } { ... }`.
 
+## 9d. `until` and `while` after a pattern (awu eacbcc57, 2026-12-19)
+
+1. No edit is required: every port compiles as before.
+2. Optional, recommended: `-> filter \{ c }` as the only and last pipe of
+   an `await`, `loop e on` or `watching` becomes `until c` on the same
+   line; `-> filter \{ not c }` becomes `while c`. `it` and the bound name
+   (`val e = await :X until e.n > 3`, `loop e on :X until e.n > 3`) are the
+   event; the await gives the event with all its values. It is about 16%
+   cheaper than the filter. Sites (2026-12-19): 274, sdl-snkrx 102,
+   sdl-pingus 68, ray-lessmilk 41, env-ray 20, pico-frescogo 11, sdl-flare
+   8, doom 7, sdl-tux 7, pico-1oom 3, env-sdl 2, env-web 2, pico-slides 2,
+   env-iup 1. A filter by name (`-> filter(f)`) stays.
+3. `await lock s (q) until c { ... }`: the condition sees `s` and the
+   names of the list; `it` is an error there.
+4. Not inside `< >` per alternative (deferred): `await <:X || :Y> until c`
+   tests the whole pattern.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
