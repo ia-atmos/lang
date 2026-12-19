@@ -893,3 +893,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - sdl-flare (682f57f, the author's flag there): texts as tags at entry; ini.load gives sections and keys as tags, a new parse.tag converts enumerated values once; is.deep 470 -> 12 (real texts only). Plain+ASAN identical, 38 traces same, idioms 0 hits. The category-not-text idiom applied in full; weakens the final-report note on an operator for equal contents.
 - General review COMPLETE: sdl-tux done (4e23f18; 73/73, ASan 73/73, idioms 0; 11 doubts; badguy phases to labels). Final report: 261219-review.md.
 - sdl-tux applied G17 (323e5fb): BadGuy's kill in one branch, a label after the val; 73/73, ASan 73/73.
+- pico-endless (133b513): all 45 prologue missions converted; 29 plans equal to the oracle (plain, ASAN), draws equal. Escort chain; new doubts D4 (flight abstraction), D5 (link order). No requests.
