@@ -30,3 +30,12 @@ Decisions of the author (2026-12-18, in atmos-idioms):
 4. Language, sent to atmos-lang: `??` and `<`/`<=`/`>`/`>=` no longer
    apply to bytes; `match` has no string cases; equality is `is.deep`,
    order is `string.compare(a, b)` -> `:lt`/`:eq`/`:gt`.
+
+## await-until (2026-12-19, waits for `awu` on main)
+
+Branch claude/idioms-until: entry `await-until` (MUST) and the Signal of
+`field-in-pattern` widened to `until it.x == :y` / `while ...`. Over the
+ports (filter forms of today): await-until 299 hits (snkrx 102, pingus 68,
+lessmilk 51, env-ray 33, frescogo 12, flare 8, tux 7, doom 7, others 1-3),
+a sample of 12 all true; the 45 hits of field-in-pattern are also hits of
+await-until (a field to the pattern, the rest to `until`).
