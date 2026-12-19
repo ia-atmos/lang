@@ -1,6 +1,6 @@
 ;; an abort of a thread that holds `&s` (and takes its lock in a loop):
-;; the lock is released, the hold ends, and `unshare` takes the value
-pin s = share [n=0]
+;; the lock is released, the hold ends, and `unmonitor` takes the value
+pin s = monitor [n=0]
 par :any {
     thread (&s) {
         loop {
@@ -13,5 +13,5 @@ par :any {
         await 1ms
     }
 }
-val v = await unshare s
+val v = unmonitor s
 print(v.n > 100, s)

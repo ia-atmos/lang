@@ -87,7 +87,8 @@ static const char* BUILTINS[][2] = {
     { "$lock_call",  "atm_g_lock_call"  },
     { "$lock_out",   "atm_g_lock_out"   },
     { "$unlock",     "atm_g_unlock"     },
-    { "$shr_free",   "atm_g_shr_free"   },
+    { "$lock_cond",  "atm_g_lock_cond"  },
+    { "$lock_emit",  "atm_g_lock_emit"  },
     { "$unshare",    "atm_g_unshare"    },
     { NULL, NULL }
 };
@@ -1172,14 +1173,14 @@ static void res (Expr* e) {
             }
             // share x: a `var` is left with nil; a `pin` gives its value
             // only by `share unpin x` (atmos-pin#39); a `val` keeps it
-            if (!strcmp(e->tk.str,"share") && e->u.uno.mv!=NULL) {
+            if (!strcmp(e->tk.str,"monitor") && e->u.uno.mv!=NULL) {
                 Expr* x = e->u.uno.e;
                 if (x->var!=NULL && x->var->kind==V_PIN) {
-                    err(x->tk, "invalid share : expected 'share unpin %s'",
+                    err(x->tk, "invalid monitor : expected 'monitor unpin %s'",
                         x->tk.str);
                 }
                 if (x->var==NULL || x->var->kind!=V_VAR) {
-                    err(x->tk, "invalid share : expected 'var' variable "
+                    err(x->tk, "invalid monitor : expected 'var' variable "
                         "(a copy is data.copy(%s))", x->tk.str);
                 }
                 e->u.uno.mv = NULL;
@@ -1189,7 +1190,7 @@ static void res (Expr* e) {
                 Var* x = e->u.uno.e->var;
                 if (x==NULL || x->kind!=V_PIN) {
                     err(e->u.uno.e->tk, e->u.uno.shr ?
-                        "invalid unshare : expected pin variable" :
+                        "invalid unmonitor : expected pin variable" :
                         "invalid unpin : expected pin variable");
                 }
                 if (x->pmut) {

@@ -1,6 +1,6 @@
-import data ; ;; share x: x is left with nil; a copy inside it is explicit
+import data ; ;; monitor x: x is left with nil; a copy inside it is explicit
 var t = [1, data.copy("x"), data.copy(&[2])]
-pin s = share t
+pin s = monitor t
 print(t, lock s () { move data.copy(s) })
-val r = await unshare s
+val r = unmonitor s
 lock s () { }

@@ -1,3 +1,3 @@
-;; share e: a frozen string inside it is not copied (a copy is explicit)
+;; monitor e: a frozen string inside it is not copied (a copy is explicit)
 var t = [name="ana"]
-pin s = share t
+pin s = monitor t

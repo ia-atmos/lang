@@ -1,7 +1,7 @@
 ;; a lock blocks for its mutex, in the program as in a thread (the author,
 ;; 2026-12-13): it needs no task, and may be in a function, which the
 ;; program and a thread call with the shared value
-pin s = share [n=0]
+pin s = monitor [n=0]
 val bump = func (h) { lock h () { set h.n = h.n + 1 ; h.n } }
 print(bump(s), bump(s))
 val r = thread (&s) {

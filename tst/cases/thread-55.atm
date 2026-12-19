@@ -2,6 +2,6 @@ import data
 ;; P1: a lock reaches only its list: a mutable variable outside it is an
 ;; error (here, a `++` would take a value of the box out of it)
 var s0 = [l=[data.copy("a")]]
-pin s = share s0
+pin s = monitor s0
 var t = []
 lock s () { set t = t ++ s.l }

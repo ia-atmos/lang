@@ -15,7 +15,7 @@ names the item of `TODO-threads.md` (`#N`) or of `TODO-data.md`
   written (data#17).
 - A build option: `atm = [thread=true]` in the `.cfg` of the program
   (#7), POSIX only (#9.1). A build without it has no threads; the
-  keywords `share`, `unshare`, `lock`, `move` stay reserved.
+  keywords `monitor`, `unmonitor`, `lock`, `move` stay reserved.
 - Restricted, also in the functions that it calls: no task, pool,
   `await`, `emit`, `pin`, `unpin`, `share`, no new tag (#1, #8.2).
 - Its own interpreter state (`A_TLS`). It never writes the header of an

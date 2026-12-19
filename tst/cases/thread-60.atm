@@ -1,6 +1,6 @@
 ;; a throw from a lock cannot take a value of the box out of it (found by
 ;; the audit); a static value goes
-pin s = share [best=[1], n=7]
+pin s = monitor [best=[1], n=7]
 val ok1, v1 = catch true {
     lock s () { throw(s.best) }
 }

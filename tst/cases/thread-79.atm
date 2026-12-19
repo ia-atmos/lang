@@ -1,7 +1,7 @@
 ;; the borders of a lock (data#3): `move item` enters with no copy; what
 ;; is made inside is the shared value's; `move s.l` takes a field out,
 ;; which is left with nil; an error raised inside keeps its message
-pin s = share [n=0, l=[]]
+pin s = monitor [n=0, l=[]]
 var item = [7, [8]]
 lock s (move item) {
     set s.l@+ = item

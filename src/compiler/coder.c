@@ -787,7 +787,7 @@ static Opnd gen_unpin (Unit* u, Expr* e) {
     Opnd d = opnd_tmp(u);
     if (x->tag == E_ACC) {
         out_try(u, "a_unpin_var(&%s, &%s, \"%s\")", d.c, var_c(u, x->var),
-            e->u.uno.shr ? "unshare" : "unpin");
+            e->u.uno.shr ? "unmonitor" : "unpin");
     } else {
         Opnd t = gen_expr(u, x->u.index.t);
         Opnd k = gen_expr(u, x->u.index.idx);
@@ -841,7 +841,7 @@ static Opnd gen_uno (Unit* u, Expr* e) {
         out_try(u, "a_len(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "~")) {
         out_try(u, "a_bnot(&%s, %s)", d.c, x.c);
-    } else if (!strcmp(e->tk.str, "share")) {
+    } else if (!strcmp(e->tk.str, "monitor")) {
         // share e: a new shared box, with no copy (atmos-threads#3)
         out_try(u, "a_share(&%s, %s)", d.c, x.c);
     } else if (!strcmp(e->tk.str, "&")) {

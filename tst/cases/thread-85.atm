@@ -1,0 +1,28 @@
+;; a thread waits in a monitor with a filter; the program emits
+pin s = monitor [items=[], done=false]
+val r = par :all {
+    thread (&s) {
+        var sum = 0
+        loop {
+            val x = await lock s () -> filter \{ #s.items > 0 || s.done } {
+                if #s.items > 0 { val v = s.items@# ; set s.items@# = nil ; v } else { nil }
+            }
+            until x == nil
+            set sum = sum + x
+        }
+        sum
+    }
+} with {
+    loop j in 100 {
+        val i = j + 1
+        lock s (i) {
+            set s.items@+ = i
+            emit s
+        }
+        await 1ms
+    }
+    lock s () { set s.done = true ; emit s }
+    nil
+}
+print(r)
+print(unmonitor s)
