@@ -242,6 +242,11 @@ a `match` has no string cases, and `<` orders numbers only.
    (before, by content). Search `\?\? *\(?[a-z_]` where both sides may be
    strings and use `is.deep`.
 
+7. **Silent**: `is.in(text, vector)` compares by identity too (it falls to
+   `==`), so a text built at run time is not found in a vector of texts
+   (env-uv's tst/dns-01 broke this way). Compare with `is.deep` in a loop,
+   or keep the set as tags. Pattern: `is\.in\(`
+
 ## 9b. A label emits only when marked (g15, atmos-goto G15/G16, 2026-12-19)
 
 1. A label is an event at its task only when it is marked, `::x:: -> emit`

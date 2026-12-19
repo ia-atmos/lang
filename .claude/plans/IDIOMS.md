@@ -952,6 +952,15 @@ do {
 ::active::
 ```
 
+An awaited value that must be pinned (a native that a task takes as
+`pin s`) is pinned at the await and unpinned into the spawn; a `val`
+there fails at run time with "invalid pin : native named" (env-uv, D5):
+
+```
+pin c = await uv.tcp.accept(srv)
+spawn @cs Client(unpin c)          ;; task Client (pin s)
+```
+
 ### `super` in a function, `Super` in a task (atmos-oo#11)
 
 - Id: `super-capital`
