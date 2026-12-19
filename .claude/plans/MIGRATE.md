@@ -111,6 +111,12 @@ items).
 10. `t ?? ::x::` with a path on the right (`[::a::, [...]]`) is an error:
     use `data.at(t, p)`.
 
+Note (pico-1oom, pico-frescogo, sdl-flare): a label may not follow a
+declaration (`val`, `var`, `pin`, a `spawn` kept in a name) in the same
+block (`invalid label : unexpected declaration before it`). Put the
+declarations before the first label of the task, or wrap the stretch in
+`do { ... }` so its labels start a new block.
+
 ## 6. The label before a level is optional (0b6f57e7, 2026-12-18)
 
 1. Labels that existed only so that a label inside a level could be
