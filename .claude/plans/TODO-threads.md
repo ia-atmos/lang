@@ -1562,3 +1562,6 @@ session changed to Opus 5.5).
   same in the program (the task suspends) and in a thread (it blocks on
   a condition variable). To implement on branch `monitor`; the names
   (#10: share/unshare, monitor, protect, guard, sync) come first.
+- The author, 2026-12-19, on the names (#10): "1": `monitor` /
+  `unmonitor` (`pin s = monitor [n=0]`, `await unmonitor s`), replacing
+  `share` / `unshare`; `lock` stays.
