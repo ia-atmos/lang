@@ -2364,3 +2364,15 @@ IDIOMS content-with-qq, MIGRATE 9 rewritten. Merged on the author's
 "sim" (11384754). Gate: asan make test 0 fail (19 fsanitize; cases 1019),
 test-cfgs 96; TSan 0 warnings; callgrind p 231.276 M, q 860.619 M (main
 the same); ports: every qqbytes error gone, no new error.
+
+## 2026-12-19: monitor with one condition (atmos-threads)
+Branch monitor (code 616941ea, head 0da3944b) by atmos-threads. `share`/
+`unshare` are `monitor`/`unmonitor`; `await lock s (...) -> filter \{ c }
+{ ... }` waits for an `emit s` until the condition holds in the lock.
+Breaking: the only port site is env-pico exs/astar/main.atm:140 (`pin
+falses = share []`, now "undeclared variable"; its `lock falses (...)`
+lines stay). Merged on the author's "sim" in atmos-lang, after sub
+(a4249083). Gate on the merge: asan make test 0 fail (19 fsanitize;
+cases 1024), test-cfgs 96; TSan 0 warnings (thread-19 ... thread-88, 15
+programs); callgrind p 231.276 M, q 860.619 M (main the same); ports
+identical but that site.
