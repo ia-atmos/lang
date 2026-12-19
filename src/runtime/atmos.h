@@ -399,7 +399,7 @@ static inline int a_tag_under_i (uint32_t i, uint32_t j) {
     return (i & a_tag_mask(j)) == j;
 }
 
-// `t` is `p`, or `p` and a dot and more (is.dot of two tags).
+// `t` is `p`, or `p` and a dot and more (`t <= p` of two tags).
 static inline int a_tag_under (AVal t, AVal p) {
     // the codes the values hold (A_TAG_CODE)
     return a_tag_under_i((uint32_t)(uintptr_t) t.u.o, (uint32_t)(uintptr_t) p.u.o);
@@ -2388,17 +2388,20 @@ AStatus a_cat_pre (AVal* dst, AVal a, AVal b);
 AStatus atm_members (const char* op, AVal xs, AVal** vs, size_t* n);
 void    atm_members_free (AVal* vs, size_t n);
 
-// The module `is` (atmos-libs#14a): two primitives, `is.deep` and
-// `is.dot`, and the rest defined with them.
-int a_deep    (AVal a, AVal b);   // is.deep: deep equality
-int a_dot     (AVal s, AVal p);   // is.dot: `s` is `p` or `p` and a dot
-int a_is_type (AVal v, AVal t);   // is.type: dot prefix of the type
-int a_is_tag  (AVal v, AVal t);   // is.tag: dot prefix of the tag
-int a_is_sub  (AVal a, AVal b);   // is.sub: structural subtype
+// The module `is` (atmos-libs#14a, atmos-sub): `is.deep` and `<=` of
+// tags, and the rest defined with them.
+int a_deep     (AVal a, AVal b);  // is.deep: deep equality
+int a_is_type  (AVal v, AVal t);  // is.type: `type(v) <= t`
+int a_is_tag   (AVal v, AVal t);  // is.tag: `tag(v) <= t`
+int a_is_under (AVal a, AVal b);  // is.under: structural subtype
 
-// v ?? x: is.type(v, x) || is.tag(v, x) || is.sub(v, x)
+// v ?? x: is.type(v, x) || is.tag(v, x) || is.under(v, x)
 int a_is (AVal v, AVal x);
 AStatus a_isop (AVal* dst, AVal v, AVal x, int neg);
+// is.match(v, x): `v ?? x`, also at `::dead::` and goto tags
+AStatus a_match (int* ok, AVal v, AVal x);
+// is.order(a, b): `:lt`, `:eq`, `:gt` or nil (owned)
+AVal a_order (AVal a, AVal b);
 
 // is.in(v, t): `v` is a value or a non-numeric key of a table, a task
 // of a pool, or a number in a range.
@@ -2591,7 +2594,7 @@ extern AVal atm_g_evget;    // $evget, internal: await P -> f
 extern AVal atm_g_thread;      // $thread, internal: thread () {...}
 extern AVal atm_g_thread_ret;  // $thread_ret, internal
 extern AVal atm_g_lock, atm_g_lock_call, atm_g_lock_out, atm_g_unlock;
-extern AVal atm_g_shr_free, atm_g_unshare;
+extern AVal atm_g_lock_cond, atm_g_lock_emit, atm_g_unshare;
 extern AVal atm_g_assert;
 extern AVal atm_g_is;
 extern AVal atm_g_data;

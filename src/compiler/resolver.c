@@ -87,7 +87,8 @@ static const char* BUILTINS[][2] = {
     { "$lock_call",  "atm_g_lock_call"  },
     { "$lock_out",   "atm_g_lock_out"   },
     { "$unlock",     "atm_g_unlock"     },
-    { "$shr_free",   "atm_g_shr_free"   },
+    { "$lock_cond",  "atm_g_lock_cond"  },
+    { "$lock_emit",  "atm_g_lock_emit"  },
     { "$unshare",    "atm_g_unshare"    },
     { NULL, NULL }
 };
@@ -512,17 +513,12 @@ static Proto* proto_new (int dots, int task) {
     return p;
 }
 
-static void no_str (Expr* e, int match);
-
 static void res_patt (Patt* p) {
     if (p == NULL) {
         return;
     }
     res(p->at);
     res(p->e);
-    if (p->kind==PT_VAL || p->kind==PT_AT) {
-        no_str(p->e, 0);
-    }
     for (int i=0; i<p->args.n; i++) {
         res(p->args.v[i]);
     }
@@ -921,16 +917,11 @@ static void no_ctor (Expr* e, const char* op) {
             err(e->tk, "invalid index : unexpected constructor");
         } else {
             err(e->tk, "invalid operation '%s' : unexpected constructor : "
-                "use `??` to compare contents", op);
+                "use `is.deep` to compare contents", op);
         }
     }
 }
 
-// A string literal, in parentheses or not, is not an operand of `==`,
-// `!=`, `??`, `!?` nor a case of a `match`: `??` does not compare bytes,
-// `is.deep` does, and a match over a text converts it once with `to.tag`
-// (atmos-idioms, the author, 2026-12-18; before, atmos#175 took `("x")`).
-// The compiler goes on, to report every such operand.
 static int is_str (Expr* e) {
     while (e->tag == E_PARENS) {
         e = e->u.parens.e;
@@ -938,35 +929,31 @@ static int is_str (Expr* e) {
     return (e->tag == E_STR);
 }
 
-static void no_str (Expr* e, int match) {
-    if (e == NULL) {
-        return;
-    }
+// A string literal, in parentheses or not, as an operand of `==` or `!=`:
+// a new object, by reference always false (atmos-sub S5). The compiler
+// goes on, to report every such operand.
+static void no_str_eq (Expr* e) {
     while (e->tag == E_PARENS) {
         e = e->u.parens.e;
     }
-    if (e->tag == E_TAGGED) {
-        no_str(e->u.tagged.e, match);
-        return;
-    }
-    if (e->tag == E_TABLE) {
-        // a pattern: `??` never compares texts, at any depth (the author,
-        // 2026-12-18: a string in it is static, a compile error)
-        for (int i=0; i<e->u.table.vs.n; i++) {
-            no_str(e->u.table.vs.v[i], match);
-        }
-        return;
-    }
-    if (e->tag != E_STR) {
-        return;
-    }
-    if (match) {
-        err_go(e->tk, "invalid match : unexpected string literal : "
-            "use `to.tag(k, :name)`");
-    } else {
+    if (e->tag == E_STR) {
         err_go(e->tk, "invalid comparison : unexpected string literal : "
             "use `is.deep`");
     }
+}
+
+// A string literal is not an operand of `??`, `!?` nor the head or a case
+// of a `match` unless it is in parentheses, `("x")`: against the slip of
+// comparing a tag with a text (atmos#175; again since atmos-sub S4).
+static void no_bare_str (Expr* e) {
+    if (e==NULL || e->tag!=E_STR) {
+        return;
+    }
+    const char* x = e->tk.str;
+    int short_ = (strlen(x) <= 16) && strchr(x,'\n')==NULL &&
+                 strchr(x,'"')==NULL;
+    err_go(e->tk, "invalid comparison : unexpected string literal : "
+        "use (\"%s\")", (short_ ? x : "..."));
 }
 
 // Inside a lock (atmos-threads#3): nothing that awaits, no emit, no
@@ -1186,14 +1173,14 @@ static void res (Expr* e) {
             }
             // share x: a `var` is left with nil; a `pin` gives its value
             // only by `share unpin x` (atmos-pin#39); a `val` keeps it
-            if (!strcmp(e->tk.str,"share") && e->u.uno.mv!=NULL) {
+            if (!strcmp(e->tk.str,"monitor") && e->u.uno.mv!=NULL) {
                 Expr* x = e->u.uno.e;
                 if (x->var!=NULL && x->var->kind==V_PIN) {
-                    err(x->tk, "invalid share : expected 'share unpin %s'",
+                    err(x->tk, "invalid monitor : expected 'monitor unpin %s'",
                         x->tk.str);
                 }
                 if (x->var==NULL || x->var->kind!=V_VAR) {
-                    err(x->tk, "invalid share : expected 'var' variable "
+                    err(x->tk, "invalid monitor : expected 'var' variable "
                         "(a copy is data.copy(%s))", x->tk.str);
                 }
                 e->u.uno.mv = NULL;
@@ -1203,7 +1190,7 @@ static void res (Expr* e) {
                 Var* x = e->u.uno.e->var;
                 if (x==NULL || x->kind!=V_PIN) {
                     err(e->u.uno.e->tk, e->u.uno.shr ?
-                        "invalid unshare : expected pin variable" :
+                        "invalid unmonitor : expected pin variable" :
                         "invalid unpin : expected pin variable");
                 }
                 if (x->pmut) {
@@ -1216,19 +1203,13 @@ static void res (Expr* e) {
         case E_BIN:
             res(e->u.bin.e1);
             res(e->u.bin.e2);
-            if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=") ||
-                !strcmp(e->tk.str,"??") || !strcmp(e->tk.str,"!?"))
-            {
-                // `==` of a table constructor is reported by no_ctor
-                int eq = (e->tk.str[0] != '?' && e->tk.str[1] != '?');
-                if (!eq || is_str(e->u.bin.e1)) {
-                    no_str(e->u.bin.e1, 0);
-                }
-                if (!eq || is_str(e->u.bin.e2)) {
-                    no_str(e->u.bin.e2, 0);
-                }
+            if (!strcmp(e->tk.str,"??") || !strcmp(e->tk.str,"!?")) {
+                no_bare_str(e->u.bin.e1);
+                no_bare_str(e->u.bin.e2);
             }
             if (!strcmp(e->tk.str,"==") || !strcmp(e->tk.str,"!=")) {
+                no_str_eq(e->u.bin.e1);
+                no_str_eq(e->u.bin.e2);
                 // a string was reported above, once
                 if (!is_str(e->u.bin.e1)) {
                     no_ctor(e->u.bin.e1, e->tk.str);
@@ -1553,7 +1534,7 @@ static void res (Expr* e) {
         case E_IFS:
             res(e->u.ifs.head);
             if (e->u.ifs.head != NULL) {
-                no_str(e->u.ifs.head, 1);
+                no_bare_str(e->u.ifs.head);
             }
             for (int i=0; i<e->u.ifs.n; i++) {
                 Case* c = &e->u.ifs.cases[i];
@@ -1567,7 +1548,7 @@ static void res (Expr* e) {
                 }
                 res(c->cnd);
                 if (e->u.ifs.head!=NULL && !c->test) {
-                    no_str(c->cnd, 1);
+                    no_bare_str(c->cnd);
                 }
                 res_in(c->body, isvoid, 1);
             }
@@ -1593,7 +1574,6 @@ static void res (Expr* e) {
 
         case E_CATCH:
             res(e->u.xcatch.cnd);
-            no_str(e->u.xcatch.cnd, 0);
             res_block(e->u.xcatch.blk, isvoid);
             break;
 

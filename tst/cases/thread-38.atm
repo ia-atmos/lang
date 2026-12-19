@@ -1,5 +1,5 @@
 ;; the program and two threads in the lock of one box
-pin s = share [n=0]
+pin s = monitor [n=0]
 val N = 20000
 var a
 var b

@@ -1,1 +1,1 @@
-thread-51.atm : line 3 : near 't' : invalid share : expected 'share unpin t'
+thread-51.atm : line 3 : near 't' : invalid monitor : expected 'monitor unpin t'

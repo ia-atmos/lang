@@ -1,4 +1,4 @@
-;; share unpin t: as unpin, the value has no other reference
+;; monitor unpin t: as unpin, the value has no other reference
 pin t = [n=1]
 val u = t
-pin s = share unpin t
+pin s = monitor unpin t

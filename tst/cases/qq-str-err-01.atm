@@ -1,8 +1,7 @@
-;; a string literal in a pattern: of `??`, a match, an await, a catch
-;; (the author, 2026-12-18: "erro de compilacao quando for estatico")
+;; a string literal in `==` is a compile error (by reference, always
+;; false); in `??` and a match, a bare one needs parentheses (atmos#175)
 val t = [k="x"]
-print(t ?? [k="x"], t ?? :T [k=("x")], t !? [[k="y"]])
-match t { [k="x"] => print(1) ; else => print(2) }
-spawn { await [k="z"] }
-catch [m="e"] { }
+print(t.k == "x", t.k == ("x"))
+print(t.k ?? "x", t.k ?? ("x"), t ?? [k="x"])
+match t.k { "x" => print(1) ; ("x") => print(2) }
 print(t == [k="x"])

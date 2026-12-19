@@ -1,4 +1,4 @@
-;; await unshare s: `s` must be a `pin` (it is left with nil)
-val s = share [done=0]
-val r = await unshare s
+;; unmonitor s: `s` must be a `pin` (it is left with nil)
+val s = monitor [done=0]
+val r = unmonitor s
 print(r, s)

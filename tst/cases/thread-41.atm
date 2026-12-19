@@ -1,5 +1,5 @@
 ;; a value of outside does not enter the box by a store: a frozen value of
 ;; the list stays outside (a copy is made inside, by data.copy)
-pin s = share [t=[1]]
+pin s = monitor [t=[1]]
 val k = &[2]
 lock s (&k) { set s.u = k }

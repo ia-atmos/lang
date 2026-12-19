@@ -1458,13 +1458,20 @@ AStatus a_less (int eq, AVal* dst, AVal a, AVal b) {
         a_set(dst, a_bool(c!=2 && (eq ? c<=0 : c<0)));
         return A_OK;
     }
+    if (a.type >> 3 == A_TAG >> 3 && b.type >> 3 == A_TAG >> 3) {
+        // by dot prefix: `:a.b <= :a`, `:a.b < :a` strict; unrelated tags
+        // are false both ways (atmos-sub S1)
+        int u = a_tag_under(a, b);
+        a_set(dst, a_bool(eq ? u : (u && !a_eq(a, b))));
+        return A_OK;
+    }
     if ((a.type==A_BYTES || a.type==A_SLICE_BYTES) &&
         (b.type==A_BYTES || b.type==A_SLICE_BYTES))
     {
-        // only numbers are ordered: text by `string.compare` (atmos-idioms,
-        // the author, 2026-12-18)
+        // only numbers and tags: the order of texts is `is.order`
+        // (atmos-sub S8)
         return a_error("invalid comparison : %s with %s : "
-            "use string.compare", a_typename(a), a_typename(b));
+            "use is.order", a_typename(a), a_typename(b));
     }
     return a_error("invalid comparison : %s with %s",
         a_typename(a), a_typename(b));

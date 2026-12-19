@@ -1,10 +1,10 @@
-import data ; ;; share of a `pin`: its value leaves by `share unpin t`
+import data ; ;; monitor of a `pin`: its value leaves by `monitor unpin t`
 pin t = [n=1, l=[2]]
-pin s = share unpin t
+pin s = monitor unpin t
 print(t, lock s () { move data.copy(s) })
-val r = await unshare s
+val r = unmonitor s
 print(r)
 pin var w = [n=1]
-pin s2 = share unpin w
+pin s2 = monitor unpin w
 set w = [2]
 print(w, lock s2 () { move data.copy(s2) })

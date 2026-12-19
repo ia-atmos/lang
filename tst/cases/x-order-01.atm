@@ -1,6 +1,6 @@
 import is ; ;; structural order: partial, so `lt` is not the negation of `gte`
 func row (a, b) {
-    print(is.deep(a,b), !is.deep(a,b), is.sup(a,b), is.sub(a,b), (is.sup(a,b) && !is.sup(b,a)), (is.sub(a,b) && !is.sub(b,a)))
+    print(is.deep(a,b), !is.deep(a,b), is.over(a,b), is.under(a,b), (is.over(a,b) && !is.over(b,a)), (is.under(a,b) && !is.under(b,a)))
 }
 row(10, 10)
 row(10, 20)

@@ -1,0 +1,29 @@
+;; a monitor with one condition (the author, 2026-12-19): the program waits
+;; with a filter, a thread emits
+pin s = monitor [items=[], done=false]
+spawn {
+    val r = thread (&s) {
+        loop i in 5 {
+            lock s (i) {
+                set s.items@+ = i
+                emit s
+            }
+        }
+        lock s () {
+            set s.done = true
+            emit s
+        }
+        :ok
+    }
+}
+var seen = 0
+loop {
+    val n = await lock s (seen) -> filter \{ #s.items > seen || s.done } {
+        #s.items
+    }
+    set seen = n
+    until lock s () { s.done }
+}
+print(seen)
+val v = unmonitor s
+print(v)

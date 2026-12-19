@@ -2709,7 +2709,7 @@ static int mute_evt (AVal mtag, AVal evt, int* on) {
     }
     AVal tag = a_tag_str(A_TABLE_OF(evt)->hdr.tag);
     AVal b = a_tab_get(A_TABLE_OF(evt), a_int(0));
-    if (b.type!=A_BOOLEAN || !a_is_sub(tag, mtag)) {
+    if (b.type!=A_BOOLEAN || !a_is_under(tag, mtag)) {
         return 0;
     }
     *on = !b.u.b;
@@ -5193,6 +5193,13 @@ static AStatus unpin_chk (AVal v, const char* op) {
         n++;
     }
 #endif
+#ifdef ATM_THREAD
+    // a monitor: who waits in it holds its handle too, and wakes with
+    // an error once it is closed (the author, 2026-12-19)
+    if (a_shr_is(v)) {
+        return A_OK;
+    }
+#endif
     if (v.u.o->rc != n) {
         return a_error("invalid %s : value with more than one reference", op);
     }
@@ -5246,7 +5253,7 @@ AStatus a_unpin (AVal* dst, AVal t, AVal k) {
     return A_OK;
 }
 
-// `op` names the statement in errors: "unpin", or "unshare" (atmos-threads)
+// `op` names the statement in errors: "unpin", or "unmonitor" (atmos-threads)
 AStatus a_unpin_var (AVal* dst, AVal* slot, const char* op) {
 #ifdef ATM_THREAD
     if (a_thr != NULL) {

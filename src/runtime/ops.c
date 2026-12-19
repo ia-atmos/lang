@@ -5,25 +5,6 @@
 
 #include "atmos.h"
 
-// `a` is `b`, or a prefix of `b` followed by a dot.
-static int prefix (AStr* a, AStr* b) {
-    if (a == b) {
-        return 1;
-    }
-    return (b->len > a->len) && (b->s[a->len] == '.') &&
-           !memcmp(a->s, b->s, a->len);
-}
-
-// is.dot(s, p): the tag `s` is `p`, or begins with `p` and a dot; the
-// same for two strings.
-int a_dot (AVal s, AVal p) {
-    if (s.type >> 3 == A_TAG >> 3 && p.type >> 3 == A_TAG >> 3) {
-        return a_tag_under(s, p);
-    }
-    return s.type==A_BYTES && p.type==A_BYTES &&
-           prefix(A_BYTES_OF(p), A_BYTES_OF(s));
-}
-
 // is.type(v, t): `t` is the type of `v`, or a dot prefix of it
 // (`:xtask` of `xtask.done`, `:number` of `number.integer`, `:dead` of
 // `dead.table`).
@@ -148,16 +129,15 @@ int a_deep (AVal a, AVal b) {
 static int sub (AVal a, AVal b, Pair* up) {
     if (a_eq(a, b)) {
         return 1;
-    } else if (A_SLICE_IS_BYTES(a) || A_SLICE_IS_BYTES(b)) {
-        // bytes by identity only, as `==`: never an implicit comparison
-        // of texts (the author, 2026-12-18)
-        return 0;
     } else if (a.type >> 3 == A_SLICE >> 3 || b.type >> 3 == A_SLICE >> 3) {
         return by_copy(sub, a, b, up);
     } else if (a.type != b.type) {
         return 0;
     } else if (a.type >> 3 == A_TAG >> 3) {
-        return a_dot(a, b);
+        return a_tag_under(a, b);
+    } else if (a.type == A_BYTES) {
+        // equal contents, no prefix (atmos-sub S3)
+        return a_str_eq(a, b);
     } else if (a.type == A_TABLE) {
         ATab* ta = A_TABLE_OF(a);
         ATab* tb = A_TABLE_OF(b);
@@ -182,15 +162,15 @@ static int sub (AVal a, AVal b, Pair* up) {
     }
 }
 
-// is.sub(a, b): `a` is a structural subtype of `b`. `a == b`, or the
-// same type and: tags, `is.dot(a, b)`; tables, `b` has no tag or
-// `is.tag(a, tag(b))`, and every field `k=v` of `b` has `is.sub(a@k, v)`.
-// Bytes compare by identity only (the author, 2026-12-18).
-int a_is_sub (AVal a, AVal b) {
+// is.under(a, b): `a` is a structural subtype of `b` (atmos-sub S2, S3).
+// `a == b`, or the same type and: tags, `a <= b`; bytes, equal contents;
+// tables, `b` has no tag or `is.tag(a, tag(b))`, and every field `k=v` of
+// `b` has `is.under(a@k, v)`.
+int a_is_under (AVal a, AVal b) {
     return sub(a, b, NULL);
 }
 
-// a ?? b: is.type(a, b) || is.tag(a, b) || is.sub(a, b)
+// a ?? b: is.type(a, b) || is.tag(a, b) || is.under(a, b)
 int a_is (AVal v, AVal x) {
     if (x.type >> 3 == A_TAG >> 3) {
         // the same, with no tests that cannot hold: a tag is its own tag
@@ -200,31 +180,87 @@ int a_is (AVal v, AVal x) {
         }
         return a_is_tag(v, x) || a_is_type(v, x);
     }
-    return a_is_type(v, x) || a_is_tag(v, x) || a_is_sub(v, x);
+    return a_is_type(v, x) || a_is_tag(v, x) || a_is_under(v, x);
 }
 
 // `v ?? x` where `x` is no literal tag: a goto tag tests the label of a
-// task (atmos#231 G1, G10), and a path is an error.
-AStatus a_isop (AVal* dst, AVal v, AVal x, int neg) {
-    int ok;
+// task (atmos#231 G1, G10), and a path is an error. `op` names it in the
+// errors.
+static AStatus match (int* ok, AVal v, AVal x, const char* op) {
     AStr* xs = (x.type >> 3 == A_TAG >> 3) ? A_TAG_OF(x) : NULL;
     if (xs!=NULL && xs->len==8 && !memcmp(xs->s,"::dead::",8)) {
         // the state of any value, reserved as `::done::` (atmos-tag#9)
-        ok = a_is_dead(v);
+        *ok = a_is_dead(v);
     } else if (A_GTAG_IS(x)) {
-        if (a_task_at(v, x, neg ? "!?" : "??", &ok) != A_OK) {
+        if (a_task_at(v, x, op, ok) != A_OK) {
             return A_ERROR;
         }
     } else if (x.type==A_TABLE && A_TABLE_OF(x)->an==2 &&
                A_GTAG_IS(A_TABLE_OF(x)->arr[0]))
     {
-        return a_error("invalid %s : unexpected path : use data.at",
-            neg ? "!?" : "??");
+        return a_error("invalid %s : unexpected path : use data.at", op);
     } else {
-        ok = a_is(v, x);
+        *ok = a_is(v, x);
+    }
+    return A_OK;
+}
+
+// is.match(v, x): the function of `??` (atmos-sub S6)
+AStatus a_match (int* ok, AVal v, AVal x) {
+    return match(ok, v, x, "??");
+}
+
+AStatus a_isop (AVal* dst, AVal v, AVal x, int neg) {
+    int ok;
+    if (match(&ok, v, x, neg ? "!?" : "??") != A_OK) {
+        return A_ERROR;
     }
     a_set(dst, a_bool(neg ? !ok : ok));
     return A_OK;
+}
+
+// The bytes of a text, a string or a slice of one.
+static int text (AVal v, const char** s, int64_t* n) {
+    if (v.type == A_BYTES) {
+        *s = A_BYTES_OF(v)->s;
+        *n = A_BYTES_OF(v)->len;
+        return 1;
+    }
+    if (A_SLICE_IS_BYTES(v) && a_slice_chk(v)==A_OK) {
+        *s = A_BYTES_OF(A_SLICE_BASE(v))->s + A_SLICE_OFF(v);
+        *n = a_slice_len(v);
+        return 1;
+    }
+    return 0;
+}
+
+// is.order(a, b): `:lt`, `:eq`, `:gt`, or nil when the two are not
+// comparable (atmos-sub S8). is.deep is `:eq`; numbers by `<`; texts byte
+// by byte, a prefix first; tags by `<` (dot prefix); tables by
+// is.under.
+AVal a_order (AVal a, AVal b) {
+    int c = 2;      // 2: not comparable
+    const char *x, *y;
+    int64_t nx, ny;
+    if (a_deep(a, b)) {
+        c = 0;
+    } else if (a_isnum(a) && a_isnum(b)) {
+        c = a_num_cmp(a, b);
+    } else if (text(a, &x, &nx) && text(b, &y, &ny)) {
+        int64_t n = (nx < ny) ? nx : ny;
+        c = memcmp(x, y, (size_t)n);
+        c = (c < 0) ? -1 : (c > 0) ? 1 : (nx > ny) - (nx < ny);
+    } else if (a.type >> 3 == A_TAG >> 3 && b.type >> 3 == A_TAG >> 3) {
+        c = a_tag_under(a, b) ? -1 : a_tag_under(b, a) ? 1 : 2;
+    } else if (a.type==A_TABLE && b.type==A_TABLE) {
+        c = a_is_under(a, b) ? -1 : a_is_under(b, a) ? 1 : 2;
+    }
+    switch (c) {
+        case -1: return a_tagz("lt");
+        case  0: return a_tagz("eq");
+        case  1: return a_tagz("gt");
+        default: return a_nil();
+    }
 }
 
 AStatus a_in (AVal* dst, AVal v, AVal t) {
@@ -241,7 +277,13 @@ AStatus a_in (AVal* dst, AVal v, AVal t) {
         uint32_t pos = 0;
         AVal k, x;
         while (!ret && a_tab_next(A_TABLE_OF(t), &pos, &k, &x)) {
-            ret = a_is_sub(x, v) || (!a_isnum(k) && a_is_sub(k, v));
+            // `v ?? x` for some value, or non-numeric key (atmos-sub S7)
+            if (a_match(&ret, v, x) != A_OK) {
+                return A_ERROR;
+            }
+            if (!ret && !a_isnum(k) && a_match(&ret, v, k) != A_OK) {
+                return A_ERROR;
+            }
         }
     } else if (a_isnum(t)) {
         // an integer in the range 0..t-1

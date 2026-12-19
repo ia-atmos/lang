@@ -1,7 +1,7 @@
 true	false	true	true	false
-false	invalid comparison : bytes with bytes : use string.compare
-false	invalid comparison : tag with tag
+false	invalid comparison : bytes with bytes : use is.order
+true	false	true	true	true	false	false
 false	invalid comparison : table with table
 :lt	:gt	:eq
 :gt	:lt	:lt
-:gt	false	invalid argument to 'compare' : expected bytes : got tag
+:gt	nil

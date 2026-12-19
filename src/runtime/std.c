@@ -1321,19 +1321,6 @@ static AStatus data_unfreeze (AFunc* self, int argc, AVal* argv) {
 // XIS (atmos-libs#14a): the value first, as in `a ?? b`
 ///////////////////////////////////////////////////////////////////////////////
 
-// is.dot(s, p): an error when `s` or `p` is not a string
-static AStatus is_dot (AFunc* self, int argc, AVal* argv) {
-    (void) self;
-    AVal s = arg(argc, argv, 0);
-    AVal p = arg(argc, argv, 1);
-    if (!a_istext(s) || p.type!=s.type) {
-        return a_error("invalid is.dot : expected tags or bytes : got %s and %s",
-            a_typename(s), a_typename(p));
-    }
-    a_push(a_bool(a_dot(s, p)));
-    return A_OK;
-}
-
 // is.deep(a, b)
 static AStatus is_deep (AFunc* self, int argc, AVal* argv) {
     (void) self;
@@ -1362,18 +1349,36 @@ static AStatus is_tag (AFunc* self, int argc, AVal* argv) {
     return A_OK;
 }
 
-// is.sub(a, b): `a` is a structural subtype of `b`
-static AStatus is_sub (AFunc* self, int argc, AVal* argv) {
+// is.under(a, b): `a` is a structural subtype of `b` (atmos-sub S2)
+static AStatus is_under (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(a_is_sub(arg(argc,argv,0), arg(argc,argv,1))));
+    a_push(a_bool(a_is_under(arg(argc,argv,0), arg(argc,argv,1))));
     return A_OK;
 }
 
-// is.sup(a, b) = is.sub(b, a); the order is partial, so it is not
-// the negation of is.sub
-static AStatus is_sup (AFunc* self, int argc, AVal* argv) {
+// is.over(a, b) = is.under(b, a); the order is partial, so it is not
+// the negation of is.under
+static AStatus is_over (AFunc* self, int argc, AVal* argv) {
     (void) self;
-    a_push(a_bool(a_is_sub(arg(argc,argv,1), arg(argc,argv,0))));
+    a_push(a_bool(a_is_under(arg(argc,argv,1), arg(argc,argv,0))));
+    return A_OK;
+}
+
+// is.match(v, x): `v ?? x` (atmos-sub S6)
+static AStatus is_match (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    int ok = 0;
+    if (a_match(&ok, arg(argc,argv,0), arg(argc,argv,1)) != A_OK) {
+        return A_ERROR;
+    }
+    a_push(a_bool(ok));
+    return A_OK;
+}
+
+// is.order(a, b): `:lt`, `:eq`, `:gt`, or nil (atmos-sub S8)
+static AStatus is_order (AFunc* self, int argc, AVal* argv) {
+    (void) self;
+    a_push(a_order(arg(argc,argv,0), arg(argc,argv,1)));
     return A_OK;
 }
 
@@ -2190,10 +2195,11 @@ static void mod_is (void) {
     atm_g_is = a_tab();
     field(atm_g_is, "dead", is_dead);
     field(atm_g_is, "deep", is_deep);
-    field(atm_g_is, "dot",  is_dot);
     field(atm_g_is, "in",   is_in);
-    field(atm_g_is, "sub",  is_sub);
-    field(atm_g_is, "sup",  is_sup);
+    field(atm_g_is, "match", is_match);
+    field(atm_g_is, "order", is_order);
+    field(atm_g_is, "over", is_over);
+    field(atm_g_is, "under", is_under);
     field(atm_g_is, "tag",  is_tag);
     field(atm_g_is, "type", is_type);
 }

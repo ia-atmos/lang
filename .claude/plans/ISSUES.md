@@ -2347,3 +2347,32 @@ such a label from outside stays refused (a goto: "is out of reach"; a
 path: the enter flag). goto-err-16 rewritten; manual, Goto. Merged on the
 author's "sim". Gate: asan make test 0 fail (19 fsanitize; cases 1019),
 test-cfgs 96; port compile identical (compiler only, no TSan).
+
+## 2026-12-19: tags ordered by `<`, is.under/over, `??` by content (atmos-sub S1-S10)
+The author (via atmos-sub, plan 261219-sub.md, rows S1-S10). is.dot is
+gone: `<` `<=` `>` `>=` of two tags is the hierarchy (`:a.b < :a`,
+unrelated false both ways). is.sub/is.sup are is.under/is.over, and
+is.under of two bytes compares contents. `??` is is.match: is.type ||
+is.tag || is.under, plus ::dead:: and goto tags, so two strings match by
+content at any depth, and a string literal operand of `??`, `!?`, match,
+await, catch is valid again in parentheses (atmos#175): this undoes the
+qqbytes errors. `==` unchanged (its literal hint says is.deep). is.in(v, t)
+is is.match(v, x) for some x of t (direction flipped, Silent). is.order
+(:lt :eq :gt or nil) replaces string.compare; `<` of bytes errors with
+"use is.order". Manual (is, Equivalence, Operations, Bytes, String),
+IDIOMS content-with-qq, MIGRATE 9 rewritten. Merged on the author's
+"sim" (11384754). Gate: asan make test 0 fail (19 fsanitize; cases 1019),
+test-cfgs 96; TSan 0 warnings; callgrind p 231.276 M, q 860.619 M (main
+the same); ports: every qqbytes error gone, no new error.
+
+## 2026-12-19: monitor with one condition (atmos-threads)
+Branch monitor (code 616941ea, head 0da3944b) by atmos-threads. `share`/
+`unshare` are `monitor`/`unmonitor`; `await lock s (...) -> filter \{ c }
+{ ... }` waits for an `emit s` until the condition holds in the lock.
+Breaking: the only port site is env-pico exs/astar/main.atm:140 (`pin
+falses = share []`, now "undeclared variable"; its `lock falses (...)`
+lines stay). Merged on the author's "sim" in atmos-lang, after sub
+(a4249083). Gate on the merge: asan make test 0 fail (19 fsanitize;
+cases 1024), test-cfgs 96; TSan 0 warnings (thread-19 ... thread-88, 15
+programs); callgrind p 231.276 M, q 860.619 M (main the same); ports
+identical but that site.

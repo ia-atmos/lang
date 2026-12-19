@@ -1,5 +1,7 @@
-;; await unshare s: as unpin, the box has no other reference
-pin s = share [done=0]
+;; unmonitor s: another reference to the monitor may stay (who waits in
+;; it holds one); a lock through it after the close is an error
+pin s = monitor [done=0]
 val s2 = s
-val r = await unshare s
-print(r)
+val r = unmonitor s
+print(r, s)
+print(catch true { lock s2 () { s2.done } })
