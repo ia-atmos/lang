@@ -1,0 +1,4 @@
+;; the mark of a label is a pipe to `emit` (atmos-goto G15)
+task T () {
+    ::a:: -> print
+}

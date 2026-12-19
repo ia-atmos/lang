@@ -3,7 +3,7 @@ task T (e) {
     ::fly::
     par :all {
         await(e)
-        ::land::
+        ::land:: -> emit
         await :end
     } with {
         await :end

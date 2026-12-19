@@ -236,6 +236,16 @@ a `match` has no string cases, and `<` orders numbers only.
    (before, by content). Search `\?\? *\(?[a-z_]` where both sides may be
    strings and use `is.deep`.
 
+## 9b. A label emits only when marked (g15, atmos-goto G15/G16, 2026-12-19)
+
+1. A label is an event at its task only when it is marked, `::x:: -> emit`
+   (or `::x:: --> emit`). A label with no mark keeps the position: `t ??
+   ::x::` and `data.at` take any label, as before.
+2. `await @t ::x::` (also `:any @ts`, `:all @ts`) at a label with no mark
+   is an error, `invalid await : ::x:: emits nothing`: at compile time when
+   `t` is `val`/`pin t = spawn T()`, else at run time when the await starts.
+   Mark the label. Sites on 2026-12-19: none (no port awaits at a label).
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
@@ -258,7 +268,7 @@ a `match` has no string cases, and `<` orders numbers only.
    check of the MUST idioms, for step 3 of the ports.
 
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
-   (5.1, 5.2, 5.8), 6.2, 7, 9.1, 9.2, 9.5.
+   (5.1, 5.2, 5.8), 6.2, 7, 9.1, 9.2, 9.5, 9b.2.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
    8.5, 8.6, 8.7, 8b.1, 9.3, 9.4, 9.6, and 10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,

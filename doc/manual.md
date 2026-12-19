@@ -4864,10 +4864,17 @@ loop _,d in doors {
 emit @(doors@1) :open       ;; opened 2
 ```
 
-A [label](#goto) of a task is a place to await, by its goto tag:
-`await @t ::fly::` asks whether `t` is at `::fly::`, as `t ?? ::fly::` does:
-it holds at once if so, and otherwise when `t` crosses the label, or lands in
-it by a `goto`.
+A [label](#goto) of a task that is *marked*, `::fly:: -> emit` (or `::fly::
+--> emit`), is a place to await, by its goto tag: `await @t ::fly::` asks
+whether `t` is at `::fly::`, as `t ?? ::fly::` does: it holds at once if so,
+and otherwise when `t` crosses the label, or lands in it by a `goto`.
+Only a marked label emits: a label with no mark only keeps the position of
+the task (for `??` and `data.at`), and crossing it costs no event.
+An await at a label with no mark is an error, `invalid await : ::x:: emits
+nothing`: at compile time when the task of the await is known there (`pin t
+= spawn T()`), else at run time when the await starts (for a pool, for the
+tasks in it then).
+An explicit `emit @t ::fly::` is the same event as crossing a marked label.
 A task already past the label, or one that ended, does not hold:
 `await <@t ::fly:: || t>` is "crossed or ended".
 A label gives nothing.
@@ -4878,9 +4885,9 @@ event, also `:done`.
 
 ```
 task T () {
-    ::start::
+    ::start:: -> emit
     await :go
-    ::fly::
+    ::fly:: -> emit
     await :land
 }
 pin t = spawn T()
@@ -4900,7 +4907,7 @@ An explicit event with the name of a label (`emit @pub :fly [1]`) is an
 event as any other: it wakes who awaits `@t :fly`, and not who awaits
 `@t ::fly::`.
 In a pool, `await :any @ts ::fly::` holds when a task of the pool crosses the
-label, and gives the task and `nil`; the end of a task does not count.
+marked label, and gives the task and `nil`; the end of a task does not count.
 An `await :all @ts ::fly::` holds when every task of the pool that is alive is
 at the label, at once if so.
 
@@ -5707,7 +5714,7 @@ A label names a point of a block, and a `goto` jumps to labels.
 They are statements, in the body of a task or of a function:
 
 ```
-Label : `::´ ID `::´
+Label : `::´ ID `::´ [(`->´ | `-->´) `emit´]
 Goto  : `goto´ Expr
 ```
 
@@ -5845,8 +5852,9 @@ emit :Seen
 print(g ?? ::chase::, g ?? ::cycle::, g ?? ::idle::)   ;; --> true  true  false
 ```
 
-A label of the body of a task is also a place to await, `await @t ::x::`
-(see [Events at a place](#events-at-a-place)).
+A label of the body of a task marked `::x:: -> emit` is also a place to
+await, `await @t ::x::` (see [Events at a place](#events-at-a-place)); any
+label, marked or not, is a state for `??` and `data.at`.
 A block that ends takes its trail back to its last label before the
 statement, which a `goto` runs again from its start; the outermost block of a branch keeps its
 last label, so that a branch of a `par :all` that ended with a label stays
@@ -6861,7 +6869,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `defer´ Block                               ;; defer statements
       | `defer´ `{´ `:exit´ Block `}´
       | `test´ Block                                ;; test block
-      | `::´ ID `::´                                ;; label
+      | `::´ ID `::´ [(`->´|`-->´) `emit´]          ;; label
       | `goto´ Expr                                 ;; jump to labels
 
       | Mod ID* [`=´ Expr+]                         ;; local declarations

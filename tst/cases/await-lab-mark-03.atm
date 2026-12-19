@@ -1,0 +1,19 @@
+;; an explicit emit of a goto tag at a task is the same event as a marked
+;; label (atmos-goto G15, E5)
+task T () {
+    await :go
+    ::x:: -> emit
+    await :go
+}
+pin t = spawn T()
+spawn {
+    await @t ::x::
+    print(:x)
+}
+spawn {
+    await :go
+    emit @t ::x::
+}
+print(:before)
+emit :go
+print(:end)

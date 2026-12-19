@@ -1,0 +1,17 @@
+;; else, an error at run time, when the await starts; at a pool, for the
+;; tasks in it then (atmos-goto G16)
+task T () {
+    await :go
+    ::a::
+    await :go
+}
+val f = \{ spawn T() }
+spawn {
+    val u = f()
+    print(catch true { await @u ::a:: })
+    pin ts = tasks()
+    spawn @ts T()
+    print(catch true { await :any @ts ::a:: })
+    print(catch true { await :all @ts ::a:: })
+}
+print(:end)

@@ -576,6 +576,21 @@ static int at_lab (AVal p) {
     return A_GTAG_IS(p);
 }
 
+// An await at a label of `t` that emits nothing: the label has no mark
+// `::x:: -> emit` (atmos-goto G16, the author: an error at run time where
+// the compiler cannot tell).
+static AStatus at_mute (ATask* t, AVal p) {
+    AStr* h = A_TAG_OF(p);
+    const ALabelD* ls = t->desc->labels;
+    for (int i=0; i<t->desc->nlabels; i++) {
+        if (goto_is(&ls[i], h) && !ls[i].emit) {
+            return a_error("invalid await : ::%s:: emits nothing",
+                ls[i].name);
+        }
+    }
+    return A_OK;
+}
+
 // The label `l` is a label of the name `s`, or in the blocks of the
 // statement of one.
 static int lab_under (const ALabelD* ls, int l, AStr* s) {
@@ -1088,6 +1103,9 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                 if (at_chk(x, r->pat, "await", 1) != A_OK) {
                     return A_ERROR;
                 }
+                if (at_mute(x, r->pat) != A_OK) {
+                    return A_ERROR;
+                }
                 r->u.trs.lo = 0;
                 if (at_now(x, r->pat)) {
                     a_pay_clear();
@@ -1102,6 +1120,17 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
         case PK_ALLAT:
             if (r->v.type != A_TASKS) {
                 return a_error("invalid await : expected tasks pool");
+            }
+            if (at_lab(r->pat)) {
+                // the tasks of the pool now (atmos-goto G16)
+                ATasks* ts = A_TASKS_OF(r->v);
+                int pos = 0;
+                ATask* x;
+                while ((x = a_tasks_next(ts, &pos)) != NULL) {
+                    if (at_mute(x, r->pat) != A_OK) {
+                        return A_ERROR;
+                    }
+                }
             }
             at_count(r);
             // a pool that is empty, or dead, holds at once, and so does

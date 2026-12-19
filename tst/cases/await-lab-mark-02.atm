@@ -1,0 +1,24 @@
+;; a marked label inside a level emits, as any marked label; the label of
+;; the level and the others need no mark (atmos-goto G15)
+task T () {
+    await :go
+    ::lvl::
+    par :all {
+        ::p::
+        await :go
+        ::q:: -> emit
+        await :go
+    } with {
+        await :go
+    }
+}
+pin t = spawn T()
+spawn {
+    await @t ::q::
+    print(:woke, t ?? ::lvl::, t ?? ::q::)
+}
+print(:one)
+emit :go
+print(:two, t ?? ::p::)
+emit :go
+print(:end)

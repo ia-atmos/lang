@@ -4,9 +4,9 @@
 import data
 task T () {
     print(:a)
-    ::start::
+    ::start:: -> emit
     await :go
-    ::fly::
+    ::fly:: -> emit
     await :go
     print(:land)
     10

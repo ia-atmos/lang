@@ -3,7 +3,7 @@
 task T (e) {
     ::top::
     await(e)
-    ::half::
+    ::half:: -> emit
     await :back
     goto ::top::
 }

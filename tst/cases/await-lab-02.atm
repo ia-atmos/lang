@@ -8,7 +8,7 @@ task T () {
         ::in::
         await :go
     }
-    ::b::
+    ::b:: -> emit
     await :back
     goto ::a::
 }

@@ -1,0 +1,4 @@
+false	invalid await : ::a:: emits nothing
+false	invalid await : ::a:: emits nothing
+false	invalid await : ::a:: emits nothing
+:end

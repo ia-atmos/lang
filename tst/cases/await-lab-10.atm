@@ -1,7 +1,7 @@
 ;; a label in the body of a loop with names counts as the label before the
 ;; loop, in loops inside loops
 task T () {
-    ::top::
+    ::top:: -> emit
     loop i in [1, 2] {
         ::a::
         loop j in [1, 2] {
@@ -9,7 +9,7 @@ task T () {
             await :go
         }
     }
-    ::after::
+    ::after:: -> emit
     await :go
 }
 pin t = spawn T()

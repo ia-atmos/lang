@@ -1,0 +1,23 @@
+;; a label emits only when it is marked, `::x:: -> emit` or `::x:: --> emit`;
+;; a label with no mark keeps the position, for `??` and `data.at`
+;; (atmos-goto G15)
+import data
+task T () {
+    ::a::
+    await :go
+    ::b:: -> emit
+    await :go
+    ::c:: --> emit
+    await :go
+}
+pin t = spawn T()
+spawn {
+    await @t ::b::
+    print(:b, t ?? ::b::, t ?? ::a::)
+    await @t ::c::
+    print(:c, data.at(t))
+}
+print(t ?? ::a::, data.at(t))
+emit :go
+emit :go
+print(:end)

@@ -1,7 +1,7 @@
 ;; who awaits a label ends the block of the task as it passes the label
 task T () {
     await :go
-    ::half::
+    ::half:: -> emit
     print(:never)
 }
 do :X {

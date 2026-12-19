@@ -359,7 +359,8 @@ struct Expr {
         struct { ParMode mode; int watch; List blks; }  par;
         struct { Expr* cnd; Expr* blk; }                xcatch;
         // id: in the labels or the gotos of its function (atmos-goto)
-        struct { int id; }                              label;
+        // emit: marked `::x:: -> emit`, an event when crossed (G15)
+        struct { int id; int emit; }                    label;
         struct { Expr* e; int id; }                     xgoto;
         // inl: lambda of an if/ifs/match, expanded in place
         // tag: `func f :T ()`, `\:T {}` (atmos-lang#180), `str` NULL for none

@@ -1723,9 +1723,14 @@ static void gen_label (Unit* u, Expr* e, Dst d) {
     out(u, "a_lin = %s;", lin_c(lin_of(e->tk)));
     out(u, "a_depth = D + %d;", u->level);
     if (u->task) {
-        // the last label of the trail, for `data.path`; it is an event at
-        // the task, for who awaits at it (events P4)
-        out_try(u, "a_label(t, tr, %d)", e->u.label.id + 1);
+        // the last label of the trail, for `data.path`; a marked label
+        // is also an event at the task, for who awaits at it (events P4,
+        // atmos-goto G15): a label with no mark costs only this write
+        if (e->u.label.emit) {
+            out_try(u, "a_label(t, tr, %d)", e->u.label.id + 1);
+        } else {
+            out(u, "tr->lab = %d;", e->u.label.id + 1);
+        }
         u->slab = e->u.label.id + 1;
     }
     store_void(u, d);
@@ -1815,12 +1820,12 @@ static void gen_labels (Proto* p, Buf* c) {
     for (int i=0; i<p->nlabels; i++) {
         Label* l = &p->labels[i];
         const char* x = l->e->tk.str;
-        buf_add(c, xfmt("    { %s, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d },\n",
+        buf_add(c, xfmt("    { %s, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d },\n",
             quote(x, strlen(x)), l->trail, l->pc, l->blk, l->up, l->elem,
-            l->n, l->kid, l->esc, l->ord, l->enter));
+            l->n, l->kid, l->esc, l->ord, l->enter, l->e->u.label.emit));
     }
     if (p->nlabels == 0) {
-        buf_add(c, "    { \"\", 0, 0, 0, -1, 0, 0, -1, -1, 0, 0 },\n");
+        buf_add(c, "    { \"\", 0, 0, 0, -1, 0, 0, -1, -1, 0, 0, 0 },\n");
     }
     buf_add(c, "};\n\n");
 }

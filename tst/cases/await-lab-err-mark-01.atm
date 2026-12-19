@@ -1,0 +1,13 @@
+;; an await at a label with no mark emits nothing: a compile error where
+;; the prototype of the task is known (atmos-goto G16)
+task T () {
+    ::a::
+    await :go
+    ::b:: -> emit
+}
+spawn {
+    pin t = spawn T()
+    await @t ::b::
+    await @t ::a::
+}
+print(:end)
