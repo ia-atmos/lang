@@ -878,3 +878,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - MIGRATE.md written: every breaking change since 2026-12-17, with silent ones marked and search patterns.
 - IDIOMS: entry format matches the entries (title, then Id); 3 new MUST entries: phase-by-label, field-is-data, no-round-trip (the author).
 - General review started (the author "Começa"): pilot env-ray then ray-lessmilk; 3A suspended in this phase.
+- General review: the author "B,C,A vá em frente em sequência, sem interromper". Group B started: env-pico first (then slides, frescogo, 1oom, endless, env-web).
