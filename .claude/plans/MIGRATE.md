@@ -266,8 +266,10 @@ author, 2026-12-19). Against a pin before 447ff1ff, the final state is:
 
 ## 9d. `until` and `while` after a pattern (awu eacbcc57, 2026-12-19)
 
-1. No edit is required: every port compiles as before.
-2. Optional, recommended: `-> filter \{ c }` as the only and last pipe of
+1. Every port compiles as before, but the idiom `await-until` is MUST
+   (the author: "Em awaits usar until while em vez de filter"; branch
+   claude/idioms-until, 299 hits), so step 3 of the checklist asks it.
+2. `-> filter \{ c }` as the only and last pipe of
    an `await`, `loop e on` or `watching` becomes `until c` on the same
    line; `-> filter \{ not c }` becomes `while c`. `it` and the bound name
    (`val e = await :X until e.n > 3`, `loop e on :X until e.n > 3`) are the

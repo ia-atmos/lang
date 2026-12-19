@@ -902,3 +902,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - atmos-lang: until/while 2b on branch awu (e89da3b7): predicate node, -16% vs -> filter, cases 1030 ASAN green; not yet IDIOMS/MIGRATE/gate. Inside < >: free at run time, but the parser needs c in parens; 0 port sites; recommends not now. Pending for the author: (a)/(b), and his 'sim' for awu in atmos-lang.
 - The author: until/while inside < > not now (a); the ports wait for awu and migrate once (sub + monitor + awu).
 - awu merged (eacbcc57, the author's 'sim' in atmos-lang): until/while after patterns. MIGRATE 9d and the IDIOMS header updated. Next: the ports migrate in small groups (sub + monitor + awu).
+- atmos-idioms: MUST idiom await-until (the author) on claude/idioms-until, 299 hits; handed to atmos-lang, merges on his 'sim' there. MIGRATE 9d says MUST.
