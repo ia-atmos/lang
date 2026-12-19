@@ -88,18 +88,24 @@ loop {                                  ;; a respawn starts again
                 loop {
                     set ok, p = watching :hero.power {   ;; a power only here
                         loop {
-                            ::stance:: loop { await :hero.step ; until stance_step(h) }
-                            ::move::   loop { await :hero.step ; until move_step(h) }
+                            ::stance::
+                            loop { await :hero.step ; until stance_step(h) }
+                            ::move::
+                            loop { await :hero.step ; until move_step(h) }
                         }
                     }
-                    ::power:: loop { until power_step(h, p) ; await :hero.step }
+                    ::power::
+                    loop { until power_step(h, p) ; await :hero.step }
                 }
             }
-            ::hurt:: ...                ;; a hit again restarts it; then back to ::stance::
+            ::hurt::
+            ...                         ;; a hit again restarts it; then back to ::stance::
         }
     }
-    ::dying::  loop { until dying_step(h) ; await :hero.step }
-    ::corpse:: watching :hero.respawn { loop { await :hero.step ; ... } }
+    ::dying::
+    loop { until dying_step(h) ; await :hero.step }
+    ::corpse::
+    watching :hero.respawn { loop { await :hero.step ; ... } }
 }
 ;; outside: emit @(h.task) :hero.power [power=id, target=xy]
 ;;          h.task ?? ::corpse::        ;; no guard: a dead hero ignores :hero.hit
