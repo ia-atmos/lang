@@ -2321,3 +2321,20 @@ author's "sim". Gate: asan make test 0 fail (19 fsanitize; cases 1013),
 test-cfgs 96; TSan 0 warnings; callgrind p 231.276 M, q 860.619 M (main
 the same); ports: only the new string literal errors (at least 468 `??`
 and 362 `match` in the first file of each program).
+
+## 2026-12-19: a label emits only when marked (atmos-goto G15, G16)
+The author (via atmos-goto, rows G15/G16 of 261216-goto.md). A label is
+an event at its task only when marked, `::x:: -> emit` (or `-->`): the
+coder calls a_label only there, and a label with no mark is the write of
+`tr->lab`, never a traversal of the owner's subtree (before, every label
+of every task traversed while any `await @t` was pending: a micro
+benchmark of 50 tasks crossing labels with one await at a place pending,
+2267 M instructions on main, 105 M now). `await @t ::x::` (and at a
+pool) at a label with no mark is an error, "invalid await : ::x:: emits
+nothing": at compile time when t is `val`/`pin t = spawn T()`
+(labels.c), else at run time when the await starts. `??`, data.at,
+::done:: and an explicit `emit @t ::x::` unchanged. No port awaits at a
+label (2026-12-19). Manual, IDIOMS phase-label, MIGRATE 9b; cases
+await-lab-* marked, 6 new. Merged on the author's "sim". Gate: asan make
+test 0 fail (19 fsanitize; cases 1019), test-cfgs 96; TSan 0 warnings;
+port compile identical; callgrind p/q identical to main.
