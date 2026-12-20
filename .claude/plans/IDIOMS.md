@@ -956,7 +956,7 @@ ts.Meteor [x = math.random [:W,:E], y = math.random [:N,:S]]
 
 - Id: `await-statement`
 - Rule: MUST. Write an `await` as a statement or the whole right side of a declaration.
-- Signal: `\(await\b|\b(match|if|until|while|return|ifs) +\(?await\b|await\b[^;\n{]*\)@`
+- Signal: `\(await\b|\b(match|if|until|while|return|ifs) +\(?await\b|await\b(?:(?!\b(until|while)\b)[^;\n{])*\)@` (Python/PCRE: the value ends at `until`/`while`)
 - Exceptions: `await(d)` as a duration
 
 The author: "await nunca em meio de expressao". An `await` is a
