@@ -1,0 +1,10 @@
+awaiting	:awaiting	nil
+running-1	:running	nil
+stacked	:running.stacked	nil
+running-0	:running	nil
+task	:awaiting	:muted
+unmuted	:awaiting	nil
+pool	:awaiting	:muted
+enclosing	:awaiting	:muted
+block	:awaiting	:muted
+done	:done	nil

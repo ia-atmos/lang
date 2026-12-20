@@ -319,6 +319,21 @@ longer confused with `::done::`. No hint for the old names.
    marked `-> emit`, it is `invalid label : 'done' is reserved : only as
    the last statement of a task`.
 
+## 9h. `data.status` reads the resume stack (status, 2026-12-20)
+
+The author (2026-12-20, in atmos): four states and the mute as a second
+value.
+
+1. **Silent.** `data.status(t)` gives `:running`, `:running.stacked`,
+   `:awaiting` or `:done`, and a second value, `:muted` or `nil` (`val
+   st, mu = data.status(t)`). `:suspended` is now `:awaiting`: a compare
+   with `:suspended` is silently false. A task whose first trail awaits
+   while another trail runs was `:suspended`; it is `:running` now.
+   A task that resumed what runs now (by an emit or a spawn in course)
+   is `:running.stacked`; compare with `:running` by `??`
+   (`st ?? :running`) to take both. Sites on pd8m (2026-12-20): none.
+   Pattern: `:suspended\b`
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
@@ -343,7 +358,7 @@ longer confused with `::done::`. No hint for the old names.
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
    (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1, 9e.3.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
-   8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, and 10's emit order) and read each hit.
+   8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, 9h.1, and 10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
    5.9, 5.10, 6.3, 8.4, 8.8, 9.3, 9.4, 9c.2 and 9e.1 (search its pattern
    too); expected outputs change with 9e.2.

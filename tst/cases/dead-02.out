@@ -1,4 +1,4 @@
-:xtask	:suspended	false	false	false
+:xtask	:awaiting	false	false	false
 :xtask	:done	true	true
 :xtask	true	true
 false	invalid status : unexpected void task

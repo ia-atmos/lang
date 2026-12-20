@@ -1670,6 +1670,8 @@ int a_goto_land (struct ATask* t);
 // data.path(t): the path of a goto to where the task `t` is, from the last
 // label that each of its trails passed (owned); nil if none.
 AStatus a_task_path (AVal t, AVal* out);
+int     a_task_state (ATask* t);
+int     a_task_muted (ATask* t);
 AStatus a_task_at (AVal t, AVal p, const char* op, int* ok);
 
 // The trail `tr` of `t` passes the label `lab-1`: its last label, and an
