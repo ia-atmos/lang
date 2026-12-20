@@ -6,13 +6,13 @@
             }
             catch :ok ;;;(err|err==:ok);;; {
                 spawn {
-                    await(true)
+                    await(:)
                     if v == 1 {
                         throw(:ok)
                     }
-                    loop { await(true) }
+                    loop { await(:) }
                 }
-                loop { await(true) }
+                loop { await(:) }
             }
             print(v)
         }

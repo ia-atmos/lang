@@ -1508,6 +1508,14 @@ static void no_cnt (Tk tk) {
     err(tk, "invalid pattern : unexpected count : use '-> drop(n-1)'");
 }
 
+// `await true` is gone (the author, 2026-12-20): an await names what it
+// awaits, and the end of a task is seen only by who names it.
+static void no_true (Expr* e) {
+    if (e->tag==E_BOOL && !strcmp(e->tk.str,"true")) {
+        err(e->tk, "invalid await : unexpected true");
+    }
+}
+
 // (E): a value
 static Patt* parser_await_parens (void) {
     Tk tk = TK0;
@@ -1515,6 +1523,7 @@ static Patt* parser_await_parens (void) {
     if (check_str(",")) {
         no_cnt(tk);
     }
+    no_true(e);
     Patt* p = mkp(PT_VAL, tk);
     p->e = e;
     accept_str_err(")");
@@ -1591,6 +1600,7 @@ static Patt* parser_await_1_prim (void) {
             p->args = e->u.call.es;
             return p;
         }
+        no_true(e);
         Patt* p = mkp(PT_VAL, tk);
         p->e = e;
         return p;

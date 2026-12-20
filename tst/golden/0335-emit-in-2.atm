@@ -1,5 +1,5 @@
         spawn (task () {
-            val x = await(true)
+            val x = await <:10 || :xtask>
             print(:ok, x)
         }) ()
         spawn (task () {

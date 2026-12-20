@@ -2,7 +2,7 @@
             print(...)
         }
         pin T = task () {
-            val e = await(true)
+            val e = await(:t)
             fff(tag(e), e@0)
         }
         spawn T()

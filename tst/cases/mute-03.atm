@@ -1,7 +1,7 @@
-;; await(true) also wakes on :mute [true] and :mute [false] (atmos#222)
+;; an await of :mute wakes on :mute [true] and :mute [false] (atmos#222)
 pin T = task (v) {
     loop {
-        await(true)
+        await <:X || :mute>
         print(v)
     }
 }

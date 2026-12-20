@@ -1,9 +1,9 @@
         spawn (task () {
             spawn (task () {
-                await(true)
+                await(false)
                 emit(:ok)
             }) ()
-            await(true)
+            await(false)
         }) ()
         emit(:ok)
         print(1)

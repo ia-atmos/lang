@@ -1,5 +1,5 @@
         spawn {
-            val e = await(true)
+            val e = await(:10)
             print(tag(e), e@(0))
         }
         emit :10 [:20]

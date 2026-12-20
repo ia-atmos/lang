@@ -1,5 +1,5 @@
         spawn (task () {
-            val evt = await(true)
+            val evt = await(:t)
             val x = evt@(0)
             print(x)
         }) ()

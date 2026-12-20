@@ -1,15 +1,15 @@
         spawn (task () {
-            var evt1 = await(true)
+            var evt1 = await <:10 || :20>
             val evtx = evt1
             print(evt1)
             spawn (task () {
                 var evt2 = evtx
                 loop {
                     print(evt2)    ;; lost reference
-                    set evt2 = await(true)
+                    set evt2 = await <:10 || :20>
                 }
             }) ()
-            set evt1 = await(true)
+            set evt1 = await <:10 || :20>
         }) ()
         emit (:10)
         emit (:20)

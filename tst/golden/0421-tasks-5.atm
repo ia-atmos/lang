@@ -1,5 +1,5 @@
         pin T = task () {
-            await(true)
+            await(false)
         }
         pin ts = tasks()
         val ok = spawn @ts T()

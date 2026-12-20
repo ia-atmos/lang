@@ -58,7 +58,7 @@ print(ok, err@0)
 task T (id) {
     defer { print(:aborted, id) }
     loop {
-        val evt5 = await(true)
+        val evt5 = await <:E || :G>
         print(id, evt5)
     }
 }

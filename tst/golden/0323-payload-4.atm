@@ -1,8 +1,8 @@
         spawn (task () {
-            var evt = await(true)
+            var evt = await <:t || :ok>
             val x = evt@(0)
             print(x)
-            set evt = await(true)
+            set evt = await <:t || :ok>
             print(x)
         }) ()
         do {

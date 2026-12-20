@@ -1,7 +1,7 @@
         pin tk = task (v) {
-            val e1 = await(true)
+            val e1 = await <:1 || :2 || :3>
             print(:1, e1)
-            val e2 = await(true)
+            val e2 = await <:1 || :2 || :3>
             print(:2, e2)
         }
         spawn tk ()

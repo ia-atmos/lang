@@ -4,14 +4,14 @@
                 defer {
                     print(:1)
                 }
-                await(true)
+                await(false)
                 print(:no1)
             }) ()
             spawn @ts (task () {
                 defer {
                     print(:2)
                 }
-                await(true)
+                await(false)
                 print(:no2)
             }) ()
             abort(ts)

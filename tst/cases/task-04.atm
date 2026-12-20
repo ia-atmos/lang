@@ -5,7 +5,7 @@ do {
         defer {
             print(:defer)
         }
-        await(true)
+        await(false)
     } )()
     print(:3)
 }
@@ -16,7 +16,7 @@ do {
         defer {
             print(:defer)
         }
-        await(true)
+        await(false)
     } )()
     print(:6)
 }

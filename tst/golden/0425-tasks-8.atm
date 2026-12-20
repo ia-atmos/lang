@@ -3,7 +3,7 @@
         var T
         set T = task (v) {
             print(v)
-            val evt = await(true)
+            val evt = await(:2)
             print(evt)
         }
         do {

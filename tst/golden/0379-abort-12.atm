@@ -5,7 +5,7 @@
             }
             print(:2)
             loop {
-                await(true)
+                await(false)
             }
             print(999)
         }

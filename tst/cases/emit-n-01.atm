@@ -8,7 +8,7 @@ pin t = spawn T()
 spawn {
     val e, a, b = await :X
     print(:X, e, a, b)
-    val f, c, d = await true
+    val f, c, d = await <:X || :Y || :y || :z || :W>
     print(:true, f, c, d)
     val h, i, j = await :G
     print(:G, h, i, j)

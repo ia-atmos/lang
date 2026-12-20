@@ -307,6 +307,26 @@ longer confused with `::done::`. No hint for the old names.
    `done`; `dead` is a label as any other.
 4. Unchanged: `v ?? :dead` (a plain tag) stays always false (8.2).
 
+## 9f. `await true` is gone; the end of a task is directed (tend, 2026-12-20)
+
+The author (2026-12-20): an await names what it awaits, and the end of a
+task awaited by one trail goes only to it.
+
+1. `await true`, `await(true)`, `watching true`, `every true` and `true`
+   inside `< >` are the compile error `invalid await : unexpected true`;
+   a `true` that comes as data raises the same at run time. `await false`
+   stays. Write what the code awaits: a tag (`await :X`), several (`await
+   <:X || :Y>`), any table (`await []`), any tag (`await :tag`), any task
+   end (`await :xtask`), the events of a mute (`await :mute`). Sites on
+   pd8m (2026-12-20): none. Pattern:
+   `(await|watching|every)\s*\(?\s*true\b`
+2. **Silent**: `<!p>` no longer sees the end of a task that one trail
+   awaits (it goes only to that trail), nor of a task that no one awaits
+   (it goes nowhere). It sees the end only when it goes to all (two
+   awaits or more, a pool awaited by `:any`/`:all`, a task with a tag).
+3. **Silent**: the zero tick of `mute t(false)` wakes no await (before, it
+   woke `await(true)`); timers still report with it.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
@@ -329,9 +349,9 @@ longer confused with `::done::`. No hint for the old names.
    check of the MUST idioms, for step 3 of the ports.
 
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
-   (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1, 9e.3.
+   (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1, 9e.3, 9f.1.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
-   8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, and 10's emit order) and read each hit.
+   8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, 9f.2, 9f.3, and 10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
    5.9, 5.10, 6.3, 8.4, 8.8, 9.3, 9.4, 9c.2 and 9e.1 (search its pattern
    too); expected outputs change with 9e.2.

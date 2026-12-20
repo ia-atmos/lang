@@ -3,13 +3,13 @@
                 do {
                     pin t1 = spawn (task () {
                         pin t2 = spawn (task () {
-                            await(true)
+                            await <:true || :xtask>
                             print(:1)
                         }) ()
-                        await true -> filter \{ it == t2 }
+                        await <:true || :xtask> -> filter \{ it == t2 }
                         print(:2)
                     }) ()
-                    await true -> filter \{ it == t1 }
+                    await <:true || :xtask> -> filter \{ it == t1 }
                     print(:3)
                 }
                 await(:X)

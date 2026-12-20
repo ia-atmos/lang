@@ -24,9 +24,9 @@ spawn {
 }
 emit @:global 3ms
 emit @:global 10ms
-;; an event nil is not seen by the pipes
+;; an event nil is not seen by the pipes (any tag)
 spawn {
-    loop e on true -> map \{ it } -> take(2) { print(:nil, e) }
+    loop e on :tag -> map \{ it } -> take(2) { print(:nil, e) }
     print(:nil, :out)
 }
 emit(nil)

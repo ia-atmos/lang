@@ -1,6 +1,6 @@
         spawn {
             pin t = spawn (task () {
-                val e = await(true)
+                val e = await <:a || :b || :xtask>
                 print(:1, e)
             }) ()
             print(:0)
@@ -8,7 +8,7 @@
                 if (x ?? :xtask) {
                     print(:2, x == t)
                 }
-            }) (await(true))
+            }) (await <:a || :b || :xtask>)
         }
         emit(:a)
         emit(:b)

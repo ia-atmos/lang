@@ -2,7 +2,7 @@
             print(v@0)
         }
         pin T = task () {
-            f(await(true))
+            f(await(:t))
         }
         spawn T()
         do {

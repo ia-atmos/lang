@@ -1,6 +1,6 @@
         spawn (task () {
             spawn (task () {
-                await(true)
+                await <: || :xtask>
                 do {
                     defer {
                         print(:3)
@@ -12,7 +12,7 @@
                     print(:999)
                 }
             }) ()
-            await(true)
+            await <: || :xtask>
             print(:2)
         }) ()
         emit @(:global)(:)

@@ -1,12 +1,12 @@
         spawn {
             spawn {
-                await(true)
+                await(:)
                 defer {
                     print(:1)
                 }
                 emit @(:global)(:)
             }
-            await(true)
+            await(:)
             print(:0)
         }
         emit(:)

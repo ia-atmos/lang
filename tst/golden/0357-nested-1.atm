@@ -3,7 +3,7 @@
             spawn (task () {
                 print(v)
             }) ()
-            await(true)
+            await(false)
         }) ()
         nil
     

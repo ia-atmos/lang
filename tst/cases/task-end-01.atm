@@ -1,5 +1,5 @@
-;; the end of a task awaited by one trail, by many, by none, and by
-;; awaits that see any end (tend)
+;; the end of a task awaited by one trail, by many, by none, by a type,
+;; and by a pool (tend)
 task T (n) {
     await :go
     n
@@ -57,12 +57,26 @@ do {
     print(:none, t ?? ::done::)
 }
 
-;; await true sees the end
+;; `!p` does not see an end awaited by one trail
 do {
     val t = spawn T(5)
     par :any {
-        val e = await true
-        print(:true, e == t)
+        await <!:go>
+        print(:no)
+    } with {
+        print(:directed, await t)
+    } with {
+        emit :go
+        await :never
+    }
+}
+
+;; a type sees any end
+do {
+    val t = spawn T(6)
+    par :any {
+        val e = await :xtask
+        print(:type, e == t)
     } with {
         emit :go
         await :never

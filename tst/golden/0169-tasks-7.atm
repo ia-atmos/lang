@@ -3,7 +3,7 @@
             var T
             set T = task (v) {
                 print(v)
-                val vx = await(true)
+                val vx = await(false)
                 print(vx)
             }
             spawn @ts T(1)

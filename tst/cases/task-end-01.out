@@ -3,7 +3,8 @@
 :a	3
 :b	3
 :none	true
-:true	true
+:directed	5
+:type	true
 :any	true
 :or	8
 :done

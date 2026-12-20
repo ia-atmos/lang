@@ -1,6 +1,6 @@
 task T (name) {
     loop {
-        val e = await(true)
+        val e = await :tag
         print(name, e)
     }
 }

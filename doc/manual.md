@@ -2159,13 +2159,20 @@ of the statement that ignores it.
 A task that a function spawns and returns lives if the caller pins it, as in
 `pin t = make()`.
 
+The termination of a task is an event, the task itself, in the subtree of
+its owner, the enclosing task: it awakes who names the task, as `await t`,
+`await T()`, `watching t` and `await @t ::done::`, and who awaits its pool,
+as `await :any ts`.
+An end that one trail awaits goes only to it, and an end that no one awaits
+goes nowhere: a negation `<!p>` sees the end of a task only when it goes to
+all.
+
 A transparent task has no own identity and is owned by its enclosing
 non-transparent task.
 In addition, it delegates its [fields](#fields) (`pub.x`) and
 [emit](#emit) operations to its owner.
 Since it has no identity, its termination is not an event: unlike a task, it
-does not awake an `await` of any kind (not even `await(true)` or
-`await :xtask`).
+does not awake an `await` of any kind (not even `await :xtask`).
 Only what awaits it by structure goes on, such as the enclosing `par`.
 Note that other compound constructs of Atmos, including
 [par and watching](#parallel), also rely on transparent tasks internally.
@@ -4759,12 +4766,17 @@ Place : `@´ (ID | `pub´ | `(´ Expr `)´) TAG [`[´ Key_Val* `]´]
 
 The bare form accepts one of the following atomic patterns:
 
-- a value or event to match (`:X`, `:X [v]`, `x`, `t.x`, `true`)
+- a value or event to match (`:X`, `:X [v]`, `x`, `t.x`), or `false`, which
+  never matches
 - a clock duration (`1h`)
 - a task to spawn (`T()`, `T x`)
 - a pool (`:any ts`, `:all ts`)
 - an event at a place (`@t :X`, `@t :X [v]`, `:any @ts :X`, `:all @ts :X`),
   as follows in [Events at a place](#events-at-a-place)
+
+An await names what it awaits: `await true`, which matched any event, is
+gone, and is the error `invalid await : unexpected true` (also `watching
+true` and `<... || true>`), and at run time for a `true` that comes as data.
 
 Like the [argument of a call](#calls) with no parenthesis, the bare pattern is
 an atom: `await t` and `await t.x` await the task in a name, like `await(t)`.
@@ -4784,6 +4796,9 @@ the precedences of C: `!` binds tighter than `&&`, which binds tighter than
 `||`.
 Inside the `<...>` form, a `>` could also close the pattern: an expression
 with `>` is enclosed by parentheses, as in `await <(a > b) || :X>`.
+A negation `!p` awakes on an event that does not match `p`, but not
+always on the end of a task: an end that one trail awaits goes only to it,
+and an end that no one awaits goes nowhere (see [Tasks](#tasks)).
 
 #### Events at a place
 
@@ -5107,7 +5122,6 @@ await <:X || :Y && :Z>          ;; awakes on :X, or after both :Y and :Z
 await <!:X>                     ;; awakes on any non-:X event
 await t                         ;; awakes when the task `t` terminates
 await :X -> filter \{ it.n > 3 } ;; awakes on an :X with field n > 3
-await true -> filter \{ it && (it@0 > 10) }   ;; any event with index 0 > 10
 await :X -> drop(2)             ;; awakes on the third :X
 await 1s -> drop(n-1)           ;; awakes after `n` periods of 1s
 await <:X || :Y> -> map \{ tag(it) }   ;; the tag of the first :X or :Y
@@ -5116,7 +5130,7 @@ val n = await :X -> take(3) -> count   ;; 3, after three :X
 
 ```
 spawn {
-    val e = await(true)
+    val e = await :OK
     print(e)                ;; --> :OK
 }
 emit :OK
@@ -5306,8 +5320,8 @@ An emit aimed at a task inside a muted block does not traverse the block,
 and is not silenced, as with a muted pool.
 
 What is muted gets no clock: its timers stop, and go on from where they
-were when it is given the events back, with a zero tick that awakes
-`await(true)`.
+were when it is given the events back, with a zero tick that lets them
+report again.
 
 A mute emits `:mute [true]` to its target right before silencing it, and
 `:mute [false]` right after giving it the events back (after the zero
@@ -5317,8 +5331,7 @@ Any mute counts, with or without a pattern, of a task, a pool, or a block,
 but only the changes: a target already covered by another mute above it
 receives neither event.
 The event reaches the whole target, as any [emit](#emit), except what
-another mute covers inside it, whatever its pattern; it also awakes
-`await(true)` and `watching true`.
+another mute covers inside it, whatever its pattern.
 A [solo](#solo) that captures the events is not a mute and emits neither.
 If a reaction to `:mute [true]` terminates or aborts the target, there is
 nothing left to silence, but the target still counts as muted, for a

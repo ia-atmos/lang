@@ -1,0 +1,4 @@
+;; `await true` is gone: an await names what it awaits
+watching true {
+    await :x
+}

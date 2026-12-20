@@ -3,7 +3,7 @@ task T () {
     print(e)
     val x = await(:E.a)
     print(x)
-    val y = await(true)
+    val y = await []
     print(y ?? :table)
 }
 spawn T()

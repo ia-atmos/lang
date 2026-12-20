@@ -1,6 +1,6 @@
         var tk
         set tk = task () {
-            print((await(true)))
+            print((await(:x)))
         }
         spawn(tk)()
         ;;var f = func' () {

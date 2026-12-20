@@ -1,5 +1,5 @@
         pin T = task () {
-            await(true)
+            await <: || :xtask>
             10
         }
         pin t = spawn T()

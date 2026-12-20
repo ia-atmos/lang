@@ -1,6 +1,6 @@
         var T
         set T = task () {
-            await(true)
+            await(false)
         }
         pin ts = tasks()
         spawn @ts T(1)

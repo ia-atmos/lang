@@ -1,5 +1,5 @@
         spawn {
-            loop on true {
+            loop on :ok {
                 break()
             }
             print(:ok)

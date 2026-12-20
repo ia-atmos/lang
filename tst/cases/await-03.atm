@@ -1,11 +1,11 @@
 spawn (task () {
-    val e = await true -> filter \{ it && (it@0 > 10) }
+    val e = await [] -> filter \{ it@0 > 10 }
     print(e)
     val f = await :X -> filter \{ it.n == 3 }
     print(f.n)
     val g = await :Y -> map \{ it.v * 2 }
     print(g)
-    val h = await true -> filter \{ it == :stop }
+    val h = await <:a || :stop> -> filter \{ it == :stop }
     print(h)
     val i = await :Z -> filter \{ !it.go }
     print(i)

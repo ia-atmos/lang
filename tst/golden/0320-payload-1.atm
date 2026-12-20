@@ -1,6 +1,6 @@
         pin T = task () {
             loop {
-                val e = await(true)
+                val e = await(false)
             }
         }
         spawn T ()

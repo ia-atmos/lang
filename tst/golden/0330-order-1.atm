@@ -1,11 +1,11 @@
         spawn (task () {
             spawn (task () {
                 print(:1)
-                await(true)              ;; 1. awakes from outer bcast
+                await(:T)              ;; 1. awakes from outer bcast
                 print(:3)
             }) ()
-            await(true)                  ;; 2. awakes from nested task
-            ;;await(true)                  ;; 3. awakes from outer bcast
+            await(:T)                  ;; 2. awakes from nested task
+            ;;await(:T)                  ;; 3. awakes from outer bcast
             print(:ok)
         }) ()
         print(:2)

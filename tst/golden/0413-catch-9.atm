@@ -1,18 +1,18 @@
         spawn {
             catch :or {
                 spawn {
-                    await(true)
+                    await(false)
                     ;;print(:evt, evt)
                     ;;print(111)
                     throw(:or)
                 }
                 spawn {
-                    await(true)
+                    await(false)
                     ;;print(:evt, evt)
                     ;;print(222)
                     throw(:or)
                 }
-                await(true)
+                await(false)
                 ;;print(:in)
             }
             ;;print(:out)

@@ -3,7 +3,7 @@
             defer {
                 print(v)
             }
-            await(true)
+            await(false)
         }
         pin ts = tasks()
         spawn @ts T(1)

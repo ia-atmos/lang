@@ -1,9 +1,9 @@
         spawn (task () {
-            val evt = await(true)
+            val evt = await(:t)
             do {
                 val x = evt@(0)
                 print(x)
-                await(true)
+                await(:t)
             }
         }) ()
         do {

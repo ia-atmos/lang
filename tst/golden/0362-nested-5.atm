@@ -5,9 +5,9 @@
             pin T = task () {
                 fff()
             }
-            await(true)
+            await(:true)
             spawn T()
-            await(true)
+            await(:true)
         }) ()
         emit(:true)
     

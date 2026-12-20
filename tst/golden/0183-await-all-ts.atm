@@ -1,7 +1,7 @@
         spawn {
             pin ts = tasks()
             val task T (e) {
-                await(true)
+                await :go
                 print(e)
                 return(e)
             }
@@ -10,5 +10,5 @@
             val v = await :all ts
             print(:all, (v==nil) && (b ?? ::done::))
         }
-        emit(true)
+        emit(:go)
     

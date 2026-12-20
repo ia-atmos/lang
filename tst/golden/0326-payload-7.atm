@@ -2,7 +2,7 @@
             var evt
             loop {
                 print(evt)
-                set evt = await(true)
+                set evt = await :T
             }
         }
         emit <- :T []

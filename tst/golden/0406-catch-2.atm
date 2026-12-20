@@ -1,15 +1,15 @@
         spawn (task () {
             catch :e1 ;;;(it| it==:e1);;; {
                 ;;resume (coroutine (coro' () {
-                    ;;await(true)
+                    ;;await(:)
                     throw(:e1)
                 ;;})) ()
                 loop {
-                    await(true)
+                    await(:)
                 }
             }
             print(:e1)
-            await(true)
+            await(:)
             throw(:e2)
         })()
         catch :e2 ;;;(it | it==:e2 );;; {

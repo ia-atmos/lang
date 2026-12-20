@@ -4,9 +4,9 @@ spawn (task () {
     await :X -> filter \{ a || 20 }
     print(:ok)
     ;; a filter waits for an event, even if it already holds
-    await true -> filter \{ x > 5 }
+    await <:X || :Y || :Z> -> filter \{ x > 5 }
     print(:now)
-    val v = await true -> map \{ :immediate }
+    val v = await <:X || :Y || :Z> -> map \{ :immediate }
     print(v)
 })()
 emit :X [10]

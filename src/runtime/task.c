@@ -126,8 +126,8 @@ typedef enum {
     PK_NONE,
     // value, classified when the await starts
     PK_VAL,
-    // any event / never
-    PK_TRUE, PK_FALSE,
+    // never (`await true` is gone, 2026-12-20)
+    PK_FALSE,
     // event ?? value
     PK_IS,
     // termination of a task
@@ -1042,10 +1042,11 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
             }
             switch (r->v.type) {
                 case A_BOOLEAN:
-                    r->kind = r->v.u.b ? PK_TRUE : PK_FALSE;
+                    // `await true` is gone (the author, 2026-12-20)
                     if (r->v.u.b) {
-                        aw_count(r);
+                        return a_error("invalid await : unexpected true");
                     }
+                    r->kind = PK_FALSE;
                     break;
                 case A_TABLE:
                     r->kind = PK_IS;
@@ -1267,11 +1268,6 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
         return;
     }
     switch (r->kind) {
-        case PK_TRUE:
-            pay_evt(evt);
-            *done = 1;
-            break;
-
         case PK_IS:
             if (a_is(evt, r->v)) {
                 pay_evt(evt);
@@ -1407,8 +1403,8 @@ static AStatus patt_start1 (APatt* p, int* done) {
             break;
 
         case PK_NOT:
-            // `!p` sees the end of any task
-            aw_count(&p->r);
+            // `!p` does not see the end of a task awaited by one trail,
+            // or by none (the author, 2026-12-20)
             st = patt_start(p->a, done);
             *done = 0;
             a_pay_clear();

@@ -1,10 +1,10 @@
         spawn (task () {
             do {
                 spawn (task () {
-                    await(true)
+                    await(:true)
                     print(:2)
                 }) ()
-                loop { await(true) }
+                loop { await(:true) }
             }
             print(333)
         }) ()

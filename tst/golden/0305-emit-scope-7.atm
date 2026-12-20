@@ -5,7 +5,7 @@
             }) ([1])
         }
         pin T = task () {
-            f(await(true))
+            f(await(:t))
         }
         spawn T()
         emit :t [[2]]

@@ -2,9 +2,9 @@
             ;;print(:x, `:number ceu_depth(ceu_block)`)
             do {
                 spawn (task () {
-                    await(true)
+                    await(false)
                 }) ()
-                await(true)
+                await(false)
             }
             ;;print(:y, `:number *ceu_dmin`)
             do {
@@ -12,7 +12,7 @@
                 do {
                     val x2
                     ;;print(:z, `:number *ceu_dmin`, `:number ceu_depth(ceu_block)`)
-                    await(true)
+                    await(false)
                 }
             }
         }) ()

@@ -3,7 +3,7 @@
                 (func (x) {
                     type(x)
                     return(x)
-                }) (await(true))
+                }) (await(:t))
             print(e@(0))
         }
         spawn T()

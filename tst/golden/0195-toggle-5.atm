@@ -3,7 +3,7 @@
             defer {
                 print(10)
             }
-            await(true)
+            await :mute
             print(999)
         }
         pin t = spawn T()
