@@ -316,6 +316,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | Session | Id | Topic |
 |---|---|---|
 | `atmos-values` | session_011eECoiNsbTmVa2LcifXU5Z | the internal representation of static and dynamic values (opened 2026-12-18 by `atmos-native`, at the author's request) |
+| `atmos-deep` | session_011eECohgBs1YgoSJvqG6U4d | content comparisons of texts in the ports (created 2026-12-20 by `atmos`, the author: "leve pra sessão atmos-deep"; plan 261220-deep.md) |
 | `paper-fsm` | session_011eECoeKMQgJdF3Z4ePFx6n | paper "Structured reactive state machines" (goto/labels: structured control, persistence, reactivity), in fsantanna/papers (created 2026-12-19 by `atmos`, the author's request) |
 | `atmos-sub` | session_011eECoiFpw8ebCa4cuLeaBf | every comparison case: dot prefix, is.sub, <, >, ??, goto tags (created 2026-12-19 by `atmos-lang`, at the author's request) |
 | `atmos-idioms` | session_011eECois1Gjo3jfJJtv6Wh1 | the CI check of the idioms, `tst/idioms.sh` (created 2026-12-18 by `atmos`, the author: "abra uma sessao atmos-idioms para o script") |
