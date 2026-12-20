@@ -1061,7 +1061,7 @@ static AStatus x_status (AFunc* self, int argc, AVal* argv) {
             a_typename(v));
     }
     if (A_TASK_OF(v)->gone) {
-        return a_error("invalid status : unexpected dead task");
+        return a_error("invalid status : unexpected void task");
     }
     switch (A_TASK_OF(v)->status) {
         case T_RUNNING:   a_push(a_tagz("running"));   break;

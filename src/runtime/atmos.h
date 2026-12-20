@@ -2398,7 +2398,7 @@ int a_is_under (AVal a, AVal b);  // is.under: structural subtype
 // v ?? x: is.type(v, x) || is.tag(v, x) || is.under(v, x)
 int a_is (AVal v, AVal x);
 AStatus a_isop (AVal* dst, AVal v, AVal x, int neg);
-// is.match(v, x): `v ?? x`, also at `::dead::` and goto tags
+// is.match(v, x): `v ?? x`, also at `::void::` and goto tags
 AStatus a_match (int* ok, AVal v, AVal x);
 // is.order(a, b): `:lt`, `:eq`, `:gt` or nil (owned)
 AVal a_order (AVal a, AVal b);

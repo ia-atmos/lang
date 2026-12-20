@@ -102,6 +102,11 @@ or a state of the runtime (`:dead`, `:number`, `:table`, `:task`,
 
 (kept as is; the author, 2026-12-09, "A".)
 
+Since 2026-12-18 a value whose block ended is no longer tagged `:dead`
+(its type stays), and since 2026-12-20 its state is the goto tag
+`::void::` (`is.void`): `:dead` stays in the Signal as an old name to
+avoid.
+
 ### Text is not a key: the key is a tag, the text is a value (atmos#136c, #125a)
 
 - Id: `text-not-key`
@@ -1449,7 +1454,7 @@ once per frame sums the pieces (sdl-snxkx `:step [us]`) until atmos-envs
 - Signal: `A_STR_OF\(\$`
 - Exceptions: -
 
-A native that reads a text argument uses `$s:text`: a slice, a dead
+A native that reads a text argument uses `$s:text`: a slice, a void
 string or a non-string raises instead of being skipped. A number goes by
 `$x:int` or `$x:number`, checked the same way.
 

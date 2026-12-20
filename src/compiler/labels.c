@@ -615,8 +615,9 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
             err(x->tk, "invalid label : unexpected %s", NO);
         }
         // the end of a task is its last label (atmos-goto D29)
-        if (!strcmp(x->tk.str, "done")) {
-            err(x->tk, "invalid label : 'done' is reserved");
+        // and `::void::` the state of a value whose block ended
+        if (!strcmp(x->tk.str, "done") || !strcmp(x->tk.str, "void")) {
+            err(x->tk, "invalid label : '%s' is reserved", x->tk.str);
         }
         if (P == NULL) {
             err(x->tk, "invalid label : expected the body of a function");

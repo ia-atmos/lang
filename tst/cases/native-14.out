@@ -6,4 +6,4 @@ false	invalid text : expected bytes : got tag
 false	1
 7
 3
-false	invalid access : dead bytes pinned at native-14.atm:29
+false	invalid access : void bytes pinned at native-14.atm:29

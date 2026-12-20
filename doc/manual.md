@@ -407,7 +407,7 @@ A value may only be stored where its block lasts at least as long as the
 place that stores it, so that no reference outlives the value it refers to.
 The one exception is explicit: a place written with [`set :out`](#pin)
 refers to a task or a pool of an inner block.
-A [dead value](#dead-values) is reached only through such a place: the task
+A [void value](#void-values) is reached only through such a place: the task
 or the pool in it, or data that a name read through it (as a field of the
 task) before its block terminated.
 A string literal and a literal
@@ -431,14 +431,14 @@ deeply), so a correct program behaves the same, and an incorrect one is
 not stopped.
 No assignment, store, spawn into a pool, or emit checks an escape, a pin
 does not check the names of the value (`invalid pin : table named at`),
-and a dead table may be used: an escaped value is finalized with its
+and a void table may be used: an escaped value is finalized with its
 block, and a name outside reads it as empty (`nil` fields, length `0`)
 instead of raising an error.
 What remains checked: a value that already has an owner cannot be pinned
 again (`invalid assignment : unexpected pinned value`), a pinned value
 cannot leave its block as its final value, through a `return`, `break`,
 or `escape`, or in a `throw`, and the rules of tasks
-(`invalid access : dead task`, `set :out` only of tasks and pools).
+(`invalid access : void task`, `set :out` only of tasks and pools).
 With `pin=:off`, also, `pin` only holds for tasks and pools, which
 still end with their block, as a `spawn` does: a pinned table, function,
 or native value is a plain name, released by its counts, and a pinned
@@ -729,7 +729,7 @@ thread, and in a program built with no threads, they do nothing.
 A thread has no `pin`, also in a function that it calls, and makes no tag
 (`to.tag`).
 A frozen value pinned to a block may go by `&x`: if the block ends while
-the thread still runs (an abort), the value is dead for the program, but
+the thread still runs (an abort), the value is void for the program, but
 the thread reads it until it ends.
 An abort of the task does not wait for the thread: the program goes on at
 once, and the thread stops at its next step of a loop or call, or, if it is
@@ -1342,7 +1342,7 @@ finds the entry `k`: a key is read with `a_tagz("k")`.
 A value that comes from the program may be a [slice](#slices) of bytes,
 which has no text of its own for C (no `NUL` at its end): a native reads
 text with `a_bytes_c(v, &s)`, which gives the text of bytes ended by a `NUL`,
-and an error for a slice, for dead bytes, or for any other value:
+and an error for a slice, for void bytes, or for any other value:
 
 ````
 ```:prelude.c
@@ -2866,7 +2866,7 @@ func f (o) {
     do {
         pin x = o       ;; ERROR: invalid pin : table named at ...
     }
-    print(o@0)          ;; the name `o` would see a dead table
+    print(o@0)          ;; the name `o` would see a void table
 }
 f([7])
 ```
@@ -3138,7 +3138,7 @@ do {                                ;; a map
     set :out hud.enemy = e          ;; a table outside refers to it
     <...>
 }                                   ;; the enemy is aborted, and out of scope
-print(hud.enemy ?? ::dead::)        ;; --> true
+print(hud.enemy ?? ::void::)        ;; --> true
 ```
 
 The place may be a field or an index of a table, the next index of a
@@ -3208,7 +3208,7 @@ or a `var` is a compile error (`invalid unpin : expected pin variable`).
 
 Without `unpin`, a value that leaves is copied: `data.copy(lvl.head.name)`.
 
-#### Dead Values
+#### Void Values
 
 A task ends in two steps:
 
@@ -3217,20 +3217,20 @@ A task ends in two steps:
   While it is in scope, its fields and its final value remain:
   `t.x`, and `await t`, which returns at once.
 - It leaves its scope: the block that the task is attached to terminates.
-  The task is dead (`t ?? ::dead::`): its fields and its final value are
+  The task is void (`t ?? ::void::`): its fields and its final value are
   gone, and only a place written with `set :out` may still refer to it.
 
 A pool and pinned data have the second step only: when their block
 terminates, a pool is aborted, and data is finalized.
 
-The type of a value is constant: a dead value keeps the type of its kind
-(a dead table is still a `:table`), and a use of what it held is an
+The type of a value is constant: a void value keeps the type of its kind
+(a void table is still a `:table`), and a use of what it held is an
 error.
-Its state is tested apart, with the goto tag `::dead::`, reserved as
-`::done::`: `v ?? ::dead::` tests whether any value is dead, as
-`is.dead(v)`.
-A test of `::done::` on a dead task is an error
-(`invalid ?? : unexpected dead task`), as is `data.status(t)`.
+Its state is tested apart, with the goto tag `::void::`, reserved as
+`::done::` (neither is a valid label): `v ?? ::void::` tests whether any value is void, as
+`is.void(v)`.
+A test of `::done::` on a void task is an error
+(`invalid ?? : unexpected void task`), as is `data.status(t)`.
 
 A reference to a value whose block terminated remains valid, and what the
 value held is gone:
@@ -3241,21 +3241,21 @@ value held is gone:
   returns at once: a task with its final value, which is gone out of its
   scope, a pool as a drained one, and any other value with itself.
 - A use of what the value held raises an error, such as
-  `invalid access : dead table pinned at prog.atm:10`, with the line of the
+  `invalid access : void table pinned at prog.atm:10`, with the line of the
   pin: the fields and the final value of a task that is out of scope, an
-  index, an assignment to a field, a length or an iteration of a dead
-  table, a length, a concatenation, a conversion or a print of a dead
-  string, a call of a dead function, and an iteration of or a spawn into a
-  dead pool.
+  index, an assignment to a field, a length or an iteration of a void
+  table, a length, a concatenation, a conversion or a print of a void
+  string, a call of a void function, and an iteration of or a spawn into a
+  void pool.
 
 A name may refer to data of a task that it read through a field.
-If the task leaves its scope, the name refers to a dead value:
+If the task leaves its scope, the name refers to a void value:
 
 ```
 val bag = hud.enemy.bag             ;; a table that the enemy owns
 await :next_map                     ;; the map of the enemy terminates
-print(bag ?? ::dead::, bag ?? :table)   ;; --> true, true
-print(#bag)                         ;; ERROR: invalid access : dead table ...
+print(bag ?? ::void::, bag ?? :table)   ;; --> true, true
+print(#bag)                         ;; ERROR: invalid access : void table ...
 ```
 
 #### Where
@@ -3711,7 +3711,7 @@ function of the library [`is`](#is):
 - `is.type(a, b)`: `b` is `type(a)`, or a "dot prefix" of it (e.g.,
   `[] ?? :table`, `1 ?? :number`, `1 ?? :number.integer`); the type of a
   value is constant, and its state is tested with the reserved goto tags
-  `::dead::` (any value, `is.dead`) and `::done::` (a task)
+  `::void::` (any value, `is.void`) and `::done::` (a task)
 - `is.tag(a, b)`: `b` is "dot prefix" of `tag(a)` (e.g., `:X.Y [] ?? :X`, and
   `f ?? :X` for a function `func f :X.Y (...)`)
 - `is.under(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
@@ -5938,7 +5938,7 @@ Errors:
   a level with no label before it
 - `invalid path : incomplete path` (`data.at`): a trail is at a label of a
   level with no label before it
-- `invalid label : 'done' is reserved`
+- `invalid label : 'done' is reserved` (also `'void'`)
 - `invalid label : 'x' is already declared`: another label of the task or
   function has the same name
 - `invalid label : unexpected defer` (or `lambda`, `enclosing block`): a
@@ -6028,8 +6028,8 @@ The examples of this manual assume that the modules they use are imported.
   a slice the kind of its base: `slice.table` or `slice.bytes`.
   The type of a value is constant: the state of a task is
   `data.status(t)` (`:running`, `:suspended`, `:done`) or `t ?? ::done::`,
-  and a [dead value](#dead-values), whose block terminated, keeps its type
-  and is tested with `v ?? ::dead::`.
+  and a [void value](#void-values), whose block terminated, keeps its type
+  and is tested with `v ?? ::void::`.
   A type is tested with `??` or [`is.type`](#is), which accept the subtypes:
   `v ?? :xtask`, `1 ?? :number`
 - `tag(v)`: the [tag](#hierarchical-tags) of `v`, or `nil`
@@ -6537,8 +6537,8 @@ true, and `s ?? :table` and `s ?? :bytes` are false.
   count, and, when the base is pinned, it does not leave the block of the pin.
   It may not be frozen (`data.freeze(s)` is an error), nor is it a constant
   (`&s` is an error).
-- A slice whose base is [dead](#dead-values), or that is itself, is dead
-  (`s ?? ::dead::`), and keeps its type.
+- A slice whose base is [void](#void-values), or that is itself, is void
+  (`s ?? ::void::`), and keeps its type.
 - A copy is `data.copy(s)`: bytes for a slice of bytes, and a table for a
   slice of a table, deep.
   `data.copy("") ++ s` (bytes) and `[] ++ s` (a table) also copy.
@@ -6604,7 +6604,7 @@ and writes and reads them as text.
 - `data.at(t)`: the path of a [`goto`](#goto) to where the task `t` is, or
   `::done::` if it ended; `data.at(t, p)`: whether `t` is at the path `p`
 - `data.status(t)`: the state of the task `t` in its scope: `:running`,
-  `:suspended` or `:done`; an error on a [dead](#dead-values) task
+  `:suspended` or `:done`; an error on a [void](#void-values) task
 
 ### Load and Dump
 
@@ -6801,8 +6801,8 @@ Two are primitive:
 - `is.deep(a, b)`: deep equality: `a` and `b` are the same value
   (`raw.equal`), or have the same type and are strings with the same bytes,
   or tables with the same tag and the same fields, each `is.deep`
-- `is.dead(v)`: the block of `v` terminated (a [dead value](#dead-values)),
-  as `v ?? ::dead::`
+- `is.void(v)`: the block of `v` terminated (a [void value](#void-values)),
+  as `v ?? ::void::`
 
 ```
 is.deep([1,[2]], [1,[2]])       ;; --> true
@@ -6865,7 +6865,7 @@ end of a block, or a [label](#goto) of a task:
 ```
 func is.match (v, x) {
     ifs {
-        x == ::dead::         => is.dead(v)
+        x == ::void::         => is.void(v)
         type(x) == :tag.goto  => data.at(v, x)
         else                  => is.type(v, x) || is.tag(v, x) || is.under(v, x)
     }

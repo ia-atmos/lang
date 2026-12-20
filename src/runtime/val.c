@@ -93,9 +93,9 @@ AStatus a_err_fin (AVal v) {
                        (v.type == A_TASKS) ? "pool" : a_typename(v);
     uint32_t lin = v.u.o->lin;
     if (lin == 0) {
-        return a_error("invalid access : dead %s", type);
+        return a_error("invalid access : void %s", type);
     }
-    return a_error("invalid access : dead %s pinned at %s:%d",
+    return a_error("invalid access : void %s pinned at %s:%d",
         type, atm_files[A_LIN_FILE(lin)], (int)A_LIN_LINE(lin));
 }
 
@@ -1247,7 +1247,7 @@ int a_is_dead (AVal v) {
 // The name of the type with its subtype, which is constant (atmos-tag#9):
 // a number is `number.integer` or `number.float` (atmos-libs#18a), a
 // slice `slice.bytes` or `slice.table` (atmos-slices#10), a goto tag
-// `tag.goto`. A dead value keeps its type (`v ?? :dead`, is.dead).
+// `tag.goto`. A void value keeps its type (`v ?? ::void::`, is.void).
 const char* a_typename_sub (AVal v) {
     uint32_t c = a_type_code(v);
     for (size_t k=0; k<NTYPES; k++) {

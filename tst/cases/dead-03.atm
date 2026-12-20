@@ -1,0 +1,7 @@
+;; `::dead::` is a label as any other since ::void:: (2026-12-20)
+task T () {
+    ::dead::
+    await :x
+}
+pin t = spawn T()
+print(t ?? ::dead::, t ?? ::void::)

@@ -1,4 +1,4 @@
-;; `::dead::` is the state of any value, and `data.status` that of a task
+;; `::void::` is the state of any value, and `data.status` that of a task
 ;; in scope (atmos-tag#9): the type of a value is constant
 import data
 task T () { await :x }
@@ -6,10 +6,10 @@ var y
 do {
     pin t = spawn T()
     set :out y = t
-    print(type(t), data.status(t), t ?? ::dead::, [] ?? ::dead::, t ?? ::done::)
+    print(type(t), data.status(t), t ?? ::void::, [] ?? ::void::, t ?? ::done::)
     emit :x
-    print(type(t), data.status(t), t ?? ::done::, 10 !? ::dead::)
+    print(type(t), data.status(t), t ?? ::done::, 10 !? ::void::)
 }
-print(type(y), y ?? ::dead::, y ?? :xtask)
+print(type(y), y ?? ::void::, y ?? :xtask)
 print(catch true { data.status(y) })
 print(catch true { y ?? ::done:: })

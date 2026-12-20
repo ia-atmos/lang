@@ -188,8 +188,9 @@ int a_is (AVal v, AVal x) {
 // errors.
 static AStatus match (int* ok, AVal v, AVal x, const char* op) {
     AStr* xs = (x.type >> 3 == A_TAG >> 3) ? A_TAG_OF(x) : NULL;
-    if (xs!=NULL && xs->len==8 && !memcmp(xs->s,"::dead::",8)) {
-        // the state of any value, reserved as `::done::` (atmos-tag#9)
+    if (xs!=NULL && xs->len==8 && !memcmp(xs->s,"::void::",8)) {
+        // the state of any value, reserved as `::done::` (atmos-tag#9;
+        // `::dead::` before 2026-12-20)
         *ok = a_is_dead(v);
     } else if (A_GTAG_IS(x)) {
         if (a_task_at(v, x, op, ok) != A_OK) {

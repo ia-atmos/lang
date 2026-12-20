@@ -1,5 +1,5 @@
 :xtask	:suspended	false	false	false
 :xtask	:done	true	true
 :xtask	true	true
-false	invalid status : unexpected dead task
-false	invalid ?? : unexpected dead task
+false	invalid status : unexpected void task
+false	invalid ?? : unexpected void task
