@@ -2479,3 +2479,8 @@ Case status-01; dead-02 updated. Merged on the author's "sim" (dc730d30).
 Gate: asan make test 0 fail (19 fsanitize), test-cfgs 96; TSan 18
 programs, 0 warnings, same output; callgrind p and q equal to tend;
 port compile identical to tend.
+
+## 2026-12-20: IDIOMS until-in-loop removed (the author)
+Branch claude/idioms-drop-until (atmos-idioms, 60b30792): the entry and
+its sample line go, since `watching true` is a compile error since tend.
+Merged on the author's "sim" (94e29641); make test-idioms ok, 23 rules.
