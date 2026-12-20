@@ -185,7 +185,7 @@ hi def link atmosByte         Character
 hi def link atmosEscape       SpecialChar
 hi def link atmosString       String
 hi def link atmosFrozen       Special
-hi def link atmosLabel        Label
+hi def link atmosLabel        atmosTag
 hi def link atmosNatDelim     PreProc
 hi def link atmosNatKind      PreProc
 hi def link atmosNatVar       Identifier
