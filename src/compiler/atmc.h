@@ -305,7 +305,8 @@ struct Expr {
         struct { Expr* e; int shr; Expr* mv; }          uno;
         struct { Expr* e1; Expr* e2; }                  bin;
         // sp: set by the resolver
-        struct { Expr* f; List es; Special sp; }        call;
+        // gdone: a `goto ::done::`, the `return` of a task
+        struct { Expr* f; List es; Special sp; int gdone; } call;
         struct { Expr* e; }                             parens;
         struct { List es; }                             list;
         struct { List dcls; Expr* e; }                  where;

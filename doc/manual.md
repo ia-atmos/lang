@@ -5773,6 +5773,11 @@ It prints, and `data.dump` writes it, as `::x::`, and `data.load` reads it
 back; `::x:: ?? :tag` holds, and `::x::` is not equal to `:x`.
 A plain tag, as `:x`, never names a label: `goto :x` is an error.
 
+The goto tag `::done::` names the end of a task: `goto ::done::` is
+`return` with no value, so the task ends with `nil`, its `defer`s run, and
+`await @t ::done::` (as `await t`) wakes.
+It is valid in a task only, wherever a `return` is, and takes no elements.
+
 The value of a `goto` is the path of the jump, which is data: `nil`, which
 does not jump, a goto tag, or a pair of a goto tag and the table of the
 elements of the blocks of the statement after its label:
@@ -5925,7 +5930,7 @@ A clock, an `&&`, or a pipe of a pattern await again from their start.
 
 Errors:
 
-- `invalid goto : unknown label ::x::`
+- `invalid goto : unknown label ::x::`: also `goto ::done::` outside a task
 - `invalid goto : ::x:: is out of reach`: a declaration between the `goto`
   and the label, or before a label of a level
 - `invalid goto : unexpected elements for ::x::`, `invalid goto : ::x::

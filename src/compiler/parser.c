@@ -2733,6 +2733,18 @@ static Expr* parser_1_prim_ (void) {
     } else if (accept_str("goto")) {
         Expr* e = mk(E_GOTO, TK0);
         e->u.xgoto.e = parser();
+        // goto ::done::: the end of the task, a `return` with no value
+        Expr* v = e->u.xgoto.e;
+        if (v->tag==E_GTAG && !strcmp(v->tk.str,"done")) {
+            Tk tk = e->tk;
+            tk.tag = TK_KEY;
+            tk.str = "return";
+            tk.len = 6;
+            Expr* call = mk(E_CALL, v->tk);     // errors at `done`
+            call->u.call.f = mk(E_ACC, tk);
+            call->u.call.gdone = 1;
+            return call;
+        }
         return e;
 
     // defer { B }  |  defer { :exit {...} }
