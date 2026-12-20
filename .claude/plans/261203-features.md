@@ -919,3 +919,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - gdone merged (611b8899, the author's 'sim' in atmos-lang): goto ::done:: in a task is return with no value. MIGRATE 9f. sdl-flare group 5: 7022c4d (12 ?? back, 2 is.order, 8 until; 38 traces), repinning env-sdl bef47dc.
 - Migration group 5 done: env-sdl bef47dc, sdl-flare 73427dd (repinned env-sdl; 38 traces), sdl-pingus 4879a5a (5 ?? back, 1 is.order, 49 until/while; port traces unchanged). All plain+ASAN, test-idioms 0.
 - gdlab merged (3168730e, the author's 'sim' in atmos-lang): ::done:: allowed as the last statement of a task. MIGRATE 9f. tend on hold (the author simplifies the rule).
+- The author: task states as hierarchical tags (running, running.stacked, awaiting, awaiting.muted, running.muted, running.stacked.muted, done); option b; sent to atmos-lang to evaluate. Group 6 on hold until he says language changes are settled.
