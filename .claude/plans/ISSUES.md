@@ -2440,3 +2440,14 @@ defer, unlike a plain goto). Manual section Goto and its error list;
 cases goto-done-01, goto-err-32. Merged on the author's "sim"
 (611b8899). Gate: asan make test 0 fail (19 fsanitize), test-cfgs 96;
 port compile identical (compiler only: no TSan, no callgrind).
+
+## 2026-12-20: `::done::` by hand as the last statement of a task (the author)
+The label `::done::` may be written as the last statement of the body of
+a task, where the task ends anyway (the author's "B"): labels.c drops it
+(done_last). Anywhere else, marked (`-> emit`), in a function or in a
+`spawn {}`, it stays reserved, with the new error "invalid label :
+'done' is reserved : only as the last statement of a task" (confirmed by
+the author). Manual section Goto; cases goto-done-02, goto-err-33,
+goto-err-28 (new text). Merged on the author's "sim" (3168730e). Gate:
+asan make test 0 fail (19 fsanitize), test-cfgs 96 (compiler only: no
+TSan, no callgrind).
