@@ -3302,10 +3302,11 @@ static const char* gen_task (Proto* p, Var** pars, int npar, List* body,
     const char* desc = p->module ? xfmt("atm_M_%s", MODS[p->mod].name) :
         xfmt("atm_P%d", p->lid);
     buf_add(c, xfmt(
-        "%sconst AProto %s = { %d, %d, %d, %d, atm_P%d_T, %d, %s };\n\n",
+        "%sconst AProto %s = { %d, %d, %d, %d, atm_P%d_T, %d, %s, %d };\n\n",
         p->module ? "" : "static ", desc,
         (u.nslots > 0) ? u.nslots : 1, npar, p->dots, u.ntrs, p->lid,
-        p->nlabels, (p->nlabels > 0) ? xfmt("atm_L%d", p->lid) : "NULL"));
+        p->nlabels, (p->nlabels > 0) ? xfmt("atm_L%d", p->lid) : "NULL",
+        p->blk_own));
     return desc;
 }
 

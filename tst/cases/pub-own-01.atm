@@ -1,0 +1,38 @@
+;; option B (the author, 2026-12-20): inside a `spawn {...}` block, pinned
+;; or not, `pub` is its owner; a pinned block keeps its own tag, labels and
+;; handle; a task literal has its own pub
+import data
+task O () {
+    set pub.rect = 10
+    pin d = spawn :D {
+        ;; the owner's fields and tag
+        print(:d, pub.rect, tag(pub), data.status(pub))
+        set pub.seen = :d
+        pin e = spawn {
+            ;; transitive: still the owner
+            print(:e, pub.rect)
+        }
+        await :go
+        ::mid::
+        ;; reached by an emit at the block
+        await :x
+        print(:x)
+    }
+    print(:o, pub.seen, tag(d))
+    pin k = spawn (task () {
+        ;; a task literal: its own pub
+        print(:k, pub.rect)
+        await :never
+    })()
+    await :check
+    ;; the labels are the block's
+    print(:at, d ?? ::mid::, data.at(d))
+    emit @d (:x)
+    await d
+    print(:done, d ?? ::done::)
+    await :never
+}
+pin o = spawn :O O()
+print(:top, tag(o), o.seen)
+emit :go
+emit :check

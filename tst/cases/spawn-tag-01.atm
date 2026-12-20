@@ -29,7 +29,8 @@ val m = [T=T]
 pin u = spawn :M m.T()
 pin v = spawn :N (m.T)()
 print(tag(u), tag(v))
-;; a block promoted to a task
+;; a block promoted to a task: the tag is its own, but `pub` inside it
+;; is its owner (option B), none at the top level
 pin b = spawn :B {
     print(:in, tag(pub))
     await :x

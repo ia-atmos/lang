@@ -13,10 +13,11 @@ spawn {
         print(:any, e, dx, dy)
     }
 }
-pin t = spawn {
+;; a task literal: its own pub (a block's pub is its owner)
+pin t = spawn (task () {
     loop e, dx, dy on @pub :move {
         print(:at, e, dx, dy)
     }
-}
+})()
 `st = move(a_nil(), 1, 2);`
 `st = move($t, 3, 4);`

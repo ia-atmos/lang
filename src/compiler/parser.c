@@ -1247,7 +1247,8 @@ static Expr* parser_dcl (void) {
         if (spw->tag == E_SPAWN_BLK) {
             // pin t = spawn {...}, also as `pin t = context X, spawn {...}`:
             // the block is promoted to an anonymous task with its own
-            // identity
+            // identity, but `pub` inside it is still its owner (option B,
+            // the author, 2026-12-20)
             if (strcmp(dcl->tk.str, "pin")) {
                 err(dcl->tk,
                     "invalid assignment : unexpected transparent task");
@@ -1255,6 +1256,7 @@ static Expr* parser_dcl (void) {
             Expr* p = mk(E_PROTO, spw->tk);
             p->u.proto.task = 1;
             p->u.proto.blk  = spw->u.sblk.blk;
+            p->u.proto.blk_own = 1;
             Expr* e = mk(E_SPAWN, spw->tk);
             e->u.spawn.f   = p;
             e->u.spawn.tag = spw->u.sblk.tag;

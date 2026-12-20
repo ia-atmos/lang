@@ -367,7 +367,7 @@ struct Expr {
         // tag: `func f :T ()`, `\:T {}` (atmos-lang#180), `str` NULL for none
         // thread: the function of `thread () {...}` (atmos-threads)
         struct { int task; int dots; int n; Tk* pars; Expr* blk; int inl;
-                 Tk tag; int thread; }
+                 Tk tag; int thread; int blk_own; }
                                                         proto;
     } u;
 };
@@ -525,6 +525,9 @@ struct Proto {
     int    dots;
     // task prototype (or the main chunk): may await
     int    task;
+    // a `pin t = spawn {...}` block promoted to a task: `pub` inside it
+    // is its owner (option B, the author, 2026-12-20)
+    int    blk_own;
     // variable that names the function, if `val func f`: inside the
     // body it is the function itself, not a capture
     Var*   self;

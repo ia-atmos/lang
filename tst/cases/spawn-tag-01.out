@@ -13,7 +13,7 @@
 :in	:M
 :in	:N
 :M	:N
-:in	:B
+:in	nil
 :B
 :out	:L
 :out	:P.a

@@ -2025,14 +2025,18 @@ It supports the following formats:
 - `spawn @ts T(...)` receives an additional pool to hold the task.
 - `spawn { ... }` starts a block as a **transparent task** with no associated
   reference.
-- `pin t = spawn { ... }` promotes the block to a normal task, attaching it to
-  the [local](#local-variables) `t`.
+- `pin t = spawn { ... }` promotes the block to a task with a reference,
+  attaching it to the [local](#local-variables) `t`, which may be muted,
+  aborted, awaited and aimed at (`emit @t`). Its `pub` is still its owner,
+  as in any block (see below).
 
 A tag after `spawn` (and after `@ts`) is the [tag](#hierarchical-tags) of
 the new instance, which is born with it, before its body runs:
 `spawn :L T(...)`, `spawn @ts :L T(...)`, `pin t = spawn :L { ... }`.
-Inside, `tag(pub)` gives `:L` already in the first step; with no tag, the
-instance takes the tag of its prototype.
+Inside a task, `tag(pub)` gives `:L` already in the first step; with no
+tag, the instance takes the tag of its prototype. Inside a block, as `pin t
+= spawn :L { ... }`, `pub` is the owner: `tag(t)` is `:L`, `tag(pub)` the
+tag of the owner.
 Only that instance takes it, not the tasks that it spawns.
 A transparent task has no reference, so `spawn :L { ... }` with no `pin` is
 the error `invalid spawn : unexpected tag`.
@@ -2052,7 +2056,14 @@ Inside a task, `pub` evaluates to the currently running (non-transparent)
 task instance: its [fields](#fields) (`pub.x`), its place
 (`emit @pub :X`, see [Events at a place](#events-at-a-place)), and the task as
 a value (`spawn Kid(pub)`, `tag(pub)`).
-Inside a transparent task, as `spawn {...}`, `pub` is its owner.
+Inside a block, as `spawn {...}`, `pub` is its owner, also when the block is
+pinned (`pin t = spawn {...}`), and through nested blocks: a block never has
+a `pub` of its own. A block that needs one is a task literal:
+`pin t = spawn (task () {...})()`.
+A pinned block keeps its own tag, [labels](#goto) and reference: `t ?? ::x::`,
+`data.at(t)`, a `goto` inside it, and its end, `goto ::done::` included, are
+the block's, while `pub` inside it speaks of the owner (`pub ?? ::x::`,
+`data.at(pub)`).
 The keyword `task` only declares a prototype.
 
 Examples:
