@@ -52,7 +52,7 @@ page before porting anything with phases, modes or states.
    after every `await`.
 4. **Lifetime is scope.** What belongs to a phase is spawned, pinned and
    ended inside it. A `defer` undoes it. A flag that says "still alive" is
-   the task itself (`await t`, `t ?? ::done::`, and `t ?? ::dead::` once
+   the task itself (`await t`, `t ?? ::done::`, and `t ?? ::void::` once
    it left its scope).
 5. **One step, one place.** A per-frame step is an `await` in the stretch
    that needs it. It is not a central loop that dispatches on a state.
