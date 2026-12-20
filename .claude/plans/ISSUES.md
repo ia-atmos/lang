@@ -2417,3 +2417,16 @@ env-ray 4, ray-lessmilk 2, sdl-tux 1), env-sdl tst/texts.out 10 lines.
 Merged on the author's "sim" (96d3a579). Gate: asan make test 0 fail (19
 fsanitize; cases 1032), test-cfgs 96; TSan 0 warnings (17 thread
 programs); callgrind p/q = main; port compile identical.
+
+## 2026-12-20: `until c` lost the event after a `return` (sdl-flare)
+Reported by sdl-flare in its migration (via atmos): `val p = await :X
+until ok(it)` gave nil when `ok` left by `return`. The plain predicate of
+PT_PIPE ran with the event in the runtime payload, which the `return`
+replaced. pred() in task.c now saves the payload around the call
+(dropped if the predicate raises). Affected: await/while/loop on with
+until; not watching (no value), await lock (no pattern predicate), nor
+`-> filter`. Cases await-until-02, thread-91. Until bench +1.7% (still
+-15% against the filter). Merged on the author's "sim" (ae219ca6). Gate:
+asan make test 0 fail (19 fsanitize; cases 1034), test-cfgs 96; TSan 0
+warnings (18 programs; thread-84 differed once in output, 10 reruns
+identical); callgrind p/q = main.
