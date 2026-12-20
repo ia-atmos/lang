@@ -4899,7 +4899,8 @@ A task already past the label, or one that ended, does not hold:
 `await <@t ::fly:: || t>` is "crossed or ended".
 A label gives nothing.
 The goto tag `::done::` is the end of the task: `await @t ::done::` is
-`await t`, and `done` is not a valid label.
+`await t`, and `done` is a label only as the last statement of a task
+(see [Goto](#goto)).
 A plain `await :fly`, or `await @t :fly`, does not see a label: `:fly` is an
 event, also `:done`.
 
@@ -5777,6 +5778,10 @@ The goto tag `::done::` names the end of a task: `goto ::done::` is
 `return` with no value, so the task ends with `nil`, its `defer`s run, and
 `await @t ::done::` (as `await t`) wakes.
 It is valid in a task only, wherever a `return` is, and takes no elements.
+The label `::done::` may also be written by hand, as the last statement of
+the body of a task, where the task ends anyway: it marks the end that a
+`goto ::done::` jumps to.
+Anywhere else, and marked (`::done:: -> emit`), `done` is reserved.
 
 The value of a `goto` is the path of the jump, which is data: `nil`, which
 does not jump, a goto tag, or a pair of a goto tag and the table of the
