@@ -324,14 +324,17 @@ longer confused with `::done::`. No hint for the old names.
 The author (2026-12-20): an await names what it awaits, and the end of a
 task awaited by one trail goes only to it.
 
-1. `await true`, `await(true)`, `watching true`, `every true` and `true`
-   inside `< >` are the compile error `invalid await : unexpected true`;
+1. `await true`, `await(true)`, `watching true`, `every true`, `loop e
+   on true` and `true` inside `< >` are the compile error `invalid await : unexpected true`;
    a `true` that comes as data raises the same at run time. `await false`
    stays. Write what the code awaits: a tag (`await :X`), several (`await
    <:X || :Y>`), any table (`await []`), any tag (`await :tag`), any task
-   end (`await :xtask`), the events of a mute (`await :mute`). Sites on
-   pd8m (2026-12-20): none. Pattern:
-   `(await|watching|every)\s*\(?\s*true\b`
+   end (`await :xtask`), the events of a mute (`await :mute`). For
+   `loop e on true` (every event), write the kinds it tests (`loop e on
+   :key`) or `loop e on <[] || :tag>`. Sites (2026-12-20): sdl-flare 1
+   (`tst/engine.atm`, `loop e on true`), env-pico 1
+   (`exs/storm/rain.atm`, `watching true -> filter`). Pattern:
+   `\b(await|watching|every)\s*\(?\s*true\b|\bon\s+\(?true\b`
 2. **Silent**: `<!p>` no longer sees the end of a task that one trail
    awaits (it goes only to that trail), nor of a task that no one awaits
    (it goes nowhere). It sees the end only when it goes to all (two
