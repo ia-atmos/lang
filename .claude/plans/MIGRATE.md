@@ -287,6 +287,26 @@ author, 2026-12-19). Against a pin before 447ff1ff, the final state is:
 4. Not inside `< >` per alternative (deferred): `await <:X || :Y> until c`
    tests the whole pattern.
 
+## 9e. `::dead::` is `::void::` (void, 2026-12-20)
+
+The author (2026-12-20): the state of a value whose block ended is no
+longer confused with `::done::`. No hint for the old names.
+
+1. `::dead::` is `::void::`, and `is.dead(v)` is `is.void(v)`. An old
+   `v ?? ::dead::` is now a plain goto tag: on a task, an error (`::dead::
+   is no label of the task`, or a label named `dead`), on any other value
+   `invalid ?? : expected task`; `is.dead(v)` raises `invalid call :
+   expected function : got nil`. Sites on pd8m (2026-12-19): doom 4,
+   env-ray 4, ray-lessmilk 2, sdl-tux 1. Pattern: `::dead::|is\.dead\(`
+2. The texts: `invalid access : dead <kind> [pinned at ...]` is `invalid
+   access : void <kind> ...`, and `unexpected dead task` is `unexpected
+   void task`. Tests that match them: env-sdl `tst/texts.out` (10 lines;
+   its own "dead native" of env.atm is its choice). Pattern:
+   `invalid access : dead|unexpected dead task`
+3. `void` is no valid label (`invalid label : 'void' is reserved`), as
+   `done`; `dead` is a label as any other.
+4. Unchanged: `v ?? :dead` (a plain tag) stays always false (8.2).
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
@@ -309,11 +329,12 @@ author, 2026-12-19). Against a pin before 447ff1ff, the final state is:
    check of the MUST idioms, for step 3 of the ports.
 
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
-   (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1.
+   (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1, 9e.3.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
    8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, and 10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
-   5.9, 5.10, 6.3, 8.4, 8.8, 9.3, 9.4 and 9c.2.
+   5.9, 5.10, 6.3, 8.4, 8.8, 9.3, 9.4, 9c.2 and 9e.1 (search its pattern
+   too); expected outputs change with 9e.2.
 4. Suite identical, plain and ASAN; or explain each difference.
 5. Small commits; report to `atmos` once: the commit, the number of sites,
    the result.

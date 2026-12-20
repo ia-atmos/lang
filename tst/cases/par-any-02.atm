@@ -14,7 +14,7 @@ val e = par :any {
     emit :go
     await(false)
 }
-print(:e, e ?? ::dead::)
+print(:e, e ?? ::void::)
 
 ;; a destination that takes them all
 print(catch true {
@@ -26,5 +26,5 @@ print(catch true {
         emit :go
         await(false)
     }
-    print(a ?? ::dead::, b)
+    print(a ?? ::void::, b)
 })

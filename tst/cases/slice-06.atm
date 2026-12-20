@@ -13,7 +13,7 @@ spawn {
     val w = g.t.s@(0, 2)
     print(type(v), type(w), v, w)
     await :go
-    print(type(v), type(w), v ?? ::dead::, w ?? ::dead:: && w ?? :slice.bytes, v ?? :slice)
+    print(type(v), type(w), v ?? ::void::, w ?? ::void:: && w ?? :slice.bytes, v ?? :slice)
     print((await v) == v)
     print(catch true { #v })
     print(catch true { v@0 })

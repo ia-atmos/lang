@@ -1,0 +1,1 @@
+goto-err-31.atm : line 3 : near 'void' : invalid label : 'void' is reserved

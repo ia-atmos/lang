@@ -1,0 +1,5 @@
+;; "void" is the state of a value whose block ended, no label (2026-12-20)
+task T () {
+    ::void::
+    await :x
+}
