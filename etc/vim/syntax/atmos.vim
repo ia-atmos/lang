@@ -43,15 +43,15 @@ syn keyword atmosRepeat       loop while until break skip
 syn keyword atmosException    catch throw
 syn keyword atmosInclude      import
 syn keyword atmosDecl         val var pin unpin func task tasks
-syn keyword atmosDecl         move share unshare
+syn keyword atmosDecl         move
 syn keyword atmosStatement    abort await context defer do emit escape in
 syn keyword atmosStatement    mute on par return set solo spawn stage test
-syn keyword atmosStatement    thread lock goto watching where with
+syn keyword atmosStatement    thread lock monitor unmonitor goto watching where with
 syn keyword atmosBoolean      true false
 syn keyword atmosNil          nil
 
-" implicit names: parameter of a lambda, parents
-syn keyword atmosImplicit     it super Super
+" implicit names: parameter of a lambda, the running task, parents
+syn keyword atmosImplicit     it pub super Super
 
 " name of a declared function or task: func f (...), task T.x :X (...)
 syn match   atmosFuncName     '\%(\<\%(func\|task\)\s\+\)\@<=\h\w*\%(\.\h\w*\)*'
@@ -75,8 +75,8 @@ let s:std = {
     \ 'io':     'close lines open read write',
     \ 'os':     'clock date exit getenv remove time',
     \ 'to':     'bytes number string stringf table tag vector',
-    \ 'is':     'deep dot in sub sup tag type',
-    \ 'data':   'copy dump freeze load loadx path unfreeze',
+    \ 'is':     'deep in match order over tag type under void',
+    \ 'data':   'at copy dump freeze load loadx status unfreeze',
     \ 'raw':    'equal print to.bytes to.number to.string to.stringf to.table to.tag to.vector',
     \ 'bit':    'and not or shl shr xor',
     \ }
