@@ -920,3 +920,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - Migration group 5 done: env-sdl bef47dc, sdl-flare 73427dd (repinned env-sdl; 38 traces), sdl-pingus 4879a5a (5 ?? back, 1 is.order, 49 until/while; port traces unchanged). All plain+ASAN, test-idioms 0.
 - gdlab merged (3168730e, the author's 'sim' in atmos-lang): ::done:: allowed as the last statement of a task. MIGRATE 9f. tend on hold (the author simplifies the rule).
 - The author: task states as hierarchical tags (running, running.stacked, awaiting, awaiting.muted, running.muted, running.stacked.muted, done); option b; sent to atmos-lang to evaluate. Group 6 on hold until he says language changes are settled.
+- The author: data.status gives :running, :running.stacked, :awaiting, :done; second value :muted or nil; read from the resume stack (fixes the par-branch defect); :suspended silent rename. Sent to atmos-lang to implement.
