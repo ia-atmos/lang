@@ -1,0 +1,15 @@
+;; ::done:: by hand, as the last statement of a task: the end of a goto
+task T () {
+    defer {
+        print(:defer)
+    }
+    await :x
+    if true {
+        goto ::done::
+    }
+    print(:no)
+    ::done::
+}
+val t = spawn T()
+emit :x
+print(t ?? ::done::)

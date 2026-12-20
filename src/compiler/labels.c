@@ -138,8 +138,26 @@ static void walk_no (Expr* blk, const char* no) {
     NO = o;
 }
 
+// `::done::` as the last statement of the body of a task is the end of
+// the task written by hand, which is already its last label: it goes.
+// Anywhere else, it is reserved.
+static void done_last (Proto* p, Expr* blk) {
+    if (p==NULL || !p->task || blk==NULL || blk->tag!=E_BLOCK) {
+        return;
+    }
+    List* es = &blk->u.block.es;
+    if (es->n == 0) {
+        return;
+    }
+    Expr* x = es->v[es->n-1];
+    if (x->tag==E_LABEL && !x->u.label.emit && !strcmp(x->tk.str,"done")) {
+        es->n--;
+    }
+}
+
 // A function: its labels are its own.
 static void walk_fun (Proto* p, Expr* blk) {
+    done_last(p, blk);
     Proto* o = P;
     const char* no = NO;
     P  = p;
@@ -616,7 +634,11 @@ static void walk_block (Expr* blk, LBlk* upb, int hold, int up, int elem) {
         }
         // the end of a task is its last label (atmos-goto D29)
         // and `::void::` the state of a value whose block ended
-        if (!strcmp(x->tk.str, "done") || !strcmp(x->tk.str, "void")) {
+        if (!strcmp(x->tk.str, "done")) {
+            err(x->tk, "invalid label : 'done' is reserved : "
+                "only as the last statement of a task");
+        }
+        if (!strcmp(x->tk.str, "void")) {
             err(x->tk, "invalid label : '%s' is reserved", x->tk.str);
         }
         if (P == NULL) {

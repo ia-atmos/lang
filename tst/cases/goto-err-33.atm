@@ -1,0 +1,6 @@
+;; ::done:: is not marked: the end of a task already emits
+task T () {
+    await :x
+    ::done:: -> emit
+}
+print(:ok)

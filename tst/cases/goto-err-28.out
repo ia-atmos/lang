@@ -1,1 +1,1 @@
-goto-err-28.atm : line 3 : near 'done' : invalid label : 'done' is reserved
+goto-err-28.atm : line 3 : near 'done' : invalid label : 'done' is reserved : only as the last statement of a task

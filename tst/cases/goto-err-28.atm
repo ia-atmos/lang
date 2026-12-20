@@ -1,4 +1,4 @@
-;; "done" is the end of a task, no label (atmos-goto D29)
+;; "done" is the end of a task: a label only as its last statement
 task T () {
     ::done::
     await :x
