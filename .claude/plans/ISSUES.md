@@ -2484,3 +2484,17 @@ port compile identical to tend.
 Branch claude/idioms-drop-until (atmos-idioms, 60b30792): the entry and
 its sample line go, since `watching true` is a compile error since tend.
 Merged on the author's "sim" (94e29641); make test-idioms ok, 23 rules.
+
+## 2026-12-20: a `spawn {}` block never has a `pub` of its own (the author, option B)
+Inside a pinned block (`pin t = spawn {...}`), `pub` is its owner, as in
+an unpinned one: the task that spawned it, past nested blocks (task_new
+keeps it in `ATask.owner`, one reference; `a_pub_task` serves `a_me` and
+`set pub`). The block keeps its tag, labels (`t ?? ::x::`, `data.at(t)`,
+`goto`), reference and end. A task literal has its own pub: `pin t =
+spawn (task () {...})()`; `spawn task () {...} ()` stays an error (the
+author's "6A"). Fixes the env-pico birds-09 trap. MIGRATE 9i.1 (Silent,
+no port sites in 28 pinned blocks). Cases pub-own-01, spawn-tag-01,
+native-emit-n-01, golden 0343. Merged on the author's "sim" (0c32c42b).
+Gate: asan make test 0 fail (19 fsanitize), test-cfgs 96; TSan 18
+programs, 0 warnings, same output; callgrind p and q unchanged; port
+compile identical.
