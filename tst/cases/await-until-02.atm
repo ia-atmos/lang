@@ -1,0 +1,33 @@
+;; a `return` in a function that the condition calls keeps the event
+;; (sdl-flare, 2026-12-20)
+val func ok (p) {
+    if p.k == 2 {
+        return true
+    }
+    false
+}
+spawn {
+    val p = await :X until ok(it)
+    print(:until, p)
+}
+spawn {
+    val p = await :X while !ok(it)
+    print(:while, p)
+}
+spawn {
+    val p = await :X -> filter \{ ok(it) }
+    print(:filter, p)
+}
+spawn {
+    loop e on :X until ok(e) {
+        print(:loop, e)
+    }
+}
+spawn {
+    watching :X until ok(it) {
+        await :never
+    }
+    print(:watching)
+}
+emit :X [k=1]
+emit :X [k=2]

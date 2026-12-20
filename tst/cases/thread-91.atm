@@ -1,0 +1,24 @@
+;; await lock until: a `return` in a function that the condition calls
+;; (sdl-flare, 2026-12-20)
+val func ok (m) {
+    if m.n > 0 {
+        return true
+    }
+    false
+}
+pin s = monitor [n=0]
+pin t = spawn {
+    val v = await lock s () until ok(s) {
+        s.n
+    }
+    print(:lock, v)
+}
+val r = thread (&s) {
+    lock s () {
+        set s.n = 7
+        emit s
+    }
+    :ok
+}
+await t
+print(r, unmonitor s)

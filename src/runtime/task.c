@@ -916,12 +916,19 @@ static AStatus pred (AVal f, int n, AVal* res) {
         a_settop(base);
         return st;
     }
+    // a plain predicate (`P until c`) runs code that may use the
+    // payload, as a `return` in a function that it calls: the values of
+    // the event stay aside meanwhile (sdl-flare, 2026-12-20)
+    APay sv;
+    a_pay_save(&sv);
     AStatus st = a_call(f, base);
     if (st != A_OK) {
+        a_pay_drop(&sv);
         return st;
     }
     *res = a_nil();
     a_ret1(res, base);
+    a_pay_restore(&sv);
     return A_OK;
 }
 
