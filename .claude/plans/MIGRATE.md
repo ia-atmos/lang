@@ -307,6 +307,15 @@ longer confused with `::done::`. No hint for the old names.
    `done`; `dead` is a label as any other.
 4. Unchanged: `v ?? :dead` (a plain tag) stays always false (8.2).
 
+## 9f. `goto ::done::` (gdone 611b8899, 2026-12-20)
+
+1. New, no edit required: in a task, `goto ::done::` is `return` with no
+   value (defers run, `await t` wakes). Where a task ends at a label that
+   nobody reads only to be the target of a jump (`goto ::gone::` with
+   `::gone::` last), write `goto ::done::` and drop the label (env-pico
+   birds). Outside a task it is `invalid goto : unknown label ::done::`.
+   `::done::` stays reserved: no label `::done::`.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in

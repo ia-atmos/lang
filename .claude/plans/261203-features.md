@@ -916,3 +916,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - Migration group 3: env-ray febace4 (4 void, 21 until; 59/59 plain+ASAN), ray-lessmilk 9afe4fd (2 void, 42 until/while; 36/36); lessmilk asked to repin env-ray febace4.
 - Group 3 closed (lessmilk repinned env-ray febace4: 0fd403b). Migration group 5 sent: env-sdl, sdl-flare, sdl-pingus.
 - env-sdl group 5 done (bef47dc; void texts, 1 until; 46/46). BUG from sdl-flare: 'val p = await :X until f(it)' gives nil when f exits by return (lang 7044fc00); sent to atmos-lang.
+- gdone merged (611b8899, the author's 'sim' in atmos-lang): goto ::done:: in a task is return with no value. MIGRATE 9f. sdl-flare group 5: 7022c4d (12 ?? back, 2 is.order, 8 until; 38 traces), repinning env-sdl bef47dc.
