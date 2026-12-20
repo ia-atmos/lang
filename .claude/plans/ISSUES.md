@@ -2430,3 +2430,13 @@ until; not watching (no value), await lock (no pattern predicate), nor
 asan make test 0 fail (19 fsanitize; cases 1034), test-cfgs 96; TSan 0
 warnings (18 programs; thread-84 differed once in output, 10 reruns
 identical); callgrind p/q = main.
+
+## 2026-12-20: `goto ::done::` is the `return` of a task (the author)
+`goto ::done::` ends a task as `return` with no value: its defers run,
+and `await t` (as `await @t ::done::`) wakes. The parser turns it into a
+call to `return`; the resolver refuses it outside a task (`invalid goto :
+unknown label ::done::`). Accepted wherever a `return` is (also in a
+defer, unlike a plain goto). Manual section Goto and its error list;
+cases goto-done-01, goto-err-32. Merged on the author's "sim"
+(611b8899). Gate: asan make test 0 fail (19 fsanitize), test-cfgs 96;
+port compile identical (compiler only: no TSan, no callgrind).
