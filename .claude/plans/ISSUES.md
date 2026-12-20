@@ -2466,3 +2466,16 @@ MIGRATE 9g; port sites: sdl-flare 1, env-pico 1. Merged on the author's
 "sim" (e3f42232). Gate: asan make test 0 fail (19 fsanitize), test-cfgs
 96; TSan 18 programs, 0 warnings, same output; callgrind p +0.9%, q
 -1.1%, task-end bench -51% (6.66 G to 3.28 G).
+
+## 2026-12-20: `data.status` reads the resume stack (the author)
+`data.status(t)` gives `:running` (a trail of `t`, any trail, runs the
+current code), `:running.stacked` (a trail of `t` resumed what runs now),
+`:awaiting` or `:done`, and a second value, `:muted` (a mute on the
+task, its pool, an enclosing task, or a `mute on` block above) or `nil`
+(task.c `a_task_state`, `a_task_muted`). Fixes the par-branch defect (a
+task running in trail 1 while trail 0 awaits was `:suspended`).
+`:suspended` is now `:awaiting`: MIGRATE 9h.1, Silent, no port sites.
+Case status-01; dead-02 updated. Merged on the author's "sim" (dc730d30).
+Gate: asan make test 0 fail (19 fsanitize), test-cfgs 96; TSan 18
+programs, 0 warnings, same output; callgrind p and q equal to tend;
+port compile identical to tend.
