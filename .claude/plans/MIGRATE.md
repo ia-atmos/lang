@@ -314,7 +314,10 @@ longer confused with `::done::`. No hint for the old names.
    nobody reads only to be the target of a jump (`goto ::gone::` with
    `::gone::` last), write `goto ::done::` and drop the label (env-pico
    birds). Outside a task it is `invalid goto : unknown label ::done::`.
-   `::done::` stays reserved: no label `::done::`.
+   `::done::` may also be written as the last statement of a task body
+   (gdlab 3168730e), naming the end where it is; anywhere else, or
+   marked `-> emit`, it is `invalid label : 'done' is reserved : only as
+   the last statement of a task`.
 
 ## 10. Runtime changes with no edit (for the record)
 
