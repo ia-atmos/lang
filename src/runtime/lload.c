@@ -1051,8 +1051,14 @@ char* a_dump_text (AVal v) {
     return s;
 }
 
-// data.status(t): `:running`, `:suspended` or `:done`, of a task in scope
-// (atmos-tag#9)
+// data.status(t): the state of a task in scope, `:running` (it runs
+// the current code), `:running.stacked` (it resumed what runs now),
+// `:awaiting` or `:done`, and `:muted` or nil (atmos-tag#9; atmos,
+// 2026-12-20)
+static const char* STATES[] = {
+    "running", "running.stacked", "awaiting", "done"
+};
+
 static AStatus x_status (AFunc* self, int argc, AVal* argv) {
     (void) self;
     AVal v = arg(argc, argv, 0);
@@ -1060,14 +1066,13 @@ static AStatus x_status (AFunc* self, int argc, AVal* argv) {
         return a_error("invalid status : expected task : got %s",
             a_typename(v));
     }
-    if (A_TASK_OF(v)->gone) {
+    ATask* t = A_TASK_OF(v);
+    if (t->gone) {
         return a_error("invalid status : unexpected void task");
     }
-    switch (A_TASK_OF(v)->status) {
-        case T_RUNNING:   a_push(a_tagz("running"));   break;
-        case T_SUSPENDED: a_push(a_tagz("suspended")); break;
-        default:          a_push(a_tagz("done"));      break;
-    }
+    int st = a_task_state(t);
+    a_push(a_tagz(STATES[st]));
+    a_push((st!=3 && a_task_muted(t)) ? a_tagz("muted") : a_nil());
     return A_OK;
 }
 

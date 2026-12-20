@@ -1,0 +1,73 @@
+;; data.status(t) (atmos, 2026-12-20): the state, read from the resume
+;; stack, and `:muted` or nil
+import data
+var x0
+task T () {
+    val me = pub
+    par {
+        await :go
+        ;; trail 0
+        print("running-0", data.status(me))
+        await :never
+    } with {
+        await :x
+        ;; trail 1, while trail 0 awaits
+        print("running-1", data.status(me))
+        emit @(:global) (:y)
+        await :never
+    }
+}
+task U () {
+    await :y
+    ;; the emitter waits for this emit to return
+    print("stacked", data.status(x0))
+    await :never
+}
+pin a = spawn T()
+set x0 = a
+pin u = spawn U()
+print("awaiting", data.status(a))
+emit :x
+emit :go
+
+;; muted: the task, its pool, an enclosing task, a `mute on` block
+mute u(true)
+val st, mu = data.status(u)
+print("task", st, mu)
+mute u(false)
+val st2, mu2 = data.status(u)
+print("unmuted", st2, mu2)
+
+pin ts = tasks()
+val k = spawn @ts T()
+mute ts(true)
+val st3, mu3 = data.status(k)
+print("pool", st3, mu3)
+
+task V () {
+    pin w = spawn T()
+    set :out x0 = w
+    await :never
+}
+pin v = spawn V()
+mute v(true)
+val st4, mu4 = data.status(x0)
+print("enclosing", st4, mu4)
+
+var b
+spawn {
+    mute on :M {
+        pin z = spawn T()
+        set :out b = z
+        await :never
+    }
+}
+emit(:M [true])
+val st5, mu5 = data.status(b)
+print("block", st5, mu5)
+
+;; done: the state only
+task D () { }
+pin d = spawn D()
+val st6, mu6 = data.status(d)
+print("done", st6, mu6)

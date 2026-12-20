@@ -6050,7 +6050,8 @@ The examples of this manual assume that the modules they use are imported.
   native value `native.resource` or `native.pointer`, and
   a slice the kind of its base: `slice.table` or `slice.bytes`.
   The type of a value is constant: the state of a task is
-  `data.status(t)` (`:running`, `:suspended`, `:done`) or `t ?? ::done::`,
+  `data.status(t)` (`:running`, `:running.stacked`, `:awaiting`, `:done`)
+  or `t ?? ::done::`,
   and a [void value](#void-values), whose block terminated, keeps its type
   and is tested with `v ?? ::void::`.
   A type is tested with `??` or [`is.type`](#is), which accept the subtypes:
@@ -6626,8 +6627,19 @@ and writes and reads them as text.
 - `data.loadx([dir,] s)`: reads a value written as data, with names and imports
 - `data.at(t)`: the path of a [`goto`](#goto) to where the task `t` is, or
   `::done::` if it ended; `data.at(t, p)`: whether `t` is at the path `p`
-- `data.status(t)`: the state of the task `t` in its scope: `:running`,
-  `:suspended` or `:done`; an error on a [void](#void-values) task
+- `data.status(t)`: the state of the task `t` in its scope, and whether it
+  is muted; an error on a [void](#void-values) task.
+  The first value is `:running` when a trail of `t` runs the current code
+  (any trail, not only the first), `:running.stacked` when a trail of `t`
+  resumed what runs now and waits for it to return (as an emit or a
+  spawn of `t` that is in course), `:awaiting`, or `:done`.
+  The second value is `:muted` when a [mute](#mute) covers `t` (on `t`,
+  on its pool, on an enclosing task, or a `mute on` block above it), or
+  `nil` (always `nil` for a task that is done):
+
+  ```
+  val st, mu = data.status(t)
+  ```
 
 ### Load and Dump
 

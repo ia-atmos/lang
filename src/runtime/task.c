@@ -4427,6 +4427,31 @@ static AVal path_trail (ATask* t, int i) {
     return v;
 }
 
+// The state of a task, read from the resume stack (atmos, 2026-12-20):
+// 0 running (a trail of the task runs the current code), 1 stacked (a
+// trail of the task resumed what runs now, and waits for it to return),
+// 2 awaiting, 3 done. Any trail counts, not only the first.
+int a_task_state (ATask* t) {
+    if (t->status==T_DONE || t->node.dead) {
+        return 3;
+    }
+    if (a_cur == t) {
+        return 0;
+    }
+    for (RFrame* rf=RSTK; rf!=NULL; rf=rf->up) {
+        if (rf->from!=NULL && A_TRAIL_TASK(rf->from)==t) {
+            return 1;
+        }
+    }
+    return 2;
+}
+
+// Whether a mute covers the task: on the task, its pool, an enclosing
+// task, or a `mute on` block above it.
+int a_task_muted (ATask* t) {
+    return t->node.muted || mute_above_node(&t->node);
+}
+
 AStatus a_task_path (AVal v, AVal* out) {
     if (v.type != A_XTASK) {
         return a_error("invalid path : expected task : got %s",
