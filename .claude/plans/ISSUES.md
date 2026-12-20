@@ -2498,3 +2498,10 @@ native-emit-n-01, golden 0343. Merged on the author's "sim" (0c32c42b).
 Gate: asan make test 0 fail (19 fsanitize), test-cfgs 96; TSan 18
 programs, 0 warnings, same output; callgrind p and q unchanged; port
 compile identical.
+
+## 2026-12-20: IDIOMS await-statement stops at until/while (the author)
+Branch claude/idioms-await-until (atmos-idioms, b28c74e9): the third
+alternative of await-statement no longer takes an `await ... until` (a
+false positive in sdl-snkrx src/shop.atm:105); tst/idioms/check.sh fails
+on a hit among the lines that must not hit. Merged on the author's "sim"
+(1501736a); make test-idioms ok, 23 rules.
