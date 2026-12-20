@@ -1,0 +1,64 @@
+doom/proto/door.atm:45:    mode ?? ("load") => {               ;; idiom-ok tag-not-string: an argument of the command line
+doom/proto/door.atm:63:val stop = (mode ?? ("save")) && to.number(arg2)   ;; idiom-ok tag-not-string: an argument of the command line
+doom/menu.atm:645:    if old ?? ("empty slot") {
+doom/flow.atm:130:    val page = if (name ?? ("TITLEPIC")) && `:boolean gamevariant == bfgedition && W_CheckNumForName("titlepic") < 0` {
+env-pico/tst/guide.atm:395:assert(path ?? ("../c/tst/out/guide-10-01-01.png"))
+env-pico/tst/life.atm:51:assert(pico.get.app().title ?? ("pico-SDL"))
+env-pico/tst/life.atm:389:assert(pico.get.app().title ?? ("Life"))
+env-pico/tst/check-root.atm:36:    if os.getenv("PICO_CHECK_ASR") ?? ("1") {
+env-pico/tst/open.atm:18:    assert(w.title ?? ("pico-SDL") && w.show==true && w.fullscreen==false)
+env-pico/tst/open.atm:27:    assert(pico.get.app().title ?? ("Open"))
+env-pico/tst/open.atm:46:    assert(w.title ?? ("Hidden") && w.show==false)
+env-pico/tst/view_raw.atm:8:assert(win.title ?? ("Test Title"), "title mismatch: " ++ to.string(win.title))
+env-pico/tst/get-pixmap.atm:17:        assert(is.deep(vector.slice(q.data, y*96, y*96+96),
+env-pico/tst/get-pixmap.atm:21:    assert(is.deep(p.data, q.data))
+env-pico/tst/get-pixmap.atm:27:    assert(is.deep(pico.get.pixmap(l).data, img.data))
+env-pico/tst/get-pixmap.atm:34:    assert(p.w==48 && p.h==48 && is.deep(p.data, img.data))
+env-uv/exs/http.atm:39:        until (h == nil) || (h ?? ("")) || (h ?? ("\r"))
+env-uv/exs/http.atm:45:    val method = if words@0 ?? ("GET") => :GET => :other
+env-uv/tst/tcp-04.atm:67:    print("[test]", all ?? ("one line\ntwo lines\n"))
+env-uv/tst/http-01.atm:35:        until (h == nil) || (h ?? ("")) || (h ?? ("\r"))
+env-uv/tst/http-01.atm:41:    val method = if words@0 ?? ("GET") => :GET => :other
+env-uv/tst/fs-06.atm:22:assert(buf ?? ("rstuvwxyz\n"))
+env-uv/samples/fs-06.atm:13:assert(buf ?? ("rstuvwxyz\n"))
+env-web/ide/ide.atm:17:val static = web.get(:static, "content") ?? ("1")
+env-web/ide/ide.atm:74:pin side = if guide ?? ("") {
+pico-1oom/src/ui/cmdline/uicmds.atm:15:    if (num_param == 1) && (param@0.str ?? ("!")) {
+pico-1oom/src/ui/cmdline/uiplanet.atm:305:            if param@0.str ?? ("*") {
+pico-1oom/src/game/game_new.atm:1273:        if str !? ("") {
+pico-1oom/src/game/game_main.atm:614:            argv ?? ("YOMAMA") => {
+pico-1oom/src/game/game_main.atm:619:            argv ?? ("s") => {  ;; idiom-ok tag-not-string: a word of the command line, strcmp in C
+pico-1oom/src/log.atm:29:    if filename && (filename !? ("")) {
+pico-1oom/src/os/unix/os.atm:113:    if (path == nil) || (path ?? (".")) {
+pico-1oom/tst/state.atm:248:        val asks = what@(0, 6) ?? ("au_ask")  ;; idiom-ok tag-not-string: the prefix of a printed label
+pico-1oom/tst/state.atm:645:if args@2 ?? ("new") {  ;; idiom-ok tag-not-string: a word of the command line of the test
+pico-1oom/tst/state.atm:669:    if args@2 ?? ("moo13") {
+pico-1oom/tst/hwtest.atm:71:            ws@i ?? ("shift") => set mod = bit.or(mod, kbd.MOD_SHIFT)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:72:            ws@i ?? ("ctrl") => set mod = bit.or(mod, kbd.MOD_CTRL)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:73:            ws@i ?? ("alt") => set mod = bit.or(mod, kbd.MOD_ALT)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:93:        (#name == 3) && (name@(0, 2) ?? ("KP")) && (name@2 >= 0x30) && (name@2 <= 0x39) => {
+pico-1oom/tst/hwtest.atm:142:            cmd ?? ("key") => do_key(rest)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:143:            cmd ?? ("text") => {  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:147:            cmd ?? ("move") => {  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:151:            cmd ?? ("down") => mouse.set_buttons_from_hw(if vector.find(rest, "right") => mouse.BUTTON_MASK_RIGHT => mouse.BUTTON_MASK_LEFT)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:152:            cmd ?? ("up") => mouse.set_buttons_from_hw(0)  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:153:            cmd ?? ("click") => {  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:159:            cmd ?? ("scroll") => mouse.set_scroll_from_hw(to.number(rest))  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:160:            cmd ?? ("gap") => {  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-1oom/tst/hwtest.atm:164:            cmd ?? ("wait") => {  ;; idiom-ok tag-not-string: a word of the test script, read from stdin
+pico-frescogo/tst/jogo.atm:70:        :radar      => set G.radar = if (w@1 ?? ("1")) => true => nil
+pico-slides/src/main.atm:21:if (fit != nil) && (fit !? ("stretch")) && (fit !? ("bars")) {
+sdl-flare/src/ini.atm:139:            break (t ?? ("APPEND"))
+sdl-flare/src/ini.atm:176:                (t ?? ("APPEND")) => nil
+sdl-flare/src/ini.atm:177:                (t@(0, 8) ?? ("INCLUDE ")) => {
+sdl-pingus/engine/engine.atm:49:            s ?? ("..") => vector.remove(out)
+sdl-pingus/engine/engine.atm:50:            s ?? (".")  => nil
+sdl-pingus/game/pingu/pingu.atm:147:        if (os.getenv("PINGUS_TRACE") ?? ("2")) && (p.id == (to.number(os.getenv("PINGUS_TRACE_ID") || "0") || 0)) {
+sdl-pingus/screens/options.atm:93:                until is.deep(c, eng.OPTIONS@key), j
+sdl-tux/game/bad/bouncing.atm:24:    if ((act ?? ("left-up")) || (act ?? ("right-up"))) && SP.anim_done(b.anim) {
+sdl-tux/game/bad/bouncing.atm:38:    if !ground && ((b.anim.name ?? ("left-down")) || (b.anim.name ?? ("right-down"))) {
+sdl-tux/game/session.atm:580:    [breakable=(tile_field(d, "breakable") !? ("#f")),
+sdl-tux/game/tuxdraw.atm:121:                val was_growing_before = (cur@(0, 9) ?? ("slidegrow"))     ;; idiom-ok tag-not-string: a prefix of the name of an action of the sprite file
+sdl-tux/game/sprite.atm:91:    if (a.family ?? ("::" ++ a.name)) {
+sdl-tux/game/sprite.atm:104:    val own = (a.family ?? ("::" ++ a.name))
+sdl-tux/tst/play.atm:18:if input && (input !? ("")) && (input !? ("-")) {
