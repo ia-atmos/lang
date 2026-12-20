@@ -25,11 +25,11 @@ val p = data.at(t)@1
 set pub.done = true
 emit @t :ask [ok=false]
 
-;; not hits: a comment, an opt-out, a key of a table, a filter lambda
+;; not hits: a comment, an opt-out, a key of a table, an until condition
 ;; if k ?? ("play") { }
 if k == ("play") { }    ;; idiom-ok content-with-qq, tag-not-string: read from a file
 set life.byid@id = nil
-await :mouse.button.dn -> filter \{ xs@(0).text !? k }
+await :mouse.button.dn until xs()@(0).text !? k
 ;;;
 if k ?? ("play") { }
 ;;;

@@ -11,6 +11,15 @@ else
     diff -u <(echo "$rules") <(echo "$hits") 2>/dev/null || { echo "rules:"; echo "$rules"; echo "hits:"; echo "$hits"; }
     fail=1
 fi
+# no hit after the line ";; not hits" of the sample
+from=$(grep -n '^;; not hits' tst/idioms/sample.atm | cut -d: -f1)
+late=$(tst/idioms.sh tst/idioms/sample.atm 2>/dev/null | awk -F: -v n="$from" '$2 > n')
+if [ -z "$late" ]; then
+    echo "ok: no hit among the lines that must not hit"
+else
+    echo "FAIL: hits among the lines that must not hit:"; echo "$late"
+    fail=1
+fi
 if tst/idioms.sh exs; then
     echo "ok: exs/ has no hits"
 else
