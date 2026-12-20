@@ -2402,3 +2402,18 @@ await / loop on / watching, or of `await lock`, is `until c`), with the
 Signal of atmos-lang; field-in-pattern also over `until it.x == :y`; a
 sample line. make test-idioms: 24 rules, one hit each; exs/ clean. Ports:
 299 hits (a sample of 12, all true). Merged on the author's "sim".
+
+## 2026-12-20: `::dead::` is `::void::` (the author, via atmos)
+The state of a value whose block ended is no longer confused with
+`::done::`: `::dead::` is `::void::`, `is.dead` is `is.void`, and the
+texts say "void" (`invalid access : void <kind> [pinned at ...]`,
+`invalid ?? : unexpected void task`, `invalid status : unexpected void
+task`). `void` is reserved as a label, as `done`; `dead` is a label as any
+other (before, a label `::dead::` compiled and `t ?? ::dead::` tested the
+state, not the label). No hint for the old names (the author: "sem o
+passo 3"). Manual "Void Values" and its links, IDIOMS, MIGRATE 9e; tests
+goto-err-31, dead-03. Ports: 11 lines of `::dead::`/`is.dead` (doom 4,
+env-ray 4, ray-lessmilk 2, sdl-tux 1), env-sdl tst/texts.out 10 lines.
+Merged on the author's "sim" (96d3a579). Gate: asan make test 0 fail (19
+fsanitize; cases 1032), test-cfgs 96; TSan 0 warnings (17 thread
+programs); callgrind p/q = main; port compile identical.
