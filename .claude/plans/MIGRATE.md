@@ -242,7 +242,11 @@ author, 2026-12-19). Against a pin before 447ff1ff, the final state is:
    true, `is.in(:Key, [:Key.F])` now false; texts by content. Pattern
    `is\.in\(`: env-uv 1, pico-1oom 18, pico-frescogo 7, sdl-flare 6,
    sdl-pingus 14, sdl-snkrx 33; a hit changes only where `v` and an element
-   are distinct tags on one branch, or tables.
+   are distinct tags on one branch, or tables. Also a tagged table:
+   `is.in(:design [i=1], [:design, ...])` is now true, since
+   `:design [i=1] ?? :design` (pico-1oom handle_bottom: a click opened
+   the wrong screen; fix `(type(v) == :tag) && is.in(v, t)`). Read every
+   hit where `v` may be an event table.
 8. New: `is.match(v, x)` (the function of `??`), `is.order(a, b)`.
 
 ## 9b. A label emits only when marked (g15, atmos-goto G15/G16, 2026-12-19)
