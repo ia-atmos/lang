@@ -912,3 +912,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - The author: 'A': group 4 now (env-iup, env-uv, env-posix, env-web; sent); group 3 after the void merge, with void folded in.
 - Migration group 4 done: env-posix 48292de (docs), env-uv 7090419 (16 ?? back, 3 until; 39 tests), env-iup 1434085 (+ #33 flake fixed) then 088da87 (the author: a list's :value is a number), env-web 1772485 (3 until, 3 ?? back; browser checks, site published). test-idioms 0 everywhere.
 - void merged (96d3a579, the author's 'sim' in atmos-lang, no hints). PORTS ::void::, MIGRATE checklist refers to 9e. Group 3 ready (env-ray 4, lessmilk 2).
+- Migration group 3 sent: env-ray, ray-lessmilk (sub+monitor+awu+void).
