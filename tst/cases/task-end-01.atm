@@ -1,0 +1,182 @@
+;; the end of a task awaited by one trail, by many, by none, and by
+;; awaits that see any end (tend)
+task T (n) {
+    await :go
+    n
+}
+task Idle () {
+    await :never
+}
+pin is = tasks()
+loop i in 3 {
+    spawn @is Idle()
+}
+
+;; one: await t, among idle siblings
+do {
+    val t = spawn T(1)
+    par :all {
+        print(:one, await t)
+    } with {
+        emit :go
+    }
+}
+
+;; one: in a nested trail (watching)
+do {
+    val t = spawn T(2)
+    par :any {
+        watching t {
+            await :never
+        }
+        print(:watching)
+    } with {
+        await :x
+    } with {
+        emit :go
+        await :never
+    }
+}
+
+;; many: two trails await the same task
+do {
+    val t = spawn T(3)
+    par :all {
+        print(:a, await t)
+    } with {
+        print(:b, await t)
+    } with {
+        emit :go
+    }
+}
+
+;; none awaits: the end goes nowhere
+do {
+    val t = spawn T(4)
+    emit :go
+    print(:none, t ?? ::done::)
+}
+
+;; await true sees the end
+do {
+    val t = spawn T(5)
+    par :any {
+        val e = await true
+        print(:true, e == t)
+    } with {
+        emit :go
+        await :never
+    }
+}
+
+;; a pool: :any
+do {
+    pin ts = tasks()
+    spawn @ts T(6)
+    spawn @ts T(7)
+    par :any {
+        val x = await :any ts
+        print(:any, x ?? ::done::)
+    } with {
+        emit :go
+        await :never
+    }
+}
+
+;; an or with a task
+do {
+    val t = spawn T(8)
+    par :any {
+        val v = await <t || :x>
+        print(:or, v)
+    } with {
+        emit :go
+        await :never
+    }
+}
+
+;; await @t ::done::
+do {
+    val t = spawn T(9)
+    par :any {
+        await @t ::done::
+        print(:done)
+    } with {
+        emit :go
+        await :never
+    }
+}
+
+;; the awaiting trail is aborted first: no one awaits
+do {
+    val t = spawn T(10)
+    par :any {
+        await t
+        print(:no)
+    } with {
+        await :y
+    } with {
+        emit :y
+    }
+    emit :go
+    print(:aborted, t ?? ::done::)
+}
+
+;; await T() in a loop
+do {
+    var s = 0
+    loop i in 3 {
+        par :all {
+            set s = s + (await T(i))
+        } with {
+            emit :go
+        }
+    }
+    print(:loop, s)
+}
+
+;; a tagged task and await of a tag
+task U :X () {
+    await :go
+}
+do {
+    val u = spawn U()
+    par :any {
+        val e = await :X
+        print(:tag, e == u)
+    } with {
+        emit :go
+        await :never
+    }
+}
+
+;; the awaiter is muted: the end does not reach it
+task W (t) {
+    await t
+    print(:no)
+}
+do {
+    val t = spawn T(11)
+    val w = spawn W(t)
+    mute w(true)
+    emit :go
+    mute w(false)
+    print(:muted, t ?? ::done::, w ?? ::done::)
+}
+
+;; the awaiter is out of the subtree of the owner of the task
+task A () {
+    pin t = spawn T(12)
+    set :out pub.t = t
+    await :never
+}
+do {
+    val a = spawn A()
+    par :any {
+        await a.t
+        print(:no)
+    } with {
+        emit :go
+        print(:out, a.t ?? ::done::)
+    }
+}

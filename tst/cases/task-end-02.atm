@@ -1,0 +1,48 @@
+;; the end of a task awaited by one trail, deep in pools, with until and
+;; with kids beside the await (tend)
+task T (n) {
+    await :go
+    n
+}
+task Idle () {
+    await :never
+}
+task W (t) {
+    spawn Idle()
+    val v = await t
+    print(:w, v)
+}
+pin ts = tasks()
+pin ws = tasks()
+loop i in 3 {
+    spawn @ws Idle()
+    val t = spawn @ts T(i)
+    spawn @ws W(t)
+}
+emit :go
+
+;; until
+do {
+    val t = spawn T(10)
+    par :all {
+        val v = await t until it > 5
+        print(:until, v)
+    } with {
+        emit :go
+    }
+}
+
+;; the same trail awaits again, and a nested task awaits beside it
+do {
+    val t1 = spawn T(30)
+    val t2 = spawn T(31)
+    par :all {
+        print(:t1, await t1)
+        print(:t2, await t2)
+    } with {
+        spawn {
+            print(:kid, await t2)
+        }
+        emit :go
+    }
+}
