@@ -1226,6 +1226,10 @@ static void res (Expr* e) {
                 break;
             }
             e->u.call.sp = special(e->u.call.f);
+            // goto ::done::: only a task has an end to jump to
+            if (e->u.call.gdone && (PROTO==NULL || !PROTO->task)) {
+                err(e->tk, "invalid goto : unknown label ::done::");
+            }
             switch (e->u.call.sp) {
                 case SP_NONE:
                     res(e->u.call.f);

@@ -1,0 +1,4 @@
+;; goto ::done:: only in a task: a function has no end to name
+func f () {
+    goto ::done::
+}

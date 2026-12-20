@@ -1,0 +1,24 @@
+;; goto ::done:: is the return of a task, with no value
+import data
+task Bird () {
+    defer { print(:defer) }
+    ::alive::
+    watching :collided {
+        loop e on :X {
+            if e.n > 1 {
+                goto ::done::
+            }
+        }
+    }
+    ::dead::
+    print(:dead)
+    await :never
+}
+pin t = spawn Bird()
+spawn {
+    print(:end, await t)
+}
+print(t ?? ::alive::)
+emit :X [n=1]
+emit :X [n=2]
+print(t ?? ::done::, data.at(t))
