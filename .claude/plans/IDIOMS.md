@@ -886,17 +886,6 @@ par :any {
 }
 ```
 
-### An end that depends on the state is an `until` in the loop that changes it (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
-
-- Id: `until-in-loop`
-- Rule: MUST. Write an end that depends on state as `until (c)` in the loop that changes it.
-- Signal: `watching +true *->`
-- Exceptions: -
-
-Write `until (c)` in the loop that changes the state, not
-`watching true -> filter \{ c }`, which tests it at every event
-(birds-05..11, rocks Move).
-
 ### One task per key, each awaiting its press and then its release (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
 - Id: `task-per-key`

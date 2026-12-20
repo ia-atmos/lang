@@ -13,7 +13,6 @@ if mode == :play { }
 val playing = (STATE == :play)
 if now() % 2 { }
 emit @2 :over
-watching true -> filter \{ done } { }
 print(await f())
 await super(x)
 val t = task.x

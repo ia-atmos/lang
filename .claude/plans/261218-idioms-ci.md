@@ -12,7 +12,7 @@ left out (levels of sdl-pingus and sdl-tux). Hits after tightening:
 | emit-target (was phase-label) | 4 | 4 / 0 | `emit @2`: a level by number; 2 are phase ends, 2 orders to the pool owner |
 | no-holes | 4 | 2 / 2 | narrowed to an index (`@i`, `@n`, `@0`); keys of tables were 12 of 16 |
 | visible-is-task | 3 | 3 / 0 | |
-| until-in-loop | 1 | 1 / 0 | |
+| until-in-loop | 1 | 1 / 0 | entry removed 2026-12-20 (`watching true` is a compile error) |
 | native-text-arg | 1 | 1 / 0 | |
 | field-is-data (new) | 5 | 5 / 0 | `set pub.done = true` before `await false`, `pub.dead`, `pub.on` after the phase |
 | no-round-trip (new) | 1 | 1 / 0 | pico-1oom, by file:line only |
