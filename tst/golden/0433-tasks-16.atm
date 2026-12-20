@@ -1,6 +1,6 @@
         pin T = task () {
             set pub.v = [10]
-            await(true)
+            await(false)
         }
         pin ts = tasks()
         spawn @ts T()

@@ -1,7 +1,7 @@
         pin T = task () {
             val e1 = do :brk {
                 loop {
-                    val e = await(true)
+                    val e = await(:10)
                     do {
                         val x = e
                         print(:in, e)    ;; TODO: 10

@@ -1,5 +1,5 @@
         pin T = task (v) {
-            await(true)
+            await(:ok)
             print(v)
         }
         spawn T([])

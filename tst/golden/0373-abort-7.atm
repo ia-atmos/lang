@@ -2,17 +2,17 @@
             do {
                 spawn (task () {
                     spawn (task () {
-                        await(true)
+                        await(:true)
                         print(:1)
                     }) ()
-                    await(true)
+                    await(:true)
                     print(:2)
                 }) ()
-                await(true)
+                await(:true)
                 print(:3)
             }
             print(:4)
-            await(true)
+            await(:true)
             print(:5)
         }) ()
         print(:0)

@@ -9,4 +9,4 @@
 1	:and	:a
 2	:and	:a
 1	:not	:c
-2	:not	xtask: 0x?
+2	:not	:c

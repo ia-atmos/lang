@@ -1,20 +1,20 @@
         spawn (task () {
             pin T = task () {
                 print(:1)
-                await(true)
+                await <: || :xtask>
                 print(:a)
-                await(true)
+                await <: || :xtask>
             }
             pin t = spawn T()
             spawn (task () {
                 print(:2)
-                await(true)
+                await <: || :xtask>
                 print(:b)
                 emit @t(:)
                 print(999)
             } )()
             print(:3)
-            await(true)
+            await <: || :xtask>
             print(:ok)
         })()
         emit(:)

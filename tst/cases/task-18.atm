@@ -4,7 +4,7 @@ task T () {
 }
 pin t = spawn T()
 spawn (task () {
-    val e = await(true)
+    val e = await <:X || :xtask>
     print(:any, e ?? :xtask, e == t)
 })()
 spawn (task () {

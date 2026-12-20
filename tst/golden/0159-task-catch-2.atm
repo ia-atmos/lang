@@ -2,13 +2,13 @@
             catch :e {
                 spawn {
                     print(:1)
-                    await(true)
+                    await(:ok)
                     print(:e)
                     throw(:e)
                     print(:no1)
                 }
                 print(:2)
-                await(true)
+                await(:ok)
                 print(:no2)
             }
             print(:4)

@@ -10,7 +10,7 @@ task P () {
     val ok, e = catch :E {
         spawn (task () {
             print(:1)
-            await(true)
+            await(:go)
             print(:e)
             throw(:E, 10)
             print(:no1)

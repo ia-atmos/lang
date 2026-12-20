@@ -1,8 +1,8 @@
         spawn {
             spawn {
-                await(true)
+                await(false)
             }
-            await(true)
+            await(false)
             throw(nil)
         }
         print(1)

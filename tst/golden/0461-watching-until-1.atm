@@ -1,6 +1,6 @@
         var done = false
         spawn {
-            watching true -> filter \{ done } {
+            watching :e -> filter \{ done } {
                 await(false)
                 print(:never)
             }

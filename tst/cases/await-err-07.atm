@@ -1,0 +1,3 @@
+;; `await true` is gone, also as data
+val v = true
+await v

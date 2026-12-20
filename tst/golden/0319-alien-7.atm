@@ -3,7 +3,7 @@
             print(x)      ;; x will be freed and v would contain dangling pointer
         }
         pin T = task () {
-            val xevt = await(true) ;;thus { it => it}   ;; NOT FLEETING (vs prv test)
+            val xevt = await(:t) ;;thus { it => it}   ;; NOT FLEETING (vs prv test)
             f(xevt)
         }
         spawn T()

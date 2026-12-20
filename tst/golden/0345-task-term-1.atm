@@ -1,5 +1,5 @@
         spawn {
-            pin e = await(true)
+            pin e = await <:T || :xtask>
             print(:ok, e)
         }
         pin t = spawn (task () {

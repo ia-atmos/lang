@@ -4,7 +4,7 @@
             var evt
             do {
                 print(2)
-                set evt = await(true)
+                set evt = await(:T)
                 print(3)
             }
             print(4)

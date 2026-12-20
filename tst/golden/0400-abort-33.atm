@@ -6,7 +6,7 @@
                     print(:ok)
                 }
                 print(:2)
-                await(true)
+                await(false)
                 print(:999)
             }
             ;;})) ()

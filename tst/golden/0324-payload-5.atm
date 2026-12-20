@@ -1,13 +1,13 @@
         var fff
         set fff = func (x) { return(x) }
         spawn (task () {
-            var evt = await(true)
+            var evt = await(:T)
             do :X {
                 loop {
                     if evt@(:type)==:x {
                         escape(:X)
                     }
-                    set evt = await(true)
+                    set evt = await(:T)
                 }
             }
             print(99)

@@ -1,6 +1,6 @@
         pin T = task (v) {
             loop {
-                await(true)
+                await <:X || :mute>
                 print(v)
             }
         }
@@ -13,6 +13,6 @@
         emit(:X)
         emit(:X)
         print("---")
-        mute ts(false)                         ;; emit(0, ts): awakes all
+        mute ts(false)                         ;; :mute [false]: awakes all
         emit(:X)
     

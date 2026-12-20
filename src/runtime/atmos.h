@@ -1438,6 +1438,9 @@ typedef struct ARoot {
     uint8_t own;
     // `await @place pat`: it counts among the awaits of a place
     uint8_t at;
+    // it counts among the awaits that may see the end of any task (1),
+    // or it is registered at the task it awaits (2) (tend)
+    uint8_t aw;
     AVal    v;
     // `await @place pat` (events E12): `v` is the place, `pat` the
     // pattern of the event, and `seen` the tasks of the pool at which it
@@ -1514,6 +1517,11 @@ typedef struct ATask {
     ATrail*  trs;
     // of the body
     uint8_t  status;
+    // who awaits its end (tend): 0 no one, 1 the trail `aw_i` of
+    // `aw_t` alone, 2 more (or unknown)
+    uint8_t  aw;
+    int32_t  aw_i;
+    struct ATask* aw_t;
     // the block that owns the task ended (it is out of scope): its fields
     // and its final value are gone
     uint8_t  gone;
@@ -1553,6 +1561,9 @@ typedef struct ATasks {
     // `context X, tasks()`, `solo, tasks()`, `stage, tasks()`: a trail
     // that holds the context of the pool, or makes it a solo or a stage
     struct ATrail* ctx;
+    // `await :any ts`, `:all ts`, `:all @ts`: the end of its tasks is an
+    // emit to all (tend)
+    uint8_t awaited;
 } ATasks;
 
 #define A_TASK_OF(v)  ((ATask*)(v).u.o)

@@ -1,9 +1,9 @@
-;; `await true` and `watching true` wake on the event; a reaction that
+;; `await :mute` and `watching :mute` wake on the event; a reaction that
 ;; ends the task skips the mute, which still counts for an unmute
 task T () {
-    val e = await(true)
+    val e = await :mute
     print("woke", e)
-    watching true {
+    watching :mute {
         await(false)
     }
     print("watched")

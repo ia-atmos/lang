@@ -4,11 +4,11 @@
         }
         spawn (task () {
             spawn (task () {
-                await(true)
+                await(false)
                 f()
                 print(:nooo)
             }) ()
-            await(true)
+            await(false)
         }) ()
         emit(:)
         print(:ok)

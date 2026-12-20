@@ -1,6 +1,6 @@
         spawn {
             pin t = spawn {
-                await(true)
+                await(:)
                 10
             }
             (func (it) { print(it) }) (await(t))

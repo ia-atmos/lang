@@ -4,12 +4,12 @@
 spawn {
     stage <:key || :draw> {
         par {
-            loop e on true {
+            loop e on <:key || :draw || :tick> {
                 print("behind", e)
             }
         } with {
             solo <!:draw> {
-                loop e on true {
+                loop e on <:key || :draw || :tick> {
                     print("modal", e)
                 }
             }

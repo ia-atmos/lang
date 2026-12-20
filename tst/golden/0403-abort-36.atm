@@ -2,7 +2,7 @@
             print(:1)
             spawn (task () {
                 print(:2)
-                await(true)
+                await(:)
                 print(:6)
                 emit @(:global)(:)
             }) ()
@@ -12,11 +12,11 @@
                     print(:ok)
                 }
                 print(:3)
-                await(true)
+                await(:)
             }
             ;;})) ()
             print(:4)
-            await(true)
+            await(:)
             print(:7)
         }) ()
         print(:5)

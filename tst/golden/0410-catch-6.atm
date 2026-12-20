@@ -1,7 +1,7 @@
         pin T = task () {
             catch :e1 {
                 spawn {
-                    await(true)
+                    await(:)
                     throw(:e1)
                     print(:no)
                 }

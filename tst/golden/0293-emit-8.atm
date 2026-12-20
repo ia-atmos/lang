@@ -1,5 +1,5 @@
         pin T = task (v) {
-            val e = await(true)
+            val e = await(:t)
             print(tag(e))
         }
         spawn T(10)

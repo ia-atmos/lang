@@ -1,5 +1,5 @@
         pin T = task () {
-            await(true)
+            await(:1)
             print(:ok)
         }
         spawn T()

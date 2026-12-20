@@ -1,6 +1,6 @@
         pin t = spawn (task () {
             set pub.v = [1]
-            await(true)
+            await(:)
             return([2])
         } )()
         print(type(t), t.v)

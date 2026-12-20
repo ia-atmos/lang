@@ -5,9 +5,9 @@
                 print(20)
                 print(30)
             }
-            await true -> filter(func (e) { e && (e !? :xtask) })
+            await :99 -> filter(func (e) { e && (e !? :xtask) })
             if v {
-                await true -> filter(func (e) { e && (e !? :xtask) })
+                await :99 -> filter(func (e) { e && (e !? :xtask) })
             }
         }
         print(0)

@@ -6,11 +6,11 @@
                     print(:ok)
                 }
                 print(:2)
-                await(true)
+                await(:)
             }
             ;;})) ()
             ;; refs=0 --> :ok
-            await(true)
+            await(:)
             print(:3)
         }) ()
         emit(:)

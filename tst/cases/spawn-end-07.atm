@@ -5,7 +5,7 @@ task T (id) {
     print(:boom, id)
 }
 if true {
-    spawn { val x = await(true) ; print(:ok, x) }
+    spawn { val x = await <:10 || :tick> ; print(:ok, x) }
     spawn { emit @:global :10 }
     nil     ;; not the last statement: a spawn block there is an error (#204.1b)
 }

@@ -1,5 +1,5 @@
         pin T = task () {
-            await(true)
+            await(:)
             print(:ok1)
             throw(:e2)
             print(:no1)

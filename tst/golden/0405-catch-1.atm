@@ -3,7 +3,7 @@
                 throw(:e1)
             }
             print(:e1)
-            await(true)
+            await(:)
             throw(:e2)
         }
         catch :e2 {

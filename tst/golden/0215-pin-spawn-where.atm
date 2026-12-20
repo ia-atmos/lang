@@ -1,6 +1,6 @@
         pin T = task (v) {
             print(v)
-            val e = await(true)
+            val e = await(:done)
             print(e)
         }
         pin t = spawn T(x+y) where {

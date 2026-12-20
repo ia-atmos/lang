@@ -2,10 +2,10 @@
         set T = task (v) {
             spawn (task () {
                 print(v)
-                await(true)
+                await(:ok)
                 print(v)
             }) ()
-            loop { await(true) }
+            loop { await(:ok) }
         }
         spawn T(1)
         spawn T(2)

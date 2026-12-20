@@ -1,6 +1,6 @@
         pin T = task (v) {
             spawn (task () {
-                await(true)
+                await(:ok)
                 print(:ok)
             }) ()
             emit (:ok)

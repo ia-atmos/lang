@@ -1,5 +1,5 @@
         task T () {
-            await(true)
+            await(:X)
         }
         pin ts = tasks(1)
         spawn @ts T()

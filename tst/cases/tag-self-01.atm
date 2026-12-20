@@ -6,7 +6,7 @@ print(is.tag(:x.y, :x), is.tag(:x, :x.y), is.tag(:A.B [], :A), is.tag(1, :x))
 val DIRS = [up=1, down=-1]
 print(DIRS@(tag(:up)), DIRS@(tag(:down [true])))
 spawn {
-    loop e on true {
+    loop e on <:specials || :other> {
         match tag(e) {
             :specials.tic => print(:tic, e)
             else          => print(:other, e)

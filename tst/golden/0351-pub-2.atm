@@ -1,6 +1,6 @@
         pin T = task () {
             print(pub.v)
-            await(true)
+            await(false)
         }
         pin t = spawn T()
         print(t.v)

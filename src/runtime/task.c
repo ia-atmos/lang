@@ -126,8 +126,8 @@ typedef enum {
     PK_NONE,
     // value, classified when the await starts
     PK_VAL,
-    // any event / never
-    PK_TRUE, PK_FALSE,
+    // never (`await true` is gone, 2026-12-20)
+    PK_FALSE,
     // event ?? value
     PK_IS,
     // termination of a task
@@ -635,6 +635,57 @@ static AStatus at_val_chk (AVal v, const char* op) {
     return A_OK;
 }
 
+// END OF A TASK (tend)
+// The end of a task is an emit to the subtree of its owner. Most ends
+// are awaited by one trail, or by none: then the emit goes only along the
+// path to that trail, or does not happen. An await that may see the end
+// of any task is counted (AW_ANY: `await true`, `!p`, a type), and an
+// await of a pool marks it (`awaited`); with any of them, and for a task
+// with a tag, which `await :X` may see, the end is an emit to all, as
+// before.
+static int AW_ANY = 0;
+// the trail that starts an await, and registers at the tasks it awaits
+static ATrail* AW_TR = NULL;
+// the path of an emit of an end awaited by one trail (task_end_emit)
+static uint32_t ONLY_TIME = 0;
+static ATask*   ONLY_W  = NULL;
+static ANode**  ONLY_NS = NULL;
+static int      ONLY_NN = 0;
+static int*     ONLY_TS = NULL;
+static int      ONLY_TN = 0;
+
+static void aw_count (ARoot* r) {
+    if (!r->aw) {
+        r->aw = 1;
+        AW_ANY++;
+    }
+}
+
+// The leaf awaits the end of task `x`.
+static void aw_reg (ARoot* r, ATask* x) {
+    if (r->aw) {
+        return;
+    }
+    r->aw = 2;
+    if (x->aw==0 && AW_TR!=NULL) {
+        x->aw   = 1;
+        x->aw_t = A_TRAIL_TASK(AW_TR);
+        x->aw_i = AW_TR->idx;
+    } else {
+        x->aw = 2;
+    }
+}
+
+__attribute__((noinline)) static void aw_free (ARoot* r) {
+    if (r->aw == 1) {
+        AW_ANY--;
+    } else if (A_TASK_OF(r->v)->aw == 1) {
+        // the one that awaited alone: now no one
+        A_TASK_OF(r->v)->aw = 0;
+    }
+    r->aw = 0;
+}
+
 // Counts an await at a place, once.
 static void at_count (ARoot* r) {
     if (!r->at) {
@@ -739,7 +790,10 @@ static int is_at (int kind) {
 }
 
 // A leaf that awaits at a place is no longer pending.
-static void at_free (ARoot* r) {
+static inline __attribute__((always_inline)) void at_free (ARoot* r) {
+    if (r->aw) {
+        aw_free(r);
+    }
     if (r->at) {
         r->at = 0;
         NAT--;
@@ -988,7 +1042,11 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
             }
             switch (r->v.type) {
                 case A_BOOLEAN:
-                    r->kind = r->v.u.b ? PK_TRUE : PK_FALSE;
+                    // `await true` is gone (the author, 2026-12-20)
+                    if (r->v.u.b) {
+                        return a_error("invalid await : unexpected true");
+                    }
+                    r->kind = PK_FALSE;
                     break;
                 case A_TABLE:
                     r->kind = PK_IS;
@@ -1004,6 +1062,11 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                         return leaf_start1(r, done);
                     }
                     r->kind = PK_IS;
+                    // a type (its code below 256) may be the type of a
+                    // task; a task with a tag always emits to all
+                    if (A_TAG_CODE(r->v) < 256) {
+                        aw_count(r);
+                    }
                     break;
                 }
                 case A_NUMBER_INTEGER:
@@ -1053,6 +1116,8 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
             if (A_TASK_OF(r->v)->status == T_DONE) {
                 pay_task(r->v, r->own);
                 *done = 1;
+            } else {
+                aw_reg(r, A_TASK_OF(r->v));
             }
             break;
 
@@ -1061,6 +1126,8 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
             if (r->v.type != A_TASKS) {
                 return a_error("invalid await : expected tasks pool");
             }
+            // the end of its tasks emits to all (tend)
+            A_TASKS_OF(r->v)->awaited = 1;
             // a dead pool returns at once, as a drained one
             // (atmos-slices#11g): no task, no value
             if (a_is_dead(r->v)) {
@@ -1127,6 +1194,10 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
         case PK_ALLAT:
             if (r->v.type != A_TASKS) {
                 return a_error("invalid await : expected tasks pool");
+            }
+            if (r->kind == PK_ALLAT) {
+                // the end of its tasks emits to all (tend)
+                A_TASKS_OF(r->v)->awaited = 1;
             }
             if (at_lab(r->pat)) {
                 // the tasks of the pool now (atmos-goto G16)
@@ -1197,11 +1268,6 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
         return;
     }
     switch (r->kind) {
-        case PK_TRUE:
-            pay_evt(evt);
-            *done = 1;
-            break;
-
         case PK_IS:
             if (a_is(evt, r->v)) {
                 pay_evt(evt);
@@ -1337,6 +1403,8 @@ static AStatus patt_start1 (APatt* p, int* done) {
             break;
 
         case PK_NOT:
+            // `!p` does not see the end of a task awaited by one trail,
+            // or by none (the author, 2026-12-20)
             st = patt_start(p->a, done);
             *done = 0;
             a_pay_clear();
@@ -2333,6 +2401,67 @@ static AStatus trail_wake (ATask* t, int idx) {
     return trail_resume(t, p, R_EVENT);
 }
 
+// The end of task `t`, which is an emit of itself to the subtree of its
+// owner `to`: to all, along the path to the one trail that awaits it, or
+// to no one (see AW_ANY).
+#define A_ONLY_MAX 32
+static AStatus task_end_emit (ATask* t, ANode* to) {
+    AVal evt = a_obj(&t->node.hdr);
+    if (t->aw==2 || AW_ANY>0 || t->node.hdr.tag!=0 ||
+        (t->pool!=NULL && t->pool->awaited) || NSOLO!=0 || t->desc==NULL)
+    {
+        return emit_top(to, evt);
+    }
+    if (t->aw == 0) {
+        return ctx_here();
+    }
+    // the one that awaits: its task, from the owner down
+    ATask* w = t->aw_t;
+    ANode* ns[A_ONLY_MAX];
+    int    ts[A_ONLY_MAX];
+    int nn = 0;
+    int tn = 0;
+    ANode* x = &w->node;
+    while (x!=NULL && nn<A_ONLY_MAX) {
+        ns[nn++] = x;
+        if (x == to) {
+            break;
+        }
+        x = x->up;
+    }
+    if (x==NULL && to!=&ROOT.node) {
+        // out of the subtree of the owner: the emit does not reach it
+        return ctx_here();
+    }
+    for (int j=t->aw_i; j>=0 && tn<A_ONLY_MAX; j=w->desc->trails[j].up) {
+        ts[tn++] = j;
+    }
+    if (nn==A_ONLY_MAX || tn==A_ONLY_MAX) {
+        return emit_top(to, evt);
+    }
+    uint32_t otime = ONLY_TIME;
+    ATask*   ow  = ONLY_W;
+    ANode**  ons = ONLY_NS;
+    int      onn = ONLY_NN;
+    int*     ots = ONLY_TS;
+    int      otn = ONLY_TN;
+    ONLY_W  = w;
+    ONLY_NS = ns;
+    ONLY_NN = nn;
+    ONLY_TS = ts;
+    ONLY_TN = tn;
+    // the time of the traversal (emit_top_at)
+    ONLY_TIME = TIME + 1;
+    AStatus st = emit_top(to, evt);
+    ONLY_TIME = otime;
+    ONLY_W  = ow;
+    ONLY_NS = ons;
+    ONLY_NN = onn;
+    ONLY_TS = ots;
+    ONLY_TN = otn;
+    return st;
+}
+
 // The trail terminated with `st`. Returns the status its resumer
 // continues with.
 static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
@@ -2411,8 +2540,7 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
             case A_OK:
                 // termination is an emit of the task itself to the
                 // subtree of its owner
-                st = emit_top((own != NULL) ? own : &ROOT.node,
-                    a_obj(&t->node.hdr));
+                st = task_end_emit(t, (own != NULL) ? own : &ROOT.node);
                 break;
             case A_ABORT:
                 st = A_OK;
@@ -2614,11 +2742,14 @@ AStatus a_abort (AVal v) {
 // Starts the filters of a node or trail that was muted off.
 static AStatus filt_start (APatt** fs, int n) {
     AStatus st = A_OK;
+    ATrail* aw = AW_TR;
+    AW_TR = NULL;
     for (int i=0; i<n && st==A_OK; i++) {
         int done = 0;
         st = patt_start(fs[i], &done);
         a_pay_clear();
     }
+    AW_TR = aw;
     return st;
 }
 
@@ -2633,7 +2764,10 @@ static AStatus filt_pass (APatt** fs, int n, AVal evt, int* pass) {
         if (st==A_OK && done) {
             *pass = 1;
             patt_stop(fs[i]);
+            ATrail* aw = AW_TR;
+            AW_TR = NULL;
             st = patt_start(fs[i], &done);
+            AW_TR = aw;
         }
         a_pay_clear();
     }
@@ -2730,6 +2864,33 @@ static int mute_evt (AVal mtag, AVal evt, int* on) {
 #define EMIT_TRAIL(C) ((C) ? emit_trail1 : emit_trail0)
 #define EMIT_NODE(C)  ((C) ? emit_node1  : emit_node0)
 
+// tend: the end of a task awaited by one trail is an emit only along
+// the path to it: the nodes from the owner down to its task (ONLY_NS),
+// and the trails of its task from the body down to it (ONLY_TS). The
+// other trails on the way are traversed, not their tasks. Only the
+// traversal at ONLY_TIME: the emits of the reactions go everywhere.
+
+static int only_node (ANode* n) {
+    for (int i=0; i<ONLY_NN; i++) {
+        if (ONLY_NS[i] == n) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int only_trail (ATask* t, int j) {
+    if (t != ONLY_W) {
+        return 1;
+    }
+    for (int i=0; i<ONLY_TN; i++) {
+        if (ONLY_TS[i] == j) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // The trail is still there to be muted or unmuted, after a reaction.
 static int trail_live (ATask* t, ATrail* tr) {
     return t->trs!=NULL && tr->status!=TR_OFF && !tr->doomed && tr->x!=NULL;
@@ -2748,6 +2909,9 @@ A_INLINE AStatus emit_kids (ATask* t, ATrail* tr, uint32_t time, AVal evt,
             if (C && cap_skip(time, &t->trs[j])) {
                 continue;
             }
+            if (time==ONLY_TIME && !only_trail(t,j)) {
+                continue;
+            }
             st = EMIT_TRAIL(C)(t, &t->trs[j], time, evt);
             if (t->trs == NULL) {
                 break;
@@ -2763,6 +2927,10 @@ A_INLINE AStatus emit_kids (ATask* t, ATrail* tr, uint32_t time, AVal evt,
     int kind;
     while (st==A_OK && (kind = kit_next(&it,&c,&n))!=0) {
         if (C && cap_skip(time, (kind == 1) ? (void*)c : (void*)n)) {
+            continue;
+        }
+        if (time==ONLY_TIME &&
+            ((kind == 1) ? !only_trail(t,c->idx) : !only_node(n))) {
             continue;
         }
         st = (kind == 1) ? EMIT_TRAIL(C)(t, c, time, evt)
@@ -2943,6 +3111,9 @@ A_INLINE AStatus emit_node_g (ANode* n, uint32_t time, AVal evt, const int C) {
             int cnt = n->ndns;
             for (int i=0; i<cnt && st==A_OK; i++) {
                 if (C && cap_skip(time, n->dns[i])) {
+                    continue;
+                }
+                if (time==ONLY_TIME && !only_node(n->dns[i])) {
                     continue;
                 }
                 st = EMIT_NODE(C)(n->dns[i], time, evt);
@@ -4406,7 +4577,11 @@ AStatus a_await (ATrail* tr, APatt* p) {
     tr->time   = TIME;
     tr->adepth = a_depth;
     int done = 0;
-    AStatus st = chk_aborted(patt_start(p, &done));
+    ATrail* aw = AW_TR;
+    AW_TR = tr;
+    AStatus st = patt_start(p, &done);
+    AW_TR = aw;
+    st = chk_aborted(st);
     if (st!=A_OK || done) {
         root_drop(&r);
         return st;
@@ -4414,6 +4589,7 @@ AStatus a_await (ATrail* tr, APatt* p) {
     if (p->r.kind < PK_HEAP) {
         // a single leaf moves into the trail
         r = p->r;
+        p->r.aw = 0;
         a_dec(p->args);
         if (!p->inl) {
             free(p);
@@ -4432,7 +4608,11 @@ static AStatus await_leaf (ATrail* tr, ARoot* r) {
     tr->time   = TIME;
     tr->adepth = a_depth;
     int done = 0;
-    AStatus st = chk_aborted(leaf_start(r, &done));
+    ATrail* aw = AW_TR;
+    AW_TR = tr;
+    AStatus st = leaf_start(r, &done);
+    AW_TR = aw;
+    st = chk_aborted(st);
     if (st!=A_OK || done) {
         root_drop(r);
         return st;

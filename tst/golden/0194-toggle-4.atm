@@ -1,5 +1,5 @@
         pin T = task () {
-            await(true)
+            await :mute
             print(10)
         }
         pin t = spawn T()
@@ -7,7 +7,7 @@
         print(1)
         emit(:X)
         emit(:X)
-        ;; unmuted: emit(0, t) awakes await(true)
+        ;; unmuted: emit(0, t) awakes await :mute
         mute t (false)
         print(2)
         emit(:X)

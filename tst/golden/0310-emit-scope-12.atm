@@ -1,6 +1,6 @@
         pin T = task () {
             var v =
-                (func (it) {return(it)}) (await(true))
+                (func (it) {return(it)}) (await(:t))
             print(v@0)
         }
         spawn T()

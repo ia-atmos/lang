@@ -5,11 +5,11 @@
             spawn (task () {
                 ;;print(:CORO2, `:pointer ceu_x`)
                 ;;print(:BLOCK2, `:pointer ceu_block`)
-                await(true)
+                await(false)
                 ;;print(:1)
                 emit(:ok)
             }) ()
-            await(true)
+            await(false)
             ;;print(:2)
         }) ()
         emit(:ok)

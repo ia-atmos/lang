@@ -1,7 +1,7 @@
         pin T = task () {
             do {
                 val v =
-                    await(true)
+                    await(:t)
                 print(v@0)
             }
         }

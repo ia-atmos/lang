@@ -1,6 +1,6 @@
         spawn {
             val x,y = par :all {
-                await(true)
+                await(:10)
                 10
             } with {
                 20
