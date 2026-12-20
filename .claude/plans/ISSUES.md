@@ -2451,3 +2451,18 @@ the author). Manual section Goto; cases goto-done-02, goto-err-33,
 goto-err-28 (new text). Merged on the author's "sim" (3168730e). Gate:
 asan make test 0 fail (19 fsanitize), test-cfgs 96 (compiler only: no
 TSan, no callgrind).
+
+## 2026-12-20: the end of a task goes to its one awaiter; `await true` is gone (the author)
+The end of a task awaited by one trail goes only along the path to that
+trail (task.c, `task_end_emit`, the ONLY_* globals); it goes to all when
+two awaits or more see it, when a pool is awaited by `:any`/`:all`, or
+when the task has a tag. A task awaited by none emits nothing. `!p` no
+longer sees a directed end. `await true` is gone (the author's "B"):
+`await true`, `watching true`, `every true`, `loop e on true` and `true`
+inside `< >` are the compile error "invalid await : unexpected true"
+(confirmed by the author), and a `true` as data raises it at run time;
+the zero tick of `mute t(false)` wakes no await. 166 cases migrated.
+MIGRATE 9g; port sites: sdl-flare 1, env-pico 1. Merged on the author's
+"sim" (e3f42232). Gate: asan make test 0 fail (19 fsanitize), test-cfgs
+96; TSan 18 programs, 0 warnings, same output; callgrind p +0.9%, q
+-1.1%, task-end bench -51% (6.66 G to 3.28 G).
