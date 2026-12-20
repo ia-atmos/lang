@@ -1,0 +1,5 @@
+:until	:X [k=2]
+:while	:X [k=2]
+:filter	:X [k=2]
+:loop	:X [k=2]
+:watching
