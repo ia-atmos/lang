@@ -1,0 +1,101 @@
+sdl-pingus/main.atm:33:    (#s >= #suffix) && (s@(#s - #suffix, #) ?? suffix)
+sdl-pingus/engine/engine.atm:376:            val nxt = await :music until (if it.name => !(name && (name ?? it.name)) => (name != nil))
+sdl-snkrx/src/shop.atm:105:                        await :mouse.button.dn until lines()@(0).text !? k    ;; idiom-ok await-statement: the )@ is lines()@(0) in the condition
+env-uv/exs/http.atm:17:        if p@0 ?? path {
+env-uv/tst/tcp-10.atm:34:            assert(line ?? to.string(n))
+env-uv/tst/fs-05.atm:22:    assert((line ++ "\n") ?? abc)
+env-uv/tst/http-01.atm:13:        if p@0 ?? path {
+env-uv/tst/fs-08.atm:20:print(n, #all, all ?? file)
+env-uv/tst/fs-07.atm:11:    assert(line ?? to.string(i+1))
+env-uv/tst/tcp-09.atm:37:        print("[test]", #all, all ?? file)
+env-uv/tst/fs-10.atm:42:assert(a ?? b)
+pico-endless/game/text/main.atm:53:        if #arg > n && (arg@(0, n) ?? a@0) {
+pico-endless/game/text/main.atm:58:                        if x.name ?? name {
+env-pico/tst/env-mouse.atm:40:    assert(shape(e) ?? shape(real), "shape")
+env-pico/tst/env-mouse.atm:41:    assert(shape(e.anchor) ?? shape(real.anchor), "shape of anchor")
+env-pico/tst/env-mouse.atm:134:    c1 ?? c2
+env-pico/tst/layer-images-target.atm:77:    assert(a ?? b, "target vs rect")
+env-pico/tst/layer-images-target.atm:78:    assert(a !? c, "target vs default")
+env-pico/tst/layer-images-target.atm:102:    assert(a ?? b, "images vs sub")
+env-pico/tst/layer-images-target.atm:103:    assert(a !? c, "attached vs nothing")
+env-pico/tst/clear_alpha.atm:59:assert(slurp("../c/tst/out/clear_alpha-transp-ref.png") ?? slurp("../c/tst/out/clear_alpha-transp-01.png"), "transparent clear must wipe the layer")
+env-pico/tst/shot.atm:15:    assert(c1 ?? c2, "files differ: " ++ out ++ " vs " ++ asr)
+env-pico/tst/shot.atm:42:    assert(f ?? OUT ++ "shot-02.png")
+env-pico/tst/shot.atm:77:    assert(f ?? OUT ++ "shot-world.png")
+env-pico/tst/shot.atm:91:    assert(f ?? OUT ++ "shot-empty.png")
+env-pico/tst/shot.atm:102:    assert(f ?? OUT ++ "shot-pixmap.png")
+env-pico/tst/shot.atm:113:    assert(f ?? OUT ++ "shot-sub.png")
+env-pico/tst/shot.atm:123:    assert(f ?? OUT ++ "shot-image.png")
+env-pico/tst/shot.atm:134:    assert(f ?? OUT ++ "shot-text.png")
+env-pico/tst/shot.atm:145:    assert(f ?? OUT ++ "shot-video.png")
+env-pico/tst/shot.atm:158:    assert(f ?? OUT ++ "shot-snap-empty.png")
+env-pico/tst/shot.atm:200:    assert(f ?? OUT ++ "shot-snap-half.png")
+env-pico/tst/shot.atm:222:    assert(f ?? OUT ++ "shot-snap-target.png")
+env-pico/tst/loop-clear.atm:78:assert(got ?? exp, "world must not accumulate; acc must; clr must not")
+env-pico/tst/loop-clear.atm:79:assert(got !? hand("loop-clear-04.png", 1, 1, 3), "world accumulates")
+env-pico/tst/loop-clear.atm:80:assert(got !? hand("loop-clear-05.png", 3, 3, 3), "acc does not accumulate")
+env-pico/tst/loop-clear.atm:81:assert(got !? hand("loop-clear-06.png", 3, 1, 1), "clr accumulates")
+env-pico/tst/loop-clear.atm:84:assert(oth ?? bytes(pico.output.screenshot(other, OUT ++ "loop-clear-07.png")))
+env-pico/tst/loop-clear.atm:86:assert(oth !? bytes(pico.output.screenshot(other, OUT ++ "loop-clear-08.png")))
+env-pico/tst/life.atm:82:    assert(both !? empty)
+env-pico/tst/life.atm:84:    assert(redraw("1-drop") ?? both)
+env-pico/tst/life.atm:86:    assert(redraw("1-fill") ?? both)
+env-pico/tst/life.atm:88:assert(redraw("1-none") ?? empty)
+env-pico/tst/life.atm:101:        assert(both !? empty)
+env-pico/tst/life.atm:106:        assert(redraw("2-fail") ?? both)
+env-pico/tst/life.atm:108:    assert(redraw("2-none") ?? empty)
+env-pico/tst/life.atm:117:        assert(redraw("2-order") ?? both)
+env-pico/tst/life.atm:119:    assert(redraw("2-gone") ?? empty)
+env-pico/tst/life.atm:153:    assert(red !? empty)
+env-pico/tst/life.atm:155:    assert(redraw("4-clear") ?? empty)
+env-pico/tst/life.atm:165:    assert(redraw("4-child") ?? empty)
+env-pico/tst/life.atm:176:    assert(redraw("4-parent") ?? empty)
+env-pico/tst/life.atm:211:    assert(drawn !? empty)
+env-pico/tst/life.atm:215:    assert(shot("5-drop") ?? drawn)
+env-pico/tst/life.atm:236:    assert(shot("6-one") !? empty)
+env-pico/tst/life.atm:261:    assert(builtin !? empty)
+env-pico/tst/life.atm:267:    assert((dejavu !? empty) && (dejavu !? builtin))
+env-pico/tst/life.atm:278:    assert(shot("7-text") ?? builtin)
+env-pico/tst/life.atm:306:        assert(shot("7-two-true") ?? two)
+env-pico/tst/life.atm:374:assert(redraw("8-none") ?? empty)
+env-pico/tst/life.atm:399:assert(shot("10-empty") ?? empty)
+env-pico/tst/env.atm:74:    c1 ?? c2
+env-pico/tst/life-loop.atm:65:assert(got ?? bytes(pico.output.screenshot(pico.layer.window, OUT ++ "life-loop-02.png")))
+env-pico/tst/get-set.atm:117:    assert(w2.title ?? w1.title)
+pico-frescogo/serial.atm:85:        if (#nome > #f) && (to.bytes(nome@(0, #f)) ?? f) {
+sdl-flare/src/base.atm:87:                if q ?? p {
+sdl-flare/src/map.atm:54:    if path ?? map.tileset_path {
+sdl-flare/src/ini.atm:179:                    if !(other ?? path) {
+sdl-flare/src/hud.atm:241:    if (n == 0) || !(hud.log@(n - 1)@0 ?? s) || unique {
+sdl-flare/src/hud.atm:525:    if !(t ?? hud.region.title) {
+sdl-flare/src/ctext.atm:55:           (it.x == x) && (it.y == y) && (it.text ?? s) {
+pico-1oom/src/options.atm:190:        if name ?? o.str {
+pico-1oom/src/ui/cmdline/uiinput.atm:126:                if (i != j) && (shortcuts@i@(0, len) ?? shortcuts@j@(0, len)) {
+pico-1oom/src/ui/cmdline/uiinput.atm:280:                if (cmd.handle != nil) && (cmd.str_cmd ?? p0) {
+pico-1oom/src/ui/cmdline/uiraces.atm:36:                if (i != j) && (shortcuts@i@(0, len) ?? shortcuts@j@(0, len)) {
+pico-1oom/src/cfg.atm:60:        if (m.str ?? name) && ((m.cond == nil) || m.cond()) {
+pico-1oom/src/cfg.atm:69:        if (i.type != cfgdefs.TYPE_COMMENT) && (i.name ?? name) {
+pico-1oom/src/util.atm:24:        if path@(i, i + 1) ?? osdefs.FSDEV_DIR_SEP_STR {
+pico-1oom/src/game/game_nump.atm:1218:        if s.numid ?? numid {
+pico-1oom/src/game/game_design.atm:87:            if lib.cstr(srd.design@sdi.name) ?? str_shipnames.tbl_ship_names@(nbase + n) {
+pico-1oom/src/game/game_strp.atm:519:        if s.strid ?? strid {
+pico-1oom/src/pbx.atm:133:    if str_from_buf(buf, 0, 8) !? MAGIC {
+pico-1oom/src/lbx.atm:372:        if name(j) ?? filename {
+pico-1oom/tst/hwtest.atm:98:            set key = key_names -> iter.v -> filter \{ it@0 ?? name } -> map \{ it@1 } -> iter.min -> run
+env-iup/exs/7guis/cells.atm:184:        if src !? (srcs@id || "") {
+sdl-tux/game/object.atm:50:            if (p ?? :table) && (tag(p) == :path) && (p.name ?? o.path_ref) {
+sdl-tux/game/badguy.atm:226:    if (b.anim.act == nil) || (b.anim.name !? act) {
+sdl-tux/game/sprites.atm:78:        if (a ?? :table) && (tag(a) == :action) && (a.name ?? action) {
+sdl-tux/game/sprites.atm:84:            if (a ?? :table) && (tag(a) == :action) && (a.name ?? act.mirror_action) {
+sdl-tux/game/sprites.atm:114:            if a.name ?? (action || "default") {
+sdl-tux/game/sprites.atm:122:            if (a ?? :table) && (tag(a) == :action) && (a.name ?? act.mirror_action) {
+sdl-tux/game/sprites.atm:148:        if (a ?? :table) && (tag(a) == :action) && (a.name ?? name) {
+sdl-tux/game/sprites.atm:158:            if (a ?? :table) && (tag(a) == :action) && (a.name ?? act.mirror_action) {
+sdl-tux/game/tuxdraw.atm:200:                    if (p.idle_stage != 0) || (cur !? want) {
+sdl-tux/game/script.atm:117:                        :eq   => (a ?? b)
+sdl-tux/game/script.atm:118:                        :ne   => (a !? b)
+sdl-tux/game/sprite.atm:173:    if cur && (cur.name ?? name) {
+sdl-tux/game/sprite.atm:190:    if !cur || (cur.family !? a.family) {
+env-web/ide/ide.atm:89:                if static && (code ?? web.get(:code, "attr.data-orig")) {
+env-uv/tst/dns-01.atm:6:print(type(ips), #ips > 0, is.in("127.0.0.1", ips) || is.in("::1", ips))
+sdl-flare/src/parse.atm:94:    is.in(v, ["true", "yes", "1"])
