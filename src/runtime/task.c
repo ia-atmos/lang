@@ -2183,6 +2183,11 @@ void a_node_free (ANode* n) {
         task_free_held(t, t->ret);
         a_dec(t->fields);
         a_dec(t->ret);
+        if (t->owner != NULL) {
+            ATask* o = t->owner;
+            t->owner = NULL;
+            a_dec(a_obj(&o->node.hdr));
+        }
         if (t->pool != NULL) {
             // leaves the list of the pool
             if (t->zprev != NULL) {
@@ -3972,6 +3977,13 @@ static ATask* task_new (AFunc* f, ANode* up, int base, uint32_t tg) {
     t->fields = a_nil();
     t->ret    = a_nil();
     t->status = T_RUNNING;
+    // a block: `pub` inside it is the task of the spawn (option B)
+    if (p->own) {
+        t->owner = a_pub_task();
+        if (t->owner != NULL) {
+            a_inc(a_obj(&t->owner->node.hdr));
+        }
+    }
     // a task is confined like its prototype, if it is a closure
     t->mindepth = a_pdepth(a_obj(&f->hdr));
     // the line of what confines it, for the message of an escape
@@ -4686,11 +4698,23 @@ AStatus a_resumed (ATrail* tr, AKind k) {
 // ME / FIELDS / PIN
 ///////////////////////////////////////////////////////////////////////////////
 
+// The task that `pub` is: the running one, or, in a `pin t = spawn {...}`
+// block, its owner (option B, the author, 2026-12-20).
+ATask* a_pub_task (void) {
+    ATask* t = a_cur;
+    if (t!=NULL && t->owner!=NULL) {
+        // set at the spawn, already past the blocks above
+        t = t->owner;
+    }
+    return t;
+}
+
 AVal a_me (void) {
-    if (a_cur == NULL) {
+    ATask* t = a_pub_task();
+    if (t == NULL) {
         return a_nil();
     }
-    AVal v = a_obj(&a_cur->node.hdr);
+    AVal v = a_obj(&t->node.hdr);
     a_inc(v);
     return v;
 }
@@ -4698,14 +4722,15 @@ AVal a_me (void) {
 // set pub = v: a table replaces the fields of the running task whole, and
 // nil clears them (atmos#229)
 AStatus a_pub_set (AVal v) {
-    if (a_cur == NULL) {
+    ATask* t = a_pub_task();
+    if (t == NULL) {
         return a_error("invalid set : expected task : got nil");
     }
     if (v.type!=A_TABLE && v.type!=A_NIL) {
         return a_error("invalid set : expected table : got %s",
             a_typename(v));
     }
-    return a_fields_set(a_cur, v);
+    return a_fields_set(t, v);
 }
 
 AStatus a_fields_set (ATask* t, AVal v) {

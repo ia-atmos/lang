@@ -357,6 +357,22 @@ value.
    (`st ?? :running`) to take both. Sites on pd8m (2026-12-20): none.
    Pattern: `:suspended\b`
 
+## 9i. A pinned block has no `pub` of its own (pubown, 2026-12-20)
+
+The author (2026-12-20, in atmos, option B): inside a `spawn {...}` block,
+pinned or not, `pub` is its owner.
+
+1. **Silent.** Inside `pin t = spawn {...}`, `pub` was the block itself;
+   it is now the owner (the task that spawned the block, transitively
+   through nested blocks; the root at the top level): `pub.x`, `set
+   pub.x`, `emit @pub`, `await @pub`, `tag(pub)`, `data.status(pub)`,
+   `spawn Kid(pub)`. The block keeps its tag (`tag(t)`), labels (`t ??
+   ::x::`, `data.at(t)`, `goto`), reference and end. For a `pub` of its
+   own, write a task literal: `pin t = spawn (task () {...})()`.
+   Sites on pd8m (2026-12-20): none (28 pinned blocks, none uses its
+   `pub`). Pattern: `\bpub\b` inside a block opened by
+   `pin\s+\w+\s*=\s*(context\s+[^,]+,\s*)?spawn\s*(:[\w.]+\s*)?\{`
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
@@ -381,8 +397,8 @@ value.
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
    (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1, 9e.3, 9g.1.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
-   8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, 9g.2, 9g.3, 9h.1, and 10's emit order)
-   and read each hit.
+   8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, 9g.2, 9g.3, 9h.1, 9i.1, and
+   10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
    5.9, 5.10, 6.3, 8.4, 8.8, 9.3, 9.4, 9c.2 and 9e.1 (search its pattern
    too); expected outputs change with 9e.2.

@@ -1771,6 +1771,7 @@ static void res (Expr* e) {
                 DEFERS = 0;
                 e->proto = proto_new(e->u.proto.dots, e->u.proto.task);
                 e->proto->thread = e->u.proto.thread;
+                e->proto->blk_own = e->u.proto.blk_own;
                 e->proto->tk     = e->tk;
                 PROTO = e->proto;
             }

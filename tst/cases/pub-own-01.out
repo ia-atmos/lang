@@ -1,0 +1,8 @@
+:d	10	:O	:running.stacked	nil
+:e	10
+:o	:d	:D
+:k	nil
+:top	:O	:d
+:at	true	::mid::
+:x
+:done	true

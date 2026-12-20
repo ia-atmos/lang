@@ -1332,6 +1332,8 @@ typedef struct AProto {
     // labels (atmos-goto), for `data.path`
     int nlabels;
     const struct ALabelD* labels;
+    // a `pin t = spawn {...}` block: `pub` inside it is its owner
+    int own;
 } AProto;
 
 // New task prototype with `ncap` empty captures (owned).
@@ -1540,6 +1542,9 @@ typedef struct ATask {
     int      nret;
     // pool it was spawned in, for identification only
     struct ATasks* pool;
+    // of a `pin t = spawn {...}` block: the task that `pub` is inside it,
+    // the running task at the spawn (one reference)
+    struct ATask*  owner;
     // the tasks of a pool that were not freed yet, alive or not
     struct ATask*  zprev;
     struct ATask*  znext;
@@ -1769,6 +1774,7 @@ AStatus a_resumed (struct ATrail* tr, AKind k);
 
 // The running task with an identity (owned), or nil.
 AVal a_me (void);
+struct ATask* a_pub_task (void);
 
 // pin x = v: the value becomes owned by the block being executed,
 // which finalizes it on exit, along with the unpinned values it holds.
