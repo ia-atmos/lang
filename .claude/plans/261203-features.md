@@ -909,3 +909,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - The author: rename ::dead:: to ::void:: (and is.dead, error texts) so it is not confused with ::done::; sent to atmos-lang to evaluate.
 - atmos-lang evaluated dead->void: yes; no clash (C void never reached); bug found: 'dead' not reserved as a label; ::dead::/:dead compile error with hint, is.dead raising with hint for one release; 11 port lines (doom 4, env-ray 4, lessmilk 2, sdl-tux 1) + env-sdl outputs; half a day. Groups 1-2 have no sites.
 - Migration group 2 done: pico-endless 0e53718 (2 sites; 29/29), pico-1oom dda3259 (36 ?? back, 15 idiom-ok tag-not-string, 1 silent is.in bug fixed: tagged table; 3 until; all identical plain+ASAN). MIGRATE 9.7: tagged tables.
+- The author: 'A': group 4 now (env-iup, env-uv, env-posix, env-web; sent); group 3 after the void merge, with void folded in.
