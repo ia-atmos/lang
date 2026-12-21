@@ -26,5 +26,5 @@ false	invalid load : line 1 : unterminated comment
 false	invalid load : line 1 : expected value
 false	invalid argument to 'load' : expected bytes : got number
 false	invalid load : line 1 : invalid key
-false	invalid load : line 1 : invalid key : @k=v is now .[k]=v
+false	invalid load : line 1 : expected value
 false	invalid load : line 1 : unexpected name : expected value

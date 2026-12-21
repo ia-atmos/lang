@@ -3949,9 +3949,7 @@ In an empty vector, there is no last element: reading `t[#]` evaluates to
 `nil`, removing it (`set t[#] = nil`) has no effect, and assigning another
 value to it is an error.
 
-The `@` of earlier versions is gone from indexing: `t@k` is the error
-`invalid index : expected '[' : t@k is now t[k]`.
-An `@` is now only a place: [spawn pools](#tasks) (`spawn @ts T()`),
+An `@` is only a place: [spawn pools](#tasks) (`spawn @ts T()`),
 [emit targets](#emit) (`emit @t :X`), and the places of an
 [await](#await) (`await @t :X`).
 A computed key of a [table constructor](#table) is written `.[k]=v`.

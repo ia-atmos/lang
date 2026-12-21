@@ -445,10 +445,7 @@ static AStatus table (Load* l, AVal t) {
         AVal v = a_nil();
         AStatus st = A_OK;
         int key = 0;
-        if (l->s<l->end && *l->s=='@') {
-            // the old key `@k=v` (atmos-index)
-            st = fail(l, "invalid key : @k=v is now .[k]=v");
-        } else if (accept(l, '.')) {
+        if (accept(l, '.')) {
             // .[v]=  .id= (atmos-index)
             key = 1;
             if (accept(l, '[')) {

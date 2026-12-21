@@ -1,1 +1,1 @@
-index-err.atm : line 1 : near '@' : invalid index : expected '[' : t@k is now t[k]
+index-err.atm : line 1 : near '@' : sequence error : expected ';' or new line

@@ -5,4 +5,4 @@
 [7]	[8]	false	invalid index : expected table : got function
 [.[10]="ten", .[:s.p]=1, x=2]	[.[true]=1]
 [.[1]=:a, x=2, .["k"]=3]
-false	invalid load : line 1 : invalid key : @k=v is now .[k]=v
+false	invalid load : line 1 : expected value

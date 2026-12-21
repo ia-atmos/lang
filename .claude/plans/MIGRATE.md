@@ -390,18 +390,18 @@ script `lang/etc/mig-index.py` rewrites the rest.
    `f [..]` left from step 1 to `f([..])`. A place keeps its `@`
    (`spawn @ts`, `emit @t`, `await @t`, `on @b`). It lists each `@` it
    cannot classify (`unknown`): none is expected.
-2. Build errors, if a form is left: `invalid index : expected '[' : t@k
-   is now t[k]`; `invalid table : expected '.[k]=v' : @k=v is now
-   .[k]=v`; `invalid table : expected '.[k]=v' : [k]=v is not a key`;
-   `a literal is indexed in parentheses : ("...")[i], ([...])[i]`;
+2. Build errors, if a form is left: a plain syntax error near the `@`
+   (`expected ')'`, `expected expression`), with no hint (the author: no
+   legacy); `a literal is indexed in parentheses : ("...")[i],
+   ([...])[i]`; `invalid table : expected '.[k]=v' : [k]=v is not a key`;
    `expected call syntax : T [..] is an index : spawn T <- [..] or spawn
    T([..])`.
 3. **Silent.** After step 2, `f [..]` is an index (`f[..]`), not a call:
    step 1 (or the script) must have rewritten every call with a table.
    Pattern on the old sources: `[\w)\]] +\[` in the same line.
 4. Data: `data.dump` and `to.string` write a computed key as `.[k]=v`
-   (`[.[10]="ten"]`), and `data.load` reads `.[k]=v` and `.x=v`, and
-   refuses `@k=v` (`invalid key : @k=v is now .[k]=v`). A data file kept
+   (`[.[10]="ten"]`), and `data.load` reads `.[k]=v` and `.x=v` (`@k=v`
+   is `expected value`). A data file kept
    on disk (a save, a configuration) is rewritten by the script when it is
    `.atm`; a file with another name is given to it by path, and a file
    written by a tool needs the tool changed (sdl-pingus: `tools/po.py`,

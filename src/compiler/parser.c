@@ -2490,15 +2490,12 @@ static int field_key (void) {
     return !is_lit(tk.tag) && !strcmp(tk.str,"=");
 }
 
-// [ e, id=e, .id=e, .[k]=e ] (atmos-index: `@k=e` is gone)
+// [ e, id=e, .id=e, .[k]=e ]
 static Expr* parser_table (void) {
     Expr* t = mk(E_TABLE, TK0);
     while (!check_str("]")) {
         Expr* key = NULL;
         Expr* val;
-        if (check_str("@")) {
-            err(TK1, "invalid table : expected '.[k]=v' : @k=v is now .[k]=v");
-        }
         if (accept_str(".")) {
             if (accept_str("[")) {
                 int angle = ANGLE;
@@ -3191,12 +3188,9 @@ static int peek_str (const char* s) {
     return ret;
 }
 
-// t[e]  t[#]  t[+]  t[i, j]  t.id (atmos-index): `t@k` is gone
+// t[e]  t[#]  t[+]  t[i, j]  t.id
 static Expr* parser_idx (Expr* e) {
     Expr* ret;
-    if (check_str("@")) {
-        err(TK1, "invalid index : expected '[' : t@k is now t[k]");
-    }
     if (accept_str("[")) {
         Tk tk = TK0;
         int angle = ANGLE;
@@ -3250,10 +3244,10 @@ static Expr* parser_2_suf (Expr* pre) {
         }
         int ok = !no && is_prefix(e) && (
             TK0.sep==TK1.sep ||
-            check_str("@") || check_str(".")
+            check_str(".")
         );
         if (!ok && (e->tag==E_STR || e->tag==E_TABLE) &&
-            (check_str("@") || (TK0.sep==TK1.sep && check_str("["))))
+            TK0.sep==TK1.sep && check_str("["))
         {
             // "abc"[1]: a literal is not a prefix (atmos#122c)
             err(TK1, "a literal is indexed in parentheses : (\"...\")[i], ([...])[i]");
@@ -3267,7 +3261,7 @@ static Expr* parser_2_suf (Expr* pre) {
         }
 
         Expr* ret;
-        if (check_str("@") || check_str(".") || check_str("[")) {
+        if (check_str(".") || check_str("[")) {
             ret = parser_idx(e);
             jux = 0;
         } else if (jux==2 && (check_str("(") || check_call_arg())) {
@@ -3314,7 +3308,7 @@ static Expr* parser_2_suf (Expr* pre) {
             int id = check_tag(TK_ID);
             Expr* arg = parser_1_prim();
             while (id && TK0.sep==TK1.sep &&
-                   (check_str("@") || check_str(".") || check_str("[")))
+                   (check_str(".") || check_str("[")))
             {
                 arg = parser_idx(arg);
             }
