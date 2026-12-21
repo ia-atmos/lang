@@ -1440,7 +1440,7 @@ once per frame sums the pieces (sdl-snxkx `:step [us]`) until atmos-envs
 
 - Id: `native-text-arg`
 - Rule: MUST. Read a text in a native with `$s:text`, numbers with `$x:int`/`$x:number`.
-- Signal: `A_STR_OF\(\$`
+- Signal: `A_STR_OF\(\$` (over natives)
 - Exceptions: -
 
 A native that reads a text argument uses `$s:text`: a slice, a void
