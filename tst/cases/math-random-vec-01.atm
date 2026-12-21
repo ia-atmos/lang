@@ -2,19 +2,19 @@
 ;; same generator as the numbers (atmos#220)
 import math, vector
 math.randomseed(7)
-print(math.random [1,-1], math.random &[true,false], math.random [:red,:green,:blue])
+print(math.random([1,-1]), math.random &[true,false], math.random([:red,:green,:blue]))
 ;; the same step as math.random(#v)
 val v = [10, 20, 30, 40]
 math.randomseed(3)
 val a = math.random(v)
 math.randomseed(3)
-print(a == v@(math.random(#v)))
+print(a == v[math.random(#v)])
 ;; every element comes out, and only them
 pin seen = []
 loop _ in 200 {
-    set seen@(math.random v) = true
+    set seen[math.random v] = true
 }
-print(seen@10, seen@20, seen@30, seen@40)
+print(seen[10], seen[20], seen[30], seen[40])
 ;; a slice: its elements only
 pin s = vector.slice(v, 2)
 var ok = true
@@ -24,10 +24,10 @@ loop _ in 50 {
 }
 print(ok)
 ;; errors
-print(catch true { math.random [] })
+print(catch true { math.random([]) })
 print(catch true { math.random(vector.slice([1,2], 2)) })
-print(catch true { math.random [x=1] })
-print(catch true { math.random [1, x=1] })
+print(catch true { math.random([x=1]) })
+print(catch true { math.random([1, x=1]) })
 print(catch true { math.random "abc" })
 print(catch true { math.random :a })
 print(catch true { math.random([1], 2) })

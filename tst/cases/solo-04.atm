@@ -3,20 +3,20 @@
 spawn {
     stage {
         par {
-            loop e on :key { print("shop", e@0) }
+            loop e on :key { print("shop", e[0]) }
         } with {
             await :tutorial
             solo <!:draw> {
                 par {
-                    loop e on :key { print("tutorial", e@0) }
+                    loop e on :key { print("tutorial", e[0]) }
                 } with {
                     loop e on :draw { print("tutorial draw") }
                 } with {
                     await :options
                     solo :key {
                         loop e on :key {
-                            print("options", e@0)
-                            until e@0 == :esc
+                            print("options", e[0])
+                            until e[0] == :esc
                         }
                     }
                     await(false)

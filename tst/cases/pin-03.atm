@@ -1,8 +1,8 @@
 ;; pinned data outlives the tasks and defers of its block
 task T () {
-    defer { print(:defer, pub.v@0) }
+    defer { print(:defer, pub.v[0]) }
     await(:X)
-    print(:awake, pub.v@0)
+    print(:awake, pub.v[0])
     await(false)
 }
 do {

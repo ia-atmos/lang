@@ -1,7 +1,7 @@
         pin t = []
         print(#t)
-        set t@(#t) = 10
+        set t[#t] = 10
         print(#t)
-        set t@(#t-1) = nil
+        set t[#t-1] = nil
         print(#t)
     

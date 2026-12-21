@@ -61,7 +61,7 @@ task W () {
 }
 spawn {
     pin r = await W()
-    print(#r, r@1)
+    print(#r, r[1])
 }
 emit(:D)
 print(:end)

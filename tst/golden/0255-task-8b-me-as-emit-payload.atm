@@ -1,7 +1,7 @@
         pin S = task () {
             val e = await(:X)
-            print(e@0 ?? :xtask)
-            print((e@0).v)
+            print(e[0] ?? :xtask)
+            print((e[0]).v)
         }
         pin T = task () {
             set pub.v = 10

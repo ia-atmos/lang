@@ -17,18 +17,18 @@ do {
     spawn @ts T(3)
     set :out g.t = a                ;; a field
     set :out x = b                  ;; a variable
-    set :out g.v@+ = a              ;; the next index
-    set :out g.v@+ = ts             ;; a pool
-    print(g.t.n, x.n, #g.v, type(g.t), type(g.v@1))
+    set :out g.v[+] = a              ;; the next index
+    set :out g.v[+] = ts             ;; a pool
+    print(g.t.n, x.n, #g.v, type(g.t), type(g.v[1]))
     print(catch true { set g.u = a })       ;; with no :out: an escape
 }
-print(type(g.t), type(x), type(g.v@1))
+print(type(g.t), type(x), type(g.v[1]))
 print(g.t ?? :xtask, g.t ?? ::void::, g.t ?? ::void::)
-print(g.v@1 ?? :tasks, g.v@1 ?? ::void::)
-print(g.t == g.v@0, g.t == x)
+print(g.v[1] ?? :tasks, g.v[1] ?? ::void::)
+print(g.t == g.v[0], g.t == x)
 print(catch true { g.t.n })
-print(catch true { loop _, t in g.v@1 { print(t) } })
-print(catch true { spawn @(g.v@1) T(4) })
+print(catch true { loop _, t in g.v[1] { print(t) } })
+print(catch true { spawn @(g.v[1]) T(4) })
 print(await g.t)                    ;; at once
 
 ;; a task that terminates while in scope is dead, and keeps its fields and

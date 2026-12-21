@@ -10,15 +10,15 @@ task T (v) {
 }
 pin a = [10]
 pin x = spawn T(a)
-print(x.v@0)
+print(x.v[0])
 do {
     pin b = [20]
     print(catch true { set x.v = b })
     pin y = spawn T(b)
-    print(y.v@0)
+    print(y.v[0])
     set y.v = a
-    print(y.v@0)
+    print(y.v[0])
 }
 emit :X
 set x.v = [30]
-print(x.v@0)
+print(x.v[0])

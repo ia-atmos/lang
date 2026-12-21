@@ -12,7 +12,7 @@ task Switch (door) {
     await :press
     emit @door :open
 }
-spawn Switch(doors@1)
-spawn Switch(doors@2)
+spawn Switch(doors[1])
+spawn Switch(doors[2])
 emit :press
 print(:end)

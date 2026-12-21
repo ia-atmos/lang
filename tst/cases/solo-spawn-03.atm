@@ -2,7 +2,7 @@
 ;; the middle (atmos-stmts, 2026-12-11)
 task Modal (s) {
     loop e on :key {
-        print(s, e@0)
+        print(s, e[0])
     }
 }
 spawn {
@@ -18,7 +18,7 @@ spawn {
 }
 spawn {
     loop e on :key {
-        print("outside", e@0)
+        print("outside", e[0])
     }
 }
 emit :key [1]       ;; b, the most recent

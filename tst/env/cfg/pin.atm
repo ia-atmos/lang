@@ -3,4 +3,4 @@ func f () {
     pin t = [1]
     t
 }
-print(f()@0)
+print(f()[0])

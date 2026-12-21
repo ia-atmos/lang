@@ -1,2 +1,2 @@
 pin t = []
-set t@(nil) = 1
+set t[nil] = 1

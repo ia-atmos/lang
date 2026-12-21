@@ -3,6 +3,6 @@
 ;; pinned elsewhere)
 val a = [[1]]
 do {
-    pin x = a@0
+    pin x = a[0]
 }
-print(a@0@0)
+print(a[0][0])

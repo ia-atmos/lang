@@ -1,1 +1,1 @@
-import data ; print(([1])@(data.copy([])))
+import data ; print(([1])[data.copy([])])

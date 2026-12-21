@@ -1,5 +1,5 @@
 spawn (task () {
-    val e = await [] -> filter \{ it@0 > 10 }
+    val e = await [] -> filter \{ it[0] > 10 }
     print(e)
     val f = await :X -> filter \{ it.n == 3 }
     print(f.n)

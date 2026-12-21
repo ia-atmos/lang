@@ -14,6 +14,6 @@ func f () {
 print(f())
 val to = [1, 2]                     ;; `to` is free where not imported
 val v = [1, 2, 3]
-print(to@(0), v@(0, 2))             ;; a slice needs no import of vector
+print(to[0], v[0, 2])             ;; a slice needs no import of vector
 print(raw.to.string(:x), type(raw.to))
 print(catch true { set math.pi = 3 })    ;; frozen

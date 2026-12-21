@@ -5,9 +5,9 @@ import data ; ;; a shared value (atmos-threads#3): reached only in `lock`
 pin s = monitor [done=0, best=[]]
 lock s () {
     set s.done = 5
-    set s.best@+ = [1, data.copy("a")]
+    set s.best[+] = [1, data.copy("a")]
     val x = s.best
-    set s.best@+ = data.copy(x)
+    set s.best[+] = data.copy(x)
 }
 print(lock s () { s.done })
 print(lock s () { move data.copy(s.best) })

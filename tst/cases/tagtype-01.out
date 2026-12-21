@@ -2,7 +2,7 @@
 false	false	true	false	true	false
 :x	:x	true	[:T.A]
 1	1	2	3	nil
-[x=1, y=3, @("x")=2]
+[x=1, y=3, .["x"]=2]
 true	:y	true
 :he63f991904833892	:k
 true	false	false
@@ -15,6 +15,6 @@ false	invalid index : expected table : got tag
 false	invalid argument to 'upper' : expected bytes : got tag
 false	invalid tag : expected tag or nil : got bytes
 :T	:tag	:x
-[:a, "a", k=:v, @("x")="v"]	true	true	:v
+[:a, "a", k=:v, .["x"]="v"]	true	true	:v
 1	2	3
 :go	true	false

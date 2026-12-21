@@ -16,6 +16,6 @@ print(spawn @ts :F U())
 print(catch true { spawn :E (\{ 1 })() })
 pin w = spawn U()
 ;; `:X [...]` after spawn stays a tagged table
-pin x = spawn :X [U]@0()
+pin x = spawn :X [U][0]()
 print(tag(x))
 emit :x

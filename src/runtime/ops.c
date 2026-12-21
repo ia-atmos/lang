@@ -302,7 +302,7 @@ AStatus a_in (AVal* dst, AVal v, AVal t) {
 // appended in place (atmos#103a).
 static AStatus err_cat_num_op (const char* op) {
     return a_error("invalid operation '%s' : unexpected number : "
-                   "use `set s@+ = c` to append a byte", op);
+                   "use `set s[+] = c` to append a byte", op);
 }
 static AStatus err_cat_num (void) {
     return err_cat_num_op("++");
@@ -535,7 +535,7 @@ static AStatus cat_num (const char* op, AVal dst) {
         return err_cat_num_op(op);
     }
     return a_error("invalid operation '%s' : unexpected number : use "
-        "`set t@+ = v` to append a value, or `to.vector(n)` for 0 to n-1", op);
+        "`set t[+] = v` to append a value, or `to.vector(n)` for 0 to n-1", op);
 }
 
 // The side that changes: a mutable table, or mutable bytes.

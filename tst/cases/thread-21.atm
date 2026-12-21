@@ -7,4 +7,4 @@ val r = thread () {
     &t
 }
 print(r)
-set r@0 = 5
+set r[0] = 5

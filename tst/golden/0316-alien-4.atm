@@ -1,7 +1,7 @@
         spawn (task () {
             val evt = await(:t)
             do {
-                val x = evt@(0)
+                val x = evt[0]
                 print(x)
                 await(:t)
             }

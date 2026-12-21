@@ -1,0 +1,1 @@
+index-err-01.atm : line 2 : near '@' : invalid index : expected '[' : t@k is now t[k]

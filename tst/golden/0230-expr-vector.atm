@@ -1,5 +1,5 @@
 import is ;         print(raw.equal([[],[]], [[],[]]))
         print(!raw.equal([[],[]], [[],[]]))
-        print(is.deep([[1],[@(:y)=false,@(:x)=true]], [[1],[@(:x)=true,@(:y)=false]]))
+        print(is.deep([[1],[.[:y]=false,.[:x]=true]], [[1],[.[:x]=true,.[:y]=false]]))
         print(!is.deep([[],[]], [[],[]]))
     

@@ -26,7 +26,7 @@ print(catch true { data.load(":\"a b\"") })
 print(to.stringf("%s|%t", :tag, :a.b))
 ;; a cache by path
 pin imgs = []
-set imgs@(to.tag("img/a.png", :hash)) = 1
-print(imgs@(to.tag("img/" ++ "a.png", :hash)), imgs)
+set imgs[to.tag("img/a.png", :hash)] = 1
+print(imgs[to.tag("img/" ++ "a.png", :hash)], imgs)
 ;; a C string to a tag
 print(`:tag "key.dn"` == :key.dn, `:tag NULL`)

@@ -1,1 +1,1 @@
-pin t = spawn @ts :L T(1) ; pin u = spawn :L.a { await :x } ; spawn :X [T]@0()
+pin t = spawn @ts :L T(1) ; pin u = spawn :L.a { await :x } ; spawn :X [T][0]()

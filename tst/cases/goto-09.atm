@@ -9,7 +9,7 @@ task T (at) {
     goto at
     print("skipped")
     ::a::
-    print(x, t@0)
+    print(x, t[0])
     await :E
 }
 pin a = spawn T(::a::)

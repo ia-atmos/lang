@@ -1,6 +1,6 @@
         spawn {
             loop v on :X [10] {
-                print(:X, v@0)
+                print(:X, v[0])
             }
         }
         emit(:X)

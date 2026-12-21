@@ -1,10 +1,10 @@
 import string, vector, to, data, is ; ;; a slice of bytes (atmos-slices#10)
 val s = data.copy("hello world")
-val h = s@(0, 5)
-print(type(h), h, #h, h@0, is.deep(h, "hello"), h ?? :bytes)
-set h@0 = 'H'
+val h = s[0, 5]
+print(type(h), h, #h, h[0], is.deep(h, "hello"), h ?? :bytes)
+set h[0] = 'H'
 print(s, string.upper(h), vector.find(s, h))
-print(vector.join([h, s@(6, #)], "-"), to.number(s@(1, 1)), to.number(vector.slice(data.copy("x123"), 1)))
+print(vector.join([h, s[6, #]], "-"), to.number(s[1, 1]), to.number(vector.slice(data.copy("x123"), 1)))
 val c = data.copy(h)
-set c@0 = 'J'
+set c[0] = 'J'
 print(c, h, h ++ "!")

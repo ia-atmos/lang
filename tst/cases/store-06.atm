@@ -4,11 +4,11 @@ func main () {
     pin t = [1]
     pin u = []
     var out
-    pin f = func () { t@0 }
+    pin f = func () { t[0] }
     print(f())
     do {
         pin a = [2]
-        pin g = func () { a@0 + t@0 }
+        pin g = func () { a[0] + t[0] }
         pin h = func () { g() + 1 }
         print(g(), h())
         set out = f
@@ -18,7 +18,7 @@ func main () {
         set a.g = g
         set a.h = h
         print(a.h())
-        pin p = func () { a@0 * 10 }
+        pin p = func () { a[0] * 10 }
         print(p())
         print(catch true { set t.p = p })
     }
@@ -34,12 +34,12 @@ func main () {
     set u.n = n
     print(u.n())
     ;; a function assigned to a top-level variable
-    print(catch true { set bad = func () { t@0 } })
+    print(catch true { set bad = func () { t[0] } })
     set good = func () { k }
 }
 main()
 print(good())
 ;; top-level variables are not captured
 pin gv = [7]
-pin gs = [func () { gv@0 }]
-print(gs@0())
+pin gs = [func () { gv[0] }]
+print(gs[0]())

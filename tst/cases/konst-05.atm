@@ -13,5 +13,5 @@ val h = func () { c }
 print(catch true { &h })
 ;; a name of a constant expression is a constant for the frozen functions
 val kf = &f()
-func usekf () { kf@0 }
+func usekf () { kf[0] }
 print((&[u=usekf]).u())

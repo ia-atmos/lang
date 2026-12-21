@@ -4,6 +4,6 @@ func f (o) {
     do {
         pin x = o
     }
-    print(o@0)
+    print(o[0])
 }
 f([7])

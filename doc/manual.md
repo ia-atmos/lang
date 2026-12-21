@@ -44,7 +44,7 @@
         - `??` `!?`
         - `#` `++` `<++` `++>`
     * Indexing
-        - `t.x` `t@0` `t@i` `t@#` `t@+`
+        - `t.x` `t[0]` `t[i]` `t[#]` `t[+]`
     * Calls
         - `f(*)` `-->` `->` `<-` `<--`
     * Conditionals
@@ -295,7 +295,7 @@ Two tags are ordered by the hierarchy: `a <= b` when `b` is `a` or a dot
 prefix of it (`:a.b <= :a`), `a < b` when strictly (`:a.b < :a`, not
 `:a < :a`), and `>=`, `>` the other way; two unrelated tags are false both
 ways (`:a < :b` and `:b < :a`).
-The length `#`, the concatenation `++`, and an index `@` of a tag are errors.
+The length `#`, the concatenation `++`, and an index `[k]` of a tag are errors.
 
 Tags are typically used as keys in table (e.g., `:x`, `:y`), or as enumerations
 representing states (e.g., `:pending`, `:done`).
@@ -306,16 +306,16 @@ The next example uses tags as table keys:
 
 ```
 pin pos = []           ;; a new table
-set pos@:x = 10
-set pos.y = 20          ;; equivalent to pos@:y=20
-print(pos.x, pos@:y)    ;; -> 10, 20
+set pos[:x] = 10
+set pos.y = 20          ;; equivalent to pos[:y]=20
+print(pos.x, pos[:y])    ;; -> 10, 20
 ```
 
-The name of a field is a tag: `t.x` is `t@:x`, and `[x=1]` is `[@:x=1]`.
-A string is another key: `t@(s)` is not `t.x`, even if `s` holds `"x"`.
-A string key is matched by identity, as any reference: `t@s` finds the
+The name of a field is a tag: `t.x` is `t[:x]`, and `[x=1]` is `[.[:x]=1]`.
+A string is another key: `t[s]` is not `t.x`, even if `s` holds `"x"`.
+A string key is matched by identity, as any reference: `t[s]` finds the
 entry only with the same string object `s`, not with another string of the
-same content (a constructor as an index, as `t@("x")`, is a compile error).
+same content (a constructor as an index, as `t["x"]`, is a compile error).
 A dictionary by text is keyed by tags, with `to.tag(s, :hash)`: the text is
 converted once, where it enters the program, and the tag is used from then on
 (see [Tables](#table)).
@@ -479,7 +479,7 @@ do {
     pin b = [20]
     set a.other = b         ;; a <-> b
     set b.other = a
-    print(a.other@0)        ;; --> 20
+    print(a.other[0])        ;; --> 20
 }                           ;; a and b are reclaimed here
 ```
 
@@ -1150,8 +1150,8 @@ The following symbols are designated in Atmos:
 ```
     {   }           ;; block delimiters
     (   )           ;; expression delimiters
-    [   ]           ;; table constructor delimiters
-    @               ;; table indexing
+    [   ]           ;; table constructor and index delimiters
+    @               ;; places (spawn @ts, emit @t, await @t)
     \               ;; lambda declaration
     =               ;; assignment separator
     =>              ;; if/ifs/match clauses
@@ -1233,8 +1233,8 @@ A number with no fractional part and no exponent is an integer (e.g., `10`,
 As in Lua, leading zeros do not make an octal number: `0740` is `740`; only
 `0x` starts a base other than ten. The same holds for [`to.number`](#basic-functions)
 and [`data.load`](#data).
-A dot belongs to a number only before a digit, such that `t@0.x` is the field
-`x` of `t@0`, and `5.` is not a number.
+A dot belongs to a number only before a digit, such that `t[0].x` is the field
+`x` of `t[0]`, and `5.` is not a number.
 
 The literal `nil` is the single value of the `nil` type.
 
@@ -1354,8 +1354,8 @@ func env (name) {
     r
 }
 val h = "xHOME"
-print(env(data.copy(h@(1, #))))    ;; a path: a copy is bytes
-print(catch true { env(h@(1, #)) }) ;; false, invalid text : expected bytes : got slice.bytes
+print(env(data.copy(h[1, #])))    ;; a path: a copy is bytes
+print(catch true { env(h[1, #]) }) ;; false, invalid text : expected bytes : got slice.bytes
 ````
 
 In an expression, `$x:text` is the same text, checked: `a_text($x)` in C,
@@ -1551,15 +1551,15 @@ Otherwise, the compiler shows the command that builds it
 ## Bytes
 
 A string is a value of the `bytes` reference type: a mutable vector of bytes, with the operations
-of a [vector](#table): `s@i` is the byte at position `i`, an integer from `0`
+of a [vector](#table): `s[i]` is the byte at position `i`, an integer from `0`
 to `255`, and `#s` is the number of bytes.
 A string is read as text by `print`, [`string`](#string), `??`, `<`, and
 `++`; its bytes are often UTF-8, but nothing requires it.
 
-A write takes what a read gives: `set s@i = b` takes an integer from `0` to
+A write takes what a read gives: `set s[i] = b` takes an integer from `0` to
 `255`, which replaces the byte at `i`, or appends it at `i == #s`.
-As in a vector, `set s@+ = b` appends, `s@#` is the last byte, and
-`set s@# = nil` removes it; `nil` at any other position, a position beyond
+As in a vector, `set s[+] = b` appends, `s[#]` is the last byte, and
+`set s[#] = nil` removes it; `nil` at any other position, a position beyond
 `#s`, and an index that is not an integer (`s.x`) are errors.
 A read out of the string evaluates to `nil`.
 The compound assignment `set s ++= x` appends the string `x` in place, and
@@ -1588,27 +1588,27 @@ A string is a key of a table by identity, as any reference: a dictionary by
 text is keyed by tags, as `to.tag(name, :hash)`.
 A constructor, as `"..."` or `[...]`, is a new value that no other value is
 or holds as a key: an operand of `==` or `!=` that is a constructor, and an
-index that is a constructor (`t@("x")`, `[@("x")=1]`), are compile errors.
+index that is a constructor (`t["x"]`, `[.["x"]=1]`), are compile errors.
 A string literal, in parentheses or not, as an operand of `==` or `!=`, is a
 compile error that points to `is.deep`.
 A string literal as an operand of `??` or `!?`, or as the head or a case of
 a [`match`](#match), is written in parentheses, `("el")`: a bare one is a
 compile error, against the slip of comparing a tag with a text (see
 [Equivalence](#equivalence)).
-A piece of a string is compared with a literal as `s@(i, j) ?? ("el")`.
+A piece of a string is compared with a literal as `s[i, j] ?? ("el")`.
 
 Examples:
 
 ```
 val s = data.copy("hello")      ;; a mutable string
-set s@0 = 'H'
-set s@+ = '!'
+set s[0] = 'H'
+set s[+] = '!'
 set s ++= " bye"
-print(s, #s, s@1)               ;; --> Hello! bye   10   101
+print(s, #s, s[1])               ;; --> Hello! bye   10   101
 print(s ?? ("Hello! bye"))          ;; --> true
-print(s@(1, 3) ?? ("el"))           ;; --> true
+print(s[1, 3] ?? ("el"))           ;; --> true
 print(is.order(s, "Hi"))            ;; --> :lt
-set "abc"@0 = 'x'               ;; ERROR: invalid set : constant bytes
+set "abc"[0] = 'x'               ;; ERROR: invalid set : constant bytes
 s ?? "x"                        ;; ERROR: unexpected string literal : use ("x")
 s == ("x")                      ;; ERROR: unexpected string literal : use `is.deep`
 s < "x"                         ;; ERROR: invalid comparison : use is.order
@@ -1623,12 +1623,17 @@ A table constructor `[ * ]` receives a list `*` of key-value assignments:
 
 ```
 Table : `[´ Key_Val* `]´
-Key_Val : At `=´ Expr           ;; computed key
-        | ID `=´ Expr           ;; field (a tag key)
+Key_Val : `.´ `[´ Expr `]´ `=´ Expr  ;; computed key
+        | [`.´] ID `=´ Expr     ;; field (a tag key)
         | Expr                  ;; positional index
 ```
 
-The `At` (`@`) keys follow the same [indexing rules](#indexing).
+A computed key is the index of the [indexing](#indexing) with no table,
+`.[k]=v`, as in `[.[1]="a", .[:a.b]=2, .[k]=3]`; a field `x=1` may also be
+written `.x=1`.
+A nested positional table stays `[[1,2], [3,4]]`, and `[[k]=v]` is the
+error `invalid table : expected '.[k]=v'`, as is the `@k=v` of earlier
+versions.
 
 A key is matched by value for numbers, booleans and tags, and by identity for
 every reference: a string, a table (a vector or a tagged one included), a
@@ -1638,10 +1643,10 @@ conversion is not found by another conversion of the same value:
 
 ```
 pin t = []
-set t@(to.string(10)) = :ten
-print(t@(to.string(10)))       ;; --> nil (another string)
-set t@(to.tag("10", :name)) = :ten
-print(t@(to.tag("10", :name)))  ;; --> :ten (the same tag)
+set t[to.string(10)] = :ten
+print(t[to.string(10)])       ;; --> nil (another string)
+set t[to.tag("10", :name)] = :ten
+print(t[to.tag("10", :name)])  ;; --> :ten (the same tag)
 ```
 
 A dictionary by text is keyed by tags, with `to.tag(s, :hash)`.
@@ -1651,9 +1656,9 @@ is kept and used from then on, instead of converting the text at each access:
 
 ```
 val key = to.tag(path, :hash)      ;; once, where `path` comes in
-set images@key = load(path)
+set images[key] = load(path)
 ...
-draw(images@key)                    ;; the tag, with no conversion
+draw(images[key])                    ;; the tag, with no conversion
 ```
 
 Like [table constructors in Lua][lua-table], it accepts assignments in three
@@ -1681,21 +1686,21 @@ Examples:
 ```
 val k = "idx"
 pin t = [      ;; all 3 formats:
-    @k = 10,   ;; same as [ @(k)=10, @(:v)="x", @(0)=20, @(1)=30 ]
+    .[k] = 10,   ;; same as [ .[k]=10, .[:v]="x", .[0]=20, .[1]=30 ]
     v = "x",
     20, 30
 ]
 print(type(t))              ;; --> :table
-print(t@k, t.v, t@1)        ;; --> 10, x, 30
+print(t[k], t.v, t[1])        ;; --> 10, x, 30
 ```
 
 <!-- exs/val-02-vector.atm -->
 
 ```
 pin vs = [1, 2, 3]      ;; a vector of numbers
-print(vs@1)             ;; --> 2
+print(vs[1])             ;; --> 2
 print(vs ?? :table)     ;; --> true
-set vs@(#vs) = 4        ;; [1, 2, 3, 4]
+set vs[#vs] = 4        ;; [1, 2, 3, 4]
 ```
 
 [lua-table]: https://www.lua.org/manual/5.4/manual.html#3.4.9
@@ -1737,7 +1742,7 @@ set AREA.Circle = func (s) { 3 * s.r * s.r }
 set AREA.Rect   = func (s) { s.w * s.h }
 
 func area (s) {
-    AREA@(tag(s))(s)                        ;; chooses by the tag
+    AREA[tag(s)](s)                        ;; chooses by the tag
 }
 
 print(area(:Circle [r=1]))                  ;; --> 3
@@ -1780,7 +1785,7 @@ Its entries are evaluated, and each key and each value must be static
 literal, a constant table, or a frozen function.
 A constructor written directly as an entry is a constant too, as in
 `&[[0,1], [1,0]]`.
-Any other value raises an error, as `invalid constant : mutable table at @0`
+Any other value raises an error, as `invalid constant : mutable table at [0]`
 (or `mutable bytes`, `frozen table`, `open function`, and the like).
 
 A constructor of literals only (`nil`, booleans, numbers, also negative, as
@@ -1802,8 +1807,8 @@ Like any table, a constant table is compared by identity: `&[1] == &[1]` is
 
 A constant table gets its tag only in its constructor, `:Pos &[x=1]`: a
 `tag(k, :T)` raises `invalid tag : constant table`.
-Any write raises `invalid set : constant table`: a `set` of a key, `@+`,
-`@#`, and the functions of [`vector`](#vector).
+Any write raises `invalid set : constant table`: a `set` of a key, `[+]`,
+`[#]`, and the functions of [`vector`](#vector).
 The one write accepted is of the function a key already holds, which changes
 nothing: a [clause](#clauses) of a function of a library, as
 `var func to.string (v :T)`, extends that function in place.
@@ -1872,8 +1877,8 @@ The table keeps its tag, its block, and its `pin`.
 A static value, a constant, and a frozen value (also a part of one) are left
 as they are.
 Any other value raises an error: `invalid freeze : shared table`,
-`invalid freeze : shared bytes at @0`, `invalid freeze : open function at
-@f`, and the like.
+`invalid freeze : shared bytes at [0]`, `invalid freeze : open function at
+.f`, and the like.
 
 The function `data.unfreeze(x)` gives the writing back, in place, on the
 same exclusive tree; the constants inside stay constants.
@@ -1895,23 +1900,23 @@ Examples:
 
 ```
 val dirs = &[[0,1], [1,0], [0,-1], [-1,0]]
-print(dirs@1@0)                 ;; --> 1
+print(dirs[1][0])                 ;; --> 1
 val p = :Pos &[x=1, y=2]
 set p.x = 10                    ;; ERROR: invalid set : constant table
 val x = 10
 val kx = &[x]                   ;; a new constant table at each evaluation
 val ks = &[[x]]                 ;; OK: the inner constructor is a constant
 val t = [1]
-val kt = &[t]                   ;; ERROR: invalid constant : mutable table at @0
+val kt = &[t]                   ;; ERROR: invalid constant : mutable table at [0]
 val ct = &kx                    ;; checked: `kx` is a constant
 val cs = &t                     ;; ERROR: invalid '&' : expected constant ...
 
 import data
 var map = [[0, 1], [1, 0]]
 data.freeze(map)                ;; frozen in place
-set map@0@0 = 1                 ;; ERROR: invalid set : frozen table
+set map[0][0] = 1                 ;; ERROR: invalid set : frozen table
 data.unfreeze(map)
-set map@0@0 = 1                 ;; OK
+set map[0][0] = 1                 ;; OK
 val s = [1]
 val ss = [s]
 data.freeze(s)                  ;; ERROR: invalid freeze : shared table
@@ -2041,7 +2046,7 @@ Only that instance takes it, not the tasks that it spawns.
 A transparent task has no reference, so `spawn :L { ... }` with no `pin` is
 the error `invalid spawn : unexpected tag`.
 The tag is the instance's when a name, `(` or `{` follows it in the same
-line: `spawn :X [T]@0()` spawns `(:X [T])@0`, a tagged table (see
+line: `spawn :X [T][0]()` spawns `(:X [T])[0]`, a tagged table (see
 [Ambiguities](#ambiguities)).
 
 ```
@@ -2225,7 +2230,7 @@ t.x                 ;; outside, where `t` is a reference to the task
 ```
 
 The fields live in a table that the first write makes: a field that was
-never set is `nil`, and any key indexes a task (`t.x`, `t@k`), as a table.
+never set is `nil`, and any key indexes a task (`t.x`, `t[k]`), as a table.
 
 Inside the task, `set pub = [...]` replaces the table of the fields whole:
 the fields that are not in the new table are gone, and `set pub = nil`
@@ -2441,7 +2446,7 @@ module needs 'import math'`).
 The name follows the rule of every declaration: it may not be declared twice
 in a scope, except as the same module again (an environment and the program
 that both `import math`, or two blocks), which is the same value.
-The sugar `t@(i, j)` of a [slice](#vector) needs no `import vector`.
+The sugar `t[i, j]` of a [slice](#vector) needs no `import vector`.
 
 A module is closed:
 
@@ -2884,7 +2889,7 @@ func f (o) {
     do {
         pin x = o       ;; ERROR: invalid pin : table named at ...
     }
-    print(o@0)          ;; the name `o` would see a void table
+    print(o[0])          ;; the name `o` would see a void table
 }
 f([7])
 ```
@@ -3055,7 +3060,7 @@ pin G = [list = [...]]
 func get () {
     val out = []
     loop _, o in G.list {
-        set out@+ = o       ;; the floor of `out` rises to the block of `G`
+        set out[+] = o       ;; the floor of `out` rises to the block of `G`
     }
     out
 }
@@ -3070,11 +3075,11 @@ to it:
 ```
 pin all = [[type = data.copy("orc")]]  ;; top level
 func add (ret, v) {             ;; `ret` is also held by the caller
-    set ret@+ = [t = v]         ;; OK: `v` lives until the end
+    set ret[+] = [t = v]         ;; OK: `v` lives until the end
 }
 func get () {
     val ret = []
-    add(ret, all@0.type)
+    add(ret, all[0].type)
     ret
 }
 ```
@@ -3160,7 +3165,7 @@ print(hud.enemy ?? ::void::)        ;; --> true
 ```
 
 The place may be a field or an index of a table, the next index of a
-vector (`set :out v@+ = t`), a variable of an outer block, or a field of a
+vector (`set :out v[+] = t`), a variable of an outer block, or a field of a
 task (`set :out pub.sub = t`).
 The assignment has no check of an escape, and the place does not adopt the
 task, which still belongs to its block.
@@ -3221,7 +3226,7 @@ referenced elsewhere stays pinned, and keeps the value in the block
 A task or a pool cannot be taken out (`invalid unpin : expected data`),
 nor can a field of a constant or frozen table.
 A static value or a literal is taken out as it is.
-The place is a field (`t.k`, `t@k`, `pub.k`) or a `pin` variable; a `val`
+The place is a field (`t.k`, `t[k]`, `pub.k`) or a `pin` variable; a `val`
 or a `var` is a compile error (`invalid unpin : expected pin variable`).
 
 Without `unpin`, a value that leaves is copied: `data.copy(lvl.head.name)`.
@@ -3621,7 +3626,7 @@ The valid operators are `+` `-` `*` `/` `//` `%` `++` `&&` `||`.
 The exception is `++=` on a table or a string, which changes the value of `x`
 in place: on a table, `set x ++= e` puts the entries of `e` into the table of
 `x` itself, as `x ++ e` would put them in a new one, each entry stored as by
-`set x@k = v`; on a [mutable string](#bytes), it appends the bytes of `e`
+`set x[k] = v`; on a [mutable string](#bytes), it appends the bytes of `e`
 (on a constant or frozen string it is an error, `invalid set : constant
 bytes`).
 The value stays the same, so every name that refers to it sees the change,
@@ -3640,11 +3645,11 @@ var x
 set x = 20              ;; OK
 
 pin y = [10]
-set y@0 = 20            ;; OK
+set y[0] = 20            ;; OK
 set y = 0               ;; ERROR: cannot reassign `y`
 
 set x += 1              ;; x is 21
-set y@0 *= 2            ;; y@0 is 40
+set y[0] *= 2            ;; y[0] is 40
 set y ++= [50, 60]      ;; y is [40, 50, 60], the same table
 
 var a, b = 1, 2
@@ -3735,7 +3740,7 @@ function of the library [`is`](#is):
 - `is.under(a, b)`: `a` is a structural subtype of `b`: `a == b` (e.g.,
   `10 ?? 10`); or tags, `a <= b` (e.g., `:x.y.z ?? :x.y`); or strings with
   the same bytes (e.g., `s ?? ("abc")`); or tables, every field `k=v` of
-  `b` has `is.under(a@(k), v)`, and the tag of `b`, if any, is a tag of `a`
+  `b` has `is.under(a[k], v)`, and the tag of `b`, if any, is a tag of `a`
   (e.g., `[x=1,y=2] ?? [x=1]`)
 
 The function of `??` is [`is.match(v, x)`](#is).
@@ -3826,9 +3831,9 @@ For two [strings](#bytes), `a ++ b` is a new mutable string with the bytes of
 `a` followed by those of `b`.
 A string concatenates only with a string: `"n=" ++ 10` is an error, written
 `"n=" ++ to.string(10)`.
-One byte is appended to a mutable string in place with `set s@+ = c`, as
-`set s@+ = 'c'`, which the error of `++` with a number points to: "invalid
-operation '++' : unexpected number : use `set s@+ = c` to append a byte".
+One byte is appended to a mutable string in place with `set s[+] = c`, as
+`set s[+] = 'c'`, which the error of `++` with a number points to: "invalid
+operation '++' : unexpected number : use `set s[+] = c` to append a byte".
 A tag is refused too ("invalid operation '++' : unexpected tag"): a tag goes
 into a text with `to.stringf("%s", t)`, its name, or `%t`, with its colon
 (`to.stringf("hp of %s: %d", :thief, 10)`), and `to.string(t, true)` is
@@ -3882,16 +3887,16 @@ The other side is any [iterable](#iter) but a number, walked once, in order:
 a vector, an `iter` view, a string (its bytes), a pool (its tasks), a
 function, or a table, with its keys ignored.
 A number is an error, since `t <++ 3` would read as appending `3`: one value
-is `set t@+ = 3`, and `0` to `n-1` is `t <++ to.vector(n)`.
+is `set t[+] = 3`, and `0` to `n-1` is `t <++ to.vector(n)`.
 Its members are read before the first change, so that both sides may be the
 same value (`v <++ v` doubles `v`).
 
-In a table, each member goes in as by `set a@+ = v`, with its checks, and the
+In a table, each member goes in as by `set a[+] = v`, with its checks, and the
 vector of `b` in `a ++> b` moves after the new members (its other keys stay).
 In bytes, a member that is a string gives its bytes and an integer from `0` to
 `255` is one byte: `s <++ ["!", 63]` appends `!?`.
 As the whole other side, a number is an error here too (`s <++ 65` is not
-the byte `A`): one byte is `set s@+ = 65`.
+the byte `A`): one byte is `set s[+] = 65`.
 
 Unlike `set a ++= b`, which puts the entries of a table `b` into `a` with
 their keys (see [Set](#set)), `a <++ b` takes the members of any iterable,
@@ -3919,55 +3924,56 @@ As an operand of any binary operator, a call takes parentheses
 
 ## Indexing
 
-Atmos uses the at (`@`) or dot (`.`) notations to index [tables](#table):
+Atmos uses the bracket (`[]`) or dot (`.`) notations to index
+[tables](#table):
 
 ```
-Expr : Expr At                  ;; t@(e)  t@0  t@i  t@:x
-     | Expr `@´ (`#´ | `+´)     ;; t@#  t@+
+Expr : Expr `[´ Expr `]´        ;; t[e]  t[0]  t[i]  t[:x]
+     | Expr `[´ (`#´ | `+´) `]´ ;; t[#]  t[+]
      | Expr `.´ ID              ;; t.x
-     | Expr `@´ `(´ Expr `,´ (Expr | `#´) `)´  ;; t@(i, j)  t@(i, #)
-
-At   : `@´ `(´ Expr `)´         ;; t@(e)
-     | `@´ (NUM | ID | TAG)     ;; t@0  t@i  t@:x
+     | Expr `[´ Expr `,´ (Expr | `#´) `]´  ;; t[i, j]  t[i, #]
 ```
 
-The at notation uses parenthesis (instead of brackets) to provide the index
-expression.
-It is possible to omit the parenthesis to index literal numbers,
-identifiers, and tags.
-The form with no parenthesis is the idiom for them: `t@i`, `t@0`, and `t@:x`,
-rather than `t@(i)`, which is kept for an index that is an expression, as in
-`t@(i+1)`.
+The brackets hold the index expression, as in `t[i]`, `t[0]`, `t[:x]`,
+and `t[i+1]`.
+The `[` follows the indexed value in the same line, with or without a
+space: `t[0]` and `t [0]` are the same index, and a `[` in a new line
+starts another statement (see [Ambiguities](#ambiguities)).
+A table after a call with no parentheses is an index too: `f [1]` is
+`f[1]`, and a call with a table is `f([1])` or `f <- [1]`.
 The dot notation is a syntactic sugar to index tag keys: `t.x` expands to
-`t@:x`.
+`t[:x]`.
 Finally, the tip markers `#` and `+` refer to the last (`#t-1`) and append
 (`#t`) indexes, respectively, since the first index of a vector is `0`.
-In an empty vector, there is no last element: reading `t@#` evaluates to
-`nil`, removing it (`set t@# = nil`) has no effect, and assigning another
+In an empty vector, there is no last element: reading `t[#]` evaluates to
+`nil`, removing it (`set t[#] = nil`) has no effect, and assigning another
 value to it is an error.
 
-The same `At` rules apply to [table constructors](#table),
-[spawn pools](#tasks), and [emit targets](#emit).
+The `@` of earlier versions is gone from indexing: `t@k` is the error
+`invalid index : expected '[' : t@k is now t[k]`.
+An `@` is now only a place: [spawn pools](#tasks) (`spawn @ts T()`),
+[emit targets](#emit) (`emit @t :X`), and the places of an
+[await](#await) (`await @t :X`).
+A computed key of a [table constructor](#table) is written `.[k]=v`.
 
-The form `t@(i, j)` is a [slice](#slices) of the vector `t`, from position
+The form `t[i, j]` is a [slice](#slices) of the vector `t`, from position
 `i` up to `j` excluded, the same as `vector.slice(t, i, j)`.
 Both positions are required, and `#` alone, only as `j`, is the end, as
-the length of `t`: `t@(2, #)` goes up to the last element, and `t@(0, #)`
+the length of `t`: `t[2, #]` goes up to the last element, and `t[0, #]`
 is all of `t` (atmos-slices#19a).
-Unlike `t@#`, the last element, `#` in a slice is the length, as `#t` is:
-all but the last element is `t@(0, #t - 1)`.
+Unlike `t[#]`, the last element, `#` in a slice is the length, as `#t` is:
+all but the last element is `t[0, #t - 1]`.
 Before an expression, `#` is its [length](#length), as in
-`s@(#s - #suffix, #)`, the suffix of `s`, or `name@(#"prefabs/", #)`.
-A slice has no step (`t@(i, j, s)` is an error), and it is not a place:
-`set t@(i, j) = x` is an error, and so is `(i, j)` in a constructor, a pool
+`s[#s - #suffix, #]`, the suffix of `s`, or `name[#"prefabs/", #]`.
+A slice has no step (`t[i, j, s]` is an error), and it is not a place:
+`set t[i, j] = x` is an error, and so is `(i, j)` in a constructor, a pool
 or a target.
 
 Atmos mimics the semantics of [Lua indexing][lua-indexing] for tables.
 A [string](#bytes) is indexed as a vector of bytes.
-A string literal is not a prefix of `@`: it is indexed or sliced inside
-parentheses, as in `("abc")@1` or `("#ff00aa")@(1, #)`, and `"abc"@1` is
-a syntax error.
-An index that is a constructor (`t@("x")`, `t@([])`) is a compile error.
+A literal is not a prefix of `[`: a string or a table is indexed or sliced
+inside parentheses, as in `("abc")[1]`, `("#ff00aa")[1, #]` or
+`([10,20])[1]`, and `"abc"[1]` is a syntax error.
 Indexing a task reads its [fields](#fields).
 
 Examples:
@@ -3976,19 +3982,18 @@ Examples:
 
 ```
 pin t = [ x=1 ]
-print(t@(:x))       ;; --> 1
-print(t@:x)         ;; --> 1
+print(t[:x])        ;; --> 1
 print(t.x)          ;; --> 1
 print(t.y)          ;; --> nil
 ```
 
 ```
 pin v = [ 1 ]
-set v@0 = 10        ;; [ 10 ]
-set v@+ = 20        ;; [ 10, 20 ]
-print(v@#)          ;; --> 20
-print(v@0)          ;; --> 10
-print(v@+)          ;; --> nil
+set v[0] = 10        ;; [ 10 ]
+set v[+] = 20        ;; [ 10, 20 ]
+print(v[#])          ;; --> 20
+print(v[0])          ;; --> 10
+print(v[+])          ;; --> nil
 ```
 
 <!-- exs/exp-13-ppp.atm -->
@@ -4002,9 +4007,9 @@ Atmos supports many formats to call functions:
 ```
 Expr : Expr `(´ Expr* `)´
      | Expr Atom ;; single argument with no parenthesis
-Atom : STR | TAG | `[´ | `&[´ | `\` | CLK | NAT  ;; constructor
+Atom : STR | TAG | `&[´ | `\` | CLK | NAT       ;; constructor
      | NUM | `nil´ | `true´ | `false´       ;; literal
-     | ID {`.´ ID | At}                     ;; name, with fields and indexes
+     | ID {`.´ ID | `[´ Expr `]´}           ;; name, with fields and indexes
 ```
 
 A call expects an expression of type [func](#function) and an optional list of
@@ -4014,10 +4019,14 @@ the arguments.
 
 Like in [Lua calls][lua-call], if there is a single argument that is an atom,
 then the parenthesis are optional.
-An atom is a [constructor](#types--values) (a string, tag, table,
+An atom is a [constructor](#types--values) (a string, tag,
 [constant table](#constants-and-frozen-values), lambda, clock, or native
 literal), a number, `nil`, `true`, `false`, or a name, which
-may carry fields and indexes, but not a call: `f t.x` is `f(t.x)`.
+may carry fields and indexes, but not a call: `f t.x` is `f(t.x)`, and
+`f t[i]` is `f(t[i])`.
+A table is not an atom: `f [1]` is the [index](#indexing) `f[1]`, and a
+call with a table is `f([1])` or `f <- [1]`; so are `await f([x])` and
+`spawn T([x])`.
 
 The argument starts in the same line of the function.
 A call with no parenthesis cannot be an operand of a binary operator:
@@ -4073,14 +4082,15 @@ Examples:
 print(1,2,3)    ;; --> 1 2 3
 print "Hello"   ;; --> Hello
 print :ok       ;; --> :ok
-type []         ;; :table
+type([])         ;; :table
 print x         ;; same as print(x)
 print t.x       ;; same as print(t.x)
 ```
 
 See [Ambiguities](#ambiguities):
     `f` ⏎ `(x)` reads as two statements `f ; (x)` (not `f(x)`);
-    `f :X []` reads as `f(:X [])` (not `f(:X) []`);
+    `f :X []` reads as `f(:X [])` (not `f(:X)([])`);
+    `f [1]` is the index `f[1]` (not `f([1])`);
     `f x + 1` is an error (write `(f x) + 1` or `f(x + 1)`); and
     `f -x` reads as `f - x` (not `f(-x)`).
 
@@ -4164,8 +4174,8 @@ precedence priority (from higher to lower):
     - declaration:  `func` `val` (etc)
     - parenthesis:  `()`
 2. suffix:
-    - call:         `f()` `f ""` `f []` `f \{}` `f x` `f 10`
-    - index:        `t@i` `t@(e)`
+    - call:         `f()` `f ""` `f &[]` `f \{}` `f x` `f 10`
+    - index:        `t[i]` `t[e]` `f [1]`
     - field:        `t.x`
     - tag:          `:X()` `:X []`
 3. inner pipe:
@@ -4907,7 +4917,7 @@ pin ds = tasks()
 loop _,d in doors {
     spawn @ds Door(d)
 }
-emit @(doors@1) :open       ;; opened 2
+emit @(doors[1]) :open       ;; opened 2
 ```
 
 A [label](#goto) of a task that is *marked*, `::fly:: -> emit` (or `::fly::
@@ -5370,7 +5380,7 @@ emit :X         ;; --> ok
 task Sound () {
     loop {
         val e = await :mute
-        print(e@0)          ;; --> true, false
+        print(e[0])          ;; --> true, false
     }
 }
 pin s = spawn Sound()
@@ -5383,7 +5393,7 @@ spawn {
     mute on :T {
         loop {
             val e = await(:E)
-            print(e@0)          ;; --> 1 3
+            print(e[0])          ;; --> 1 3
         }
     }
 }
@@ -5476,14 +5486,14 @@ spawn {
     stage {
         par {
             loop e on :key {
-                print("behind", e@0)    ;; deaf while the modal is open
+                print("behind", e[0])    ;; deaf while the modal is open
             }
         } with {
             await :open
             solo :key {
                 loop e on :key {
-                    print("modal", e@0)
-                    until e@0 == :esc
+                    print("modal", e[0])
+                    until e[0] == :esc
                 }
             }
         }
@@ -6211,9 +6221,9 @@ es -> iter.v -> filter \{ it.hp > 0 } -> to.vector(es)   ;; es is [[hp=3], [hp=5
   (`etc/review-ranges.py` lists the calls of a project to review)
 - `math.random(v)`: an element of the vector `v` (a table with positions
   `0` to `#v-1`, or a [slice](#slices) of one), at random, as
-  `v@(math.random(#v))`, from the same generator:
-  `math.random [1,-1]`, `math.random &[true,false]`,
-  `math.random [:red,:green,:blue]`; an empty vector raises
+  `v[math.random(#v)]`, from the same generator:
+  `math.random([1,-1])`, `math.random &[true,false]`,
+  `math.random([:red,:green,:blue])`; an empty vector raises
   `invalid argument to 'random' : empty vector`, and a table with keys of
   its own, bytes, or any other value, an error as
   `invalid argument to 'random' : expected number or vector : got dictionary`
@@ -6506,7 +6516,7 @@ These functions give slices of their vector, with no copy:
 
 - `vector.slice(v [, i [, j]])`: the positions of `v` from `i` up to `j`
   excluded, which default to `0` and to `#v`, so that the slice has `j-i`
-  elements; the same as `v@(i, j)`
+  elements; the same as `v[i, j]`
 - `vector.slices(v, sep)`: a vector with the pieces of `v` between the
   occurrences of the subsequence `sep`, each a slice of `v`
 
@@ -6533,9 +6543,9 @@ val c = vector.insert(cs, [x=1])    ;; `cs` owns the table, `c` refers to it
 vector.clear(cs)                    ;; []
 
 pin bs = [10, 20, 30, 40]
-val ss = bs@(1, 3)                  ;; 20, 30, with no copy
-set ss@0 = 21                       ;; bs is [10, 21, 30, 40]
-vector.sort(bs@(0, 3), \(a, b) { a > b })    ;; bs is [30, 21, 10, 40]
+val ss = bs[1, 3]                  ;; 20, 30, with no copy
+set ss[0] = 21                       ;; bs is [10, 21, 30, 40]
+vector.sort(bs[0, 3], \(a, b) { a > b })    ;; bs is [30, 21, 10, 40]
 
 vector.find([1,2,3], [2,3])         ;; 1, 3
 vector.slice("hello", 1, 4)         ;; ell
@@ -6547,24 +6557,24 @@ vector.repeat("ab", 2, "-")         ;; ab-ab
 
 ### Slices
 
-A slice is a piece of a vector with no copy: `v@(i, j)` or
+A slice is a piece of a vector with no copy: `v[i, j]` or
 `vector.slice(v, i, j)` refers to the positions `i` up to `j` excluded of its
 *base*, a table or bytes.
 Its type is `slice.table` or `slice.bytes`, after its base: `s ?? :slice` is
 true, and `s ?? :table` and `s ?? :bytes` are false.
 
-- A read `s@k` is the element `k` of the slice, `v@(i+k)`, or `nil` out of it,
-  and `#s`, `s@#`, a [loop](#loop), the functions of [`iter`](#iter), `print`,
+- A read `s[k]` is the element `k` of the slice, `v[i+k]`, or `nil` out of it,
+  and `#s`, `s[#]`, a [loop](#loop), the functions of [`iter`](#iter), `print`,
   `++` (a copy) and `??` take a slice as a vector; the functions of
   [`string`](#string) take a slice of bytes as text.
-- A write `set s@k = x` writes its base, `v@(i+k)`, so that a change of one
+- A write `set s[k] = x` writes its base, `v[i+k]`, so that a change of one
   shows in the other; a constant or frozen base refuses it.
 - A slice keeps its positions in its base while the base changes, and its
   length is what the base still has of them: a slice from position `2` of a
   vector of four has one element after `vector.remove(v)`, and none after
   `vector.clear(v)`.
-- A slice does not grow nor shrink: `set s@k = nil`, a write out of it,
-  `set s@+`, `set s ++= x`, and `vector.insert`, `vector.remove` and
+- A slice does not grow nor shrink: `set s[k] = nil`, a write out of it,
+  `set s[+]`, `set s ++= x`, and `vector.insert`, `vector.remove` and
   `vector.clear` are errors; `vector.sort(s)` sorts its positions of the base
   in place.
 - A slice of a slice is a slice of the same base.
@@ -6578,7 +6588,7 @@ true, and `s ?? :table` and `s ?? :bytes` are false.
   slice of a table, deep.
   `data.copy("") ++ s` (bytes) and `[] ++ s` (a table) also copy.
 - A [string literal](#indexing) is sliced inside parentheses:
-  `("#ff00aa")@(1, #)`.
+  `("#ff00aa")[1, #]`.
 
 ## Input and Output
 
@@ -6665,10 +6675,9 @@ The value is written with the constructors of the language only:
 Value : `nil´ | `true´ | `false´
       | [`-´] NUM | CLK | STR | TAG
       | [TAG] `[´ { Entry `,´ } `]´
-Entry : ID `=´ Value
-      | `@´ Key `=´ Value
+Entry : [`.´] ID `=´ Value
+      | `.´ `[´ Value `]´ `=´ Value
       | Value
-Key   : `(´ Value `)´ | NUM | STR | TAG
 ```
 
 A clock duration, such as `1h30min`, is a number of microseconds, as in the
@@ -6718,8 +6727,8 @@ Examples:
 ```
 pin f = io.open("config.atm")
 val c = data.load(io.read(f, :all))
-print(c ?? :Config, c.title, c.size@0)      ;; --> true, Rocks, 640
-print(data.load("[1, [2, 3]]")@1@0)            ;; --> 2
+print(c ?? :Config, c.title, c.size[0])      ;; --> true, Rocks, 640
+print(data.load("[1, [2, 3]]")[1][0])            ;; --> 2
 ```
 
 ```
@@ -6800,10 +6809,10 @@ LOGO  = :image ["logo.png", style=TITLE]
 ```
 pin f = io.open("slides.atm")
 val s = data.loadx(io.read(f, :all))
-print(s ?? :Slides, (s@1@0).style.anchor)   ;; --> true, C
+print(s ?? :Slides, (s[1][0]).style.anchor)   ;; --> true, C
 
 val v = data.loadx("T = [1]  [T, T]")
-set v@0@0 = 9                               ;; each use is a copy
+set v[0][0] = 9                               ;; each use is a copy
 print(v)                                  ;; --> [[9], [1]]
 
 data.loadx("[T]")          ;; error: invalid load : line 1 : undefined name : T
@@ -6826,7 +6835,7 @@ import "theme.atm"
 ```
 pin f = io.open("decks/talk.atm")
 val s = data.loadx("decks", io.read(f, :all))  ;; imports decks/theme.atm
-print((s@0@0).style.color)                  ;; --> blue
+print((s[0][0]).style.color)                  ;; --> blue
 ```
 
 ```
@@ -6853,7 +6862,7 @@ Two are primitive:
 ```
 is.deep([1,[2]], [1,[2]])       ;; --> true
 is.deep(:T [x=1], [x=1])        ;; --> false (different tags)
-is.deep([@(k1)=1], [@(k2)=1])   ;; --> false (two tables k1, k2 as keys: not the same key)
+is.deep([.[k1]=1], [.[k2]=1])   ;; --> false (two tables k1, k2 as keys: not the same key)
 ```
 
 The others are defined with them and with `<=` of
@@ -6888,7 +6897,7 @@ func is.under (a, b) {
         type(a) == :tag     => a <= b
         type(a) == :bytes   => is.deep(a, b)
         type(a) == :table   => ((tag(b) == nil) || is.tag(a, tag(b))) &&
-            (b -> iter.kv -> all(\(k,v) { is.under(a@k, v) }) -> run)
+            (b -> iter.kv -> all(\(k,v) { is.under(a[k], v) }) -> run)
         else                => false
     }
 }
@@ -7025,8 +7034,8 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | [TAG] `[´ Key_Val* `]´                      ;; table
       | [TAG] `&´ `[´ Key_Val* `]´                  ;; constant table
       | `&´ Expr                                    ;; checks a constant
-            Key_Val : At `=´ Expr
-                    | ID `=´ Expr
+            Key_Val : `.´ `[´ Expr `]´ `=´ Expr
+                    | [`.´] ID `=´ Expr
                     | Expr
 
       | (`func´|`task´) [TAG] `(´ Pars `)´ Block    ;; anon function/task
@@ -7041,9 +7050,9 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `(´ Expr+ `)´                               ;; parenthesis
 
       | Expr `.´ ID                                 ;; table field
-      | Expr At                                     ;; index t@(e) t@0 t@i
-      | Expr `@´ (`#´ | `+´)                        ;; tip index t@# t@+
-      | Expr `@´ `(´ Expr `,´ (Expr | `#´) `)´      ;; slice t@(i, j) t@(i, #)
+      | Expr `[´ Expr `]´                           ;; index t[e] t[0] t[i]
+      | Expr `[´ (`#´ | `+´) `]´                    ;; tip index t[#] t[+]
+      | Expr `[´ Expr `,´ (Expr | `#´) `]´          ;; slice t[i, j] t[i, #]
 
       | Expr `(´ Expr* `)´                          ;; call
       | Expr Atom                                   ;; single-atom call
@@ -7096,7 +7105,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
             (Spawn | Tasks)
 
 
-At    : `@´ (`(´ Expr `)´ | NUM | ID)   ;; @-qualifier (index/key/pool/target)
+At    : `@´ (`(´ Expr `)´ | NUM | ID)   ;; @-qualifier (place: pool/target)
 
 Patt  : (Bare | `<´ Full `>´)           ;; bare or full pattern,
             { `->´ Expr }               ;;   with pipes after it
@@ -7131,7 +7140,7 @@ may surprise a naive reading:
 | [await](#await)   | `await T(a) <- x`     | error: use parenthesis  | `await T(a, x)`, `(await T(a)) <- x` |
 | [table](#table)   | `:X` ⏎ `[]`           | `:X ; []`               | `:X []`                  |
 | [calls](#calls)   | `f` ⏎ `(x)`           | `f ; (x)`               | `f(x)`                   |
-| [calls](#calls)   | `f :X []`             | `f(:X [])`              | `f(:X) []`               |
+| [calls](#calls)   | `f :X []`             | `f(:X [])`              | `f(:X)([])`               |
 | [calls](#calls)   | `f x + 1`             | error: use parenthesis  | `(f x) + 1`, `f(x + 1)`  |
 | [calls](#calls)   | `1 + f x`             | error: use parenthesis  | `1 + (f x)`              |
 | [calls](#calls)   | `f t.x`               | `f(t.x)`                | `f(t).x`                 |
@@ -7143,10 +7152,12 @@ may surprise a naive reading:
 | [operations](#operations) | `x` ⏎ `-1`    | `x - 1`                 | `x ; -1`                 |
 | [pipes](#pipes)   | `x<-y`                | `x(y)`                  | `x < (-y)`               |
 | [concatenation](#concatenation-in-place) | `a++>b` | `a ++> b`  | `(a ++) > b`             |
-| [tasks](#tasks)   | `spawn :X [T]@0()`    | `spawn (:X [T])@0()`    | `spawn :X ([T]@0)()`     |
+| [tasks](#tasks)   | `spawn :X [T][0]()`    | `spawn (:X [T])[0]()`    | `spawn :X ([T][0])()`     |
 | [lambda](#lambda) | `\-`                  | `\(a,b){ a - b }`       | `\(a){ -a }`             |
 | [return](#statement-arguments) | `return` ⏎ `f()` | `return ; f()`         | `return f()`             |
 | [return](#statement-arguments) | `return (a+1)*2` | `return ((a+1)*2)`     | `(return (a+1)) * 2`     |
 | [return](#statement-arguments) | `[return a, b]`  | `[return (a, b)]`      | `[(return a), b]`        |
 | [locals](#local-variables) | `val x = 1, y`      | `val x = (1, y)`        | `(val x = 1), y`         |
-| [indexing](#indexing) | `t@0.5`             | `t@(0.5)`               | `(t@0).5`                |
+| [indexing](#indexing) | `f [1]`             | `f[1]`                 | `f([1])`                  |
+| [indexing](#indexing) | `t` ⏎ `[0]`         | `t ; [0]`              | `t[0]`                    |
+| [indexing](#indexing) | `[a [0], b]`        | `[a[0], b]`            | `[a, [0], b]`             |

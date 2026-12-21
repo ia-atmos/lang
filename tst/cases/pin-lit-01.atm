@@ -8,7 +8,7 @@ loop i in 1000 {
     pin T = :P &[x=10]
     set same = same && ((prev == nil) || (prev == K))
     set prev = K
-    set s = s + K@1 + T.x
+    set s = s + K[1] + T.x
 }
 print(s, same)
 val k = do {
@@ -16,4 +16,4 @@ val k = do {
     K
 }
 print(k, tag(:P &[x=10]))
-print(catch true { pin K = &[1] ; set K@0 = 2 })
+print(catch true { pin K = &[1] ; set K[0] = 2 })

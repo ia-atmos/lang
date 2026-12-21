@@ -1,7 +1,7 @@
         pin x = [1,2,3]
         pin t = []
-        set t@(#t) = 4
-        set t@(#t) = 5
-        set t@(#t-1) = nil
+        set t[#t] = 4
+        set t[#t] = 5
+        set t[#t-1] = nil
         print(x ++ t ++ [5,6,7])
     

@@ -1,7 +1,7 @@
 loop i in 3 {
     pin t = [i]
     set t.me = t
-    print(t@0)
+    print(t[0])
 }
 func f () {
     pin t = [x=1]

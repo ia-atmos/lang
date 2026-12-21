@@ -1,5 +1,5 @@
 await t.x
-await ts@i
+await ts[i]
 await T x
 val a, b = await t, 10
 watching f { }

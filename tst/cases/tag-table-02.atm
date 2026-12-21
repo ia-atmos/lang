@@ -17,7 +17,7 @@ spawn {
     pin p = [x=10]
     var act = :walker
     loop {
-        set act = await ACT@(act)(p)        ;; the next action
+        set act = await ACT[act](p)        ;; the next action
         until act == :done
     }
     print("done")

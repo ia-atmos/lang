@@ -8,9 +8,9 @@ print(#t, t ?? :table)
 
 pin c = data.load(io.read(io.open("inc/data.atm"), :all))
 print(c ?? :Config, c.name, c.version, c.scale, c.debug, c.none)
-print(c.size@0, c.size@1, #c.size)
-print(c.keys.l.shot, c.keys.r.move@3, c.state ?? :game)
-print(c@10, c.t, c@(:s.p))
+print(c.size[0], c.size[1], #c.size)
+print(c.keys.l.shot, c.keys.r.move[3], c.state ?? :game)
+print(c[10], c.t, c[:s.p])
 print(#c.text, vector.find(c.text, "\"quoted\""))
 print(c.esc)
 print(c.neg)
@@ -21,7 +21,7 @@ print(catch true { data.load("1x") })
 print(catch true { data.load("-1s") })
 
 ;; the result is a regular value
-set c.size@+ = 32
+set c.size[+] = 32
 print(#c.size)
 
 ;; errors
@@ -36,5 +36,6 @@ print(catch true { data.load("[1] [2]") })
 print(catch true { data.load(";;; open") })
 print(catch true { data.load("") })
 print(catch true { data.load(10) })
-print(catch true { data.load("[@(nil)=1]") })
+print(catch true { data.load("[.[nil]=1]") })
+print(catch true { data.load("[@(1)=1]") })
 print(catch true { data.load("func () {}") })

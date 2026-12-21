@@ -9,6 +9,6 @@ print(v)
 pin w = &[:N, :S, :E, :W]
 pin got = []
 loop _ in 50 {
-    set got@+ = math.random w
+    set got[+] = math.random w
 }
 print(w, #got)

@@ -26,7 +26,7 @@ var t = v
 loop {
     until t !? :table
     set k = k + 1
-    set t = t@1
+    set t = t[1]
 }
 print(k, #data.dump(v))
 

@@ -3,18 +3,18 @@ pin val a = [1]
 pin var b = [2]
 pin c = [3]
 set b = [4]
-print(a@0, b@0, c@0)
+print(a[0], b[0], c[0])
 
 ;; a parameter with pin adopts its argument: the body owns it
 func f (pin x, y) {
-    print(:f, x@0, y)
+    print(:f, x[0], y)
 }
 f([5], 6)
 task T (pin t) {
-    print(:T, t@0)
+    print(:T, t[0])
 }
 pin tt = spawn T([7])
-val g = \(pin z) { print(:g, z@0) }
+val g = \(pin z) { print(:g, z[0]) }
 g([8])
 
 ;; a named argument cannot be adopted inside the function

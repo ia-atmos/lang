@@ -4,8 +4,8 @@ val sx = "x"
 print(:x ?? sx, sx ?? :x, :x == :x, :x == :y, catch true { :x == sx })
 print(:x, to.string(:x), is.deep(to.string(:x), ":x"), "[" ++ to.string(:T.A) ++ "]")
 ;; a field is a tag key, a string is another key (by identity, atmos#88)
-val t = [x=1, @(sx)=2, @(:y)=3]
-print(t.x, t@:x, t@(sx), t.y, t@(data.copy(sx)))
+val t = [x=1, .[sx]=2, .[:y]=3]
+print(t.x, t[:x], t[sx], t.y, t[data.copy(sx)])
 print(t)
 ;; from a string
 print(to.tag(":x") == :x, to.tag("y", :name), raw.to.tag(":a.b") ?? :a)
@@ -20,14 +20,14 @@ print(catch true { :a < :b }, catch true { :a < "b" })
 ;; no length, concatenation or index
 print(catch true { #:x })
 print(catch true { :x ++ "a" })
-print(catch true { (:x)@0 })
+print(catch true { (:x)[0] })
 print(catch true { string.upper(:x) })
 ;; the tag of a value is a tag or nil
 print(catch true { tag([], "T") })
 print(tag(:T []), type(tag(:T [])), tag(:x))
 ;; data keeps the two apart
-val d = data.load(data.dump([:a, "a", k=:v, @(sx)="v"]))
-print(d, d@0 == :a, is.deep(d@1, "a"), d.k)
+val d = data.load(data.dump([:a, "a", k=:v, .[sx]="v"]))
+print(d, d[0] == :a, is.deep(d[1], "a"), d.k)
 ;; a match on a tag and on a string
 func m (v) { match v { :on => 1 ; :bytes => 2 ; else => 3 } }
 print(m(:on), m("on"), m(:off))

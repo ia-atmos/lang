@@ -8,4 +8,4 @@ print(to.vector(iter.map(iter.v("abc"), \{ it - 32 })))  ;; [65, 66, 67]
 loop in "" { print(:never) }
 ;; the length is read at each step: bytes appended in the loop are walked
 pin s = data.copy("ab")
-loop _, b in s { if b == 'a' { set s@+ = 'c' } ; print(b) }
+loop _, b in s { if b == 'a' { set s[+] = 'c' } ; print(b) }

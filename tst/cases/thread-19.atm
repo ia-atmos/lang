@@ -4,10 +4,10 @@
 val k = &[1, 2, 3]
 var t = [10, 20, "ab" ++ "c", k]
 val r = thread (&k, move t) {
-    set t@0 = t@0 + k@2
-    set t@+ = 99
+    set t[0] = t[0] + k[2]
+    set t[+] = 99
     move t
 }
 print(r, t)
-print(raw.equal(r@3, k))
+print(raw.equal(r[3], k))
 print(raw.equal(thread (&k) { &k }, k))

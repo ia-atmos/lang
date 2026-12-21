@@ -5,7 +5,7 @@
 ;; and cannot pin it
 task R () {
     val e = await(:evt)
-    print(:val, e.v@0)
+    print(:val, e.v[0])
     val ok, err = catch true { pin p = e }
     print(ok, err)
     val ok2, err2 = catch true { pin q = e.v }
@@ -23,7 +23,7 @@ task P () {
 var keep
 do {
     pin p = spawn P()
-    print(:field, p.x@0)
+    print(:field, p.x[0])
     val ok, err = catch true { set keep = p.x }
     print(ok, err)
     emit :go
@@ -33,7 +33,7 @@ do {
     }
     print(ok2, err2)
     val pr2 = await p
-    print(:ret, pr2@0)
+    print(:ret, pr2[0])
 }
 
 ;; the spawn statement is the only implicit pin: the task lives until the

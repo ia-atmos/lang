@@ -1,0 +1,1 @@
+index-err-02.atm : line 1 : near '@' : invalid table : expected '.[k]=v' : @k=v is now .[k]=v

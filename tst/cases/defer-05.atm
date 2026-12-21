@@ -12,8 +12,8 @@ do {
 print(n)
 func g () {
     val t = []
-    defer { set t@+ = :late }
-    set t@+ = :early
+    defer { set t[+] = :late }
+    set t[+] = :early
     t
 }
 print(g())

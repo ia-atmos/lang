@@ -9,7 +9,7 @@ func load (empty) {
         set active = [2]
     }
     finish()
-    active@0
+    active[0]
 }
 print(load(true))
 print(load(false))

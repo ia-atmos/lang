@@ -4,7 +4,7 @@ import is
 print(tag(:x), tag(:x.y), tag(:A [1]), tag(tag(:x)) == tag(:x))
 print(is.tag(:x.y, :x), is.tag(:x, :x.y), is.tag(:A.B [], :A), is.tag(1, :x))
 val DIRS = [up=1, down=-1]
-print(DIRS@(tag(:up)), DIRS@(tag(:down [true])))
+print(DIRS[tag(:up)], DIRS[tag(:down [true])])
 spawn {
     loop e on <:specials || :other> {
         match tag(e) {

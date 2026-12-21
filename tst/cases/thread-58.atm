@@ -8,6 +8,6 @@ val cfg = &[step=2]
 lock s (k, move item, &cfg) {
     val inc = func (v) { v + cfg.step }
     set s.n = inc(s.n + k)
-    set s.l@+ = item
+    set s.l[+] = item
 }
 print(item, lock s () { move data.copy(s) })

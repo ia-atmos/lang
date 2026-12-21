@@ -3,7 +3,7 @@ import math, to ; ;; a constant holds only static values and constants (#2a, #8a
 val t = [1]
 print(catch true { &[10, t] })
 print(catch true { val k = &[x=[1]] ; k })
-print(catch true { &[@(t)=1] })
+print(catch true { &[.[t]=1] })
 ;; a function enters only if it is frozen: no native code, and each name
 ;; that it reaches, a global or a capture, is a `val` with a known constant
 ;; (data#10)
@@ -13,17 +13,17 @@ print(catch true { &[f=get_n] })
 func add1 (x) { x + 1 }
 print((&[f=add1]).f(1))
 val ks = &[10, 20]
-func at (i) { ks@(i) }
+func at (i) { ks[i] }
 print((&[f=at]).f(1))
 val ms = [10, 20]
-func mat (i) { ms@(i) }
+func mat (i) { ms[i] }
 print(catch true { &[f=mat] })
 func mk (v) { \{ v } }
 print(catch true { &[f=mk(1)] })
 func mkc () {
     val c = &[5]
     val d = 6
-    \{ c@0 + d }
+    \{ c[0] + d }
 }
 print((&[f=mkc()]).f())
 func mkv () {

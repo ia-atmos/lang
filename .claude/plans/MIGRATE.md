@@ -373,6 +373,46 @@ pinned or not, `pub` is its owner.
    `pub`). Pattern: `\bpub\b` inside a block opened by
    `pin\s+\w+\s*=\s*(context\s+[^,]+,\s*)?spawn\s*(:[\w.]+\s*)?\{`
 
+## 9j. Indexing is `t[k]`; `@` is only a place (index, 2026-12-21)
+
+The author (2026-12-21, in atmos-index, lang .claude/plans/261221-index.md):
+`@` was unusual; an index is `t[k]`, in the language and in all ports.
+Step 1 (each port, on the old compiler): `f [..]` becomes `f <- [..]` or
+`f([..])`, checked by an identical generated C. Step 2 (this item): the
+script `lang/etc/mig-index.py` rewrites the rest.
+
+1. Run `python3 -I lang/etc/mig-index.py --apply <dirs>` from the root of
+   the port (with no `--apply` it reports the counts; `--ext .atm,.md`
+   also takes the code of Markdown). It rewrites, outside comments,
+   strings and natives: `t@i`, `t@0`, `t@:x`, `t@(e)` to `t[i]`, `t[0]`,
+   `t[:x]`, `t[e]`; `t@#`, `t@+` to `t[#]`, `t[+]`; `t@(i, j)` to
+   `t[i, j]`; `[@k=v]`, `[@(e)=v]` to `[.[k]=v]`, `[.[e]=v]`; and any
+   `f [..]` left from step 1 to `f([..])`. A place keeps its `@`
+   (`spawn @ts`, `emit @t`, `await @t`, `on @b`). It lists each `@` it
+   cannot classify (`unknown`): none is expected.
+2. Build errors, if a form is left: `invalid index : expected '[' : t@k
+   is now t[k]`; `invalid table : expected '.[k]=v' : @k=v is now
+   .[k]=v`; `invalid table : expected '.[k]=v' : [k]=v is not a key`;
+   `a literal is indexed in parentheses : ("...")[i], ([...])[i]`;
+   `expected call syntax : T [..] is an index : spawn T <- [..] or spawn
+   T([..])`.
+3. **Silent.** After step 2, `f [..]` is an index (`f[..]`), not a call:
+   step 1 (or the script) must have rewritten every call with a table.
+   Pattern on the old sources: `[\w)\]] +\[` in the same line.
+4. Data: `data.dump` and `to.string` write a computed key as `.[k]=v`
+   (`[.[10]="ten"]`), and `data.load` reads `.[k]=v` and `.x=v`, and
+   refuses `@k=v` (`invalid key : @k=v is now .[k]=v`). A data file kept
+   on disk (a save, a configuration) is rewritten by the script when it is
+   `.atm`; a file with another name is given to it by path, and a file
+   written by a tool needs the tool changed (sdl-pingus: `tools/po.py`,
+   `tools/po_ids.py`, and `tst/worldmap.sh`).
+5. **Silent.** Error texts name a position as `at [0]`, `at .f` (before
+   `at @0`, `at @f`), and `to.string` (so `print`) writes a number key
+   out of the sequence as `.[11]=v` (before `11=v`, which did not read
+   back); an expected output of a test changes.
+6. Strings that hold Atmos code or data (`data.load("[@(1)=2]")`) are not
+   rewritten by the script: search `@\(` and `@:` inside strings.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in

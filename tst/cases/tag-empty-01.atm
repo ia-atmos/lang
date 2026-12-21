@@ -3,9 +3,9 @@
 import to, data
 val t = :
 print(t, t == :, to.string(t))
-print(data.load(data.dump(t)) == t, data.dump([@(t)=1, t]))
-print(data.load(data.dump([@(t)=1, t])))
-print([@(t)=1])
+print(data.load(data.dump(t)) == t, data.dump([.[t]=1, t]))
+print(data.load(data.dump([.[t]=1, t])))
+print([.[t]=1])
 print(catch true { to.tag("", :name) })
-print(catch true { to.tag(("=sum(1)")@(1, 1), :name) })
-print(to.tag(("=sum(1)")@(1, 4), :name), to.tag(":") == :)
+print(catch true { to.tag(("=sum(1)")[1, 1], :name) })
+print(to.tag(("=sum(1)")[1, 4], :name), to.tag(":") == :)

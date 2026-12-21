@@ -5,14 +5,14 @@ func main () {
     pin t = [1]
     pin T = task () {
         await(:X)
-        print(:T, t@0)
+        print(:T, t[0])
     }
     spawn @ts T()
     do {
         pin a = [2]
         pin U = task (v) {
             await(:X)
-            print(:U, a@0, v)
+            print(:U, a[0], v)
         }
         print(catch true { spawn @ts U(:ts) })
         pin us = tasks()

@@ -2,5 +2,5 @@
 ;; atmos-idioms 2026-12-18)
 import data, is
 val s = data.copy("hello")
-print(is.deep(s@(1, 3), "el"))
-print(s@(1, 3) == ("el"))
+print(is.deep(s[1, 3], "el"))
+print(s[1, 3] == ("el"))

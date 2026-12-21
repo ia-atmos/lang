@@ -4,15 +4,15 @@ spawn {
     mute :X on :T {
         loop {
             val e = await :mute
-            print("block", e@0)
-            emit @:global :log [e@0]
+            print("block", e[0])
+            emit @:global :log [e[0]]
         }
     }
 }
 spawn {
     loop {
         val l = await :log
-        print("log", l@0)
+        print("log", l[0])
     }
 }
 emit :T [true]

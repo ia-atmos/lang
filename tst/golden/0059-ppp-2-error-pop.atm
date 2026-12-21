@@ -1,4 +1,4 @@
         pin t = []
-        set t@(#t) = nil
+        set t[#t] = nil
         print(t)
     

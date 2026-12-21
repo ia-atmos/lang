@@ -22,7 +22,7 @@ print(vector.join([[1],[2]], [0]), vector.join(["a","b","c"], ", "), vector.join
 print(vector.join(iter.v(["a","b"]) -> map \{ string.upper(it) } -> to.vector, "+"))
 print(to.bytes([72, 105]), to.vector("Hi"), to.bytes(to.vector("ok")), to.string([72, 105]))
 val b = to.bytes([65])
-set b@1 = 66
+set b[1] = 66
 print(b)
 print(catch true { vector.find([1], "a") })
 print(catch true { vector.slices("a", "") })

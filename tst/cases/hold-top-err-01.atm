@@ -2,7 +2,7 @@
 ;; table could leave the block with the value
 import data
 func one (ret, v) {
-    set ret@+ = [t = v]
+    set ret[+] = [t = v]
 }
 pin out = do {
     pin cfg = [name = data.copy("x")]

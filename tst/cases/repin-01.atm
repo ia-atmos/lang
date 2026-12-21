@@ -17,7 +17,7 @@ func res (name) {
 do {
     pin var acc = [0, 0]
     set acc = [1, 1]
-    print(acc@0)
+    print(acc[0])
     pin var f = res("a")
     set f = res("b")        ;; a is closed here
     print(:after)
@@ -41,7 +41,7 @@ pin out = []
 do {
     pin var t = []
     set t = [[1]]
-    print(catch true { set out.x = t@0 })
+    print(catch true { set out.x = t[0] })
     ;; and a value that has an owner is refused
     pin u = []
     print(catch true { set t = u })

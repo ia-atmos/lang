@@ -1,7 +1,7 @@
         spawn (task () {
             val evt = await(:t)
             pin x = [nil]
-            set x@0 = evt@(0)
+            set x[0] = evt[0]
             print(x)
         }) ()
         do {

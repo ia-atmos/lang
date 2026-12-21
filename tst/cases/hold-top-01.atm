@@ -4,12 +4,12 @@ import data
 val cache = import "imp/cache.atm"
 pin q = [all = [[type = data.copy("x")]]]
 func one (ret, v) {
-    set ret@+ = [t = v]
+    set ret[+] = [t = v]
 }
 func get () {
     val ret = []
-    one(ret, q.all@0.type)              ;; top level of the program
-    one(ret, cache.all@0.type)          ;; top level of a module
+    one(ret, q.all[0].type)              ;; top level of the program
+    one(ret, cache.all[0].type)          ;; top level of a module
     ret
 }
 pin l = get()

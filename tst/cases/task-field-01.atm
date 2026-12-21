@@ -7,7 +7,7 @@ spawn {
     val e = await <:X || :Y> -> filter \{ (type(it) != :bytes) && it && (tag(it) == :Y) }
     print(:got, tag(e))
 }
-print(t.x, t@0, tag(t), t.pub)
+print(t.x, t[0], tag(t), t.pub)
 emit(:X)
 val r = await t
 print(r)
