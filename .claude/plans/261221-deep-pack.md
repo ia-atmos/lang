@@ -79,3 +79,25 @@ sdl-tux data:13 (`if s`).
   The name is imposed from outside only in env-web (DOM ids), env-ray
   koala (atlas names of a file) and sdl-snkrx markup (`[yellow]` in a
   text).
+
+## Decided (the author, 2026-12-21)
+
+- The tag is born where the word enters: the converters of the data
+  write tags for categories (sdl-tux first: `alignment`, the action
+  names of sprites, `"left-up"` as `:left.up`), and the T3 names built
+  by code are rebuilt without text (sdl-pingus extra:33, sdl-snkrx
+  level:457, env-iup cells:24,121, pico-endless rt:26 to be checked).
+  The names imposed from outside stay (env-web DOM ids, env-ray koala
+  atlas, sdl-snkrx markup).
+
+## T1 is a cache, mostly (the author: "O T1 é uma espécie de cache?")
+
+- Caches of a resource by its path or text (12): sdl-pingus
+  engine:65 (DESCS), 259 (FONTS_CACHE), gfx:58,67; ray-lessmilk
+  engine:362,428,450; sdl-snkrx shared:224 (SHOP_TEXTS); pico-slides
+  slides:468; sdl-tux data:18 (view.imgs, view.sprs); sdl-flare
+  engine:219.
+- Records by path, saved to disk (4): sdl-pingus common:126,137,148,
+  worldmap:190,285, levels:112 (SAVE.levels, LEVELS_OK); common:85
+  converts the keys when the save is read, so the file keeps texts.
+- A generic dictionary of texts (1): sdl-flare parse:39.
