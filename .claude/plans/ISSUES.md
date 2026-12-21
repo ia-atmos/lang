@@ -2525,3 +2525,10 @@ already converted), MUST hits 4 before and after; constants-in-table 1364
 (pico-1oom 1155, doom 70, sdl-tux 64, env-ray 15, env-pico 11,
 ray-lessmilk 11, sdl-pingus 11, env-esp32 10, sdl-snkrx 10, env-sdl 3,
 env-uv 2, pico-frescogo 1, sdl-flare 1).
+
+## 2026-12-21: IDIOMS constants-in-table on resource prefixes only (the author)
+Branch claude/idioms-constants (atmos-idioms, 20cbebc0): the Signal of
+constants-in-table (SHOULD) is `^(val|pin) +(IMG|SND|SFX|FONT|MUS|TEX)_[A-Z0-9_]+ *=`
+(the author's "sim, só os prefixos de recurso"). Merged on the author's
+"sim" (726ef4c4); make test-idioms ok, 24 rules; ports (default branches,
+2026-12-21) 5 hits: pico-1oom 3, ray-lessmilk 2.
