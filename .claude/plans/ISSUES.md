@@ -2513,3 +2513,15 @@ positive of data-as-fields on a C variable `task` in doom); a rule marked
 "(over natives)" reads only native C (native-text-arg). Merged on the
 author's "sim" (3f49b61b); make test-idioms ok, 23 rules; ports 611 hits before
 and after.
+
+## 2026-12-21: IDIOMS from the review of ray-lessmilk (the author)
+Branches claude/idioms-lessmilk (2b65dde9) and its tune (d79e5a69), from
+atmos and atmos-idioms: import-block (SHOULD), constants-in-table (SHOULD,
+signal), key-transitions (MUST; signal `await :update\b[^;]*\b(key_down|cursor_down)\(`,
+also the `-> filter` form), module-prefix (no lib_), &[] for data
+nothing writes. Merged on the author's "sim" (edd9ceb6); make test-idioms ok,
+24 rules. Ports (default branches, 2026-12-21): key-transitions 0 (ray-lessmilk
+already converted), MUST hits 4 before and after; constants-in-table 1364
+(pico-1oom 1155, doom 70, sdl-tux 64, env-ray 15, env-pico 11,
+ray-lessmilk 11, sdl-pingus 11, env-esp32 10, sdl-snkrx 10, env-sdl 3,
+env-uv 2, pico-frescogo 1, sdl-flare 1).
