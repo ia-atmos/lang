@@ -2532,3 +2532,13 @@ constants-in-table (SHOULD) is `^(val|pin) +(IMG|SND|SFX|FONT|MUS|TEX)_[A-Z0-9_]
 (the author's "sim, só os prefixos de recurso"). Merged on the author's
 "sim" (726ef4c4); make test-idioms ok, 24 rules; ports (default branches,
 2026-12-21) 5 hits: pico-1oom 3, ray-lessmilk 2.
+
+## 2026-12-21: Indexing is `t[k]`; `@` is only a place (atmos-index, step 2)
+Branch `index` (9ffba4ae, plan 261221-index.md): `t[k]`, `t[#]`, `t[+]`,
+`t[i, j]`; a computed key is `.[k]=v`; `f [..]` is an index; `@` is only a
+place (spawn/emit/await @t, on @b). No hints for `@` (the author: no
+legacy); data.load/dump and to.string use `.[k]=`. etc/mig-index.py
+rewrites the ports (MIGRATE 9j); claude/idioms-strings (atmos-idioms)
+folded in (81a8ec0d). Merged on the author's "sim" (7ea6fa5f); gate 96/96,
+TSan 18/18, callgrind unchanged (p 233.35 M, q 850.76 M), generated C of
+the ports identical; all active ports pass on their `index` branches.
