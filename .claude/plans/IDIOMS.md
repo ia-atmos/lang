@@ -317,7 +317,7 @@ dinâmicos".)
 
 - Id: `constants-in-table`
 - Rule: SHOULD. Put the constants of one kind in a table by name (`IMG.brick`, `SND.jump`), not in names with a prefix (`IMG_BRICK`); numbered constants (`COINS0`, `COINS1`) are one table.
-- Signal: `^(val|pin) +[A-Z]+_[A-Z0-9_]+ *=|^(val|pin) +[A-Z_]+[0-9] *=`
+- Signal: `^(val|pin) +[A-Z_]+[0-9]+ *=|^(val|pin) +(IMG|SND|SFX|FONT|MUS|TEX)_[A-Z0-9_]+ *=` (numbered names and resource prefixes only; other prefixes, as `GAME_MAX_SHIPS` from a C `#define`, by review)
 - Exceptions: a single constant of its kind.
 
 The author: "constantes que podiam estar em tabelas COIN@0, etc".
