@@ -1104,11 +1104,11 @@ static AStatus deep_table (int raw, Buf* b, AVal v) {
             if (j<nt && a_isnum(es[j].k) && knum(es[j].k,&kn) && kn==i) {
                 i++;
             } else if (es[j].k.type == A_BYTES) {
-                // a string key between quotes: `@("x")=`
+                // a string key between quotes: `.["x"]=`
                 char* q = a_dump_text(es[j].k);
-                buf_add(b, "@(", 2);
+                buf_add(b, ".[", 2);
                 buf_add(b, q, strlen(q));
-                buf_add(b, ")=", 2);
+                buf_add(b, "]=", 2);
                 free(q);
             } else if (es[j].k.type >> 3 == A_TAG >> 3 && A_TAG_OF(es[j].k)->len>0 &&
                        !isdigit((unsigned char)A_TAG_OF(es[j].k)->s[0]) &&
@@ -1117,25 +1117,27 @@ static AStatus deep_table (int raw, Buf* b, AVal v) {
                 buf_str(b, es[j].k);
                 buf_add(b, "=", 1);
             } else if (es[j].k.type >> 3 == A_TAG >> 3) {
-                // a tag key that is not a field: `@(:0)=`
-                buf_add(b, "@(", 2);
+                // a tag key that is not a field: `.[:0]=`
+                buf_add(b, ".[", 2);
                 buf_str(b, a_tag_text(es[j].k));
-                buf_add(b, ")=", 2);
+                buf_add(b, "]=", 2);
             } else if (j >= nt) {
-                // any other key: `@(true)=`, `@([1])=`
+                // any other key: `.[true]=`, `.[[1]]=`
                 AVal s;
                 st = deep_elem(raw, es[j].k, &s);
                 if (st != A_OK) {
                     break;
                 }
-                buf_add(b, "@(", 2);
+                buf_add(b, ".[", 2);
                 buf_str(b, s);
-                buf_add(b, ")=", 2);
+                buf_add(b, "]=", 2);
                 a_dec(s);
             } else {
+                // a number out of the sequence: `.[5]=`
                 AVal s = a_tostring(es[j].k);
+                buf_add(b, ".[", 2);
                 buf_str(b, s);
-                buf_add(b, "=", 1);
+                buf_add(b, "]=", 2);
                 a_dec(s);
             }
             if (es[j].v.type >> 3 == A_SLICE >> 3 && A_SLICE_BASE(es[j].v).type==A_BYTES &&

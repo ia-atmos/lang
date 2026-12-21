@@ -2,15 +2,15 @@
 ;; is kept (atmos-stmts, 2026-12-11)
 task Modal () {
     loop e on :key {
-        print("modal", e@0)
-        until e@0 == :esc
+        print("modal", e[0])
+        until e[0] == :esc
     }
 }
 spawn {
     stage {
         spawn {
             loop e on :key {
-                print("screen", e@0)
+                print("screen", e[0])
             }
         }
         await :open

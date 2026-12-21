@@ -7,7 +7,7 @@ val x = thread () {
     var s = 0
     loop i in N {
         val v = [i, i*2]
-        set s = s + v@1
+        set s = s + v[1]
     }
     s
 }

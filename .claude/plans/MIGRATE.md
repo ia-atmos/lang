@@ -373,6 +373,52 @@ pinned or not, `pub` is its owner.
    `pub`). Pattern: `\bpub\b` inside a block opened by
    `pin\s+\w+\s*=\s*(context\s+[^,]+,\s*)?spawn\s*(:[\w.]+\s*)?\{`
 
+## 9j. Indexing is `t[k]`; `@` is only a place (index, 2026-12-21)
+
+The author (2026-12-21, in atmos-index, lang .claude/plans/261221-index.md):
+`@` was unusual; an index is `t[k]`, in the language and in all ports.
+Step 1 (each port, on the old compiler): `f [..]` becomes `f <- [..]` or
+`f([..])`, checked by an identical generated C. Step 2 (this item): the
+script `lang/etc/mig-index.py` rewrites the rest.
+
+1. Run `python3 -I lang/etc/mig-index.py --apply <dirs>` from the root of
+   the port (with no `--apply` it reports the counts; `--ext .atm,.md`
+   also takes the code of Markdown). It rewrites, outside comments,
+   strings and natives: `t@i`, `t@0`, `t@:x`, `t@(e)` to `t[i]`, `t[0]`,
+   `t[:x]`, `t[e]`; `t@#`, `t@+` to `t[#]`, `t[+]`; `t@(i, j)` to
+   `t[i, j]`; `[@k=v]`, `[@(e)=v]` to `[.[k]=v]`, `[.[e]=v]`; and any
+   `f [..]` left from step 1 to `f([..])`. A place keeps its `@`
+   (`spawn @ts`, `emit @t`, `await @t`, `on @b`). It lists each `@` it
+   cannot classify (`unknown`): none is expected. With `--ext .md` it leaves
+   commits (`lang@5b25d89`) and usage lines (`FRAMES [ORDERS]`), but a
+   note that quotes the old syntax is rewritten too: read the diff.
+2. Build errors, if a form is left: a plain syntax error near the `@`
+   (`expected ')'`, `expected expression`), with no hint (the author: no
+   legacy); `a literal is indexed in parentheses : ("...")[i],
+   ([...])[i]`; `invalid table : expected '.[k]=v' : [k]=v is not a key`;
+   `expected call syntax : T [..] is an index : spawn T <- [..] or spawn
+   T([..])`.
+3. **Silent.** After step 2, `f [..]` is an index (`f[..]`), not a call:
+   step 1 (or the script) must have rewritten every call with a table.
+   Pattern on the old sources: `[\w)\]] +\[` in the same line.
+4. Data: `data.dump` and `to.string` write a computed key as `.[k]=v`
+   (`[.[10]="ten"]`), and `data.load` reads `.[k]=v` and `.x=v` (`@k=v`
+   is `expected value`). A data file kept
+   on disk (a save, a configuration) is rewritten by the script when it is
+   `.atm`; a file with another name is given to it by path, and a file
+   written by a tool needs the tool changed (sdl-pingus: `tools/po.py`,
+   `tools/po_ids.py`, and `tst/worldmap.sh`).
+   A save written by an older build (`[@(:"k")=v]`) no longer loads:
+   `data.load` fails, and a loader that falls back on failure drops the
+   progress silently. Rewrite the old keys before loading (sdl-pingus:
+   its save_load fallback).
+5. **Silent.** Error texts name a position as `at [0]`, `at .f` (before
+   `at @0`, `at @f`), and `to.string` (so `print`) writes a number key
+   out of the sequence as `.[11]=v` (before `11=v`, which did not read
+   back); an expected output of a test changes.
+6. Strings that hold Atmos code or data (`data.load("[@(1)=2]")`) are not
+   rewritten by the script: search `@\(` and `@:` inside strings.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in
@@ -395,13 +441,15 @@ pinned or not, `pub` is its owner.
    check of the MUST idioms, for step 3 of the ports.
 
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
-   (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1, 9e.3, 9g.1.
+   (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1, 9e.3, 9g.1, 9j.1,
+   9j.2.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
-   8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, 9g.2, 9g.3, 9h.1, 9i.1, and
+   8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, 9g.2, 9g.3, 9h.1, 9i.1, 9j.3, 9j.5,
+   9j.6, and
    10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
    5.9, 5.10, 6.3, 8.4, 8.8, 9.3, 9.4, 9c.2 and 9e.1 (search its pattern
-   too); expected outputs change with 9e.2.
+   too) and 9j.4; expected outputs change with 9e.2 and 9j.5.
 4. Suite identical, plain and ASAN; or explain each difference.
 5. Small commits; report to `atmos` once: the commit, the number of sites,
    the result.

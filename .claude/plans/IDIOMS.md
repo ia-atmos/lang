@@ -111,7 +111,7 @@ avoid.
 
 - Id: `text-not-key`
 - Rule: MUST. Key a lookup of texts by a tag, with every text, the original included, as a value.
-- Signal: `@"[^"]+" *=`
+- Signal: `\["[^"]+"\] *=`
 - Exceptions: `to.tag(s, :hash)` for a key built at run time, once
 
 A string is what is shown or read, not a name. When texts must be looked
@@ -120,7 +120,7 @@ enumeration and every text is a value, the original language included.
 
 ```
 ;; not: the English text is the key and one of the translations
-texts = [ @"Exit" = "Beenden" ]
+texts = [ .["Exit"] = "Beenden" ]
 eng.tr("Exit")
 
 ;; but: the tag is the key, each language a table of values
@@ -138,13 +138,13 @@ once, where it is built, and use the tag after that:
 
 ```
 ;; not
-set cache@(to.tag(path, :hash)) = img
+set cache[to.tag(path, :hash)] = img
 ...
-val img = cache@(to.tag(path, :hash))
+val img = cache[to.tag(path, :hash)]
 
 ;; but
 val key = to.tag(path, :hash)       ;; once, where the path is built
-set cache@(key) = img
+set cache[key] = img
 ```
 
 (the author, 2026-12-06: "Strings não são chaves conceitualmente";
@@ -166,11 +166,11 @@ parentheses, `("el")`. `<` does not take strings: `is.order(a, b)` gives
 
 ```
 ;; not
-if s@(1, 3) == ("el") { ... }      ;; error: use `is.deep`
+if s[1, 3] == ("el") { ... }      ;; error: use `is.deep`
 if a < b { ... }                   ;; for texts, a run-time error
 
 ;; but
-if s@(1, 3) ?? ("el") { ... }
+if s[1, 3] ?? ("el") { ... }
 if is.order(a, b) == :lt { ... }
 ```
 
@@ -233,23 +233,43 @@ if is.in(e.key, [:F, :Space]) { ... }
 ### A literal is indexed or sliced in parentheses (atmos#122c)
 
 - Id: `literal-in-parens`
-- Rule: MUST. Put a literal in parentheses before `@`, and end a slice with `#`.
-- Signal: `"@\(`
+- Rule: MUST. Put a literal in parentheses before `[`, and end a slice with `#`.
+- Signal: `"\[(\d|[a-z_]\w*)\s*(,|\])`
 - Exceptions: -
 
-A literal cannot take `@` directly; the parse error says so.
+A literal cannot take `[` directly; the parse error says so.
 
 ```
 ;; not
-val n = to.number("0x" ++ "#ff00aa"@(1, #))
+val n = to.number("0x" ++ "#ff00aa"[1, #])
 
 ;; but
-val n = to.number("0x" ++ ("#ff00aa")@(1, #))
+val n = to.number("0x" ++ ("#ff00aa")[1, #])
 ```
 
 The end of a slice is `#` (atmos-slices#19a, lang-next bfed767); `@(i, +)`
 is a compile error.
 
+
+### The code of a character is `'c'` (atmos-index #9b, the author, 2026-12-21)
+
+- Id: `char-literal`
+- Rule: SHOULD. Write the code of a character as a byte literal `'c'`, not as an index of a string nor as a number with a comment.
+- Signal: `\("."\)\[0\]|\b[0-9]+ *;; *'.'`
+- Exceptions: -
+
+A byte literal is the number of the character, and it reads as the
+character (pico-1oom `tst/gfx.atm:206`, `uifleet.atm:160`).
+
+```
+;; not
+get_char_w(("W")[0])
+val f = 102         ;; 'f'
+
+;; but
+get_char_w('W')
+val f = 'f'
+```
 ### A slice is copied with `data.copy` (atmos#121b)
 
 - Id: `slice-copy`
@@ -257,16 +277,16 @@ is a compile error.
 - Signal: `\*"" *\+\+`
 - Exceptions: A slice used and dropped at once
 
-A slice (`s@(i, j)`) is a view of its base. Where the piece is kept,
+A slice (`s[i, j]`) is a view of its base. Where the piece is kept,
 stored, used as a key, returned or passed to C, copy it. A slice cannot
 be unpinned: it is not the owner of its bytes.
 
 ```
 ;; not
-set tok.str = *"" ++ buf@(a, b)
+set tok.str = *"" ++ buf[a, b]
 
 ;; but
-set tok.str = data.copy(buf@(a, b))
+set tok.str = data.copy(buf[a, b])
 ```
 
 ## Scopes & Pins
@@ -353,17 +373,17 @@ uses the value after it leaves.
 ```
 ;; not
 pin ls = eng.langs()
-set eng.OPTIONS@key = data.copy(ls@i)    ;; a copy, and ls is not used again
+set eng.OPTIONS[key] = data.copy(ls[i])    ;; a copy, and ls is not used again
 
 ;; but
 pin ls = eng.langs()
-set eng.OPTIONS@key = unpin ls@i         ;; ls@i leaves ls, no copy
+set eng.OPTIONS[key] = unpin ls[i]         ;; ls[i] leaves ls, no copy
 
 ;; and a copy where the block keeps walking the list (sdl-pingus options)
-set eng.OPTIONS@key = data.copy(ls@i)
+set eng.OPTIONS[key] = data.copy(ls[i])
 ```
 
-`unpin t.k` empties the field; `unpin ls@i` removes the element (checked
+`unpin t.k` empties the field; `unpin ls[i]` removes the element (checked
 on lang-next 495996e). What is built only to be returned is not pinned
 at all:
 
@@ -489,10 +509,10 @@ another would hide the outer `it`.
 
 ```
 ;; not
-s -> iter.v -> count \(t) { n@k >= t } -> run
+s -> iter.v -> count \(t) { n[k] >= t } -> run
 A.units -> iter.v -> count \(u) { classes.has_class(u, :enchanter) } -> run
 ;; but
-s -> iter.v -> count \{ n@k >= it } -> run
+s -> iter.v -> count \{ n[k] >= it } -> run
 A.units -> iter.v -> count \{ classes.has_class(it, :enchanter) } -> run
 run.units -> iter.v -> map \(u) {         ;; stays: several lines, u many times
     [ character=classes.unit_character(u), level=classes.unit_level(u), ... ]
@@ -585,7 +605,7 @@ await @h :mouse.button.dn &[button=:left, status=[double=true]]
 await @h :focus &[focus=false]
 
 ;; a computed condition stays a filter
-await :cell -> filter \{ deps@(it.id) }
+await :cell -> filter \{ deps[it.id] }
 ```
 
 The author, in env-iup (2026-12-17): "esses filter estao estranhos. pq
@@ -929,9 +949,9 @@ when another key was pressed (rocks Ship).
 ```
 val task Key (k, dx, dy) {
     loop {
-        await :key.dn &[key=V.ctl.move@k]
+        await :key.dn &[key=V.ctl.move[k]]
         set acc.x += dx ; set acc.y += dy
-        await :key.up &[key=V.ctl.move@k]
+        await :key.up &[key=V.ctl.move[k]]
         set acc.x -= dx ; set acc.y -= dy
     }
 }
@@ -1018,14 +1038,14 @@ val y, dy = match from.y { :N => (0, 1) ; :S => (1, -1) }
 - Exceptions: -
 
 ```
-ts.Meteor [x = math.random [:W,:E], y = math.random [:N,:S]]
+ts.Meteor([x = math.random([:W,:E]), y = math.random([:N,:S])])
 ```
 
 ### An `await` is never in the middle of an expression (the author, pico-endless, 2026-12-16)
 
 - Id: `await-statement`
 - Rule: MUST. Write an `await` as a statement or the whole right side of a declaration.
-- Signal: `\(await\b|\b(match|if|until|while|return|ifs) +\(?await\b|await\b(?:(?!\b(until|while)\b)[^;\n{])*\)@` (Python/PCRE: the value ends at `until`/`while`)
+- Signal: `\(await\b|\b(match|if|until|while|return|ifs) +\(?await\b|await\b(?:(?!\b(until|while)\b)[^;\n{])*\)\[` (Python/PCRE: the value ends at `until`/`while`)
 - Exceptions: `await(d)` as a duration
 
 The author: "await nunca em meio de expressao". An `await` is a
@@ -1033,12 +1053,12 @@ statement of its own, or the whole right side of a declaration.
 
 ```
 ;; not
-if (await :choice)@0 == 2 { ... }
+if (await :choice)[0] == 2 { ... }
 match await Conv(m) { ... }
 
 ;; but
 val c = await :choice
-if c@0 == 2 { ... }
+if c[0] == 2 { ... }
 
 val end = await Conv(m)
 match end { ... }
@@ -1051,7 +1071,7 @@ so each such `val` goes in a block:
 goto m.at
 do {
     val c = await :choice
-    if c@0 == 2 { return rt.declined(m) }
+    if c[0] == 2 { return rt.declined(m) }
 }
 ::active::
 ```
@@ -1093,7 +1113,7 @@ func area (s :Shape.Rect.Sq) { super() + 1 }
 
 - Id: `phase-by-label`
 - Rule: MUST. Read the phase of a task with `t ?? ::x::`, never with a field that repeats it or with `data.at(t)` by position.
-- Signal: `data\.(path|at)\([^)]*\)@|\.(state|phase|mode) *(==|!=) *:`
+- Signal: `data\.(path|at)\([^)]*\)\[|\.(state|phase|mode) *(==|!=) *:`
 - Exceptions: a whole path saved to a file (`data.at(t)` dumped for a `goto`)
 
 A phase is a stretch of code with a label; who is outside tests the label.
@@ -1103,7 +1123,7 @@ moves.
 
 ```
 ;; before (sdl-flare, src/hud.atm, de88afe)
-(tag(data.path(t)@0) == :down) && inside(b)
+(tag(data.path(t)[0]) == :down) && inside(b)
 ;; after (3d12f65)
 (t ?? ::down::) && inside(b)
 ```
@@ -1116,7 +1136,7 @@ moves.
 - Exceptions: a value the original prints or saves as data (say so in the port's doc)
 
 In sdl-pingus the action of a pingu is a value chosen from a table
-(`await ACTIONS@act(...)`), so `pub.act` is data and others read `t.act`,
+(`await ACTIONS[act](...)`), so `pub.act` is data and others read `t.act`,
 as `pingu.current_action` in Céu. A flag set when control enters a phase
 and cleared when it leaves is a copy of the label: use the label.
 
@@ -1355,7 +1375,7 @@ set pub.rect = :M [ ... ]
 (t1.rect ?? :L) && (t2.rect ?? :L)
 
 ;; but
-spawn @meteors :M ts.Meteor [...]
+spawn @meteors :M ts.Meteor([...])
 L = spawn :L ts.Ship(shots.L)
 if tag(t1)!=tag(t2) && pico.vs.rect.rect(t1.rect,t2.rect) { <...> }
 ```
@@ -1386,7 +1406,7 @@ call, so it is built once, not at every frame:
 `await :key.dn &[char='p']`, `watching :key.dn &[key=:Enter] { ... }`.
 Since atmos#214, `f &[...]` is a call with no parentheses.
 The same holds for an inner table of literals when the outer table varies
-(pico-slides#115, the author's "Ok"): `pico.set.pencil [ color=f.bg, shape=&[style=:fill] ]`.
+(pico-slides#115, the author's "Ok"): `pico.set.pencil([ color=f.bg, shape=&[style=:fill] ])`.
 
 A constant last argument goes with `f(a) <- &[...]`, not `<-- &[...]`
 (since #65, `&[...]` is a single unit). When the line passes 80 columns,
@@ -1420,15 +1440,15 @@ A prefix on a name still needs parentheses with a single pipe:
 
 No `SHIP_*` name at the top of the module for a value used once.
 
-### The library's `math.clamp` and `math.random [a, b]`, not own functions (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
+### The library's `math.clamp` and `math.random([a, b])`, not own functions (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
 - Id: `library-clamp-random`
-- Rule: SHOULD. Use `math.clamp` and `math.random [a, b]`, not own helpers.
+- Rule: SHOULD. Use `math.clamp` and `math.random([a, b])`, not own helpers.
 - Signal: `func +(between|random_signal|clamp|sign)\b`
 - Exceptions: -
 
 `x -> math.clamp(lo, hi)` (or `math.clamp(x) <- (lo, hi)`) and
-`math.random [1, -1]` (atmos#219, #220) replace a local `between` or
+`math.random([1, -1])` (atmos#219, #220) replace a local `between` or
 `random_signal`.
 
 ## Modules & Libraries
@@ -1521,7 +1541,7 @@ The same thing has one name everywhere: the buttons are `left`,
 At a border (an environment function, a library, an option table), an
 argument that is required and missing, or a value of the wrong type,
 raises with the name of the argument. A field the function does not know
-is ignored, even when it is a typo (`sdl.window [widht=320]` opens with
+is ignored, even when it is a typo (`sdl.window([widht=320])` opens with
 the default width). `nil` means "use the default" only where the
 documentation says so, and the default is applied in Atmos, before the
 native code (`val a = alpha || 255`, then `$a:int`). (the author,
@@ -1689,10 +1709,10 @@ driver of the library off screen, as `SDL_VIDEODRIVER=dummy` for env-sdl
 
 - Id: `no-holes`
 - Rule: MUST. Free a reusable position with `false`, never `nil`.
-- Signal: `set +[\w.]+@(i|j|n|idx|[0-9]+) *= *nil\b` (an index, not a key of a table)
+- Signal: `set +[\w.]+\[(i|j|n|idx|[0-9]+)\] *= *nil\b` (an index, not a key of a table)
 - Exceptions: Removing the last element
 
-`[1, nil, 3]` and `[1, 2, 3]` after `set t@1 = nil` print the same and
+`[1, nil, 3]` and `[1, 2, 3]` after `set t[1] = nil` print the same and
 may give different `#` and `@+`. A sequence has no holes: to free a
 position that will be reused, write `false`, not `nil`.
 

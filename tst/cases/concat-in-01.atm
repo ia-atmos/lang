@@ -18,7 +18,7 @@ pin ts = tasks()
 spawn @ts P(:a)
 spawn @ts P(:b)
 val ps = [] <++ ts
-print(#ps, ps@0.v, ps@1.v)                  ;; 2 :a :b
+print(#ps, ps[0].v, ps[1].v)                  ;; 2 :a :b
 var n = 0
 val f = func () {
     set n = n + 1
@@ -32,7 +32,7 @@ val s = data.copy("ab")
 print(s <++ "cd", s)                            ;; abcd abcd
 print("xy" ++> s)                               ;; xyabcd
 print(s <++ ["!", 63, data.copy(".")])                    ;; xyabcd!?.
-print(s <++ s@(0, 2))                           ;; xyabcd!?.xy
+print(s <++ s[0, 2])                           ;; xyabcd!?.xy
 
 ;; the same value on both sides: read before the first store
 val u = [1, 2]

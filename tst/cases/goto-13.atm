@@ -5,14 +5,14 @@ task T () {
     val fs = []
     ::top::
     val x = [n]
-    set fs@+ = \{ x@0 }
+    set fs[+] = \{ x[0] }
     set n = n + 1
     await :Tick
     print("round", n)
     if n < 3 {
         goto ::top::
     }
-    print(fs@0(), fs@1(), fs@2())
+    print(fs[0](), fs[1](), fs[2]())
 }
 pin t = spawn T()
 emit :Tick

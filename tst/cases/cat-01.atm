@@ -9,5 +9,5 @@ print(catch true { "a" ++ [] })
 print(catch true { [] ++ "a" })
 ;; the result is a new mutable string
 val s = "ab" ++ "c"
-set s@0 = 'A'
+set s[0] = 'A'
 print(s)

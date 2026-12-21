@@ -1,6 +1,6 @@
 ;; a width past 128 bytes (review D-L3)
 import to
 val s = to.stringf("%200d|", 1)
-print(#s, s@(195, #))
+print(#s, s[195, #])
 print(#to.stringf("%-300c|", 65))
 print(to.stringf("%5d|%x", 42, 255))

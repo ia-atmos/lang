@@ -2,7 +2,7 @@
             do {
                 val v =
                     await(:t)
-                print(v@0)
+                print(v[0])
             }
         }
         spawn T()

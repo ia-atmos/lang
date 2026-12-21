@@ -1,7 +1,7 @@
 ;; spawn, boxes, throw
 task T (v) {
     await(:X)
-    print(v@0)
+    print(v[0])
 }
 pin ts = tasks()
 pin a = [1]

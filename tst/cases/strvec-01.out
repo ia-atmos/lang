@@ -25,7 +25,7 @@ cba
 Abcd
 xy	false	invalid set : frozen bytes
 false	invalid freeze : shared bytes
-false	invalid constant : mutable bytes at @0
+false	invalid constant : mutable bytes at [0]
 ["k", "lit", x="yz"]
 false	invalid set : frozen bytes
 false	invalid set : frozen bytes

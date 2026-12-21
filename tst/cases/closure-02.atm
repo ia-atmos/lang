@@ -15,6 +15,6 @@ pin mk = func () {
     [get, set_]
 }
 pin p = mk()
-print(p@0())
-p@1(10)
-print(p@0())
+print(p[0]())
+p[1](10)
+print(p[0]())

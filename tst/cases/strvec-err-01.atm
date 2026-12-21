@@ -1,2 +1,2 @@
 ;; a literal is indexed inside parentheses (atmos#122c)
-print("abc"@1)
+print("abc"[1])

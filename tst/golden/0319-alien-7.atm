@@ -1,5 +1,5 @@
         pin f = func (v) {
-            val x = v@0    ;; v also holds x, both are fleeting -> unsafe
+            val x = v[0]    ;; v also holds x, both are fleeting -> unsafe
             print(x)      ;; x will be freed and v would contain dangling pointer
         }
         pin T = task () {

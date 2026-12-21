@@ -4,7 +4,7 @@
 task I () {
     loop {
         val e = await :mute
-        print("inner", e@0)
+        print("inner", e[0])
     }
 }
 task T () {
@@ -13,7 +13,7 @@ task T () {
     par {
         loop {
             val e = await :mute
-            print("outer", e@0)
+            print("outer", e[0])
         }
     } with {
         await :inner
@@ -34,7 +34,7 @@ spawn {
         } with {
             loop {
                 val e = await :mute
-                print("block", e@0)
+                print("block", e[0])
             }
         }
     }

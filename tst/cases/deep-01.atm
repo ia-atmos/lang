@@ -10,13 +10,13 @@ task T (v) {
 do {
     pin ts = tasks()
     pin w = [ts=[]]
-    set w.ts@+ = spawn @ts T(1)
-    set w.ts@+ = spawn @ts T(2)
+    set w.ts[+] = spawn @ts T(1)
+    set w.ts[+] = spawn @ts T(2)
     print(#w.ts)
     ;; so does one that is stored later
     set w.more = [[]]
-    set w.more@0@+ = w.ts@0
-    print(#w.more@0)
+    set w.more[0][+] = w.ts[0]
+    print(#w.more[0])
 }
 
 ;; cycles between the nested values are reclaimed with the block
@@ -45,7 +45,7 @@ do {
 var out
 do {
     pin h = [[1]]
-    val i = h@0
+    val i = h[0]
     print(catch true { set out = i })
     print(catch true { pin j = i })
 }

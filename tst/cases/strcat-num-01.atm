@@ -4,7 +4,7 @@ print(catch true { "n=" ++ 1 })
 print(catch true { 1 ++ "x" })
 var s = data.copy("")
 print(catch true { set s ++= 65 })
-set s@+ = 'c'
+set s[+] = 'c'
 print(s)
 print(catch true { 1 ++ 2 })
 print(catch true { "a" ++ [] })

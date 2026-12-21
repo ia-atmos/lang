@@ -13,7 +13,7 @@ do {
     }) ()
     set :out y = t
     set t.k = [1]
-    print(t.k@0, #t.k)
+    print(t.k[0], #t.k)
 }
 print(catch true { y.k })
 print(catch true { set y.k = 2 })

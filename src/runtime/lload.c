@@ -445,19 +445,21 @@ static AStatus table (Load* l, AVal t) {
         AVal v = a_nil();
         AStatus st = A_OK;
         int key = 0;
-        if (accept(l, '@')) {
-            // @(v)=  @num=  @"s"=  @:tag=
+        if (accept(l, '.')) {
+            // .[v]=  .id= (atmos-index)
             key = 1;
-            if (accept(l, '(')) {
+            if (accept(l, '[')) {
                 st = value(l, &k);
-                if (st==A_OK && !(skip(l) && accept(l,')'))) {
-                    st = fail(l, "expected ')'");
+                if (st==A_OK && !(skip(l) && accept(l,']'))) {
+                    st = fail(l, "expected ']'");
                 }
-            } else if (l->s<l->end &&
-                       (isdigit((unsigned char)*l->s) || *l->s=='"' ||
-                        *l->s=='\'' || *l->s==':'))
-            {
-                st = value(l, &k);
+            } else if (l->s<l->end && is_id1(*l->s)) {
+                const char* p = l->s;
+                while (p<l->end && is_id(*p)) {
+                    p++;
+                }
+                k = a_tagn(l->s, p - l->s);
+                l->s = p;
             } else {
                 st = fail(l, "expected key");
             }
@@ -1008,9 +1010,9 @@ static AStatus dump (Dump* d, AVal v) {
             buf_str(&d->b, k);
             dstr(d, "=");
         } else {
-            dstr(d, "@(");
+            dstr(d, ".[");
             st = dump(d, k);
-            dstr(d, ")=");
+            dstr(d, "]=");
         }
         if (st == A_OK) {
             st = dump(d, x);

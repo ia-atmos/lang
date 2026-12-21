@@ -1,5 +1,5 @@
 pin t = []
-set t@(#t-1) = 10
+set t[#t-1] = 10
 print(t)
 pin u = [1, nil, 3]
 print(u)

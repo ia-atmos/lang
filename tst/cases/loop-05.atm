@@ -2,7 +2,7 @@ import to ; pin t = []
 loop i in 3 {
     loop j in 3 {
         if j > i { break() }
-        set t@+ = (i*10) + j
+        set t[+] = (i*10) + j
     }
 }
 print(t)

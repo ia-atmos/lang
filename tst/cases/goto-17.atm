@@ -10,7 +10,7 @@ task F (b) {
     spawn {
         print("spawn")
     }
-    print("body", x, y@0)
+    print("body", x, y[0])
     ::end::
 }
 spawn F(false)

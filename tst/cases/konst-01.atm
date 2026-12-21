@@ -4,7 +4,7 @@ val k = &[1, 2, x=3]
 print(k, #k, k.x)
 ;; a constructor written inside is a constant too (#9a)
 val dirs = &[[0,1], [1,0], [0,-1], [-1,0]]
-print(dirs@2@1)
+print(dirs[2][1])
 ;; the tag goes in the constructor (#13a)
 val p = :Pos &[x=1, y=2]
 print(p, tag(p), p ?? :Pos)
@@ -12,9 +12,9 @@ val q = &:Pos [x=3]
 print(q, tag(q))
 ;; a literal is built once per site (#6a); `==` is identity (#7a)
 func lit () { &[1, [2]] }
-print(lit() == lit(), lit()@1 == lit()@1)
+print(lit() == lit(), lit()[1] == lit()[1])
 val k1 = &[1]
-print(k1 == k1, k1@0)
+print(k1 == k1, k1[0])
 ;; a constant with entries computed at run time is built each time
 ;; (data#15)
 func mk (v) { &[v] }

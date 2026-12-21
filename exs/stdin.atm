@@ -42,7 +42,7 @@ var n = 0
 watching :Line ["quit"] {
     loop e on :Line {
         set n += 1
-        print(n, e@0)
+        print(n, e[0])
     }
 }
 print("lines", n)

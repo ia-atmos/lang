@@ -1,6 +1,6 @@
 pin t = [a=1, b=2, c=3]
 loop k,v in t {
-    set t@k = nil
+    set t[k] = nil
 }
 print(t)
 pin u = [1,2,3]

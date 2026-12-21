@@ -775,13 +775,13 @@ static const char* frozen_bad (AVal v) {
     }
 }
 
-// The key of an entry in an error: `@0`, `@x`, or the type of the key.
+// The key of an entry in an error: `[0]`, `.x`, or the type of the key.
 static AStatus frozen_err (const char* op, const char* what, AVal k) {
     if (k.type == A_NUMBER_INTEGER) {
-        return a_error("invalid %s : %s at @%lld", op, what,
+        return a_error("invalid %s : %s at [%lld]", op, what,
             (long long) k.u.i);
     } else if (k.type >> 3 == A_TAG >> 3) {
-        return a_error("invalid %s : %s at @%s", op, what,
+        return a_error("invalid %s : %s at .%s", op, what,
             A_BYTES_OF(k)->s);
     } else {
         return a_error("invalid %s : %s at a key of type %s", op, what,
@@ -859,10 +859,10 @@ static AStatus tree_err (const char* op, const char* what, AVal k, int d,
         return a_error("invalid %s : %s%s", op, what, hint);
     }
     if (k.type == A_NUMBER_INTEGER) {
-        return a_error("invalid %s : %s at @%lld%s", op, what,
+        return a_error("invalid %s : %s at [%lld]%s", op, what,
             (long long) k.u.i, hint);
     } else if (k.type >> 3 == A_TAG >> 3) {
-        return a_error("invalid %s : %s at @%s%s", op, what,
+        return a_error("invalid %s : %s at .%s%s", op, what,
             A_BYTES_OF(k)->s, hint);
     }
     return a_error("invalid %s : %s at a key of type %s%s", op, what,

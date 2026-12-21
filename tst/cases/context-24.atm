@@ -7,12 +7,12 @@ spawn {
         par {
             loop {
                 val e = await :key
-                print(:key, e@0)
+                print(:key, e[0])
             }
         } with {
             loop {
                 val e = await :draw
-                print(:draw, e@0)
+                print(:draw, e[0])
             }
         }
     }

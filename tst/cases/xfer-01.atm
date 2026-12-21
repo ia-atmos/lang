@@ -6,7 +6,7 @@ func mk (n) {
     u
 }
 func chk (v) {
-    print(v@0@0, v.x == v@0, v.x.up == v)
+    print(v[0][0], v.x == v[0], v.x.up == v)
 }
 pin a = mk(1)
 chk(a)
@@ -20,8 +20,8 @@ pin b = do {
     val t = [2]
     t
 }
-print(b@0)
-print(catch true { set box@+ = b })
+print(b[0])
+print(catch true { set box[+] = b })
 
 ;; return, break, escape
 func ret () {
@@ -31,20 +31,20 @@ func ret () {
     }
 }
 pin c = ret()
-set box@+ = c
+set box[+] = c
 pin d = loop {
     val t = [4]
     break(t)
 }
-set box@+ = d
+set box[+] = d
 pin e = do :X {
     do {
         val t = [5]
         escape(:X, t)
     }
 }
-set box@+ = e
-print(#box, box@1@0, box@2@0, box@3@0)
+set box[+] = e
+print(#box, box[1][0], box[2][0], box[3][0])
 
 ;; multiple values
 func two () {
@@ -53,9 +53,9 @@ func two () {
     (x, y)
 }
 pin p, q = two()
-set box@+ = p
-set box@+ = q
-print(#box, p@0, q@0)
+set box[+] = p
+set box[+] = q
+print(#box, p[0], q[0])
 
 ;; alias: pinned outside the block
 pin k = [8]
@@ -64,20 +64,20 @@ val r = do {
     set z.k = k
     k
 }
-print(r == k, catch true { set box@+ = r })
+print(r == k, catch true { set box[+] = r })
 ;; a value of the block that holds one pinned outside
 pin s = do {
     val z = [10, k=k]
     z
 }
-print(s@0, s.k == k, catch true { set box@+ = s })
+print(s[0], s.k == k, catch true { set box[+] = s })
 ;; and it may be pinned again, in a block inside
 do {
     pin w = do {
         val z = [11, k=k]
         z
     }
-    print(w@0, w.k == k)
+    print(w[0], w.k == k)
 }
 print(#k, #box)
 

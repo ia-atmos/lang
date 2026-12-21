@@ -18,12 +18,12 @@ do {
     set h.k = k
     print(:k, h.k == k)
 }
-print(:h, h.k@0)
+print(:h, h.k[0])
 
 ;; an unnamed value is adopted with its holder
 do {
     pin t = [[2]]
-    print(:t, t@0@0)
+    print(:t, t[0][0])
 }
 
 ;; a named value that a holder outside adopted may not be pinned again

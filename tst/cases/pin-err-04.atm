@@ -5,7 +5,7 @@ func f (o) {
         pin h2 = []
         set h2.x = o
     }
-    print(o@0)
+    print(o[0])
 }
 f([7])
 

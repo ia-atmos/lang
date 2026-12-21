@@ -3,14 +3,14 @@
 task Screen (s) {
     par {
         loop e on :key {
-            print(s, e@0)
+            print(s, e[0])
         }
     } with {
         await :open
         solo :key {
             loop e on :key {
-                print(s, "modal", e@0)
-                until e@0 == :esc
+                print(s, "modal", e[0])
+                until e[0] == :esc
             }
         }
         await(false)

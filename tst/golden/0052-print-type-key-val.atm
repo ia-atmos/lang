@@ -1,1 +1,1 @@
-print(type([@(:key)=:val]))
+print(type([.[:key]=:val]))

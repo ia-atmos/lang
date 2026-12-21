@@ -8,5 +8,5 @@ print(iter.run(iter.take(iter.filter(iter.k(tg), \{ it == :tag }), 1)))     ;; n
 ;; the Tween of snxkx (eng/anim.atm) over a tagged source
 pin source = :Pos [x=5, y=6]
 pin target = [x=1, y=2]
-loop k, v in source { set target@(k) = v }
+loop k, v in source { set target[k] = v }
 print(target)                                 ;; [x=5, y=6]

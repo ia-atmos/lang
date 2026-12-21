@@ -8,7 +8,7 @@ func counter () {
 }
 pin f = counter()
 pin fs = [f]
-print(f(), f(), fs@0())
+print(f(), f(), fs[0]())
 
 task T (v) {
     defer { print(:dead, v) }
@@ -42,7 +42,7 @@ print(:4)
 ;; a task is confined to its pinned arguments
 func bad () {
     pin a = [1]
-    val t = spawn T(a@0)
+    val t = spawn T(a[0])
     val u = spawn (task (v) { await(false) }) (a)
     (t, u)
 }
@@ -57,7 +57,7 @@ print(catch true { pin t = bad2() })
 ;; unless it has terminated
 func done () {
     pin a = [1]
-    pin U = task () { a@0 }
+    pin U = task () { a[0] }
     spawn U()
 }
 pin dn = done()
@@ -71,7 +71,7 @@ func held () {
 }
 do {
     pin h = held()
-    print(#h, type(h@0))
+    print(#h, type(h[0]))
 }
 print(:6)
 ;; but not a task of a pool that stays
@@ -89,7 +89,7 @@ func held3 () {
 }
 do {
     pin h = held3()
-    print(#h@0, type(h@1))
+    print(#h[0], type(h[1]))
 }
 print(:7)
 ;; a pool held by data

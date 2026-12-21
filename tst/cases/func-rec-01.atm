@@ -26,7 +26,7 @@ print(mk(:deep, 4))
 do {
     pin t = [10, 20, 30]
     val func sum (i) {
-        if i == #t => 0 => t@i + sum(i+1)
+        if i == #t => 0 => t[i] + sum(i+1)
     }
     print(sum(0))
 }

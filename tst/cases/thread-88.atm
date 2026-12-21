@@ -6,4 +6,4 @@ var t = [1]
 spawn {
     lock s () { emit s }
 }
-print(await lock s (move t) -> filter \{ true } { set s.l@+ = t ; #s.l }, t)
+print(await lock s (move t) -> filter \{ true } { set s.l[+] = t ; #s.l }, t)

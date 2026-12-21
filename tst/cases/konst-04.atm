@@ -14,8 +14,8 @@ print(pk)
 print(catch true {
     do {
         pin h = [0]
-        set h@0 = mk(7)
-        set _G.h = h@0
+        set h[0] = mk(7)
+        set _G.h = h[0]
     }
 })
 var vv = &[1]

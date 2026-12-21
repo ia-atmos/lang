@@ -9,7 +9,7 @@ print(catch true { [1] ++> 10 })
 print(catch true { [1] <++ nil })
 print(catch true { [1] <++ :x })
 val v = [1, 2, 3]
-print(catch true { v@(0, 2) <++ [9] })          ;; a slice does not grow
+print(catch true { v[0, 2] <++ [9] })          ;; a slice does not grow
 val s = data.copy("")
 print(catch true { s <++ 65 })                  ;; a number is not a byte
 print(catch true { 65 ++> s })

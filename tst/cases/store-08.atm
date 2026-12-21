@@ -1,9 +1,9 @@
 ;; an unpinned task that is dropped is aborted at once; one that is still
 ;; referred to, and confined to a block, ends with the block
 task T (id, v) {
-    defer { print(:dead, id, v@0) }
+    defer { print(:dead, id, v[0]) }
     await(:X)
-    print(:awake, id, v@0)
+    print(:awake, id, v[0])
     await(false)
 }
 func sp (id, v) {

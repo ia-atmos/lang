@@ -6,8 +6,8 @@ val y = spawn @ys T()
 print(is.in(x, xs), is.in(y, xs), is.in(y, ys))
 ;; tasks of a pool are pinned with it
 pin ts = [x]
-set ts@+ = y
-print(#ts, ts@0 == x, ts@1 == y)
+set ts[+] = y
+print(#ts, ts[0] == x, ts[1] == y)
 ;; a concatenation is born with its floor in the block of the pools
 print(catch true { xs ++ ys })
 print(catch true { [1] ++ xs })

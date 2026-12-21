@@ -3,17 +3,17 @@ import to, data ; ;; data.copy("...") is a new mutable string at each evaluation
 ;; on a constant string is an error, as on a constant table (atmos#93, #27b)
 var s = data.copy("")
 loop i in 3 { set s ++= to.string(i) }
-set s@+ = '!'
+set s[+] = '!'
 print(s)
 func f () { data.copy("ab") }
 val a = f()
 val b = f()
-set a@0 = 'A'
+set a[0] = 'A'
 print(a, b, raw.equal(a, b))
 pin t = data.freeze([data.copy("x"), """y"""])
-print(t, catch true { set t@0@0 = 'z' })
+print(t, catch true { set t[0][0] = 'z' })
 val l = "lit"
-print(catch true { set l@0 = 97 })
+print(catch true { set l[0] = 97 })
 val c = data.copy("""multi
 line""")
 print(c)

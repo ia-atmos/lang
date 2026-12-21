@@ -52,7 +52,7 @@ print(do :X { escape :X })
 print(catch :E { throw :E, "msg" })
 print(catch true { throw })
 pin ok, err = catch :T { throw :T [10] }
-print(ok, err@0)
+print(ok, err[0])
 
 ;; abort and emit
 task T (id) {

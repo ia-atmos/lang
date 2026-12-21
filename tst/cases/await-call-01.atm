@@ -3,7 +3,7 @@
 task T (a, t) { [a, t] }
 val r = await T(1, &[10])
 print(r)
-func g (v) { v@0 }
+func g (v) { v[0] }
 val s = await T(3, 30) --> g
 print(s)
 task U () { \(x) { x * 2 } }

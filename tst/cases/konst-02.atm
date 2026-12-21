@@ -1,10 +1,10 @@
 import math, string, vector ; ;; nothing writes into a frozen table
 val k = &[1, 2, x=3]
 print(catch true { set k.x = 10 })
-print(catch true { set k@0 = 10 })
+print(catch true { set k[0] = 10 })
 print(catch true { set k.y = "a" })
-print(catch true { set k@+ = 3 })
-print(catch true { set k@# = nil })
+print(catch true { set k[+] = 3 })
+print(catch true { set k[#] = nil })
 print(catch true { vector.insert(k, 3) })
 print(catch true { vector.remove(k, 0) })
 print(catch true { vector.clear(k) })

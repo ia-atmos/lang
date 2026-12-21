@@ -2,7 +2,7 @@ do {
     pin t = [1, 2, 3]
     set t.self = t
     pin u = [inner=t]
-    set t@+ = u
+    set t[+] = u
     print(#t, t.self == t)
 }
 do {

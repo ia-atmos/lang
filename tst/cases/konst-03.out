@@ -1,17 +1,17 @@
-false	invalid constant : mutable table at @1
+false	invalid constant : mutable table at [1]
 true	[x=[1]]
 false	invalid constant : mutable table at a key of type table
-false	invalid constant : open function at @f
+false	invalid constant : open function at .f
 2
 20
-false	invalid constant : open function at @f
-false	invalid constant : open function at @f
+false	invalid constant : open function at .f
+false	invalid constant : open function at .f
 11
-false	invalid constant : open function at @f
-false	invalid constant : open function at @f
+false	invalid constant : open function at .f
+false	invalid constant : open function at .f
 true
-false	invalid constant : open function at @f
+false	invalid constant : open function at .f
 1
-false	invalid constant : open function at @g
-false	invalid constant : open function at @f
+false	invalid constant : open function at .g
+false	invalid constant : open function at .f
 :ok

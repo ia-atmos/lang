@@ -12,7 +12,7 @@ func src (xs) {
             (nil, :todo)
         } else {
             set wait = true
-            val x = xs@(i)
+            val x = xs[i]
             set i += 1
             x
         }

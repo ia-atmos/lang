@@ -17,7 +17,7 @@ spawn {
                 print(:block, j)
             }
         }
-        set keep@+ = spawn T(j)
+        set keep[+] = spawn T(j)
         await(:next)
         while i < 3
     }

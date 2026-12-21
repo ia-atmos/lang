@@ -23,7 +23,7 @@ print(ws)
 ;; stable
 pin ps = [[k=2,n="a"], [k=1,n="b"], [k=2,n="c"], [k=1,n="d"]]
 vector.sort(ps, func (a, b) { a.k < b.k })
-print(vector.join([(ps@0).n, (ps@1).n, (ps@2).n, (ps@3).n], ""))
+print(vector.join([(ps[0]).n, (ps[1]).n, (ps[2]).n, (ps[3]).n], ""))
 vector.sort([])
 vector.sort([1])
 
@@ -51,6 +51,6 @@ do {
 pin cs = :T []
 val c = vector.insert(cs, [x=1])
 val d = vector.insert(cs, 0, [x=2])
-print(c.x, d.x, #cs, cs@1 == c)
+print(c.x, d.x, #cs, cs[1] == c)
 vector.clear(cs)
 print(#cs, tag(cs))

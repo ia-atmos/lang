@@ -3,15 +3,15 @@
 task Modal () {
     solo :key {
         loop e on :key {
-            print("modal", e@0)
-            until e@0 == :esc
+            print("modal", e[0])
+            until e[0] == :esc
         }
     }
 }
 task Screen () {
     par {
         loop e on :key {
-            print("screen", e@0)
+            print("screen", e[0])
         }
     } with {
         loop {
@@ -27,7 +27,7 @@ spawn {
 }
 spawn {
     loop e on :key {
-        print("outside", e@0)     ;; outside the stage: always hears
+        print("outside", e[0])     ;; outside the stage: always hears
     }
 }
 emit :key [:a]

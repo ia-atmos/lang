@@ -8,9 +8,9 @@
                 print(3)
             }
             print(4)
-            fff(evt@(:type))
+            fff(evt[:type])
             print(99)
         }) ()
         emit (:T [type=:y])
-        emit (:T [@(:type)=:x])
+        emit (:T [.[:type]=:x])
     

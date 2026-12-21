@@ -11,11 +11,11 @@ val a = spawn @ts U(1)
 val b = spawn @ts U(2)
 spawn {
     val e = await @ts :x
-    print(:pool, e@0)
+    print(:pool, e[0])
 }
 spawn {
     val t, e = await :any @ts :x
-    print(:any, t == a, e@0)
+    print(:any, t == a, e[0])
 }
 spawn {
     val r = await :all @ts :x

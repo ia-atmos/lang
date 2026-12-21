@@ -8,7 +8,7 @@ do {
     watching 10ms {
         print(thread (&k) {
             var s = 0
-            loop { set s = s + k@1@0 }
+            loop { set s = s + k[1][0] }
         })
     }
     print("saiu")
@@ -16,6 +16,6 @@ do {
 await 50ms
 do {
     pin j = &[4, 5]
-    print(thread (&j) { j@1 })
+    print(thread (&j) { j[1] })
 }
 print("end")

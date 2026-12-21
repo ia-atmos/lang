@@ -1039,6 +1039,13 @@ static Expr* parser_spawn (void) {
     e->u.spawn.tag   = tag;
     Expr* call = (pre == NULL) ? parser_6_pip(NULL) :
                  parser_6_pip(parser_5_bin(parser_2_suf(pre)));
+    if (call->tag == E_INDEX && call->u.index.kind == IDX_EXPR &&
+        call->u.index.idx->tag != E_TAG)
+    {
+        // spawn T [x]: an index now (atmos-index)
+        err(tk, "expected call syntax : T [..] is an index : "
+            "spawn T <- [..] or spawn T([..])");
+    }
     if (call->tag != E_CALL) {
         err(tk, "expected call syntax");
     }
@@ -2420,8 +2427,9 @@ static int check_amp_tab (void) {
     return ret;
 }
 
+// `f [..]` is an index (atmos-index): the call is `f <- [..]` or `f([..])`
 static int check_call_cons (void) {
-    return check_str("[") || check_str("\\") ||
+    return check_str("\\") ||
            check_tag(TK_STR) || check_tag(TK_TAG) ||
            check_tag(TK_NAT) || check_tag(TK_CLK) ||
            check_amp_tab();
@@ -2482,14 +2490,26 @@ static int field_key (void) {
     return !is_lit(tk.tag) && !strcmp(tk.str,"=");
 }
 
-// [ e, id=e, @(k)=e ]
+// [ e, id=e, .id=e, .[k]=e ]
 static Expr* parser_table (void) {
     Expr* t = mk(E_TABLE, TK0);
     while (!check_str("]")) {
         Expr* key = NULL;
         Expr* val;
-        if (accept_str("@")) {
-            key = parser_at_err();
+        if (accept_str(".")) {
+            if (accept_str("[")) {
+                int angle = ANGLE;
+                ANGLE = 0;
+                key = parser();
+                ANGLE = angle;
+                accept_str_err("]");
+            } else if (check_tag(TK_KEY) || check_tag(TK_ID)) {
+                // `.x=1`, the long form of `x=1`; `.loop=1`
+                next();
+                key = mk_field(TK0);
+            } else {
+                err(TK1, "expected name or '['");
+            }
             accept_str_err("=");
             val = parser();
         } else if (field_key()) {
@@ -2503,6 +2523,9 @@ static Expr* parser_table (void) {
             if (val->tag==E_ACC && accept_str("=")) {
                 key = mk_field(val->tk);
                 val = parser();
+            } else if (val->tag==E_TABLE && check_str("=")) {
+                // [[k]=v]: a computed key is `.[k]=v`
+                err(TK1, "invalid table : expected '.[k]=v' : [k]=v is not a key");
             }
         }
         list_add(&t->u.table.ks, key);
@@ -3108,16 +3131,16 @@ static int check_last (void) {
     Tk t1 = TK1;
     Tk t0 = TK0;
     next();
-    int ret = check_str(",") || check_str(")");
+    int ret = check_str(",") || check_str(")") || check_str("]");
     lexer_restore(lex);
     TK1 = t1;
     TK0 = t0;
     return ret;
 }
 
-// A position of a slice `t@(i, j)`: an expression; or `#` alone, only as
+// A position of a slice `t[i, j]`: an expression; or `#` alone, only as
 // `j`, the end, as the length of `t` (NULL: the default) (atmos-slices#19a).
-// `#` before an expression is its length: `t@(#t - 1, #)`.
+// `#` before an expression is its length: `t[#t - 1, #]`.
 static Expr* slice_pos (int end) {
     if (check_last()) {
         if (!end) {
@@ -3132,19 +3155,15 @@ static Expr* slice_pos (int end) {
     return parser();
 }
 
-// t@(i, j): `vector.slice(t, i, j)` (atmos-slices#12a), with `j` excluded
-// (#14b); both positions are required, and there is no step.
-static Expr* parser_slice (Expr* t, Tk tk) {
-    int angle = ANGLE;
-    ANGLE = 0;
-    Expr* i = slice_pos(0);
-    accept_str_err(",");
+// t[i, j]: `vector.slice(t, i, j)` (atmos-slices#12a), with `j` excluded
+// (#14b); both positions are required, and there is no step. `i` is
+// already parsed (NULL: `#` alone, an error), and the `,` taken.
+static Expr* parser_slice (Expr* t, Tk tk, Expr* i) {
     Expr* j = slice_pos(1);
     if (check_str(",")) {
         err(TK1, "invalid slice : unexpected step");
     }
-    ANGLE = angle;
-    accept_str_err(")");
+    accept_str_err("]");
     // `$slice`: `vector.slice`, with no import of `vector`
     Expr* call = mk(E_CALL, tk);
     call->u.call.f = mk(E_ACC, tk_id(tk, "$slice"));
@@ -3156,60 +3175,45 @@ static Expr* parser_slice (Expr* t, Tk tk) {
     return call;
 }
 
-// The next tokens are `(` and an expression or `#`, then `,`: a slice.
-static int check_slice (void) {
-    if (!check_str("(")) {
-        return 0;
-    }
+// The token after the next one is `s`.
+static int peek_str (const char* s) {
     Lex lex = lexer_save();
     Tk t1 = TK1;
     Tk t0 = TK0;
-    accept_str("(");
-    int depth = 0;
-    int ret = 0;
-    // scans to the `,` or `)` at the level of the parenthesis
-    while (TK1.tag != TK_EOF) {
-        if (depth==0 && check_str(",")) {
-            ret = 1;
-            break;
-        }
-        if (depth==0 && check_str(")")) {
-            break;
-        }
-        if (check_str("(") || check_str("[") || check_str("{")) {
-            depth++;
-        } else if (check_str(")") || check_str("]") || check_str("}")) {
-            depth--;
-        }
-        next();
-    }
+    next();
+    int ret = check_str(s);
     lexer_restore(lex);
     TK1 = t1;
     TK0 = t0;
     return ret;
 }
 
-// t@(e)  t@1  t@i  t@#  t@+  t.id  t@(i, j)
+// t[e]  t[#]  t[+]  t[i, j]  t.id
 static Expr* parser_idx (Expr* e) {
     Expr* ret;
-    if (accept_str("@")) {
-        if (check_slice()) {
-            Tk tk = TK0;
-            accept_str("(");
-            return parser_slice(e, tk);
-        }
-        ret = mk(E_INDEX, TK0);
+    if (accept_str("[")) {
+        Tk tk = TK0;
+        int angle = ANGLE;
+        ANGLE = 0;
+        ret = mk(E_INDEX, tk);
         ret->u.index.t = e;
-        ret->u.index.idx = parser_at();
-        if (ret->u.index.idx != NULL) {
-            ret->u.index.kind = IDX_EXPR;
-        } else if (accept_str("#")) {
-            ret->u.index.kind = IDX_LAST;
-        } else if (accept_str("+")) {
+        if (check_str("+") && peek_str("]")) {
+            accept_str("+");
             ret->u.index.kind = IDX_NEXT;
+        } else if (check_str("#") && peek_str("]")) {
+            accept_str("#");
+            ret->u.index.kind = IDX_LAST;
         } else {
-            err(TK1, "expected name, number, or '('");
+            Expr* i = slice_pos(0);
+            if (accept_str(",")) {
+                ANGLE = angle;
+                return parser_slice(e, tk, i);
+            }
+            ret->u.index.kind = IDX_EXPR;
+            ret->u.index.idx  = i;
         }
+        ANGLE = angle;
+        accept_str_err("]");
     } else {
         accept_str_err(".");
         ret = mk(E_INDEX, TK0);
@@ -3240,11 +3244,13 @@ static Expr* parser_2_suf (Expr* pre) {
         }
         int ok = !no && is_prefix(e) && (
             TK0.sep==TK1.sep ||
-            check_str("@") || check_str(".")
+            check_str(".")
         );
-        if (!ok && e->tag==E_STR && check_str("@")) {
-            // "abc"@1: a literal is not a prefix (atmos#122c)
-            err(TK1, "a literal is indexed in parentheses : (\"...\")@i");
+        if (!ok && (e->tag==E_STR || e->tag==E_TABLE) &&
+            TK0.sep==TK1.sep && check_str("["))
+        {
+            // "abc"[1]: a literal is not a prefix (atmos#122c)
+            err(TK1, "a literal is indexed in parentheses : (\"...\")[i], ([...])[i]");
             return NULL;
         }
         if (!ok) {
@@ -3255,7 +3261,7 @@ static Expr* parser_2_suf (Expr* pre) {
         }
 
         Expr* ret;
-        if (check_str("@") || check_str(".")) {
+        if (check_str(".") || check_str("[")) {
             ret = parser_idx(e);
             jux = 0;
         } else if (jux==2 && (check_str("(") || check_call_arg())) {
@@ -3290,7 +3296,7 @@ static Expr* parser_2_suf (Expr* pre) {
             list_add(&ret->u.call.es, x);
             jux = 1;
         } else if (check_call_cons()) {
-            // f "s"  f [t]  f :X
+            // f "s"  f :X
             ret = mk(E_CALL, TK1);
             ret->u.call.f = e;
             list_add(&ret->u.call.es, parser_1_prim());
@@ -3302,7 +3308,7 @@ static Expr* parser_2_suf (Expr* pre) {
             int id = check_tag(TK_ID);
             Expr* arg = parser_1_prim();
             while (id && TK0.sep==TK1.sep &&
-                   (check_str("@") || check_str(".")))
+                   (check_str(".") || check_str("[")))
             {
                 arg = parser_idx(arg);
             }

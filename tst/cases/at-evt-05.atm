@@ -5,18 +5,18 @@
 task T () {
     spawn {
         val e = await @pub :x
-        print(:self, e@0)
+        print(:self, e[0])
     }
     await false
 }
 pin t = spawn T()
 spawn {
     val a, b = await <@t :x && :y>
-    print(:and, a@0, b)
+    print(:and, a[0], b)
 }
 spawn {
     val e = await <@t :x || :y>
-    print(:or, e@0)
+    print(:or, e[0])
 }
 emit @t :x [1]
 emit :y

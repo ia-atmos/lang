@@ -11,8 +11,8 @@ print(type(p), p ?? :native, p ?? :native.pointer, p ?? :native.resource)
 print(tag(p), p == q, p == r, p != r)
 print(`:boolean A_PTR_OF($p) == &A`)
 pin t = []
-set t@p = 10
-print(t@q, t@r)
+set t[p] = 10
+print(t[q], t[r])
 print(catch true { emit @p :x })
 print(catch true { await @p :x })
 print(catch true { tag(p, :X) })

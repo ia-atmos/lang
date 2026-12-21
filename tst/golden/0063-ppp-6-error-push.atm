@@ -1,4 +1,4 @@
         pin t = []
-        set t@(#t+1) = 10
+        set t[#t+1] = 10
         print(t)
     

@@ -16,6 +16,9 @@
 # Comments are ignored when matching (single-line `;;` and multi-line
 # `;;;`), and so is native C (`...` and ```...``` blocks), except for a
 # rule whose Signal says "(over natives)", which reads only native C.
+# Inside a string, every byte but letters, digits and `_` reads as `~`,
+# so that a text such as "[w, h]" is not read as code, while a rule can
+# still tell a name-like text ("play") from another ("a b").
 # Directories named `.git` and `build` are skipped; give the source
 # directories of a port as PATHs to skip its data.
 #
@@ -88,11 +91,13 @@ def code(lines):
                 cbuf.append(c); i += 1
                 continue
             if q:                                   # inside "..."
-                buf.append(c)
                 if c == "\\" and i + 1 < len(s):
-                    buf.append(s[i+1]); i += 2; continue
+                    buf.append("~~"); i += 2; continue
                 if c == q:
                     q = None
+                    buf.append(c)
+                else:                               # a text is not code
+                    buf.append(c if (c.isalnum() or c == "_") else "~")
                 i += 1
                 continue
             if c == '"':

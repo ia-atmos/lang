@@ -1,0 +1,1 @@
+index-err-05.atm : line 2 : near 'spawn' : expected call syntax : T [..] is an index : spawn T <- [..] or spawn T([..])

@@ -9,7 +9,7 @@ spawn @ts P(20)
 spawn @ts P(30)
 do {
     val us = to.vector(iter.filter(iter.v(ts), \(t) { t.x > 15 }))
-    print(#us, (us@0).x, (us@1).x)      ;; 2 20 30
+    print(#us, (us[0]).x, (us[1]).x)      ;; 2 20 30
     loop _, t in us {
         set t.x += 1
     }

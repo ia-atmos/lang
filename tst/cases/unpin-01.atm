@@ -8,7 +8,7 @@ pin G = []
 do {
     pin lvl = [head=[name="lv" ++ "1", sz=[w=10,h=20]]]
     set G.name = unpin lvl.head.name
-    set G.sz   = unpin lvl.head@:sz
+    set G.sz   = unpin lvl.head[:sz]
     print(lvl.head.name, lvl.head.sz)
 }
 print(G.name, G.sz.w, G.sz.h)
@@ -19,7 +19,7 @@ do {
         pin t = [v=[1,2,3]]
         unpin t
     }
-    print(x.v@2)
+    print(x.v[2])
 }
 
 ;; without unpin, the last value is an escape
@@ -35,9 +35,9 @@ print(ok0, er0)
 do {
     pin var t = ["a" ++ "b"]
     set G.t = unpin t
-    print(t, G.t@0)
+    print(t, G.t[0])
     set t = [2]
-    print(t@0)
+    print(t[0])
 }
 
 ;; another reference: refused

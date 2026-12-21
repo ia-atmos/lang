@@ -1,9 +1,9 @@
 import vector, data ; ;; vector.sort sorts the positions of a slice in its base
 pin t = [5, 4, 3, 2, 1]
-vector.sort(t@(1, 4))
+vector.sort(t[1, 4])
 print(t)
-vector.sort(t@(0, 3), \(a, b) { a > b })
+vector.sort(t[0, 3], \(a, b) { a > b })
 print(t)
 val s = data.copy("dcba")
-vector.sort(s@(1, #))
+vector.sort(s[1, #])
 print(s)

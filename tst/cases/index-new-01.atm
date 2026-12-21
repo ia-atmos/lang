@@ -1,0 +1,17 @@
+;; atmos-index: `t[k]` replaces `t@k`; `.[k]=v` is a computed key; `f [..]`
+;; is an index, and a call with a table is `f([..])` or `f <- [..]`
+import data, to
+pin t = [10, 20, 30, x=[1, 2]]
+print(t[0], t[#], t.x[1], t [1], t[0, 2], t[1, #], t[#t - 1])
+set t[+] = 40
+set t[#] += 1
+print(t[#], #t)
+val k = "s"
+pin u = [.[1]=:a, .x=2, y=3, .[:k]=4, .[k]=5, .loop=6, [7, 8]]
+print(u[1], u.x, u.y, u[:k], u[k], u.loop, u[0])
+print(("abc")[1], ([10, 20])[1], ("#ff00aa")[1, #])
+val f = func (v) { v }
+print(f([7]), f <- [8], catch true { f [0] })
+print(data.dump([.[10]="ten", .[:s.p]=1, x=2]), to.string([.[true]=1]))
+print(data.load("[.[1]=:a, .x=2, .[\"k\"]=3]"))
+print(catch true { data.load("[@(1)=2]") })

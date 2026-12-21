@@ -8,7 +8,7 @@ print(data.loadx("A = [1]\nB = [A, x=2]\n[B, A]"))
 print(data.loadx("T = :X [1]\nT"))
 
 ;; a name holds any value
-print(data.loadx("N = 10 S = \"a\" Z = nil B = true\n[size=N, S, z=Z, b=B, @(S)=N]"))
+print(data.loadx("N = 10 S = \"a\" Z = nil B = true\n[size=N, S, z=Z, b=B, .[S]=N]"))
 print(data.loadx("N = -1\nN"), data.loadx("C = 1min\nC"))
 
 ;; a field may have the name of a name
@@ -21,21 +21,21 @@ print(catch true { data.loadx("A = 1\nA = [B]\n1") })
 
 ;; each use is a copy
 val v = data.loadx("T = [[1]]\n[T, T]")
-set v@0@0@0 = 9
-set v@0@+ = 2
+set v[0][0][0] = 9
+set v[0][+] = 2
 print(v)
 
 ;; the same value as xval.load of the expanded text
 val s = io.read(io.open("inc/slides.atm"), :all)
 val a = data.loadx(s)
 val b = data.load(":Slides [ :Slide [ :text [\"Cultura\", style=[color=[fg=:blue], anchor=:C]], :image [\"logo.png\", style=[color=[fg=:blue], anchor=:C]] ], :Slide [ :image [\"logo.png\", style=[color=[fg=:blue], anchor=:C]] ] ]")
-print(is.deep(a, b), a ?? :Slides, a@1@0 ?? :image, (a@0@0).style.color.fg)
+print(is.deep(a, b), a ?? :Slides, a[1][0] ?? :image, (a[0][0]).style.color.fg)
 
 ;; a dump writes it expanded
 print(data.dump(data.loadx("T = [a=1]\n:S [t=T, T]")))
 
 ;; a name nested many times
-print(#data.loadx("A=[1,1] B=[A,A] C=[B,B] D=[C,C]\n[D,D]")@1@1@1@1)
+print(#data.loadx("A=[1,1] B=[A,A] C=[B,B] D=[C,C]\n[D,D]")[1][1][1][1])
 
 ;; errors
 print(catch true { data.loadx("[A]") })

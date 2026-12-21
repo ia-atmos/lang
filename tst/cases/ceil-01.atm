@@ -16,10 +16,10 @@ pin G = []
 func mk (k) {
     val d = [x=1]
     set d.y = 2
-    set G@(k) = d
+    set G[k] = d
 }
 mk(0)
-print((G@0).x, (G@0).y)
+print((G[0]).x, (G[0]).y)
 
 ;; D: a task publishes what it built in a name
 task T () {
@@ -55,7 +55,7 @@ func mk2 () {
 do {
     do {
         pin z = mk2()
-        print(z@0)
+        print(z[0])
     }
 }
 
@@ -70,5 +70,5 @@ do {
 ;; its block ends: the pin adopts it)
 do {
     pin h = [do { val c = [] ; set c.self = c ; c }]
-    print((h@0).self == h@0)
+    print((h[0]).self == h[0])
 }

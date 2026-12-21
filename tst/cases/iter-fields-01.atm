@@ -6,8 +6,8 @@ loop k, v in iter.nv(n) {
     print(k, v)
 }
 val t = [1, x=2]
-set t@(10) = 3
-set t@(:y) = 4
+set t[10] = 3
+set t[:y] = 4
 loop k in iter.n(t) {
     print(k)
 }

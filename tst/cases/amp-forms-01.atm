@@ -12,11 +12,11 @@ loop i in 2 {
 }
 print(:P &[x=1, y=-2])
 ;; &[...] is a primary: `&[1, 2] -> f` is f(&[1, 2])
-print(&[1, 2] -> \(t) { catch true { set t@0 = 9 } })
+print(&[1, 2] -> \(t) { catch true { set t[0] = 9 } })
 ;; &[...] with computed entries: a new constant at each evaluation (data#15)
 val x = 3
 func mk (v) { &[v, &[v]] }
-print(mk(x), mk(x) == mk(x), catch true { set mk(x)@1@0 = 0 })
+print(mk(x), mk(x) == mk(x), catch true { set mk(x)[1][0] = 0 })
 ;; &e and &(e) check: static or a constant, else an error; nothing changes
 ;; (data#11)
 val b = mk(x)

@@ -4,7 +4,7 @@ spawn {
     val r = thread (&s) {
         loop i in 5 {
             lock s (i) {
-                set s.items@+ = i
+                set s.items[+] = i
                 emit s
             }
         }

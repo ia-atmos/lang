@@ -8,13 +8,13 @@ task Kid (up) {
 task P () {
     spawn Kid(pub)
     val e = await :ready          ;; inside: sees the event at its place
-    print(:inside, e@0)
+    print(:inside, e[0])
     await false
 }
 pin p = spawn P()
 spawn {
     val e = await @p :ready
-    print(:outside, e@0)
+    print(:outside, e[0])
 }
 emit :go
 pin q = spawn (task () { await :end })()

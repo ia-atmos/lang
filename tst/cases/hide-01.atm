@@ -6,7 +6,7 @@ do {
 }
 ;; a parameter with a modifier is the same name in its body
 func f (var x, pin p) {
-    set x = x + p@0
+    set x = x + p[0]
     x
 }
 print(f(1, [2]))

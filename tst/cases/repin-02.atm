@@ -50,7 +50,7 @@ do {
     loop i in 10000 {
         set cur = [i, [i]]
     }
-    print(cur@0)
+    print(cur[0])
 }
 do {
     pin h = []
@@ -58,7 +58,7 @@ do {
         set h.a = [i]
         set h.a.self = h.a      ;; a cycle each time: they wait for the block
     }
-    print(h.a@0)
+    print(h.a[0])
 }
 print(:4)
 

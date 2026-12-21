@@ -1,4 +1,4 @@
 ;; a literal in parentheses is indexed and sliced (atmos#122c)
 import data
 val f = func (s) { s }
-print(("abc")@1, (data.copy("abc"))@2, ("#ff00aa")@(1, #), f "abc"@0)
+print(("abc")[1], (data.copy("abc"))[2], ("#ff00aa")[1, #], f "abc"[0])

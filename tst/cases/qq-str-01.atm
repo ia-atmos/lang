@@ -3,7 +3,7 @@ import data, is ; ;; `??` compares the contents of two strings, at any depth, eq
 val s = "x"
 val c = data.copy(s)
 val t = [k=s]
-print(s ?? s, s ?? c, is.deep(s, c), s ?? :bytes, s@(0, 1) ?? s)
+print(s ?? s, s ?? c, is.deep(s, c), s ?? :bytes, s[0, 1] ?? s)
 print(t ?? [k=s], t ?? [k=c], t ?? [k=("x")], t ?? [k="xy"], ("xy") ?? ("x"))
 func f (v) { match v { ("x") => :same ; else => :other } }
 print(f(s), f(c), f("y"))

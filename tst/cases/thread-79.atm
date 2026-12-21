@@ -4,13 +4,13 @@
 pin s = monitor [n=0, l=[]]
 var item = [7, [8]]
 lock s (move item) {
-    set s.l@+ = item
-    set s.l@+ = [1, 2]
+    set s.l[+] = item
+    set s.l[+] = [1, 2]
     set s.n = #s.l
 }
 print(item, lock s () { s.n })
 val out = lock s () { move s.l }
-set out@+ = :mine
+set out[+] = :mine
 print(out, lock s () { s.l })
 print(catch true { lock s () { s.zz.k } })
 print(catch true { lock s () { val t = [1] ; throw(t) } })

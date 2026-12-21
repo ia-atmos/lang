@@ -4,7 +4,7 @@
             var evt = await(:T)
             do :X {
                 loop {
-                    if evt@(:type)==:x {
+                    if evt[:type]==:x {
                         escape(:X)
                     }
                     set evt = await(:T)
