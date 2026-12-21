@@ -26,6 +26,12 @@ order is the order of the tasks in the tree. Phaser recycles slots
   spawn, before its body runs: `f` sees only its tag (and the fields of
   the others); what depends on its fields waits for a `sort(ts)`.
 
+- B (2026-12-21): no move of a task within or between pools; within a
+  pool, a key and `sort(ts)` (as `bringToTop`); between pools, a port
+  declares the layer up front and spawns there (Save the City). Asked
+  whether plain pools would do, the author kept the function and the
+  sort: "B sem mover tasks; mantém a função e o sort".
+
 ## Proposed reading (to confirm)
 
 - `f(new, old)`: the new task goes before the first task `old` (from the
@@ -42,4 +48,3 @@ order is the order of the tasks in the tree. Phaser recycles slots
 
 - A task inserted before the current one of a `loop` is not visited;
   a `sort` inside a `loop` leaves the rest of the walk undefined.
-- B: moving a task within its pool or to another pool.
