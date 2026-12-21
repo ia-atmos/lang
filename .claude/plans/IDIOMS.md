@@ -942,7 +942,7 @@ spawn Key(:l, -0.1, 0)      ;; and :r, :u, :d
 
 - Id: `key-transitions`
 - Rule: MUST for a press: `await :key.dn &[key=k]`, not an update that polls the key. SHOULD for the rest: holding is `watching :key.up`; where the key meets other state in an update, the key is a task with labels `::up::`/`::held::`, read as `t ?? ::held::`.
-- Signal: `await :update until .*(key_down|cursor_down)`
+- Signal: `await :update\b[^;]*\b(key_down|cursor_down)\(` (the `until` form and the old `-> filter` form)
 - Exceptions: several keys with a priority (left before right), a level that the original polls in each update, may keep the poll: as transitions they need one state per set of keys held.
 
 The author: "sobre cursor_down(keys,...) pq nao usar transicoes? watching
