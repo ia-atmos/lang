@@ -36,7 +36,7 @@ order is the order of the tasks in the tree. Phaser recycles slots
   being traversed, leaves the rest of that traversal undefined, as a
   `sort` inside a `loop` ("C2").
 
-## Proposed reading (asked, not answered explicitly)
+## Reading confirmed by the author (2026-12-21, "os pontos 5 a 7 estão certos")
 
 - `f(new, old)`: the new task goes before the first task `old` (from the
   start) for which `f(new, old)` is true; else at the end.
