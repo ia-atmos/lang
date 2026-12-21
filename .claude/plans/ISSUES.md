@@ -2505,3 +2505,11 @@ alternative of await-statement no longer takes an `await ... until` (a
 false positive in sdl-snkrx src/shop.atm:105); tst/idioms/check.sh fails
 on a hit among the lines that must not hit. Merged on the author's "sim"
 (1501736a); make test-idioms ok, 23 rules.
+
+## 2026-12-21: IDIOMS checker skips native C (the author)
+Branch claude/idioms-natives (atmos-idioms, 67605484): tst/idioms.sh
+takes inline and fenced natives out of the code for all rules (a false
+positive of data-as-fields on a C variable `task` in doom); a rule marked
+"(over natives)" reads only native C (native-text-arg). Merged on the
+author's "sim" (3f49b61b); make test-idioms ok, 23 rules; ports 611 hits before
+and after.
