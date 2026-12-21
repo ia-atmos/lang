@@ -255,7 +255,7 @@ def value_end(m, j):
     return False
 
 
-def rewrite(src, rep, prose=False):
+def rewrite(src, rep, prose=False, md=False):
     """Rewrites a source of Atmos; `rep(kind, offset, text)` gets each
     change and each `@` left unexplained."""
     edits = []  # (start, end, text)
@@ -264,6 +264,25 @@ def rewrite(src, rep, prose=False):
     # 1. `@`: index, key, or place
     for i in range(n):
         if m[i] != "@":
+            continue
+        if md and re.match(r"@[0-9a-f]{7,40}\b", m[i:i + 42]):
+            # a commit in prose, `lang@5b25d89`
+            continue
+        if i + 1 < n and m[i + 1] in " \t":
+            # `t @ (e)`: an index with spaces (a place has no space)
+            p, pj = prev_sym(m, i)
+            k = i + 1
+            while k < n and m[k] in " \t":
+                k += 1
+            op = operand(m, k)
+            if pj >= 0 and m[pj] != "\n" and "\n" not in m[pj:i] and \
+               value_end(m, pj) and op is not None:
+                j, kind = op
+                inner = src[k + 1:j - 1] if kind == "paren" else src[k:j]
+                edits.append((pj + 1, j, "[" + inner + "]", "index",
+                              src[pj + 1:j]))
+            else:
+                rep("unknown", i, src[i:i + 12])
             continue
         before = m[i - 1] if i > 0 else ""
         is_val = (before != "" and before not in " \t\r\n" and
@@ -309,6 +328,10 @@ def rewrite(src, rep, prose=False):
         if not value_end(m, j) or m[j] in "}\"'":
             # `}`: a block; a string or a byte is not a prefix
             continue
+        if md and re.fullmatch(r"[A-Z][A-Z0-9_]*", word_before(m, j + 1)[0]) \
+                and re.fullmatch(r"[A-Z][A-Z0-9_ .|-]*", m[i + 1:match_close(m, i) or i + 1] or "-"):
+            # a usage line in prose, `FRAMES [ORDERS]`
+            continue
         if prose and m[j] == "]":
             # a signature in prose, `[path: string,] [rect: Rect]`
             continue
@@ -353,10 +376,10 @@ def rewrite(src, rep, prose=False):
     return out
 
 
-def rewrite_all(src, rep, prose=False):
+def rewrite_all(src, rep, prose=False, md=False):
     """Passes until nothing changes: an index inside an index."""
     for _ in range(16):
-        new = rewrite(src, rep, prose)
+        new = rewrite(src, rep, prose, md)
         if new == src:
             return new
         src = new
@@ -383,7 +406,7 @@ def rewrite_md(src, rep):
             body = "\n".join(lines[i + 1:j])
             # a grammar (`x´ quotes) is not code
             if lang in ("", "atmos", "atm", "ceu") and "\u00b4" not in body:
-                body = rewrite_all(body, rep)
+                body = rewrite_all(body, rep, md=True)
             out.append(lines[i])
             if j > i + 1:
                 out.extend(body.split("\n"))
@@ -392,7 +415,7 @@ def rewrite_md(src, rep):
             i = j + 1
             continue
         out.append(re.sub(r"`([^`\n]+)`",
-                          lambda mm: "`" + rewrite_all(mm.group(1), rep, True) + "`",
+                          lambda mm: "`" + rewrite_all(mm.group(1), rep, True, True) + "`",
                           lines[i]))
         i += 1
     return "\n".join(out)

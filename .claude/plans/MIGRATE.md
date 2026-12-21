@@ -389,7 +389,9 @@ script `lang/etc/mig-index.py` rewrites the rest.
    `t[i, j]`; `[@k=v]`, `[@(e)=v]` to `[.[k]=v]`, `[.[e]=v]`; and any
    `f [..]` left from step 1 to `f([..])`. A place keeps its `@`
    (`spawn @ts`, `emit @t`, `await @t`, `on @b`). It lists each `@` it
-   cannot classify (`unknown`): none is expected.
+   cannot classify (`unknown`): none is expected. With `--ext .md` it leaves
+   commits (`lang@5b25d89`) and usage lines (`FRAMES [ORDERS]`), but a
+   note that quotes the old syntax is rewritten too: read the diff.
 2. Build errors, if a form is left: a plain syntax error near the `@`
    (`expected ')'`, `expected expression`), with no hint (the author: no
    legacy); `a literal is indexed in parentheses : ("...")[i],
@@ -406,6 +408,10 @@ script `lang/etc/mig-index.py` rewrites the rest.
    `.atm`; a file with another name is given to it by path, and a file
    written by a tool needs the tool changed (sdl-pingus: `tools/po.py`,
    `tools/po_ids.py`, and `tst/worldmap.sh`).
+   A save written by an older build (`[@(:"k")=v]`) no longer loads:
+   `data.load` fails, and a loader that falls back on failure drops the
+   progress silently. Rewrite the old keys before loading (sdl-pingus:
+   its save_load fallback).
 5. **Silent.** Error texts name a position as `at [0]`, `at .f` (before
    `at @0`, `at @f`), and `to.string` (so `print`) writes a number key
    out of the sequence as `.[11]=v` (before `11=v`, which did not read
