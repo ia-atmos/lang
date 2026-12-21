@@ -941,14 +941,16 @@ spawn Key(:l, -0.1, 0)      ;; and :r, :u, :d
 ### A key by its transitions (the author, lessmilk, 2026-12-21)
 
 - Id: `key-transitions`
-- Rule: MUST for a press: `await :key.dn &[key=k]`, not an update that polls the key. SHOULD for the rest: holding is `watching :key.up`; where the key meets other state in an update, the key is a task with labels `::up::`/`::held::`, read as `t ?? ::held::`.
+- Rule: MUST for a press: `await :key.dn &[key=k]`, not an update that polls the key. SHOULD: holding, alone, is `watching :key.up`.
 - Signal: `await :update\b[^;]*\b(key_down|cursor_down)\(` (the `until` form and the old `-> filter` form)
-- Exceptions: several keys with a priority (left before right), a level that the original polls in each update, may keep the poll: as transitions they need one state per set of keys held.
+- Exceptions: where the key meets other state in the update (the ground, a count, a muted task), or several keys with a priority, the poll of the level stays, as the original polls `isDown` in its update.
 
 The author: "sobre cursor_down(keys,...) pq nao usar transicoes? watching
 :key.up [...] {"; then "7A 8A" (one key as transitions; directions keep
-the poll), "A" on the task with labels, and "7A" for the levels of this
-entry.
+the poll), and "7A" for the levels of this entry. Later (2026-12-21):
+"nao faz sentido tratar up de forma especial. o query de teclas ja estava
+bom antes": the task with labels `::up::`/`::held::` only renamed the poll
+and went (lessmilk abdf2c5).
 
 ```
 ;; not
@@ -969,19 +971,6 @@ loop {
         await :update until time < eng.now()
     }
 }
-
-;; the key meets the ground in the update (Box Jump; also a muted task,
-;; which would miss a :key.up in a watching)
-task Key (k) {
-    loop {
-        ::up::
-        await :key.dn &[key=k]
-        ::held::
-        await :key.up &[key=k]
-    }
-}
-pin space = spawn game.Key(:Space)
-val jumped = (space ?? ::held::) && body.touching.down
 ```
 
 A task sees only the presses after it starts: a key held from the screen
