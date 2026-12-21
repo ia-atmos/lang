@@ -22,9 +22,16 @@ order is the order of the tasks in the tree. Phaser recycles slots
 - A.1 (2026-12-21): the rule is a comparator given to the pool,
   `tasks(n, f)`; `sort(ts)` reorders the pool by the same function.
   The author: "função comparadora, e sort pela mesma função".
-- A.2 (2026-12-21): the new task takes its place at the start of the
-  spawn, before its body runs: `f` sees only its tag (and the fields of
-  the others); what depends on its fields waits for a `sort(ts)`.
+- A.2 (2026-12-21, revised the same day): the new task enters the pool,
+  at the place `f` gives, when its first step ends (its first `await`):
+  `f` sees it initialized (the fields its body sets before that). During
+  the first step only the task itself can tell it is not in the pool
+  (`loop` over `ts`, `#ts`, `emit @ts`); a task that ends in its first
+  step never enters. It counts in the limit of `tasks(n)`, and belongs to
+  the pool (aborted with it), from the spawn. The author: "Faria sentido
+  entrar no pool somente depois do await?", then "sim, com os dois
+  detalhes". (First answer, replaced: at the start of the spawn, `f`
+  seeing only the tag.)
 
 - B (2026-12-21): no move of a task within or between pools; within a
   pool, a key and `sort(ts)` (as `bringToTop`); between pools, a port
