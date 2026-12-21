@@ -101,3 +101,10 @@ sdl-tux data:13 (`if s`).
   worldmap:190,285, levels:112 (SAVE.levels, LEVELS_OK); common:85
   converts the keys when the save is read, so the file keeps texts.
 - A generic dictionary of texts (1): sdl-flare parse:39.
+- T1 (caches by text): keep `to.tag(path, :hash)` by hand; no library.
+- G3 (words of the command line and of test scripts): stay texts.
+  IDIOMS `tag-not-string` gains the exception "a word from outside
+  (argv, stdin, env) dispatched once where it enters". The checker
+  (tst/idioms.sh) cannot see where a word comes from, so the
+  `idiom-ok tag-not-string` comments of these sites stay, now citing
+  this exception.

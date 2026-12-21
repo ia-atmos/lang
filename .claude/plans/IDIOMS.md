@@ -62,7 +62,7 @@ secoes".)
 - Id: `tag-not-string`
 - Rule: MUST. Name a case of a fixed set (state, kind, mode, key) with a tag, never a string.
 - Signal: `(==|!=|\?\?) *\("[a-z][a-z_]*"\)`
-- Exceptions: Text shown or read from a file
+- Exceptions: Text shown or read from a file; a word from outside (argv, stdin, env) dispatched once where it enters (the author, 2026-12-21, 261221-deep-pack)
 
 A value that names one of a fixed set of cases (a state, a kind, a mode,
 a style) is a tag. A string is for text: what is shown or read from a
