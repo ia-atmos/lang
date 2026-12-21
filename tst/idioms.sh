@@ -14,8 +14,10 @@
 #   if x == ("on") { ... }      ;; idiom-ok tag-not-string, content-with-qq: ...
 #
 # Comments are ignored when matching (single-line `;;` and multi-line
-# `;;;`). Directories named `.git` and `build` are skipped; give the
-# source directories of a port as PATHs to skip its data.
+# `;;;`), and so is native C (`...` and ```...``` blocks), except for a
+# rule whose Signal says "(over natives)", which reads only native C.
+# Directories named `.git` and `build` are skipped; give the source
+# directories of a port as PATHs to skip its data.
 #
 # Do not run it over lang's `tst/cases`: they use the forbidden forms on
 # purpose. `--list` prints the rules in use.
@@ -49,16 +51,21 @@ def rules(path):
         if not sig:
             continue                                # review only
         try:
-            res.append((e["id"], re.compile(sig.group(1))))
+            native = "(over natives)" in e.get("Signal", "")
+            res.append((e["id"], re.compile(sig.group(1)), native))
         except re.error as err:
             sys.exit(f"idioms: {path}: bad Signal of {e['id']}: {err}")
     return res
 
+CHR = re.compile(r"'(\\[^']*|[^'\\])'")
+
 def code(lines):
-    """The lines with comments blanked (strings and natives kept)."""
-    out, block = [], None                           # block: ";;;" run open
+    """Each line as (code, native): comments blanked; the text of natives
+    (`...`, or a fence of n backquotes up to the next run of n) taken out
+    of the code and kept apart, so that a rule over Atmos does not read C."""
+    out, block, nat = [], None, None    # ";;;" run open; backquote run open
     for raw in lines:
-        s, i, buf, q = raw, 0, [], None
+        s, i, buf, cbuf, q = raw, 0, [], [], None
         while i < len(s):
             if block:
                 j = s.find(block, i)
@@ -69,24 +76,44 @@ def code(lines):
                 block = None
                 continue
             c = s[i]
-            if q:                                   # inside "..." or `...`
+            if nat:                                 # inside a native
+                if c == "`":
+                    n = len(s[i:]) - len(s[i:].lstrip("`"))
+                    i += n
+                    if n == len(nat):
+                        nat = None
+                    else:
+                        cbuf.append("`" * n)
+                    continue
+                cbuf.append(c); i += 1
+                continue
+            if q:                                   # inside "..."
                 buf.append(c)
-                if c == "\\" and q == '"' and i + 1 < len(s):
+                if c == "\\" and i + 1 < len(s):
                     buf.append(s[i+1]); i += 2; continue
                 if c == q:
                     q = None
                 i += 1
                 continue
-            if c in "\"`":
+            if c == '"':
                 q = c; buf.append(c); i += 1; continue
+            m = CHR.match(s, i)                     # a byte literal, '`' or '\\'
+            if m:
+                buf.append(m.group()); i = m.end(); continue
+            if c == "`":
+                n = len(s[i:]) - len(s[i:].lstrip("`"))
+                nat = "`" * n; i += n
+                if n >= 3:                          # ```:prelude.c: the rest is its tag
+                    i = len(s)
+                buf.append("``")                    # the native stays a value
+                continue
             if s.startswith(";;", i):
                 n = len(s[i:]) - len(s[i:].lstrip(";"))
                 if n >= 3 and s[:i].strip() == "" and s[i+n:].strip() == "":
                     block = ";" * n                 # a line of ";;;" only
                 break                               # rest is a comment
             buf.append(c); i += 1
-        q = None if q == '"' else q                 # strings end at the line
-        out.append("".join(buf))
+        out.append(("".join(buf), "".join(cbuf)))
     return out
 
 OK = re.compile(r";;\s*idiom-ok\s+([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)*)\s*:\s*\S")
@@ -105,16 +132,16 @@ def files(paths):
 def main(args):
     rs = rules(IDIOMS)
     if args[:1] == ["--list"]:
-        for id, rx in rs:
-            print(f"{id}\t{rx.pattern}")
+        for id, rx, nat in rs:
+            print(f"{id}\t{rx.pattern}" + ("\t(over natives)" if nat else ""))
         return 0
     hits = 0
     for f in files(args or ["."]):
         raw = open(f, encoding="utf-8", errors="replace").read().split("\n")
-        for n, (r, c) in enumerate(zip(raw, code(raw)), 1):
+        for n, (r, (c, nc)) in enumerate(zip(raw, code(raw)), 1):
             oks = {i.strip() for m in OK.findall(r) for i in m.split(",")}
-            for id, rx in rs:
-                if id not in oks and rx.search(c):
+            for id, rx, nat in rs:
+                if id not in oks and rx.search(nc if nat else c):
                     print(f"{f}:{n}: {id}: {r.strip()}")
                     hits += 1
     if hits:

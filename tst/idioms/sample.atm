@@ -15,7 +15,7 @@ if now() % 2 { }
 emit @2 :over
 print(await f())
 await super(x)
-val t = task.x
+val q = '`' ; val t = task.x
 `f(A_STR_OF($s));`
 if x { spawn T() }
 if type(x) == :string { }
@@ -25,7 +25,8 @@ val p = data.at(t)@1
 set pub.done = true
 emit @t :ask [ok=false]
 
-;; not hits: a comment, an opt-out, a key of a table, an until condition
+;; not hits: a comment, an opt-out, a key of a table, an until condition,
+;; Atmos forms inside native C
 ;; if k ?? ("play") { }
 if k == ("play") { }    ;; idiom-ok content-with-qq, tag-not-string: read from a file
 set life.byid@id = nil
@@ -33,3 +34,8 @@ await :mouse.button.dn until xs()@(0).text !? k
 ;;;
 if k ?? ("play") { }
 ;;;
+```:prelude.c
+static int task_n (struct T* task) { return task.x; }   /* "x" ;; `y` */
+```
+`if (task.x) { emit @2 :over; }`
+val n = `:number task.x` + 1
