@@ -255,7 +255,7 @@ def value_end(m, j):
     return False
 
 
-def rewrite(src, rep):
+def rewrite(src, rep, prose=False):
     """Rewrites a source of Atmos; `rep(kind, offset, text)` gets each
     change and each `@` left unexplained."""
     edits = []  # (start, end, text)
@@ -309,6 +309,9 @@ def rewrite(src, rep):
         if not value_end(m, j) or m[j] in "}\"'":
             # `}`: a block; a string or a byte is not a prefix
             continue
+        if prose and m[j] == "]":
+            # a signature in prose, `[path: string,] [rect: Rect]`
+            continue
         if IDC.match(m[j]) and m[j].isdigit():
             w, k = word_before(m, j + 1)
             if w.isdigit() or re.fullmatch(r"\d[\w.]*", w or ""):
@@ -319,6 +322,9 @@ def rewrite(src, rep):
             continue
         if m[i + 1:k].lstrip()[:1] in (",", "<"):
             # a signature in prose, `f(a [, b])`, `[<options>]`
+            continue
+        if prose and re.search(r"\w: ", src[i + 1:k]):
+            # a signature in prose, `draw [rect: Rect]`
             continue
         edits.append((j + 1, i, "(", "call", src[j:k + 1].split("\n")[0]))
         edits.append((k + 1, k + 1, ")", None, j + 1))
@@ -347,10 +353,10 @@ def rewrite(src, rep):
     return out
 
 
-def rewrite_all(src, rep):
+def rewrite_all(src, rep, prose=False):
     """Passes until nothing changes: an index inside an index."""
     for _ in range(16):
-        new = rewrite(src, rep)
+        new = rewrite(src, rep, prose)
         if new == src:
             return new
         src = new
@@ -386,7 +392,7 @@ def rewrite_md(src, rep):
             i = j + 1
             continue
         out.append(re.sub(r"`([^`\n]+)`",
-                          lambda mm: "`" + rewrite_all(mm.group(1), rep) + "`",
+                          lambda mm: "`" + rewrite_all(mm.group(1), rep, True) + "`",
                           lines[i]))
         i += 1
     return "\n".join(out)
