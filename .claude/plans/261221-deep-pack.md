@@ -116,3 +116,9 @@ sdl-tux data:13 (`if s`).
   parts (parts may be tags); a flat key built with `++` stays text; no
   tag composition in the language. This refines the converter decision
   above: `"left-up"` is not `:left.up` but a nested table (or a text).
+- Refined by the author (2026-12-21, relayed by `atmos`): for
+  combinations of settings, either nested tables by parts, or a flat key
+  built with `++` and turned into a tag once (`to.tag(x ++ "_" ++ y,
+  :name)`, made where the parts first meet, stored, never per frame);
+  the port chooses per site. An exception to "names built as text then
+  `to.tag` are rebuilt without text" (T3).
