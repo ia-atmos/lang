@@ -1,7 +1,7 @@
 ;; the order of the tasks of a pool (pool order): `tasks(n, f)`, and a new
-;; task goes before the first old one for which `f(new, old)` is true, at
-;; the spawn, before its body runs (f sees only its tag); the default is
-;; the order of creation; ties keep it
+;; task goes before the first old one for which `f(new, old)` is true, when
+;; its first step ends (f sees it initialized); the default is the order of
+;; creation; ties keep it
 val L = [.[:bg]=0, .[:mid]=1, .[:fg]=2]
 val by_layer = \(x, y) { L[tag(x)] < L[tag(y)] }
 task T (id) { set pub.id = id ; loop { await :draw ; print(:draw, id) } }
@@ -33,7 +33,7 @@ show(p3)                                         ;; [3, 2, 1, 0]
 ;; an emit visits the tasks of the pool in its order
 emit @p2 :draw
 
-;; f sees only the tag: the fields are not set yet
+;; f sees the fields that the first step set
 pin p4 = tasks(nil, \(n, o) { print(:f, n.id, o.id) ; false })
 spawn @p4 :x T(1)
 spawn @p4 :x T(2)

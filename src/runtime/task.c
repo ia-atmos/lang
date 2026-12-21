@@ -738,7 +738,8 @@ static void at_match (ARoot* r, AVal evt, int* done) {
         case PK_ALLAT:
             // at a task of the pool, not at the pool itself
             if (EVT_AT.type!=A_XTASK ||
-                A_TASK_OF(EVT_AT)->pool!=A_TASKS_OF(r->v))
+                A_TASK_OF(EVT_AT)->pool!=A_TASKS_OF(r->v) ||
+                A_TASK_OF(EVT_AT)->node.fresh)
             {
                 break;
             }
@@ -1301,7 +1302,10 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
 
         case PK_ALLAT:
             // a task of the pool terminated: it leaves the pool
-            if (evt.type==A_XTASK && A_TASK_OF(evt)->pool==A_TASKS_OF(r->v)) {
+            // (one that ended in its first step never was in it)
+            if (evt.type==A_XTASK && A_TASK_OF(evt)->pool==A_TASKS_OF(r->v) &&
+                !A_TASK_OF(evt)->node.fresh)
+            {
                 at_all_chk(r, done);
             }
             break;
@@ -1309,7 +1313,10 @@ static void leaf_match1 (ARoot* r, ATask* t, AVal evt, int* done) {
         case PK_ANY:
         case PK_ALL:
             // a task of the pool terminated (and it was the last one)
-            if (evt.type==A_XTASK && A_TASK_OF(evt)->pool==A_TASKS_OF(r->v)) {
+            // (one that ended in its first step never was in it)
+            if (evt.type==A_XTASK && A_TASK_OF(evt)->pool==A_TASKS_OF(r->v) &&
+                !A_TASK_OF(evt)->node.fresh)
+            {
                 if (r->kind == PK_ANY) {
                     pay_any(evt);
                     *done = 1;
@@ -1735,7 +1742,7 @@ static ANode** pool_list (ATasks* ts, ANode* t, int* n) {
     int k = 0;
     for (int i=0; i<ts->node.ndns; i++) {
         ANode* x = ts->node.dns[i];
-        if (x!=t && !x->dead) {
+        if (x!=t && !x->dead && !x->fresh) {
             v[k++] = x;
         }
     }
@@ -1746,9 +1753,9 @@ static ANode** pool_list (ATasks* ts, ANode* t, int* n) {
     return v;
 }
 
-// The new task `t`, at the end of the pool, takes its place by the
-// function of the pool, before its body runs (the author: `f` sees only
-// its tag).
+// The new task `t`, at the end of the pool since its spawn, takes its
+// place by the function of the pool when its first step ends (the
+// author, A.2: `f` sees it initialized).
 static AStatus pool_place (ATasks* ts, ATask* t) {
     if (ts->f.type == A_NIL) {
         return A_OK;
@@ -1782,7 +1789,7 @@ static AStatus pool_place (ATasks* ts, ATask* t) {
         int64_t L = 0;
         for (int i=0; i<ts->node.ndns; i++) {
             ANode* x = ts->node.dns[i];
-            if (x!=me && x->ord<R && x->ord>L) {
+            if (x!=me && !x->fresh && x->ord<R && x->ord>L) {
                 L = x->ord;
             }
         }
@@ -3314,6 +3321,12 @@ A_INLINE AStatus emit_node_g (ANode* n, uint32_t time, AVal evt, const int C) {
                 if (C && cap_skip(time, n->dns[i])) {
                     continue;
                 }
+                if (n->dns[i]->fresh && EVT_AT.type==A_TASKS &&
+                    EVT_AT.u.o==&n->hdr)
+                {
+                    // `emit @ts`: not yet in the pool (pool order, A.2)
+                    continue;
+                }
                 if (time==ONLY_TIME && !only_node(n->dns[i])) {
                     continue;
                 }
@@ -4095,6 +4108,15 @@ double a_clock_next (void) {
 int a_tasks_len (ATasks* ts) {
     int n = 0;
     for (int i=0; i<ts->node.ndns; i++) {
+        n += !ts->node.dns[i]->dead && !ts->node.dns[i]->fresh;
+    }
+    return n;
+}
+
+// The tasks that count in the limit: also the ones in their first step.
+static int pool_count (ATasks* ts) {
+    int n = 0;
+    for (int i=0; i<ts->node.ndns; i++) {
         n += !ts->node.dns[i]->dead;
     }
     return n;
@@ -4103,7 +4125,7 @@ int a_tasks_len (ATasks* ts) {
 ATask* a_tasks_next (ATasks* ts, int* pos) {
     while (*pos < ts->node.ndns) {
         ANode* n = ts->node.dns[(*pos)++];
-        if (!n->dead) {
+        if (!n->dead && !n->fresh) {
             return (ATask*) n;
         }
     }
@@ -4118,7 +4140,9 @@ ATask* a_tasks_iter (ATasks* ts, int64_t* pos) {
         ANode* m = NULL;
         for (int i=0; i<ts->node.ndns; i++) {
             ANode* x = dns[i];
-            if (!x->dead && x->ord>=*pos && (m==NULL || x->ord<m->ord)) {
+            if (!x->dead && !x->fresh && x->ord>=*pos &&
+                (m==NULL || x->ord<m->ord))
+            {
                 m = x;
             }
         }
@@ -4137,7 +4161,7 @@ ATask* a_tasks_iter (ATasks* ts, int64_t* pos) {
         }
     }
     for (; lo<ts->node.ndns; lo++) {
-        if (!dns[lo]->dead) {
+        if (!dns[lo]->dead && !dns[lo]->fresh) {
             *pos = dns[lo]->ord + 1;
             return (ATask*) dns[lo];
         }
@@ -4448,7 +4472,7 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
                 }
             }
         }
-        if (ts->max>=0 && a_tasks_len(ts)>=ts->max) {
+        if (ts->max>=0 && pool_count(ts)>=ts->max) {
             a_settop(base);
             a_clr(dst);
             return A_OK;
@@ -4504,14 +4528,6 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
             t->depth = pool.u.o->depth + 1;
         }
     }
-    if (pool.type == A_TASKS) {
-        AStatus st = pool_place(A_TASKS_OF(pool), t);
-        if (st != A_OK) {
-            // the order failed: the task never was
-            node_died(&t->node);
-            return st;
-        }
-    }
     a_cpy(dst, a_obj(&t->node.hdr));
     if (PEND.on) {
         // context X, spawn T(...): the task lives in the context
@@ -4527,7 +4543,24 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
             return st;
         }
     }
-    return chk_aborted(trail_resume(t, &t->trs[0], R_START));
+    if (t->pool == NULL) {
+        return chk_aborted(trail_resume(t, &t->trs[0], R_START));
+    }
+    // a task enters its pool when its first step ends, at the place that
+    // `f` gives, so that `f` sees it initialized; one that ends in it
+    // never enters (the author, A.2)
+    AVal me = a_obj(&t->node.hdr);
+    a_inc(me);
+    t->node.fresh = 1;
+    AStatus st = chk_aborted(trail_resume(t, &t->trs[0], R_START));
+    t->node.fresh = 0;
+    if (st==A_OK && !t->node.dead && t->pool!=NULL &&
+        t->node.up==&t->pool->node)
+    {
+        st = pool_place(t->pool, t);
+    }
+    a_dec(me);
+    return st;
 }
 
 AStatus a_spawn (AVal* dst, AVal proto, AVal pool, int base) {

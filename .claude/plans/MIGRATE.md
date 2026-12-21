@@ -424,8 +424,16 @@ script `lang/etc/mig-index.py` rewrites the rest.
 The author (2026-12-21, atmos-pool, lang .claude/plans/261221-pool-order.md):
 `tasks(n, f)` takes an order, `f(new, old)` (a new task goes before the
 first old one for which it is true), and `vector.sort(ts [, f])` sorts a
-pool. With no `f` a pool keeps the order of creation, as before: no edit.
+pool. With no `f` a pool keeps the order of creation, as before.
 A port that sorted a vector of tasks to draw them in order may use it.
+
+1. **Silent.** A task of any pool enters it when its first step ends (its
+   first `await`): during that step a `loop` over the pool, `#ts` and
+   `emit @ts` do not see it, and a task that ends in its first step does
+   not awake `await :any ts`. It counts in the limit of `tasks(n)` from
+   the spawn. Search the code that a task runs before its first `await`
+   for its own pool (`#ts`, `loop ... in ts`, `emit @ts`). No case of lang
+   changed.
 
 ## 10. Runtime changes with no edit (for the record)
 
@@ -453,7 +461,7 @@ A port that sorted a vector of tasks to draw them in order may use it.
    9j.2.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
    8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, 9g.2, 9g.3, 9h.1, 9i.1, 9j.3, 9j.5,
-   9j.6, and
+   9j.6, 9k.1, and
    10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
    5.9, 5.10, 6.3, 8.4, 8.8, 9.3, 9.4, 9c.2 and 9e.1 (search its pattern

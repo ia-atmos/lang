@@ -2024,16 +2024,24 @@ The optional second argument is the order of the pool, a function
 `f(new, old)` that tells whether a new task goes before an old one.
 A new task goes before the first task `old`, from the start, for which
 `f(new, old)` is true, and at the end if there is none.
-It takes its place at the start of the spawn, before its body runs: `f`
-sees its [tag](#hierarchical-tags), but not yet its [fields](#fields).
+
+A new task enters its pool when its first step ends (its first `await`),
+at the place that `f` gives: `f` sees it initialized, with the
+[fields](#fields) that its body set.
+Until then, only the task itself can tell that it is not in the pool: a
+[loop](#loop) over the pool, `#ts` and `emit @ts` do not see it.
+A task that ends in its first step never enters the pool.
+It still belongs to the pool from the spawn: it counts in the limit, and
+it is aborted with the pool.
+
 With no function (`tasks(n)` or `tasks(nil)`), a new task goes at the end:
 the pool keeps the order of creation, and so does `\{false}`, while
 `\{true}` puts each new task first.
 Tasks for which `f` is false keep the order of creation among them.
 A function that is not a function is the error
 `invalid tasks order : expected function`.
-An error inside `f` ends the spawn with that error, and the new task never
-runs.
+An error inside `f` ends the spawn with that error, and the new task stays
+at the end of the pool.
 
 [`vector.sort(ts [, f])`](#vector) puts the tasks of a pool in order again:
 each task, in the current order, is inserted again by `f`, or by the
@@ -2048,7 +2056,7 @@ pin ts = tasks(nil, \(new, old) { L[tag(new)] < L[tag(old)] })
 spawn @ts :fg T(1)
 spawn @ts :bg T(2)
 spawn @ts :fg T(3)          ;; order: 2, 1, 3
-vector.sort(ts, \(a, b) { a.z < b.z })    ;; by a field, stable
+vector.sort(ts, \(a, b) { a.z < b.z })    ;; by a field that changed, stable
 ```
 
 The order of the pool is the order of its [traversals](#emit) and of a
