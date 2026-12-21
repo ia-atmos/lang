@@ -36,6 +36,11 @@ order is the order of the tasks in the tree. Phaser recycles slots
   being traversed, leaves the rest of that traversal undefined, as a
   `sort` inside a `loop` ("C2").
 
+- D (2026-12-21): the sort of a pool is `vector.sort(ts [, f])`, which
+  accepts a pool as it accepts a slice: with no `f`, the function of the
+  pool; with `f`, that one. No new name ("vector.sort aceitando pool").
+  Where this file says `sort(ts)`, read `vector.sort(ts)`.
+
 ## Reading confirmed by the author (2026-12-21, "os pontos 5 a 7 estão certos")
 
 - `f(new, old)`: the new task goes before the first task `old` (from the
