@@ -1171,6 +1171,42 @@ func would (t, act) {
 func would (t, act) { t.act != act }
 ```
 
+### An emit is written where it is used (the author, ray-lessmilk Man vs Penguins, 2026-12-21)
+
+- Id: `emit-direct`
+- Rule: MUST. Write an emit where it is used; do not wrap it in a function or lambda.
+- Signal: `=\s*\\\{\s*emit\b[^}]*\}`
+- Exceptions: -
+
+A name for an emit hides that the code orders something at that point.
+
+```
+;; before (ray-lessmilk, man_penguins/play.atm)
+val new_enemy = \{ emit :penguin }
+...
+new_enemy()
+
+;; after
+emit :penguin
+```
+
+### State that others read is a shared table, not getters (the author, ray-lessmilk Man vs Penguins, 2026-12-21)
+
+- Id: `state-table`
+- Rule: SHOULD. Keep state that other code reads (a trace, another module) in a shared table, not in a `var` exposed by lambda getters.
+- Signal: `\w+\s*=\s*\\\{\s*[a-z_][a-z_0-9.]*\s*\}`
+- Exceptions: a hook that computes something; a hook the caller replaces.
+
+```
+;; before (ray-lessmilk, man_penguins/play.atm)
+var score = 0
+Traced([ score=\{ score }, best=\{ best }, jump=\{ jump_count } ])
+
+;; after
+pin st = [score=0, best=0, jump=1]
+Traced([..., st=st])
+```
+
 ## Syntax & Style
 
 ### Imports in groups, aligned (the author, lessmilk, 2026-12-21)
@@ -1450,6 +1486,21 @@ No `SHIP_*` name at the top of the module for a value used once.
 `x -> math.clamp(lo, hi)` (or `math.clamp(x) <- (lo, hi)`) and
 `math.random([1, -1])` (atmos#219, #220) replace a local `between` or
 `random_signal`.
+
+### No trailing `_` for a clash that does not exist (the author, ray-lessmilk Man vs Penguins, 2026-12-21)
+
+- Id: `no-name-suffix`
+- Rule: SHOULD. Do not add a trailing `_` to a name to avoid a clash that does not exist (a val and a label of the same name do not clash).
+- Signal: `val\s+\w+_\s*=\s*import\b`
+- Exceptions: a name that is a keyword (`set_`, `on_`) or that shadows a name in use.
+
+```
+;; before (ray-lessmilk, i_hate_rabbits/play.atm)
+val menu_ = import "menu.atm"
+
+;; after
+val menu = import "menu.atm"
+```
 
 ## Modules & Libraries
 
