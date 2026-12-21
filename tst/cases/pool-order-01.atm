@@ -1,0 +1,46 @@
+;; the order of the tasks of a pool (pool order): `tasks(n, f)`, and a new
+;; task goes before the first old one for which `f(new, old)` is true, at
+;; the spawn, before its body runs (f sees only its tag); the default is
+;; the order of creation; ties keep it
+val L = [.[:bg]=0, .[:mid]=1, .[:fg]=2]
+val by_layer = \(x, y) { L[tag(x)] < L[tag(y)] }
+task T (id) { set pub.id = id ; loop { await :draw ; print(:draw, id) } }
+
+func show (ts) {
+    val v = []
+    loop t in ts { set v[+] = t.id }
+    print(v)
+}
+
+pin p1 = tasks()
+spawn @p1 :fg T(1)
+spawn @p1 :bg T(2)
+spawn @p1 :mid T(3)
+show(p1)                                         ;; [1, 2, 3]: creation
+
+pin p2 = tasks(nil, by_layer)
+spawn @p2 :fg T(1)
+spawn @p2 :bg T(2)
+spawn @p2 :mid T(3)
+spawn @p2 :bg T(4)
+spawn @p2 :fg T(5)
+show(p2)                                         ;; [2, 4, 3, 1, 5]
+
+pin p3 = tasks(nil, \{ true })
+loop i in 4 { spawn @p3 :x T(i) }
+show(p3)                                         ;; [3, 2, 1, 0]
+
+;; an emit visits the tasks of the pool in its order
+emit @p2 :draw
+
+;; f sees only the tag: the fields are not set yet
+pin p4 = tasks(nil, \(n, o) { print(:f, n.id, o.id) ; false })
+spawn @p4 :x T(1)
+spawn @p4 :x T(2)
+
+;; the limit still counts
+pin p5 = tasks(2, by_layer)
+spawn @p5 :fg T(1)
+spawn @p5 :bg T(2)
+print(spawn @p5 :bg T(3))                        ;; nil
+show(p5)                                         ;; [2, 1]

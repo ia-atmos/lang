@@ -419,6 +419,14 @@ script `lang/etc/mig-index.py` rewrites the rest.
 6. Strings that hold Atmos code or data (`data.load("[@(1)=2]")`) are not
    rewritten by the script: search `@\(` and `@:` inside strings.
 
+## 9k. The order of a pool (pool, 2026-12-21)
+
+The author (2026-12-21, atmos-pool, lang .claude/plans/261221-pool-order.md):
+`tasks(n, f)` takes an order, `f(new, old)` (a new task goes before the
+first old one for which it is true), and `vector.sort(ts [, f])` sorts a
+pool. With no `f` a pool keeps the order of creation, as before: no edit.
+A port that sorted a vector of tasks to draw them in order may use it.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - Emit at a place (767899e6): the inside of the place reacts first, in

@@ -1551,6 +1551,15 @@ static void node_init (ANode* n, AType type) {
     n->hdr.type = type;
 }
 
+// The `ord` of the tasks of a pool (pool order, below).
+#define ORD0     ((int64_t)1 << 62)
+#ifndef ORD_GAP     // small in a test, to renumber often
+#define ORD_GAP  ((int64_t)1 << 32)
+#define ORD_STEP ((int64_t)256)
+#endif
+
+static void pool_renum (ATasks* ts, ANode* t, int64_t before);
+
 // Appends a child, spawned by the running trail if the parent is the
 // running task. Takes over one reference.
 static void node_add (ANode* up, ANode* n) {
@@ -1561,21 +1570,26 @@ static void node_add (ANode* up, ANode* n) {
     up->dns[up->ndns++] = n;
     n->up = up;
     if (up->hdr.type == A_TASKS) {
+        // at the end: `pool_place` moves it by the function of the pool
         ATasks* ts = (ATasks*) up;
-        if (ts->seq == UINT32_MAX) {
-            // out of numbers: the tasks in the pool take the first ones
-            ts->seq = 0;
-            for (int i=0; i<up->ndns-1; i++) {
-                up->dns[i]->seq = ts->seq++;
-            }
+        if (up->ndns == 1 && ts->hi == 0) {
+            n->ord = ts->lo = ts->hi = ORD0;
+        } else if (ts->hi > INT64_MAX-ORD_GAP) {
+            // out of numbers: the tasks take the first ones again
+            n->ord = INT64_MAX;
+            pool_renum(ts, NULL, 0);
+        } else {
+            n->ord = ts->hi += ORD_GAP;
         }
-        n->seq = ts->seq++;
+        ts->last = n->ord;
     }
     if (up == (ANode*)a_cur) {
         n->trail = a_trl->idx;
         a_trl->nkids++;
     }
 }
+
+static void pool_sort (ATasks* ts);
 
 // Removes the dead children, releasing them.
 static void node_sweep (ANode* n) {
@@ -1603,6 +1617,9 @@ static void node_sweep (ANode* n) {
     }
     n->ndns  = k;
     n->dirty = 0;
+    if (n->hdr.type==A_TASKS && ((ATasks*)n)->unsorted) {
+        pool_sort((ATasks*)n);
+    }
 }
 
 // A child died: it leaves now, or when the traversals end.
@@ -1620,9 +1637,186 @@ static void node_died (ANode* n) {
 static void node_trav (ANode* n, int inc) {
     n->trav += inc;
     if (n->trav==0 && n->dirty) {
+        // also a pool whose tasks wait for their order (pool_sort)
         node_sweep(n);
     }
 }
+
+// The order of the tasks of a pool (pool order, the author 2026-12-21):
+// each task has an `ord`, and the children of a pool are kept in the
+// order of `ord`. A new task goes at the end, or before the first task
+// `old` for which `f(new, old)` is true. Numbers are spread, so that a
+// task takes its place without renumbering the others; when there is no
+// room, all are numbered again (a loop over the pool in progress then
+// goes on from an undefined place, as after a sort).
+
+static int ord_cmp (const void* a, const void* b) {
+    int64_t x = (*(ANode* const*)a)->ord;
+    int64_t y = (*(ANode* const*)b)->ord;
+    return (x < y) ? -1 : (x > y);
+}
+
+// The children of the pool in the order of `ord`, unless it is traversed.
+static void pool_sort (ATasks* ts) {
+    if (ts->node.trav > 0) {
+        // when the traversals end (node_trav, node_sweep)
+        ts->unsorted = 1;
+        ts->node.dirty = 1;
+        return;
+    }
+    if (ts->unsorted) {
+        // stable: no two tasks have the same `ord`
+        ANode** dns = ts->node.dns;
+        for (int i=1; i<ts->node.ndns; i++) {
+            ANode* x = dns[i];
+            int j = i;
+            while (j>0 && dns[j-1]->ord>x->ord) {
+                dns[j] = dns[j-1];
+                j--;
+            }
+            dns[j] = x;
+        }
+        ts->unsorted = 0;
+    }
+}
+
+// Numbers the tasks of the pool again, in their order; `t`, if given,
+// goes before the first other one whose `ord` is at least `before` (0:
+// keeps its own).
+static void pool_renum (ATasks* ts, ANode* t, int64_t before) {
+    int n = ts->node.ndns;
+    ANode** v = malloc((n+1) * sizeof(ANode*));
+    memcpy(v, ts->node.dns, n * sizeof(ANode*));
+    qsort(v, n, sizeof(ANode*), ord_cmp);
+    if (t!=NULL && before!=0) {
+        int k = 0;
+        for (int i=0; i<n; i++) {
+            if (v[i] != t) {
+                v[k++] = v[i];
+            }
+        }
+        int at = k;
+        for (int i=0; i<k; i++) {
+            if (v[i]->ord >= before) {
+                at = i;
+                break;
+            }
+        }
+        memmove(&v[at+1], &v[at], (k-at) * sizeof(ANode*));
+        v[at] = t;
+    }
+    for (int i=0; i<n; i++) {
+        v[i]->ord = ORD0 + (int64_t)i*ORD_GAP;
+    }
+    ts->lo = ORD0;
+    ts->hi = ORD0 + (int64_t)(n-1)*ORD_GAP;
+    free(v);
+    ts->unsorted = 1;
+    pool_sort(ts);
+}
+
+// `f(new, old)` of the pool.
+static AStatus pool_before (AVal f, ANode* x, ANode* y, int* yes) {
+    int base = a_top;
+    a_pushc(a_obj(&x->hdr));
+    a_pushc(a_obj(&y->hdr));
+    AStatus st = a_call(f, base);
+    if (st != A_OK) {
+        return st;
+    }
+    *yes = (a_top > base) && a_truthy(a_stk[base]);
+    a_settop(base);
+    return A_OK;
+}
+
+// The live tasks of the pool but `t`, in their order (owned array).
+static ANode** pool_list (ATasks* ts, ANode* t, int* n) {
+    ANode** v = malloc((ts->node.ndns+1) * sizeof(ANode*));
+    int k = 0;
+    for (int i=0; i<ts->node.ndns; i++) {
+        ANode* x = ts->node.dns[i];
+        if (x!=t && !x->dead) {
+            v[k++] = x;
+        }
+    }
+    if (ts->unsorted) {
+        qsort(v, k, sizeof(ANode*), ord_cmp);
+    }
+    *n = k;
+    return v;
+}
+
+// The new task `t`, at the end of the pool, takes its place by the
+// function of the pool, before its body runs (the author: `f` sees only
+// its tag).
+static AStatus pool_place (ATasks* ts, ATask* t) {
+    if (ts->f.type == A_NIL) {
+        return A_OK;
+    }
+    ANode* me = &t->node;
+    node_trav(&ts->node, 1);
+    int n;
+    ANode** v = pool_list(ts, me, &n);
+    for (int i=0; i<n; i++) {
+        a_inc(a_obj(&v[i]->hdr));
+    }
+    AStatus st = A_OK;
+    int64_t R = 0;
+    for (int i=0; i<n && st==A_OK; i++) {
+        if (v[i]->dead) {
+            continue;
+        }
+        int yes = 0;
+        st = pool_before(ts->f, me, v[i], &yes);
+        if (st==A_OK && yes) {
+            R = v[i]->ord;
+            break;
+        }
+    }
+    for (int i=0; i<n; i++) {
+        a_dec(a_obj(&v[i]->hdr));
+    }
+    free(v);
+    if (st==A_OK && R!=0 && !me->dead && me->up==&ts->node) {
+        // between the greatest `ord` below R and R
+        int64_t L = 0;
+        for (int i=0; i<ts->node.ndns; i++) {
+            ANode* x = ts->node.dns[i];
+            if (x!=me && x->ord<R && x->ord>L) {
+                L = x->ord;
+            }
+        }
+        int64_t o = 0;
+        if (L == 0) {
+            o = (R > ORD_GAP) ? R-ORD_GAP : R/2;
+        } else if (R-L >= 2) {
+            int64_t h = (R-L) / 2;
+            int64_t d = (h < ORD_STEP) ? h : ORD_STEP;
+            if (L == ts->last) {
+                // after the one placed before: room for the next ones
+                o = L + d;
+            } else if (R == ts->last) {
+                o = R - d;
+            } else {
+                o = L + h;
+            }
+        }
+        if (o <= L) {
+            pool_renum(ts, me, R);
+        } else {
+            me->ord = o;
+            if (o < ts->lo) {
+                ts->lo = o;
+            }
+            ts->unsorted = 1;
+            ts->node.dirty = 1;
+        }
+        ts->last = me->ord;
+    }
+    node_trav(&ts->node, -1);
+    return st;
+}
+
 
 // Releases the mute state of a node.
 static void node_unmute (ANode* n) {
@@ -2200,6 +2394,8 @@ void a_node_free (ANode* n) {
             }
         }
     } else if (n->hdr.type == A_TASKS) {
+        a_dec(((ATasks*)n)->f);
+        ((ATasks*)n)->f = a_nil();
         if (((ATasks*)n)->ctx != NULL) {
             trail_off(((ATasks*)n)->ctx);
             free(((ATasks*)n)->ctx);
@@ -3915,13 +4111,26 @@ ATask* a_tasks_next (ATasks* ts, int* pos) {
 }
 
 ATask* a_tasks_iter (ATasks* ts, int64_t* pos) {
-    // the children are in the order of `seq`: first one from `pos`
     ANode** dns = ts->node.dns;
+    if (ts->unsorted) {
+        // traversed meanwhile: the live one with the least `ord` from
+        // `pos`
+        ANode* m = NULL;
+        for (int i=0; i<ts->node.ndns; i++) {
+            ANode* x = dns[i];
+            if (!x->dead && x->ord>=*pos && (m==NULL || x->ord<m->ord)) {
+                m = x;
+            }
+        }
+        *pos = (m != NULL) ? m->ord+1 : INT64_MAX;
+        return (ATask*) m;
+    }
+    // the children are in the order of `ord`: first one from `pos`
     int lo = 0;
     int hi = ts->node.ndns;
     while (lo < hi) {
         int mid = lo + (hi-lo)/2;
-        if (dns[mid]->seq < *pos) {
+        if (dns[mid]->ord < *pos) {
             lo = mid + 1;
         } else {
             hi = mid;
@@ -3929,12 +4138,101 @@ ATask* a_tasks_iter (ATasks* ts, int64_t* pos) {
     }
     for (; lo<ts->node.ndns; lo++) {
         if (!dns[lo]->dead) {
-            *pos = (int64_t)dns[lo]->seq + 1;
+            *pos = dns[lo]->ord + 1;
             return (ATask*) dns[lo];
         }
     }
-    *pos = (int64_t)ts->seq;
+    *pos = INT64_MAX;
     return NULL;
+}
+
+AStatus a_tasks_sort (AVal v, AVal f) {
+    if (a_is_dead(v)) {
+        return a_err_fin(v);
+    }
+    ATasks* ts = A_TASKS_OF(v);
+    if (f.type == A_NIL) {
+        f = ts->f;
+    }
+    if (f.type == A_NIL) {
+        // `\{false}`: the pool as it is
+        return A_OK;
+    }
+    a_inc(v);
+    a_inc(f);
+    node_trav(&ts->node, 1);
+    int n;
+    ANode** v0 = pool_list(ts, NULL, &n);
+    ANode** v1 = malloc((n+1) * sizeof(ANode*));
+    for (int i=0; i<n; i++) {
+        a_inc(a_obj(&v0[i]->hdr));
+    }
+    // each one, in the current order, goes before the first one placed
+    // for which `f(new, old)` is true
+    AStatus st = A_OK;
+    int k = 0;
+    for (int i=0; i<n && st==A_OK; i++) {
+        int at = k;
+        for (int j=0; j<k; j++) {
+            int yes = 0;
+            st = pool_before(f, v0[i], v1[j], &yes);
+            if (st!=A_OK || yes) {
+                at = j;
+                break;
+            }
+        }
+        if (st == A_OK) {
+            memmove(&v1[at+1], &v1[at], (k-at) * sizeof(ANode*));
+            v1[at] = v0[i];
+            k++;
+        }
+    }
+    if (st == A_OK) {
+        // the others (dead, or spawned meanwhile) after them, in their
+        // order
+        int m = ts->node.ndns;
+        ANode** w = malloc((m+1) * sizeof(ANode*));
+        memcpy(w, ts->node.dns, m * sizeof(ANode*));
+        qsort(w, m, sizeof(ANode*), ord_cmp);
+        int64_t o = ORD0;
+        for (int i=0; i<k; i++) {
+            if (v1[i]->up == &ts->node) {
+                v1[i]->ord = -1;
+            }
+        }
+        for (int i=0; i<m; i++) {
+            if (w[i]->ord != -1) {
+                w[i]->ord = 0;
+            }
+        }
+        for (int i=0; i<k; i++) {
+            if (v1[i]->up == &ts->node) {
+                v1[i]->ord = o;
+                o += ORD_GAP;
+            }
+        }
+        for (int i=0; i<m; i++) {
+            if (w[i]->ord == 0) {
+                w[i]->ord = o;
+                o += ORD_GAP;
+            }
+        }
+        free(w);
+        ts->lo = ORD0;
+        ts->hi = o - ORD_GAP;
+        ts->last = ts->hi;
+        ts->unsorted = 1;
+        ts->node.dirty = 1;
+    }
+    for (int i=0; i<n; i++) {
+        a_dec(a_obj(&v0[i]->hdr));
+    }
+    free(v0);
+    free(v1);
+    node_trav(&ts->node, -1);
+    a_dec(f);
+    a_dec(v);
+    return st;
 }
 
 AVal a_tasks_tab (AVal ts) {
@@ -4204,6 +4502,14 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
         t->pool->all = t;
         if (pool.u.o->pinned) {
             t->depth = pool.u.o->depth + 1;
+        }
+    }
+    if (pool.type == A_TASKS) {
+        AStatus st = pool_place(A_TASKS_OF(pool), t);
+        if (st != A_OK) {
+            // the order failed: the task never was
+            node_died(&t->node);
+            return st;
         }
     }
     a_cpy(dst, a_obj(&t->node.hdr));
@@ -4550,7 +4856,7 @@ int a_goto_land (ATask* t) {
     return pc;
 }
 
-AStatus a_tasks (AVal* dst, AVal max) {
+AStatus a_tasks (AVal* dst, AVal max, AVal f) {
 #ifdef ATM_THREAD
     if (a_thr!=NULL || a_shr_held) {
         return a_error("invalid tasks : unexpected %s",
@@ -4562,9 +4868,16 @@ AStatus a_tasks (AVal* dst, AVal max) {
         solo_pend_clear();
         return a_error("invalid tasks limit : expected number");
     }
+    if (f.type!=A_NIL && f.type!=A_FUNCTION) {
+        ctx_pend_clear();
+        solo_pend_clear();
+        return a_error("invalid tasks order : expected function : got %s",
+            a_typename(f));
+    }
     ATasks* ts = calloc(1, sizeof(ATasks));
     node_init(&ts->node, A_TASKS);
     ts->max = a_isnum(max) ? (int)a_dbl(max) : -1;
+    a_cpy(&ts->f, f);
     node_add((a_cur != NULL) ? &a_cur->node : &ROOT.node, &ts->node);
     a_cpy(dst, a_obj(&ts->node.hdr));
     if (PEND.on || GPEND.kind!=0) {
@@ -4843,6 +5156,7 @@ static void pin_deep (AVal v, int d, int how) {
                     pin_kid(t->fields, d);
                     pin_kid(t->ret, d);
                 }
+                pin_kid(A_TASKS_OF(v)->f, d);
             }
 #endif
             // held by data: the block of the holder aborts it

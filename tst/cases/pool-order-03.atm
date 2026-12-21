@@ -1,0 +1,86 @@
+import vector
+;; pool order: vector.sort of a pool, a loop and an emit that spawn in the
+;; pool, the errors
+val L = [.[:bg]=0, .[:fg]=1]
+val by_layer = \(x, y) { L[tag(x)] < L[tag(y)] }
+task T (id, z) { set pub.id = id ; set pub.z = z ; await false }
+func show (ts) {
+    val v = []
+    loop t in ts { set v[+] = t.id }
+    print(v)
+}
+
+;; vector.sort(ts, f): each task, in the current order, goes again before
+;; the first one placed for which f(new, old) is true: a stable sort
+pin p1 = tasks()
+spawn @p1 :x T(1, 3)
+spawn @p1 :x T(2, 1)
+spawn @p1 :x T(3, 2)
+spawn @p1 :x T(4, 1)
+vector.sort(p1, \(a, b) { a.z < b.z })
+show(p1)                                        ;; [2, 4, 3, 1]
+vector.sort(p1)                                 ;; no function: as it is
+show(p1)                                        ;; [2, 4, 3, 1]
+vector.sort(p1, \{ true })                      ;; reversed
+show(p1)                                        ;; [1, 3, 4, 2]
+
+;; with no function, the one of the pool
+pin p2 = tasks(nil, \(a, b) { (a.z != nil) && (a.z < b.z) })
+spawn @p2 :x T(1, 2)                            ;; f sees no z yet: at the end
+spawn @p2 :x T(2, 1)
+show(p2)                                        ;; [1, 2]
+vector.sort(p2)
+show(p2)                                        ;; [2, 1]
+loop t in p2 { set t.z = 10 - t.z }
+vector.sort(p2)
+show(p2)                                        ;; [1, 2]
+
+;; a loop visits a task spawned in its body only if it falls after the
+;; current one
+pin p3 = tasks(nil, by_layer)
+spawn @p3 :fg T(1, 0)
+spawn @p3 :fg T(2, 0)
+var once = true
+loop t in p3 {
+    print(:visit, t.id)
+    if once {
+        set once = false
+        spawn @p3 :bg T(3, 0)                   ;; before: not visited
+        spawn @p3 :fg T(4, 0)                   ;; after: visited
+    }
+}
+show(p3)                                        ;; [3, 1, 2, 4]
+
+;; an emit does not awake a task spawned in the pool meanwhile; it takes
+;; its place when the emit ends
+pin p4 = tasks(nil, by_layer)
+task D (id) {
+    set pub.id = id
+    loop {
+        await :draw
+        print(:draw, id)
+        if id == 1 {
+            spawn @p4 :bg D(9)
+        }
+    }
+}
+spawn @p4 :fg D(1)
+spawn @p4 :fg D(2)
+emit @p4 :draw
+show(p4)                                        ;; [9, 1, 2]
+
+;; errors
+print(catch true { tasks(nil, 1) })
+pin p5 = tasks(nil, \(a, b) { a.no.no })
+print(catch true { spawn @p5 :x T(1, 0) ; spawn @p5 :x T(2, 0) })
+print(catch true { vector.sort(p1, 1) })
+
+;; a sort during an emit at the pool leaves the rest of that traversal
+;; undefined (the author, C), but the pool keeps all its tasks
+pin p6 = tasks()
+task S () { loop { await :go ; vector.sort(p6, \{ true }) } }
+loop i in 5 { spawn @p6 :x S() }
+emit @p6 :go
+var n = 0
+loop t in p6 { set n = n + 1 }
+print(:sorted, n)

@@ -816,6 +816,7 @@ static void walk (Expr* e) {
             break;
         case E_TASKS:
             walk(e->u.tasks.n);
+            walk(e->u.tasks.f);
             walk(e->u.tasks.ctx);
             walk_patt(e->u.tasks.cpat);
             walk_patt(e->u.tasks.gpat);

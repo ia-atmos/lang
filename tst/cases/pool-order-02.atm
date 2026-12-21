@@ -1,0 +1,43 @@
+import math, vector
+;; pool order: many spawns and ends in random places, against a vector
+;; kept by the same rule; vector.sort of a pool
+val K = [.[:k0]=0, .[:k1]=1, .[:k2]=2, .[:k3]=3, .[:k4]=4]
+val f = \(x, y) { K[tag(x)] < K[tag(y)] }
+task T (id) { set pub.id = id ; await false }
+
+pin ts = tasks(nil, f)
+var ref = []
+var ok = true
+math.randomseed(7)
+loop i in 3000 {
+    if (#ref > 0) && (math.random(3) == 0) {
+        val j = math.random(#ref)
+        abort ref[j][2]
+        set ref = vector.slice(ref, 0, j) ++ vector.slice(ref, j+1, #ref)
+    } else {
+        val k = math.random(5)
+        val t = match k {
+            0 => spawn @ts :k0 T(i)
+            1 => spawn @ts :k1 T(i)
+            2 => spawn @ts :k2 T(i)
+            3 => spawn @ts :k3 T(i)
+            else => spawn @ts :k4 T(i)
+        }
+        var at = #ref
+        loop j in #ref {
+            if k < ref[j][1] {
+                set at = j
+                break
+            }
+        }
+        set ref = vector.slice(ref, 0, at) ++ [[i, k, t]] ++ vector.slice(ref, at, #ref)
+    }
+}
+var n = 0
+loop t in ts {
+    if t.id != ref[n][0] {
+        set ok = false
+    }
+    set n = n + 1
+}
+print(:random, ok, n == #ref)

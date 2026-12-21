@@ -855,7 +855,8 @@ static int awaits (Expr* e) {
                    awaits(e->u.spawn.ctx) ||
                    awaits_list(&e->u.spawn.args);
         case E_TASKS:
-            return awaits(e->u.tasks.n) || awaits(e->u.tasks.ctx);
+            return awaits(e->u.tasks.n) || awaits(e->u.tasks.f) ||
+                   awaits(e->u.tasks.ctx);
         case E_EMIT:
             return awaits(e->u.emit.to) || awaits(e->u.emit.e);
         case E_MUTE:
@@ -1609,6 +1610,7 @@ static void res (Expr* e) {
                 res_patt(e->u.tasks.gpat);
             }
             res(e->u.tasks.n);
+            res(e->u.tasks.f);
             break;
 
         case E_EMIT:

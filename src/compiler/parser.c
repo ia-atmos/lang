@@ -2833,12 +2833,16 @@ static Expr* parser_1_prim_ (void) {
         return parser_thread(TK0);
 
 
-    // tasks(n)
+    // tasks(n)  tasks(n, f)
     } else if (accept_str("tasks")) {
         Expr* e = mk(E_TASKS, TK0);
         accept_str_err("(");
         if (!check_str(")")) {
             e->u.tasks.n = parser();
+            if (accept_str(",")) {
+                // the order of its tasks (pool order)
+                e->u.tasks.f = parser();
+            }
         }
         accept_str_err(")");
         return e;
