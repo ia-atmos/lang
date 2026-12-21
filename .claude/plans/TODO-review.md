@@ -175,3 +175,10 @@ argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
 - Note: birds now splits Bird (fly) and Dead (fall, blink); Dead could carry
   `::fall::` / `::blink::`. A one-task version would be `::fly:: ... ::dead::`.
 - Not started; to discuss with the author.
+
+## Rules of this session for a review (the author, 2026-12-21)
+
+1. A decision of a review is checked in all the ports, here, locally: the
+   same pattern is searched in every port, and each hit is applied or
+   reported.
+2. A decision may become a new IDIOMS rule (drafted here, sent to atmos).
