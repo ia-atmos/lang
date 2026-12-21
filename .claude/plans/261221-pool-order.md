@@ -32,7 +32,11 @@ order is the order of the tasks in the tree. Phaser recycles slots
   whether plain pools would do, the author kept the function and the
   sort: "B sem mover tasks; mantém a função e o sort".
 
-## Proposed reading (to confirm)
+- C (2026-12-21): a `sort` in reaction to an `emit`, while the pool is
+  being traversed, leaves the rest of that traversal undefined, as a
+  `sort` inside a `loop` ("C2").
+
+## Proposed reading (asked, not answered explicitly)
 
 - `f(new, old)`: the new task goes before the first task `old` (from the
   start) for which `f(new, old)` is true; else at the end.
@@ -44,7 +48,13 @@ order is the order of the tasks in the tree. Phaser recycles slots
 - `getFirstExists`: the port gives each task the least free slot number,
   `f = \(a,b) { a.slot < b.slot }`.
 
-## Open
+- `loop` over the pool: a task spawned in the body is visited only if it
+  falls after the current one; a `sort` in the body leaves the rest of
+  the walk undefined (as moving keys of a table).
 
-- A task inserted before the current one of a `loop` is not visited;
-  a `sort` inside a `loop` leaves the rest of the walk undefined.
+## Next
+
+Nothing changes in the compiler or the ports here. The manual
+("Tasks", the traversal paragraph, the `:tasks` iterator) and the
+runtime (`node_add` with the rule, `sort` deferred or not while
+`trav>0`) are for `atmos` to hand to the session that implements it.
