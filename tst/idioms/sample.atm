@@ -27,7 +27,7 @@ emit @t :ask [ok=false]
 await :update until game.cursor_down(keys, :Arrow.Up)
 
 ;; not hits: a comment, an opt-out, a key of a table, an until condition,
-;; Atmos forms inside native C
+;; Atmos forms inside native C or inside a text
 ;; if k ?? ("play") { }
 if k == ("play") { }    ;; idiom-ok content-with-qq, tag-not-string: read from a file
 set life.byid[id] = nil
@@ -40,3 +40,5 @@ static int task_n (struct T* task) { return task.x; }   /* "x" ;; `y` */
 ```
 `if (task.x) { emit @2 :over; }`
 val n = `:number task.x` + 1
+bad(loc, name, "[w, h]")
+print("task.x == (\"x\") ;; emit @2 :over `y` set xs[i] = nil")
