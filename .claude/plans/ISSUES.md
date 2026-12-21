@@ -2542,3 +2542,10 @@ rewrites the ports (MIGRATE 9j); claude/idioms-strings (atmos-idioms)
 folded in (81a8ec0d). Merged on the author's "sim" (7ea6fa5f); gate 96/96,
 TSan 18/18, callgrind unchanged (p 233.35 M, q 850.76 M), generated C of
 the ports identical; all active ports pass on their `index` branches.
+
+## 2026-12-21: IDIOMS from the Man vs Penguins review (the author)
+Branch claude/idioms-lessmilk2 (atmos-idioms, 1f5433cd): emit-direct (MUST,
+in the CI; Signal `=\s*\\\{\s*emit\b[^}]*\}`), state-table (SHOULD),
+no-name-suffix (SHOULD, imports only). Merged on the author's "sim"
+(3d55d51a); make test-idioms ok, 25 rules. Ports: emit-direct 4 hits, all
+ray-lessmilk, all true (its CI fails until fixed).
