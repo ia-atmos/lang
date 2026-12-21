@@ -56,3 +56,26 @@ sdl-tux data:13 (`if s`).
 - S5 then becomes T2; S4 stays text (or a `:hash` dictionary for speed);
   the sprite actions of sdl-tux are written in the code too, but a
   tag cannot hold their hyphen.
+
+## Why T1-T3 are not tags from the start (the author: "1,2,3 pq não são tags já de início?")
+
+- T1 (dictionary keys, `:hash`): the text is a path or a file name, used
+  as text too (to open the file); the tag is only its key. A tag from
+  the start would need the language to key tables by the content of a
+  string (interned strings), which atmos#88 chose not to do.
+- T2 (words of a fixed set): they come from outside: argv, stdin of
+  tests, env, or data. Where the data is converted ahead into `*.atm`,
+  the converter writes text where it could write a tag: sdl-tux
+  data/levels has `alignment = "bottom"` (51 times) and sprite actions
+  `name = "left"`, `"default"`; `"left-up"` would be `:left.up`, and the
+  hierarchy even helps (`act ?? :left`). Only argv, stdin, env and data
+  read at run time in the original format (sdl-flare INI, pingus demo
+  files) must enter as text.
+- T3 (names built at run time): mostly a shape of the code, not of the
+  input: sdl-pingus extra:33 loops over `["small", ...]` to build
+  `:small_stars` (it could loop over the tags); sdl-snkrx level:457
+  builds `:level_2_win` (it could be `achieve(:level_win, lv)` or a
+  table); env-iup cells builds `:A1` (it could index by column and row).
+  The name is imposed from outside only in env-web (DOM ids), env-ray
+  koala (atlas names of a file) and sdl-snkrx markup (`[yellow]` in a
+  text).
