@@ -108,3 +108,11 @@ sdl-tux data:13 (`if s`).
   (tst/idioms.sh) cannot see where a word comes from, so the
   `idiom-ok tag-not-string` comments of these sites stay, now citing
   this exception.
+- sdl-tux sprite action names built from parts (`prefix ++ "-" ++ name
+  ++ "-" ++ dir`, `"squished-" ++ face`), the author in `atmos`
+  (2026-12-21): "Não tem cara de tag, sim de tabelas aninhadas. São
+  combinações de configurações não? Se for planificar, pode usar concat,
+  certo?" Rule: combinations of settings are nested tables indexed by
+  parts (parts may be tags); a flat key built with `++` stays text; no
+  tag composition in the language. This refines the converter decision
+  above: `"left-up"` is not `:left.up` but a nested table (or a text).
