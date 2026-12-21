@@ -302,10 +302,40 @@ A table of literals, `&[...]`, is built once. With computed entries,
 `&[k=x]` is accepted too, but makes a new constant table at each
 evaluation (manual, Constant Tables).
 
+Data that nothing writes is `&[...]` (the author, lessmilk, 2026-12-21:
+"uso de &[] sempre que possivel"): the maps and the levels, the goals of
+a tween (`Motion(obj, &[y=0], 500)`), a table of functions (`Ease`). Not a
+table that holds a mutable value, as an image or a string built with `++`:
+`&[...]` refuses it (`invalid constant : mutable bytes`).
+
 To make a scope smaller, move the declaration into the innermost block
 that uses it (an iteration, a branch, a `do`), not the other way round.
 (the author, 2026-12-06: "Determinar o menor escopo possível para valores
 dinâmicos".)
+
+### Constants of a kind in a table (the author, lessmilk, 2026-12-21)
+
+- Id: `constants-in-table`
+- Rule: SHOULD. Put the constants of one kind in a table by name (`IMG.brick`, `SND.jump`), not in names with a prefix (`IMG_BRICK`); numbered constants (`COINS0`, `COINS1`) are one table.
+- Signal: `^(val|pin) +[A-Z]+_[A-Z0-9_]+ *=|^(val|pin) +[A-Z_]+[0-9] *=`
+- Exceptions: a single constant of its kind.
+
+The author: "constantes que podiam estar em tabelas COIN@0, etc".
+
+```
+;; not
+pin IMG_BRICK = eng.image(common.A ++ "images/brick.png")
+pin IMG_COIN  = eng.image(common.A ++ "images/coin.png")
+pin COINS0 = [[150, H/2], ...]
+pin COINS1 = COINS0 ++ [[60, 100], ...]
+
+;; but
+pin IMG = [
+    brick = eng.image(common.A ++ "images/brick.png"),
+    coin  = eng.image(common.A ++ "images/coin.png"),
+]
+pin COINS = &[ [150, common.H/2], ..., [60, 100], ... ]   ;; the first 4, 6 or 10, by score
+```
 
 ### What leaves a pinned block is unpinned; copy only what the block still needs (atmos#129, atmos-pin#39)
 
@@ -908,6 +938,56 @@ val task Key (k, dx, dy) {
 spawn Key(:l, -0.1, 0)      ;; and :r, :u, :d
 ```
 
+### A key by its transitions (the author, lessmilk, 2026-12-21)
+
+- Id: `key-transitions`
+- Rule: MUST for a press: `await :key.dn &[key=k]`, not an update that polls the key. SHOULD for the rest: holding is `watching :key.up`; where the key meets other state in an update, the key is a task with labels `::up::`/`::held::`, read as `t ?? ::held::`.
+- Signal: `await :update\b[^;]*\b(key_down|cursor_down)\(` (the `until` form and the old `-> filter` form)
+- Exceptions: several keys with a priority (left before right), a level that the original polls in each update, may keep the poll: as transitions they need one state per set of keys held.
+
+The author: "sobre cursor_down(keys,...) pq nao usar transicoes? watching
+:key.up [...] {"; then "7A 8A" (one key as transitions; directions keep
+the poll), "A" on the task with labels, and "7A" for the levels of this
+entry.
+
+```
+;; not
+await :update until game.cursor_down(keys, :Arrow.Up)
+
+;; but: a press (the update of its frame after it, where the original
+;; reacts in the update)
+await :key.dn &[key=:Arrow.Up]
+await :update
+
+;; held at the end of a wait (Over of Pixel War)
+val time = eng.now() + 800
+loop {
+    ::up::
+    await :key.dn &[key=:Arrow.Up]
+    ::held::
+    until watching :key.up &[key=:Arrow.Up] {
+        await :update until time < eng.now()
+    }
+}
+
+;; the key meets the ground in the update (Box Jump; also a muted task,
+;; which would miss a :key.up in a watching)
+task Key (k) {
+    loop {
+        ::up::
+        await :key.dn &[key=k]
+        ::held::
+        await :key.up &[key=k]
+    }
+}
+pin space = spawn game.Key(:Space)
+val jumped = (space ?? ::held::) && body.touching.down
+```
+
+A task sees only the presses after it starts: a key held from the screen
+before is up until pressed again (createCursorKeys, input.reset), with no
+frame counts. Complements `task-per-key`. doc/keys-labels.md of lessmilk.
+
 ### A few named tasks go in a table; a pool is for a varying number (the author, env-pico rocks and birds, env-pico#87, 2026-12-15)
 
 - Id: `named-tasks-table`
@@ -1083,6 +1163,35 @@ func would (t, act) { t.act != act }
 ```
 
 ## Syntax & Style
+
+### Imports in groups, aligned (the author, lessmilk, 2026-12-21)
+
+- Id: `import-block`
+- Rule: SHOULD. Imports at the top in three groups, each followed by a blank line: the standard modules, the libraries of the project, the files of the program; the `=` aligned in a column.
+- Signal: review only
+- Exceptions: an import that must come after a statement (a file that loads images after the window is open) starts its own block.
+
+The author: "os import podem ficar alinhados em coluna tb? Separar os
+imports std com linha em branco, mesma coisa apos imports do jogo".
+
+```
+;; not
+import math, to
+val eng = import "../../lib/engine.atm"
+val physics = import "../../lib/physics.atm"
+val common = import "common.atm"
+pin IMG = [...]
+
+;; but
+import math, to
+
+val eng     = import "../../lib/engine.atm"
+val physics = import "../../lib/physics.atm"
+
+val common  = import "common.atm"
+
+pin IMG = [...]
+```
 
 ### A long predicate goes in parentheses; its terms do not (env-iup#20)
 
@@ -1338,14 +1447,16 @@ No `SHIP_*` name at the top of the module for a value used once.
 ### The names of a module go by its prefix (sdl-tux#33)
 
 - Id: `module-prefix`
-- Rule: SHOULD. Write a module's names through its prefix, not copied out.
+- Rule: SHOULD. Name a module by its file, with no prefix (`val sprite = import "sprite.atm"`, not `lib_sprite`), and write its names through it (`sprite.Sprite`), not copied out, also a single one.
 - Signal: `val +[A-Z_]+(, *[A-Z_]+)+ *= *[A-Z]\w*\.[A-Z_]+, *[A-Z]\w*\.`
-- Exceptions: A single name stays a copy
+- Exceptions: -
 
 The author: "Pq não usar O.*? Fica mais claro, não?" (2026-12-02). Do
 not copy the names of a module out of its export table: write them
 through the module. The prefix says where a name comes from, and each
-name is written once. A single name taken from a module stays a copy.
+name is written once, also a single one (the author, lessmilk, 2026-12-21:
+"uso de `lib_*`. pq nao sem o `lib_`"; "exagero de val (a,b,c) = ... pq
+nao usar o caminho completo"; "6A").
 
 ```
 ;; not
@@ -1356,10 +1467,21 @@ set pub.resp = HIT.FORCE
 ;; but
 val O = import "object.atm"
 set pub.resp = O.HIT.FORCE
-
-;; a single name stays a copy
-val BADGUYS = (import "badguy.atm").BADGUYS
 ```
+
+```
+;; not
+val lib_eng = import "../../lib/engine.atm"
+val rand = lib_eng.rand
+val Sprite, Text = (lib_sprite.Sprite, lib_sprite.Text)
+
+;; but
+val eng    = import "../../lib/engine.atm"
+val sprite = import "../../lib/sprite.atm"
+eng.rand(n) ; sprite.Sprite(...)
+```
+
+Applied in ray-lessmilk (2026-12-21, 36/36 traces identical).
 
 Applied in sdl-tux 43967ea (73/73 traces identical).
 
