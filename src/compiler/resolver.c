@@ -1453,7 +1453,6 @@ static void res (Expr* e) {
                 {
                     // `set x ++= e` extends the table of `x` in place,
                     // which needs no reassignment
-                    e->u.set.fixed = 1;
                 } else if (dst->tag==E_ACC && dst->var->hfunc &&
                            e->u.set.proto)
                 {

@@ -435,6 +435,24 @@ A port that sorted a vector of tasks to draw them in order may use it.
    for its own pool (`#ts`, `loop ... in ts`, `emit @ts`). No case of lang
    changed.
 
+## 9l. Concatenation: one law for tables (concat, 2026-12-22)
+
+The author (2026-12-22, atmos-concat, "1B 2A 3A", then "B"; lang
+.claude/plans/TODO-concat.md on `claude/atmos-concat`). The ports had one
+`<++` and no `++>` (sdl-pingus, with an iterator: no change).
+
+1. **Silent.** A table on the other side of `<++` and `++>` gives its
+   entries, with keys and tag, as in `++`: `[1] <++ [x=2]` is `[1, x=2]`
+   (it was `[1, 2]`). On a key of both, what enters wins: `b` in `a <++ b`,
+   `a` in `a ++> b`. For the values only: `a <++ iter.v(t)`.
+2. `set x ++= e` on a slice or a pool is an error (it made a new table), and
+   so is `set c ++= []` on a constant.
+3. A void table or pool in `++`, and void bytes in `++>`, `<++` and
+   `loop _, c in s`, are errors (they were read).
+4. The errors name the operator and what it expects: `invalid operation '++='
+   : expected table : got nil`. Search the expected outputs for `invalid
+   operation '++' : unexpected`.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - `await P until \(_, b) { c }` (and `while`; `watching`, `loop on`) calls

@@ -3669,12 +3669,12 @@ The second format is a compound assignment, which updates a single location
 with a binary [operation](#operations): `set x OP= e` is equivalent to
 `set x = x OP (e)`, but evaluates the location only once.
 The valid operators are `+` `-` `*` `/` `//` `%` `++` `&&` `||`.
-The exception is `++=` on a table or a string, which changes the value of `x`
-in place: on a table, `set x ++= e` puts the entries of `e` into the table of
+The exception is `++=`, which changes the value of `x` in place, a table or a
+string: on a table, `set x ++= e` puts the entries of `e` into the table of
 `x` itself, as `x ++ e` would put them in a new one, each entry stored as by
-`set x[k] = v`; on a [mutable string](#bytes), it appends the bytes of `e`
-(on a constant or frozen string it is an error, `invalid set : constant
-bytes`).
+`set x[k] = v`; on a [mutable string](#bytes), it appends the bytes of `e`.
+On any other value, a [slice](#slices) and a pool included, and on a constant
+or frozen one (`invalid set : constant table`), it is an error.
 The value stays the same, so every name that refers to it sees the change,
 and `x` may be a name that cannot be reassigned, such as a `pin`.
 
@@ -3880,7 +3880,7 @@ A string concatenates only with a string: `"n=" ++ 10` is an error, written
 One byte is appended to a mutable string in place with `set s[+] = c`, as
 `set s[+] = 'c'`, which the error of `++` with a number points to: "invalid
 operation '++' : unexpected number : use `set s[+] = c` to append a byte".
-A tag is refused too ("invalid operation '++' : unexpected tag"): a tag goes
+A tag is refused too ("invalid operation '++' : expected bytes : got tag"): a tag goes
 into a text with `to.stringf("%s", t)`, its name, or `%t`, with its colon
 (`to.stringf("hp of %s: %d", :thief, 10)`), and `to.string(t, true)` is
 its name alone.
@@ -3889,8 +3889,10 @@ Otherwise, `a ++ b` is a new table with the entries of the tables `a` and
 `b`, favoring `b` in case of duplicate keys.
 The [vector](#table) of `b` (its keys `0`, `1`, ... with no holes) is put in
 sequence after the vector of `a`.
-`++` joins values, not iterators: a function is an error, and iterators are
-joined with [`iter.chain`](#iter).
+Any other key of `b` stays as it is, an integer after a hole included, and so
+it may take the place of an element: `[1, 2] ++ [nil, 5]` is `[1, 5]`.
+`++` joins values, not iterators: a function is an error, iterators are
+joined with [`iter.chain`](#iter), and `a <++ f` appends the members of one.
 
 The result has the [tag](#user-types) of the operands: the same tag, or the
 tag of the one that has a tag.
@@ -3921,38 +3923,48 @@ The operators `<++` and `++>` concatenate in place: one side changes, and is
 the result.
 The arrow points to the side that changes:
 
-- `a <++ b` appends the members of `b` to the end of `a`, and evaluates to
-  `a`.
-- `a ++> b` puts the members of `a` at the start of `b`, and evaluates to `b`.
+- `a <++ b` puts `b` into `a`, after what it has, and evaluates to `a`.
+- `a ++> b` puts `a` into `b`, before what it has, and evaluates to `b`.
 
 The side that changes is a mutable [table](#table) or mutable
 [bytes](#bytes); a [constant or frozen](#constants-and-frozen-values) one, a
 string literal included,
 and a [slice](#slices) are errors.
-The other side is any [iterable](#iter) but a number, walked once, in order:
-a vector, an `iter` view, a string (its bytes), a pool (its tasks), a
-function, or a table, with its keys ignored.
+
+With a table on each side, the result has the content of `a ++ b`, with its
+keys and its tag, and two different tags are an error.
+For a key of both, what enters wins over the side that changes: `b` in
+`a <++ b`, as in `a ++ b`, and `a` in `a ++> b`.
+A slice of a table and a pool count as a table of their elements.
+
+Otherwise, the other side is any [iterable](#iter) but a number, walked once,
+in order, and gives its members, with no keys: an `iter` view, a function, a
+string (its bytes), and, into bytes, also a table.
+The values of a table, with no keys, are `a <++ iter.v(t)`.
 A number is an error, since `t <++ 3` would read as appending `3`: one value
 is `set t[+] = 3`, and `0` to `n-1` is `t <++ to.vector(n)`.
-Its members are read before the first change, so that both sides may be the
-same value (`v <++ v` doubles `v`).
 
-In a table, each member goes in as by `set a[+] = v`, with its checks, and the
-vector of `b` in `a ++> b` moves after the new members (its other keys stay).
+The other side is read before the first change, so that both sides may be the
+same value (`v <++ v` doubles `v`).
+In a table, each entry goes in as by `set a[k] = v`, with its checks.
+An error in the middle, as a value that may not escape, leaves the entries
+that were stored before it, in `++=`, `<++`, and `++>`; in `++>`, the elements
+of `b` that had not moved yet may be lost.
 In bytes, a member that is a string gives its bytes and an integer from `0` to
 `255` is one byte: `s <++ ["!", 63]` appends `!?`.
 As the whole other side, a number is an error here too (`s <++ 65` is not
 the byte `A`): one byte is `set s[+] = 65`.
 
-Unlike `set a ++= b`, which puts the entries of a table `b` into `a` with
-their keys (see [Set](#set)), `a <++ b` takes the members of any iterable,
-with no keys, and is an expression.
+Unlike `set a ++= b` (see [Set](#set)), `a <++ b` is an expression, and takes
+any iterable.
 Unlike `a ++ b`, no new value is created:
 
 ```
 val v = [1]
 v <++ [2, 3]              ;; v is [1, 2, 3]
 [0] ++> v                 ;; v is [0, 1, 2, 3]
+[x=1, y=1] <++ [x=2]      ;; [x=2, y=1]
+[x=1, y=1] ++> [x=2]      ;; [x=1, y=1]
 val langs = ["en"] <++ index -> iter.v
     -> filter(\{ it.texts >= 100 })
     -> map(\{ it.lang })           ;; ["en", ...], with no copy
