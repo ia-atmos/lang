@@ -2,8 +2,8 @@ abcdef
 n=10	
 true
 false	invalid operation '++' : unexpected number : use `set s[+] = c` to append a byte
-false	invalid operation '++' : unexpected number
+false	invalid operation '++' : expected table or bytes : got number
 false	invalid operation '++' : unexpected number : use `set s[+] = c` to append a byte
-false	invalid operation '++' : unexpected bytes
-false	invalid operation '++' : unexpected bytes
+false	invalid operation '++' : expected bytes : got table
+false	invalid operation '++' : expected table : got bytes
 Abc

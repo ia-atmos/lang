@@ -298,244 +298,70 @@ AStatus a_in (AVal* dst, AVal v, AVal t) {
     return A_OK;
 }
 
-// A string with a number: no conversion (atmos-strings #16b); a byte is
-// appended in place (atmos#103a).
-static AStatus err_cat_num_op (const char* op) {
-    return a_error("invalid operation '%s' : unexpected number : "
-                   "use `set s[+] = c` to append a byte", op);
-}
-static AStatus err_cat_num (void) {
-    return err_cat_num_op("++");
-}
-
-// Two strings: a new mutable string (atmos-strings #2b).
-static AStatus cat_str (AVal* dst, AVal a, AVal b) {
-    AStr* x = A_BYTES_OF(a);
-    AStr* y = A_BYTES_OF(b);
-    AVal ret = a_bytes(x->s, x->len);
-    a_str_add(A_BYTES_OF(ret), y->s, y->len);
-    a_set(dst, ret);
-    return A_OK;
-}
-
-// The tag of `a ++ b` (atmos-oo#16a): the same tag, or the one of the
-// operand that has a tag; two different tags are an error.
-static AStatus cat_tag (uint32_t ta, uint32_t tb, uint32_t* tag) {
-    if (ta!=0 && tb!=0 && ta!=tb) {
-        return a_error("invalid operation '++' : different tags :%s and :%s",
-            A_BYTES_OF(a_tag_str(ta))->s, A_BYTES_OF(a_tag_str(tb))->s);
-    }
-    *tag = (tb != 0) ? tb : ta;
-    return A_OK;
-}
-
-AStatus a_cat (AVal* dst, AVal a, AVal b) {
-    // a slice concatenates as a copy of its elements (atmos-slices)
-    if (a.type >> 3 == A_SLICE >> 3 || b.type >> 3 == A_SLICE >> 3) {
-        if ((a.type >> 3 == A_SLICE >> 3 && a_slice_chk(a)!=A_OK) ||
-            (b.type >> 3 == A_SLICE >> 3 && a_slice_chk(b)!=A_OK))
-        {
-            return A_ERROR;
-        }
-        AVal x = (a.type >> 3 == A_SLICE >> 3) ? a_slice_copy(a) : a;
-        AVal y = (b.type >> 3 == A_SLICE >> 3) ? a_slice_copy(b) : b;
-        AStatus st = a_cat(dst, x, y);
-        if (a.type >> 3 == A_SLICE >> 3) {
-            a_dec(x);
-        }
-        if (b.type >> 3 == A_SLICE >> 3) {
-            a_dec(y);
-        }
-        return st;
-    }
-    // a pool concatenates as the vector of its tasks
-    if (a.type==A_TASKS || b.type==A_TASKS) {
-        AVal x = (a.type == A_TASKS) ? a_tasks_tab(a) : a;
-        AVal y = (b.type == A_TASKS) ? a_tasks_tab(b) : b;
-        AStatus st = a_cat(dst, x, y);
-        if (a.type == A_TASKS) {
-            a_dec(x);
-        }
-        if (b.type == A_TASKS) {
-            a_dec(y);
-        }
-        return st;
-    }
-    // a string only with a string: a number is not turned into text, and
-    // a byte is appended by `set s@+ = b` (atmos-strings #16b)
-    if (a.type==A_BYTES && b.type==A_BYTES) {
-        if (a_is_fin(a)) {
-            return a_err_fin(a);
-        }
-        if (a_is_fin(b)) {
-            return a_err_fin(b);
-        }
-        return cat_str(dst, a, b);
-    }
-    if (a.type!=A_TABLE || b.type!=A_TABLE) {
-        int ok_a = (a.type==A_TABLE || (a.type==A_BYTES && b.type!=A_TABLE));
-        AVal x = ok_a ? b : a;
-        if ((a.type==A_BYTES || b.type==A_BYTES) && a_isnum(x)) {
-            return err_cat_num();
-        }
-        return a_error("invalid operation '++' : unexpected %s",
-            a_typename(x));
-    }
-
-    uint32_t tag;
-    if (cat_tag(a.u.o->tag, b.u.o->tag, &tag) != A_OK) {
-        return A_ERROR;
-    }
-    // the result is an unpinned table, born with what the operands hold
-    AVal ret = a_tab();
-    ATab* t = A_TABLE_OF(ret);
-    uint32_t pos = 0;
-    AVal k, v;
-    while (a_tab_next(A_TABLE_OF(a), &pos, &k, &v)) {
-        a_born(ret, k);
-        a_born(ret, v);
-        a_tab_set(t, k, v);
-    }
-    t->hdr.tag = tag;
-    // keys 0,1,... of `b` in sequence are appended
-    int64_t n = 0;
-    pos = 0;
-    while (a_tab_next(A_TABLE_OF(b), &pos, &k, &v)) {
-        a_born(ret, k);
-        a_born(ret, v);
-        if (k.type==A_NUMBER_INTEGER && k.u.i==n) {
-            a_tab_set(t, a_int(t->an), v);
-            n++;
-        } else {
-            a_tab_set(t, k, v);
-        }
-    }
-    a_set(dst, ret);
-    return A_OK;
-}
-
-// set a ++= b, with `a` a table: the entries of `b` go into `a` itself,
-// as `++` would put them (the keys 0,1,... of `b` in sequence after the
-// last index of `a`, the other keys over those of `a`, the tag of `b` if
-// any; two different tags an error), each one stored as by
-// `set a@k = v`, with its checks. The entries of `b` are read before the
-// first store.
-// `set a ++= b` with a slice as `b`: its elements, as a copy (atmos-slices).
-static AStatus cat_set_slice (AVal a, AVal b) {
-    if (a_slice_chk(b) != A_OK) {
-        return A_ERROR;
-    }
-    AVal y = a_slice_copy(b);
-    AStatus st = a_cat_set(a, y);
-    a_dec(y);
-    return st;
-}
-
-AStatus a_cat_set (AVal a, AVal b) {
-    // a string: the bytes of `b` appended in place
-    if (a.type == A_BYTES) {
-        if (a_isnum(b)) {
-            return err_cat_num();
-        }
-        if (b.type != A_BYTES) {
-            if (b.type >> 3 == A_SLICE >> 3) {
-                return cat_set_slice(a, b);
-            }
-            return a_error("invalid operation '++' : unexpected %s",
-                a_typename(b));
-        }
-        if (a_is_fin(a)) {
-            return a_err_fin(a);
-        }
-        if (a_is_fin(b)) {
-            return a_err_fin(b);
-        }
-        if (a_str_frozen(a)) {
-            return a_err_frozen_str(a);
-        }
-        a_str_add(A_BYTES_OF(a), A_BYTES_OF(b)->s, A_BYTES_OF(b)->len);
-        return A_OK;
-    }
-    if (b.type == A_TASKS) {
-        AVal y = a_tasks_tab(b);
-        AStatus st = a_cat_set(a, y);
-        a_dec(y);
-        return st;
-    }
-    if (a.type >> 3 == A_SLICE >> 3) {
-        return a_error("invalid operation '++' : a slice does not grow");
-    }
-    if (b.type >> 3 == A_SLICE >> 3) {
-        return cat_set_slice(a, b);
-    }
-    if (b.type != A_TABLE) {
-        return a_error("invalid operation '++' : unexpected %s",
-            a_typename(b));
-    }
-    if (a_is_fin(b)) {
-        return a_err_fin(b);
-    }
-    ATab* tb = A_TABLE_OF(b);
-    if (a.type == A_TABLE) {
-        uint32_t tg;
-        if (cat_tag(A_TABLE_OF(a)->hdr.tag, tb->hdr.tag, &tg) != A_OK) {
-            return A_ERROR;
-        }
-    }
-    uint32_t pos = 0;
-    AVal k, v;
-    size_t n = 0;
-    while (a_tab_next(tb, &pos, &k, &v)) {
-        n++;
-    }
-    AVal* es = malloc((2*n + 1) * sizeof(AVal));
-    size_t i = 0;
-    pos = 0;
-    while (i<n && a_tab_next(tb, &pos, &k, &v)) {
-        a_inc(k);
-        a_inc(v);
-        es[2*i]   = k;
-        es[2*i+1] = v;
-        i++;
-    }
-    n = i;
-    uint32_t tag = tb->hdr.tag;
-    AStatus st = A_OK;
-    int64_t seq = 0;
-    for (i=0; i<n && st==A_OK; i++) {
-        AVal x = es[2*i];
-        AVal y = es[2*i+1];
-        if (x.type==A_NUMBER_INTEGER && x.u.i==seq) {
-            st = a_setindex(a, a_int(A_TABLE_OF(a)->an), y);
-            seq++;
-        } else {
-            st = a_setindex(a, x, y);
-        }
-    }
-    if (st==A_OK && tag!=0) {
-        A_TABLE_OF(a)->hdr.tag = tag;
-    }
-    for (i=0; i<n; i++) {
-        a_dec(es[2*i]);
-        a_dec(es[2*i+1]);
-    }
-    free(es);
-    return st;
-}
-
 ///////////////////////////////////////////////////////////////////////////////
-// CONCATENATION IN PLACE: a <++ b, a ++> b (atmos#131a)
+// CONCATENATION: a ++ b, set a ++= b, a <++ b, a ++> b
 ///////////////////////////////////////////////////////////////////////////////
 
-// The other side may not be a number, though a number is iterable (0 to
-// n-1): `t <++ 3` would read as appending 3, and `s <++ 65` as the byte A
+// One law for tables (atmos-concat 1B): the four have the content of
+// `a ++ b`, and the operator only says where it is stored. A slice of a
+// table and a pool are read as a table of their elements.
+
+static int cat_is_tab (AVal v) {
+    return v.type==A_TABLE || v.type==A_SLICE_TABLE || v.type==A_TASKS;
+}
+
+static int cat_is_str (AVal v) {
+    return v.type==A_BYTES || v.type==A_SLICE_BYTES;
+}
+
+// An operand that is void is an error (atmos-concat#8).
+static AStatus cat_void (AVal v) {
+    if (v.type >> 3 == A_SLICE >> 3) {
+        return a_slice_chk(v);
+    }
+    if (v.type == A_TASKS) {
+        return a_is_dead(v) ? a_err_fin(v) : A_OK;
+    }
+    return a_is_fin(v) ? a_err_fin(v) : A_OK;
+}
+
+// The table or the bytes that an operand stands for, owned.
+static AVal cat_val (AVal v) {
+    if (v.type >> 3 == A_SLICE >> 3) {
+        return a_slice_copy(v);
+    }
+    if (v.type == A_TASKS) {
+        return a_tasks_tab(v);
+    }
+    a_inc(v);
+    return v;
+}
+
+// A number as the other side: with bytes, no conversion (atmos-strings
+// #16b); in `<++` and `++>`, though a number is iterable (0 to n-1),
+// `t <++ 3` would read as appending 3, and `s <++ 65` as the byte A
 // (atmos#131b).
-static AStatus cat_num (const char* op, AVal dst) {
-    if (dst.type == A_BYTES) {
-        return err_cat_num_op(op);
+static AStatus cat_num (const char* op, int str) {
+    if (str) {
+        return a_error("invalid operation '%s' : unexpected number : "
+            "use `set s[+] = c` to append a byte", op);
     }
     return a_error("invalid operation '%s' : unexpected number : use "
         "`set t[+] = v` to append a value, or `to.vector(n)` for 0 to n-1", op);
+}
+
+// The other side of `++` and `++=`: bytes with bytes (`str`), and a table
+// with a table.
+static AStatus cat_src (const char* op, int str, AVal b) {
+    if (str ? cat_is_str(b) : cat_is_tab(b)) {
+        return cat_void(b);
+    }
+    if (a_isnum(b)) {
+        return cat_num(op, str);
+    }
+    return a_error("invalid operation '%s' : expected %s : got %s%s", op,
+        str ? "bytes" : "table", a_typename(b),
+        (b.type == A_FUNCTION) ? " : use `<++` to append its members" : "");
 }
 
 // The side that changes: a mutable table, or mutable bytes.
@@ -554,6 +380,151 @@ static AStatus cat_dst (const char* op, AVal x) {
         return a_str_frozen(x) ? a_err_frozen_str(x) : A_OK;
     }
     return A_TABLE_OF(x)->frozen ? a_err_frozen(x) : A_OK;
+}
+
+// The tag of `a ++ b` (atmos-oo#16a): the same tag, or the one of the
+// operand that has a tag; two different tags are an error.
+static AStatus cat_tag (const char* op, uint32_t ta, uint32_t tb, uint32_t* tag) {
+    if (ta!=0 && tb!=0 && ta!=tb) {
+        return a_error("invalid operation '%s' : different tags :%s and :%s",
+            op, A_BYTES_OF(a_tag_str(ta))->s, A_BYTES_OF(a_tag_str(tb))->s);
+    }
+    *tag = (tb != 0) ? tb : ta;
+    return A_OK;
+}
+
+// The new table `a ++ b`, of two tables: the keys 0,1,... of `b` in
+// sequence go after the last index of `a`; its other keys, over those
+// of `a`.
+static AStatus cat_tab (const char* op, AVal* dst, AVal a, AVal b) {
+    uint32_t tag = 0;
+    if (cat_tag(op, a.u.o->tag, b.u.o->tag, &tag) != A_OK) {
+        return A_ERROR;
+    }
+    // the result is an unpinned table, born with what the operands hold
+    AVal ret = a_tab();
+    ATab* t = A_TABLE_OF(ret);
+    uint32_t pos = 0;
+    AVal k, v;
+    while (a_tab_next(A_TABLE_OF(a), &pos, &k, &v)) {
+        a_born(ret, k);
+        a_born(ret, v);
+        a_tab_set(t, k, v);
+    }
+    t->hdr.tag = tag;
+    int64_t n = 0;
+    pos = 0;
+    while (a_tab_next(A_TABLE_OF(b), &pos, &k, &v)) {
+        a_born(ret, k);
+        a_born(ret, v);
+        if (k.type==A_NUMBER_INTEGER && k.u.i==n) {
+            a_tab_set(t, a_int(t->an), v);
+            n++;
+        } else {
+            a_tab_set(t, k, v);
+        }
+    }
+    a_set(dst, ret);
+    return A_OK;
+}
+
+AStatus a_cat (AVal* dst, AVal a, AVal b) {
+    int str = cat_is_str(a);
+    if (!str && !cat_is_tab(a)) {
+        if (a_isnum(a) && (cat_is_str(b) || cat_is_tab(b))) {
+            return cat_num("++", cat_is_str(b));
+        }
+        return a_error("invalid operation '++' : expected table or bytes : got %s",
+            a_typename(a));
+    }
+    if (cat_void(a)!=A_OK || cat_src("++",str,b)!=A_OK) {
+        return A_ERROR;
+    }
+    AVal x = cat_val(a);
+    AVal y = cat_val(b);
+    AStatus st = A_OK;
+    if (str) {
+        // a new mutable string (atmos-strings #2b)
+        AVal ret = a_bytes(A_BYTES_OF(x)->s, A_BYTES_OF(x)->len);
+        a_str_add(A_BYTES_OF(ret), A_BYTES_OF(y)->s, A_BYTES_OF(y)->len);
+        a_set(dst, ret);
+    } else {
+        st = cat_tab("++", dst, x, y);
+    }
+    a_dec(x);
+    a_dec(y);
+    return st;
+}
+
+// The entries of `b` go into `a` itself, both tables, as `++` would put
+// them, each one stored as by `set a[k] = v`, with its checks. They are
+// read before the first store. An error leaves what was stored before it
+// (atmos-concat#9).
+static AStatus cat_put (const char* op, AVal a, AVal b) {
+    ATab* tb = A_TABLE_OF(b);
+    uint32_t tag = 0;
+    if (cat_tag(op, a.u.o->tag, tb->hdr.tag, &tag) != A_OK) {
+        return A_ERROR;
+    }
+    uint32_t pos = 0;
+    AVal k, v;
+    size_t n = 0;
+    while (a_tab_next(tb, &pos, &k, &v)) {
+        n++;
+    }
+    AVal* es = malloc((2*n + 1) * sizeof(AVal));
+    size_t i = 0;
+    pos = 0;
+    while (i<n && a_tab_next(tb, &pos, &k, &v)) {
+        a_inc(k);
+        a_inc(v);
+        es[2*i]   = k;
+        es[2*i+1] = v;
+        i++;
+    }
+    n = i;
+    AStatus st = A_OK;
+    int64_t seq = 0;
+    for (i=0; i<n && st==A_OK; i++) {
+        AVal x = es[2*i];
+        AVal y = es[2*i+1];
+        if (x.type==A_NUMBER_INTEGER && x.u.i==seq) {
+            st = a_setindex(a, a_int(A_TABLE_OF(a)->an), y);
+            seq++;
+        } else {
+            st = a_setindex(a, x, y);
+        }
+    }
+    if (st == A_OK) {
+        a.u.o->tag = tag;
+    }
+    for (i=0; i<n; i++) {
+        a_dec(es[2*i]);
+        a_dec(es[2*i+1]);
+    }
+    free(es);
+    return st;
+}
+
+// The other side `b`, a table or bytes as `a` (cat_src), into `a`.
+static AStatus cat_set (const char* op, AVal a, AVal b) {
+    AVal y = cat_val(b);
+    AStatus st = A_OK;
+    if (a.type == A_BYTES) {
+        a_str_add(A_BYTES_OF(a), A_BYTES_OF(y)->s, A_BYTES_OF(y)->len);
+    } else {
+        st = cat_put(op, a, y);
+    }
+    a_dec(y);
+    return st;
+}
+
+// set a ++= b: in place, never a new value.
+AStatus a_cat_set (AVal a, AVal b) {
+    if (cat_dst("++=",a)!=A_OK || cat_src("++=",a.type==A_BYTES,b)!=A_OK) {
+        return A_ERROR;
+    }
+    return cat_set("++=", a, b);
 }
 
 // The bytes of the members, for bytes that change: a string gives its
@@ -601,31 +572,22 @@ static AStatus cat_bytes (const char* op, AVal* ms, size_t n, AVal* ret) {
     return A_OK;
 }
 
-// a <++ b: each member of `b`, in order, at the end of `a`, as by
-// `set a@+ = v`, with its checks.
+// a <++ b: as `set a ++= b`, if both are tables or both are bytes; else
+// each member of `b`, in order, at the end of `a`, as by
+// `set a[+] = v`, with its checks (atmos#131a).
 AStatus a_cat_in (AVal* dst, AVal a, AVal b) {
     if (cat_dst("<++", a) != A_OK) {
         return A_ERROR;
     }
-    // bytes with a string: no walk
-    if (a.type==A_BYTES && b.type==A_BYTES) {
-        if (a_is_fin(b)) {
-            return a_err_fin(b);
-        }
-        AStr* y = A_BYTES_OF(b);
-        if (a.u.o == b.u.o) {
-            // grows what it reads: a copy first
-            AVal c = a_bytes(y->s, y->len);
-            a_str_add(A_BYTES_OF(a), A_BYTES_OF(c)->s, A_BYTES_OF(c)->len);
-            a_dec(c);
-        } else {
-            a_str_add(A_BYTES_OF(a), y->s, y->len);
+    if (a_isnum(b)) {
+        return cat_num("<++", a.type==A_BYTES);
+    }
+    if ((a.type == A_BYTES) ? cat_is_str(b) : cat_is_tab(b)) {
+        if (cat_void(b)!=A_OK || cat_set("<++",a,b)!=A_OK) {
+            return A_ERROR;
         }
         a_cpy(dst, a);
         return A_OK;
-    }
-    if (a_isnum(b)) {
-        return cat_num("<++", a);
     }
     AVal* ms;
     size_t n;
@@ -652,52 +614,68 @@ AStatus a_cat_in (AVal* dst, AVal a, AVal b) {
     return st;
 }
 
-// a ++> b: the members of `a`, in order, at the start of `b`; the
-// vector of `b` moves after them, each position stored as by
-// `set b@i = v`, with its checks.
+// a ++> b: `b` gets the content of `a ++ b`, each entry stored as by
+// `set b[k] = v`, with its checks; an `a` that is not a table counts as
+// the vector of its members. No key of `b` is out of `a ++ b`, so that
+// nothing is removed.
 AStatus a_cat_pre (AVal* dst, AVal a, AVal b) {
     if (cat_dst("++>", b) != A_OK) {
         return A_ERROR;
     }
     if (a_isnum(a)) {
-        return cat_num("++>", b);
+        return cat_num("++>", b.type==A_BYTES);
     }
-    AVal* ms;
-    size_t n;
-    if (atm_members("++>", a, &ms, &n) != A_OK) {
-        return A_ERROR;
+    AVal x;
+    if (b.type==A_TABLE && cat_is_tab(a)) {
+        if (cat_void(a) != A_OK) {
+            return A_ERROR;
+        }
+        x = cat_val(a);
+    } else {
+        AVal* ms;
+        size_t n;
+        if (atm_members("++>", a, &ms, &n) != A_OK) {
+            return A_ERROR;
+        }
+        AStatus st = A_OK;
+        if (b.type == A_BYTES) {
+            st = cat_bytes("++>", ms, n, &x);
+        } else {
+            x = a_tab();
+            for (size_t i=0; i<n; i++) {
+                a_born(x, ms[i]);
+                a_tab_set(A_TABLE_OF(x), a_int((AInt) i), ms[i]);
+            }
+        }
+        atm_members_free(ms, n);
+        if (st != A_OK) {
+            return st;
+        }
     }
     AStatus st = A_OK;
     if (b.type == A_BYTES) {
-        AVal buf;
-        st = cat_bytes("++>", ms, n, &buf);
-        if (st == A_OK) {
-            AStr* x = A_BYTES_OF(b);
-            AStr* y = A_BYTES_OF(buf);
-            uint32_t len = x->len;
-            a_str_add(x, y->s, y->len);
-            memmove(x->s + y->len, x->s, len);
-            memcpy(x->s, y->s, y->len);
-            a_dec(buf);
-        }
+        AStr* s = A_BYTES_OF(b);
+        AStr* y = A_BYTES_OF(x);
+        uint32_t len = s->len;
+        a_str_add(s, y->s, y->len);
+        memmove(s->s + y->len, s->s, len);
+        memcpy(s->s, y->s, y->len);
     } else {
-        // the vector of `b`, read before the first store
-        ATab* t = A_TABLE_OF(b);
-        size_t len = t->an;
-        AVal* olds = malloc((len + 1) * sizeof(AVal));
-        for (size_t i=0; i<len; i++) {
-            olds[i] = t->arr[i];
-            a_inc(olds[i]);
+        AVal r = a_nil();
+        st = cat_tab("++>", &r, x, b);
+        if (st == A_OK) {
+            uint32_t pos = 0;
+            AVal k, v;
+            while (st==A_OK && a_tab_next(A_TABLE_OF(r), &pos, &k, &v)) {
+                st = a_setindex(b, k, v);
+            }
+            if (st == A_OK) {
+                b.u.o->tag = r.u.o->tag;
+            }
+            a_dec(r);
         }
-        for (size_t i=0; i<n+len && st==A_OK; i++) {
-            st = a_setindex(b, a_int((AInt) i), (i < n) ? ms[i] : olds[i-n]);
-        }
-        for (size_t i=0; i<len; i++) {
-            a_dec(olds[i]);
-        }
-        free(olds);
     }
-    atm_members_free(ms, n);
+    a_dec(x);
     if (st == A_OK) {
         a_cpy(dst, b);
     }
@@ -832,6 +810,9 @@ AStatus a_next_slow (AVal it, AVal lim, AVal step, AVal* pos, AVal* k, AVal* v) 
         case A_BYTES: {
             // the index and each byte, an integer (atmos-strings #4);
             // the length is read at each step, as the string may change
+            if (a_is_fin(it)) {
+                return a_err_fin(it);
+            }
             if (p < A_BYTES_OF(it)->len) {
                 a_set(k, a_int(p));
                 a_set(v, a_int((unsigned char) A_BYTES_OF(it)->s[p]));

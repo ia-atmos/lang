@@ -1,0 +1,48 @@
+import data, iter
+;; a void operand is an error in `++`, `++=`, `<++`, `++>`, and in a loop
+;; over bytes (atmos-concat#8)
+task T () {
+    set pub.v = [1, 2]
+    set pub.s = "ab" ++ "c"
+    await false
+}
+pin g = []
+spawn {
+    await :start
+    val v, s, q = (g.t.v, g.t.s, g.q)
+    val sv, ss = (v[0, 1], s[0, 1])
+    await :go
+    val a = [1]
+    val m = data.copy("m")
+    print(v ?? ::void::, s ?? ::void::, q ?? ::void::)
+    print(catch true { v ++ [3] })
+    print(catch true { [3] ++ v })
+    print(catch true { set a ++= v })
+    print(catch true { a <++ v })
+    print(catch true { v ++> a })
+    print(catch true { set v ++= [1] })
+    print(catch true { v <++ [1] })
+    print(catch true { sv ++ [3] })
+    print(catch true { a <++ sv })
+    print(catch true { s ++ "x" })
+    print(catch true { "x" ++ s })
+    print(catch true { set m ++= s })
+    print(catch true { m <++ s })
+    print(catch true { s ++> m })
+    print(catch true { m <++ [s] })
+    print(catch true { a <++ s })
+    print(catch true { a <++ ss })
+    print(catch true { loop _, c in s { print(c) } })
+    print(catch true { q ++ [1] })
+    print(catch true { a <++ q })
+    print(a, m)
+}
+do {
+    pin t = spawn T()
+    pin ts = tasks()
+    spawn @ts T()
+    set :out g.t = t
+    set :out g.q = ts
+    emit :start
+}
+emit :go

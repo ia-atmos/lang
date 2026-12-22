@@ -2409,13 +2409,12 @@ static inline AStatus a_le (AVal* dst, AVal a, AVal b) {
 // any other value is an error, atmos-strings #16b); tables merge, with the
 // vector part of `b` appended and its other keys favored.
 AStatus a_cat (AVal* dst, AVal a, AVal b);
-// set a ++= b, with `a` a table or a mutable string: in place (see
-// `a_cat_set` in ops.c).
+// set a ++= b, with `a` a mutable table or mutable bytes: in place.
 AStatus a_cat_set (AVal a, AVal b);
-// a <++ b: the members of the iterable `b` appended to `a`, a mutable
-// table or mutable bytes, in place; gives `a`. a ++> b: the members of
-// the iterable `a` put at the start of `b`, in place; gives `b`
-// (atmos#131a).
+// a <++ b: `b` into `a`, a mutable table or mutable bytes, in place; gives
+// `a`. a ++> b: `a` into `b`, in place, before what it has; gives `b`. A
+// table goes into a table as in `a ++ b`; any other iterable, as its
+// members (atmos#131a, atmos-concat 1B).
 AStatus a_cat_in (AVal* dst, AVal a, AVal b);
 AStatus a_cat_pre (AVal* dst, AVal a, AVal b);
 // The members of `xs` in walk order, keys ignored, each one owned, in a

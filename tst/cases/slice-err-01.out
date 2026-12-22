@@ -5,6 +5,6 @@ false	invalid set : nil in a slice
 false	invalid index : out of the slice
 false	invalid set : a slice does not grow
 false	invalid freeze : slice
-false	invalid set : expected table or mutable variable : got slice
+false	invalid operation '++=' : a slice does not grow
 false	invalid index : expected integer : got tag
 false	invalid set : constant table

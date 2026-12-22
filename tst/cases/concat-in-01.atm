@@ -1,13 +1,13 @@
 import iter, to, data ; ;; concatenation in place (atmos#131a): `a <++ b` appends the members of `b`
 ;; to `a` and gives `a`; `a ++> b` puts the members of `a` at the start of
-;; `b` and gives `b`; the other side is any iterable, keys ignored
+;; `b` and gives `b`; the other side is any iterable, or a table as in `++`
 val v = [1]
 val r = v <++ [2, 3]
 print(v, r == v)                                ;; [1, 2, 3] true
 print([0] ++> v)                                ;; [0, 1, 2, 3]
 val w = [10, 20, k=1]
 print([1, 2] ++> w)                             ;; [1, 2, 10, 20, k=1]
-print([] <++ [x=1, y=2])                        ;; [1, 2] (keys ignored)
+print([] <++ [x=1, y=2])                        ;; [x=1, y=2] (as `++`)
 
 ;; iterables: a view, a string, a pool, a function
 print([] <++ iter.map(iter.v([1, 2, 3]), \(x) { x * 10 }))       ;; [10, 20, 30]

@@ -1,0 +1,22 @@
+true	true	true
+false	invalid access : void table pinned at concat-void-01.atm:5
+false	invalid access : void table pinned at concat-void-01.atm:5
+false	invalid access : void table pinned at concat-void-01.atm:5
+false	invalid access : void table pinned at concat-void-01.atm:5
+false	invalid access : void table pinned at concat-void-01.atm:5
+false	invalid access : void table pinned at concat-void-01.atm:5
+false	invalid access : void table pinned at concat-void-01.atm:5
+false	invalid access : void table pinned at concat-void-01.atm:5
+false	invalid access : void table pinned at concat-void-01.atm:5
+false	invalid access : void bytes pinned at concat-void-01.atm:6
+false	invalid access : void bytes pinned at concat-void-01.atm:6
+false	invalid access : void bytes pinned at concat-void-01.atm:6
+false	invalid access : void bytes pinned at concat-void-01.atm:6
+false	invalid access : void bytes pinned at concat-void-01.atm:6
+false	invalid access : void bytes pinned at concat-void-01.atm:6
+false	invalid access : void bytes pinned at concat-void-01.atm:6
+false	invalid access : void bytes pinned at concat-void-01.atm:6
+false	invalid access : void bytes pinned at concat-void-01.atm:6
+false	invalid access : void pool pinned at concat-void-01.atm:42
+false	invalid access : void pool pinned at concat-void-01.atm:42
+[1]	m

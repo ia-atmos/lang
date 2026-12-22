@@ -1,0 +1,71 @@
+import data, iter, to
+;; the target, a pinned entry, a key after a hole, the messages, an error in
+;; the middle (atmos-concat #4 to #10)
+val k = func () { &[1] }
+val c = k()
+print(catch true { set c ++= :B [] }, k())
+print(catch true { set c ++= [] })
+val lit = "ab"
+print(catch true { set lit ++= "" })
+print(catch true { set lit ++= 1 })
+val base = [1, 2, 3]
+var sl = base[0, 2]
+print(catch true { set sl ++= [9] }, sl, base)
+task T () { await false }
+pin ts = tasks()
+spawn @ts T()
+var p = ts
+print(catch true { set p ++= [9] })
+print(#([1] ++ ts), #([1] <++ ts), #(ts ++> [1]), #(ts ++ ts))
+func f () {
+    pin o = [9]
+    val c5 = [1] ; set c5[+] = o ; print(c5)
+    val b = [1] ; b <++ [o] ; print(b)
+    val c1 = [1] ; set c1 ++= [o] ; print(c1)
+
+    val c3 = [1] ; [o] ++> c3 ; print(c3)
+    val c4 = [1] ; set c4 ++= [x=o] ; print(c4)
+}
+f()
+print([7, 8, 9] ++> [1, 2, .[4]=5], [7, 8, 9] ++ [1, 2, .[4]=5])
+print(iter.v([7, 8, 9]) ++> [1, 2, .[4]=5], "AB" ++> [1, x=1])
+print([1] <++ iter.v([x=5, y=6]), iter.v([x=5]) ++> [1])
+;; void
+val m = data.copy("m")
+val a = [1]
+;; messages
+val nilv = nil
+print(catch true { nilv ++ [1] })
+print(catch true { set nilv ++= [1] })
+print(catch true { [1] ++ nilv })
+print(catch true { [1] ++ 3 })
+print(catch true { 3 ++ [1] })
+print(catch true { "a" ++ 3 })
+print(catch true { [1] ++ "a" })
+print(catch true { "a" ++ [1] })
+print(catch true { "a" ++ :x })
+print(catch true { [1] ++ iter.v([1]) })
+print(catch true { iter.v([1]) ++ [1] })
+print(catch true { set a ++= iter.v([1]) })
+print(catch true { set a ++= 3 })
+print(catch true { set m ++= 3 })
+print(catch true { set a ++= "s" })
+print(catch true { :A [1] <++ :B [2] })
+print(catch true { :A [1] ++> :B [2] })
+print(catch true { val z = :A [1] ; set z ++= :B [2] })
+print(catch true { val z = [1] ; set z.w ++= [2] })
+;; places
+val g = [xs=[1], [5]]
+set g.xs ++= [2, k=1] ; set g[0] ++= [6] ; set g[#] ++= [7]
+print(g)
+val u = [1, 2, x=9]
+set u ++= u ; print(u)
+val u2 = [1, 2, x=9] ; print(u2 <++ u2) ; val u3 = [1, x=9] ; print(u3 ++> u3)
+val s2 = data.copy("ab") ; set s2 ++= s2 ; print(s2, s2 <++ s2[0, 2], s2[0, 2] ++> s2)
+;; middle
+pin w = [1]
+do {
+    pin o = [9]
+    print(catch true { [2, o, 3] ++> w })
+}
+print(w)
