@@ -1,0 +1,37 @@
+;; pool order: a task enters its pool when its first step ends; until
+;; then only the task itself can tell (a loop, `#ts`, `emit @ts`); it
+;; counts in the limit from the spawn, and one that ends in its first step
+;; never enters
+import vector
+pin ts = tasks(3)
+task T (id) {
+    set pub.id = id
+    val v = []
+    loop t in ts { set v[+] = t.id }
+    print(:first, id, #ts, v)
+    spawn { await :x ; print(:x, id) }
+    emit @ts :x                                 ;; not this one yet
+    await :y
+}
+spawn @ts :a T(1)
+spawn @ts :a T(2)
+print(:after, #ts)                              ;; 2
+emit @ts :x                                     ;; both
+
+;; one that ends in its first step: no await :any wakes for it
+task E () { print(:e) }
+spawn {
+    val t = await :any ts
+    print(:any, t.id)
+}
+spawn @ts :a E()
+print(#ts)                                      ;; 2
+
+;; the limit counts it in its first step
+task F () {
+    print(:in, spawn @ts :a T(9))               ;; nil: full
+    await false
+}
+spawn @ts :a F()
+print(#ts)                                      ;; 3
+emit :y                                         ;; ends T(1), T(2)

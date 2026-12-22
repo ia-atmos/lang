@@ -343,7 +343,7 @@ struct Expr {
         struct { Expr* blk; Tk tag; }                   sblk;
         // mod: index in `MODS`
         struct { Expr* blk; int mod; }                  import;
-        struct { Expr* n; Expr* ctx; Patt* cpat; int gkind; Patt* gpat; } tasks;
+        struct { Expr* n; Expr* f; Expr* ctx; Patt* cpat; int gkind; Patt* gpat; } tasks;
         // to: target, or NULL
         struct { Expr* to; Expr* e; }                   emit;
         struct { Patt* p; }                             await;

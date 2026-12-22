@@ -4252,6 +4252,10 @@ static Opnd gen_expr (Unit* u, Expr* e) {
             if (e->u.tasks.n != NULL) {
                 n = gen_expr(u, e->u.tasks.n);
             }
+            Opnd f = opnd_c("a_nil()");
+            if (e->u.tasks.f != NULL) {
+                f = gen_expr(u, e->u.tasks.f);
+            }
             Opnd t = opnd_tmp(u);
             if (e->u.tasks.ctx != NULL) {
                 Opnd cx = gen_expr(u, e->u.tasks.ctx);
@@ -4259,7 +4263,8 @@ static Opnd gen_expr (Unit* u, Expr* e) {
                 opnd_rel(u, cx);
             }
             gen_gbind(u, e->u.tasks.gkind, e->u.tasks.gpat);
-            out_try(u, "a_tasks(&%s, %s)", t.c, n.c);
+            out_try(u, "a_tasks(&%s, %s, %s)", t.c, n.c, f.c);
+            opnd_rel(u, f);
             opnd_rel(u, n);
             return t;
         }

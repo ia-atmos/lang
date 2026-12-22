@@ -1,0 +1,17 @@
+[2, 4, 3, 1]
+[2, 4, 3, 1]
+[1, 3, 4, 2]
+[2, 1]
+[2, 1]
+[1, 2]
+:visit	1
+:visit	2
+:visit	4
+[3, 1, 2, 4]
+:draw	1
+:draw	2
+[9, 1, 2]
+false	invalid tasks order : expected function : got number
+false	invalid index : expected table : got nil
+false	invalid argument to 'sort' : expected function : got number
+:sorted	5

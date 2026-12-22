@@ -206,8 +206,8 @@ An `emit` statement traversal runs to completion before proceeding to the next
 statement, just like a function call.
 
 The tasks of a block are traversed in the order they were attached to it, and
-the tasks of a pool, at the position of the pool, in the order they were
-spawned.
+the tasks of a pool, at the position of the pool, in the
+[order of the pool](#tasks) (by default, the order they were spawned).
 A task only reacts to an `emit` that starts after its `await`: a task that is
 spawned, or that awaits again, in reaction to an event does not awake again in
 the same traversal.
@@ -2003,7 +2003,7 @@ Tasks have three associated reference types:
 
 ```
 Task  : `task´ `(´ ID* [`...´] `)´ Block
-Tasks : `tasks´ `(´ [Expr] `)´
+Tasks : `tasks´ `(´ [Expr [`,´ Expr]] `)´
 
 Spawn : `spawn` [At] [TAG] Expr `(´ Expr* `)`
       | `spawn` [TAG] Block
@@ -2019,6 +2019,53 @@ a collection.
 The optional numeric argument specifies that it holds at most `n` tasks.
 If the limit is omitted, the pool is unbounded.
 If the pool becomes full, further spawns fail and return `nil`.
+
+The optional second argument is the order of the pool, a function
+`f(new, old)` that tells whether a new task goes before an old one.
+A new task goes before the first task `old`, from the start, for which
+`f(new, old)` is true, and at the end if there is none.
+
+A new task enters its pool when its first step ends (its first `await`),
+at the place that `f` gives: `f` sees it initialized, with the
+[fields](#fields) that its body set.
+Until then, only the task itself can tell that it is not in the pool: a
+[loop](#loop) over the pool, `#ts` and `emit @ts` do not see it.
+A task that ends in its first step never enters the pool.
+It still belongs to the pool from the spawn: it counts in the limit, and
+it is aborted with the pool.
+
+With no function (`tasks(n)` or `tasks(nil)`), a new task goes at the end:
+the pool keeps the order of creation, and so does `\{false}`, while
+`\{true}` puts each new task first.
+Tasks for which `f` is false keep the order of creation among them.
+A function that is not a function is the error
+`invalid tasks order : expected function`.
+An error inside `f` ends the spawn with that error, and the new task stays
+at the end of the pool.
+
+[`vector.sort(ts [, f])`](#vector) puts the tasks of a pool in order again:
+each task, in the current order, is inserted again by `f`, or by the
+function of the pool if `f` is omitted (a pool with no function is left as
+it is).
+Tasks do not move from one pool to another: a layer is a pool, declared up
+front in the order of the layers.
+
+```
+val L = [.[:bg]=0, .[:fg]=1]
+pin ts = tasks(nil, \(new, old) { L[tag(new)] < L[tag(old)] })
+spawn @ts :fg T(1)
+spawn @ts :bg T(2)
+spawn @ts :fg T(3)          ;; order: 2, 1, 3
+vector.sort(ts, \(a, b) { a.z < b.z })    ;; by a field that changed, stable
+```
+
+The order of the pool is the order of its [traversals](#emit) and of a
+[loop](#loop) over it.
+A task spawned into the pool in reaction to an `emit` that traverses the
+pool takes its place when the traversal ends.
+A `vector.sort` of the pool inside a traversal of it (in reaction to an
+`emit`, or in the body of a `loop` over it) leaves the rest of that
+traversal undefined.
 
 A `spawn` receives a task prototype or a [block](#blocks), and starts it as a
 task instance.
@@ -4382,10 +4429,12 @@ supported:
 - `:bytes`:
     ranges over the indexes and the bytes of a string, each an integer
 - `:tasks`:
-    ranges over the live tasks of a task pool, in the order they were
-    spawned, one value per step, the task;
+    ranges over the live tasks of a task pool, in the [order of the
+    pool](#tasks), one value per step, the task;
     the body may abort tasks of the pool, which are then not visited, and may
-    spawn tasks into it, which are visited
+    spawn tasks into it, which are visited only if they take a place after
+    the current task; a `vector.sort` of the pool in the body leaves the
+    rest of the walk undefined
 - `:function`:
     ranges over calls to the given function with no arguments, `F()`, until
     it returns no value or a first `nil`, and calls again after
@@ -6491,7 +6540,9 @@ These functions change the vector in place:
   `i`, which defaults to the last, shifting down the elements after it
 - `vector.sort(t [, f])`: sorts `t` in place; `f(a,b)` tells if `a` comes
   before `b`, and defaults to `a < b` (numbers: texts are sorted by
-  `\(a, b) { is.order(a, b) == :lt }`); the sort is stable
+  `\(a, b) { is.order(a, b) == :lt }`); the sort is stable; a
+  [pool](#tasks) is sorted by its own rule, with the function of the pool
+  as the default
 - `vector.reverse(t)`: reverses the order of the elements of `t` in place (a
   backward walk with no change is a [range](#iter) with a negative step)
 

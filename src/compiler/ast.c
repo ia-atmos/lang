@@ -315,6 +315,10 @@ void ast_dump (Expr* e) {
                 printf(" ");
                 ast_dump(e->u.tasks.n);
             }
+            if (e->u.tasks.f != NULL) {
+                printf(" ");
+                ast_dump(e->u.tasks.f);
+            }
             printf(")");
             break;
         case E_EMIT:

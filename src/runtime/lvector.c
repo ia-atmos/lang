@@ -189,12 +189,23 @@ static AStatus msort (AVal cmp, AVal* v, AVal* tmp, int64_t n) {
 }
 
 // vector.sort(t, cmp): sorts in place. `cmp(a,b)` tells whether `a`
-// comes before `b`, and defaults to `a < b`. The sort is stable.
+// comes before `b`, and defaults to `a < b`. The sort is stable. A pool
+// is sorted by its own rule (a_tasks_sort).
 static AStatus slice_sort (AVal s, AVal cmp);
 
 static AStatus vec_sort (AFunc* self, int argc, AVal* argv) {
     (void) self;
     int64_t n;
+    if (arg(argc,argv,0).type == A_TASKS) {
+        // a pool: its tasks again by `f(new, old)`, or by the function of
+        // the pool (pool order)
+        AVal cmp = arg(argc, argv, 1);
+        if (cmp.type!=A_NIL && cmp.type!=A_FUNCTION) {
+            return a_error("invalid argument to 'sort' : expected function : got %s",
+                a_typename(cmp));
+        }
+        return a_tasks_sort(argv[0], cmp);
+    }
     if (arg(argc,argv,0).type >> 3 == A_SLICE >> 3) {
         AVal cmp = arg(argc, argv, 1);
         if (cmp.type!=A_NIL && cmp.type!=A_FUNCTION) {

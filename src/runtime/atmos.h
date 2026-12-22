@@ -1343,8 +1343,9 @@ AVal a_task (const AProto* p, int ncap);
 // to each child, in spawn order.
 typedef struct ANode {
     AObj   hdr;
-    // order of the spawn among the tasks of its pool
-    uint32_t seq;
+    // place among the tasks of its pool: the children of a pool are in
+    // the order of `ord`, except while the pool is traversed (pool order)
+    int64_t ord;
     struct ANode*  up;
     struct ANode** dns;
     int    ndns;
@@ -1368,6 +1369,9 @@ typedef struct ANode {
     // a `set :out` took its reference out of its block: who awaits at it
     // may be anywhere
     uint8_t  out;
+    // a task of a pool in its first step: not yet in the pool for a loop,
+    // `#ts` and `emit @ts` (pool order, the author A.2)
+    uint8_t  fresh;
 } ANode;
 
 typedef enum {
@@ -1558,8 +1562,16 @@ typedef struct ATask {
 typedef struct ATasks {
     ANode node;
     int   max;
-    // `seq` of the next task
-    uint32_t seq;
+    // the order of its tasks (pool order): `f(new, old)` tells whether
+    // a new task goes before an old one (nil: at the end)
+    AVal  f;
+    // the least and the greatest `ord` given, and the last one
+    int64_t lo;
+    int64_t hi;
+    int64_t last;
+    // a task took its place while the pool was traversed: its children
+    // are put in the order of `ord` when the traversals end
+    uint8_t unsorted;
     // its tasks that were not freed yet, alive or not: what they hold
     // in their fields is released with the pool
     struct ATask* all;
@@ -1697,8 +1709,12 @@ AStatus a_label (struct ATask* t, struct ATrail* tr, int lab);
 // Identity of the `par :any` whose branch raised the pending A_JOIN.
 extern A_TLS void* a_join_key;
 
-// tasks(n)
-AStatus a_tasks (AVal* dst, AVal max);
+// tasks(n, f)
+AStatus a_tasks (AVal* dst, AVal max, AVal f);
+
+// vector.sort(ts, f) of a pool (pool order): its tasks are inserted
+// again, in their order, by `f` (nil: the function of the pool).
+AStatus a_tasks_sort (AVal ts, AVal f);
 
 // Number of live tasks in a pool.
 int a_tasks_len (struct ATasks* ts);
@@ -1708,8 +1724,8 @@ int a_tasks_len (struct ATasks* ts);
 struct ATask* a_tasks_next (struct ATasks* ts, int* pos);
 
 // The same for a loop of the program, whose body may spawn and abort
-// tasks of the pool: `pos` is the order of the next spawn to visit, and
-// not an index, which changes when dead tasks leave.
+// tasks of the pool: `pos` is the least `ord` of the next task to visit,
+// and not an index, which changes when dead tasks leave.
 struct ATask* a_tasks_iter (struct ATasks* ts, int64_t* pos);
 
 // Table with the live tasks of a pool (owned).
