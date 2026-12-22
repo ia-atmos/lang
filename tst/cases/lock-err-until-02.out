@@ -1,0 +1,1 @@
+lock-err-until-02.atm : line 3 : near '\' : invalid await lock : expected condition : got function

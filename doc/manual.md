@@ -769,7 +769,8 @@ body runs in the same lock.
 With no filter, `await lock s (...) { ... }` waits for the next `emit s`.
 The condition may be written `await lock s (...) until c { ... }` (or
 `while c`), as [an await](#until-and-while): `c` sees the monitor and the
-names of the list, and no `it`, since `emit s` carries no event.
+names of the list, and no `it`, since `emit s` carries no event, so that a function literal
+as `c` is an error.
 In the program the task awaits; in a thread, which writes it in its
 block, the thread sleeps.
 A thread receives a monitor by `&s`, and holds it until it ends.
