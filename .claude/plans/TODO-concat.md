@@ -30,8 +30,15 @@ questions; not implemented yet, handed to `atmos-lang`:
 - `1B`: #1B, and #3B with it: a table on the other side of `<++` and `++>`
   gives its entries, with keys and tag, as in `++`. This revises atmos#131a.
   `atmos-lang` counts the uses in the ports before the change.
+- `B`, later the same day: on a repeated key, *what enters wins*, over the
+  side that changes. In `<++`, `++=` and `++` it is `b` (`a ++ b` is a copy
+  of `a` that `b` enters); in `a ++> b` it is `a`: `[x=100] ++> [x=1]` is
+  `[x=100]`. It replaces "`b` wins in the three" of #1B. A repeated key in
+  `++` is not an error. Tags: the rule of `++` in the four: the same tag, or
+  the only one; two different are an error.
 - `2A`: the defects #4 to #8 are corrected: #5A (an error on a slice and on a
-  pool), #7A (`++>` gives what `++` gives).
+  pool), #7A (`++>` gives what `++` gives,
+  but for a key that both sides have, where `a` wins).
 - `3A`: #10 one wording, #9A one line in the manual, #11 as it is.
 - #2 stays as it is (2A of the item): only the hint in the error.
 
@@ -568,22 +575,23 @@ bool  I    I    I    I    I    I    I    C    C    C    I    S    S    D    D   
 
 ### Results after the decisions
 
-With a table on each side, the three operators in place have the content of
-`a ++ b`:
+With a table on each side, `++=` and `<++` have the content of `a ++ b`, and
+so does `++>`, but for a key that both sides have, where `a` wins:
 
 | `a`, `b` | `++` and `++=` | `<++` now | `<++` after | `++>` now | `++>` after |
 |---|---|---|---|---|---|
 | [1, 2], [x=1] | [1, 2, x=1] | [1, 2, 1] | [1, 2, x=1] | [1, 2, x=1] | the same |
 | [x=1], [1, 2] | [1, 2, x=1] | [1, 2, x=1] | the same | [1, 1, 2] | [1, 2, x=1] |
-| [x=1], [x=2] | [x=2] | [2, x=1] | [x=2] | [1, x=2] | [x=2] |
+| [x=1], [x=2] | [x=2] | [2, x=1] | [x=2] | [1, x=2] | [x=1] |
 | [1, 2], :A [1] | :A [1, 2, 1] | [1, 2, 1] | :A [1, 2, 1] | :A [1, 2, 1] | the same |
 | :A [1], [1, 2] | :A [1, 1, 2] | :A [1, 1, 2] | the same | [1, 1, 2] | :A [1, 1, 2] |
 | :A [1], :B [2] | error | :A [1, 2] | error | :B [1, 2] | error |
-| [1, 2], [nil, 5] | [1, 5] | [1, 2, 5] | [1, 5] | [1, 2] | [1, 5] |
+| [1, 2], [nil, 5] | [1, 5] | [1, 2, 5] | [1, 5] | [1, 2] | the same |
 
 Two consequences:
 
-- `dst ++> obj` does not write over `obj`: `b` wins, so it only fills what
-  `obj` does not have. To write over it: `obj <++ dst`.
+- `dst ++> obj` writes over `obj`, as `obj <++ dst` does. With named keys
+  only, the two do the same; they differ in the order of the vector. No
+  operator fills in place only what `obj` does not have.
 - `[1, 2] <++ [nil, 5]` starts to lose the `2`, as `++` does today: the key
   `1` of the other side is a key as any other.
