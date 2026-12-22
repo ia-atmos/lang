@@ -938,3 +938,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - Pool order on lang branch pool (3d44611f), with A.2 revised (a task enters its pool when its first step ends; silent for every pool, MIGRATE 9k.1). Sent to the 16 active ports to run their suites on it without committing; ray-lessmilk also tries the order (MvP, Save the City). Merge waits the results and the author's 'sim' in atmos-lang.
 - lang pool (3d44611f): all 16 active ports identical, plain and ASAN; none depends on a task's first step. ray-lessmilk: MvP order reads well; Save the City with a top pool makes the city two tasks (reopens B? asked to the author). Merge waits his 'sim' in atmos-lang.
 - Pool order B kept (the author: 'A'): no moving of tasks between pools; Save the City stays as in lessmilk main.
+- pool merged to lang main (2907b6cf, the author's 'sim' in atmos-lang). ray-lessmilk asked to pin it and adopt tasks(40, f) in Man vs Penguins.
