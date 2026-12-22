@@ -303,8 +303,9 @@ AStatus a_in (AVal* dst, AVal v, AVal t) {
 ///////////////////////////////////////////////////////////////////////////////
 
 // One law for tables (atmos-concat 1B): the four have the content of
-// `a ++ b`, and the operator only says where it is stored. A slice of a
-// table and a pool are read as a table of their elements.
+// `a ++ b`, and the operator only says where it is stored; on a key of
+// both, what enters wins: `b`, but `a` in `a ++> b`. A slice of a table and
+// a pool are read as a table of their elements.
 
 static int cat_is_tab (AVal v) {
     return v.type==A_TABLE || v.type==A_SLICE_TABLE || v.type==A_TASKS;
@@ -395,8 +396,8 @@ static AStatus cat_tag (const char* op, uint32_t ta, uint32_t tb, uint32_t* tag)
 
 // The new table `a ++ b`, of two tables: the keys 0,1,... of `b` in
 // sequence go after the last index of `a`; its other keys, over those
-// of `a`.
-static AStatus cat_tab (const char* op, AVal* dst, AVal a, AVal b) {
+// of `a`, or, with `pre`, only if `a` does not have them.
+static AStatus cat_tab (const char* op, int pre, AVal* dst, AVal a, AVal b) {
     uint32_t tag = 0;
     if (cat_tag(op, a.u.o->tag, b.u.o->tag, &tag) != A_OK) {
         return A_ERROR;
@@ -420,7 +421,7 @@ static AStatus cat_tab (const char* op, AVal* dst, AVal a, AVal b) {
         if (k.type==A_NUMBER_INTEGER && k.u.i==n) {
             a_tab_set(t, a_int(t->an), v);
             n++;
-        } else {
+        } else if (!pre || a_tab_get(A_TABLE_OF(a),k).type==A_NIL) {
             a_tab_set(t, k, v);
         }
     }
@@ -449,7 +450,7 @@ AStatus a_cat (AVal* dst, AVal a, AVal b) {
         a_str_add(A_BYTES_OF(ret), A_BYTES_OF(y)->s, A_BYTES_OF(y)->len);
         a_set(dst, ret);
     } else {
-        st = cat_tab("++", dst, x, y);
+        st = cat_tab("++", 0, dst, x, y);
     }
     a_dec(x);
     a_dec(y);
@@ -614,8 +615,8 @@ AStatus a_cat_in (AVal* dst, AVal a, AVal b) {
     return st;
 }
 
-// a ++> b: `b` gets the content of `a ++ b`, each entry stored as by
-// `set b[k] = v`, with its checks; an `a` that is not a table counts as
+// a ++> b: `b` gets the content of `a ++ b`, but for a key of both, where
+// `a` wins, each entry stored as by `set b[k] = v`, with its checks; an `a` that is not a table counts as
 // the vector of its members. No key of `b` is out of `a ++ b`, so that
 // nothing is removed.
 AStatus a_cat_pre (AVal* dst, AVal a, AVal b) {
@@ -662,7 +663,7 @@ AStatus a_cat_pre (AVal* dst, AVal a, AVal b) {
         memcpy(s->s, y->s, y->len);
     } else {
         AVal r = a_nil();
-        st = cat_tab("++>", &r, x, b);
+        st = cat_tab("++>", 1, &r, x, b);
         if (st == A_OK) {
             uint32_t pos = 0;
             AVal k, v;

@@ -1,5 +1,6 @@
 import data, iter, to
-;; for tables, `++`, `++=`, `<++` and `++>` have the same content
+;; for tables, `++`, `++=`, `<++` and `++>` have the same content, but for a
+;; key of both, where `a` wins in `a ++> b` (atmos-concat 1B, B)
 val mk = [
     \{ [] }, \{ [1, 2] }, \{ [x=1] }, \{ [1, x=2, y=3] }, \{ [nil, 5] },
     \{ [1, 2, .[4]=5] }, \{ [.[0-1]=7, 8] }, \{ :A [1] }, \{ :A [2, x=9] },
@@ -8,14 +9,26 @@ val mk = [
 ]
 func show (ok, v) { (ok && to.string(v)) || "error" }
 var n = 0
+;; the reference of `a ++> b`: its keys that are not in the vector of `b`
+;; and that `a` has keep the value of `a`
+func pre (x, b) {
+    val a = x ++ []             ;; a slice takes only integers
+    val c = data.copy(b)
+    loop k, _ in b {
+        val vec = k ?? :number.integer && k >= 0 && k < #b
+        if !vec && a[k] != nil { set c[k] = a[k] }
+    }
+    a ++ c
+}
 loop f in iter.v(mk) {
     loop g in iter.v(mk) {
         val s1 = show(catch true { f() ++ g() })
         val s2 = show(catch true { val a = data.copy(f()) ; set a ++= g() ; a })
         val s3 = show(catch true { data.copy(f()) <++ g() })
         val s4 = show(catch true { f() ++> data.copy(g()) })
-        if !((s1 ?? s2) && (s1 ?? s3) && (s1 ?? s4)) {
-            print(:DIFF, f(), g(), s1, s2, s3, s4)
+        val s5 = show(catch true { pre(f(), g()) })
+        if !((s1 ?? s2) && (s1 ?? s3) && (s4 ?? s5)) {
+            print(:DIFF, f(), g(), s1, s2, s3, s4, s5)
         }
         set n = n + 1
     }

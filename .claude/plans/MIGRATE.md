@@ -437,13 +437,14 @@ A port that sorted a vector of tasks to draw them in order may use it.
 
 ## 9l. Concatenation: one law for tables (concat, 2026-12-22)
 
-The author (2026-12-22, atmos-concat, "1B 2A 3A"; lang
+The author (2026-12-22, atmos-concat, "1B 2A 3A", then "B"; lang
 .claude/plans/TODO-concat.md on `claude/atmos-concat`). The ports had one
 `<++` and no `++>` (sdl-pingus, with an iterator: no change).
 
 1. **Silent.** A table on the other side of `<++` and `++>` gives its
    entries, with keys and tag, as in `++`: `[1] <++ [x=2]` is `[1, x=2]`
-   (it was `[1, 2]`). For the values only: `a <++ iter.v(t)`.
+   (it was `[1, 2]`). On a key of both, what enters wins: `b` in `a <++ b`,
+   `a` in `a ++> b`. For the values only: `a <++ iter.v(t)`.
 2. `set x ++= e` on a slice or a pool is an error (it made a new table), and
    so is `set c ++= []` on a constant.
 3. A void table or pool in `++`, and void bytes in `++>`, `<++` and

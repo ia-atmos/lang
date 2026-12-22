@@ -30,9 +30,11 @@ f()
 print([7, 8, 9] ++> [1, 2, .[4]=5], [7, 8, 9] ++ [1, 2, .[4]=5])
 print(iter.v([7, 8, 9]) ++> [1, 2, .[4]=5], "AB" ++> [1, x=1])
 print([1] <++ iter.v([x=5, y=6]), iter.v([x=5]) ++> [1])
-;; void
 val m = data.copy("m")
 val a = [1]
+;; a key of both: what enters wins
+print([x=100] ++> [x=1], [x=100] <++ [x=1], [x=100] ++ [x=1])
+print([1, 2] ++> [nil, 5], [1, 2] <++ [nil, 5], [1, x=1] ++> [2, x=2, y=3])
 ;; messages
 val nilv = nil
 print(catch true { nilv ++ [1] })

@@ -3933,8 +3933,8 @@ and a [slice](#slices) are errors.
 
 With a table on each side, the result has the content of `a ++ b`, with its
 keys and its tag, and two different tags are an error.
-So `b` wins for a key of both, whatever the side that changes:
-`[x=1] ++> [x=2]` is `[x=2]`.
+For a key of both, what enters wins over the side that changes: `b` in
+`a <++ b`, as in `a ++ b`, and `a` in `a ++> b`.
 A slice of a table and a pool count as a table of their elements.
 
 Otherwise, the other side is any [iterable](#iter) but a number, walked once,
@@ -3964,7 +3964,7 @@ val v = [1]
 v <++ [2, 3]              ;; v is [1, 2, 3]
 [0] ++> v                 ;; v is [0, 1, 2, 3]
 [x=1, y=1] <++ [x=2]      ;; [x=2, y=1]
-[x=1, y=1] ++> [x=2]      ;; [x=2, y=1]
+[x=1, y=1] ++> [x=2]      ;; [x=1, y=1]
 val langs = ["en"] <++ index -> iter.v
     -> filter(\{ it.texts >= 100 })
     -> map(\{ it.lang })           ;; ["en", ...], with no copy
