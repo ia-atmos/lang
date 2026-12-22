@@ -128,9 +128,39 @@ static Expr* mk (ETag tag, Tk tk) {
     return e;
 }
 
+// The delimiters open at TK0, from the innermost: a list, so that a
+// look-ahead that goes back restores it with its head.
+typedef struct Delim {
+    char          c;
+    struct Delim* up;
+} Delim;
+
+static Delim* DELIM = NULL;
+
 static void next (void) {
     TK0 = TK1;
+    if (TK0.tag == TK_SYM) {
+        char c = TK0.str[0];
+        if (c=='(' || c=='[' || c=='{') {
+            Delim* d = xalloc(sizeof(Delim));
+            d->c  = c;
+            d->up = DELIM;
+            DELIM = d;
+        } else if ((c==')' || c==']' || c=='}') && DELIM!=NULL) {
+            DELIM = DELIM->up;
+        }
+    }
     lexer_token(&TK1);
+}
+
+// TK1 starts another line than TK0, or comes after a `;`.
+static int new_line (void) {
+    return TK0.sep != TK1.sep;
+}
+
+// Directly inside `(...)` or `[...]`, where a new line separates nothing.
+static int in_parens (void) {
+    return DELIM!=NULL && DELIM->c!='{';
 }
 
 // Literal tokens only match by tag: their contents are data.
@@ -347,6 +377,8 @@ static List file_stmts (Tk tk, const char* path, const char* real,
     Lex lex = lexer_save();
     Tk  tk0 = TK0;
     Tk  tk1 = TK1;
+    Delim* delim = DELIM;
+    DELIM = NULL;
     lexer_init(path, src, len);
     lexer_token(&TK1);
     TK0 = TK1;
@@ -354,6 +386,7 @@ static List file_stmts (Tk tk, const char* path, const char* real,
     lexer_restore(lex);
     TK0 = tk0;
     TK1 = tk1;
+    DELIM = delim;
     return l;
 }
 
@@ -1648,7 +1681,7 @@ static Patt* parser_await_2_pre (void) {
 static Patt* parser_await_bin (int and) {
     const char* op = and ? "&&" : "||";
     Patt* p1 = and ? parser_await_2_pre() : parser_await_bin(1);
-    while (check_tag(TK_OP) && !strcmp(TK1.str,op)) {
+    while (!TK1.semi && check_tag(TK_OP) && !strcmp(TK1.str,op)) {
         next();
         Patt* p = mkp(and ? PT_AND : PT_OR, TK0);
         p->a = p1;
@@ -1791,7 +1824,7 @@ static Patt* parser_await_until (Patt* p, int n, Tk* ids) {
 
 // The pipes after the pattern `p`, if any.
 static Patt* parser_await_pipe (Patt* p) {
-    if (!check_str("->")) {
+    if (TK1.semi || !check_str("->")) {
         return p;
     }
     chk_pipe(p);
@@ -2452,11 +2485,13 @@ static int check_amp_tab (void) {
     Lex lex = lexer_save();
     Tk t1 = TK1;
     Tk t0 = TK0;
+    Delim* d0 = DELIM;
     next();
     int ret = check_str("[") && TK0.sep==TK1.sep;
     lexer_restore(lex);
     TK1 = t1;
     TK0 = t0;
+    DELIM = d0;
     return ret;
 }
 
@@ -3167,11 +3202,13 @@ static int check_last (void) {
     Lex lex = lexer_save();
     Tk t1 = TK1;
     Tk t0 = TK0;
+    Delim* d0 = DELIM;
     next();
     int ret = check_str(",") || check_str(")") || check_str("]");
     lexer_restore(lex);
     TK1 = t1;
     TK0 = t0;
+    DELIM = d0;
     return ret;
 }
 
@@ -3217,11 +3254,13 @@ static int peek_str (const char* s) {
     Lex lex = lexer_save();
     Tk t1 = TK1;
     Tk t0 = TK0;
+    Delim* d0 = DELIM;
     next();
     int ret = check_str(s);
     lexer_restore(lex);
     TK1 = t1;
     TK0 = t0;
+    DELIM = d0;
     return ret;
 }
 
@@ -3407,15 +3446,15 @@ static void await_bare (Expr* e) {
 static Expr* parser_3_met (Expr* pre) {
     Expr* e = pre ? pre : parser_2_suf(NULL);
     int piped = 0;
-    while (accept_str("->")) {
+    while (!TK1.semi && accept_str("->")) {
         Tk tk = TK0;
         e = pipe(tk, parser_2_suf(NULL), e, 1);
         piped = 1;
     }
-    if (check_str("<-")) {
+    if (!TK1.semi && check_str("<-")) {
         await_bare(e);
     }
-    if (accept_str("<-")) {
+    if (!TK1.semi && accept_str("<-")) {
         Tk tk = TK0;
         // `f <- -x`: the prefix goes in parentheses; a literal `&[...]` is
         // a primary, `f <- &[1]` (#65)
@@ -3586,7 +3625,12 @@ static int check_level (int lvl) {
     }
     // a `&` that starts a line is unary, a constant (atmos-const#11b):
     // the binary `&` stays on the line of its left operand
-    if (!strcmp(TK1.str,"&") && TK0.sep!=TK1.sep) {
+    if (!strcmp(TK1.str,"&") && new_line()) {
+        return 0;
+    }
+    // so is a `-`, but for a line inside parentheses; and no operator
+    // goes on after a `;` (the author, 2026-12-22)
+    if (TK1.semi || (!strcmp(TK1.str,"-") && new_line() && !in_parens())) {
         return 0;
     }
     // a binary `&`, `|`, `^`, `<<`, `>>` (atmos#214)
@@ -3639,7 +3683,9 @@ static void check_mix (Expr* pre, const char* op) {
 static Expr* parser_6_pip (Expr* pre) {
     Expr* e = pre ? pre : parser_5_bin(NULL);
     while (1) {
-        if (check_str("-->")) {
+        if (TK1.semi) {
+            return e;
+        } else if (check_str("-->")) {
             check_mix(e, "-->");
             next();
             Tk tk = TK0;
@@ -3664,7 +3710,7 @@ static Expr* parser_6_pip (Expr* pre) {
 
 static Expr* parser_7_out (Expr* pre) {
     Expr* e = pre ? pre : parser_6_pip(NULL);
-    while (accept_str("where")) {
+    while (!TK1.semi && accept_str("where")) {
         Expr* ret = mk(E_WHERE, TK0);
         accept_str_err("{");
         while (!check_str("}")) {

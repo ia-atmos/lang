@@ -453,6 +453,22 @@ The author (2026-12-22, atmos-concat, "1B 2A 3A", then "B"; lang
    : expected table : got nil`. Search the expected outputs for `invalid
    operation '++' : unexpected`.
 
+## 9m. A `-` at the start of a line (line-minus, 2026-12-22)
+
+The author (2026-12-22, from doom, option "1", both): a `-` that starts a line
+is unary, as `&`, and a `;` ends an expression.
+
+1. **Silent.** `a` newline `- b` is two expressions; it was `a - b`. To go on
+   with a subtraction, leave the `-` at the end of the line, or put it all in
+   parentheses. Of the 19 ports, 6 lines change, all of them errors before:
+   pico-1oom `src/game/game_save.atm` 191, 219 and 332 and
+   `src/ui/classic/uiwidget.atm` 795 and 800, and sdl-tux
+   `game/player.atm` 1536. A `return(-1)` written against it may be `-1`.
+2. An operator or a pipe after a `;` is an error (`val x = 10 ; + 1`), and
+   `val x = 10 ; -1` is two expressions. No port has one.
+3. Two expressions in one line after a text with a `;` inside, or with a
+   comment `;;; ... ;;;` between them, are an error: they take a `;`.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - `await P until \(_, b) { c }` (and `while`; `watching`, `loop on`) calls
@@ -483,7 +499,7 @@ The author (2026-12-22, atmos-concat, "1B 2A 3A", then "B"; lang
    9j.2.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
    8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, 9g.2, 9g.3, 9h.1, 9i.1, 9j.3, 9j.5,
-   9j.6, 9k.1, and
+   9j.6, 9k.1, 9l.1, 9m.1, and
    10's emit order) and read each hit.
 3. Run every save, load and state test: the run-time errors are 5.6,
    5.9, 5.10, 6.3, 8.4, 8.8, 9.3, 9.4, 9c.2 and 9e.1 (search its pattern

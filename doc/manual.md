@@ -3726,11 +3726,28 @@ Expr : OP Expr          ;; unary operation
      | Expr OP Expr     ;; binary operation
 ```
 
-<!--
-For binary operations, the first operand and operator must be at the same line.
-x                   ;; ERR: `x`,`+` not at same line
- + y
--->
+An operation may go on in the next line, which starts with its operator, or
+after an operator at the end of a line.
+The exceptions are `-` and `&`: at the start of a line they are unary, and
+start another expression, but a `-` directly inside `(...)` or `[...]` goes on
+with the operation.
+A `;` always ends an expression: an operator after it that is not unary is an
+error.
+
+```
+val x = a
+    && b            ;; a && b
+val y = a -
+    b               ;; a - b
+val z = (a
+    - b)            ;; a - b
+func index (t, v) {
+    loop i, x in t {
+        if x == v { return(i) }
+    }
+    -1              ;; the value -1, not `loop {...} - 1`
+}
+```
 
 Atmos mimics the semantics of standard [Lua operators][lua-operators] for
     (`==` `!=`, by identity on a [string](#bytes)),
