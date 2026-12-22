@@ -70,3 +70,12 @@ Nothing changes in the compiler or the ports here. The manual
 ("Tasks", the traversal paragraph, the `:tasks` iterator) and the
 runtime (`node_add` with the rule, `sort` deferred or not while
 `trav>0`) are for `atmos` to hand to the session that implements it.
+
+## B confirmed after the trial (the author, 2026-12-22, in `atmos`: "A")
+
+ray-lessmilk tried Save the City on lang `pool` with a top pool declared
+up front: it works (traces and 108 screenshots identical), but the city
+that changes layer becomes two tasks. Asked whether this reopens B, the
+author kept it: no moving of a task within or between pools. It is one
+case in 12 games, and ray-lessmilk main already solves it with the city
+as a record, drawn by a task at each place.
