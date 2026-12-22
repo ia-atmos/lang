@@ -1,0 +1,69 @@
+;; a lambda after `until` / `while` is called with all the values of the
+;; event, as in `-> filter` (pico-lessmilk, 2026-12-22)
+spawn {
+    watching :c until \(_, b) { b == 2 } {
+        await :never
+    }
+    print(:watching)
+}
+spawn {
+    val e, b = await :c until \(_, x) { x == 2 }
+    print(:await, e, b)
+}
+spawn {
+    val e, b, c = await :c while \(_, x, y) { x+y < 21 }
+    print(:while, e, b, c)
+}
+spawn {
+    await :c while \(_, x) { x == 1 }
+    print(:while0)
+}
+;; the names of the await are seen in the lambda
+spawn {
+    val e, b, c = await :c until \(x, y, z) { (x == e) && (y == b) && (c == 30) }
+    print(:names, e, b, c)
+}
+spawn {
+    val it, _ = await :c until \(x, y) { (it == x) && (y == 3) }
+    print(:it, it)
+}
+spawn {
+    loop _, b on :c until \(_, x) { x >= 2 } {
+        print(:loop, b)
+    }
+}
+;; with its own `it`, in parentheses, as a `func`, with `...`
+spawn {
+    await :X until \{ it.n == 2 }
+    print(:X)
+}
+spawn {
+    await :c until (\(_, x) { x == 2 })
+    print(:parens)
+}
+spawn {
+    await :c until func (_, x) { x == 2 }
+    print(:func)
+}
+spawn {
+    await :c until \(...) { #[...] == 3 && ([...])[2] == 30 }
+    print(:dots)
+}
+;; a pattern in `<...>`
+spawn {
+    val e, b = await <:X || :c> until \(_, x) { x == 3 }
+    print(:or, e, b)
+}
+;; a missing value is nil
+spawn {
+    await :X until \(_, x) { x == nil }
+    print(:nil)
+}
+emit :X [n=1]
+emit :X [n=2]
+print(:e1)
+emit :c, 1, 10
+print(:e2)
+emit :c, 2, 20
+print(:e3)
+emit :c, 3, 30

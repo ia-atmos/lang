@@ -437,6 +437,10 @@ A port that sorted a vector of tasks to draw them in order may use it.
 
 ## 10. Runtime changes with no edit (for the record)
 
+- `await P until \(_, b) { c }` (and `while`; `watching`, `loop on`) calls
+  the lambda with all the values of the event (2026-12-22). Before, the
+  lambda was a true value: the await awoke at the first event. No use in
+  the ports.
 - Emit at a place (767899e6): the inside of the place reacts first, in
   tree order, then who awaits it from outside. **Silent** in one case: an
   `await @pub :X` inside `t` now wakes before a reaction of `t` that would
