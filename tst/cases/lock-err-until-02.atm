@@ -1,0 +1,6 @@
+pin s = monitor [n=0]
+spawn {
+    await lock s () until \{ s.n > 0 } {
+        1
+    }
+}

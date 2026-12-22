@@ -2273,6 +2273,11 @@ static Expr* parser_lock (Tk tk, int awt) {
         Expr* c = parser();
         LOCK_BODY--;
         LOCK_X = lx;
+        // there is no event to call it with, and it would be always true
+        // (the author, 2026-12-22)
+        if (func_lit(c) != NULL) {
+            err(func_lit(c)->tk, "invalid await lock : expected condition : got function");
+        }
         if (!strcmp(wtk.str, "while")) {
             Tk t = wtk;
             t.tag = TK_OP;
