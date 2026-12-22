@@ -350,6 +350,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 | `sdl-tux` | session_011eECoijTqoBzMrEaknmW9P | port: SuperTux |
 | `ray-lessmilk` | session_011eECohyasjWkvCHdxGxJ6D | port: Lessmilk games |
 | `doom` | session_011eECoiGQuUE9LUpGJZ7yFf | port: Doom |
+| `pico-lessmilk` | session_011eECohLm4zty7zj837Suf4 | port: Lessmilk games over pico (new session of the author, 2026-12-22) |
 | `pico-1oom` | session_011eECoiEGgQ6ZBFHUCoxt77 | port: 1oom |
 | `pico-frescogo` | session_011eECoitGg7fJwfZh8JDNnR | port: FrescoGO! |
 | `pico-slides` | session_011eECogEdSaHMwZpk7NGmgk | presentations over pico |
