@@ -5035,6 +5035,16 @@ loop e on :X while e.n == 0 { ... }     ;; each :X with a n not 0
 watching :Key until it.key == :Esc { ... }
 ```
 
+If `c` is a function literal, as `\(_, b) { ... }`, it is called with all the
+values of the event, as in `-> filter`, and its result is the condition.
+So it names the values after the first one where the await gives no names:
+
+```
+watching :hit until \(_, by) { by ?? :Shot } { ... }   ;; emit :hit, by
+```
+
+Any other expression is the condition itself, and so a variable that holds a
+function is always true: `until f(it)` calls it.
 The await gives the event, with all of its values.
 A condition is the short form of a filter that is the only pipe, `await :X
 -> filter \{ c }`, and it costs less: it is tested when the pattern matches,

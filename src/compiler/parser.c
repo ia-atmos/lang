@@ -1719,7 +1719,19 @@ static void chk_pipe (Patt* p) {
 // that the await gives: `\(it, ...) { val e = it ; c }`. The condition is a
 // predicate of the pattern (PT_PIPE with a plain function), with no
 // source and no pipes: the await gives the event, and runs no `iter`.
+// If `c` is a lambda, it is called with all the values of the event, as in
+// `-> filter` (the author, 2026-12-22): `P until \(_, b) { c }`.
 static Expr* ab_dcl (Tk tk, const char* kind, int n, Tk* ids, Expr* set);
+static Expr* ab_acc (Tk tk, const char* id);
+static Expr* ab_call (Tk tk, Expr* f, Expr* a, Expr* b);
+
+// The function literal `e`, maybe in parentheses, or NULL.
+static Expr* func_lit (Expr* e) {
+    while (e->tag == E_PARENS) {
+        e = e->u.parens.e;
+    }
+    return (e->tag==E_PROTO && !e->u.proto.task && !e->u.proto.thread) ? e : NULL;
+}
 
 static Patt* parser_await_until (Patt* p, int n, Tk* ids) {
     if (!(TK0.sep==TK1.sep && (check_str("until") || check_str("while")))) {
@@ -1728,33 +1740,49 @@ static Patt* parser_await_until (Patt* p, int n, Tk* ids) {
     next();
     Tk tk = TK0;
     int wh = !strcmp(tk.str, "while");
-    Expr* f = mk(E_PROTO, tk);
-    proto_par(f, tk_id(tk, "it"), 0);
-    for (int i=1; i<n; i++) {
-        Tk par = ids[i];
-        par.same = 1;
-        proto_par(f, par, 0);
-    }
     Expr* c = parser();
-    if (wh) {
-        Tk t = tk;
-        t.tag = TK_OP;
-        t.str = "!";
-        t.len = 1;
-        Expr* u = mk(E_UNO, t);
-        Expr* ps = mk(E_PARENS, tk);
-        ps->u.parens.e = c;
-        u->u.uno.e = ps;
-        c = u;
+    Expr* lam = func_lit(c);
+    Expr* f = lam;
+    // with no names and no `!`, the lambda is the predicate itself
+    if (lam==NULL || wh || n>0) {
+        // `\(it, b) { val a = it ; c }`, or, for a lambda,
+        // `\($it, ...) { val a = $it ; val b = ... ; c($it, ...) }`
+        const char* it = (lam == NULL) ? "it" : "$it";
+        f = mk(E_PROTO, tk);
+        proto_par(f, tk_id(tk, it), 0);
+        if (lam != NULL) {
+            f->u.proto.dots = 1;
+            c = ab_call(tk, lam, ab_acc(tk, it), mk(E_DOTS, tk_id(tk, "...")));
+        }
+        Tk* is = xalloc((n+1) * sizeof(Tk));
+        for (int i=0; i<n; i++) {
+            is[i] = ids[i];
+            is[i].same = 1;
+            if (lam==NULL && i>0) {
+                proto_par(f, is[i], 0);
+            }
+        }
+        if (wh) {
+            Tk t = tk;
+            t.tag = TK_OP;
+            t.str = "!";
+            t.len = 1;
+            Expr* u = mk(E_UNO, t);
+            Expr* ps = mk(E_PARENS, tk);
+            ps->u.parens.e = c;
+            u->u.uno.e = ps;
+            c = u;
+        }
+        Expr* blk = block1(c);
+        if (lam!=NULL && n>1) {
+            list_ins(&blk->u.block.es, 0,
+                ab_dcl(tk, "val", n-1, &is[1], mk(E_DOTS, tk_id(tk, "..."))));
+        }
+        if (n>0 && strcmp(is[0].str,it) && strcmp(is[0].str,"_")) {
+            list_ins(&blk->u.block.es, 0, ab_dcl(tk, "val", 1, is, ab_acc(tk, it)));
+        }
+        f->u.proto.blk = blk;
     }
-    Expr* blk = block1(c);
-    if (n>0 && strcmp(ids[0].str,"it") && strcmp(ids[0].str,"_")) {
-        Tk* i0 = xalloc(sizeof(Tk));
-        i0[0] = ids[0];
-        i0[0].same = 1;
-        list_ins(&blk->u.block.es, 0, ab_dcl(tk, "val", 1, i0, mk(E_ACC, tk_id(tk, "it"))));
-    }
-    f->u.proto.blk = blk;
     Patt* w = mkp(PT_PIPE, tk);
     w->a = p;
     w->e = f;
