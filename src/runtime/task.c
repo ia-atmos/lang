@@ -303,6 +303,9 @@ static int      EVT_PH = 0;
 // The place of the first traversal of an emit at a task or a pool, which
 // the second one skips (atmos-lang, the author 2026-12-18: "3.4")
 static ANode*   EVT_SKIP = NULL;
+// The tasks of pools in their first step (pool order, A.2): with none, an
+// emit at a pool skips nothing.
+static int      NFRESH = 0;
 static uint32_t EVT_T1 = 0;
 
 // The values after the head of the event (multi M1): they go along to
@@ -653,6 +656,10 @@ static ANode**  ONLY_NS = NULL;
 static int      ONLY_NN = 0;
 static int*     ONLY_TS = NULL;
 static int      ONLY_TN = 0;
+// or, for `emit @ts` while a task of `ts` is in its first step, the pool
+// whose tasks in their first step the traversal at ONLY_TIME skips (pool
+// order, A.2)
+static ANode*   ONLY_FRESH = NULL;
 
 static void aw_count (ARoot* r) {
     if (!r->aw) {
@@ -2653,6 +2660,8 @@ static AStatus task_end_emit (ATask* t, ANode* to) {
     int      onn = ONLY_NN;
     int*     ots = ONLY_TS;
     int      otn = ONLY_TN;
+    ANode*   ofr = ONLY_FRESH;
+    ONLY_FRESH = NULL;
     ONLY_W  = w;
     ONLY_NS = ns;
     ONLY_NN = nn;
@@ -2662,6 +2671,7 @@ static AStatus task_end_emit (ATask* t, ANode* to) {
     ONLY_TIME = TIME + 1;
     AStatus st = emit_top(to, evt);
     ONLY_TIME = otime;
+    ONLY_FRESH = ofr;
     ONLY_W  = ow;
     ONLY_NS = ons;
     ONLY_NN = onn;
@@ -3079,6 +3089,9 @@ static int mute_evt (AVal mtag, AVal evt, int* on) {
 // traversal at ONLY_TIME: the emits of the reactions go everywhere.
 
 static int only_node (ANode* n) {
+    if (ONLY_FRESH != NULL) {
+        return !(n->fresh && n->up==ONLY_FRESH);
+    }
     for (int i=0; i<ONLY_NN; i++) {
         if (ONLY_NS[i] == n) {
             return 1;
@@ -3319,12 +3332,6 @@ A_INLINE AStatus emit_node_g (ANode* n, uint32_t time, AVal evt, const int C) {
             int cnt = n->ndns;
             for (int i=0; i<cnt && st==A_OK; i++) {
                 if (C && cap_skip(time, n->dns[i])) {
-                    continue;
-                }
-                if (n->dns[i]->fresh && EVT_AT.type==A_TASKS &&
-                    EVT_AT.u.o==&n->hdr)
-                {
-                    // `emit @ts`: not yet in the pool (pool order, A.2)
                     continue;
                 }
                 if (time==ONLY_TIME && !only_node(n->dns[i])) {
@@ -3764,7 +3771,23 @@ static AStatus emit_top_at (ANode* n, AVal evt, AVal at) {
     ANode* oskip = EVT_SKIP;
     EVT_SKIP = NULL;
     EVT_AT   = live ? at : a_nil();
+    // `emit @ts`: a task in its first step is not yet in the pool (pool
+    // order, A.2); only this traversal skips it
+    uint32_t otm = ONLY_TIME;
+    ATask*   ow  = ONLY_W;
+    ANode*   ofr = ONLY_FRESH;
+    int fr = (NFRESH>0 && live && at.type==A_TASKS);
+    if (fr) {
+        ONLY_TIME  = EVT_TIME;
+        ONLY_W     = NULL;
+        ONLY_FRESH = (ANode*) at.u.o;
+    }
     AStatus st = (n == NULL) ? A_OK : emit_node(n, EVT_TIME, evt);
+    if (fr) {
+        ONLY_TIME  = otm;
+        ONLY_W     = ow;
+        ONLY_FRESH = ofr;
+    }
     int reach = (own!=NULL && NAT>0 && at_reach(own,evt,at));
     for (int i=0; reach && i<EVT_RN; i++) {
         reach = at_reach(own, EVT_RS[i], at);
@@ -4552,7 +4575,9 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
     AVal me = a_obj(&t->node.hdr);
     a_inc(me);
     t->node.fresh = 1;
+    NFRESH++;
     AStatus st = chk_aborted(trail_resume(t, &t->trs[0], R_START));
+    NFRESH--;
     t->node.fresh = 0;
     if (st==A_OK && !t->node.dead && t->pool!=NULL &&
         t->node.up==&t->pool->node)

@@ -1355,9 +1355,6 @@ typedef struct ANode {
     uint8_t dirty;
     // terminated task, or released pool
     uint8_t dead;
-    // a task of a pool in its first step: not yet in the pool for a loop,
-    // `#ts` and `emit @ts` (pool order, the author A.2)
-    uint8_t fresh;
     // its block is being left, but waits before aborting it: emits
     // skip the subtree meanwhile
     uint8_t doomed;
@@ -1372,6 +1369,9 @@ typedef struct ANode {
     // a `set :out` took its reference out of its block: who awaits at it
     // may be anywhere
     uint8_t  out;
+    // a task of a pool in its first step: not yet in the pool for a loop,
+    // `#ts` and `emit @ts` (pool order, the author A.2)
+    uint8_t  fresh;
 } ANode;
 
 typedef enum {
