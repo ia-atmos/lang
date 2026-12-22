@@ -2576,3 +2576,10 @@ wording of the errors. MIGRATE 9l (9l.1 silent). Cases concat-law-01 and
 02, concat-void-01. The main branches of the 19 ports had one `<++`
 (sdl-pingus, an iterator, no change) and no `++>`. Merged on the author's
 "sim" (1825cf1f); gate 96/96, TSan 18/18, callgrind p 233.38 M, q 853.93 M.
+
+## 2026-12-22: A function literal in the condition of await lock
+Branch `lock-until` (6f4e0725): `await lock s (...) until \{ c } {...}`,
+and `while`, is a compile error (`invalid await lock : expected condition :
+got function`): there is no event to call it with, and it was always true.
+Parser only; cases lock-err-until-02 and 03. Merged on the author's "sim"
+(252ee28b); make test.
