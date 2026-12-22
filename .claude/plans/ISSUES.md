@@ -2549,3 +2549,13 @@ in the CI; Signal `=\s*\\\{\s*emit\b[^}]*\}`), state-table (SHOULD),
 no-name-suffix (SHOULD, imports only). Merged on the author's "sim"
 (3d55d51a); make test-idioms ok, 25 rules. Ports: emit-direct 4 hits, all
 ray-lessmilk, all true (its CI fails until fixed).
+
+## 2026-12-22: The order of a pool (atmos-pool)
+Branch `pool` (3d44611f, plan 261221-pool-order.md): `tasks(n, f)`, where
+`f(new, old)` puts a new task before an old one (default: at the end);
+`vector.sort(ts [, f])` sorts a pool; a task of any pool enters it when
+its first step ends (A.2, MIGRATE 9k.1, silent). Cases pool-order-01..04.
+Merged on the author's "sim" (2907b6cf); gate 96/96, TSan 18/18,
+callgrind p 233.38 M, q 853.93 M (+0.37%); generated C of the ports
+identical but for the new argument of `a_tasks`; the 16 active ports
+identical, plain and ASAN.

@@ -2038,8 +2038,7 @@ With no function (`tasks(n)` or `tasks(nil)`), a new task goes at the end:
 the pool keeps the order of creation, and so does `\{false}`, while
 `\{true}` puts each new task first.
 Tasks for which `f` is false keep the order of creation among them.
-A function that is not a function is the error
-`invalid tasks order : expected function`.
+Any other value is the error `invalid tasks order : expected function`.
 An error inside `f` ends the spawn with that error, and the new task stays
 at the end of the pool.
 
