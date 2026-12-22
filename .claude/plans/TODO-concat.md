@@ -22,6 +22,19 @@ So there are two operations under one name: `++` and `++=` *merge entries*,
 `<++` and `++>` *append members*. On vectors with no other keys and no tag,
 the four always agree.
 
+## Decided
+
+By the author, 2026-12-22, in `atmos-concat` ("1B 2A 3A"), over three
+questions; not implemented yet, handed to `atmos-lang`:
+
+- `1B`: #1B, and #3B with it: a table on the other side of `<++` and `++>`
+  gives its entries, with keys and tag, as in `++`. This revises atmos#131a.
+  `atmos-lang` counts the uses in the ports before the change.
+- `2A`: the defects #4 to #8 are corrected: #5A (an error on a slice and on a
+  pool), #7A (`++>` gives what `++` gives).
+- `3A`: #10 one wording, #9A one line in the manual, #11 as it is.
+- #2 stays as it is (2A of the item): only the hint in the error.
+
 ## Index
 
 | # | Title | Kind | Recommended |
@@ -436,3 +449,141 @@ bool  I    I    I    I    I    I    I    C    C    C    I    S    S    D    D   
 | tagA, tagB | error | error | :A [1, 2] | :B [1, 2] |
 | vec, mstr | error | error | [1, 2, 97, 98] | b is "\1\2ab" |
 | mstr, vec | error | error | a is "ab\1\2" | [97, 98, 1, 2] |
+
+## The grid after the decisions
+
+Expected, not measured: nothing is implemented. Derived from the measured
+grid by the rules of "Decided". `*` marks a pair whose class changes; the
+results that change with the class still `ok` are in the table below.
+The target is checked first (#10), so `++=` has the rows of `<++` for a
+target that cannot change.
+
+#### `a ++ b`
+
+```
+a \ b vec  keys mix  []   tagA tagB mstr lit  cst  frz  pin  slT  slB  pool iter fun  num  flt  tag  nil  bool
+vec   ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+keys  ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+mix   ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+[]    ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+tagA  ok   ok   ok   ok   ok   T    X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+tagB  ok   ok   ok   ok   T    ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+mstr  X    X    X    X    X    X    ok   ok   X    X    X    X    ok   X    X    X    N    N    X    X    X
+lit   X    X    X    X    X    X    ok   ok   X    X    X    X    ok   X    X    X    N    N    X    X    X
+cst   ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+frz   ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+pin   ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+slT   ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+slB   X    X    X    X    X    X    ok   ok   X    X    X    X    ok   X    X    X    N    N    X    X    X
+pool  ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+iter  X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X
+fun   X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X
+num   X    X    X    X    X    X    N    N    X    X    X    X    N    X    X    X    X    X    X    X    X
+flt   X    X    X    X    X    X    N    N    X    X    X    X    N    X    X    X    X    X    X    X    X
+tag   X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X
+nil   X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X
+bool  X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X    X
+```
+
+#### `set a ++= b`
+
+```
+a \ b vec  keys mix  []   tagA tagB mstr lit  cst  frz  pin  slT  slB  pool iter fun  num  flt  tag  nil  bool
+vec   ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+keys  ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+mix   ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+[]    ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+tagA  ok   ok   ok   ok   ok   T    X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+tagB  ok   ok   ok   ok   T    ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+mstr  X    X    X    X    X    X    ok   ok   X    X    X    X    ok   X    X    X    N    N    X    X    X
+lit   C*   C*   C*   C*   C*   C*   C    C    C*   C*   C*   C*   C    C*   C*   C*   C*   C*   C*   C*   C*
+cst   C    C    C    C*   C    C    C*   C*   C    C    C    C    C*   C    C*   C*   C*   C*   C*   C*   C*
+frz   C    C    C    C*   C    C    C*   C*   C    C    C    C    C*   C    C*   C*   C*   C*   C*   C*   C*
+pin   ok   ok   ok   ok   ok   ok   X    X    ok   ok   ok   ok   X    ok   X    X    X    X    X    X    X
+slT   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*
+slB   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*   S*
+pool  D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*
+iter  D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*
+fun   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*
+num   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*
+flt   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*
+tag   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*
+nil   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*
+bool  D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*   D*
+```
+
+#### `a <++ b`
+
+```
+a \ b vec  keys mix  []   tagA tagB mstr lit  cst  frz  pin  slT  slB  pool iter fun  num  flt  tag  nil  bool
+vec   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   N    N    I    I    I
+keys  ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   N    N    I    I    I
+mix   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   N    N    I    I    I
+[]    ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   N    N    I    I    I
+tagA  ok   ok   ok   ok   ok   T*   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   N    N    I    I    I
+tagB  ok   ok   ok   ok   T*   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   N    N    I    I    I
+mstr  ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   B    ok   ok   N    N    I    I    I
+lit   C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C
+cst   C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C
+frz   C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C    C
+pin   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   ok   N    N    I    I    I
+slT   S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S
+slB   S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S    S
+pool  D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D
+iter  D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D
+fun   D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D
+num   D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D
+flt   D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D
+tag   D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D
+nil   D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D
+bool  D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D    D
+```
+
+#### `a ++> b`
+
+```
+a \ b vec  keys mix  []   tagA tagB mstr lit  cst  frz  pin  slT  slB  pool iter fun  num  flt  tag  nil  bool
+vec   ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+keys  ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+mix   ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+[]    ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+tagA  ok   ok   ok   ok   ok   T*   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+tagB  ok   ok   ok   ok   T*   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+mstr  ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+lit   ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+cst   ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+frz   ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+pin   ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+slT   ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+slB   ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+pool  ok   ok   ok   ok   ok   ok   B    C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+iter  ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+fun   ok   ok   ok   ok   ok   ok   ok   C    C    C    ok   S    S    D    D    D    D    D    D    D    D
+num   N    N    N    N    N    N    N    C    C    C    N    S    S    D    D    D    D    D    D    D    D
+flt   N    N    N    N    N    N    N    C    C    C    N    S    S    D    D    D    D    D    D    D    D
+tag   I    I    I    I    I    I    I    C    C    C    I    S    S    D    D    D    D    D    D    D    D
+nil   I    I    I    I    I    I    I    C    C    C    I    S    S    D    D    D    D    D    D    D    D
+bool  I    I    I    I    I    I    I    C    C    C    I    S    S    D    D    D    D    D    D    D    D
+```
+
+### Results after the decisions
+
+With a table on each side, the three operators in place have the content of
+`a ++ b`:
+
+| `a`, `b` | `++` and `++=` | `<++` now | `<++` after | `++>` now | `++>` after |
+|---|---|---|---|---|---|
+| [1, 2], [x=1] | [1, 2, x=1] | [1, 2, 1] | [1, 2, x=1] | [1, 2, x=1] | the same |
+| [x=1], [1, 2] | [1, 2, x=1] | [1, 2, x=1] | the same | [1, 1, 2] | [1, 2, x=1] |
+| [x=1], [x=2] | [x=2] | [2, x=1] | [x=2] | [1, x=2] | [x=2] |
+| [1, 2], :A [1] | :A [1, 2, 1] | [1, 2, 1] | :A [1, 2, 1] | :A [1, 2, 1] | the same |
+| :A [1], [1, 2] | :A [1, 1, 2] | :A [1, 1, 2] | the same | [1, 1, 2] | :A [1, 1, 2] |
+| :A [1], :B [2] | error | :A [1, 2] | error | :B [1, 2] | error |
+| [1, 2], [nil, 5] | [1, 5] | [1, 2, 5] | [1, 5] | [1, 2] | [1, 5] |
+
+Two consequences:
+
+- `dst ++> obj` does not write over `obj`: `b` wins, so it only fills what
+  `obj` does not have. To write over it: `obj <++ dst`.
+- `[1, 2] <++ [nil, 5]` starts to lose the `2`, as `++` does today: the key
+  `1` of the other side is a key as any other.
