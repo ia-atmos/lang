@@ -939,3 +939,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - lang pool (3d44611f): all 16 active ports identical, plain and ASAN; none depends on a task's first step. ray-lessmilk: MvP order reads well; Save the City with a top pool makes the city two tasks (reopens B? asked to the author). Merge waits his 'sim' in atmos-lang.
 - Pool order B kept (the author: 'A'): no moving of tasks between pools; Save the City stays as in lessmilk main.
 - pool merged to lang main (2907b6cf, the author's 'sim' in atmos-lang). ray-lessmilk asked to pin it and adopt tasks(40, f) in Man vs Penguins.
+- atmos-concat closed and archived (the author: 'peça pra arquivar esta sessão'): decisions in TODO-concat.md, brought to main from claude/atmos-concat (2546883c); implementation with atmos-lang, which first counts the port sites where <++/++> receives a table with keys.
