@@ -2559,3 +2559,20 @@ Merged on the author's "sim" (2907b6cf); gate 96/96, TSan 18/18,
 callgrind p 233.38 M, q 853.93 M (+0.37%); generated C of the ports
 identical but for the new argument of `a_tasks`; the 16 active ports
 identical, plain and ASAN.
+
+## 2026-12-22: A lambda after until/while of a pattern (pico-lessmilk)
+Branch `until-lambda` (cae96e85): `watching :c until \(_, b) { ... }` calls
+the lambda with all the values of the event, as `-> filter`; before, it was
+a true value, with no error. Parser only; case await-until-03. Merged on
+the author's "sim" (422cac07); gate 96/96, generated C of the ports
+identical.
+
+## 2026-12-22: One law for tables in `++` `++=` `<++` `++>` (atmos-concat)
+Branch `concat` (0b62442c, the author's "1B 2A 3A" and then "B";
+TODO-concat.md on `claude/atmos-concat`): a table on the other side of
+`<++` and `++>` gives its entries, keys and tag; on a key of both, what
+enters wins; `++=` never makes a new value; void operands are errors; one
+wording of the errors. MIGRATE 9l (9l.1 silent). Cases concat-law-01 and
+02, concat-void-01. The main branches of the 19 ports had one `<++`
+(sdl-pingus, an iterator, no change) and no `++>`. Merged on the author's
+"sim" (1825cf1f); gate 96/96, TSan 18/18, callgrind p 233.38 M, q 853.93 M.
