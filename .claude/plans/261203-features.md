@@ -940,3 +940,4 @@ For the author: const#11 (blocks step 5); the cross issue loop/open `next` vs cl
 - Pool order B kept (the author: 'A'): no moving of tasks between pools; Save the City stays as in lessmilk main.
 - pool merged to lang main (2907b6cf, the author's 'sim' in atmos-lang). ray-lessmilk asked to pin it and adopt tasks(40, f) in Man vs Penguins.
 - atmos-concat closed and archived (the author: 'peça pra arquivar esta sessão'): decisions in TODO-concat.md, brought to main from claude/atmos-concat (2546883c); implementation with atmos-lang, which first counts the port sites where <++/++> receives a table with keys.
+- Merged on the author's 'sim' in atmos-lang (main 3d1d76aa): until-lambda (422cac07; a lambda after until/while is called with all values of the event) and concat (1825cf1f; MIGRATE 9l, 9l.1 silent, 0 sites on the ports' mains). Port suites not run on it yet; pins of 15 ports still before pool.
