@@ -2583,3 +2583,14 @@ and `while`, is a compile error (`invalid await lock : expected condition :
 got function`): there is no event to call it with, and it was always true.
 Parser only; cases lock-err-until-02 and 03. Merged on the author's "sim"
 (252ee28b); make test.
+
+## 2026-12-23: A `-` at the start of a line, and `;` (from doom)
+Branch `line-minus` (ce8848d5, the author's "1"): a `-` that starts a line
+is unary, as `&`, but directly inside `(...)` or `[...]`; no operator, pipe
+or `where` goes on after a `;`; a `;` inside a text or a comment is no
+separator. Refused: no operator at all at the start of a line (179 correct
+sites in the ports), and no operator after the `}` of a statement (3 of the
+6 bugs; breaks `loop {...} || false`). MIGRATE 9m (9m.1 silent). Cases
+line-minus-01, line-semi-err-01 to 04. Of the 19 ports, the AST of 6 lines
+changes, all of them errors before. Lexer and parser only; merged on the
+author's "1" (97126cdd); make test.
