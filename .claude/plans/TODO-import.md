@@ -28,7 +28,8 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 | 10 | A file as a task (`import task "f"`): study and prototype on a branch, or park? | 2026-12-23 | the author: syntax for spawn, await and task (#11) |
 | 11 | Syntax of the file as a task: A `import task/spawn/await "f"(args)`, or B `import task "f"`, `spawn import "f"(args)`, `await import "f"(args)` | 2026-12-23 | B (word before import) |
 | 12 | Parens around the import, `spawn (import "x") (args)`: A not allowed, B allowed with the same meaning | 2026-12-23 | B |
-| 13 | Implement the file as a task (`import task`, `spawn import`, `await import`, parens allowed, args in `...`) on a branch? | 2026-12-23 | |
+| 13 | Implement the file as a task (`import task`, `spawn import`, `await import`, parens allowed, args in `...`) on a branch? | 2026-12-23 | yes, with `task import` (#14); branch `import-task` 3e46334a, sent to atmos-lang for the merge |
+| 14 | `task import "f"` or `import task "f"`? | 2026-12-23 | `task import` |
 | 4 | Adopt the closed module and implement it on a branch? | 2026-12-02 | yes, branch `import-mod` | |
 
 ## Commits
