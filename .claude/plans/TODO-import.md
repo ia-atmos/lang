@@ -76,3 +76,7 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
   the same with a block, `import do "f"` (= `do { <f> }` in place);
   atmos-lang implements it on `import-do`, on top of import-task2, and
   merges both after his approval. Keep import-task2 as it is.
+- 2026-12-23: import-task2 0d7746e8 and import-do a6d472b0 (atmos-lang,
+  `import do "f"` = `do { <f> }` in place) merged on main 95b25356 (the
+  author's "sim"). `import_task` is now `import_place` (isdo); a module
+  import of such a file: `invalid import : file is a task or a block`.
