@@ -1,0 +1,3 @@
+;; a file as a task sees only its own names, as a module
+val main_name = "main"
+val T = task import "imp/tclosed.atm"

@@ -1,0 +1,1 @@
+imp/rec.atm : line 3 : near 'rec.atm' : invalid import : cycle imp/rec.atm -> imp/rec.atm

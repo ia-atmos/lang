@@ -266,6 +266,11 @@ static Tk tk_id (Tk tk, const char* str);
 // are only valid there.
 static int PTOP = 0;
 
+// The callee of a `spawn` or an `await` is being read: `import "f"` there
+// is a task, as `task import "f"`, also in parens (atmos-lang#166, #12).
+static int FTASK = 0;
+static int FTASK_NOW = 0;
+
 // The standard modules (atmos-libs#30a), in the order of the runtime
 // (std.c, MODS).
 const char* STDS[] = {
@@ -406,7 +411,21 @@ static void include_file (List* l, Tk tk, const char* path) {
     }
 }
 
-static Expr* import_file (Tk tk, const char* path) {
+// The statements of the top of a file imported as a task that start a
+// module: the modules that the file imports, lifted before the statement
+// that reads them (`HOISTS`). They run once, at the top of its module,
+// and not at each run of the task; the statements that read their
+// values stay in the body, with its names local to each run.
+static int is_import_stmt (Expr* e) {
+    return e->tag==E_IMPORT && e->u.import.blk!=NULL;
+}
+
+// Statements to add at the top of the file being read, before the
+// current statement: the modules of the files imported as tasks (`task
+// import "f"`), which may be anywhere (atmos-lang#166, #11).
+static List* HOISTS = NULL;
+
+static Expr* import_file_x (Tk tk, const char* path, int ftask) {
     Expr* e = mk(E_IMPORT, tk);
     char* real = file_real(tk, path, "import");
     int i = file_done(real);
@@ -414,6 +433,10 @@ static Expr* import_file (Tk tk, const char* path) {
         int mod = DONE_MOD[i];
         if (mod < 0) {
             err(tk, "invalid import : file is included");
+        }
+        if (MODS[mod].ftask != ftask) {
+            err(tk, ftask ? "invalid import : file is a module" :
+                "invalid import : file is a task");
         }
         // a module whose body is still being read
         for (int j=0; j<NBUSY; j++) {
@@ -435,12 +458,34 @@ static Expr* import_file (Tk tk, const char* path) {
     MODS[mod].name = mod_name(tk, path);
     // the file of the module is the next one that the lexer reads
     MODS[mod].file = NFILES;
+    MODS[mod].ftask = ftask;
     NMODS++;
     e->u.import.mod = mod;
 
     BUSY[NBUSY++] = mod;
     List inc = file_stmts(tk, path, real, "import");
     NBUSY--;
+
+    if (ftask) {
+        // the file is the body of a task, which receives `...`: its
+        // imports stay at the top of the module, and the module gives the
+        // task (`val $mod = task (...) {...}`)
+        Tk ptk = tk;
+        ptk.file = MODS[mod].file;
+        ptk.lin  = 1;
+        List top  = { 0, NULL };
+        List body = { 0, NULL };
+        for (int j=0; j<inc.n; j++) {
+            list_add(is_import_stmt(inc.v[j]) ? &top : &body, inc.v[j]);
+        }
+        Expr* p = mk(E_PROTO, tk_id(ptk,"task"));
+        p->u.proto.task = 1;
+        p->u.proto.dots = 1;
+        p->u.proto.blk  = mk(E_BLOCK, ptk);
+        p->u.proto.blk->u.block.es = body;
+        list_add(&top, p);
+        inc = top;
+    }
 
     // what the compiler adds to a module is at the start of its file,
     // and not at the import, which would change the C of the module
@@ -486,6 +531,38 @@ static Expr* import_file (Tk tk, const char* path) {
     blk->u.block.es = inc;
     e->u.import.blk = blk;
     return e;
+}
+
+static Expr* import_file (Tk tk, const char* path) {
+    Expr* e = import_file_x(tk, path, 0);
+    // in a file imported as a task, the module goes before the
+    // statement, at the top of the module of the file
+    if (e->u.import.blk!=NULL && NBUSY>0 && MODS[BUSY[NBUSY-1]].ftask &&
+        HOISTS!=NULL)
+    {
+        list_add(HOISTS, e);
+        Expr* r = mk(E_IMPORT, tk);
+        r->u.import.mod = e->u.import.mod;
+        return r;
+    }
+    return e;
+}
+
+// `task import "f"`: the task whose body is the file. The module that
+// gives it goes to the top of the current file, before the statement,
+// and the expression reads its value.
+static Expr* import_task (Tk tk, const char* path) {
+    Expr* e = import_file_x(tk, path, 1);
+    if (e->u.import.blk == NULL) {
+        return e;
+    }
+    if (HOISTS == NULL) {
+        err(tk, "invalid import : expected file");
+    }
+    list_add(HOISTS, e);
+    Expr* r = mk(E_IMPORT, tk);
+    r->u.import.mod = e->u.import.mod;
+    return r;
 }
 
 static int parser_ids (Tk** ids);
@@ -557,6 +634,11 @@ static List parser_stmts (const char* clo) {
     int ptop  = PTOP;
     ANGLE = 0;
     int top = !strcmp(clo, "<eof>");
+    List* hoists = HOISTS;
+    List hs = { 0, NULL };
+    if (top) {
+        HOISTS = &hs;
+    }
     while (!check_str(clo)) {
         if (l.n>0 && TK0.sep==TK1.sep) {
             err(TK1, "sequence error : expected ';' or new line");
@@ -575,8 +657,17 @@ static List parser_stmts (const char* clo) {
             list_add(&l, x);
             continue;
         }
-        list_add(&l, parser());
+        Expr* x = parser();
+        if (top) {
+            // the modules of the tasks it imports come first
+            for (int i=0; i<hs.n; i++) {
+                list_add(&l, hs.v[i]);
+            }
+            hs.n = 0;
+        }
+        list_add(&l, x);
     }
+    HOISTS = hoists;
     PTOP  = ptop;
     ANGLE = angle;
     return l;
@@ -1070,8 +1161,10 @@ static Expr* parser_spawn (void) {
     e->u.spawn.gpat  = NULL;
     e->u.spawn.pool  = pool;
     e->u.spawn.tag   = tag;
+    FTASK = (pre == NULL);
     Expr* call = (pre == NULL) ? parser_6_pip(NULL) :
                  parser_6_pip(parser_5_bin(parser_2_suf(pre)));
+    FTASK = 0;
     if (call->tag == E_INDEX && call->u.index.kind == IDX_EXPR &&
         call->u.index.idx->tag != E_TAG)
     {
@@ -1561,7 +1654,21 @@ static void no_true (Expr* e) {
 // (E): a value
 static Patt* parser_await_parens (void) {
     Tk tk = TK0;
+    FTASK = 1;
     Expr* e = parser();
+    FTASK = 0;
+    if (e->tag==E_IMPORT && MODS[e->u.import.mod].ftask && check_str(")")) {
+        // await (import "f") (...): the file is a task to spawn
+        next();
+        Expr* c = parser_2_suf(e);
+        if (c->tag != E_CALL) {
+            err(tk, "expected call syntax");
+        }
+        Patt* p = mkp(PT_SPAWN, tk);
+        p->e    = c->u.call.f;
+        p->args = c->u.call.es;
+        return p;
+    }
     if (check_str(",")) {
         no_cnt(tk);
     }
@@ -1627,14 +1734,16 @@ static Patt* parser_await_1_prim (void) {
         accept_angle_close();
         return p;
 
-    // (E): a value  |  (E, P): a count
+    // (E): a value  |  (E, P): a count  |  (import "f") (...): a task
     } else if (accept_str("(")) {
         return parser_await_parens();
 
     // primary: a call spawns
     } else {
         Tk tk = TK1;
+        FTASK = 1;
         Expr* e = parser_2_suf(NULL);
+        FTASK = 0;
         if (e->tag == E_CALL) {
             super_ok(e);
             Patt* p = mkp(PT_SPAWN, tk);
@@ -2619,7 +2728,11 @@ static Expr* parser_1_prim (void) {
         err(TK1, "invalid expression : too deep");
     }
     NEST++;
+    // only the first primary of the callee of a spawn or an await
+    FTASK_NOW = FTASK;
+    FTASK = 0;
     Expr* e = parser_1_prim_();
+    FTASK_NOW = 0;
     NEST--;
     return e;
 }
@@ -2748,7 +2861,11 @@ static Expr* parser_1_prim_ (void) {
     // parens: (e)  (e1,e2)  ()
     } else if (accept_str("(")) {
         Tk tk = TK0;
+        // (import "f") as the callee of a spawn or an await
+        FTASK = FTASK_NOW;
+        FTASK_NOW = 0;
         List es = parser_list(")");
+        FTASK = 0;
         accept_str_err(")");
         if (es.n == 1) {
             Expr* e = mk(E_PARENS, tk);
@@ -2766,6 +2883,11 @@ static Expr* parser_1_prim_ (void) {
 
     // func, task, lambda
     } else if (accept_str("func") || accept_str("task")) {
+        // task import "f": the task whose body is the file (atmos-lang#166)
+        if (!strcmp(TK0.str,"task") && accept_str("import")) {
+            const char* path = parser_path();
+            return import_task(TK0, path);
+        }
         return parser_proto();
     } else if (check_str("\\")) {
         return parser_lambda();
@@ -2807,6 +2929,12 @@ static Expr* parser_1_prim_ (void) {
     // import "file"
     } else if (!strcmp(TK0.str, "import")) {
         Tk tk = TK0;
+        if (FTASK_NOW) {
+            // spawn import "f" (...)  |  await import "f" (...)
+            FTASK_NOW = 0;
+            const char* path = parser_path();
+            return import_task(TK0, path);
+        }
         if (!PTOP) {
             err(tk, "invalid import : expected top-level statement");
         }
@@ -3188,6 +3316,9 @@ static int is_prefix (Expr* e) {
         case E_TAGGED:
         case E_ME:
             return 1;
+        case E_IMPORT:
+            // a file as a task: `spawn import "f" (...)` (atmos-lang#166)
+            return MODS[e->u.import.mod].ftask;
         default:
             return 0;
     }

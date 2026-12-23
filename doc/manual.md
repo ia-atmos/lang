@@ -2574,6 +2574,51 @@ print(cnt.n)            ;; --> 2
 A cycle of imports, as `a.atm` that imports `b.atm`, which imports `a.atm`,
 is a compile error, which shows the path of the cycle.
 
+#### A file as a task
+
+A file may also be imported as a *task*, whose body is the whole file:
+
+```
+Import : `task´ `import´ STR
+       | (`spawn´ | `await´) `import´ STR `(´ [List(Expr)] `)´
+```
+
+`task import "f"` evaluates to the task.
+`spawn import "f" (...)` and `await import "f" (...)` start it, as
+[spawn and await](#task-operations) of a task, and the `import` may also be in
+parentheses, as in `await (import "f") (...)`.
+Unlike a plain `import`, these may appear anywhere, as in a loop.
+
+The body runs at each start of the task, with its arguments in `...`, and its
+value is the value of the end of the file.
+Its names are local to each run, as in the body of a task: a function takes
+`val func`.
+As a module, it is closed, and its own imports run only once, at the first
+import of the file, also an import inside an expression, as in
+`(import "geo.atm").sq`; the names that receive them are still local to each
+run.
+A file is imported either as a module or as a task, not both.
+A file cannot start itself, which is a cycle of imports: a task that calls
+itself is a named task.
+
+```
+;; play.atm
+val geo = import "geo.atm"      ;; runs once
+val level = ...
+<...>
+await :over
+score
+```
+
+```
+;; main.atm
+val Play = task import "play.atm"
+loop {
+    val score = await Play(1)   ;; or: await import "play.atm" (1)
+    <...>
+}
+```
+
 A module is compiled apart from the rest of the program.
 When the program is built again, only the modules that changed are compiled
 again, which matters for a program with many files.

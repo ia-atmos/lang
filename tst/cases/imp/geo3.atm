@@ -1,0 +1,2 @@
+print("geo3", "loaded")
+[sq = \{ it * it }]
