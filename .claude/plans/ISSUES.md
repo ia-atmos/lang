@@ -2605,3 +2605,16 @@ Known: in such a file, `pin g = import "x"` of a table that already has a
 name fails at run time (`invalid pin`): use `val`. Parser only; cases
 import-task-01 and 02, import-task-err-01 to 05. The AST of the 19 ports is
 identical. Merged on the author's "sim" (99fe8002); make test.
+
+## 2026-12-23: A file as a task or a block, in place (atmos-import, #166)
+The author's redesign of the entry above. Branches `import-task2`
+(0d7746e8) and `import-do` (a6d472b0): `import task "f"` is
+`task (...) { <f> }` and `import do "f"` is `do { <f> }`, written in their
+place, anywhere: the file sees the names around it, and its own imports go
+to the top of the importing file and run once. In a block, `return`,
+`break`, `await`, `pub`, and `...` are of who has the import. The forms
+`task import`, `spawn import` and `await import` are gone; no port used
+them on main. Errors: a file that imports itself in place, and a file both
+as a module and in place. Parser only; cases import-task-01, 02, err-01 to
+03, import-do-01, err-01 to 03. The AST of the 19 ports is identical.
+Merged on the author's "sim, merge do import-do" (95b25356); make test.
