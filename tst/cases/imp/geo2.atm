@@ -1,0 +1,3 @@
+print("geo2", "loaded")
+func sq (x) { x * x }
+[sq=sq]

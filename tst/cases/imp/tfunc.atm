@@ -1,0 +1,2 @@
+func f () { 1 }     ;; error: the file is the body of a task
+f()

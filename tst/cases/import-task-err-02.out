@@ -1,0 +1,1 @@
+import-task-err-02.atm : line 3 : near 'imp/geo2.atm' : invalid import : file is a module
