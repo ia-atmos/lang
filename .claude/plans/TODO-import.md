@@ -28,7 +28,7 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 | 10 | A file as a task (`import task "f"`): study and prototype on a branch, or park? | 2026-12-23 | the author: syntax for spawn, await and task (#11) |
 | 11 | Syntax of the file as a task: A `import task/spawn/await "f"(args)`, or B `import task "f"`, `spawn import "f"(args)`, `await import "f"(args)` | 2026-12-23 | B (word before import) |
 | 12 | Parens around the import, `spawn (import "x") (args)`: A not allowed, B allowed with the same meaning | 2026-12-23 | B |
-| 13 | Implement the file as a task (`import task`, `spawn import`, `await import`, parens allowed, args in `...`) on a branch? | 2026-12-23 | yes, with `task import` (#14); branch `import-task` 3e46334a, sent to atmos-lang for the merge |
+| 13 | Implement the file as a task (`import task`, `spawn import`, `await import`, parens allowed, args in `...`) on a branch? | 2026-12-23 | yes, with `task import` (#14); branch `import-task` 3e46334a, fixed per review bda7462f; merged on main 99fe8002 (the author's "sim") |
 | 14 | `task import "f"` or `import task "f"`? | 2026-12-23 | `task import` |
 | 4 | Adopt the closed module and implement it on a branch? | 2026-12-02 | yes, branch `import-mod` | |
 
@@ -66,3 +66,7 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
   to atmos-oo (the author: clauses are its topic; base clauses are on
   main, oo/oo-task not merged). Merge of func-val still to ask (#8).
 - 2026-12-02: `func-val` merged into main (#9), suite ASAN green.
+- 2026-12-23: `import-task` merged on main 99fe8002 (fix bda7462f after
+  atmos-lang's review). Known limit, now in the manual: in a task file,
+  `pin g = import "x"` fails (the module's value is already named); use
+  `val`.

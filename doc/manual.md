@@ -2597,6 +2597,8 @@ As a module, it is closed, and its own imports run only once, at the first
 import of the file, also an import inside an expression, as in
 `(import "geo.atm").sq`; the names that receive them are still local to each
 run.
+Such a name is a `val` (or a `var`), and not a `pin`: the value of the
+module already belongs to it.
 A file is imported either as a module or as a task, not both.
 A file cannot start itself, which is a cycle of imports: a task that calls
 itself is a named task.
