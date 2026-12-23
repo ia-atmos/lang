@@ -71,3 +71,8 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
   atmos-lang's review). Known limit, now in the manual: in a task file,
   `pin g = import "x"` fails (the module's value is already named); use
   `val`.
+- 2026-12-23: atmos-lang reviewed import-task2 0d7746e8, no defect (suite
+  green, the 19 ports' AST identical). The author asked atmos-lang for
+  the same with a block, `import do "f"` (= `do { <f> }` in place);
+  atmos-lang implements it on `import-do`, on top of import-task2, and
+  merges both after his approval. Keep import-task2 as it is.
