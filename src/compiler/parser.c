@@ -406,16 +406,16 @@ static void include_file (List* l, Tk tk, const char* path) {
     }
 }
 
-// `import task "f"` (atmos-lang#166, #15): the file is the body of a
-// task written in place, which sees the names around it. The modules
-// that it imports go to the top of the file being read, before the
-// statement, and run once.
+// `import task "f"` and `import do "f"` (atmos-lang#166, #15): the file
+// is the body of a task, or of a `do`, written in place, which sees the
+// names around it. The modules that it imports go to the top of the file
+// being read, before the statement, and run once.
 static List* HOISTS = NULL;         // the top of the file being read
-static List* ITASK_HOISTS = NULL;   // where a task file puts its modules
-static int   ITASK = 0;             // a task file is being read
-static char* TBUSY[FILES_MAX];      // task files being read: a cycle
+static List* ITASK_HOISTS = NULL;   // where a file in place puts its modules
+static int   ITASK = 0;             // a file in place is being read
+static char* TBUSY[FILES_MAX];      // files in place being read: a cycle
 static int   NTBUSY = 0;
-static char* TDONE[FILES_MAX];      // files imported as tasks
+static char* TDONE[FILES_MAX];      // files imported in place
 static int   NTDONE = 0;
 
 static int tdone (const char* real) {
@@ -442,14 +442,16 @@ static Expr* import_file (Tk tk, const char* path) {
     return e;
 }
 
-static Expr* import_task (Tk tk, const char* path) {
+// `isdo`: `import do`, and not `import task`
+static Expr* import_place (Tk tk, const char* path, int isdo) {
     char* real = file_real(tk, path, "import");
     if (file_done(real) >= 0) {
         err(tk, "invalid import : file is a module");
     }
     for (int j=0; j<NTBUSY; j++) {
         if (!strcmp(TBUSY[j], real)) {
-            err(tk, "invalid import : cycle of task %s", path);
+            err(tk, "invalid import : cycle of %s %s",
+                isdo ? "do" : "task", path);
         }
     }
     if (!tdone(real)) {
@@ -470,12 +472,19 @@ static Expr* import_task (Tk tk, const char* path) {
     NTBUSY--;
     ITASK--;
     ITASK_HOISTS = sv;
+    Expr* blk = mk(E_BLOCK, tk);
+    blk->u.block.es = body;
+    if (isdo) {
+        // do { <file> }
+        Expr* e = mk(E_DO, tk_id(tk,"do"));
+        e->u.xdo.blk = blk;
+        return e;
+    }
     // task (...) { <file> }
     Expr* p = mk(E_PROTO, tk_id(tk,"task"));
     p->u.proto.task = 1;
     p->u.proto.dots = 1;
-    p->u.proto.blk  = mk(E_BLOCK, tk);
-    p->u.proto.blk->u.block.es = body;
+    p->u.proto.blk  = blk;
     return p;
 }
 
@@ -483,7 +492,7 @@ static Expr* import_file_ (Tk tk, const char* path) {
     Expr* e = mk(E_IMPORT, tk);
     char* real = file_real(tk, path, "import");
     if (tdone(real)) {
-        err(tk, "invalid import : file is a task");
+        err(tk, "invalid import : file is a task or a block");
     }
     int i = file_done(real);
     if (i >= 0) {
@@ -2901,10 +2910,11 @@ static Expr* parser_1_prim_ (void) {
     // import "file"
     } else if (!strcmp(TK0.str, "import")) {
         Tk tk = TK0;
-        // import task "f": anywhere, as a task written in place
-        if (accept_str("task")) {
+        // import task "f"  |  import do "f": anywhere, written in place
+        if (accept_str("task") || accept_str("do")) {
+            int isdo = !strcmp(TK0.str, "do");
             const char* path = parser_path();
-            return import_task(TK0, path);
+            return import_place(TK0, path, isdo);
         }
         if (!PTOP) {
             err(tk, "invalid import : expected top-level statement");

@@ -1,0 +1,5 @@
+;; `import do`: written in place, with the names around it
+val geo = import "geo3.atm"     ;; runs once
+val sq = geo.sq(n)
+set total = total + sq
+sq

@@ -1,0 +1,2 @@
+;; a file in place cannot import itself
+val r = import do "imp/dorec.atm"

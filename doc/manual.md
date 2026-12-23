@@ -2574,6 +2574,13 @@ print(cnt.n)            ;; --> 2
 A cycle of imports, as `a.atm` that imports `b.atm`, which imports `a.atm`,
 is a compile error, which shows the path of the cycle.
 
+A module is compiled apart from the rest of the program.
+When the program is built again, only the modules that changed are compiled
+again, which matters for a program with many files.
+
+The C code of a [prelude](#native-literals) is shared with the other files
+only if it is a `:prelude.h`.
+
 #### A file as a task
 
 A file may also be imported as a *task*, whose body is the whole file:
@@ -2617,12 +2624,44 @@ loop {
 }
 ```
 
-A module is compiled apart from the rest of the program.
-When the program is built again, only the modules that changed are compiled
-again, which matters for a program with many files.
+#### A file as a block
 
-The C code of a [prelude](#native-literals) is shared with the other files
-only if it is a `:prelude.h`.
+A file may also be imported as a [`do`](#blocks) block, whose body is the whole
+file:
+
+```
+Import : `import´ `do´ STR
+```
+
+`import do "f"` is the same as `do { <f> }` written in its place: it runs
+there, once each time that the program passes by it, and evaluates to the value
+of the end of the file.
+As in a task file, the file sees the names around it, its names are local to
+the block, and its own imports run only once.
+A `return`, `break`, `await`, `pub`, or `...` in the file is of the function,
+loop, or task that has the `import do`.
+
+```
+;; intro.atm
+draw(logo)                      ;; `logo` of main.atm
+watching :key {
+    await <2s>
+    return(:done)               ;; from the task of main.atm
+}
+:skipped
+```
+
+```
+;; main.atm
+val logo = <...>
+task Intro () {
+    val how = import do "intro.atm"
+    print(how)                  ;; --> :skipped
+    <...>
+}
+```
+
+A file may be imported both as a task and as a block, but not also as a module.
 
 ### Blocks
 
@@ -7151,6 +7190,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
                `(´ Pars `)´ Block
       | `return´ Expr*                              ;; return from function
       | `import´ STR                                ;; import a file
+      | `import´ (`task´ | `do´) STR                ;; a file as a task or a block
       | `import´ ID {`,´ ID}                        ;; import standard modules
       | `unpin´ Expr                                ;; take out of its place
 
