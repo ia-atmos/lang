@@ -2579,34 +2579,29 @@ is a compile error, which shows the path of the cycle.
 A file may also be imported as a *task*, whose body is the whole file:
 
 ```
-Import : `task´ `import´ STR
-       | (`spawn´ | `await´) `import´ STR `(´ [List(Expr)] `)´
+Import : `import´ `task´ STR
 ```
 
-`task import "f"` evaluates to the task.
-`spawn import "f" (...)` and `await import "f" (...)` start it, as
-[spawn and await](#task-operations) of a task, and the `import` may also be in
-parentheses, as in `await (import "f") (...)`.
-Unlike a plain `import`, these may appear anywhere, as in a loop.
+`import task "f"` is the same as the task `task (...) { <f> }` written in its
+place: it evaluates to the task, it may appear anywhere, and the file sees the
+names around it, as the body of any task.
 
 The body runs at each start of the task, with its arguments in `...`, and its
 value is the value of the end of the file.
-Its names are local to each run, as in the body of a task: a function takes
-`val func`.
-As a module, it is closed, and its own imports run only once, at the first
-import of the file, also an import inside an expression, as in
-`(import "geo.atm").sq`; the names that receive them are still local to each
-run.
-Such a name is a `val` (or a `var`), and not a `pin`: the value of the
-module already belongs to it.
-A file is imported either as a module or as a task, not both.
-A file cannot start itself, which is a cycle of imports: a task that calls
-itself is a named task.
+Its names are local to each run: a function takes `val func`.
+The imports of the file run only once: their modules go to the top of the file
+that has the `import task`, before its statement, also an import inside an
+expression, as in `(import "geo.atm").sq`.
+The names that receive them are still local to each run, and are a `val` (or a
+`var`), not a `pin`: the value of the module already belongs to it.
+A file is imported either as a module or as a task, not both, and a task file
+cannot import itself (a task that calls itself is a named task).
 
 ```
 ;; play.atm
 val geo = import "geo.atm"      ;; runs once
 val level = ...
+draw(sprites, level)            ;; `sprites` of main.atm
 <...>
 await :over
 score
@@ -2614,9 +2609,10 @@ score
 
 ```
 ;; main.atm
-val Play = task import "play.atm"
+val sprites = <...>
+val Play = import task "play.atm"
 loop {
-    val score = await Play(1)   ;; or: await import "play.atm" (1)
+    val score = await Play(1)
     <...>
 }
 ```

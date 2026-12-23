@@ -1,1 +1,1 @@
-imp/tclosed.atm : line 1 : near 'main_name' : undeclared variable
+imp/rec.atm : line 2 : near 'rec.atm' : invalid import : cycle of task imp/rec.atm

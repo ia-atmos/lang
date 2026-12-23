@@ -1,1 +1,0 @@
-print(main_name)    ;; error: a file as a task is closed, as a module

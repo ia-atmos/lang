@@ -1,23 +1,16 @@
-;; a file as a task: `task import "f"` gives the task, `spawn import "f"
-;; (...)` and `await import "f" (...)` run it, also in parens
-val Play = task import "imp/play.atm"
+;; `import task "f"` is `task (...) { <f> }` in place: it sees the
+;; names around it
+val name = "main"
+val Play = import task "imp/play.atm"
 spawn {
     print("a", await Play(1))
-    print("b", await import "imp/play.atm" (2))
-    print("c", await (import "imp/play.atm") (3))
+    print("b", await Play(2))
 }
-loop i in 3 {
-    emit :go
-}
-spawn {
-    loop {
-        ;; anywhere, not only at the top level
-        val x = await import "imp/play.atm" (4)
-        print("d", x)
-        break
-    }
-}
-pin t = spawn import "imp/play.atm" (5)
-pin u = spawn (import "imp/play.atm") (6)
 emit :go
+emit :go
+func mk (who) {
+    ;; also inside a function, with its names
+    import task "imp/greet.atm"
+}
+pin t = spawn mk("f")(3)
 print("end")

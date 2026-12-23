@@ -1,3 +1,0 @@
-;; a file as a task that starts another one
-val n = ...
-await import "play.atm" (n + 1)

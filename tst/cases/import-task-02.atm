@@ -1,12 +1,11 @@
-;; the imports of a file as a task run once, at its first import, also
-;; inside an expression; a `var` of it is local to each run; another file
-;; may import the same module before the task starts
-val F = task import "imp/field.atm"
+;; the imports of a task file run once, also inside an expression;
+;; a `var` of it is local to each run; another file may import the same
+;; module
+val F = import task "imp/field.atm"
 val g = import "imp/geo3.atm"
 print("main", g.sq(5))
 spawn {
     await F(3)
-    await import "imp/field.atm" (4)
-    print("outer", await import "imp/outer.atm" (7))
+    await F(4)
 }
-emit :go
+print("end")

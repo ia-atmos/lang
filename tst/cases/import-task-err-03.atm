@@ -1,2 +1,2 @@
 ;; the body of a task takes `val func`
-val T = task import "imp/tfunc.atm"
+val T = import task "imp/tfunc.atm"
