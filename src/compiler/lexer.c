@@ -147,20 +147,25 @@ static Tk mk (TkTag tag, const char* str, int len, int lin, int sep) {
 
 // ;; line comment
 // ;;; multi-line comment ;;; (nests with longer delimiters)
+// A comment is no separator: only its new lines count.
+static int SEMI = 0;    // a `;` since the last token
+
 static void comment (void) {
     size_t i0 = I - 1;
+    int lin = LIN;
+    int sep = SEP - 1;  // before its first `;`
     int n = 1 + read_while(is_c, ';', 0);
     if (n == 1) {
         // single ';': separator only
+        SEMI = 1;
         return;
     }
     if (n == 2) {
         read_while(is_eol, 0, 1);
+        SEP = sep;
         return;
     }
 
-    int lin = LIN;
-    int sep = SEP;
     int stk[64];
     int top = 0;
     while (1) {
@@ -179,6 +184,7 @@ static void comment (void) {
             n = read_while(is_c, ';', 0);
         } while (!(n>2 && n>=stk[top-1]));
     }
+    SEP = sep + (LIN - lin);
 }
 
 // Clock: digits+unit in descending order: day h min s ms us.
@@ -265,6 +271,8 @@ static Tk quoted (int c) {
         }
     }
 
+    // what is inside is no separator of the tokens around
+    SEP = sep;
     Tk tk = mk(tag, SRC+v0, v1-v0, lin, sep);
     tk.chr   = c;
     tk.multi = (n1 >= 3);
@@ -314,7 +322,7 @@ void lexer_init (const char* file, const char* src, size_t len) {
     }
 }
 
-int lexer_token (Tk* tk) {
+static int lexer_token_ (Tk* tk) {
     while (!END && I<=LEN) {
         size_t i0 = I;
         int c = read();
@@ -459,4 +467,11 @@ int lexer_token (Tk* tk) {
         }
     }
     return 0;
+}
+
+int lexer_token (Tk* tk) {
+    SEMI = 0;
+    int ret = lexer_token_(tk);
+    tk->semi = SEMI;
+    return ret;
 }

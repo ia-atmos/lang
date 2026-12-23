@@ -5,4 +5,5 @@
 (# (@ (call f 10) :x))
 (parens (- (- x)))
 (parens (+ (- x) y))
-(- a b)
+a
+(- b)

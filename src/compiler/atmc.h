@@ -62,6 +62,8 @@ typedef struct Tk {
     // line, and separator counter (newlines and semicolons)
     int         lin;
     int         sep;
+    // a `;` right before it (not a comment)
+    int         semi;
     // source file, as an index in `FILES`
     int         file;
     // strings: delimiter and multi-line flag
