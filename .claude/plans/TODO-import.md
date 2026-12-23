@@ -30,6 +30,7 @@ atmos-lang. Plan: `261201-import.md`. Nothing implemented; the branch
 | 12 | Parens around the import, `spawn (import "x") (args)`: A not allowed, B allowed with the same meaning | 2026-12-23 | B |
 | 13 | Implement the file as a task (`import task`, `spawn import`, `await import`, parens allowed, args in `...`) on a branch? | 2026-12-23 | yes, with `task import` (#14); branch `import-task` 3e46334a, fixed per review bda7462f; merged on main 99fe8002 (the author's "sim") |
 | 14 | `task import "f"` or `import task "f"`? | 2026-12-23 | `task import` |
+| 15 | Imports inside a file of `import task`: A lifted to the top of the importing file (run once), B an error | 2026-12-23 | |
 | 4 | Adopt the closed module and implement it on a branch? | 2026-12-02 | yes, branch `import-mod` | |
 
 ## Commits
