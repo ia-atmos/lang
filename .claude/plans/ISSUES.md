@@ -2594,3 +2594,14 @@ sites in the ports), and no operator after the `}` of a statement (3 of the
 line-minus-01, line-semi-err-01 to 04. Of the 19 ports, the AST of 6 lines
 changes, all of them errors before. Lexer and parser only; merged on the
 author's "1" (97126cdd); make test.
+
+## 2026-12-23: A file as a task (atmos-import, atmos-lang#166)
+Branch `import-task` (bda7462f): `task import "f"` gives a task whose body
+is the file; `spawn import "f" (...)` and `await import "f" (...)` start it,
+anywhere. The imports of the file run once, also inside an expression, and
+the names that receive them are local to each run. Errors: a file that
+starts itself (a cycle), and a file imported both as a module and as a task.
+Known: in such a file, `pin g = import "x"` of a table that already has a
+name fails at run time (`invalid pin`): use `val`. Parser only; cases
+import-task-01 and 02, import-task-err-01 to 05. The AST of the 19 ports is
+identical. Merged on the author's "sim" (99fe8002); make test.
