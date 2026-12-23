@@ -1,7 +1,5 @@
 geo3	loaded
 main	25
-geo2	loaded
 field	3	9	9
 field	4	16	16
-play	8	64
-outer	80
+end

@@ -1,0 +1,33 @@
+;; `import do "f"` is `do { <f> }` in place: the names around it, the value
+;; of the end of the file, and its imports only once
+var total = 0
+loop _, n in [2, 3] {
+    print(import do "imp/dov.atm")
+}
+print("total", total)
+
+;; a `return` is of the function, and a `break` of the loop
+func size (n) {
+    import do "imp/doret.atm"
+    :small
+}
+print(size(1), size(5))
+print(loop x in 5 { import do "imp/dobrk.atm" })
+
+;; `await`, `pub`, and `...` are of the task, and a `defer` of the block
+task T (who, ...) {
+    val v = import do "imp/dotask.atm"
+    print("value", v)
+    await :never
+}
+pin t = spawn T("t", 1, 2)
+print(t.who)
+emit :go
+
+;; the same file as a block and as a task
+func mk (who) {
+    import task "imp/dotask.atm"
+}
+pin u = spawn mk("u")(7)
+emit :go
+print("end")

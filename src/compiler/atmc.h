@@ -93,9 +93,6 @@ typedef struct Mod {
     const char* name;
     // resolver: the variable with the value of the module (`$mod`)
     struct Var* var;
-    // the file is imported as a task (`task import "f"`): the value of
-    // the module is the task whose body is the file
-    int         ftask;
 } Mod;
 extern Mod MODS[FILES_MAX];
 extern int NMODS;

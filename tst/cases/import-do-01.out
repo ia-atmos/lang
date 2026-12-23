@@ -1,0 +1,15 @@
+geo3	loaded
+4
+9
+total	13
+:small	:big
+found
+args	1	2
+t
+go
+defer	t
+value	t
+args	7
+go
+defer	u
+end

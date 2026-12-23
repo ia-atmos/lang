@@ -1,7 +1,8 @@
-;; a file as a task (atmos-lang#166): its body runs at each spawn,
-;; with the arguments in `...`; its imports run once
+;; a file as a task (atmos-lang#166): the body of a task written at the
+;; `import task`, with the names around it, and the arguments in `...`;
+;; its imports run once, at the top of the file that has the task
 val geo = import "geo2.atm"
 val n = ...
-print("play", n, geo.sq(n))
+print("play", name, n, geo.sq(n))
 await :go
 n * 10

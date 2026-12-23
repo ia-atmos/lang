@@ -1,2 +1,0 @@
-;; a module cannot wait at its top level, also for a file as a task
-import "imp/twait.atm"

@@ -1,2 +1,0 @@
-;; a file as a task cannot start itself (a named task can)
-val R = task import "imp/rec.atm"

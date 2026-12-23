@@ -1,0 +1,3 @@
+;; the names of the file are of its block
+import do "imp/donames.atm"
+print(zz)

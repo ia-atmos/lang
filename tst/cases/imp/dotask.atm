@@ -1,0 +1,6 @@
+set pub = [who=who]
+defer { print("defer", who) }
+print("args", ...)
+await :go
+print("go")
+who

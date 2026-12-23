@@ -1,0 +1,1 @@
+val r = import do "dorec.atm"     ;; error: a cycle
