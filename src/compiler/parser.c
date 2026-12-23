@@ -411,21 +411,13 @@ static void include_file (List* l, Tk tk, const char* path) {
     }
 }
 
-// The statements of the top of a file that are imports: in a file
-// imported as a task, they run once, at the top of its module, and not
-// at each run of the task.
+// The statements of the top of a file imported as a task that start a
+// module: the modules that the file imports, lifted before the statement
+// that reads them (`HOISTS`). They run once, at the top of its module,
+// and not at each run of the task; the statements that read their
+// values stay in the body, with its names local to each run.
 static int is_import_stmt (Expr* e) {
-    if (e->tag == E_DCL) {
-        e = e->u.dcl.set;
-    }
-    if (e == NULL) {
-        return 0;
-    }
-    if (e->tag == E_IMPORT) {
-        return 1;
-    }
-    return e->tag==E_CALL && e->u.call.f->tag==E_ACC &&
-        !strcmp(e->u.call.f->tk.str, "$import");
+    return e->tag==E_IMPORT && e->u.import.blk!=NULL;
 }
 
 // Statements to add at the top of the file being read, before the
@@ -542,7 +534,18 @@ static Expr* import_file_x (Tk tk, const char* path, int ftask) {
 }
 
 static Expr* import_file (Tk tk, const char* path) {
-    return import_file_x(tk, path, 0);
+    Expr* e = import_file_x(tk, path, 0);
+    // in a file imported as a task, the module goes before the
+    // statement, at the top of the module of the file
+    if (e->u.import.blk!=NULL && NBUSY>0 && MODS[BUSY[NBUSY-1]].ftask &&
+        HOISTS!=NULL)
+    {
+        list_add(HOISTS, e);
+        Expr* r = mk(E_IMPORT, tk);
+        r->u.import.mod = e->u.import.mod;
+        return r;
+    }
+    return e;
 }
 
 // `task import "f"`: the task whose body is the file. The module that

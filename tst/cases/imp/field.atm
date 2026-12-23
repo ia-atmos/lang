@@ -1,0 +1,6 @@
+;; an import inside an expression runs once, and its variable is local
+;; to each run of the task
+var g = import "geo3.atm"
+val f = (import "geo3.atm").sq
+print("field", ..., f(...), g.sq(...))
+set g = nil

@@ -1,0 +1,4 @@
+val n = ...
+if n > 0 {
+    await import "rec.atm" (n - 1)     ;; error: a file cannot start itself
+}
