@@ -258,7 +258,9 @@ static AStatus number (Load* l, int neg, AVal* dst) {
         if (*stop != '\0') {
             return fail(l, "invalid number");
         }
-        if (hex || (n<=19 && v<=(unsigned long long)A_INT_MAX)) {
+        // after a `-`, the least integer also fits: `data.dump` writes it
+        // so (in a program it is a float, the minus of a literal)
+        if (hex || (n<=19 && v<=(unsigned long long)A_INT_MAX+(neg!=0))) {
             a_set(dst, a_int(neg ? (AInt)(0 - v) : (AInt)v));
             l->s = p;
             return A_OK;

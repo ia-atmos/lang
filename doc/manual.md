@@ -1537,6 +1537,8 @@ A bare number is not: `t / 1000000` is wrong in milliseconds, and
 With integers of 32 bits, `os.time()` wraps in the year 2038.
 As with 64 bits, the least integer has no literal (`-2147483648` is the
 negation of a float), and is written as `-2147483647 - 1`.
+In a text that [`data.load`](#data) reads, as `data.dump` writes it, it is an
+integer.
 
 The environment of a program must be built with the same options.
 
