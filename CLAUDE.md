@@ -17,3 +17,9 @@
 - Number every point of a list, and every open question, so that he can
   refer to each by its number (the author, 2026-12-18, in atmos:
   "Numere sempre os pontos").
+- The manager session (`atmos`), the author, 2026-12-24 ("1 e 2 ok"):
+  - A round over many sessions gives him one message, at the end, with
+    the whole result; before that, only what breaks or needs him.
+  - Each question is asked in one place only. What belongs to one
+    session (its code, its merge) is asked there, and `atmos` only says
+    that it waits there; what crosses sessions is asked in `atmos`.
