@@ -1,0 +1,24 @@
+;; 32 bits: the least integer survives `data.dump` and `data.load`, as a value, in a
+;; table, and as a key (from doom)
+import data
+val min = -2147483647 - 1
+func same (x) {
+    val y = data.load(data.dump(x))
+    print(data.dump(x), x == y, y ?? :number.integer)
+}
+same(min)
+same(min + 1)
+same(2147483647)
+val t = data.load(data.dump([x=min, y=[min, 1]]))
+print(data.dump(t), t.x ?? :number.integer, t.y[0] ?? :number.integer)
+val k = data.load(data.dump([.[min]=:key]))
+print(data.dump(k), k[min])
+;; out of the integers it is a float, and a float stays a float
+loop _, s in ["-2147483649", "2147483648",
+              "-2147483648.0", "-2.147483648e+9",
+              "-0x1", "-0"] {
+    val x = data.load(s)
+    print(s, x ?? :number.integer, x)
+}
+val f = -2147483647.0
+print(data.load(data.dump(f)) ?? :number.float)
