@@ -786,6 +786,23 @@ program, so that its `-O` wins (the C compiler takes the last one); and those
 of `--debug`.
 The flags of the linker follow the same order.
 
+In the C of a [prelude or of a native](#native-literals), three mistakes of type
+are compile errors, at the line of the `.atm`: a pointer of an incompatible
+type, a call to a function that is not declared, and an integer used as a
+pointer (or the reverse).
+The other warnings of the C compiler show, and do not stop the build.
+A program that needs one of the three turns it off by the flags of its `.cfg`:
+
+```
+[
+    cc = [flags=["-Wno-incompatible-pointer-types"]],
+                ;; or -Wno-implicit-function-declaration, -Wno-int-conversion
+]
+```
+
+Recent C compilers have some of the three as errors in any case.
+The C files of `src` in `cc` are compiled with no warnings (`-w`).
+
 ## Environments
 
 An environment connects a program with the outside world:

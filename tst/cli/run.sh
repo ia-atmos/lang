@@ -231,5 +231,60 @@ check 0 "aborted
 end" tk
 grep -q 'atm_thr_kill_ms = 100' build/*/tk_atm.c && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: kill in the program"; }
 
+# the C of a prelude or of a native: three classes of diagnostics are
+# errors, at the line of the .atm (from doom); the names of the messages
+# are of the C compiler, so only the place and the class are checked
+cdiag () {      # <status> <pattern of the output, or -, for none> <args...>
+    local st=$1 exp=$2
+    shift 2
+    "$ATMOS" "$@" > out 2>&1
+    local got=$?
+    if [ "$got" == "$st" ] && { [ "$exp" == "-" ] && ! grep -q 'cd.*: \(error\|warning\):' out || grep -q "$exp" out; }; then
+        pass=$((pass+1))
+    else
+        fail=$((fail+1))
+        echo "FAIL: atmos $* (status $got, expected $st, '$exp')"
+        head -4 out
+    fi
+}
+cat > cd1.atm <<'ATM'
+```:prelude.c
+typedef struct { short a; short b; } S;
+static S s = { 1, 7 };
+static int get (void) { int* p = &s.a; return *p; }
+```
+print(`:number.integer get()`)
+ATM
+cat > cd2.atm <<'ATM'
+val k = 3
+print(`:number.integer nope_fn($k:int)`)
+ATM
+cat > cd3.atm <<'ATM'
+print("x")
+
+print(`:number.integer ({ int* p = 7; p != 0; })`)
+ATM
+cdiag 1 '^cd1.atm:4:[0-9]*: error: .*incompatible-pointer-types' cd1
+cdiag 1 '^cd2.atm:2:[0-9]*: error: .*implicit-function-declaration' cd2
+cdiag 1 '^cd3.atm:3:[0-9]*: error: .*int-conversion' cd3
+cdiag 1 '^atmos : C compilation failed$' cd1
+# the way out: a class off, by the flags of the .cfg
+echo '[ cc=[flags=["-Wno-int-conversion"]] ]' > cd3.cfg
+cdiag 0 - cd3
+# another warning shows, and does not stop the build
+cat > cd4.atm <<'ATM'
+```:prelude.c
+static int cd4 (void) { signed char c = 300; return c; }
+```
+print(`:number.integer cd4()`)
+ATM
+cdiag 0 '^cd4.atm:2:[0-9]*: warning: ' cd4
+check 0 44 cd4
+# the C files of `cc.src` have no diagnostics
+echo 'int cd5 (void) { short s = 5; int* p = &s; return p != 0; }' > cd5.c
+printf '```:prelude.c\nint cd5 (void);\n```\nprint(`:number.integer cd5()`)\n' > cd5.atm
+echo '[ cc=[src=["cd5.c"]] ]' > cd5.cfg
+cdiag 0 - cd5
+
 echo "pass=$pass fail=$fail"
 [ $fail -eq 0 ]

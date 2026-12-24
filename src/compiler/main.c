@@ -720,8 +720,18 @@ static const char* prog_cfg (const char* inp, const char* cfgf, const char** env
 
 // The C compiler with its flags: -O1; those of the .cfg files (env.cfg, then x.cfg), so
 // that a `-O` of a .cfg wins; then those of --debug=syms, last.
+// Three classes of diagnostics, which are errors of type in the C of a
+// prelude or of a native, stop the build: gcc 14 and clang already have
+// most of them as errors. The other warnings show. They come before the
+// flags of the .cfg, which may turn a class off (from doom, 2026-12-24).
+#define CC_ERRS "-Werror=incompatible-pointer-types " \
+                "-Werror=implicit-function-declaration " \
+                "-Werror=int-conversion"
+// The C that is not of a .atm (`cc.src`, and the runtime) has no
+// diagnostics: it may be of third parties.
+#define CC_QUIET "-w"
 static const char* cc_flags (const char* home, int asan) {
-    char* r = xfmt("%s -O1 %s %s %s %s %s %s %s %s -w -I%s/src/runtime",
+    char* r = xfmt("%s -O1 " CC_ERRS " %s %s %s %s %s %s %s %s -I%s/src/runtime",
         OPT_CC,
         ENV_CFLAGS,
         asan ? "-fsanitize=address -fno-omit-frame-pointer -g" : "",
@@ -927,7 +937,8 @@ static const char* env_objs (const char* cc) {
             dir = here;
         }
         if (dir == NULL) {
-            return ENV_SRCS;    // nothing is kept: the sources go to the link
+            // nothing is kept: the sources go to the link
+            return xfmt("%s %s", CC_QUIET, ENV_SRCS);
         }
         dir = xfmt("%s/env", dir);
         if (system(xfmt("mkdir -p '%s' 2>/dev/null", dir)) != 0) {
@@ -953,7 +964,7 @@ static const char* env_objs (const char* cc) {
             continue;
         }
         cmds[ncmds++] = xfmt(
-            "%s -MD -MF '%s.%d' -c '%s' -o '%s.%d' && "
+            "%s " CC_QUIET " -MD -MF '%s.%d' -c '%s' -o '%s.%d' && "
             "mv '%s.%d' '%s' && mv '%s.%d' '%s'",
             cc, dep, (int)getpid(), src, obj, (int)getpid(),
             dep, (int)getpid(), dep, obj, (int)getpid(), obj);
@@ -997,7 +1008,7 @@ static const char* runtime_objs (const char* home, const char* cc, const char* d
             continue;
         }
         cmds[ncmds++] = xfmt(
-            "%s -MD -MF '%s.%d' -c '%s' -o '%s.%d' && "
+            "%s " CC_QUIET " -MD -MF '%s.%d' -c '%s' -o '%s.%d' && "
             "mv '%s.%d' '%s' && mv '%s.%d' '%s'",
             cc, dep, (int)getpid(), src, obj, (int)getpid(),
             dep, (int)getpid(), dep, obj, (int)getpid(), obj);
