@@ -2618,3 +2618,12 @@ them on main. Errors: a file that imports itself in place, and a file both
 as a module and in place. Parser only; cases import-task-01, 02, err-01 to
 03, import-do-01, err-01 to 03. The AST of the 19 ports is identical.
 Merged on the author's "sim, merge do import-do" (95b25356); make test.
+
+## 2026-12-24: The least integer in data.dump and data.load (from doom)
+Branch `load-min` (7b18be8f): `-9223372036854775808` in a text
+(`-2147483648` with integers of 32 bits) is read as an integer; it was a
+float, since the reader checked the digits before the minus. `data.loadx`
+has the same reader and changes with it. Not changed, the author's choice:
+the literal in a program, and `to.number` of a text, are still floats.
+Cases load-int-min-01 and 02 (32 bits). Merged on the author's "sim"
+(7097b7dd); gate 96/96, TSan 18/18.
