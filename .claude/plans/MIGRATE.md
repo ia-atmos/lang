@@ -469,6 +469,23 @@ is unary, as `&`, and a `;` ends an expression.
 3. Two expressions in one line after a text with a `;` inside, or with a
    comment `;;; ... ;;;` between them, are an error: they take a `;`.
 
+## 9n. A file as a task (import task, 2026-12-23)
+
+`import task "f"` is `task (...) { <f> }` in its place, and `import do "f"`
+is `do { <f> }` (lang main c51a0f13 or later). Nothing breaks. The idiom
+`import-task` (SHOULD; the author, 2026-12-24, "A") is applied by each port
+the next time it moves its pin past c51a0f13, not before. The files that fit,
+by a scan of the mains of 2026-12-23 (by pattern: check each):
+
+- sdl-pingus (26): game/objs/ entrance, exit, guillotine, hotspot,
+  laser_exit, liquid, surface_background; game/pingu/actions/ angel, blocker,
+  bomber, climber, dead, drown, exiter, floater, jumper, laserkill, slider,
+  smashed, splashed, superman, waiter, walker; screens/ credits, start, story.
+- ray-lessmilk (4): end.atm of box_jump, connected, crazy_snake,
+  fill_the_holes.
+- doom (1): frames.atm. env-sdl (1): exs/rocks/game.atm.
+- env-pico: exs/rocks/battle.atm, done (6868faed).
+
 ## 10. Runtime changes with no edit (for the record)
 
 - `await P until \(_, b) { c }` (and `while`; `watching`, `loop on`) calls

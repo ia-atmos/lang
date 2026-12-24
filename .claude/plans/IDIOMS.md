@@ -1504,6 +1504,42 @@ val menu = import "menu.atm"
 
 ## Modules & Libraries
 
+### A file that is one task is imported as a task (the author, pico-lessmilk and env-pico rocks, 2026-12-23)
+
+- Id: `import-task`
+- Rule: SHOULD. A file whose value is one single task, with only imports beside it, holds the body of the task and is imported with `import task`; the parameters come in a `val a, b = ...` after the imports.
+- Signal: review only
+- Exceptions: a file with constants, images, sounds, or helpers beside the task, or that exports another name, stays a module: what is at the top of a task file runs at each start.
+
+The author: "I think this makes sense for any module that returns a single
+task" (relayed by pico-lessmilk); on the parameters: "Não pode usar ... ?".
+A function of the file takes `val func`. All who import the file change
+together: it is a task or a module, not both. A task that starts itself
+stays a named task.
+
+```
+;; not
+val eng = import "engine.atm"           ;; walker.atm
+
+task Walker (p, g) {
+    <...>
+}
+
+[Walker=Walker]
+
+val walker = import "walker.atm"        ;; main.atm
+spawn walker.Walker(p, g)
+
+;; but
+val eng = import "engine.atm"           ;; walker.atm
+
+val p, g = ...
+<...>
+
+val Walker = import task "walker.atm"   ;; main.atm
+spawn Walker(p, g)
+```
+
 ### The names of a module go by its prefix (sdl-tux#33)
 
 - Id: `module-prefix`
