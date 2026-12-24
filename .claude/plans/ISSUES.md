@@ -2627,3 +2627,14 @@ has the same reader and changes with it. Not changed, the author's choice:
 the literal in a program, and `to.number` of a text, are still floats.
 Cases load-int-min-01 and 02 (32 bits). Merged on the author's "sim"
 (7097b7dd); gate 96/96, TSan 18/18.
+
+## 2026-12-24: C diagnostics as errors (from doom)
+Branch `c-diag` (1855499d, the author's "A e A"): the C of the preludes and
+natives is no longer compiled with `-w`. incompatible-pointer-types,
+implicit-function-declaration and int-conversion are errors, at the line of
+the .atm; the other warnings show. `cc.src` and the runtime keep `-w`. A
+class is turned off by `cc.flags`. Checked with gcc 13, gcc 14 and clang 18.
+No program of the 19 ports has one of the three; env-sdl env.atm:434 gives a
+warning (format-truncation), which the suites over env-sdl that compare
+stderr will see: MIGRATE 9o. Cases in tst/cli. Merged on the author's "sim"
+(69b00c83); gate 96/96, TSan 18/18.
