@@ -23,3 +23,6 @@
   - Each question is asked in one place only. What belongs to one
     session (its code, its merge) is asked there, and `atmos` only says
     that it waits there; what crosses sessions is asked in `atmos`.
+- "ack" is a mark of the author for himself: he has read all above it
+  (2026-12-24). It approves nothing and answers no question; reply with
+  a word or two, and do not repeat what is pending.
