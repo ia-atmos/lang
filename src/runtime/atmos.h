@@ -7,6 +7,13 @@
 #include <stdint.h>
 #include <stddef.h>
 
+// The class of a pointer of another type, which is an error in the C of a
+// program (cc_flags, in the compiler), has in clang also a lost `const`,
+// which in gcc is a class of its own, only a warning.
+#ifdef __clang__
+#pragma clang diagnostic ignored "-Wincompatible-pointer-types-discards-qualifiers"
+#endif
+
 // ATMOS_PIN=unchecked (ATM_PIN_UNCHECKED): the checks of `pin` are
 // removed, and so is what only feeds them (the ceiling and the floor of
 // unpinned values). The semantics stays: pinned values are finalized at

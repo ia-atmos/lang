@@ -486,6 +486,22 @@ by a scan of the mains of 2026-12-23 (by pattern: check each):
 - doom (1): frames.atm. env-sdl (1): exs/rocks/game.atm.
 - env-pico: exs/rocks/battle.atm, done (6868faed).
 
+## 9o. Errors and warnings in the C of a program (c-diag, 2026-12-24)
+
+The author (2026-12-24, from doom, "A e A"): the C of the preludes and of the
+natives is no longer compiled with `-w`.
+
+1. Three classes are compile errors, at the line of the `.atm`:
+   incompatible-pointer-types, implicit-function-declaration and
+   int-conversion. No program of the 19 ports has one (2026-12-24). The way
+   out is `cc = [flags=["-Wno-int-conversion"]]` in the `.cfg`.
+2. The other warnings show, in the stderr of the build, only when a file is
+   compiled (not from the cache). A test that compares the stderr of `atmos`
+   fails with one: fix the C. Known, with gcc 13, both format-truncation:
+   env-sdl `env.atm` 434 (`"Function.%s"` to `"Function.%.14s"`), which shows
+   in every program over env-sdl, and sdl-flare `engine/flare.h` 385.
+3. The C files of `cc.src` keep `-w`.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - `await P until \(_, b) { c }` (and `while`; `watching`, `loop on`) calls
