@@ -2662,4 +2662,5 @@ Merged on the author's "Sim"; gate 96/96, TSan with no warnings.
 
 The case thread-84 depends on the time: the thread may end between the
 `await` and the `until`, and `seen` is then 3 or 4 (4 of 220 runs under
-TSan, also without the change). To fix: read the count and `done` in one lock.
+TSan, also without the change). Fixed on 2026-12-25: the count and `done` are
+read in one lock.

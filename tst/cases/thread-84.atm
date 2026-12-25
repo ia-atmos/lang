@@ -18,11 +18,12 @@ spawn {
 }
 var seen = 0
 loop {
-    val n = await lock s (seen) -> filter \{ #s.items > seen || s.done } {
-        #s.items
+    ;; the count and the end in one lock: between two, the thread may go on
+    val r = await lock s (seen) -> filter \{ #s.items > seen || s.done } {
+        move [n=#s.items, done=s.done]
     }
-    set seen = n
-    until lock s () { s.done }
+    set seen = r.n
+    until r.done
 }
 print(seen)
 val v = unmonitor s
