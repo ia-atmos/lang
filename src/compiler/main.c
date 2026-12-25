@@ -1332,6 +1332,7 @@ int main (int argc, char** argv) {
     int nglobals;
     resolver_main(prog, &nglobals);
     labels_main(prog);
+    resolver_fields();
     verbose("resolve", "", t0);
 
     t0 = now_s();

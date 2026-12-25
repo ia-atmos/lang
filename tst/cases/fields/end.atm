@@ -1,0 +1,4 @@
+val m = import "mod.atm"
+val T = [1]
+defer { print("end.atm", m.T[0], T[0], m.K.g) }
+nil

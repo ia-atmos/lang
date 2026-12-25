@@ -1,0 +1,44 @@
+;; each `t.x` remembers the entry where it found `x`: it is checked, so that
+;; tables of other shapes, removed fields, and tasks give the right one
+import to
+func rx (r) { r.x }
+func wx (r, w) { set r.x = w }
+val A = [x = 1, y = 2]
+val B = [y = 3, x = 4]
+val C = [y = 5]
+val D = [a = 1, b = 2, c = 3, d = 4, x = 5]
+loop _ in 2 {
+    print(rx(A), rx(B), rx(C), rx(D), rx([]))
+}
+;; a field removed, and added again, at the end or at its place
+set A.x = nil
+print(rx(A), A.y)
+set A.z = 7
+set A.x = 8
+print(rx(A), A.y, A.z)
+set A.x = nil
+set A.x = 9
+print(rx(A))
+;; the table grows, and drops what was removed: the entries move
+loop i in 20 {
+    set D["k" ++ to.string(i)] = i
+    set D["k" ++ to.string(i)] = nil
+}
+set D.a = nil
+loop i in 20 { set D["m" ++ to.string(i)] = i }
+print(rx(D), D.b)
+;; writes: another shape, a new field, a value that is a table, a nil
+wx(A, 10) ; wx(B, 11) ; wx(C, 12) ; wx(D, 13)
+print(rx(A), rx(B), rx(C), rx(D))
+wx(A, [1]) ; print(#rx(A)) ; wx(A, 14) ; print(rx(A))
+wx(B, nil) ; print(rx(B), B.y) ; wx(B, false) ; print(rx(B))
+;; the fields of a task, and `tag`
+task T (v) { set pub.y = 0 ; set pub.x = v ; await(false) }
+pin t = spawn T(20)
+pin u = spawn T(21)
+print(rx(t), rx(u), rx(A))
+wx(t, 22)
+print(rx(t), rx(u))
+;; a field given to `$t` in C
+`a_tab_set(A_TABLE_OF($C), a_tagz("x"), a_int(42));`
+print(rx(C))

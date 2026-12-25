@@ -1,0 +1,9 @@
+;; the second import of `mod`, in another module, which reads it too
+val m = import "mod.atm"
+val w = import "wr.atm"
+func go () {
+    val f = \{ m.T[0] + m.K.a }
+    f() + m.unit
+}
+set w.x = 8
+[go = go]

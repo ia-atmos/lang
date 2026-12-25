@@ -1,0 +1,22 @@
+;; a module that is written, or whose table goes elsewhere, is read by its
+;; table
+val a = import "fields/set.atm"
+set a.T = [7, 8, 9]
+print(a.T[1], a.f(1))
+val b = import "fields/alias.atm"
+val c = b
+set c.T = [7, 8, 9]
+print(b.T[1], b.f(1), b.unit)
+set c.unit = 2
+print(b.unit)
+val d = import "fields/fun.atm"
+func change (t) { set t.x = 5 }
+change(d)
+print(d.x, d.y)
+val e = import "fields/ext.atm"
+print(e.x, e.y)
+set e ++= [y = 9, z = 10]
+print(e.x, e.y, e.z)
+val n = import "fields/nat.atm"
+`a_tab_set(A_TABLE_OF($n), a_tagz("x"), a_int(42));`
+print(n.x)

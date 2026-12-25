@@ -1814,6 +1814,8 @@ place in the code, built the first time it is evaluated, and each evaluation
 gives that same table.
 It belongs to the program, as a tag or a string literal: it follows no
 block, and a `pin` only refers to it, as a `val`.
+A field read by the name of the constant, as `K.x`, has no search, and a
+number or a boolean is read as if it was written there.
 
 A constructor with entries computed at run time, as `&[f(), x]` or
 `&[area=area]`, makes a new constant table at each evaluation, which is
@@ -2544,6 +2546,10 @@ print(geo.area(2, 3))   ;; --> 6
 
 The fields of a module are not checked when the program compiles:
 `geo.arae` is `nil`, as with any table.
+
+A name read through its module, as `geo.area`, costs the same as a copy of
+it (`val area = geo.area`), if the program only reads the table: no
+`set geo.x`, and no other name for the table, as `val g = geo`.
 
 `_G` is a table of the program, which every file sees without a
 declaration, and which lives until the program terminates.
@@ -5456,6 +5462,35 @@ spawn Pingu()
 loop on :frame {
     emit :move
     emit :check
+}
+```
+
+An `emit` may also end the task that runs it, and what follows the `emit` in
+that task is lost.
+So an effect that emits to several tasks, one at a time, runs in a task of
+its own, in a pool outside them, and not in a function: the ship below drops
+a bomb that hits all the ships near it, itself too, and the blast goes on
+after its ship ends:
+
+```
+pin ships  = tasks()
+pin blasts = tasks()
+
+task Blast (x) {
+    loop s in ships {
+        if math.abs(s.x - x) < 50 {
+            emit @s :hit                ;; may end who spawned the blast
+        }
+    }
+}
+
+task Ship (x) {
+    set pub.x = x
+    watching :hit {
+        loop on :bomb {
+            spawn @blasts Blast(x)      ;; Blast(x) as a function would
+        }                               ;; stop at the ship itself
+    }
 }
 ```
 

@@ -451,7 +451,31 @@ static int REACH_DEFER = 0;
 static int REACH_OFF = 0;
 static Tk  REACH_TK;
 
+static Expr* lit_strip (Expr* e);
+
+// The reads `t.x` of the program (resolver_fields, below).
+static Expr** FLDS  = NULL;
+static int    NFLDS = 0;
+// the names of `val m = import "f"`
+static Var**  IMPS  = NULL;
+static int    NIMPS = 0;
+
+// The place `t.x` is written, or its value leaves it.
+static void fld_place (Expr* e) {
+    while (e->tag == E_PARENS) {
+        e = e->u.parens.e;
+    }
+    if (e->tag == E_INDEX) {
+        e->place = 1;
+        Expr* t = e->u.index.t;
+        if (t->tag==E_ACC && t->var!=NULL) {
+            t->var->nfld = -1;
+        }
+    }
+}
+
 static void capture (Tk tk, Var* v) {
+    v->nuse++;
     REACH_TK = tk;
     if (v->csym!=NULL || v->global) {
         gref(v);
@@ -1111,6 +1135,14 @@ static void res (Expr* e) {
         case E_INDEX:
             res(e->u.index.t);
             res(e->u.index.idx);
+            if (e->u.index.kind==IDX_EXPR && e->u.index.idx->tag==E_TAG) {
+                FLDS = realloc(FLDS, (NFLDS+1) * sizeof(Expr*));
+                FLDS[NFLDS++] = e;
+                Expr* t = e->u.index.t;
+                if (t->tag==E_ACC && t->var!=NULL && t->var->nfld>=0) {
+                    t->var->nfld++;
+                }
+            }
             if (e->u.index.idx != NULL) {
                 no_ctor(e->u.index.idx, "index");
             }
@@ -1148,6 +1180,9 @@ static void res (Expr* e) {
                     "expression of a thread or of a lock");
             }
             res(e->u.uno.e);
+            if (!strcmp(e->tk.str,"unpin") || !strcmp(e->tk.str,"move")) {
+                fld_place(e->u.uno.e);
+            }
             // `&` of a function written in place: the compiler knows if it
             // is frozen, the check goes to compile time (atmos-lang#82)
             if (!strcmp(e->tk.str,"&")) {
@@ -1404,6 +1439,11 @@ static void res (Expr* e) {
             DCL_STD = NULL;
             if (e->u.dcl.n == 1) {
                 e->vars[0]->init = e->u.dcl.set;
+                Expr* im = lit_strip(e->u.dcl.set);
+                if (kind==V_VAL && im!=NULL && im->tag==E_IMPORT) {
+                    IMPS = realloc(IMPS, (NIMPS+1) * sizeof(Var*));
+                    IMPS[NIMPS++] = e->vars[0];
+                }
             }
             if (e->u.dcl.n==1 && e->u.dcl.set!=NULL &&
                 e->u.dcl.set->tag==E_PROTO)
@@ -1441,6 +1481,7 @@ static void res (Expr* e) {
                 REACH_OFF++;
                 res(dst);
                 REACH_OFF--;
+                fld_place(dst);
                 // a `pin var` may be assigned: it owns the new value,
                 // and releases the old one
                 if (dst->tag==E_ACC && dst->var->kind==V_PIN &&
@@ -1629,6 +1670,8 @@ static void res (Expr* e) {
 
         case E_IMPORT: {
             Mod* m = &MODS[e->u.import.mod];
+            m->nimp++;
+            m->nread += isvoid;
             if (e->u.import.blk == NULL) {
                 // a module imported before: its value
                 e->var = m->var;
@@ -2116,4 +2159,178 @@ int resolver_globals (int mod, Var*** vs) {
     }
     *vs = l;
     return n;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// FIELDS KNOWN AT COMPILE TIME
+///////////////////////////////////////////////////////////////////////////////
+
+// `m.x`, of `val m = import "f"`, is the name `x` of the module, read with
+// no search, when the table of the module is only read: in the whole
+// program, each import of it is a `val` whose uses are all `m.x`, or its
+// value is ignored. A `set m.x`, `val n = m`, or `$m` in a native keeps
+// the table.
+//
+// `K.x`, of `val K = &[...]`, is its literal, or is read at the entry where
+// the constructor puts it (`a_index_at`, which checks the entry). So is
+// a field of a module that is not a name.
+
+// A literal table that an expression is known to give. `konst`: it is a
+// constant, as what is written inside it. `fixed`: the table of a module
+// that is only read.
+typedef struct Lit {
+    Expr* t;
+    int   konst;
+    int   fixed;
+} Lit;
+
+static Expr* lit_strip (Expr* e) {
+    while (e != NULL) {
+        if (e->tag == E_PARENS) {
+            e = e->u.parens.e;
+        } else if (e->tag == E_TAGGED) {
+            e = e->u.tagged.e;
+        } else if (e->tag==E_UNO && !strcmp(e->tk.str,"&")) {
+            e = e->u.uno.e;
+        } else {
+            break;
+        }
+    }
+    return e;
+}
+
+// A name that holds one value from its declaration on.
+static int lit_name (Var* v) {
+    return v!=NULL && v->csym==NULL && (v->kind==V_VAL || v->kind==V_PIN) &&
+           !v->pmut && !v->env;
+}
+
+// Position in the constructor `t` of the last entry `[x=...]`, and in
+// `ent` its place among the entries with keys. -1 if there is none, or if
+// a key is computed, which may be the same one.
+static int lit_find (Expr* t, const char* x, int* ent) {
+    int ret = -1;
+    int n   = 0;
+    for (int i=0; i<t->u.table.vs.n; i++) {
+        Expr* k = t->u.table.ks.v[i];
+        if (k == NULL) {
+            continue;
+        }
+        if (k->tag != E_TAG) {
+            return -1;
+        }
+        if (!strcmp(k->tk.str, x)) {
+            if (ret >= 0) {
+                return -1;
+            }
+            ret  = i;
+            *ent = n;
+        }
+        n++;
+    }
+    return ret;
+}
+
+static int mod_fixed (Mod* m) {
+    return m->nread == m->nimp;
+}
+
+static Lit lit_of (Expr* e, int depth) {
+    Lit no = { NULL, 0, 0 };
+    e = lit_strip(e);
+    if (e==NULL || depth>16) {
+        return no;
+    }
+    switch (e->tag) {
+        case E_TABLE:
+            return (Lit) { e, e->u.table.konst, 0 };
+        case E_ACC:
+            return lit_name(e->var) ? lit_of(e->var->init, depth+1) : no;
+        case E_IMPORT: {
+            Mod* m = &MODS[e->u.import.mod];
+            if (m->var == NULL) {
+                return no;
+            }
+            Lit l = lit_of(m->var->init, depth+1);
+            // the table itself, and not another name of it
+            Expr* t = lit_strip(m->var->init);
+            l.fixed = (t==l.t && mod_fixed(m));
+            return l;
+        }
+        case E_INDEX: {
+            if (e->u.index.kind!=IDX_EXPR || e->u.index.idx->tag!=E_TAG) {
+                return no;
+            }
+            Lit l = lit_of(e->u.index.t, depth+1);
+            int n;
+            int i = (l.t == NULL) ? -1 :
+                lit_find(l.t, e->u.index.idx->tk.str, &n);
+            if (i < 0) {
+                return no;
+            }
+            Lit r = lit_of(l.t->u.table.vs.v[i], depth+1);
+            // `[...]` written inside `&[...]` is a constant too
+            r.konst = r.konst || l.konst;
+            return r;
+        }
+        default:
+            return no;
+    }
+}
+
+// A number or a boolean, which may take the place of the read.
+static int lit_value (Expr* e) {
+    return e->tag==E_NUM || e->tag==E_BOOL ||
+           (e->tag==E_UNO && !strcmp(e->tk.str,"-") && e->u.uno.e->tag==E_NUM);
+}
+
+static void fld_known (Expr* e) {
+    Lit l = lit_of(e->u.index.t, 0);
+    // only of a constant, or of a module
+    Expr* b = lit_strip(e->u.index.t);
+    int mod = (b->tag==E_ACC && lit_name(b->var) && b->var->init!=NULL &&
+               lit_strip(b->var->init)->tag==E_IMPORT);
+    if (l.t==NULL || !(l.konst || l.fixed || mod)) {
+        return;
+    }
+    int n;
+    int i = lit_find(l.t, e->u.index.idx->tk.str, &n);
+    if (i < 0) {
+        return;
+    }
+    Expr* v = l.t->u.table.vs.v[i];
+    Expr* x = NULL;
+    if ((l.konst || l.fixed) && lit_value(v)) {
+        x = v;
+    } else if (l.fixed && mod && v->tag==E_ACC && v->var!=NULL &&
+               v->var->global && lit_name(v->var))
+    {
+        x = v;
+    }
+    if (x == NULL) {
+        e->ent1 = n + 1;
+        return;
+    }
+    // the node becomes the literal or the name, in its line
+    Tk tk = x->tk;
+    tk.file = e->tk.file;
+    tk.lin  = e->tk.lin;
+    e->tag  = x->tag;
+    e->tk   = tk;
+    e->u    = x->u;
+    e->var  = x->var;
+}
+
+void resolver_fields (void) {
+    for (int i=0; i<NIMPS; i++) {
+        Var* v = IMPS[i];
+        MODS[lit_strip(v->init)->u.import.mod].nread += (v->nuse == v->nfld);
+    }
+    // the reads inside others come first: `m.K.x`
+    for (int i=0; i<NFLDS; i++) {
+        // (a node may be in two places of the tree)
+        if (FLDS[i]->tag==E_INDEX && !FLDS[i]->place) {
+            fld_known(FLDS[i]);
+        }
+    }
 }

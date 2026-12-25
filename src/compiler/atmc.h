@@ -93,6 +93,10 @@ typedef struct Mod {
     const char* name;
     // resolver: the variable with the value of the module (`$mod`)
     struct Var* var;
+    // resolver: the imports of it, and those that only read its names,
+    // `m.x`, or that ignore its value
+    int nimp;
+    int nread;
 } Mod;
 extern Mod MODS[FILES_MAX];
 extern int NMODS;
@@ -296,6 +300,10 @@ struct Expr {
     Proto* proto;
     // labels: the label that names this statement, plus one (0: none)
     int   lab1;
+    // resolver, of `t.x`: the entry of `x` in the literal of `t`, plus
+    // one (0: unknown), and if it is a place that is written
+    int   ent1;
+    int   place;
     union {
         struct { Expr* t; IdxKind kind; Expr* idx; }    index;
         // positional entries have a NULL key
@@ -447,6 +455,9 @@ struct Var {
     // its declaration was reported as a hiding (sdl-snxkx finding 40)
     int     bad;
     int     redef;
+    // every use of it, and those that only read a field of it, `v.x`
+    int     nuse;
+    int     nfld;
     // mutable and captured by a closure: lives in a shared box
     int     boxed;
     // a `pin` that is captured, and one that is assigned: when both,
@@ -557,6 +568,11 @@ struct Proto {
 // Binds every access to its declaration and checks assignments.
 // Returns the top-level variables of the main chunk.
 Var** resolver_main (Expr* prog, int* n);
+
+// The reads `t.x` that are known at compile time: the names of a module,
+// and the fields of a constant table. After `labels_main`, whose errors
+// are of the program as it is written.
+void resolver_fields (void);
 
 // Top-level variables of a module, in order.
 int resolver_globals (int mod, Var*** vs);

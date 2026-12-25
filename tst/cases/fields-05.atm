@@ -1,0 +1,6 @@
+;; a thread reads the names of a frozen module, and its constants
+val m = &import "fields/frz.atm"
+task T () {
+    print(thread () { m.f(2) + m.K.a + m.K.t.b + m.unit })
+}
+await T()

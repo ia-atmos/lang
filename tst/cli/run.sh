@@ -286,5 +286,44 @@ printf '```:prelude.c\nint cd5 (void);\n```\nprint(`:number.integer cd5()`)\n' >
 echo '[ cc=[src=["cd5.c"]] ]' > cd5.cfg
 cdiag 0 - cd5
 
+# `m.x` and the fields of a constant, read at compile time: the C has no
+# search for them, unless the module is written
+cemit () {      # <how many reads by search> <by entry> <file>
+    rm -rf ce
+    "$ATMOS" --emit=c:ce "$3" > /dev/null 2>&1
+    local a b
+    a=$(grep -c 'a_index(\|a_index_site(' ce/main.c)
+    b=$(grep -c 'a_index_at(' ce/main.c)
+    if [ "$a $b" == "$1 $2" ]; then
+        pass=$((pass+1))
+    else
+        fail=$((fail+1))
+        echo "FAIL: --emit=c $3 : $a reads by search and $b by entry (expected $1 and $2)"
+    fi
+}
+cat > fm.atm <<'ATM'
+val T = []
+func f () { 1 }
+val K = &[a = 1, s = "x"]
+[T = T, f = f, K = K, unit = 10, g = func () { 2 }]
+ATM
+cp fm.atm fw.atm
+cat > fd1.atm <<'ATM'
+val m = import "fm.atm"
+print(m.T, m.f(), m.K, m.unit, m.K.a)
+ATM
+cemit 0 0 fd1
+cat > fd2.atm <<'ATM'
+val m = import "fm.atm"
+print(m.g(), m.K.s)
+ATM
+cemit 0 2 fd2
+cat > fd3.atm <<'ATM'
+val m = import "fw.atm"
+set m.T = 1
+print(m.T, m.other)
+ATM
+cemit 1 1 fd3
+
 echo "pass=$pass fail=$fail"
 [ $fail -eq 0 ]

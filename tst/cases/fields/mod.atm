@@ -1,0 +1,14 @@
+;; the module of fields-01 to 03: only read
+val T   = [10, 20, 30]
+pin P   = [n = 1]
+val K   = &[a = 1, b = -2, c = "txt", d = :tag, e = true, f = [x = 5, y = &[z = 6]], a2 = nil, g = 7]
+func f (i) { T[i] }
+func set_t (i, v) { set T[i] = v }
+var n   = 0
+func inc () { set n = n + 1 ; n }
+task Tsk (x) { val e = await :go ; print("task", x, e) }
+
+[
+    T = T, P = P, K = K, f = f, set_t = set_t, n = n, inc = inc, Tsk = Tsk,
+    unit = 65536, neg = -3, sum = 1 + 1, g = func (x) { x * 2 },
+]
