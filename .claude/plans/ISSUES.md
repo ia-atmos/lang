@@ -2650,7 +2650,8 @@ of a program does not change:
    key). So is a field of a module that is not a name.
 3. Each other `t.x`, read or set, remembers the entry of its last hit, in 2
    bytes, and checks the key there (`a_index_site`, A_SITES). Off on the
-   boards, until env-pico measures the RAM (-DA_SITES=1), and with threads.
+   boards (not measured on a board; -DA_SITES=1 turns it on), and with
+   threads.
 
 doom, demo3 with no drawing, in instructions: 15,152 M before, 13,491 M with
 1 and 2 (-11.0%), 11,034 M with the three (-27.2%); 3465 places, 7 KB. Its
