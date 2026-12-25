@@ -243,6 +243,8 @@ typedef struct Const {
 typedef struct COut {
     Const* ks;
     int    kn;
+    // the places `t.x`, each with its entry in `atm_S`
+    int nsites;
     Buf    decls;
     Buf    funcs;
     Var**  exts;
@@ -290,6 +292,7 @@ static const char* lin_c (int lin) {
 
 #define KS    (OUTS[CUR].ks)
 #define KN    (OUTS[CUR].kn)
+#define NSITES (OUTS[CUR].nsites)
 #define DECLS (OUTS[CUR].decls)
 #define FUNCS (OUTS[CUR].funcs)
 
@@ -1241,6 +1244,9 @@ static Opnd gen_index (Unit* u, Expr* e) {
             if (e->ent1 > 0) {
                 out_try(u, "a_index_at(&%s, %s, %s, %d)", d.c, t.c, k.c,
                     e->ent1-1);
+            } else if (e->u.index.idx->tag == E_TAG) {
+                out_try(u, "a_index_site(&%s, %s, %s, &atm_S[%d])", d.c, t.c,
+                    k.c, NSITES++);
             } else {
                 out_try(u, "a_index(&%s, %s, %s)", d.c, t.c, k.c);
             }
@@ -2146,7 +2152,12 @@ static void gen_assign_x (Unit* u, Loc l, Opnd v) {
     }
     switch (l.e->u.index.kind) {
         case IDX_EXPR:
-            out_try(u, "a_setindex(%s, %s, %s)", l.t.c, l.k.c, v.c);
+            if (l.e->u.index.idx->tag == E_TAG) {
+                out_try(u, "a_setindex_site(%s, %s, %s, &atm_S[%d])", l.t.c,
+                    l.k.c, v.c, NSITES++);
+            } else {
+                out_try(u, "a_setindex(%s, %s, %s)", l.t.c, l.k.c, v.c);
+            }
             opnd_rel(u, l.k);
             break;
         case IDX_LAST:
@@ -4489,6 +4500,11 @@ static char* unit_c (int mod, const char* main) {
             quote(KS[i].s,KS[i].len), KS[i].len));
     }
     buf_add(&c, "}\n\n");
+
+    // the entries that each `t.x` remembers (A_SITES)
+    if (NSITES > 0) {
+        buf_add(&c, xfmt("A_SITES_DCL(%d)\n\n", NSITES));
+    }
 
     // functions and tasks
     buf_add(&c, DECLS.s ? DECLS.s : "");

@@ -40,6 +40,23 @@
 #endif
 #endif
 
+// A_SITES: each `t.x` of the program remembers the entry where it found
+// `x`, in 2 bytes of RAM (`a_index_site`). Not on the boards, where the RAM
+// is short, nor with threads, which run the same code at once. A build may
+// choose, with -DA_SITES=0 or 1.
+#if !defined(A_SITES)
+#if defined(ATM_THREAD) || defined(ESP_PLATFORM) || defined(PICO_ON_DEVICE) || \
+    defined(PICO_BOARD) || !(defined(__unix__) || defined(__APPLE__) || \
+    defined(_WIN32) || defined(__EMSCRIPTEN__))
+#define A_SITES 0
+#else
+#define A_SITES 1
+#endif
+#endif
+#if A_SITES && defined(ATM_THREAD)
+#error "A_SITES : not with atm=[thread]"
+#endif
+
 // The state of an interpreter (the value stack, the line, the pending
 // error...) is one per thread with ATM_THREAD (`A_TLS`), and one for the
 // whole program without it.
@@ -2240,6 +2257,56 @@ static inline AStatus a_setindex (AVal t, AVal k, AVal v) {
     }
     return a_setindex_x(t, k, v);
 }
+
+#if A_SITES
+// t.x, by the entry `*c`, where this place of the program found `x` before:
+// in this table, or in another one with the same constructor. The entry is
+// checked, so that `*c` may be anything.
+typedef uint16_t ASite;
+
+// The general cases: a search, which updates `*c`.
+AStatus a_index_find (AVal* dst, AVal t, AVal k, ASite* c);
+AStatus a_setindex_find (AVal t, AVal k, AVal v, ASite* c);
+
+static inline AVal* a_site_place (ATab* t, AVal k, uint32_t i) {
+    if (i<t->en && t->ents[i].k.u.o==k.u.o && t->ents[i].k.type==k.type &&
+        t->ents[i].v.type!=A_NIL)
+    {
+        return &t->ents[i].v;
+    }
+    return NULL;
+}
+
+static inline AStatus a_index_site (AVal* dst, AVal t, AVal k, ASite* c) {
+    if (t.type==A_TABLE && !a_is_fin(t)) {
+        AVal* p = a_site_place(A_TABLE_OF(t), k, *c);
+        if (p != NULL) {
+            a_cpy(dst, *p);
+            return A_OK;
+        }
+    }
+    return a_index_find(dst, t, k, c);
+}
+
+// as `a_setindex`
+static inline AStatus a_setindex_site (AVal t, AVal k, AVal v, ASite* c) {
+    if (t.type==A_TABLE && v.type>=A_BOOLEAN && v.type<A_TAG &&
+        !A_TABLE_OF(t)->slow) {
+        AVal* p = a_site_place(A_TABLE_OF(t), k, *c);
+        if (p!=NULL && !A_DYN(*p)) {
+            a_set(p, v);
+            return A_OK;
+        }
+    }
+    return a_setindex_find(t, k, v, c);
+}
+
+#define A_SITES_DCL(n) static ASite atm_S[n];
+#else
+#define a_index_site(d,t,k,c)    a_index(d, t, k)
+#define a_setindex_site(t,k,v,c) a_setindex(t, k, v)
+#define A_SITES_DCL(n)
+#endif
 
 // Birth: an unpinned value that is being constructed takes its floor from
 // the values it is born with (the fields of a constructor, the

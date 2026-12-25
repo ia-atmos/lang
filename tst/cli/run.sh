@@ -292,7 +292,7 @@ cemit () {      # <how many reads by search> <by entry> <file>
     rm -rf ce
     "$ATMOS" --emit=c:ce "$3" > /dev/null 2>&1
     local a b
-    a=$(grep -c 'a_index(' ce/main.c)
+    a=$(grep -c 'a_index(\|a_index_site(' ce/main.c)
     b=$(grep -c 'a_index_at(' ce/main.c)
     if [ "$a $b" == "$1 $2" ]; then
         pass=$((pass+1))

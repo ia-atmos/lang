@@ -551,6 +551,64 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
     return A_OK;
 }
 
+#if A_SITES
+// The entry of `k`, a tag, which `*c` remembers. -1: none.
+static int32_t site_find (ATab* t, AVal k, ASite* c) {
+    if (t->elive == 0) {
+        return -1;
+    }
+    int32_t e = t->idx[probe(t, k)];
+    if (e==EMPTY || t->ents[e].v.type==A_NIL) {
+        return -1;
+    }
+    if (e <= UINT16_MAX) {
+        *c = e;
+    }
+    return e;
+}
+
+// The fields of a task are a table (see a_index_x).
+static int site_task (AVal* t) {
+    if (t->type!=A_XTASK || a_is_dead(*t) ||
+        A_TASK_OF(*t)->fields.type!=A_TABLE)
+    {
+        return 0;
+    }
+    *t = A_TASK_OF(*t)->fields;
+    return 1;
+}
+
+AStatus a_index_find (AVal* dst, AVal t, AVal k, ASite* c) {
+    if (site_task(&t)) {
+        return a_index_site(dst, t, k, c);
+    }
+    if (t.type==A_TABLE && !a_is_fin(t)) {
+        int32_t e = site_find(A_TABLE_OF(t), k, c);
+        if (e >= 0) {
+            a_cpy(dst, A_TABLE_OF(t)->ents[e].v);
+            return A_OK;
+        }
+    }
+    return a_index_x(dst, t, k);
+}
+
+AStatus a_setindex_find (AVal t, AVal k, AVal v, ASite* c) {
+    if (site_task(&t)) {
+        return a_setindex_site(t, k, v, c);
+    }
+    if (t.type==A_TABLE && !A_TABLE_OF(t)->slow &&
+        v.type>=A_BOOLEAN && v.type<A_TAG)
+    {
+        int32_t e = site_find(A_TABLE_OF(t), k, c);
+        if (e>=0 && !A_DYN(A_TABLE_OF(t)->ents[e].v)) {
+            a_set(&A_TABLE_OF(t)->ents[e].v, v);
+            return A_OK;
+        }
+    }
+    return a_setindex_x(t, k, v);
+}
+#endif
+
 static AStatus check (AVal t);
 
 AStatus a_out_tab (AVal t, AVal k, AVal v) {

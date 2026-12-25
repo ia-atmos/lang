@@ -5465,6 +5465,35 @@ loop on :frame {
 }
 ```
 
+An `emit` may also end the task that runs it, and what follows the `emit` in
+that task is lost.
+So an effect that emits to several tasks, one at a time, runs in a task of
+its own, in a pool outside them, and not in a function: the ship below drops
+a bomb that hits all the ships near it, itself too, and the blast goes on
+after its ship ends:
+
+```
+pin ships  = tasks()
+pin blasts = tasks()
+
+task Blast (x) {
+    loop s in ships {
+        if math.abs(s.x - x) < 50 {
+            emit @s :hit                ;; may end who spawned the blast
+        }
+    }
+}
+
+task Ship (x) {
+    set pub.x = x
+    watching :hit {
+        loop on :bomb {
+            spawn @blasts Blast(x)      ;; Blast(x) as a function would
+        }                               ;; stop at the ship itself
+    }
+}
+```
+
 An event that is a [pinned value](#pin), or that holds one, can only reach
 tasks that live inside the block of the value.
 Otherwise, a task could keep the event after the block reclaims it.
