@@ -817,6 +817,63 @@ task Pisca (txt) {
 }
 ```
 
+### An effect that may hit who causes it is a task of its own (doom #129, the author, 2026-12-25)
+
+- Id: `effect-task`
+- Rule: SHOULD. An effect that emits to several tasks, and may end the one that causes it, runs in a task of a pool outside that one, not in a function called by it.
+- Signal: review only
+- Exceptions: a single `emit` to all of them (`emit @ships :hit`) reaches all, also when it ends who emits; nothing follows it.
+
+An `emit` that ends the task that runs it ends it there: the rest of its
+reaction is lost, in silence. In doom, a rocket fired at a wall kills who
+fires it, and the explosion stopped before it hurt the others. The ship B
+below drops a bomb with A and C near it: with a function, A and B die, and
+C escapes; with a task, the three die.
+
+```
+;; not
+func blast (x) {
+    loop s in ships {
+        if math.abs(s.x - x) < 50 {
+            emit @s :hit                ;; may end who called blast
+        }
+    }
+}
+
+task Ship (x) {
+    set pub.x = x
+    watching :hit {
+        loop on :bomb {
+            blast(x)
+        }
+    }
+}
+
+;; but
+pin blasts = tasks()                    ;; outside the ships
+
+task Blast (x) {
+    loop s in ships {
+        if math.abs(s.x - x) < 50 {
+            emit @s :hit
+        }
+    }
+}
+
+task Ship (x) {
+    set pub.x = x
+    watching :hit {
+        loop on :bomb {
+            spawn @blasts Blast(x)
+        }
+    }
+}
+```
+
+What the effect gives back comes in a field of its task (`pub.r`). A task
+enters its pool only when its first step ends, so a loop over `blasts` does
+not see the one that runs.
+
 ### What follows a state change goes in `:enter` (env-ray#49)
 
 - Id: `enter-after-state`
