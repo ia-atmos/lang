@@ -1,0 +1,3 @@
+val K = &[a = 1, t = [b = 10]]
+func f (x) { x * K.a * 100 }
+&[K = K, f = f, unit = 1000]

@@ -1238,7 +1238,12 @@ static Opnd gen_index (Unit* u, Expr* e) {
     switch (e->u.index.kind) {
         case IDX_EXPR: {
             Opnd k = gen_expr(u, e->u.index.idx);
-            out_try(u, "a_index(&%s, %s, %s)", d.c, t.c, k.c);
+            if (e->ent1 > 0) {
+                out_try(u, "a_index_at(&%s, %s, %s, %d)", d.c, t.c, k.c,
+                    e->ent1-1);
+            } else {
+                out_try(u, "a_index(&%s, %s, %s)", d.c, t.c, k.c);
+            }
             opnd_rel(u, k);
             break;
         }
@@ -2864,8 +2869,11 @@ static int inl_plain (Expr* fn, Expr* e) {
             if (v==NULL || v->boxed) {
                 return 0;
             }
+            // the name of another module is a constant of this one (`m.x`,
+            // resolver_fields)
             return inl_par(fn,v) || v->csym!=NULL ||
-                (v->global && (NMODS==1 || v->mod==CUR));
+                (v->global && (NMODS==1 || v->mod==CUR ||
+                               (!v->env && v->kind!=V_VAR && !v->pmut)));
         }
         case E_PARENS:
             return inl_plain(fn, e->u.parens.e);

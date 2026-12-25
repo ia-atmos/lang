@@ -1,0 +1,4 @@
+;; a constant is not written by its field
+val K = &[a = 1]
+print(K.a)
+set K.a = 2

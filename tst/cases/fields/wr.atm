@@ -1,0 +1,3 @@
+;; one importer reads it, and the other writes into it
+val x = 1
+[x = x]

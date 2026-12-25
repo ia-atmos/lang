@@ -1,0 +1,6 @@
+;; at the end of the program, the names of a module are void in a defer of
+;; it, by the table or not
+val m = import "fields/mod.atm"
+import "fields/end.atm"
+defer { print("main", m.T[0], m.K.a) }
+print("end")

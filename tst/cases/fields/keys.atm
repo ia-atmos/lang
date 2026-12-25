@@ -1,0 +1,4 @@
+val x = 1
+val y = 2
+val k = :x
+[x = x, .[k] = 3, y = y]

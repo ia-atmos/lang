@@ -1,0 +1,16 @@
+;; an unpin takes the value out of the table; two importers, one of which
+;; writes; keys computed or given twice
+val u = import "fields/unp.atm"
+do {
+    pin v = unpin u.P
+    print(v.n)
+}
+print(u.P)
+val w = import "fields/wr.atm"
+print(w.x)
+val k = import "fields/keys.atm"
+print(k.x, k.y)
+val K = &[x = 1, x = 2]
+print(K.x)
+val i = import "fields/in.atm"
+print(i.go(), w.x)

@@ -2210,6 +2210,21 @@ static inline AStatus a_index (AVal* dst, AVal t, AVal k) {
     return a_index_x(dst, t, k);
 }
 
+// t.x: `x` is expected at the entry `i`, where the constructor of `t` puts
+// it: a constant table, or the table of a module.
+static inline AStatus a_index_at (AVal* dst, AVal t, AVal k, uint32_t i) {
+    if (t.type==A_TABLE && !a_is_fin(t)) {
+        ATab* x = A_TABLE_OF(t);
+        if (i<x->en && x->ents[i].k.u.o==k.u.o &&
+            x->ents[i].k.type==k.type && x->ents[i].v.type!=A_NIL)
+        {
+            a_cpy(dst, x->ents[i].v);
+            return A_OK;
+        }
+    }
+    return a_index_x(dst, t, k);
+}
+
 // t[k] = v: a number or a boolean that replaces a value that is not a
 // table or a task is written here: there is nothing to check, to hold
 // or to retire, and the shape of the table does not change.

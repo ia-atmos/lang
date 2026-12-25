@@ -1,0 +1,24 @@
+;; names of a module and fields of constants, read at compile time: the
+;; same values as by the table
+val m = import "fields/mod.atm"
+func acc (i) { m.T[i] }
+print(m.T[1], acc(2), m.f(0), m.unit, m.neg, m.sum, m.g(4))
+m.set_t(1, 99)
+set m.T[2] = 77
+set m.P.n = m.P.n + 1
+print(m.T[1], acc(2), m.P.n)
+;; a `var` is copied to the table: it does not change there
+m.inc() ; m.inc()
+print(m.n, m.inc())
+;; a name that the module does not give
+print(m.other, m.K.other)
+;; constants
+print(m.K.a, m.K.b, m.K.c, m.K.d, m.K.e, m.K.f.x, m.K.f.y.z, m.K.a2, m.K.g)
+val L = &[one = 1, two = [t = 2]]
+print(L.one, L.two.t, L.one + L.two.t)
+do {
+    pin J = :Tag &[v = 3, w = -4]
+    print(J.v, J.w, tag(J))
+}
+pin t = spawn m.Tsk(m.K.d)
+emit @t :go

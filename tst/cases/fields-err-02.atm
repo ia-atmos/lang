@@ -1,0 +1,3 @@
+;; the errors are of the values
+val m = import "fields/mod.atm"
+print(m.K.a.b)

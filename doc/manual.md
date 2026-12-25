@@ -1814,6 +1814,8 @@ place in the code, built the first time it is evaluated, and each evaluation
 gives that same table.
 It belongs to the program, as a tag or a string literal: it follows no
 block, and a `pin` only refers to it, as a `val`.
+A field read by the name of the constant, as `K.x`, has no search, and a
+number or a boolean is read as if it was written there.
 
 A constructor with entries computed at run time, as `&[f(), x]` or
 `&[area=area]`, makes a new constant table at each evaluation, which is
@@ -2544,6 +2546,10 @@ print(geo.area(2, 3))   ;; --> 6
 
 The fields of a module are not checked when the program compiles:
 `geo.arae` is `nil`, as with any table.
+
+A name read through its module, as `geo.area`, costs the same as a copy of
+it (`val area = geo.area`), if the program only reads the table: no
+`set geo.x`, and no other name for the table, as `val g = geo`.
 
 `_G` is a table of the program, which every file sees without a
 declaration, and which lives until the program terminates.
