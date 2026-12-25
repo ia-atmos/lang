@@ -2638,3 +2638,27 @@ No program of the 19 ports has one of the three; env-sdl env.atm:434 gives a
 warning (format-truncation), which the suites over env-sdl that compare
 stderr will see: MIGRATE 9o. Cases in tst/cli. Merged on the author's "sim"
 (69b00c83); gate 96/96, TSan 18/18.
+
+## 2026-12-25: Reads of fields with no search (from doom)
+Branches `static-fields` (242983d7) and `site-cache` (346c63b3), the meaning
+of a program does not change:
+1. `m.x`, of `val m = import "f"`, reads the variable of the module, when the
+   whole program only reads the table: no `set m.x`, no `unpin m.x`, no other
+   name for it, no `$m` in a native.
+2. `K.x`, of a literal `&[...]`, is its number or its boolean, or is read at
+   the entry where the constructor puts it (`a_index_at`, which checks the
+   key). So is a field of a module that is not a name.
+3. Each other `t.x`, read or set, remembers the entry of its last hit, in 2
+   bytes, and checks the key there (`a_index_site`, A_SITES). Off on the
+   boards, until env-pico measures the RAM (-DA_SITES=1), and with threads.
+
+doom, demo3 with no drawing, in instructions: 15,152 M before, 13,491 M with
+1 and 2 (-11.0%), 11,034 M with the three (-27.2%); 3465 places, 7 KB. Its
+75 tests pass. No static guess for the other tables (0.3%).
+Cases fields-01 to 06, err-01, 02, and tst/cli. Manual: Import, constants,
+and, in Emit, the effect in a task of an outer pool (idiom effect-task).
+Merged on the author's "Sim"; gate 96/96, TSan with no warnings.
+
+The case thread-84 depends on the time: the thread may end between the
+`await` and the `until`, and `seen` is then 3 or 4 (4 of 220 runs under
+TSan, also without the change). To fix: read the count and `done` in one lock.
