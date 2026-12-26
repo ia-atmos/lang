@@ -457,3 +457,35 @@ to be read again at the source before it is cited.
       through `to.tag`, export tables kept by hand.
 - Note: the ports cited are on `lang-next`; the paper must say which
   version of the language it describes (`toggle` became `mute`).
+
+## I. pico-lessmilk: JavaScript against Atmos (2026-12-26)
+
+Sent by the session of `pico-lessmilk` (session_011eECohLm4zty7zj837Suf4)
+at the request of the author, as information: no change to the paper
+asked. Not read at the source yet. It mentions drafts of the papers in
+`fsantanna/papers` (`b51ad70`), which this session has not seen.
+
+- Source: `ia-atmos/pico-lessmilk` `87e0f9f`, `README.md`, "The code:
+  JavaScript and Atmos" (table, definition of each measure, a pair of
+  examples per measure, still to be reviewed by the author);
+  `Run/README.md` (the rule of tokens); `js/` (the JavaScript, cleaned).
+- Another port than `ray-lessmilk`: over `env-pico`, with a small `kit`
+  of tasks like those of Phaser, left out of the count as Phaser is.
+  Five games done (Run, War, Jump, Rabbits, City; City not reviewed
+  with the author), seven to do.
+- Sums of the five, JavaScript to Atmos: tokens 4588 to 4509 (-2%;
+  with data 6737 to 6699); lines 625 to 666 (+7%; with data 813 to
+  845); control variables 21 to 1; conditions 46 to 15 (46 to 29 with
+  `until`); names read in conditions that live the whole match 64 to
+  22; functions per variable 1.7 to 1.4, variables in more than one
+  function 45% to 26%; manual operations of lifetime 30 to 0; callbacks
+  23 to 2.
+- Not comparable with `ray-lessmilk` (tokens -19%, lines +12%, control
+  45 to 0): other games, rule of tokens, cleaned JavaScript, data out,
+  other libraries. Its suggestion, which this session shares: in
+  Lessmilk, argue from structure (control, conditions, lifetime,
+  callbacks), not from size.
+- Limits: five small games; the counts of control, conditions, and
+  lifetime are a classification by that session; no CPU nor memory.
+- Bears on Q2 (how the code changes) and Q1 (the pairs of examples);
+  "functions per variable" is close to the scattering of Q4.
