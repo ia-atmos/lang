@@ -1,0 +1,34 @@
+;; the dots of Connected (pico-lessmilk): the two forms together, with the pool in
+;; a plain block, and a function that reads `pub`
+task Tween (r, v) { loop on 100ms { set r.y += 1 ; until r.y >= v } }
+task Dot (lin, delay) {
+    val func y () { pub.lin * 2 }
+    set pub = [lin=lin, rect=[x=0, y=0, w=9]]
+    set pub.rect.y = y()
+    spawn {
+        pin falls = tasks(1)
+        loop _, n on :fall {
+            set pub.lin += n
+            spawn @falls {
+                loop {
+                    until pub.rect.y == y()
+                    await 100ms
+                    await Tween(pub.rect, y())
+                }
+            }
+        }
+    }
+    pin _ = if delay {
+        set pub.rect.w = 0
+        spawn { await(delay) ; set pub.rect.w = 9 }
+    }
+    loop on :show { print(pub.lin, pub.rect.y, pub.rect.w) }
+}
+pin dots = tasks()
+spawn @dots Dot(1, 150ms)
+spawn @dots Dot(5)
+emit :show
+emit :fall, 1
+emit :fall, 1
+await(2s)
+emit :show
