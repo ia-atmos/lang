@@ -2664,3 +2664,20 @@ The case thread-84 depends on the time: the thread may end between the
 `await` and the `until`, and `seen` is then 3 or 4 (4 of 220 runs under
 TSan, also without the change). Fixed on 2026-12-25: the count and `done` are
 read in one lock.
+
+## 2026-12-27: A spawn block in a pool, and as the value of a block (from pico-lessmilk)
+Branch `spawn-block` (0d3fe410). Both forms promote the block to a task, as
+`pin t = spawn {...}`, with `pub` as its owner:
+1. `spawn @p {...}`, also with a tag: the task, or nil if the pool is full.
+2. `pin t = if c { <...> ; spawn {...} }`, also in a `do` or a `match`. With a
+   `val`, or no holder, it is an error as before.
+
+The author's choices: (a) the block is part of its task, so the pool must be
+inside that task, also when the block does not name `pub`; if not, the spawn
+raises `invalid spawn : the pool is outside the task of the block; use a named
+task`. It is a run-time error, since the pool may be an argument, and in a
+function the task is the one of the caller. (b) `[a = spawn {...}]` and
+`f(spawn {...})`, which were a silent nil, are the compile error `invalid spawn
+: a spawn block has no value; use a named task`; no port has one.
+MIGRATE 9p. Cases spawn-block-01 to 06, err-01 to 10. Merged on the author's
+"sim, merge do spawn-block quando os testes passarem"; gate 96/96, TSan 18/18.
