@@ -1,9 +1,9 @@
-;; a function writes the `pub` of an owner that its block took
-pin ts = tasks()
-func wr () { set pub = [z=1] }
-do {
-    val T = task () { spawn @ts { loop on :go { print("w") ; wr() } } ; await(:end) }
-    pin t = spawn T()
-    emit :go
+;; the same, with the pool as an argument, and `pub` in a function inside
+task T (ps) {
+    set pub.x = 7
+    spawn @ps { val f = \{ pub.x } ; await(:go) ; print(f()) }
+    await(:end)
 }
+pin out = tasks()
+pin t = spawn T(out)
 emit :go

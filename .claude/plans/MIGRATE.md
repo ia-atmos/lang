@@ -504,9 +504,9 @@ natives is no longer compiled with `-w`.
 
 ## 9p. A block as a task in a pool, or as the value of a block (spawn-block, 2026-12-27)
 
-No edit is needed: both were compile errors. What a port may simplify, in
-both cases with `pub` as the owner, so that a copy as `val me = pub`, made
-only for the task, goes too:
+One new compile error, item 3. The two new forms were compile errors: no
+edit is needed. What a port may simplify, in both cases with `pub` as the
+owner, so that a copy as `val me = pub`, made only for the task, goes too:
 
 1. `spawn @p (task () {...}) ()` to `spawn @p {...}`, also with a tag
    (`spawn @p :L {...}`). Not if the task uses a `pub` of its own. Pattern:
@@ -516,8 +516,14 @@ only for the task, goes too:
 2. `pin t = if c { <...> ; spawn {...} }`, also in a `do` or a `match`, where
    a named task was written only to be the value.
 
-The text of the error with a `val` changes: `hold it with a 'pin' or a pool`,
-which was `use a named task`.
+3. A `spawn {...}` as a field or an argument (`pin t = [a = spawn {...}]`)
+   is a compile error (`invalid spawn : a spawn block has no value; use a
+   named task`); it was a silent `nil`. No port has one (2026-12-27).
+   Pattern: `[=(,] *spawn *\{`, except `pin t = spawn {...}`.
+
+A block that names `pub` in a pool outside its task raises `invalid spawn :
+unexpected pub : the pool is outside its task`. The text of the error with a
+`val` changes: `hold it with a 'pin' or a pool`, which was `use a named task`.
 
 ## 10. Runtime changes with no edit (for the record)
 
@@ -546,7 +552,7 @@ which was `use a named task`.
 
 1. Move the pin. Build: fix every compile error with items 1, 4, 5
    (5.1, 5.2, 5.8), 6.2, 7, 9.2, 9.6, 9b.2, 9c.1, 9e.3, 9g.1, 9j.1,
-   9j.2.
+   9j.2, 9p.3.
 2. Search every **Silent** pattern (1.3, 2.1, 3.1, 5.3, 5.4, 8.2, 8.3,
    8.5, 8.6, 8.7, 8b.1, 9.5, 9.7, 9g.2, 9g.3, 9h.1, 9i.1, 9j.3, 9j.5,
    9j.6, 9k.1, 9l.1, 9m.1, and

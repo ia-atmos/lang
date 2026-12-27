@@ -2141,11 +2141,10 @@ a `pub` of its own. A block that needs one is a task literal:
 `pin t = spawn (task () {...})()`.
 The same holds for a block in a pool (`spawn @ts {...}`), whose owner is the
 task with the `spawn`, not the one that holds the pool.
-If the pool lives longer than that task, `pub` is still the task, after its
-end, with its last fields.
-If the pool lives longer than the block that holds that task, a block that
-names `pub` is the error `invalid escape : task pinned at <...>`, raised by
-the `spawn`, as for any other value that the block uses.
+A block that names `pub` needs a pool inside that task, which ends with it.
+Otherwise, the `spawn` raises the error `invalid spawn : unexpected pub : the
+pool is outside its task`: copy what the block needs to a `val` before
+(`val x = pub.x`).
 A pinned block keeps its own tag, [labels](#goto) and reference: `t ?? ::x::`,
 `data.at(t)`, a `goto` inside it, and its end, `goto ::done::` included, are
 the block's, while `pub` inside it speaks of the owner (`pub ?? ::x::`,
@@ -2221,6 +2220,9 @@ block whose value is used, as in `val x = if c => spawn { ... }`,
 with a 'pin' or a pool`, whether it awaits or not.
 With a `pin`, as in `pin x = if c => spawn { ... }`, the block is a task that
 the `pin` holds, and a `spawn T(...)` there gives the task, as below.
+In any other place that uses its value, as a field (`[a = spawn { ... }]`) or
+an argument, a `spawn { ... }` is the compile error `invalid spawn : a spawn
+block has no value; use a named task`.
 
 There are two ways out:
 

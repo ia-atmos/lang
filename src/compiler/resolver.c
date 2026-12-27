@@ -1784,6 +1784,11 @@ static void res (Expr* e) {
                 // holds it (spawns_pin)
                 err(e->tk, "invalid spawn : a spawn block has no value and "
                     "dies with its block; hold it with a 'pin' or a pool");
+            } else if (!isvoid) {
+                // `[a = spawn {...}]`, `f(spawn {...})`: it was a silent nil
+                // (the author, 2026-12-27)
+                err(e->tk, "invalid spawn : a spawn block has no value; use "
+                    "a named task");
             }
             break;
 

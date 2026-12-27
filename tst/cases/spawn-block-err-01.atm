@@ -1,4 +1,4 @@
-;; the owner of a block that names `pub` ends before the pool
+;; `pub` in a block of a pool that is outside its task
 pin out = tasks()
 task T () {
     set pub.x = 7
