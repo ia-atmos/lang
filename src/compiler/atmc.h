@@ -536,10 +536,8 @@ struct Proto {
     // task prototype (or the main chunk): may await
     int    task;
     // a block promoted to a task, `pin t = spawn {...}` or `spawn @p {...}`:
-    // `pub` inside it is its owner (option B, the author, 2026-12-20);
-    // `pub`: it, or what is inside it, names `pub`
+    // `pub` inside it is its owner (option B, the author, 2026-12-20)
     int    blk_own;
-    int    pub;
     // variable that names the function, if `val func f`: inside the
     // body it is the function itself, not a capture
     Var*   self;

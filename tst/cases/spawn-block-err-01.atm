@@ -1,9 +1,8 @@
-;; `pub` in a block of a pool that is outside its task
+;; a block in a pool outside its task, also with no `pub`
 pin out = tasks()
 task T () {
-    set pub.x = 7
-    spawn @out { loop on :go { print(pub.x) } }
+    spawn @out { loop on :go { print(1) } }
+    await(:end)
 }
-do {
-    pin t = spawn T()
-}
+pin t = spawn T()
+emit :go

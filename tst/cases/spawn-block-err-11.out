@@ -1,6 +1,0 @@
-w
-w
-==> ERROR:
- |  spawn-block-err-11.atm:5 (call)
- v  spawn-block-err-11.atm:3 (throw)
-==> invalid access : void task pinned at spawn-block-err-11.atm:6

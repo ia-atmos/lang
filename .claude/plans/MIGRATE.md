@@ -509,7 +509,8 @@ edit is needed. What a port may simplify, in both cases with `pub` as the
 owner, so that a copy as `val me = pub`, made only for the task, goes too:
 
 1. `spawn @p (task () {...}) ()` to `spawn @p {...}`, also with a tag
-   (`spawn @p :L {...}`). Not if the task uses a `pub` of its own. Pattern:
+   (`spawn @p :L {...}`). Not if the task uses a `pub` of its own, or if the pool
+   is outside the task with the `spawn`. Pattern:
    `spawn @.*\(task ?\(`. Sites (2026-12-27): 2, pico-lessmilk
    `Connected/main.atm` 67 (with its `val dot = pub`, 47) and env-uv
    `tst/tcp-abort.atm` 82.
@@ -521,8 +522,8 @@ owner, so that a copy as `val me = pub`, made only for the task, goes too:
    named task`); it was a silent `nil`. No port has one (2026-12-27).
    Pattern: `[=(,] *spawn *\{`, except `pin t = spawn {...}`.
 
-A block that names `pub` in a pool outside its task raises `invalid spawn :
-unexpected pub : the pool is outside its task`. The text of the error with a
+A block in a pool outside its task raises `invalid spawn : the pool is
+outside the task of the block; use a named task`. The text of the error with a
 `val` changes: `hold it with a 'pin' or a pool`, which was `use a named task`.
 
 ## 10. Runtime changes with no edit (for the record)

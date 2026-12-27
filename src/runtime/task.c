@@ -4462,10 +4462,10 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
         // the task lives as long as the pool: so must its prototype
         // and its arguments
         AObj* po = pool.u.o;
-        // a block that names `pub`, which is its owner: the pool must be
-        // inside the owner, to end with it (the author, 2026-12-27)
+        // a block is part of its owner: the pool must be inside the owner,
+        // to end with it (the author, 2026-12-27)
         AVal own = a_nil();
-        if (A_FUNCTION_OF(proto)->task->own==2 && a_pub_task()!=NULL) {
+        if (A_FUNCTION_OF(proto)->task->own && a_pub_task()!=NULL) {
             ANode* o = &a_pub_task()->node;
             ANode* n = &ts->node;
             while (n!=NULL && n!=o) {
@@ -4473,8 +4473,8 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
             }
             if (n == NULL) {
                 a_settop(base);
-                return a_error("invalid spawn : unexpected pub : the pool is "
-                    "outside its task");
+                return a_error("invalid spawn : the pool is outside the task "
+                    "of the block; use a named task");
             }
             own = a_obj(&o->hdr);
         }
@@ -5115,7 +5115,7 @@ AStatus a_pub_set (AVal v) {
         return a_error("invalid set : expected task : got nil");
     }
     if (a_is_dead(a_obj(&t->node.hdr))) {
-        // the owner of a block that lives in a pool outside it
+        // the owner of a block whose pool left it
         return a_err_fin(a_obj(&t->node.hdr));
     }
     if (v.type!=A_TABLE && v.type!=A_NIL) {

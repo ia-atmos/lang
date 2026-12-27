@@ -1,25 +1,20 @@
-;; a pool outside the owner: a block that does not name `pub` goes there
+;; a block in a pool that is inside its task: the program at the top level,
+;; a pool given to a function, or made in a block of the task
 pin out = tasks()
-task T (n) {
-    set pub.x = n
-    val x = pub.x
-    spawn @out { loop on :go { print(x) } }
-    await(:end)
-}
-do {
-    pin t = spawn T(7)
-    emit :go
-}
-emit :go
-;; a pool at the top level, whose owner is the program
 spawn @out { print("top", pub ?? :xtask) }
-;; a pool in a pool's task, given to a function
 func put (ps) { spawn @ps { await(:go) ; print("put", pub.x) } }
 task U () {
     set pub.x = 8
     pin ps = tasks()
     put(ps)
+    pin p = spawn {
+        pin qs = tasks()
+        put(qs)
+        await(:end)
+    }
     await(:end)
 }
 pin u = spawn U()
+put(out)
+set pub.x = 9
 emit :go

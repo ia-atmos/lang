@@ -1663,12 +1663,6 @@ static void res (Expr* e) {
             break;
 
         case E_ME:
-            for (Proto* p=PROTO; p!=NULL; p=p->up) {
-                p->pub = 1;
-                if (p->task && !p->blk_own) {
-                    break;
-                }
-            }
             break;
 
         case E_SPAWN:

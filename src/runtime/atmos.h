@@ -1357,7 +1357,7 @@ typedef struct AProto {
     int nlabels;
     const struct ALabelD* labels;
     // a block, `pin t = spawn {...}` or `spawn @p {...}`: `pub` inside it is
-    // its owner (2: it names `pub`)
+    // its owner
     int own;
 } AProto;
 
