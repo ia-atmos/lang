@@ -1,0 +1,2 @@
+;; a spawn block as an argument
+print(spawn { await(:x) })

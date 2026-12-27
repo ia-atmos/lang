@@ -1,0 +1,40 @@
+;; `return` ends the block with a value, `break` does not reach the loop
+;; outside, and functions called or written in the block see the same `pub`
+import data
+pin ts = tasks()
+func inc () { set pub.n = pub.n + 1 }
+task T () {
+    set pub.n = 0
+    pin mine = tasks()
+    val a = spawn @mine {
+        val f = \{ pub.n }
+        await(:go)
+        inc()
+        return(f())
+    }
+    spawn @mine :K {
+        val b = await a
+        print("a", b, tag(pub))
+        spawn @mine { inc() ; print("nested", pub.n) }
+        pin p = spawn { inc() ; print("pinned", pub.n) }
+        spawn { inc() ; print("plain", pub.n) }
+        await(:never)
+    }
+    await(:end)
+}
+pin t = spawn T()
+emit :go
+;; a solo, and a stage
+pin st = stage, tasks()
+spawn @st { loop on :go { print("one") } }
+solo, spawn @st { loop on :go { print("two") } }
+emit :go
+;; a pool that a function makes, with no pin yet
+func make () {
+    val xs = tasks()
+    spawn @xs { await(:go) ; print("made") }
+    xs
+}
+pin ms = make()
+emit :go
+print(#ms)

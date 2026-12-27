@@ -1,0 +1,20 @@
+;; a block in a pool that is inside its task: the program at the top level,
+;; a pool given to a function, or made in a block of the task
+pin out = tasks()
+spawn @out { print("top", pub ?? :xtask) }
+func put (ps) { spawn @ps { await(:go) ; print("put", pub.x) } }
+task U () {
+    set pub.x = 8
+    pin ps = tasks()
+    put(ps)
+    pin p = spawn {
+        pin qs = tasks()
+        put(qs)
+        await(:end)
+    }
+    await(:end)
+}
+pin u = spawn U()
+put(out)
+set pub.x = 9
+emit :go

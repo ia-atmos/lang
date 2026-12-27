@@ -1,0 +1,1 @@
+spawn-block-err-10.atm : line 2 : near 'spawn' : invalid spawn : a spawn block has no value; use a named task

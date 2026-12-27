@@ -535,8 +535,8 @@ struct Proto {
     int    dots;
     // task prototype (or the main chunk): may await
     int    task;
-    // a `pin t = spawn {...}` block promoted to a task: `pub` inside it
-    // is its owner (option B, the author, 2026-12-20)
+    // a block promoted to a task, `pin t = spawn {...}` or `spawn @p {...}`:
+    // `pub` inside it is its owner (option B, the author, 2026-12-20)
     int    blk_own;
     // variable that names the function, if `val func f`: inside the
     // body it is the function itself, not a capture
@@ -568,6 +568,10 @@ struct Proto {
 // Binds every access to its declaration and checks assignments.
 // Returns the top-level variables of the main chunk.
 Var** resolver_main (Expr* prog, int* n);
+
+// A block `{...}` promoted to a task: `spawn (task () {...}) ()`, but
+// `pub` inside it is its owner. `e` becomes the E_SPAWN.
+void spawn_promote (Expr* e, Expr* pool, Tk tag, Expr* blk);
 
 // The reads `t.x` that are known at compile time: the names of a module,
 // and the fields of a constant table. After `labels_main`, whose errors

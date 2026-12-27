@@ -1,0 +1,3 @@
+;; a spawn block in a table
+pin t = [a = spawn { await(:x) }]
+emit :x

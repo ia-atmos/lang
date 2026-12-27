@@ -1,0 +1,2 @@
+;; the pin that holds the block ends the program: the usual warning
+pin x = if true => spawn { await :x }

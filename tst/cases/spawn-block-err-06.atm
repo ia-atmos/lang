@@ -1,0 +1,9 @@
+;; the same, with the pool as an argument, and `pub` in a function inside
+task T (ps) {
+    set pub.x = 7
+    spawn @ps { val f = \{ pub.x } ; await(:go) ; print(f()) }
+    await(:end)
+}
+pin out = tasks()
+pin t = spawn T(out)
+emit :go

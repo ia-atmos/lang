@@ -4462,6 +4462,22 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
         // the task lives as long as the pool: so must its prototype
         // and its arguments
         AObj* po = pool.u.o;
+        // a block is part of its owner: the pool must be inside the owner,
+        // to end with it (the author, 2026-12-27)
+        AVal own = a_nil();
+        if (A_FUNCTION_OF(proto)->task->own && a_pub_task()!=NULL) {
+            ANode* o = &a_pub_task()->node;
+            ANode* n = &ts->node;
+            while (n!=NULL && n!=o) {
+                n = n->up;
+            }
+            if (n == NULL) {
+                a_settop(base);
+                return a_error("invalid spawn : the pool is outside the task "
+                    "of the block; use a named task");
+            }
+            own = a_obj(&o->hdr);
+        }
         if (po->pinned) {
             if (a_chk_store(proto, po->depth) != A_OK) {
                 a_settop(base);
@@ -4478,10 +4494,11 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
             // hold, as a constructor from its fields, up to the block
             // of the names that hold it (its ceiling), where it is
             // checked.
-            AVal x = proto;
-            for (int i=base-1; i<a_top; i++) {
-                if (i >= base) {
-                    x = a_stk[i];
+            AVal x;
+            for (int i=base-2; i<a_top; i++) {
+                x = (i >= base) ? a_stk[i] : (i == base-1) ? proto : own;
+                if (x.type == A_NIL) {
+                    continue;
                 }
                 int p = a_pdepth(x);
                 if (po->ceil!=0 && p>po->ceil) {
@@ -5096,6 +5113,10 @@ AStatus a_pub_set (AVal v) {
     ATask* t = a_pub_task();
     if (t == NULL) {
         return a_error("invalid set : expected task : got nil");
+    }
+    if (a_is_dead(a_obj(&t->node.hdr))) {
+        // the owner of a block whose pool left it
+        return a_err_fin(a_obj(&t->node.hdr));
     }
     if (v.type!=A_TABLE && v.type!=A_NIL) {
         return a_error("invalid set : expected table : got %s",

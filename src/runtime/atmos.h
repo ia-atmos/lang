@@ -1356,7 +1356,8 @@ typedef struct AProto {
     // labels (atmos-goto), for `data.path`
     int nlabels;
     const struct ALabelD* labels;
-    // a `pin t = spawn {...}` block: `pub` inside it is its owner
+    // a block, `pin t = spawn {...}` or `spawn @p {...}`: `pub` inside it is
+    // its owner
     int own;
 } AProto;
 

@@ -1,0 +1,3 @@
+==> ERROR:
+ v  spawn-block-err-04.atm:4 (throw)
+==> invalid escape : task pinned at spawn-block-err-04.atm:3

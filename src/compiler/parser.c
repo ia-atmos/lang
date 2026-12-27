@@ -1138,9 +1138,25 @@ static Expr* parser_proto (void) {
 // STATEMENTS
 ///////////////////////////////////////////////////////////////////////////////
 
-// spawn {...}  |  spawn T(...)  |  spawn @ts T(...)
-// spawn [@ts] :L T(...)  |  pin t = spawn :L {...}: the instance is born
-// with the tag :L (atmos#216); `:L [...]`, `:L &[...]` stay tables
+// The block of a spawn that has a holder, a `pin` or a pool, is an
+// anonymous task with its own identity, but `pub` inside it is still its
+// owner (option B, the author, 2026-12-20).
+void spawn_promote (Expr* e, Expr* pool, Tk tag, Expr* blk) {
+    Expr* p = mk(E_PROTO, e->tk);
+    p->u.proto.task = 1;
+    p->u.proto.blk  = blk;
+    p->u.proto.blk_own = 1;
+    e->tag = E_SPAWN;
+    memset(&e->u, 0, sizeof(e->u));
+    e->u.spawn.pool = pool;
+    e->u.spawn.f    = p;
+    e->u.spawn.tag  = tag;
+}
+
+// spawn {...}  |  spawn T(...)  |  spawn @ts T(...)  |  spawn @ts {...}
+// spawn [@ts] :L T(...)  |  pin t = spawn :L {...}  |  spawn @ts :L {...}:
+// the instance is born with the tag :L (atmos#216); `:L [...]`,
+// `:L &[...]` stay tables
 static Expr* parser_spawn (void) {
     accept_str_err("spawn");
     Tk tk = TK0;
@@ -1160,7 +1176,12 @@ static Expr* parser_spawn (void) {
             pre = parser_tagged(TK0);
         }
     }
-    if (pre==NULL && pool==NULL && check_str("{")) {
+    if (pre==NULL && pool!=NULL && check_str("{")) {
+        Expr* e = mk(E_SPAWN, tk);
+        spawn_promote(e, pool, tag, parser_block());
+        return e;
+    }
+    if (pre==NULL && check_str("{")) {
         Expr* e = mk(E_SPAWN_BLK, tk);
         e->u.sblk.tag = tag;
         e->u.sblk.blk = parser_block();
@@ -1388,22 +1409,12 @@ static Expr* parser_dcl (void) {
         AWU_N   = 0;
         AWU_IDS = NULL;
         if (spw->tag == E_SPAWN_BLK) {
-            // pin t = spawn {...}, also as `pin t = context X, spawn {...}`:
-            // the block is promoted to an anonymous task with its own
-            // identity, but `pub` inside it is still its owner (option B,
-            // the author, 2026-12-20)
+            // pin t = spawn {...}, also as `pin t = context X, spawn {...}`
             if (strcmp(dcl->tk.str, "pin")) {
                 err(dcl->tk,
                     "invalid assignment : unexpected transparent task");
             }
-            Expr* p = mk(E_PROTO, spw->tk);
-            p->u.proto.task = 1;
-            p->u.proto.blk  = spw->u.sblk.blk;
-            p->u.proto.blk_own = 1;
-            Expr* e = mk(E_SPAWN, spw->tk);
-            e->u.spawn.f   = p;
-            e->u.spawn.tag = spw->u.sblk.tag;
-            spw = e;
+            spawn_promote(spw, NULL, spw->u.sblk.tag, spw->u.sblk.blk);
         }
         dcl->u.dcl.set = spw;
     }

@@ -1,0 +1,8 @@
+;; a block in a pool outside its task, also with no `pub`
+pin out = tasks()
+task T () {
+    spawn @out { loop on :go { print(1) } }
+    await(:end)
+}
+pin t = spawn T()
+emit :go

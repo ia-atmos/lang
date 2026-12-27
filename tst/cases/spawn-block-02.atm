@@ -1,0 +1,33 @@
+;; a block in a pool: `pub` is the owner
+task Hero () {
+    set pub.x = 1
+    pin falls = tasks(1)
+    loop on :fall {
+        val t = spawn @falls {
+            set pub.x = pub.x + 1
+            await(:land)
+            print("land", pub.x)
+        }
+        print(t ?? :xtask, #falls)
+    }
+}
+pin h = spawn Hero()
+emit :fall
+emit :fall          ;; full: nil
+emit :land
+emit :fall
+print(h.x)
+;; with a tag, in another pool, with a filter of the pool
+pin ts = tasks()
+spawn @ts :X { set pub.y = tag(pub) ; await(:go) ; print("x") }
+spawn @ts :Y { await(:go) ; print("y") }
+loop t in ts { print(tag(t)) }
+emit :go
+print(#ts)
+;; a `val` of a loop is captured, and each block has its own
+loop i in 2 { spawn @ts { await(:go) ; print("i", i) } }
+emit :go
+;; in a context
+val panel = :Context [enter = \{ print("+") }, leave = \{ print("-") }]
+context panel, spawn @ts { await(:go) ; print("ctx") }
+emit :go

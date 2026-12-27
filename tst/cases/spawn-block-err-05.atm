@@ -1,0 +1,3 @@
+;; the pool is nil
+val ts = nil
+spawn @ts { print(1) }

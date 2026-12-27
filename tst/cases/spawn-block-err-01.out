@@ -1,0 +1,3 @@
+==> ERROR:
+ v  spawn-block-err-01.atm:4 (throw)
+==> invalid spawn : the pool is outside the task of the block; use a named task

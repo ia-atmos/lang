@@ -1,0 +1,6 @@
+;; a block does not use a `val` of a block that ends before its task
+pin ts = tasks()
+do {
+    pin x = [1]
+    spawn @ts { await(:go) ; print(x) }
+}
