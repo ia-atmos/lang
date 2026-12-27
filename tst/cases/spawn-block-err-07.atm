@@ -1,0 +1,3 @@
+;; `break` in a block of a pool
+pin ts = tasks()
+loop i in 2 { spawn @ts { break } }

@@ -4460,9 +4460,17 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
         }
         up = &ts->node;
         // the task lives as long as the pool: so must its prototype
-        // and its arguments
+        // and its arguments, and the owner of a block that names `pub`
         AObj* po = pool.u.o;
+        AVal own = a_nil();
+        if (A_FUNCTION_OF(proto)->task->own==2 && a_pub_task()!=NULL) {
+            own = a_obj(&a_pub_task()->node.hdr);
+        }
         if (po->pinned) {
+            if (own.type!=A_NIL && a_chk_store(own,po->depth)!=A_OK) {
+                a_settop(base);
+                return A_ERROR;
+            }
             if (a_chk_store(proto, po->depth) != A_OK) {
                 a_settop(base);
                 return A_ERROR;
@@ -4478,10 +4486,11 @@ static AStatus spawn_ (AVal* dst, AVal proto, AVal pool, int base) {
             // hold, as a constructor from its fields, up to the block
             // of the names that hold it (its ceiling), where it is
             // checked.
-            AVal x = proto;
-            for (int i=base-1; i<a_top; i++) {
-                if (i >= base) {
-                    x = a_stk[i];
+            AVal x;
+            for (int i=base-2; i<a_top; i++) {
+                x = (i >= base) ? a_stk[i] : (i == base-1) ? proto : own;
+                if (x.type == A_NIL) {
+                    continue;
                 }
                 int p = a_pdepth(x);
                 if (po->ceil!=0 && p>po->ceil) {
@@ -5096,6 +5105,10 @@ AStatus a_pub_set (AVal v) {
     ATask* t = a_pub_task();
     if (t == NULL) {
         return a_error("invalid set : expected task : got nil");
+    }
+    if (a_is_dead(a_obj(&t->node.hdr))) {
+        // the owner of a block that lives in a pool outside it
+        return a_err_fin(a_obj(&t->node.hdr));
     }
     if (v.type!=A_TABLE && v.type!=A_NIL) {
         return a_error("invalid set : expected table : got %s",

@@ -2028,7 +2028,7 @@ Task  : `task´ `(´ ID* [`...´] `)´ Block
 Tasks : `tasks´ `(´ [Expr [`,´ Expr]] `)´
 
 Spawn : `spawn` [At] [TAG] Expr `(´ Expr* `)`
-      | `spawn` [TAG] Block
+      | `spawn` [At] [TAG] Block
 
 XTask : `pub´
 ```
@@ -2102,10 +2102,16 @@ It supports the following formats:
   attaching it to the [local](#local-variables) `t`, which may be muted,
   aborted, awaited and aimed at (`emit @t`). Its `pub` is still its owner,
   as in any block (see below).
+  The block may also be the value of an outer block that the `pin` holds, as
+  in `pin t = if c { <...> ; spawn { ... } }`.
+- `spawn @ts { ... }` also promotes the block to a task, which the pool holds.
+  As with `spawn @ts T(...)`, it evaluates to the task, or to `nil` if the
+  pool is full.
 
 A tag after `spawn` (and after `@ts`) is the [tag](#hierarchical-tags) of
 the new instance, which is born with it, before its body runs:
-`spawn :L T(...)`, `spawn @ts :L T(...)`, `pin t = spawn :L { ... }`.
+`spawn :L T(...)`, `spawn @ts :L T(...)`, `pin t = spawn :L { ... }`,
+`spawn @ts :L { ... }`.
 Inside a task, `tag(pub)` gives `:L` already in the first step; with no
 tag, the instance takes the tag of its prototype. Inside a block, as `pin t
 = spawn :L { ... }`, `pub` is the owner: `tag(t)` is `:L`, `tag(pub)` the
@@ -2133,6 +2139,13 @@ Inside a block, as `spawn {...}`, `pub` is its owner, also when the block is
 pinned (`pin t = spawn {...}`), and through nested blocks: a block never has
 a `pub` of its own. A block that needs one is a task literal:
 `pin t = spawn (task () {...})()`.
+The same holds for a block in a pool (`spawn @ts {...}`), whose owner is the
+task with the `spawn`, not the one that holds the pool.
+If the pool lives longer than that task, `pub` is still the task, after its
+end, with its last fields.
+If the pool lives longer than the block that holds that task, a block that
+names `pub` is the error `invalid escape : task pinned at <...>`, raised by
+the `spawn`, as for any other value that the block uses.
 A pinned block keeps its own tag, [labels](#goto) and reference: `t ?? ::x::`,
 `data.at(t)`, a `goto` inside it, and its end, `goto ::done::` included, are
 the block's, while `pub` inside it speaks of the owner (`pub ?? ::x::`,
@@ -2204,10 +2217,10 @@ These are not errors.
 A `spawn { ... }` (a block, with no pool) that is the last statement of a
 block whose value is used, as in `val x = if c => spawn { ... }`,
 `val x = do { spawn { ... } }`, or a case of a `match`, is the compile error
-`invalid spawn : a spawn block has no value and dies with its block; use a
-named task`, whether it awaits or not: a spawn block gives no task, so the
-value is `nil` and the task ends with the block.
-A `spawn T(...)` there gives the task, as below.
+`invalid spawn : a spawn block has no value and dies with its block; hold it
+with a 'pin' or a pool`, whether it awaits or not.
+With a `pin`, as in `pin x = if c => spawn { ... }`, the block is a task that
+the `pin` holds, and a `spawn T(...)` there gives the task, as below.
 
 There are two ways out:
 
@@ -2226,7 +2239,7 @@ if x {
 }
 
 pin t = if x {              ;; OK: `t` is pinned outside the `if`
-    spawn T(:b)
+    spawn T(:b)             ;; (or a block, `spawn { ... }`)
 }
 
 pin ts = tasks()
@@ -7309,7 +7322,7 @@ Expr  : `do´[TAG]  Block                            ;; explicit block
       | `catch´ Expr Block                          ;; catch exception
 
       | `spawn` [At] Expr `(´ Expr* `)`             ;; spawn task
-      | `spawn´ Block                               ;; spawn block
+      | `spawn´ [At] Block                          ;; spawn block
 
       | `await´ Patt                                ;; await pattern
       | `emit´ [At | `@´ `pub´] Expr                ;; emit event

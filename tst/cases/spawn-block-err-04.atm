@@ -1,0 +1,6 @@
+;; the block that a `pin` holds uses a pinned value of the block that ends
+pin t = do {
+    pin x = [1]
+    spawn { await(:go) ; print(x) }
+}
+emit :go

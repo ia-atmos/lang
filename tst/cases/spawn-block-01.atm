@@ -1,0 +1,33 @@
+;; a block that ends another one, whose value a `pin` holds, is a task, as
+;; in `pin t = spawn {...}`: `pub` is its owner
+import data
+task Dot (delay) {
+    set pub.w = 10
+    pin _ = if delay {
+        set pub.w = 0
+        spawn {
+            await(delay)
+            set pub.w = 5
+        }
+    }
+    print(pub.w)
+    await(20ms)
+    print(pub.w)
+}
+await Dot(nil)
+await Dot(10ms)
+;; in a `do`, a `match`, with a tag, and what the block holds
+pin a = do {
+    val x = 1
+    spawn :A { await(:go) ; print("a", 1) ; :end }
+}
+val k = 2
+pin b = match k {
+    1 => spawn { print("no") }
+    2 => spawn { print("b", await(:go)) }
+}
+pin c = if false { spawn { print("no") } } else { nil }
+print(tag(a), a ?? :xtask, b ?? :xtask, c)
+spawn { print("end of a", await(a)) }
+emit :go
+print(data.status(a), data.status(b))

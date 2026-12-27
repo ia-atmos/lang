@@ -1,0 +1,9 @@
+10
+10
+0
+5
+:A	true	true	nil
+a	1
+end of a	:end
+b	:go
+:done	:done	nil

@@ -1,0 +1,2 @@
+;; `...` in a block of a pool, as in `pin t = spawn {...}`
+task T (...) { pin ts = tasks() ; spawn @ts { print(...) } }

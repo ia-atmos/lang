@@ -1,0 +1,19 @@
+;; the pool lives more than the owner: `pub` is still the owner, ended
+import data
+pin out = tasks()
+task T () {
+    set pub.x = 7
+    spawn @out { loop on :go { print(pub.x, data.status(pub)) } }
+    await(:end)
+}
+pin t = spawn T()
+emit :go
+emit :end
+emit :go
+;; no `pub`: any owner
+do {
+    val U = task () { spawn @out { loop on :go { print("u") } } ; await(:end) }
+    pin u = spawn U()
+    emit :go
+}
+emit :go

@@ -3310,7 +3310,7 @@ static const char* gen_task (Proto* p, Var** pars, int npar, List* body,
         p->module ? "" : "static ", desc,
         (u.nslots > 0) ? u.nslots : 1, npar, p->dots, u.ntrs, p->lid,
         p->nlabels, (p->nlabels > 0) ? xfmt("atm_L%d", p->lid) : "NULL",
-        p->blk_own));
+        p->blk_own ? (1 + p->pub) : 0));
     return desc;
 }
 

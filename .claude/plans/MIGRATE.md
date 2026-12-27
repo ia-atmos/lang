@@ -502,6 +502,23 @@ natives is no longer compiled with `-w`.
    in every program over env-sdl, and sdl-flare `engine/flare.h` 385.
 3. The C files of `cc.src` keep `-w`.
 
+## 9p. A block as a task in a pool, or as the value of a block (spawn-block, 2026-12-27)
+
+No edit is needed: both were compile errors. What a port may simplify, in
+both cases with `pub` as the owner, so that a copy as `val me = pub`, made
+only for the task, goes too:
+
+1. `spawn @p (task () {...}) ()` to `spawn @p {...}`, also with a tag
+   (`spawn @p :L {...}`). Not if the task uses a `pub` of its own. Pattern:
+   `spawn @.*\(task ?\(`. Sites (2026-12-27): 2, pico-lessmilk
+   `Connected/main.atm` 67 (with its `val dot = pub`, 47) and env-uv
+   `tst/tcp-abort.atm` 82.
+2. `pin t = if c { <...> ; spawn {...} }`, also in a `do` or a `match`, where
+   a named task was written only to be the value.
+
+The text of the error with a `val` changes: `hold it with a 'pin' or a pool`,
+which was `use a named task`.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - `await P until \(_, b) { c }` (and `while`; `watching`, `loop on`) calls

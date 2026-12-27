@@ -892,6 +892,43 @@ static int awaits (Expr* e) {
 
 // The prototype of the task that a spawn starts, if it is known at
 // compile time: a literal, or a name with a single definition.
+// `pin t = if c { spawn {...} }`: the blocks that give the value of `e`,
+// which the pin holds, are promoted to tasks, as in `pin t = spawn {...}`.
+// The same places as in `spawns_of`.
+static void spawns_pin (Expr* e) {
+    if (e == NULL) {
+        return;
+    }
+    switch (e->tag) {
+        case E_PARENS:
+            spawns_pin(e->u.parens.e);
+            break;
+        case E_SPAWN_BLK:
+            spawn_promote(e, NULL, e->u.sblk.tag, e->u.sblk.blk);
+            break;
+        case E_DO:
+            spawns_pin(e->u.xdo.blk);
+            break;
+        case E_BLOCK:
+            if (e->u.block.es.n > 0) {
+                spawns_pin(e->u.block.es.v[e->u.block.es.n-1]);
+            }
+            break;
+        case E_PROTO:
+            if (e->u.proto.inl) {
+                spawns_pin(e->u.proto.blk);
+            }
+            break;
+        case E_IFS:
+            for (int i=0; i<e->u.ifs.n; i++) {
+                spawns_pin(e->u.ifs.cases[i].body);
+            }
+            break;
+        default:
+            break;
+    }
+}
+
 static Expr* spawn_proto (Expr* f) {
     while (f->tag == E_PARENS) {
         f = f->u.parens.e;
@@ -1418,6 +1455,9 @@ static void res (Expr* e) {
                 }
                 break;
             }
+            if (e->u.dcl.n==1 && !strcmp(e->tk.str,"pin")) {
+                spawns_pin(e->u.dcl.set);
+            }
             // the initialization does not see the new variables
             {
                 // `val f = func ...` at the top of a file
@@ -1623,6 +1663,12 @@ static void res (Expr* e) {
             break;
 
         case E_ME:
+            for (Proto* p=PROTO; p!=NULL; p=p->up) {
+                p->pub = 1;
+                if (p->task && !p->blk_own) {
+                    break;
+                }
+            }
             break;
 
         case E_SPAWN:
@@ -1734,9 +1780,10 @@ static void res (Expr* e) {
                 spawns_add(e);
             } else if (tail) {
                 // the value of a block whose value is used (#204.1b):
-                // `val x = if c => spawn {...}`, awaits or not
+                // `val x = if c => spawn {...}`, awaits or not; a `pin`
+                // holds it (spawns_pin)
                 err(e->tk, "invalid spawn : a spawn block has no value and "
-                    "dies with its block; use a named task");
+                    "dies with its block; hold it with a 'pin' or a pool");
             }
             break;
 

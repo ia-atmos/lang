@@ -1,0 +1,9 @@
+;; the owner of a block that names `pub` ends before the pool
+pin out = tasks()
+task T () {
+    set pub.x = 7
+    spawn @out { loop on :go { print(pub.x) } }
+}
+do {
+    pin t = spawn T()
+}

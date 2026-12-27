@@ -1,0 +1,2 @@
+;; a `val` does not hold a block
+val t = if true { spawn { await(:x) } }

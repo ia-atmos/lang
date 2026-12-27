@@ -1,0 +1,3 @@
+==> ERROR:
+ v  spawn-block-err-05.atm:3 (throw)
+==> invalid spawn : expected tasks pool : got nil
