@@ -1,0 +1,5 @@
+block defer
+k defer
+outside wakes	false
+inside defer
+done	true

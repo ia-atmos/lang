@@ -905,9 +905,6 @@ loop dot in dots {
 }
 ```
 
-An `abort` of the dot does not wake the `watching` (2026-12-28; under
-evaluation): it holds for a task that ends by itself.
-
 ### What follows a state change goes in `:enter` (env-ray#49)
 
 - Id: `enter-after-state`

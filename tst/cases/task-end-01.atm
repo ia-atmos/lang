@@ -178,7 +178,8 @@ do {
     print(:muted, t ?? ::done::, w ?? ::done::)
 }
 
-;; the awaiter is out of the subtree of the owner of the task
+;; the awaiter is out of the subtree of the owner of the task, which a
+;; `set :out` took out of its block: it awakes
 task A () {
     pin t = spawn T(12)
     set :out pub.t = t
@@ -188,9 +189,9 @@ do {
     val a = spawn A()
     par :any {
         await a.t
-        print(:no)
+        print(:out, a.t ?? ::done::)
     } with {
         emit :go
-        print(:out, a.t ?? ::done::)
+        await :never
     }
 }

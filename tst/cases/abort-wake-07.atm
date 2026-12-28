@@ -1,0 +1,30 @@
+;; `abort` awakes who awaits: values, pools, itself, a restart, a defer
+pin ds = tasks()
+task T (n) { defer { print("defer", n) } ; await(false) }
+val d = spawn @ds T(1)
+pin w1 = spawn { val q = await d ; print("await", q, data.status(d)) }
+pin w2 = spawn { watching d { await(false) } ; print("watching ends") }
+pin w3 = spawn { val q = await :any ds ; print("any", q ?? :xtask) }
+pin w4 = spawn { await :all ds ; print("all", #ds) }
+spawn @ds T(2)
+abort d
+print("after abort")
+abort ds
+print("after pool", #ds)
+;; from inside
+task Me () { defer { print("me defer") } ; abort pub ; print("no") }
+pin m = spawn (task () { await(5ms) ; abort pub }) ()
+pin w5 = spawn { await m ; print("self") }
+await(20ms)
+;; restart
+var c = 0
+pin r = spawn { loop { val zz = spawn @ds T(3) ; watching zz { await(false) } ; set c += 1 ; until c == 3 } ; print("restarts", c) }
+loop _ in 3 { loop z in ds { abort z } }
+;; in a defer, with a pending exit
+val e = do :X { val y = spawn @ds T(4) ; pin wy = spawn { await y ; print("wy") } ; defer { abort y } ; escape(:X, 10) }
+print("e", e)
+;; a named waiter that throws
+val yy = spawn @ds T(5)
+pin wt = spawn { await yy ; throw :E }
+val err = catch :E { abort yy ; 1 }
+print("caught", err)

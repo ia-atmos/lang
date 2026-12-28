@@ -1,0 +1,45 @@
+;; two blocks that end together: who awaits is in the outer one
+var x = nil
+pin out = spawn { await :set ; await x ; print("out wakes") }
+task Dad () {
+    pin w = spawn { defer { print("w ends") } ; await :set ; await x ; print("WRONG: in the outer block") }
+    pin kid = spawn (task () {
+        pin k = spawn (task () { defer { print("k ends") } ; await(false) }) ()
+        set :out x = k
+        emit @:global :set
+        await(false)
+    }) ()
+    await(5ms)
+}
+pin d = spawn Dad()
+await d
+print("---")
+;; a par :any that leaves, with who awaits in the other branch
+pin p = spawn {
+    par :any {
+        await :set
+        await x
+        print("WRONG: in a branch that ends")
+    } with {
+        pin k = spawn (task () { await(false) }) ()
+        set :out x = k
+        emit @:global :set
+        await(false)
+    } with {
+        await(5ms)
+    }
+}
+await p
+print("---")
+;; a branch that ends by itself: the other one awakes
+par :all {
+    await :set
+    await x
+    print("other branch wakes")
+} with {
+    pin k = spawn (task () { await(false) }) ()
+    set :out x = k
+    emit @:global :set
+    await(5ms)
+}
+print("end")

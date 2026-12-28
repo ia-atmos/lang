@@ -1,0 +1,7 @@
+:awaiting	:awaiting	:muted
+:ok	:done	true
+:self	:done.aborted	true	true
+:dad	:done	nil
+:abort	:done.aborted	nil
+:muted	:done.aborted	nil
+::done::

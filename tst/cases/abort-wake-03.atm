@@ -1,0 +1,13 @@
+;; the aborter runs inside the task that it aborts, by an event
+task T () {
+    defer { print("T defer") }
+    await :go
+    emit @:global :kill
+    print("no")
+}
+pin t = spawn T()
+pin w = spawn { await t ; print("w wakes", t ?? ::done::) }
+pin v = spawn { watching t { await(false) } ; print("v leaves") }
+pin k = spawn { await :kill ; abort t ; print("after the abort: t runs still", t ?? ::done::) }
+emit @:global :go
+print("end", w ?? ::done::, v ?? ::done::)

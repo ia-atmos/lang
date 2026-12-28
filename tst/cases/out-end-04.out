@@ -1,0 +1,7 @@
+block ends
+defer
+await wakes	nil	false
+watching ends	false
+after	true
+waiters	true	true
+await of a void task	nil

@@ -1,0 +1,10 @@
+;; `loop t in ts { abort t }` with a waiter that spawns again: it ends
+pin ts = tasks()
+var n = 0
+task T (i) { set pub.i = i ; await(false) }
+loop i in 3 { spawn @ts T(i) }
+pin w = spawn { loop { val t = await :any ts ; set n += 1 ; spawn @ts T(10+n) ; until n == 1000 } }
+loop t in ts { abort t }
+print("one by one", n, #ts)
+abort ts
+print("pool", n, #ts)

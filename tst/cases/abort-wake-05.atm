@@ -1,0 +1,38 @@
+;; errors: of a defer of the task, of who awaits, and both
+pin ts = tasks()
+task D () { defer { throw :D } ; await(false) }
+val d = spawn @ts D()
+pin w = spawn { await d ; print("wakes, though the defer throws") }
+print(catch :D { abort d ; true })
+val e = spawn @ts D()
+pin w2 = spawn { await e ; throw :W }
+print(catch :W { print(catch :D { abort e ; true }) ; await(1ms) ; true })
+;; many: one that throws does not keep the others from awaking
+task T () { await(false) }
+val a = spawn @ts T()
+val b = spawn @ts T()
+pin wa = spawn { await a ; print("wa") ; throw :A }
+pin wb = spawn { await b ; print("wb") }
+print(catch :A { abort ts ; true })
+print(#ts, wb ?? ::done::)
+;; an error of a task taken by :out
+var x = nil
+pin wx = spawn { await :set ; await x ; print("x ended by an error") }
+print(catch :Z {
+    pin z = spawn (task () { await(1ms) ; throw :Z }) ()
+    set :out x = z
+    emit :set
+    await(false)
+})
+print(wx ?? ::done::)
+;; the same, of a spawn statement
+val r = catch :Z {
+    pin zs = tasks()
+    pin wz = spawn { await :set ; await x ; print("WRONG") }
+    val z = spawn @zs (task () { await(1ms) ; throw :Z }) ()
+    set :out x = z
+    pin wy = tasks()
+    emit :set
+    await(false)
+}
+print("end")

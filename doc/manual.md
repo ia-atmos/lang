@@ -2281,6 +2281,9 @@ as `await :any ts`.
 An end that one trail awaits goes only to it, and an end that no one awaits
 goes nowhere: a negation `<!p>` sees the end of a task only when it goes to
 all.
+The end of a task that an [abort](#abort) names, itself or by its pool, is the
+same event; any other end by an abort is silent, except for a task taken by
+a [`set :out`](#pin).
 
 A transparent task has no own identity and is owned by its enclosing
 non-transparent task.
@@ -3363,6 +3366,11 @@ own it: a `pin`, a pool, or a `spawn` statement
 (`invalid set :out : expected pinned task`).
 A task has what such a reference needs: a state that tells that it ended,
 and an event of its end.
+The end of such a task awakes who awaits it anywhere in the program, also
+when its block ends and aborts it, and so does the end of a task of such a
+pool.
+In this case, the event comes after the task and all that it holds ended, and
+what the ending block still holds does not awake.
 Data that code outside needs is kept in the fields of a task:
 
 ```
@@ -3421,7 +3429,10 @@ Without `unpin`, a value that leaves is copied: `data.copy(lvl.head.name)`.
 A task ends in two steps:
 
 - It terminates: its body ends, or it is aborted.
-  The task is done (`t ?? ::done::`, and `data.status(t)` is `:done`).
+  The task is done (`t ?? ::done::`), and `data.status(t)` tells how:
+  `:done` at the end of its body, or `:done.aborted` in any other way
+  (an [abort](#abort), the end of its block, an error that it threw).
+  Both satisfy `data.status(t) ?? :done`.
   While it is in scope, its fields and its final value remain:
   `t.x`, and `await t`, which returns at once.
 - It leaves its scope: the block that the task is attached to terminates.
@@ -4962,6 +4973,29 @@ Abort : `abort´ Expr
 All nested tasks are also aborted.
 All nested [deferred](#defer) statements execute.
 
+The `abort` then awakes who awaits the task, or its pool, before the next
+statement executes:
+
+- `await t` gives `nil`, `watching t {...}` leaves, and `await :any ts` gives
+  the task, with `nil` as its value.
+- `abort ts` ends all tasks of the pool first, and then awakes who awaits each
+  of them, and `await :all ts`.
+- An error, or any other exit, of who awakes comes out of the `abort`, as it
+  does from an [emit](#emit).
+- A task that is running when it is aborted, as in `abort pub`, ends, and
+  awakes who awaits it, when control returns to it.
+
+Only the task or the pool that the `abort` names awakes who awaits it: the
+nested tasks do not.
+A task that ends with its block awakes no one, except when a
+[`set :out`](#pin) took it out of the block.
+
+Who awakes may spawn into the pool again, as in
+`loop { await :any ts ; spawn @ts T() }`, so that the pool may not be empty after
+an `abort ts`.
+In the same way, `loop t in ts { abort t }` also visits the tasks that are
+spawned meanwhile, and only ends if they do: `abort ts` visits none of them.
+
 Examples:
 
 <!-- exs/exp-24-abort.atm -->
@@ -6324,8 +6358,8 @@ The examples of this manual assume that the modules they use are imported.
   native value `native.resource` or `native.pointer`, and
   a slice the kind of its base: `slice.table` or `slice.bytes`.
   The type of a value is constant: the state of a task is
-  `data.status(t)` (`:running`, `:running.stacked`, `:awaiting`, `:done`)
-  or `t ?? ::done::`,
+  `data.status(t)` (`:running`, `:running.stacked`, `:awaiting`, `:done`,
+  `:done.aborted`) or `t ?? ::done::`,
   and a [void value](#void-values), whose block terminated, keeps its type
   and is tested with `v ?? ::void::`.
   A type is tested with `??` or [`is.type`](#is), which accept the subtypes:
@@ -6908,7 +6942,9 @@ and writes and reads them as text.
   The first value is `:running` when a trail of `t` runs the current code
   (any trail, not only the first), `:running.stacked` when a trail of `t`
   resumed what runs now and waits for it to return (as an emit or a
-  spawn of `t` that is in course), `:awaiting`, or `:done`.
+  spawn of `t` that is in course), `:awaiting`, `:done` when its body
+  ended, or `:done.aborted` when it ended in any other way: test the end
+  with `data.status(t) ?? :done`, or `t ?? ::done::`, not with `==`.
   The second value is `:muted` when a [mute](#mute) covers `t` (on `t`,
   on its pool, on an enclosing task, or a `mute on` block above it), or
   `nil` (always `nil` for a task that is done):

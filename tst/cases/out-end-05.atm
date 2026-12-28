@@ -1,0 +1,38 @@
+;; a defer of the ending block still reaches what the block holds, and who
+;; awaits outside may emit, abort the owner, or be muted
+var x = nil
+task K () { await(false) }
+pin w = spawn { await :set ; await x ; print("w: emits") ; emit @:global :hey }
+do {
+    pin r = spawn { loop on :hey { print("r sees only the defer") } }
+    defer { print("defer") ; emit :hey }
+    pin k = spawn K()
+    set :out x = k
+    emit :set
+}
+print("---")
+;; who awaits aborts the task that is leaving the block
+task Owner () {
+    defer { print("owner ends") }
+    do {
+        pin k = spawn K()
+        set :out x = k
+        emit @:global :set
+    }
+    print("WRONG: aborted by who awaits")
+}
+pin os = tasks()
+pin w2 = spawn { await :set ; await x ; print("w2 aborts") ; abort os }
+spawn @os Owner()
+print(#os)
+print("---")
+;; a muted one does not awake, as at any end
+pin w3 = spawn { await :set ; await x ; print("WRONG: muted") }
+do {
+    pin k = spawn K()
+    set :out x = k
+    emit :set
+    mute w3(true)
+}
+mute w3(false)
+print("end", w3 ?? ::done::)

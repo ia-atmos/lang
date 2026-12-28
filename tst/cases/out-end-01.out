@@ -1,0 +1,4 @@
+await wakes	7	false
+natural end: waiter	true
+await wakes 2	nil	false
+implicit abort: waiter	true

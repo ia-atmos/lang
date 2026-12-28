@@ -1,0 +1,1 @@
+abort-wake-07.atm : line 5 : near 'data' : undeclared variable : a standard module needs 'import data'

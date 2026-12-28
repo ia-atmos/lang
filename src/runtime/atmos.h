@@ -1556,6 +1556,11 @@ typedef struct ATask {
     // the block that owns the task ended (it is out of scope): its fields
     // and its final value are gone
     uint8_t  gone;
+    // it ended, and not by the end of its body: `:done.aborted`
+    uint8_t  cut;
+    // an `abort` names it, and tells its end to who awaits it: 1 when it
+    // ends, later than the `abort` (it was running), 2 with the `abort`
+    uint8_t  tell;
     // depth of the body block
     int      depth;
     // depth of the deepest pinned argument: the task cannot leave it
@@ -1724,6 +1729,7 @@ int a_goto_land (struct ATask* t);
 // label that each of its trails passed (owned); nil if none.
 AStatus a_task_path (AVal t, AVal* out);
 int     a_task_state (ATask* t);
+int     a_task_cut   (ATask* t);     // ended, not by the end of its body
 int     a_task_muted (ATask* t);
 AStatus a_task_at (AVal t, AVal p, const char* op, int* ok);
 

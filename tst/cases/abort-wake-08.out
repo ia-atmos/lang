@@ -1,0 +1,6 @@
+all wakes
+any wakes
+pool, implicit	true	true
+first
+0
+pool of one that spawns again	2	2
