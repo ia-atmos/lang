@@ -3046,7 +3046,7 @@ AStatus a_abort (AVal v) {
     }
     ANode* n = (ANode*) v.u.o;
     if (n->dead) {
-        return A_OK;
+        return chk_aborted(A_OK);
     }
     // who awaits a task that the `abort` names awakes after all that ends
     // with it, inside the `abort`, as if its body had ended with no value
