@@ -280,8 +280,9 @@ print(`:number.integer cd4()`)
 ATM
 cdiag 0 '^cd4.atm:2:[0-9]*: warning: ' cd4
 check 0 44 cd4
-# the C files of `cc.src` have no diagnostics
-echo 'int cd5 (void) { short s = 5; int* p = &s; return p != 0; }' > cd5.c
+# the C files of `cc.src` have no diagnostics (a warning of every gcc: from
+# 14 on, an incompatible pointer is an error by default)
+echo 'int cd5 (void) { signed char c = 300; return c; }' > cd5.c
 printf '```:prelude.c\nint cd5 (void);\n```\nprint(`:number.integer cd5()`)\n' > cd5.atm
 echo '[ cc=[src=["cd5.c"]] ]' > cd5.cfg
 cdiag 0 - cd5
