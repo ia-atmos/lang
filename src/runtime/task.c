@@ -73,6 +73,7 @@ static void    clr_task (ATask* t, uint32_t d);
 static int     clr_held (AVal x, uint32_t d);
 static int     unpin_rec (AVal v, int d);
 static int     UNPIN_ALL;
+static void    pool_task_end (ATask* t, uint32_t d);
 static int     adopt_ok (AVal v, int d, int root);
 static void    pin_kid  (AVal v, int d);
 static AStatus adopt_err (const char* what);
@@ -2868,19 +2869,8 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
         // is void from its end, which delivers it void; its fields go
         // now, its final values once they are delivered
         if (t->pool != NULL) {
-            uint32_t d = (uint32_t) node_adepth(&t->node);
             t->gone = 1;
-            // its final values leave it first, with what of its fields
-            // they refer to
-            if (A_DYN(t->ret) && t->ret.u.o->pinned==2) {
-                UNPIN_ALL = 1;
-                unpin_rec(t->ret, (int)t->ret.u.o->depth);
-                UNPIN_ALL = 0;
-            }
-            if (clr_held(t->fields, d)) {
-                clr_deep(t->fields, d);
-            }
-            a_clr(&t->fields);
+            pool_task_end(t, (uint32_t) node_adepth(&t->node));
         }
 
         if (st == A_OK) {
@@ -5941,8 +5931,8 @@ AStatus a_pin (AVal* slot) {
 // what it holds on the same terms. Returns its floor: the deepest block
 // of what stays pinned. A task or a pool stays with the block.
 // The final values of a task of a pool that ends leave it whole, also
-// what its fields refer to (atmos-pin#40): the task is gone, so another
-// reference only shares them.
+// what its fields refer to (atmos-pin#40): `pool_task_end` set apart what
+// is shared, so what remains has no other reference.
 static int UNPIN_ALL = 0;
 
 static int unpin_rec (AVal v, int d) {
@@ -6481,6 +6471,122 @@ static void pmap_free (PMap* m) {
     m->v = NULL;
     m->c = 0;
     m->n = 0;
+}
+
+// A task of a pool that ends (atmos-pin#40): what it holds with the pin of
+// the block of the pool (`d`) is either its own, which goes now (its
+// fields) or leaves with its final values, or shared with somebody else
+// in the block, which is retired to the pool and ends with it, as before.
+// The pin does not say who holds a value, so the references are counted:
+// a value is its own if all of them come from the task (its two slots) or
+// from what it holds, and from nothing that is shared.
+typedef struct { AObj* o; int in; int ext; } AHeld;
+static AHeld* HELD  = NULL;
+static int    NHELD = 0;
+static int    CHELD = 0;
+static PMap   HELD_M = { NULL, 0, 0 };
+
+static int held_in (AVal v, uint32_t d) {
+    return A_DYN(v) && v.type!=A_BOX && v.type!=A_XTASK && v.type!=A_TASKS &&
+           v.u.o->pinned==2 && v.u.o->depth==d;
+}
+
+static void held_kids (AVal v, void (*f)(AVal, uint32_t), uint32_t d) {
+    switch (v.type) {
+        case A_TABLE: {
+            uint32_t pos = 0;
+            AVal k, x;
+            while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
+                f(k, d);
+                f(x, d);
+            }
+            break;
+        }
+        case A_FUNCTION:
+        case A_SLICE_BYTES: case A_SLICE_TABLE:
+        case A_TASK: {
+            AFunc* fn = A_FUNCTION_OF(v);
+            for (int i=0; i<fn->ncap; i++) {
+                f(fn->caps[i], d);
+            }
+            break;
+        }
+        case A_NATIVE_RESOURCE: {
+            ANat* n = A_NATIVE_OF(v);
+            for (int i=0; i<n->nholds; i++) {
+                f(n->holds[i], d);
+            }
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+static void held_count (AVal v, uint32_t d) {
+    if (!held_in(v, d)) {
+        return;
+    }
+    int e = pmap_get(&HELD_M, v.u.o);
+    if (e >= 0) {
+        HELD[e].in++;
+        return;
+    }
+    if (NHELD == CHELD) {
+        CHELD = (CHELD == 0) ? 16 : CHELD*2;
+        HELD = realloc(HELD, CHELD * sizeof(AHeld));
+    }
+    HELD[NHELD] = (AHeld) { v.u.o, 1, 0 };
+    pmap_put(&HELD_M, v.u.o, NHELD);
+    NHELD++;
+    held_kids(v, held_count, d);
+}
+
+static void held_ext (AVal v, uint32_t d) {
+    if (!held_in(v, d)) {
+        return;
+    }
+    int e = pmap_get(&HELD_M, v.u.o);
+    if (e<0 || HELD[e].ext) {
+        return;
+    }
+    HELD[e].ext = 1;
+    held_kids(v, held_ext, d);
+}
+
+static void pool_task_end (ATask* t, uint32_t d) {
+    NHELD = 0;
+    held_count(t->fields, d);
+    held_count(t->ret, d);
+    // shared: another reference, or reached from a shared one
+    int n = NHELD;
+    for (int i=0; i<n; i++) {
+        if (!HELD[i].ext && (int)HELD[i].o->rc > HELD[i].in) {
+            held_ext(a_obj(HELD[i].o), d);
+        }
+    }
+    // the shared ones end with the pool
+    for (int i=0; i<n; i++) {
+        if (HELD[i].ext) {
+            AVal x = a_obj(HELD[i].o);
+            a_inc(x);
+            a_retire(x, (int)d, &t->pool->node.hdr);
+        }
+    }
+    pmap_free(&HELD_M);
+    NHELD = 0;
+    // its own final values leave it, also what of its fields they refer
+    // to: only the task referred to them
+    if (A_DYN(t->ret) && t->ret.u.o->pinned==2) {
+        UNPIN_ALL = 1;
+        unpin_rec(t->ret, (int)t->ret.u.o->depth);
+        UNPIN_ALL = 0;
+    }
+    // its own fields go now
+    if (clr_held(t->fields, d)) {
+        clr_deep(t->fields, d);
+    }
+    a_clr(&t->fields);
 }
 
 // Takes the entry `i` out of its chain and of the maps, and frees it.

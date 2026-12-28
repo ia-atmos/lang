@@ -3470,7 +3470,9 @@ A task ends in two steps:
 A task of a pool has both steps at once: its scope is its life, and it is
 void when it terminates, with its fields and its final value (which
 `await :any` moves out first).
-A table of its fields that something else holds is void from then on.
+What only the task held goes with it; what something else in the block
+also refers to (a table of its fields that another task holds, or a value
+of another owner) ends with the pool, as it did before.
 Its identity remains: `??`, `tag`, `==`, `emit @t` (which does nothing),
 `mute`, `await t` and `watching t` (which end at once).
 
@@ -3483,9 +3485,9 @@ error.
 Its state is tested apart, with the goto tag `::void::`, reserved as
 `::done::` (neither is a valid label): `v ?? ::void::` tests whether any value is void, as
 `is.void(v)`.
-A void task is done (`t ?? ::done::`), and a test of any other label of a
-void task is an error (`invalid ?? : unexpected void task`), as is
-`data.status(t)`.
+A void task is done (`t ?? ::done::`), and keeps the status of its end
+(`data.status(t)` gives `:done` or `:done.aborted`); a test of any other
+label of a void task is an error (`invalid ?? : unexpected void task`).
 
 A reference to a value whose block terminated remains valid, and what the
 value held is gone:

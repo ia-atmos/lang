@@ -1,6 +1,7 @@
 ;; A pool hides its tasks (atmos-pin#40): a task of a pool has the scope of
-;; its life. When it terminates it is void at once, its fields go with it,
-;; and `await :any` gets it void, with its final values moved out.
+;; its life. When it terminates it is void at once, its own fields go with
+;; it (a table of them that another holds ends with the pool), and
+;; `await :any` gets it void, with its final values moved out.
 task T (n) {
     set pub = [x=n, rect=[w=n]]
     await :go
@@ -25,7 +26,7 @@ spawn {
 emit :go
 print(:void, G.t ?? ::void::, G.t ?? ::done::, #ts)
 print(catch true { G.t.x })
-print(catch true { r.w })
+print(r.w)                          ;; lent: it ends with the pool
 print(catch true { G.t ?? ::go:: })
 print(:tag, tag(G.t))
 emit @(G.t) :x                      ;; nothing

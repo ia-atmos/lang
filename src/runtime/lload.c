@@ -1059,7 +1059,8 @@ char* a_dump_text (AVal v) {
 // the current code), `:running.stacked` (it resumed what runs now),
 // `:awaiting`, `:done` (its body ended) or `:done.aborted` (it ended in
 // any other way: an abort, the end of its block, an error that it threw),
-// and `:muted` or nil (atmos-tag#9; atmos, 2026-12-20 and 2026-12-28)
+// and `:muted` or nil (atmos-tag#9; atmos, 2026-12-20 and 2026-12-28); also
+// of a void task (atmos-pin#40)
 static const char* STATES[] = {
     "running", "running.stacked", "awaiting", "done"
 };
@@ -1072,9 +1073,8 @@ static AStatus x_status (AFunc* self, int argc, AVal* argv) {
             a_typename(v));
     }
     ATask* t = A_TASK_OF(v);
-    if (t->gone) {
-        return a_error("invalid status : unexpected void task");
-    }
+    // a void task keeps the status of its end (the author, 2026-12-28,
+    // atmos-pin#40): `:done` or `:done.aborted`
     int st = a_task_state(t);
     a_push(a_tagz((st==3 && a_task_cut(t)) ? "done.aborted" : STATES[st]));
     a_push((st!=3 && a_task_muted(t)) ? a_tagz("muted") : a_nil());

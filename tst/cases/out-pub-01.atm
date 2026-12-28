@@ -2,7 +2,7 @@
 ;; what is pinned in the body of the task: the task creates what it
 ;; publishes in a field, and refers to it. A field may refer to another
 ;; task, with set :out. A task of a pool that terminates is void at once,
-;; and its fields go with it (atmos-pin#40).
+;; and what only it held goes with it (atmos-pin#40).
 task Widget () {
     set pub.spring = [k=10]
     val spring = pub.spring          ;; an alias of what it publishes
@@ -29,7 +29,7 @@ do {
     val hr = await h.w          ;; void: at once, with nothing
     print(type(h.w), h.w ?? ::void::, hr)
     print(catch true { h.w.spring })
-    print(catch true { s.k })
+    print(s.k)                  ;; shared with a name: ends with the pool
 }
 print(type(h.w))
 print(catch true { h.w.spring })

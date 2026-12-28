@@ -1,0 +1,23 @@
+;; A task of a pool that ends (atmos-pin#40) releases only what it holds
+;; alone; what it shares with another holder of its block ends with the pool,
+;; as before: here a final value that `all` owns.
+pin all = [ [n=0], [n=1] ]
+pin keep = [v=nil]
+pin ts = tasks()
+task T (i) { await :go ; all[i] }
+spawn @ts T(0)
+par :all { val _, v = await :any ts ; set keep.v = v } with { emit :go }
+set all[0] = nil
+print(keep.v ?? ::void::)
+print(keep.v.n)
+;; and such a value still cannot leave the block that owns it
+task U (a) { await :go ; a[0] }
+print(catch true {
+    pin x = do {
+        pin as = [ [n=0] ]
+        pin us = tasks()
+        spawn @us U(as)
+        emit :go
+        as[0]
+    }
+})

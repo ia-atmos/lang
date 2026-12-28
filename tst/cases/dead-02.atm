@@ -11,5 +11,5 @@ do {
     print(type(t), data.status(t), t ?? ::done::, 10 !? ::void::)
 }
 print(type(y), y ?? ::void::, y ?? :xtask)
-print(catch true { data.status(y) })
+print(data.status(y))                 ;; a void task keeps its status (atmos-pin#40)
 print(catch true { y ?? ::done:: })     ;; a void task is done (atmos-pin#40)
