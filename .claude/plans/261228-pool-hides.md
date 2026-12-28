@@ -47,12 +47,11 @@ and 3, to state in the manual:
 
 Open, for the author:
 
-- (a) A constructor that holds a task of a pool, such as
-  `[w, now || later]` in sdl-tux. There is no place there to write
-  `:out`. The proposal is to raise
-  `invalid constructor : task of a pool : expected set :out`, for
-  coherence with rule 5. The rewrite is a table built empty and filled
-  with `set :out`. One site.
+- (a) Decided by the author on 2026-12-28 ("Erro no construtor,
+  exigindo set :out"). A constructor that holds a task of a pool, such as
+  `[w, now || later]` in sdl-tux, raises
+  `invalid constructor : task of a pool : expected set :out`. The
+  rewrite is a table built empty and filled with `set :out`. One site.
 - (b) The modes. The proposal is that rules 1 to 6 hold in every
   `ATMOS_PIN` mode, `off` included, as the other task rules do.
 
@@ -80,8 +79,8 @@ Open, for the author:
   - `t@+ = v`.
 
   `a_out_chk` already accepts a task of a pool.
-- **Constructors (open item a).** `a_tab_field` and the paths of the
-  coder for table constructors, if the author chooses the error.
+- **Constructors (item a).** `a_tab_field` and the paths of the coder
+  for table constructors raise for a task of a pool.
 - **Concatenation (rule 6).** `a_cat`, `a_cat_set` and `a_cat_in`
   (`ops.c`, the `A_TASKS` case near line 765), and the `xto` and `xval`
   conversions that walk a pool into a table.
@@ -91,9 +90,8 @@ Open, for the author:
 
 ## Compiler
 
-Nothing, unless the author chooses (a): then the constructors of tables
-need one call per dynamic field, which is a runtime test, not a static
-one. The checks of rules 5 and 6 are at run time, since the type of a
+For item (a), the constructors of tables need one runtime test per
+dynamic field, not a static one. The checks of rules 5 and 6 are at run time, since the type of a
 value is not known when the program is compiled.
 
 ## Tests (`tst/cases`)
@@ -153,5 +151,5 @@ Order:
 1. Rule 6 alone (`++` over a pool), since rocks already leaves `++`.
 2. Rules 1 to 4, termination.
 3. Rule 5, stores.
-4. Open item (a).
+4. Item (a), constructors.
 5. Manual, migration note, merge, ports.
