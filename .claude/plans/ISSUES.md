@@ -2686,3 +2686,29 @@ The manual then says that a block never outlives its own task, but may outlive
 another task that it only refers to, with an example (branch `spawn-doc`,
 manual only, merged on the author's "sim, merge do spawn-doc também",
 2026-12-28).
+
+## 2026-12-28: An abort awakes who awaits the task (abort-wake)
+Asked by the author ("sim, usa :done e :done.aborted e manda implementar os
+dois"):
+1. `abort t` and `abort ts` awake who awaits the task or the pool, inside the
+   `abort`, after all that ends with them ended. Only what the `abort` names:
+   the nested tasks, and what ends with its block, stay silent.
+2. The end of a task or a pool that a `set :out` took out of its block awakes
+   who awaits it anywhere, also at the end of the block. What the ending
+   block still holds does not awake.
+3. `data.status(t)` gives `:done.aborted` for any end that is not the end of
+   the body (an abort, also of itself, the end of the block, an error that the
+   task threw).
+
+`loop t in ts { abort t }` also visits the tasks that who awakes spawns, as any
+loop over a pool, and may not end; `abort ts` visits none (in the manual).
+A task with a tag that no await named so far ends with no emit to all (AW_TAGS).
+
+Cost, in instructions, 200,000 tasks with no waiter: `abort t` +2.5%, `abort ts`
++1.5%, with a tag +2.7%, natural ends +1.6%.
+MIGRATE 9q (all silent). Cases abort-wake-01 to 08, out-end-01 to 05; task-end-01
+changes. Gate 96/96; doom 75 of 75; env-uv, env-sdl, sdl-pingus and sdl-flare as
+with main. TSan 17/18, with no warnings: the case thread-89 depends on the
+time, as thread-84 did, also without the change; fixed in the branch
+`thread-89`, not merged yet.
+Merged on the author's "sim, merge do abort-wake quando os testes passarem".
