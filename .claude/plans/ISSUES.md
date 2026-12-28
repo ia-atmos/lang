@@ -2713,3 +2713,14 @@ time, as thread-84 did, also without the change. Fixed on 2026-12-28: the
 count and `done` are read in one lock (0 of 400 runs differ under TSan, 4 of
 400 before).
 Merged on the author's "sim, merge do abort-wake quando os testes passarem".
+
+## 2026-12-28: The states of a task, in a table (state-table)
+From atmos-pin#40: the manual, in Void Values, has a table of the states of a
+task (running or ended, in or out of its scope), and says that the scope of a
+task of a pool is the block of the pool. Manual only.
+Merged on the author's "sim, merge do state-table".
+
+A pool as an operand of `++`, `++=`, `<++`, and `++>` stays accepted, and gives
+a copy, a table of its tasks at that moment: the author, 2026-12-28, "mantém ++
+com pool sem erro". The error that had been asked for (branch `pool-concat`,
+not published) is not merged.
