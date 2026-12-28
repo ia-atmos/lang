@@ -2681,3 +2681,8 @@ function the task is the one of the caller. (b) `[a = spawn {...}]` and
 : a spawn block has no value; use a named task`; no port has one.
 MIGRATE 9p. Cases spawn-block-01 to 06, err-01 to 10. Merged on the author's
 "sim, merge do spawn-block quando os testes passarem"; gate 96/96, TSan 18/18.
+
+The manual then says that a block never outlives its own task, but may outlive
+another task that it only refers to, with an example (branch `spawn-doc`,
+manual only, merged on the author's "sim, merge do spawn-doc também",
+2026-12-28).
