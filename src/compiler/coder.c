@@ -2009,6 +2009,9 @@ static void gen_dcl_chk (Unit* u, Expr* e) {
             // a name: it refers to a value that has an owner, or holds
             // an unpinned one, which gets its ceiling here
             out(u, "a_name(%s, %s);", v, var_depth(u, e->vars[i]));
+            if (e->vars[i]->kind == V_VAR) {
+                out(u, "a_chk_hidden(%s);", v);
+            }
             // a captured variable belongs to the block that declares it
             if (e->vars[i]->boxed) {
                 out_try(u, "a_chk_store(%s, (int)%s.u.o->depth)", v,
@@ -2134,6 +2137,9 @@ static void gen_assign_x (Unit* u, Loc l, Opnd v) {
         // a name: it refers to a value that has an owner, or holds a
         // unpinned one, which gets its ceiling in the block of the name
         out(u, "a_name(%s, %s);", v.c, var_depth(u, l.e->var));
+        if (l.e->var->kind == V_VAR) {
+            out(u, "a_chk_hidden(%s);", v.c);
+        }
         // a pinned value cannot go to a variable that outlives its
         // pin block: a captured variable (which belongs to the block
         // that declares it), a top-level variable, or an outer block

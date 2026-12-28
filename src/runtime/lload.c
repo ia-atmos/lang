@@ -1076,6 +1076,9 @@ static AStatus x_status (AFunc* self, int argc, AVal* argv) {
         return a_error("invalid status : unexpected void task");
     }
     int st = a_task_state(t);
+    if (st==3 && t->pool!=NULL) {
+        a_pplog("status", argv[0]);
+    }
     a_push(a_tagz((st==3 && a_task_cut(t)) ? "done.aborted" : STATES[st]));
     a_push((st!=3 && a_task_muted(t)) ? a_tagz("muted") : a_nil());
     return A_OK;

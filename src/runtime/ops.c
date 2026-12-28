@@ -321,6 +321,7 @@ static AStatus cat_void (AVal v) {
         return a_slice_chk(v);
     }
     if (v.type == A_TASKS) {
+        a_pplog("concat", v);
         return a_is_dead(v) ? a_err_fin(v) : A_OK;
     }
     return a_is_fin(v) ? a_err_fin(v) : A_OK;

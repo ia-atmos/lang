@@ -476,6 +476,9 @@ AStatus a_index_x (AVal* dst, AVal t, AVal k) {
         if (a_is_dead(t)) {
             return a_err_fin(t);
         }
+        if (A_TASK_OF(t)->pool!=NULL && A_TASK_OF(t)->node.dead) {
+            a_pplog("field", t);
+        }
         t = A_TASK_OF(t)->fields;
         if (t.type == A_NIL) {
             a_clr(dst);
@@ -504,6 +507,9 @@ AStatus a_setindex_x (AVal t, AVal k, AVal v) {
     if (t.type == A_XTASK) {
         if (a_is_dead(t)) {
             return a_err_fin(t);
+        }
+        if (A_TASK_OF(t)->pool!=NULL && A_TASK_OF(t)->node.dead) {
+            a_pplog("field", t);
         }
         ATask* x = A_TASK_OF(t);
         if (x->fields.type == A_NIL) {
@@ -574,6 +580,9 @@ static int site_task (AVal* t) {
     {
         return 0;
     }
+    if (A_TASK_OF(*t)->pool!=NULL && A_TASK_OF(*t)->node.dead) {
+        a_pplog("field", *t);
+    }
     *t = A_TASK_OF(*t)->fields;
     return 1;
 }
@@ -621,6 +630,9 @@ AStatus a_out_tab (AVal t, AVal k, AVal v) {
     if (t.type == A_XTASK) {
         if (a_is_dead(t)) {
             return a_err_fin(t);
+        }
+        if (A_TASK_OF(t)->pool!=NULL && A_TASK_OF(t)->node.dead) {
+            a_pplog("field", t);
         }
         ATask* x = A_TASK_OF(t);
         if (x->fields.type == A_NIL) {

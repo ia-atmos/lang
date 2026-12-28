@@ -2177,10 +2177,18 @@ static inline AStatus a_chk_store (AVal v, int d) {
 // with it, in the same block, along with the unpinned values it holds.
 AStatus a_hold (AObj* h, AVal v);
 
+void a_pplog (const char* what, AVal v);
+static inline AStatus a_chk_hidden (AVal v) {
+    if (v.type==A_XTASK && A_TASK_OF(v)->pool!=NULL) {
+        a_pplog("store", v);
+    }
+    return A_OK;
+}
 static inline AStatus a_chk_tab (ATab* t, AVal v) {
     if (!A_DYN(v)) {
         return A_OK;
     }
+    a_chk_hidden(v);
 #ifdef ATM_THREAD
     // a value of a shared box stays in it, and one enters it as a copy
     // (P1): for every store of a dynamic value in a table, also those of

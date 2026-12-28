@@ -560,6 +560,9 @@ AStatus a_task_at (AVal v, AVal q, const char* op, int* ok) {
             a_typename(v));
     }
     ATask* t = A_TASK_OF(v);
+    if (t->pool!=NULL && t->node.dead && !(q.type>>3==A_TAG>>3 && A_TAG_OF(q)->len==8 && !memcmp(A_TAG_OF(q)->s, "::done::", 8))) {
+        a_pplog("label", v);
+    }
     if (t->gone) {
         // out of its scope (atmos-tag#9, the author: an error)
         return a_error("invalid %s : unexpected void task", op);
@@ -1130,6 +1133,9 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
 
         case PK_TASK:
             if (A_TASK_OF(r->v)->status == T_DONE) {
+                if (A_TASK_OF(r->v)->pool!=NULL && A_TASK_OF(r->v)->ret.type!=A_NIL) {
+                    a_pplog("await-ended", r->v);
+                }
                 pay_task(r->v, r->own);
                 *done = 1;
             } else {
@@ -7465,4 +7471,29 @@ AStatus atm_step (uint32_t ms) {
 
 double atm_next (void) {
     return a_clock_next();
+}
+
+#include <stdio.h>
+// NOT FOR MAIN: the places that the branch `pin-pool` refuses, while the
+// program goes on as on main (atmos-pin#40). With ATM_PPLOG=<file>, each
+// place is a line of the file, once for each run: `<what> <file>:<line>`.
+//   store        a task of a pool in a place, with no `set :out`
+//   concat       a pool as an operand of `++`
+//   field        a field of a task of a pool that ended
+//   label        a test of a label, but `::done::`, of one that ended
+//   await-ended  an `await t` of one that ended, with a value
+//   status       a `data.status(t)` of one that ended
+// Not logged: a table of a `pub` that something else holds after the end.
+void a_pplog (const char* what, AVal v) {
+    static char seen[512][160];
+    static int n = 0;
+    const char* f = getenv("ATM_PPLOG");
+    char b[160];
+    (void) v;
+    if (f == NULL) return;
+    snprintf(b, sizeof b, "%s %s:%d", what, atm_files[A_LIN_FILE(a_lin)], A_LIN_LINE(a_lin));
+    for (int i=0; i<n; i++) if (!strcmp(seen[i], b)) return;
+    if (n < 512) strcpy(seen[n++], b);
+    FILE* o = fopen(f, "a");
+    if (o) { fprintf(o, "%s\n", b); fclose(o); }
 }
