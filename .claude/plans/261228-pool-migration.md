@@ -9,13 +9,15 @@ after the ports are ready. The plan is in `261228-pool-hides.md`.
 1. A task of a pool is void as soon as it terminates (`t ?? ::void::`); it
    no longer waits for the end of the pool. Its fields and its final value
    end with it. A use of a field raises `invalid access : void task`.
-2. A table of its `pub` that something else holds (`tween(t.rect)`, a
-   name `val r = t.rect`) is void from then on:
-   `invalid access : void table pinned at f:N`.
+2. What only the task held goes with it. A table of its `pub` that
+   something else also holds (`tween(t.rect)`, a name `val r = t.rect`)
+   ends with the pool, as before: the pin does not say who owns a value,
+   so a shared one is kept until the block ends.
 3. A void task keeps its identity. `==`, `tag`, `emit @t` (which does
    nothing), `mute`, `await t` and `watching t` (which end at once) work
-   on it. `t ?? ::done::` and `t ?? ::void::` are true. Any other label
-   in a `??`, and `data.status(t)`, raise.
+   on it. `t ?? ::done::` and `t ?? ::void::` are true, and
+   `data.status(t)` gives `:done` or `:done.aborted`. Any other label in
+   a `??` raises.
 4. `val t, v... = await :any ts` gives `t` already void, and its final
    values moved: unpinned, so they may be pinned (`pin w = v`).
 5. A place (a field, an index, `t[+]`, a `var`) that refers to a task of
@@ -47,7 +49,6 @@ after the ports are ready. The plan is in `261228-pool-hides.md`.
 | `[a, b] ++ ts1 ++ ts2` to walk several pools | a table of the pools, walked pool by pool, e.g. `Collisions(as, bs)` of the lessmilk kit, or `pico.Collisions` of env-pico (9dd36386) |
 | `val t, v = await :any ts ; t.x` | read `x` before the end, or return it: `return x`, then `val _, x = await :any ts` |
 | `t.x` after `t` may have ended (a loop body that awaits) | `if !(t ?? ::void::) { t.x }`, or `watching t {...}` |
-| another task animates `t.rect` | `watching t { ... }` around it, or a copy of the table |
 | `val t = spawn @p T() ; t.result`, where `T` ends in its first step | give `T` a table for the result, declared beside the pool (not in a block inside it, which is `unexpected pinned value`), or do not use a pool |
 | `emit @t :x ; t.answer`, where `t` may end in its reaction | the same: a table for the answer, beside the pool |
 | `val _, o = await :collided ; o.id` | `if !(o ?? ::void::) { o.id }` |
@@ -67,8 +68,9 @@ on) over the tests of each port, and a search by text. Lent tables of a
   `object.atm:280`, `session.atm:51`, `81`, `279`, `350`, `651`, `679`,
   `1002` (mostly `set life.byid[id] = pub`), and `session.atm:815`
   (`emit @t :hit ; t.resp`, not mechanical).
-- pico-lessmilk: `Connected/play.atm:83`, `84`, `City/play.atm:91`; lent
-  tables in `Connected/play.atm:100`, `Holes/main.atm:238`, `256`.
+- pico-lessmilk: `Connected/play.atm:83`, `84`, `City/play.atm:91`. The
+  lent tables (`Connected/play.atm:100`, `Holes/main.atm:238`, `256`)
+  need no change: they end with the pool.
 - env-sdl: `exs/rocks/battle.atm:80` (`++`), `83` (reads a task that
   ended).
 - env-pico: `tst/collisions.atm:15` (`other.id` of a task that ended in
