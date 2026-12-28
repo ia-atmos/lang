@@ -27,6 +27,16 @@ after the ports are ready. The plan is in `261228-pool-hides.md`.
    (`invalid concatenation : unexpected pool`), nor of a conversion into
    a table (`to.vector(iter.filter(iter.v(ts), f))`).
 7. Named tasks (`pin t = spawn T()`) are unchanged.
+8. `await t` of a task of a pool that already ended returns at once with
+   nothing (it gave the final value before). Only who awaits it while it
+   runs, or `await :any`, gets the values.
+9. The final values leave the task whole, also what of its fields they
+   refer to (`return (pub.r)` arrives alive and unpinned).
+10. If two trails await the same pool, both get the values, and only one
+    may `pin` them; the other uses a `val`.
+11. In the payload of an event, a task of a pool may have ended in the
+    same step (`emit @b :collided, a` after `a` ended in its reaction).
+    Test `other ?? ::void::` before reading a field.
 
 ## How to migrate
 
@@ -38,19 +48,35 @@ after the ports are ready. The plan is in `261228-pool-hides.md`.
 | `val t, v = await :any ts ; t.x` | read `x` before the end, or return it: `return x`, then `val _, x = await :any ts` |
 | `t.x` after `t` may have ended (a loop body that awaits) | `if !(t ?? ::void::) { t.x }`, or `watching t {...}` |
 | another task animates `t.rect` | `watching t { ... }` around it, or a copy of the table |
-| `val t = spawn @p T() ; t.result`, where `T` ends in its first step | give `T` a table for the result, or do not use a pool |
+| `val t = spawn @p T() ; t.result`, where `T` ends in its first step | give `T` a table for the result, declared beside the pool (not in a block inside it, which is `unexpected pinned value`), or do not use a pool |
+| `emit @t :x ; t.answer`, where `t` may end in its reaction | the same: a table for the answer, beside the pool |
+| `val _, o = await :collided ; o.id` | `if !(o ?? ::void::) { o.id }` |
 
 ## Sites found by atmos-lang (a floor)
 
-- `++` over pools: env-web `exs/rocks/rocks-06` to `09`, env-sdl
-  `exs/rocks/battle.atm:83` (env-pico is done, 9dd36386).
-- doom `game/rows.atm:94` (`act`, not mechanical), and
-  `weapons.atm:869`, `specials/movers.atm:37`.
-- Places: env-iup `exs/7guis/cells.atm:192`, `213`; pico-lessmilk
-  `City/play.atm:91`, `Connected/play.atm:84`; env-pico
-  `exs/storm/collisions.atm:45`; sdl-flare `loot.atm:87`, `298`,
-  `combat.atm:617`, `event.atm:427`; sdl-tux `session.atm:1001` (a
-  constructor); ray-lessmilk `box_jump/play.atm:104`; sdl-pingus
-  `playfield.atm:27`; pico-frescogo `tela.atm:190`.
-- Tables of a `pub` lent: pico-lessmilk `Connected/play.atm:100`,
-  `Holes/main.atm:238`, `256`.
+From a logging runtime on main (each refused place logged, the run goes
+on) over the tests of each port, and a search by text. Lent tables of a
+`pub` are not logged.
+
+- doom: `rows.atm:95` (`act`, not mechanical), `specials/movers.atm:37`,
+  `weapons.atm:869`. With these three, 54 of 54 shareware tests and 22 of
+  Freedoom pass on `pin-pool`.
+- sdl-flare: `ai.atm:489` (`task = pub` in a constructor),
+  `combat.atm:617`, `loot.atm:87`, `94`, `299`.
+- sdl-tux: `badguy.atm:95`, `780`, `792` (a constructor),
+  `object.atm:280`, `session.atm:51`, `81`, `279`, `350`, `651`, `679`,
+  `1002` (mostly `set life.byid[id] = pub`), and `session.atm:815`
+  (`emit @t :hit ; t.resp`, not mechanical).
+- pico-lessmilk: `Connected/play.atm:83`, `84`, `City/play.atm:91`; lent
+  tables in `Connected/play.atm:100`, `Holes/main.atm:238`, `256`.
+- env-sdl: `exs/rocks/battle.atm:80` (`++`), `83` (reads a task that
+  ended).
+- env-pico: `tst/collisions.atm:15` (`other.id` of a task that ended in
+  the same step), `exs/storm/collisions.atm:45`.
+- sdl-pingus: `playfield.atm:27` (stops there on `pin-pool`; others may
+  follow).
+- By text only: env-iup `exs/7guis/cells.atm:192`, `213`; pico-frescogo
+  `tela.atm:190`; ray-lessmilk `box_jump/play.atm:104`; env-web
+  `exs/rocks/rocks-06` to `09` (`++`).
+- None: sdl-snkrx, env-uv, env-posix. Not run: env-ray, pico-1oom,
+  pico-endless, pico-slides, env-esp32.
