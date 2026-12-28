@@ -1,5 +1,14 @@
 :xtask	:awaiting	false	false	false
 :xtask	:done	true	true
 :xtask	true	true
-false	invalid status : unexpected void task
+:done	nil
+true	false	true	::done::
 false	invalid ?? : unexpected void task
+false	invalid at : unexpected void task
+false	invalid at : unexpected void task
+true	false
+false	true	:done.aborted	nil
+:done	:done.aborted	:done	:done	nil
+true	true	true	true
+false	invalid ?? : unexpected void task
+:done.aborted	true

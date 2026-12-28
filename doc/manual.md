@@ -3458,8 +3458,10 @@ error.
 Its state is tested apart, with the goto tag `::void::`, reserved as
 `::done::` (neither is a valid label): `v ?? ::void::` tests whether any value is void, as
 `is.void(v)`.
-A test of `::done::` on a void task is an error
-(`invalid ?? : unexpected void task`), as is `data.status(t)`.
+A void task is also done (`t ?? ::done::`), and keeps the status of its end
+(`data.status(t)` gives `:done` or `:done.aborted`); a test of any other label
+of it is an error (`invalid ?? : unexpected void task`), since where the task
+was is gone.
 
 A reference to a value whose block terminated remains valid, and what the
 value held is gone:
@@ -6947,8 +6949,8 @@ and writes and reads them as text.
 - `data.loadx([dir,] s)`: reads a value written as data, with names and imports
 - `data.at(t)`: the path of a [`goto`](#goto) to where the task `t` is, or
   `::done::` if it ended; `data.at(t, p)`: whether `t` is at the path `p`
-- `data.status(t)`: the state of the task `t` in its scope, and whether it
-  is muted; an error on a [void](#void-values) task.
+- `data.status(t)`: the state of the task `t`, and whether it is muted.
+  A [void](#void-values) task keeps the state of its end.
   The first value is `:running` when a trail of `t` runs the current code
   (any trail, not only the first), `:running.stacked` when a trail of `t`
   resumed what runs now and waits for it to return (as an emit or a

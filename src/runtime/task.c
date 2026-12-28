@@ -561,7 +561,12 @@ AStatus a_task_at (AVal v, AVal q, const char* op, int* ok) {
     }
     ATask* t = A_TASK_OF(v);
     if (t->gone) {
-        // out of its scope (atmos-tag#9, the author: an error)
+        // out of its scope: it ended, and where it was is gone, an error
+        // (the author, atmos-tag#9 and atmos-pin#40)
+        if (A_GTAG_IS(q) && path_done(A_TAG_OF(q))) {
+            *ok = 1;
+            return A_OK;
+        }
         return a_error("invalid %s : unexpected void task", op);
     }
     if (at_chk(t, q, op, 1) != A_OK) {
