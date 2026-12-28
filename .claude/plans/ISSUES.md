@@ -2724,3 +2724,14 @@ A pool as an operand of `++`, `++=`, `<++`, and `++>` stays accepted, and gives
 a copy, a table of its tasks at that moment: the author, 2026-12-28, "mantém ++
 com pool sem erro". The error that had been asked for (branch `pool-concat`,
 not published) is not merged.
+
+## 2026-12-28: A void task is done, and keeps its status (void-done)
+From atmos-pin#40, which changes a part of atmos-tag#9:
+1. `t ?? ::done::` and `data.at(t, ::done::)` are true for a void task. Any
+   other label is still an error (`invalid ?? : unexpected void task`).
+2. `data.status(t)` of a void task gives the status of its end, `:done` or
+   `:done.aborted`.
+
+Both were errors, so no program has to change (no MIGRATE item). Case dead-02.
+Gate 96/96, TSan 18/18.
+Merged on the author's "sim, merge do void-done quando os testes passarem".
