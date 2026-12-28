@@ -1,0 +1,16 @@
+;; the task is pinned in an inner block, and an outer waiter has it by :out
+var x = nil
+pin w = spawn { await :set ; val q = await x ; print("await wakes", q, x ?? ::void::) }
+pin v = spawn { await :set ; watching x { await(false) } ; print("watching ends", x ?? ::void::) }
+do {
+    pin k = spawn (task () { defer { print("defer") } ; await(false) }) ()
+    set :out x = k
+    emit :set
+    await(10ms)
+    print("block ends")
+}
+print("after", x ?? ::void::)
+await(50ms)
+print("waiters", w ?? ::done::, v ?? ::done::)
+val z = await x
+print("await of a void task", z)

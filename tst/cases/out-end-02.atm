@@ -1,0 +1,12 @@
+;; the example of the manual: watching hud.enemy, in a task beside the owner
+pin hud = [enemy=nil]
+task Map () {
+    pin e = spawn (task () { await(5ms) }) ()
+    set :out hud.enemy = e
+    emit @:global :focus
+    await(20ms)
+}
+spawn { await :focus ; watching hud.enemy { await(false) } ; print("watching leaves") }
+pin m = spawn Map()
+await(50ms)
+print("end")

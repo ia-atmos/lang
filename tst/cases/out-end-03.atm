@@ -1,0 +1,12 @@
+;; the block ends: a waiter inside it, one outside, and one that throws
+var x = nil
+pin w = spawn { await :set ; await x ; print("outside wakes", x ?? ::void::) }
+do {
+    pin wi = spawn { defer { print("inside defer") } ; await :set ; await x ; print("inside wakes") }
+    pin k = spawn (task () { defer { print("k defer") } ; await(false) }) ()
+    set :out x = k
+    defer { print("block defer") }
+    emit :set
+    await(5ms)
+}
+print("done", w ?? ::done::)

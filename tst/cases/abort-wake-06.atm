@@ -1,0 +1,15 @@
+;; tags: `await :X` sees the end of a task :X that an abort names
+task T :X.Y () { await(false) }
+pin ts = tasks()
+pin w = spawn { val u = await :X ; print("by its tag", tag(u)) }
+val t = spawn @ts T()
+abort t
+task U :Q () { await(false) }
+val q = spawn @ts U()
+pin w3 = spawn { val o = await :xtask ; print("by its type", tag(o)) }
+abort q
+;; silent: an end by its block, by a watching, by a par
+pin s = spawn { loop o on :xtask { print("sees", tag(o)) } }
+do { pin z = spawn U() ; await(1ms) }
+watching 1ms { spawn U() ; await(false) }
+print("silent")

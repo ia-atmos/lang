@@ -526,6 +526,25 @@ A block in a pool outside its task raises `invalid spawn : the pool is
 outside the task of the block; use a named task`. The text of the error with a
 `val` changes: `hold it with a 'pin' or a pool`, which was `use a named task`.
 
+## 9q. An `abort` awakes who awaits the task (abort-wake, 2026-12-28)
+
+No compile error: all items are **silent**. Counts by text on the ports,
+2026-12-28.
+
+1. `abort t` and `abort ts` awake who awaits the task or the pool (`await t`,
+   `watching t`, `await :any ts`, `await :all ts`, `await :X` of its tag),
+   inside the `abort`. The values may be `nil`: check who uses the value of an
+   `await t` or `await :any ts` on what is aborted. Pattern: `\babort `.
+   Sites: about 20 in 7 ports; none has a waiter, by the text.
+2. The end of a task or a pool taken by `set :out` awakes who awaits it
+   anywhere, also at the end of its block. Before, a waiter out of the task
+   that owns it waited forever. Pattern: `(await|watching)` of a place written
+   with `set :out`.
+3. `data.status(t)` is `:done.aborted` for a task that did not end its body:
+   `data.status(t) == :done` misses it; use `??`. No site in the ports.
+4. `<!p>` sees the end of a task with a tag only when some await names the
+   tag, a type, or its pool; before, always. No site known.
+
 ## 10. Runtime changes with no edit (for the record)
 
 - `await P until \(_, b) { c }` (and `while`; `watching`, `loop on`) calls

@@ -1,0 +1,29 @@
+;; a pool taken by :out, awaited outside, and its block ends; and who holds the pool ends
+var ps = nil
+pin w = spawn { await :set ; await :all ps ; print("all wakes") }
+pin v = spawn { await :set ; await :any ps ; print("any wakes") }
+do {
+    pin ts = tasks()
+    set :out ps = ts
+    spawn @ts { await(false) }
+    emit :set
+    await(5ms)
+}
+await(5ms)
+print("pool, implicit", w ?? ::done::, v ?? ::done::)
+;; two waiters of the same task; the first aborts the second
+pin d = spawn (task () { await(false) }) ()
+pin ws = tasks()
+spawn @ws { await d ; print("first") ; abort ws }
+spawn @ws { await d ; print("second") }
+abort d
+print(#ws)
+;; a pool while who awaits spawns in it
+pin qs = tasks()
+task Q (i) { await(false) }
+spawn @qs Q(1)
+spawn @qs Q(2)
+var n = 0
+pin rs = spawn { loop { await :any qs ; set n += 1 ; until n == 5 ; spawn @qs Q(n) } }
+abort qs
+print("pool of one that spawns again", #qs, n)

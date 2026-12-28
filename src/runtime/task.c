@@ -644,9 +644,15 @@ static AStatus at_val_chk (AVal v, const char* op) {
 // path to that trail, or does not happen. An await that may see the end
 // of any task is counted (AW_ANY: `await true`, `!p`, a type), and an
 // await of a pool marks it (`awaited`); with any of them, and for a task
-// with a tag, which `await :X` may see, the end is an emit to all, as
-// before.
+// with a tag that some await named before (AW_TAGS), which `await :X` may
+// see, the end is an emit to all, as before.
 static int AW_ANY = 0;
+// the roots of the tags that the awaits named so far, by the low bits of
+// their codes: a bit that is off says that no one awaits a tag under it
+static uint32_t AW_TAGS[8];
+#define AW_ROOT(c) (((c) >> 16) & 255)
+#define AW_TAG_ON(c)  (AW_TAGS[AW_ROOT(c)>>5] |= 1u << (AW_ROOT(c)&31))
+#define AW_TAG_IS(c)  ((c)!=0 && (AW_TAGS[AW_ROOT(c)>>5]>>(AW_ROOT(c)&31) & 1))
 // the trail that starts an await, and registers at the tasks it awaits
 static ATrail* AW_TR = NULL;
 // the path of an emit of an end awaited by one trail (task_end_emit)
@@ -1071,9 +1077,11 @@ static AStatus leaf_start1 (ARoot* r, int* done) {
                     }
                     r->kind = PK_IS;
                     // a type (its code below 256) may be the type of a
-                    // task; a task with a tag always emits to all
+                    // task, and a tag the one of a task
                     if (A_TAG_CODE(r->v) < 256) {
                         aw_count(r);
+                    } else {
+                        AW_TAG_ON(A_TAG_CODE(r->v));
                     }
                     break;
                 }
@@ -2620,11 +2628,16 @@ static AStatus trail_wake (ATask* t, int idx) {
 // owner `to`: to all, along the path to the one trail that awaits it, or
 // to no one (see AW_ANY).
 #define A_ONLY_MAX 32
+
+// Whether someone else than who awaits `t` itself may see its end.
+static int end_all (ATask* t) {
+    return AW_ANY>0 || NSOLO!=0 || AW_TAG_IS(t->node.hdr.tag) ||
+           (t->pool!=NULL && t->pool->awaited);
+}
+
 static AStatus task_end_emit (ATask* t, ANode* to) {
     AVal evt = a_obj(&t->node.hdr);
-    if (t->aw==2 || AW_ANY>0 || t->node.hdr.tag!=0 ||
-        (t->pool!=NULL && t->pool->awaited) || NSOLO!=0 || t->desc==NULL)
-    {
+    if (t->aw==2 || end_all(t) || t->desc==NULL) {
         return emit_top(to, evt);
     }
     if (t->aw == 0) {
@@ -2677,6 +2690,79 @@ static AStatus task_end_emit (ATask* t, ANode* to) {
     ONLY_NN = onn;
     ONLY_TS = ots;
     ONLY_TN = otn;
+    return st;
+}
+
+// ENDS TO TELL (the author, 2026-12-28)
+// The end of a body is told at once (trail_end). An abort is silent, but
+// for two cases, which wait here until all that ends with the task ended:
+// - a task that an `abort` names, itself or by its pool;
+// - a task that a `set :out` took out of its block, itself or its pool:
+//   who awaits it may be out of what ends.
+// An entry holds one reference to the task and one to `own`, from which
+// its end is told (NULL for the root).
+typedef struct AEnd {
+    ATask* t;
+    ANode* own;
+} AEnd;
+static AEnd* ENDS  = NULL;
+static int   NENDS = 0;
+static int   CENDS = 0;
+// the ends of blocks in progress: the first one tells
+static int   ENDING = 0;
+
+#define END_OUT(t) ((t)->node.out || ((t)->pool!=NULL && (t)->pool->node.out))
+
+static void ends_add (ATask* t, ANode* own) {
+    if (NENDS == CENDS) {
+        CENDS = (CENDS == 0) ? 8 : CENDS*2;
+        ENDS  = realloc(ENDS, CENDS * sizeof(AEnd));
+    }
+    if (END_OUT(t) || own==&ROOT.node) {
+        own = NULL;
+    }
+    a_inc(a_obj(&t->node.hdr));
+    if (own != NULL) {
+        a_inc(a_obj(&own->hdr));
+    }
+    ENDS[NENDS++] = (AEnd) { t, own };
+}
+
+// Tells the ends from the entry `from` on, in the order they came. The
+// pending exit `st` is set aside meanwhile, and replaced if who awaits
+// exits itself, as by a defer.
+static AStatus ends_tell (int from, AStatus st) {
+    int n = NENDS - from;
+    if (n == 0) {
+        return st;
+    }
+    // who awakes may abort other tasks: the entries leave the list first
+    AEnd  buf[4];
+    AEnd* es = (n <= 4) ? buf : malloc(n * sizeof(AEnd));
+    memcpy(es, ENDS+from, n * sizeof(AEnd));
+    NENDS = from;
+    for (int i=0; i<n; i++) {
+        ATask* t   = es[i].t;
+        ANode* own = es[i].own;
+        if (own==NULL || !own->dead) {
+            APay pay;
+            a_pay_save(&pay);
+            AStatus st2 = task_end_emit(t, (own != NULL) ? own : &ROOT.node);
+            if (st2 == A_OK) {
+                a_pay_restore(&pay);
+            } else {
+                a_pay_drop(&pay);
+                st = st2;
+            }
+        }
+        a_dec(a_obj(&t->node.hdr));
+        if (own != NULL) {
+            a_dec(a_obj(&own->hdr));
+        }
+    }
+    if (es != buf) {
+        free(es);
+    }
     return st;
 }
 
@@ -2753,18 +2839,26 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
             own = own->up;
         }
         node_died(&t->node);
+        t->cut = (st != A_OK);
 
-        switch (st) {
-            case A_OK:
-                // termination is an emit of the task itself to the
-                // subtree of its owner
-                st = task_end_emit(t, (own != NULL) ? own : &ROOT.node);
-                break;
-            case A_ABORT:
+        if (st == A_OK) {
+            // termination is an emit of the task itself to the subtree of
+            // its owner, or to all if a `set :out` took it out of its block
+            st = task_end_emit(t,
+                (own==NULL || END_OUT(t)) ? &ROOT.node : own);
+        } else {
+            int from = NENDS;
+            if ((t->tell || END_OUT(t)) && (t->aw!=0 || end_all(t))) {
+                ends_add(t, own);
+            }
+            if (st == A_ABORT) {
                 st = A_OK;
-                break;
-            default:
-                break;
+                if (ENDING == 0) {
+                    // it was running when it was aborted, and ends only
+                    // now, when control returns to it
+                    st = ends_tell(from, st);
+                }
+            }
         }
     }
 
@@ -2950,7 +3044,36 @@ AStatus a_abort (AVal v) {
     if (v.type!=A_XTASK && v.type!=A_TASKS) {
         return a_error("invalid abort : expected task");
     }
-    return chk_aborted(node_abort((ANode*)v.u.o));
+    ANode* n = (ANode*) v.u.o;
+    if (n->dead) {
+        return A_OK;
+    }
+    // who awaits a task that the `abort` names awakes after all that ends
+    // with it, inside the `abort`, as if its body had ended with no value
+    if (v.type == A_XTASK) {
+        ((ATask*)n)->tell = 2;
+    } else {
+        for (int i=0; i<n->ndns; i++) {
+            ((ATask*)n->dns[i])->tell = 2;
+        }
+    }
+    int from = NENDS;
+    a_inc(v);
+    ENDING++;
+    AStatus st = node_abort(n);
+    ENDING--;
+    // the ones that are running end when control returns to them
+    if (v.type == A_XTASK) {
+        ((ATask*)n)->tell = !n->dead;
+    } else {
+        for (int i=0; i<n->ndns; i++) {
+            ATask* t = (ATask*) n->dns[i];
+            t->tell = (t->tell==2 && !t->node.dead);
+        }
+    }
+    st = ends_tell(from, st);
+    a_dec(v);
+    return chk_aborted(st);
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -4839,6 +4962,10 @@ int a_task_state (ATask* t) {
     return 2;
 }
 
+int a_task_cut (ATask* t) {
+    return t->cut;
+}
+
 // Whether a mute covers the task: on the task, its pool, an enclosing
 // task, or a `mute on` block above it.
 int a_task_muted (ATask* t) {
@@ -6089,19 +6216,66 @@ static void xfer_set (AVal v, int ok, int m, int d) {
     }
 }
 
+// What the block of the trail still holds, from the depth of the block
+// in: sets `doomed` from `a` to `b`.
+static void blk_doom (ATask* t, ATrail* tr, int a, int b) {
+    const ATrailD* ds = t->desc->trails;
+    for (int j=ds[tr->idx].kid; j>=0; j=ds[j].next) {
+        ATrail* c = &t->trs[j];
+        if (c->status!=TR_OFF && c->doomed==a && trail_bdepth(t,j)-1>=a_depth) {
+            c->doomed = b;
+        }
+    }
+    for (int i=0; i<t->node.ndns; i++) {
+        ANode* n = t->node.dns[i];
+        if (!n->dead && n->doomed==a && n->trail==tr->idx &&
+            node_adepth(n)>=a_depth)
+        {
+            n->doomed = b;
+        }
+    }
+}
+
+// The block of the running trail ends, and all that ended in it so far is
+// told to who awaits it out of the block: what the block still holds is
+// ending too, and does not awake.
+static AStatus blk_tell (AStatus st) {
+    if (NENDS==0 || ENDING>0) {
+        return st;
+    }
+    ATask*  t  = a_cur;
+    ATrail* tr = a_trl;
+    if (tr == NULL) {
+        return ends_tell(0, st);
+    }
+    // doomed for now: a defer of the block may still emit to them
+    blk_doom(t, tr, 0, 2);
+    a_inc(a_obj(&t->node.hdr));
+    node_trav(&t->node, 1);
+    st = ends_tell(0, st);
+    if (t->trs != NULL) {
+        blk_doom(t, tr, 2, 0);
+    }
+    node_trav(&t->node, -1);
+    a_dec(a_obj(&t->node.hdr));
+    return st;
+}
+
 // Aborts a task or pool at the end of its block. The abort runs
 // defers: the pending exit is set aside meanwhile.
 static AStatus blk_abort (ANode* n, AStatus st) {
     APay pay;
     a_pay_save(&pay);
+    ENDING++;
     AStatus st2 = node_abort(n);
+    ENDING--;
     if (st2 == A_OK) {
         a_pay_restore(&pay);
     } else {
         a_pay_drop(&pay);
         st = st2;
     }
-    return st;
+    return blk_tell(st);
 }
 
 AStatus a_blk_xfer (AStatus st, AVal* vs, int n) {
@@ -6943,6 +7117,8 @@ int a_orph_end (ATrail* me, AStatus* st, int base) {
             i = -1;
         }
     }
+    // what ended by an error of its own
+    *st = blk_tell(*st);
     *st = chk_aborted(*st);
     return 0;
 }
@@ -7004,13 +7180,16 @@ int a_trail_end (ATrail* me, int i, AStatus* st, int base) {
     // the abort runs defers: the pending exit is set aside meanwhile
     APay pay;
     a_pay_save(&pay);
+    ENDING++;
     AStatus st2 = trail_abort(t, tr);
+    ENDING--;
     if (st2 == A_OK) {
         a_pay_restore(&pay);
     } else {
         a_pay_drop(&pay);
         *st = st2;
     }
+    *st = blk_tell(*st);
     // the block waits for what could not be aborted yet
     if (trail_late(tr)) {
         wait_for(me, tr, *st, base);
@@ -7109,7 +7288,11 @@ AStatus atm_stop (void) {
     if (!atm_alive()) {
         return A_OK;
     }
-    return node_abort(&MAIN->node);
+    // the program ends: no one is told
+    ENDING++;
+    AStatus st = node_abort(&MAIN->node);
+    ENDING--;
+    return st;
 }
 
 AStatus atm_emit (AVal evt) {

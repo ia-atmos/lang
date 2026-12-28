@@ -1,0 +1,16 @@
+;; the owner is another task, and the waiter is outside of it
+pin hud = [enemy=nil]
+task Map (n) {
+    pin k = spawn (task () { await(n) ; 7 }) ()
+    set :out hud.enemy = k
+    emit @:global :set
+    await(10ms)
+}
+pin w = spawn { await :set ; val q = await hud.enemy ; print("await wakes", q, hud.enemy ?? ::void::) }
+pin m = spawn Map(5ms)
+await(20ms)
+print("natural end: waiter", w ?? ::done::)
+pin w2 = spawn { await :set ; val q = await hud.enemy ; print("await wakes 2", q, hud.enemy ?? ::void::) }
+pin m2 = spawn Map(false)
+await(20ms)
+print("implicit abort: waiter", w2 ?? ::done::)

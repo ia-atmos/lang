@@ -1,0 +1,9 @@
+w: emits
+defer
+r sees only the defer
+---
+w2 aborts
+owner ends
+0
+---
+end	false
