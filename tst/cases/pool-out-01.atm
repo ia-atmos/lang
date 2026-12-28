@@ -9,6 +9,7 @@ loop t in ts {
     print(catch true { set G.t = t })
     print(catch true { set G[+] = t })
     print(catch true { var w = nil ; set w = t })
+    print(catch true { var z = t })
     print(catch true { [t] })
     print(catch true { [k=t] })
     set :out G.t = t

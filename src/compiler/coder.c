@@ -1996,6 +1996,16 @@ static int frozen_lit (Expr* e) {
 // After a declaration: a pin takes ownership of a task or pool; a val
 // or var only accepts one that is pinned elsewhere. A pin of a frozen
 // literal only refers to it, and is bound as a val (atmos#177).
+// A task of a pool in a `var` (atmos-pin#40): one test of the type first,
+// so that any other value pays only that.
+static void gen_chk_hidden (Unit* u, const char* v) {
+    out(u, "if (%s.type == A_XTASK) {", v);
+    u->ind++;
+    out_try(u, "a_chk_hidden(%s)", v);
+    u->ind--;
+    out(u, "}");
+}
+
 static void gen_dcl_chk (Unit* u, Expr* e) {
     int lit = (e->u.dcl.n==1 && e->u.dcl.set!=NULL &&
                frozen_lit(e->u.dcl.set));
@@ -2009,6 +2019,11 @@ static void gen_dcl_chk (Unit* u, Expr* e) {
             // a name: it refers to a value that has an owner, or holds
             // an unpinned one, which gets its ceiling here
             out(u, "a_name(%s, %s);", v, var_depth(u, e->vars[i]));
+            // a `var` is a place: a task of a pool only with `set :out`
+            // (atmos-pin#40)
+            if (e->vars[i]->kind == V_VAR) {
+                gen_chk_hidden(u, v);
+            }
             // a captured variable belongs to the block that declares it
             if (e->vars[i]->boxed) {
                 out_try(u, "a_chk_store(%s, (int)%s.u.o->depth)", v,
@@ -2137,7 +2152,7 @@ static void gen_assign_x (Unit* u, Loc l, Opnd v) {
         // a `var` is a place: a task of a pool only with `set :out`
         // (atmos-pin#40)
         if (l.e->var->kind == V_VAR) {
-            out_try(u, "a_chk_hidden(%s)", v.c);
+            gen_chk_hidden(u, v.c);
         }
         // a pinned value cannot go to a variable that outlives its
         // pin block: a captured variable (which belongs to the block

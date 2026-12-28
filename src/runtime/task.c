@@ -71,6 +71,8 @@ static void    pin_deep (AVal v, int d, int how);
 static void    clr_deep (AVal v, uint32_t d);
 static void    clr_task (ATask* t, uint32_t d);
 static int     clr_held (AVal x, uint32_t d);
+static int     unpin_rec (AVal v, int d);
+static int     UNPIN_ALL;
 static int     adopt_ok (AVal v, int d, int root);
 static void    pin_kid  (AVal v, int d);
 static AStatus adopt_err (const char* what);
@@ -2868,6 +2870,13 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
         if (t->pool != NULL) {
             uint32_t d = (uint32_t) node_adepth(&t->node);
             t->gone = 1;
+            // its final values leave it first, with what of its fields
+            // they refer to
+            if (A_DYN(t->ret) && t->ret.u.o->pinned==2) {
+                UNPIN_ALL = 1;
+                unpin_rec(t->ret, (int)t->ret.u.o->depth);
+                UNPIN_ALL = 0;
+            }
             if (clr_held(t->fields, d)) {
                 clr_deep(t->fields, d);
             }
@@ -5931,12 +5940,17 @@ AStatus a_pin (AVal* slot) {
 // the holder pinned it there and nothing else refers to it, along with
 // what it holds on the same terms. Returns its floor: the deepest block
 // of what stays pinned. A task or a pool stays with the block.
+// The final values of a task of a pool that ends leave it whole, also
+// what its fields refer to (atmos-pin#40): the task is gone, so another
+// reference only shares them.
+static int UNPIN_ALL = 0;
+
 static int unpin_rec (AVal v, int d) {
     if (!A_DYN(v)) {
         return 0;
     }
     AObj* o = v.u.o;
-    if (o->pinned!=2 || (int)o->depth!=d || o->rc!=1 ||
+    if (o->pinned!=2 || (int)o->depth!=d || (o->rc!=1 && !UNPIN_ALL) ||
         v.type==A_BOX || v.type==A_XTASK || v.type==A_TASKS)
     {
         return a_pdepth(v);

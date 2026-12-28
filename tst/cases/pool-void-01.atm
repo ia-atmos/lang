@@ -30,3 +30,12 @@ print(catch true { G.t ?? ::go:: })
 print(:tag, tag(G.t))
 emit @(G.t) :x                      ;; nothing
 print(:await, await (G.t))          ;; at once, with nothing
+;; a final value that is a table of its own fields leaves whole
+task R () { set pub.r = [x=5] ; await :go ; return (pub.r) }
+spawn @ts R()
+spawn {
+    val _, v = await :any ts
+    pin w = v
+    print(:ret, w.x)
+}
+emit :go
