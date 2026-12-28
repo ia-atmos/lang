@@ -14,8 +14,13 @@ the change breaks them.
 1. A task of a pool has its own scope, which is its life. When it
    terminates it is void at once (`t ?? ::void::`). It does not wait for
    the end of the pool.
-2. Its fields and its final value end with it. A table of its `pub` that
-   another task holds (`tween(t.rect)`) is dead from then on.
+2. Its fields and its final value end with it. What only the task held
+   goes at once; what something else in the block also refers to (a table
+   of its `pub` that another task holds, or a value of another owner) is
+   retired to the pool and ends with it, as before. Changed on
+   2026-12-28 after a defect found by atmos-lang: the pin does not say
+   who holds a value, and freeing all that the task referred to at its
+   end killed values of other owners in the block of the pool.
 3. A void task keeps its identity. `??`, `tag`, `==`, `emit @t`, `mute`,
    `await t` and `watching t` still work, and `await` and `watching` end
    at once. A field (`t.x`, `t.pub`) raises `invalid access : void task`.
