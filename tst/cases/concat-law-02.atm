@@ -16,7 +16,10 @@ pin ts = tasks()
 spawn @ts T()
 var p = ts
 print(catch true { set p ++= [9] })
-print(#([1] ++ ts), #([1] <++ ts), #(ts ++> [1]), #(ts ++ ts))
+print(catch true { [1] ++ ts })
+print(catch true { [1] <++ ts })
+print(catch true { ts ++> [1] })
+print(catch true { ts ++ ts })
 func f () {
     pin o = [9]
     val c5 = [1] ; set c5[+] = o ; print(c5)

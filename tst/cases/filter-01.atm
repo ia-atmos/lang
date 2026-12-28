@@ -8,13 +8,17 @@ spawn @ts P(10)
 spawn @ts P(20)
 spawn @ts P(30)
 do {
-    val us = to.vector(iter.filter(iter.v(ts), \(t) { t.x > 15 }))
-    print(#us, (us[0]).x, (us[1]).x)      ;; 2 20 30
-    loop _, t in us {
+    var n = 0
+    loop t in iter.filter(iter.v(ts), \(t) { t.x > 15 }) {
+        print(t.x)                          ;; 20, 30
         set t.x += 1
+        set n = n + 1
     }
+    print(n)                                ;; 2
 }
-print(#to.vector(iter.filter(iter.v(ts), \(t) { t.x == 21 })))      ;; 1
+;; a vector of the tasks of a pool would refer to them: a pool hides its
+;; tasks (atmos-pin#40)
+print(catch true { to.vector(iter.filter(iter.v(ts), \(t) { t.x == 21 })) })
 print(#to.vector(iter.filter(iter.v(ts), \(t) { false })))              ;; 0
 print(#to.vector(iter.filter(iter.v(tasks()), \(t) { true })))          ;; 0
 print(to.vector(iter.filter(iter.v([1,2,3,4]), \(v) { v % 2 == 0 }))) ;; [2,4]

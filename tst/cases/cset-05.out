@@ -3,5 +3,5 @@
 2	2	true
 [x=2, y=3]
 [xs=[1, 2]]
-2
+false	invalid concatenation : unexpected pool
 abcd

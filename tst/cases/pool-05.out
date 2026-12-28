@@ -1,4 +1,6 @@
 true	false	true
 2	true	true
-true	[xtask: 0x?, xtask: 0x?]
-true	[1, xtask: 0x?]
+false	invalid assignment : task of a pool : expected set :out
+false	invalid assignment : task of a pool : expected set :out
+false	invalid concatenation : unexpected pool
+false	invalid concatenation : unexpected pool

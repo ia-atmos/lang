@@ -1,0 +1,11 @@
+false	invalid assignment : task of a pool : expected set :out
+false	invalid assignment : task of a pool : expected set :out
+false	invalid assignment : task of a pool : expected set :out
+false	invalid assignment : task of a pool : expected set :out
+false	invalid assignment : task of a pool : expected set :out
+true	true	true	true
+false	invalid concatenation : unexpected pool
+false	invalid concatenation : unexpected pool
+false	invalid concatenation : unexpected pool
+false	invalid concatenation : unexpected pool
+:named	true	false	1	5

@@ -17,6 +17,6 @@ false	invalid access : void bytes pinned at concat-void-01.atm:6
 false	invalid access : void bytes pinned at concat-void-01.atm:6
 false	invalid access : void bytes pinned at concat-void-01.atm:6
 false	invalid access : void bytes pinned at concat-void-01.atm:6
-false	invalid access : void pool pinned at concat-void-01.atm:42
-false	invalid access : void pool pinned at concat-void-01.atm:42
+false	invalid concatenation : unexpected pool
+false	invalid concatenation : unexpected pool
 [1]	m

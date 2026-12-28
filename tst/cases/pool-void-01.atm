@@ -1,0 +1,32 @@
+;; A pool hides its tasks (atmos-pin#40): a task of a pool has the scope of
+;; its life. When it terminates it is void at once, its fields go with it,
+;; and `await :any` gets it void, with its final values moved out.
+task T (n) {
+    set pub = [x=n, rect=[w=n]]
+    await :go
+    [v=n*10]
+}
+pin ts = tasks()
+spawn @ts T(1)
+spawn @ts T(2)
+pin G = []
+var r
+loop t in ts {
+    print(:alive, t.x)
+    set r = t.rect                  ;; a table of the pub, lent
+    set :out G.t = t                ;; a place refers with set :out
+}
+spawn {
+    val t, v = await :any ts
+    print(:any, t ?? ::void::, t ?? ::done::, v.v)
+    pin w = v                       ;; moved: unpinned, it may be pinned
+    print(:pinned, w.v)
+}
+emit :go
+print(:void, G.t ?? ::void::, G.t ?? ::done::, #ts)
+print(catch true { G.t.x })
+print(catch true { r.w })
+print(catch true { G.t ?? ::go:: })
+print(:tag, tag(G.t))
+emit @(G.t) :x                      ;; nothing
+print(:await, await (G.t))          ;; at once, with nothing

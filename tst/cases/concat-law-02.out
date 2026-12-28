@@ -4,7 +4,10 @@ false	invalid set : constant bytes
 false	invalid set : constant bytes
 false	[1, 2]	[1, 2, 3]
 false	invalid operation '++=' : expected table or bytes : got tasks
-2	2	2	2
+false	invalid concatenation : unexpected pool
+false	invalid concatenation : unexpected pool
+false	invalid concatenation : unexpected pool
+false	invalid concatenation : unexpected pool
 [1, [9]]
 [1, [9]]
 [1, [9]]
@@ -39,5 +42,5 @@ false	invalid operation '++=' : expected table or bytes : got nil
 [1, 2, 1, 2, x=9]
 [1, 1, x=9]
 abababab	abababab	abababab
-false	invalid escape : table pinned at concat-law-02.atm:70
+false	invalid escape : table pinned at concat-law-02.atm:73
 [2]

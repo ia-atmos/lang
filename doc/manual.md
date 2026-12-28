@@ -2369,12 +2369,17 @@ task, which returns at once after its end.
 As a function, a task gives all of them: after `return (a, b)`, or a body
 that ends with `(a, b)`, `await t` gives `a, b`, and `await :any ts` gives
 the task and then `a, b`.
+For a task of a pool, which is void at its end (see below), the values are
+moved to who awaits it: they come out unpinned, as from a block, and may be
+pinned there.
 
 A task owns its fields and its final value: an unpinned value that is
 stored in a field is [pinned](#pin) with the task, in the block that the task
 is attached to, and is reclaimed with the task.
 Both remain after the task terminates, for as long as the task is in scope:
 they end with the block that the task is attached to.
+A task of a pool is in scope only while it lives: its fields and its final
+value end with it ([Void Values](#void-values)).
 Since the fields are visible wherever the task is, and last as long, they
 cannot hold a value that is pinned in the body of the task.
 A task creates what it publishes in a field, and refers to it:
@@ -3355,6 +3360,29 @@ print(hud.enemy ?? ::void::)        ;; --> true
 The place may be a field or an index of a table, the next index of a
 vector (`set :out v[+] = t`), a variable of an outer block, or a field of a
 task (`set :out pub.sub = t`).
+
+A pool hides its tasks: a place refers to a task of a pool only with
+`set :out`, in any block, also in the block of the pool
+(`invalid assignment : task of a pool : expected set :out`), and a
+constructor never does (`[t]`, `[k=t]`).
+A name refers to it with no mark: a `val`, the variable of a loop, a
+parameter, and a capture.
+A pool is not an operand of a concatenation
+(`invalid concatenation : unexpected pool`), nor of a conversion into a
+table, since the table would refer to its tasks: a group of pools is a
+table of the pools, and is walked pool by pool.
+
+```
+pin enemies = tasks()
+pin shots   = tasks()
+pin hud = [target=nil]
+loop e in enemies {
+    if e.hp < 10 {
+        set :out hud.target = e     ;; a place: set :out
+    }
+}
+val groups = [enemies, shots]       ;; the pools, not their tasks
+```
 The assignment has no check of an escape, and the place does not adopt the
 task, which still belongs to its block.
 The place is never reset: when the block of the task terminates, the task
@@ -3439,6 +3467,13 @@ A task ends in two steps:
   The task is void (`t ?? ::void::`): its fields and its final value are
   gone, and only a place written with `set :out` may still refer to it.
 
+A task of a pool has both steps at once: its scope is its life, and it is
+void when it terminates, with its fields and its final value (which
+`await :any` moves out first).
+A table of its fields that something else holds is void from then on.
+Its identity remains: `??`, `tag`, `==`, `emit @t` (which does nothing),
+`mute`, `await t` and `watching t` (which end at once).
+
 A pool and pinned data have the second step only: when their block
 terminates, a pool is aborted, and data is finalized.
 
@@ -3448,8 +3483,9 @@ error.
 Its state is tested apart, with the goto tag `::void::`, reserved as
 `::done::` (neither is a valid label): `v ?? ::void::` tests whether any value is void, as
 `is.void(v)`.
-A test of `::done::` on a void task is an error
-(`invalid ?? : unexpected void task`), as is `data.status(t)`.
+A void task is done (`t ?? ::done::`), and a test of any other label of a
+void task is an error (`invalid ?? : unexpected void task`), as is
+`data.status(t)`.
 
 A reference to a value whose block terminated remains valid, and what the
 value held is gone:

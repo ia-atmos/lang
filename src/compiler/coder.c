@@ -2134,6 +2134,11 @@ static void gen_assign_x (Unit* u, Loc l, Opnd v) {
         // a name: it refers to a value that has an owner, or holds a
         // unpinned one, which gets its ceiling in the block of the name
         out(u, "a_name(%s, %s);", v.c, var_depth(u, l.e->var));
+        // a `var` is a place: a task of a pool only with `set :out`
+        // (atmos-pin#40)
+        if (l.e->var->kind == V_VAR) {
+            out_try(u, "a_chk_hidden(%s)", v.c);
+        }
         // a pinned value cannot go to a variable that outlives its
         // pin block: a captured variable (which belongs to the block
         // that declares it), a top-level variable, or an outer block

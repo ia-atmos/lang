@@ -321,7 +321,9 @@ static AStatus cat_void (AVal v) {
         return a_slice_chk(v);
     }
     if (v.type == A_TASKS) {
-        return a_is_dead(v) ? a_err_fin(v) : A_OK;
+        // a pool hides its tasks (atmos-pin#40): a copy of them is a table
+        // that refers to them, which only `set :out` may do
+        return a_error("invalid concatenation : unexpected pool");
     }
     return a_is_fin(v) ? a_err_fin(v) : A_OK;
 }

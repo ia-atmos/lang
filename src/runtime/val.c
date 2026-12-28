@@ -81,6 +81,11 @@ AStatus a_err_owned (AVal v) {
         type, atm_files[A_LIN_FILE(lin)], (int)A_LIN_LINE(lin));
 }
 
+AStatus a_err_hidden (AVal v) {
+    (void) v;
+    return a_error("invalid assignment : task of a pool : expected set :out");
+}
+
 AStatus a_err_pinned (AVal v) {
     AVal msg = err_pinned(v);
     AStatus st = a_error("%s", A_BYTES_OF(msg)->s);

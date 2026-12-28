@@ -5,7 +5,7 @@
 [10, 20, 30]
 [2, 4]
 [65, 66]
-2	:a	:b
+false	invalid concatenation : unexpected pool
 [1, 2, 3]
 [0, 1, 2]
 abcd	abcd

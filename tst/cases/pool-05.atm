@@ -4,10 +4,14 @@ pin ys = tasks()
 val x = spawn @xs T()
 val y = spawn @ys T()
 print(is.in(x, xs), is.in(y, xs), is.in(y, ys))
-;; tasks of a pool are pinned with it
-pin ts = [x]
-set ts[+] = y
+;; a pool hides its tasks (atmos-pin#40): a table refers to them only with
+;; set :out, and not in a constructor
+pin ts = []
+set :out ts[+] = x
+set :out ts[+] = y
 print(#ts, ts[0] == x, ts[1] == y)
-;; a concatenation is born with its floor in the block of the pools
+print(catch true { [x] })
+print(catch true { set ts[+] = y })
+;; and a pool is not an operand of a concatenation
 print(catch true { xs ++ ys })
 print(catch true { [1] ++ xs })

@@ -1,6 +1,7 @@
 ;; cases met by the ports
 
-;; a task of a pool, assigned to a variable that a function captures
+;; a task of a pool, assigned to a variable that a function captures, with
+;; `set :out` (atmos-pin#40)
 task T (v) {
     defer { print(:end, v) }
     await(false)
@@ -8,7 +9,7 @@ task T (v) {
 do {
     pin ts = tasks()
     var r
-    pin f = func () { set r = spawn @ts T(1) }
+    pin f = func () { set :out r = spawn @ts T(1) }
     f()
     print(r ?? :xtask, #ts)
 }

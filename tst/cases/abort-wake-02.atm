@@ -1,22 +1,23 @@
 import data
-pin ts = tasks()
+;; named tasks: a task of a pool is void at its end, and has no status
+;; (atmos-pin#40)
 var kept = nil
 task Ok () { await(1ms) ; 5 }
 task Bad () { await(1ms) ; throw :X }
 task Self () { await(1ms) ; abort pub ; print("no") }
 task Dad () { pin k = spawn (task () { await(false) }) () ; set :out kept = k ; await(1ms) }
-val a = spawn @ts Ok()
-val s = spawn @ts Self()
-val d = spawn @ts Dad()
-val m = spawn @ts Ok()
+pin a = spawn Ok()
+pin s = spawn Self()
+pin d = spawn Dad()
+pin m = spawn Ok()
 mute m(true)
 print(data.status(a), data.status(m))
-val e = catch :X { val b = spawn @ts Bad() ; await(5ms) }
+val e = catch :X { pin b = spawn Bad() ; await(5ms) }
 await(5ms)
 print(:ok, data.status(a), a ?? ::done::)
 print(:self, data.status(s), data.status(s) ?? :done, s ?? ::done::)
 print(:dad, data.status(d))
-val x = spawn @ts (task () { await(false) }) ()
+pin x = spawn (task () { await(false) }) ()
 abort x
 print(:abort, data.status(x))
 abort m

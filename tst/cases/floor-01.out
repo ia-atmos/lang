@@ -7,3 +7,4 @@ false	invalid escape : table pinned at floor-01.atm:25
 false	invalid escape : table pinned at floor-01.atm:25
 30	30
 6
+false	invalid concatenation : unexpected pool

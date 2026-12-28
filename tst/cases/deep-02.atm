@@ -1,11 +1,14 @@
 ;; What a task keeps in its fields, and its final value, are pinned with
-;; the task and released with it: a task may refer to itself.
+;; the task and released with it: a task may refer to itself, with
+;; `set :out` (a task of a pool is hidden in it, atmos-pin#40).
 
 task U (n) {
-    set pub.task = pub
+    set :out pub.task = pub
     set pub.v = n
     await(:go)
-    [task=pub, n=n]
+    val r = [n=n]
+    set :out r.task = pub
+    r
 }
 
 ;; tasks of a pool, which end before it and still refer to themselves
@@ -39,8 +42,8 @@ do {
     pin vs = tasks()
     val a = spawn @vs V()
     val b = spawn @vs V()
-    set a.other = b
-    set b.other = a
+    set :out a.other = b
+    set :out b.other = a
     print(a.other == b)
 }
 

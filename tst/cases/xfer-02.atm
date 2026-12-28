@@ -74,17 +74,19 @@ do {
     print(#h, type(h[0]))
 }
 print(:6)
-;; but not a task of a pool that stays
+;; but not a task of a pool in a constructor (a pool hides its tasks,
+;; atmos-pin#40)
 func held2 () {
     pin ts = tasks()
     val r = [spawn @ts T(:f)]
     r
 }
 print(catch true { pin h = held2() })
-;; unless the pool leaves too
+;; and with set :out, with the pool that leaves too
 func held3 () {
     val ts = tasks()
-    val r = [ts, spawn @ts T(:g)]
+    val r = [ts]
+    set :out r[+] = spawn @ts T(:g)
     r
 }
 do {

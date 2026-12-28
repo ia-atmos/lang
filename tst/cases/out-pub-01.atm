@@ -1,8 +1,8 @@
 ;; The fields of a task last as long as it is in scope, so they cannot hold
 ;; what is pinned in the body of the task: the task creates what it
 ;; publishes in a field, and refers to it. A field may refer to another
-;; task, with set :out. A task of a pool that terminates keeps its fields
-;; while the pool lasts.
+;; task, with set :out. A task of a pool that terminates is void at once,
+;; and its fields go with it (atmos-pin#40).
 task Widget () {
     set pub.spring = [k=10]
     val spring = pub.spring          ;; an alias of what it publishes
@@ -26,8 +26,10 @@ do {
     }
     val s = h.w.spring          ;; a name of data of the task
     emit :end
-    val hr = await h.w
-    print(type(h.w), h.w.spring.k, s.k, hr)
+    val hr = await h.w          ;; void: at once, with nothing
+    print(type(h.w), h.w ?? ::void::, hr)
+    print(catch true { h.w.spring })
+    print(catch true { s.k })
 }
 print(type(h.w))
 print(catch true { h.w.spring })

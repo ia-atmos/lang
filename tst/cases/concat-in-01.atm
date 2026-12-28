@@ -9,7 +9,7 @@ val w = [10, 20, k=1]
 print([1, 2] ++> w)                             ;; [1, 2, 10, 20, k=1]
 print([] <++ [x=1, y=2])                        ;; [x=1, y=2] (as `++`)
 
-;; iterables: a view, a string, a pool, a function
+;; iterables: a view, a string, a function; not a pool (atmos-pin#40)
 print([] <++ iter.map(iter.v([1, 2, 3]), \(x) { x * 10 }))       ;; [10, 20, 30]
 print([] <++ iter.filter(iter.v([1, 2, 3, 4]), \(x) { x % 2 == 0 }))
 print([] <++ "AB")                              ;; [65, 66]
@@ -17,8 +17,7 @@ task P (x) { set pub.v = x ; await(false) }
 pin ts = tasks()
 spawn @ts P(:a)
 spawn @ts P(:b)
-val ps = [] <++ ts
-print(#ps, ps[0].v, ps[1].v)                  ;; 2 :a :b
+print(catch true { [] <++ ts })                ;; a pool hides its tasks
 var n = 0
 val f = func () {
     set n = n + 1

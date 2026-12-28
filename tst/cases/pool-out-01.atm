@@ -1,0 +1,34 @@
+;; A pool hides its tasks (atmos-pin#40): a place (a field, an index, a
+;; `var`) refers to a task of a pool only with set :out, and a constructor
+;; does not; a name does with no mark. A pool is not an operand of `++`.
+task T () { await false }
+pin ts = tasks()
+spawn @ts T()
+pin G = []
+loop t in ts {
+    print(catch true { set G.t = t })
+    print(catch true { set G[+] = t })
+    print(catch true { var w = nil ; set w = t })
+    print(catch true { [t] })
+    print(catch true { [k=t] })
+    set :out G.t = t
+    set :out G[+] = t
+    var v = nil
+    set :out v = t
+    val n = t                       ;; a name
+    val f = \{ n }                  ;; a capture
+    print(G.t == t, G[0] == t, v == t, f() == t)
+}
+print(catch true { [] ++ ts })
+print(catch true { [] <++ ts })
+print(catch true { ts ++> [] })
+pin u = []
+print(catch true { set u ++= ts })
+;; a named task is unchanged: done but not void until its block ends
+task N () { set pub.x = 1 ; await :go ; 5 }
+do {
+    pin n = spawn N()
+    set G.n = nil
+    emit :go
+    print(:named, n ?? ::done::, n ?? ::void::, n.x, await n)
+}

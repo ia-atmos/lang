@@ -69,6 +69,8 @@ static RFrame* RSTK = NULL;
 static AStatus node_abort (ANode* n);
 static void    pin_deep (AVal v, int d, int how);
 static void    clr_deep (AVal v, uint32_t d);
+static void    clr_task (ATask* t, uint32_t d);
+static int     clr_held (AVal x, uint32_t d);
 static int     adopt_ok (AVal v, int d, int root);
 static void    pin_kid  (AVal v, int d);
 static AStatus adopt_err (const char* what);
@@ -561,6 +563,14 @@ AStatus a_task_at (AVal v, AVal q, const char* op, int* ok) {
     }
     ATask* t = A_TASK_OF(v);
     if (t->gone) {
+        // a void task is done (atmos-pin#40: a task of a pool is void at
+        // its end, and `until a ?? ::done::` stops on it)
+        if (q.type >> 3 == A_TAG >> 3 && A_TAG_OF(q)->len==8 &&
+            !memcmp(A_TAG_OF(q)->s, "::done::", 8))
+        {
+            *ok = 1;
+            return A_OK;
+        }
         // out of its scope (atmos-tag#9, the author: an error)
         return a_error("invalid %s : unexpected void task", op);
     }
@@ -914,9 +924,16 @@ static void pay_rets (ATask* t) {
     }
 }
 
+// A task of a pool is void at its end (atmos-pin#40): its final values
+// are moved to who awaits it, unpinned, as from a block.
+static int unpin_rec (AVal v, int d);
+
 static void pay_task (AVal t, int own) {
     a_pay_clear();
     ATask* x = A_TASK_OF(t);
+    if (x->pool!=NULL && A_DYN(x->ret) && x->ret.u.o->pinned==2) {
+        unpin_rec(x->ret, (int)x->ret.u.o->depth);
+    }
     if (own && x->nret<=1) {
         a_pay_add(x->ret);
         x->ret = a_nil();
@@ -935,7 +952,11 @@ static void pay_task (AVal t, int own) {
 static void pay_any (AVal t) {
     a_pay_clear();
     a_pay_addc(t);
-    pay_rets(A_TASK_OF(t));
+    ATask* x = A_TASK_OF(t);
+    if (x->pool!=NULL && A_DYN(x->ret) && x->ret.u.o->pinned==2) {
+        unpin_rec(x->ret, (int)x->ret.u.o->depth);
+    }
+    pay_rets(x);
 }
 
 // The final values of a task, from the top `n` values of the stack, or
@@ -2841,6 +2862,18 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
         node_died(&t->node);
         t->cut = (st != A_OK);
 
+        // a task of a pool has the scope of its life (atmos-pin#40): it
+        // is void from its end, which delivers it void; its fields go
+        // now, its final values once they are delivered
+        if (t->pool != NULL) {
+            uint32_t d = (uint32_t) node_adepth(&t->node);
+            t->gone = 1;
+            if (clr_held(t->fields, d)) {
+                clr_deep(t->fields, d);
+            }
+            a_clr(&t->fields);
+        }
+
         if (st == A_OK) {
             // termination is an emit of the task itself to the subtree of
             // its owner, or to all if a `set :out` took it out of its block
@@ -2859,6 +2892,10 @@ static AStatus trail_end (ATask* t, ATrail* tr, AStatus st) {
                     st = ends_tell(from, st);
                 }
             }
+        }
+        // its final values, delivered: they go with it
+        if (t->pool != NULL) {
+            clr_task(t, (uint32_t) node_adepth(&t->node));
         }
     }
 

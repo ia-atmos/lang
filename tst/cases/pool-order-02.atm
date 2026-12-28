@@ -30,7 +30,9 @@ loop i in 3000 {
                 break
             }
         }
-        set ref = vector.slice(ref, 0, at) ++ [[i, k, t]] ++ vector.slice(ref, at, #ref)
+        val e = [i, k]
+        set :out e[+] = t               ;; a pool hides its tasks (atmos-pin#40)
+        set ref = vector.slice(ref, 0, at) ++ [e] ++ vector.slice(ref, at, #ref)
     }
 }
 var n = 0

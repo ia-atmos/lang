@@ -12,6 +12,7 @@ task T (id) {
     spawn { await :x ; print(:x, id) }
     emit @ts :x                                 ;; not this one yet
     await :y
+    id
 }
 spawn @ts :a T(1)
 spawn @ts :a T(2)
@@ -21,8 +22,8 @@ emit @ts :x                                     ;; both
 ;; one that ends in its first step: no await :any wakes for it
 task E () { print(:e) }
 spawn {
-    val t = await :any ts
-    print(:any, t.id)
+    val t, id = await :any ts                   ;; `t` is void (atmos-pin#40)
+    print(:any, id)
 }
 spawn @ts :a E()
 print(#ts)                                      ;; 2

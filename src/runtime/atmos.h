@@ -2177,9 +2177,22 @@ static inline AStatus a_chk_store (AVal v, int d) {
 // with it, in the same block, along with the unpinned values it holds.
 AStatus a_hold (AObj* h, AVal v);
 
+// A pool hides its tasks (atmos-pin#40): a place refers to a task of a
+// pool only with `set :out`, which does not come here.
+AStatus a_err_hidden (AVal v);
+static inline AStatus a_chk_hidden (AVal v) {
+    if (v.type==A_XTASK && A_TASK_OF(v)->pool!=NULL) {
+        return a_err_hidden(v);
+    }
+    return A_OK;
+}
+
 static inline AStatus a_chk_tab (ATab* t, AVal v) {
     if (!A_DYN(v)) {
         return A_OK;
+    }
+    if (a_chk_hidden(v) != A_OK) {
+        return A_ERROR;
     }
 #ifdef ATM_THREAD
     // a value of a shared box stays in it, and one enters it as a copy

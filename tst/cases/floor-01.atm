@@ -34,7 +34,8 @@ do {
     }
 }
 
-;; the tasks of two pools, collected
+;; the tasks of two pools, walked as groups (a pool is not an operand of
+;; `++`, atmos-pin#40)
 task T (v) {
     set pub.v = v
     await(false)
@@ -44,11 +45,14 @@ pin shots = tasks()
 spawn @ships T(1)
 spawn @shots T(2)
 spawn @shots T(3)
-func sum (ts) {
+func sum (gs) {
     var n = 0
-    loop _,t in ts {
-        set n = n + t.v
+    loop _,ts in gs {
+        loop t in ts {
+            set n = n + t.v
+        }
     }
     n
 }
-print(sum([] ++ ships ++ shots))
+print(sum([ships, shots]))
+print(catch true { [] ++ ships ++ shots })
