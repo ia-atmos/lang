@@ -2145,6 +2145,22 @@ The block is part of that task, so the pool must be inside the task, and end
 with it.
 Otherwise, the `spawn` raises the error `invalid spawn : the pool is outside
 the task of the block; use a named task`.
+A block never outlives its own task, but it may outlive another task that it
+only refers to, as `dot` below, whose fields remain while it is in scope
+(see [Void Values](#void-values)).
+Use `watching dot { ... }` to end the block with it:
+
+```
+loop dot in dots {
+    spawn @falls {
+        watching dot {              ;; until the dot terminates
+            await 100ms
+            set dot.y = dot.y + 10
+        }
+    }
+}
+```
+
 A pinned block keeps its own tag, [labels](#goto) and reference: `t ?? ::x::`,
 `data.at(t)`, a `goto` inside it, and its end, `goto ::done::` included, are
 the block's, while `pub` inside it speaks of the owner (`pub ?? ::x::`,
