@@ -1,5 +1,6 @@
 ;; `::void::` is the state of any value, and `data.status` that of a task
-;; in scope (atmos-tag#9): the type of a value is constant
+;; (atmos-tag#9): the type of a value is constant; a void task is done, and
+;; keeps the status of its end (atmos-pin#40)
 import data
 task T () { await :x }
 var y
@@ -11,5 +12,31 @@ do {
     print(type(t), data.status(t), t ?? ::done::, 10 !? ::void::)
 }
 print(type(y), y ?? ::void::, y ?? :xtask)
-print(catch true { data.status(y) })
-print(catch true { y ?? ::done:: })
+print(data.status(y))
+print(y ?? ::done::, y !? ::done::, data.at(y, ::done::), data.at(y))
+print(catch true { y ?? ::other:: })
+print(catch true { data.at(y, ::other::) })
+print(catch true { data.at(y, [::done::, [::x::]]) })
+;; ended by its block, by an abort, by an error, with its own label
+task U () { ::here:: ; await :x }
+var a, b, c, d
+do {
+    pin t1 = spawn U()
+    pin t2 = spawn U()
+    pin ts = tasks()
+    val t3 = spawn @ts U()
+    pin t4 = spawn T()
+    set :out a = t1 ; set :out b = t2 ; set :out c = t3 ; set :out d = t4
+    print(a ?? ::here::, a ?? ::done::)
+    abort t2
+    emit :x
+    print(c ?? ::here::, c ?? ::done::, data.status(b))
+}
+print(data.status(a), data.status(b), data.status(c), data.status(d))
+print(a ?? ::done::, b ?? ::done::, c ?? ::done::, c ?? ::void::)
+print(catch true { a ?? ::here:: })
+do {
+    pin t = spawn T()
+    set :out a = t
+}
+print(data.status(a), a ?? ::done::)
