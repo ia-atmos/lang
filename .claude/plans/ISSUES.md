@@ -2709,6 +2709,7 @@ Cost, in instructions, 200,000 tasks with no waiter: `abort t` +2.5%, `abort ts`
 MIGRATE 9q (all silent). Cases abort-wake-01 to 08, out-end-01 to 05; task-end-01
 changes. Gate 96/96; doom 75 of 75; env-uv, env-sdl, sdl-pingus and sdl-flare as
 with main. TSan 17/18, with no warnings: the case thread-89 depends on the
-time, as thread-84 did, also without the change; fixed in the branch
-`thread-89`, not merged yet.
+time, as thread-84 did, also without the change. Fixed on 2026-12-28: the
+count and `done` are read in one lock (0 of 400 runs differ under TSan, 4 of
+400 before).
 Merged on the author's "sim, merge do abort-wake quando os testes passarem".
