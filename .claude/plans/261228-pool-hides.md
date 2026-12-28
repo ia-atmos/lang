@@ -35,6 +35,16 @@ the change breaks them.
 7. A named task (`pin t = spawn T()`) is unchanged: it is done but not
    void until its block ends.
 
+From env-pico (9dd36386, `pico.Collisions`), two consequences of rules 1
+and 3, to state in the manual:
+
+- An `emit @t` at a void task is a no-op. A reaction of `a` may end `b`
+  before `emit @b`, and that emit must not raise.
+- A void task may arrive as the payload of an event
+  (`emit @b :collided, a` after `a` ended in its reaction). A receiver
+  that reads `other.rect` must test `other ?? ::void::` first, or else
+  `Collisions` must test `a` between the two emits.
+
 Open, for the author:
 
 - (a) A constructor that holds a task of a pool, such as
