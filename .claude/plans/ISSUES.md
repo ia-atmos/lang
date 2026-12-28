@@ -2735,3 +2735,13 @@ From atmos-pin#40, which changes a part of atmos-tag#9:
 Both were errors, so no program has to change (no MIGRATE item). Case dead-02.
 Gate 96/96, TSan 18/18.
 Merged on the author's "sim, merge do void-done quando os testes passarem".
+
+## 2026-12-28: The CI failed since 2026-12-24, by a test (ci-cd5)
+The case cd5 of tst/cli (1855499d) had an incompatible pointer in a C file of
+`cc.src`, to check that such files show no diagnostics. From gcc 14 on that is
+an error by default, and the runner (ubuntu-26.04) has a newer gcc than the
+gcc 13 of the gate. The case now has an overflow, a warning in every version.
+Checked with gcc 14: the old case fails as in the CI, the new one passes.
+From now on: test-cli also with gcc 14 before a merge, and a look at the CI
+after each push to main.
+Merged on the author's "sim, merge do ci-cd5".
