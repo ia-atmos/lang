@@ -6554,7 +6554,43 @@ static void held_ext (AVal v, uint32_t d) {
     held_kids(v, held_ext, d);
 }
 
+// The usual case: each value that the task holds has one reference, the
+// one from the task or from another of them, and is all its own.
+static int held_tree (AVal v, uint32_t d) {
+    if (!held_in(v, d)) {
+        return 1;
+    }
+    if (v.u.o->rc != 1) {
+        return 0;
+    }
+    switch (v.type) {
+        case A_TABLE: {
+            uint32_t pos = 0;
+            AVal k, x;
+            while (a_tab_next(A_TABLE_OF(v), &pos, &k, &x)) {
+                if ((A_DYN(x) && !held_tree(x, d)) ||
+                    (A_DYN(k) && !held_tree(k, d)))
+                {
+                    return 0;
+                }
+            }
+            return 1;
+        }
+        case A_BYTES:
+            return 1;
+        default:
+            return 0;
+    }
+}
+
 static void pool_task_end (ATask* t, uint32_t d) {
+    // nothing that it holds: nothing to do
+    if (!A_DYN(t->fields) && !A_DYN(t->ret)) {
+        return;
+    }
+    if (held_tree(t->fields, d) && held_tree(t->ret, d)) {
+        goto OWN;
+    }
     NHELD = 0;
     held_count(t->fields, d);
     held_count(t->ret, d);
@@ -6575,6 +6611,7 @@ static void pool_task_end (ATask* t, uint32_t d) {
     }
     pmap_free(&HELD_M);
     NHELD = 0;
+OWN:
     // its own final values leave it, also what of its fields they refer
     // to: only the task referred to them
     if (A_DYN(t->ret) && t->ret.u.o->pinned==2) {
