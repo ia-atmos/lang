@@ -874,6 +874,40 @@ What the effect gives back comes in a field of its task (`pub.r`). A task
 enters its pool only when its first step ends, so a loop over `blasts` does
 not see the one that runs.
 
+### What ends with another task watches it (the author, pico-lessmilk Connected, 2026-12-28)
+
+- Id: `watching-task`
+- Rule: SHOULD. A block or a task that acts on a task of another pool, through an `await`, and has no sense after it ends, runs inside a `watching` of it.
+- Signal: review only
+- Exceptions: a reader of what the task left (its final value, its last fields) needs no `watching`: a done task stays readable while its pool is in scope.
+
+The language accepts the reference, since it is safe: the task is done, not
+void. Without the `watching`, the fall below goes on over a dot that is no
+longer there.
+
+```
+;; not
+loop dot in dots {
+    spawn @falls {
+        await 100ms
+        <... dot.rect ...>              ;; the dot may be done
+    }
+}
+
+;; but
+loop dot in dots {
+    spawn @falls {
+        watching dot {
+            await 100ms
+            <... dot.rect ...>
+        }
+    }
+}
+```
+
+An `abort` of the dot does not wake the `watching` (2026-12-28; under
+evaluation): it holds for a task that ends by itself.
+
 ### What follows a state change goes in `:enter` (env-ray#49)
 
 - Id: `enter-after-state`
