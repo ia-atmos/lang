@@ -1,0 +1,33 @@
+;; A table of the pub of a task of a pool, lent to a task of another pool as
+;; a parameter, ends with the pool, not with the task (atmos-pin#40: what is
+;; shared is retired to the pool); found by pico-lessmilk, Holes.
+task Box () {
+    set pub.rect = [x=1]
+    await :kill
+}
+task Tween (r) {
+    loop on :tick { set r.x += 1 ; print("tween", r.x) }
+}
+task Same () {
+    pin boxes  = tasks()
+    pin slides = tasks()
+    spawn @boxes Box()
+    loop b in boxes { spawn @slides Tween(b.rect) }
+    await :never
+}
+task Par () {
+    pin boxes = tasks()
+    spawn @boxes Box()
+    par :any {
+        pin slides = tasks()
+        loop b in boxes { spawn @slides Tween(b.rect) }
+        await :never
+    } with {
+        await :never
+    }
+}
+pin t = spawn Same()
+pin u = spawn Par()
+emit @:global :tick
+emit @:global :kill
+emit @:global :tick
