@@ -3439,6 +3439,16 @@ A task ends in two steps:
   The task is void (`t ?? ::void::`): its fields and its final value are
   gone, and only a place written with `set :out` may still refer to it.
 
+|         | in scope                         | out of scope                     |
+|---------|----------------------------------|----------------------------------|
+| running | `t.x` reads, `await t` waits     | never: its block aborts it       |
+| ended   | done (`t ?? ::done::`): `t.x` and `await t` read its fields and its final value | void (`t ?? ::void::`), reached only by `set :out`: `t.x` is an error |
+
+The scope of a task is the block that it is attached to: that of its `pin`, of
+its `spawn` statement, or of its pool.
+A pool contains a task only while it runs (`#ts` and a loop do not see it
+after its end), but the scope of the task is the block of the pool.
+
 A pool and pinned data have the second step only: when their block
 terminates, a pool is aborted, and data is finalized.
 
