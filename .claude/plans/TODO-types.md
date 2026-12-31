@@ -8,7 +8,7 @@ request. Material: `261231-types.md`.
 
 | # | Title | State |
 |---|---|---|
-| #1 | What a type means at run time, at the border with untyped code | asked to the author (2026-12-31); recommended #1b |
+| #1 | What a type means at run time, at the border with untyped code | decided by E5 (2026-12-31): gradual, the border is tested, so not #1a; shallow (#1b) or deep (#1c) for tables still open |
 | #2 | The base: Pallene for the semantics, Teal for the type language | recommended; waits for #1 |
 | #3 | `nil`: explicit (`T?`) or in every type, as in Teal | open; recommended explicit |
 | #4 | How a record is declared, and whether a constructor with no tag fits it | open |
@@ -53,6 +53,11 @@ after them, reopened.
   annotation, as in `var x :? = nil` (the author: "2 `:?`"), not `:any`,
   which Atmos already uses in `par :any` and `await :any ts`. It goes with
   `:T?`, "T or nil". Up to here optional and gradual typing are the same.
+
+- E5. `var x :? = "oi"`, `var n = 10`, then `set n = x`: an error at run
+  time, at that line (the author: "2 Erro na execução, nessa linha"). The
+  compiler inserts the test where a `:?` enters a typed place: gradual
+  typing, not optional (`#1`), and with no explicit cast required.
 
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
