@@ -37,3 +37,6 @@ simplest up.
   A `var` with no annotation takes the type of its initial value: types go
   up from the literals and down from what is expected, an implicit
   declaration (his reading). So code with no annotation is checked too.
+- E2. `var x = 10` then `set x = x / 4`: a compile error (the author: "1").
+  An integer literal declares `:number.integer`; who wants both writes
+  `var x :number = 10`, and who wants a float writes `var x = 10.0`.
