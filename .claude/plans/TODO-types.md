@@ -15,7 +15,8 @@ request. Material: `261231-types.md`.
 | #5 | The match of a clause is looser than a type (`x :number` accepts the tag `:number`; `p :Pos` accepts the bare tag) | open |
 | #6 | The type of an event: where its payload is declared | open |
 | #7 | The type of a task: result, fields of `pub` before they are set, labels | open |
-| #8 | The strict build: what it refuses, the libraries, small integers in fields | waits for `atmos-mcu` |
+| #8 | The strict build: what it refuses, the libraries, small integers in fields | facts received (2026-12-31, `261231-mcu.md` section 8); open, with `atmos-mcu#5` |
+| #10 | Records with no counting in the strict build: a value, or a reference bound to a scope (`pin` made static) | open, with `atmos-mcu#6`; the hardest |
 | #9 | A type error with no `any` involved: an error or a warning on the desktop | open |
 
 ## #1. The border
