@@ -116,14 +116,18 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
   author: "1 Erro de compilação, só os campos declarados"). A record is
   closed, for reads (E11) and writes. As Pallene.
 
-- E15. `f (p :Pos)` called with a `:?` that holds `[x=10, y=20]`, a table
-  with no tag: an error at run time at the call (the author: "1 Erro na
-  chamada, o teste é só a tag"). Records are nominal at the border too: one
-  comparison, no walk of the fields. As Pallene. His question: "só testar a
-  tag garante?" Only if every door to a value tagged `:Pos` is guarded: the
-  constructor (checked, E12 and E14), a write through a `:?` alias,
-  `tag(v, :Pos)`, `data.load`, `++` (which carries the tag), and C. The
-  next examples take one door each.
+- E15. **Open.** `f (p :Pos)` called with a `:?` that holds `[x=10, y=20]`,
+  a table with no tag. His answer: "1 Erro na chamada, o teste é só a tag.
+  Mas só testar a tag garante?", and then "Não resolvemos o 15": the test
+  is nominal (the tag, one comparison), and what the tag guarantees about
+  the fields is not decided. Facts for it, from Pallene (manual, thesis,
+  `coder.lua`): a `record` is a userdata, its type is its metatable (one
+  comparison at the border, as our tag), its fields are in a C struct read
+  with no test, and it is opaque to Lua, which is why the test guarantees;
+  a typed table `{x: integer}` is a plain Lua table, tested only as "a
+  table" at the border and then at each read of a field. In Atmos the doors
+  to a value tagged `:Pos` are the constructor (checked, E12 and E14), a
+  write through a `:?` alias, `tag(v, :Pos)`, `data.load`, `++`, and C.
 
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
