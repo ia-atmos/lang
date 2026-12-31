@@ -10,7 +10,7 @@ request. Material: `261231-types.md`.
 |---|---|---|
 | #1 | What a type means at run time, at the border with untyped code | decided by E5 (2026-12-31): gradual, the border is tested, so not #1a; shallow (#1b) or deep (#1c) for tables still open |
 | #2 | The base: Pallene for the semantics, Teal for the type language | recommended; waits for #1 |
-| #3 | `nil`: explicit (`T?`) or in every type, as in Teal | decided by E9 (2026-12-31): explicit `T?`, used only after a test |
+| #3 | `nil`: explicit (`T?`) or in every type, as in Teal | decided in the review D4 (2026-12-31): no `T?`; a typed place never holds `nil`, what may be `nil` is `:?` |
 | #4 | How a record is declared, and whether a constructor with no tag fits it | open |
 | #5 | The match of a clause is looser than a type (`x :number` accepts the tag `:number`; `p :Pos` accepts the bare tag) | open |
 | #6 | The type of an event: where its payload is declared | open |
@@ -46,7 +46,7 @@ after them, reopened.
   wants both writes `var x :number = 10`, who wants a float `var x = 10.0`.
 
 - E3. `var x = nil` then `set x = 10`: a compile error (the author: "1").
-  `nil` gives no type: one writes `var x :number.integer? = nil`. Not the
+  `nil` gives no type: one writes the type; after D4, `var x :? = nil`. Not the
   type of the first assignment, and not a silent `any`.
 
 - E4. The type that accepts anything is written `:?`, by an explicit
@@ -79,11 +79,12 @@ after them, reopened.
 So far: the semantics of Pallene, but for E6 and E8, where a signature with
 no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
 
-- E9. `var x :number.integer? = nil`, then `x + 1`: a compile error (the
-  author: "1 Erro de compilação, usa depois de um teste"). A `T?` is used
-  after a test that the compiler follows (`if x != nil {...}`). Decides `#3`.
-  Differs from Pallene, which has no `T?` and no unions (it uses `any` and a
-  cast); as TypeScript and Luau.
+- E9. `var x :number.integer? = nil`, then `x + 1`: first a compile error,
+  `T?` used after a test (the author: "1"); **revised the same day in the
+  review (D4): there is no `T?`**. What may be `nil` is `:?`; a typed place
+  never holds `nil`. So the remedy of E3 is `var x :? = nil`, `x + 1` is the
+  dynamic operation of today (D3), and `set n = x` is tested (E5). As
+  Pallene.
 
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
@@ -104,6 +105,16 @@ Review of the differences from Pallene, one by one (the author,
 - D3 (E6), an operation on a `:?` runs as today, where Pallene refuses it
   before a cast: kept (his "Mantém, operações sobre `:?` funcionam como
   hoje").
+
+- D4 (E9), `T?`, which Pallene does not have: **dropped, as Pallene** (his
+  "Acho que usar any sem tipos complicados").
+- D5 (E5, E7), the test at the border is always automatic: the cases where
+  Pallene asks for an explicit `as` are the operations on `any`, which is
+  D3, already kept. Nothing else to decide.
+
+The goal, in his words (2026-12-31): "Nosso objetivo é ter velocidade sem
+perder o any, mas sem complicar a linguagem". Speed where there are types,
+`:?` kept for the rest, and no elaborate types (no `T?`, no unions).
 
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
