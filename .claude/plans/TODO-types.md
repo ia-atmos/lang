@@ -64,6 +64,11 @@ after them, reopened.
   annotation is `:?`: the programs of today compile unchanged. No
   annotation is required, and nothing is deduced from the body.
 
+- E7. `func double (x :number) { x * 2 }`: `double("oi")` is a compile
+  error, and `double(v)` with `v :?` holding a text is an error at run
+  time at the line of the call, before the body runs (the author: "1 A erro
+  de compilação, B erro na chamada"). No cast is required at the call.
+
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
 
