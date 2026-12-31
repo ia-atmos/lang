@@ -59,6 +59,11 @@ after them, reopened.
   compiler inserts the test where a `:?` enters a typed place: gradual
   typing, not optional (`#1`), and with no explicit cast required.
 
+- E6. `func double (x) { x * 2 }` with `double("oi")`: an error at run
+  time, at the `*`, as today (the author: "1"). A parameter with no
+  annotation is `:?`: the programs of today compile unchanged. No
+  annotation is required, and nothing is deduced from the body.
+
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
 
