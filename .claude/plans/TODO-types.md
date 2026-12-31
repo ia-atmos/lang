@@ -31,6 +31,19 @@ request. Material: `261231-types.md`.
 ## Built by examples
 
 The author, 2026-12-31: "vamos construir através de exemplos", from the
+simplest up, one example at a time: the session shows the next one only
+after he closes the current one ("Eu avanço quando finalizar cada
+exemplo"). He restarted the sequence the same day ("Vamos recomeçar"): the
+answers below are the ones that hold; those of the first round are kept
+after them, reopened.
+
+- E1. `var x = 10` then `set x = "oi"`: a compile error (the author: "2
+  Erro de compilação"). A `var` with no annotation takes the type of its
+  initial value.
+
+## Built by examples: first round (reopened)
+
+The author, 2026-12-31: "vamos construir através de exemplos", from the
 simplest up.
 
 - E1. `var x = 10` then `set x = "oi"`: a compile error (the author: "2").
