@@ -27,3 +27,13 @@ request. Material: `261231-types.md`.
   where it enters typed code, a field when it is read. As Pallene.
 - `#1c` gradual and deep: the whole value is checked at the border, with
   wrappers for what is mutable. As the default of Typed Racket.
+
+## Built by examples
+
+The author, 2026-12-31: "vamos construir através de exemplos", from the
+simplest up.
+
+- E1. `var x = 10` then `set x = "oi"`: a compile error (the author: "2").
+  A `var` with no annotation takes the type of its initial value: types go
+  up from the literals and down from what is expected, an implicit
+  declaration (his reading). So code with no annotation is checked too.
