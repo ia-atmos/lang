@@ -12,4 +12,5 @@ Last update: 2026-12-31.
 
 | # | Title | State |
 |---|---|---|
-| #1 | S1: `var q = p` of a struct: a copy or a second reference | open, asked to the author 2026-12-31 |
+| #1 | S1: `var q = p` of a struct: a copy or a second reference | closed 2026-12-31: neither; the author's model: the `pin` and the constructors are values, every other name is a pointer; three classes of values (static, dynamic compound, structs/vectors) |
+| #2 | S2: a pointer that leaves the block of its pin | open, asked 2026-12-31 |
