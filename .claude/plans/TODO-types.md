@@ -88,6 +88,12 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
   dynamic operation of today (D3), and `set n = x` is tested (E5). As
   Pallene.
 
+- E10. `val p = [x=10, y=20]`, then `p.z`: shows `nil`, as today (the
+  author: "2"). A table with no declared type is a plain `:table`, and its
+  fields are `:?`; the shape of a constructor declares nothing. Checking
+  comes with declared records. Pallene refuses a constructor with no type;
+  the difference is the one of D1 to D3 (code with no types is accepted).
+
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
 
