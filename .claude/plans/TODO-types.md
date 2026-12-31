@@ -10,7 +10,7 @@ request. Material: `261231-types.md`.
 |---|---|---|
 | #1 | What a type means at run time, at the border with untyped code | decided by E5 (2026-12-31): gradual, the border is tested, so not #1a; shallow (#1b) or deep (#1c) for tables still open |
 | #2 | The base: Pallene for the semantics, Teal for the type language | recommended; waits for #1 |
-| #3 | `nil`: explicit (`T?`) or in every type, as in Teal | open; recommended explicit |
+| #3 | `nil`: explicit (`T?`) or in every type, as in Teal | decided by E9 (2026-12-31): explicit `T?`, used only after a test |
 | #4 | How a record is declared, and whether a constructor with no tag fits it | open |
 | #5 | The match of a clause is looser than a type (`x :number` accepts the tag `:number`; `p :Pos` accepts the bare tag) | open |
 | #6 | The type of an event: where its payload is declared | open |
@@ -78,6 +78,15 @@ after them, reopened.
 
 So far: the semantics of Pallene, but for E6 and E8, where a signature with
 no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
+
+- E9. `var x :number.integer? = nil`, then `x + 1`: a compile error (the
+  author: "1 Erro de compilação, usa depois de um teste"). A `T?` is used
+  after a test that the compiler follows (`if x != nil {...}`). Decides `#3`.
+  Differs from Pallene, which has no `T?` and no unions (it uses `any` and a
+  cast); as TypeScript and Luau.
+
+The session says, at each example, where the choice leaves Pallene (his
+request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
 
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
