@@ -1,0 +1,30 @@
+```:prelude.h
+void digitalWrite (unsigned char pin, unsigned char v);
+```
+
+func out (led, v) {
+    `digitalWrite($led:int, $v.u.b);`
+}
+
+par {
+    loop {
+        out(11, true)
+        await 1s
+        out(11, false)
+        await 1s
+    }
+} with {
+    loop {
+        out(12, true)
+        await 500ms
+        out(12, false)
+        await 500ms
+    }
+} with {
+    loop {
+        out(13, true)
+        await 250ms
+        out(13, false)
+        await 250ms
+    }
+}
