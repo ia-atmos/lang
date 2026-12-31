@@ -129,6 +129,16 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
   to a value tagged `:Pos` are the constructor (checked, E12 and E14), a
   write through a `:?` alias, `tag(v, :Pos)`, `data.load`, `++`, and C.
 
+  The discussion of E15 (2026-12-31): three options for what a declared
+  record is on the desktop: (1) the table of today, the tag guarantees the
+  fields; (2) the table of today with the declared fields at fixed
+  positions, each read tested, nothing to guard (recommended by the
+  session); (3) a struct by reference, opaque as in Pallene. On a
+  microcontroller it is a struct in all three. Then the author: "Estou com
+  uma ideia mais radical. Eliminar refcoumt ao adicionar structs", to be
+  discussed in a new session, `atmos-struct`, tied to `atmos-pin`. E15
+  waits for it.
+
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
 
