@@ -116,6 +116,15 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
   author: "1 Erro de compilação, só os campos declarados"). A record is
   closed, for reads (E11) and writes. As Pallene.
 
+- E15. `f (p :Pos)` called with a `:?` that holds `[x=10, y=20]`, a table
+  with no tag: an error at run time at the call (the author: "1 Erro na
+  chamada, o teste é só a tag"). Records are nominal at the border too: one
+  comparison, no walk of the fields. As Pallene. His question: "só testar a
+  tag garante?" Only if every door to a value tagged `:Pos` is guarded: the
+  constructor (checked, E12 and E14), a write through a `:?` alias,
+  `tag(v, :Pos)`, `data.load`, `++` (which carries the tag), and C. The
+  next examples take one door each.
+
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
 
