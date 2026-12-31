@@ -101,6 +101,10 @@ Review of the differences from Pallene, one by one (the author,
   Pallene refuses it before a cast: kept (his "Mantém, operações sobre `:?`
   funcionam como hoje").
 
+- D3 (E6), an operation on a `:?` runs as today, where Pallene refuses it
+  before a cast: kept (his "Mantém, operações sobre `:?` funcionam como
+  hoje").
+
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
 
