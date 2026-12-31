@@ -45,9 +45,11 @@ after them, reopened.
   Erro de compilação"). An integer literal declares `:number.integer`; who
   wants both writes `var x :number = 10`, who wants a float `var x = 10.0`.
 
-- E3. `var x = nil` then `set x = 10`: a compile error (the author: "1").
-  `nil` gives no type: one writes the type; after D4, `var x :? = nil`. Not the
-  type of the first assignment, and not a silent `any`.
+- E3. `var x = nil` then `set x = 10`: works, and `x` is `:?`, with no
+  annotation (the author, after D4: "Sim, `var x = nil` funciona e `x` é
+  `:?`"; before D4 it was a compile error, his "1"). With no `T?`, `:?` is
+  the only type that accepts `nil`, so this is the rule of E1: the variable
+  takes the type of its initial value.
 
 - E4. The type that accepts anything is written `:?`, by an explicit
   annotation, as in `var x :? = nil` (the author: "2 `:?`"), not `:any`,
@@ -82,7 +84,7 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
 - E9. `var x :number.integer? = nil`, then `x + 1`: first a compile error,
   `T?` used after a test (the author: "1"); **revised the same day in the
   review (D4): there is no `T?`**. What may be `nil` is `:?`; a typed place
-  never holds `nil`. So the remedy of E3 is `var x :? = nil`, `x + 1` is the
+  never holds `nil`. So `var x = nil` is `:?` (E3), `x + 1` is the
   dynamic operation of today (D3), and `set n = x` is tested (E5). As
   Pallene.
 
