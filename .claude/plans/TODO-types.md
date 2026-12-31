@@ -69,6 +69,16 @@ after them, reopened.
   time at the line of the call, before the body runs (the author: "1 A erro
   de compilação, B erro na chamada"). No cast is required at the call.
 
+- E8. `func f () { 10 }`, `var s = "a"`, then `set s = f()`: an error at
+  run time, at that line (the author: "2 Erro na execução, resultado sem
+  anotação é `:?`"; deducing it from the body "parece exagerado"). In a
+  signature, what is not written is `:?`, parameters (E6) and result alike;
+  nothing comes from the body. Pallene does not deduce either, but there a
+  result with no annotation means no result, which Atmos cannot take.
+
+So far: the semantics of Pallene, but for E6 and E8, where a signature with
+no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
+
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
 
