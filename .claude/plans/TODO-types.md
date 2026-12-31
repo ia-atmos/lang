@@ -101,6 +101,11 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
   Pallene in content (a nominal record, declared at the top), not in
   spelling (`record Point ... end`).
 
+- E12. `val p = :Pos [x=10]`, with `y` missing: a compile error (the
+  author: "1 Erro de compilação, todo campo tem que ser dado"). Every
+  declared field is given in the constructor, since a typed place never
+  holds `nil`. As Pallene.
+
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
 
