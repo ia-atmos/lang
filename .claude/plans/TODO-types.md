@@ -11,7 +11,7 @@ request. Material: `261231-types.md`.
 | #1 | What a type means at run time, at the border with untyped code | decided by E5 (2026-12-31): gradual, the border is tested, so not #1a; shallow (#1b) or deep (#1c) for tables still open |
 | #2 | The base: Pallene for the semantics, Teal for the type language | recommended; waits for #1 |
 | #3 | `nil`: explicit (`T?`) or in every type, as in Teal | decided in the review D4 (2026-12-31): no `T?`; a typed place never holds `nil`, what may be `nil` is `:?` |
-| #4 | How a record is declared, and whether a constructor with no tag fits it | open |
+| #4 | How a record is declared, and whether a constructor with no tag fits it | the declaration decided by E11 (2026-12-31): `type :Pos = [x :number, y :number]`; the constructor with no tag still open |
 | #5 | The match of a clause is looser than a type (`x :number` accepts the tag `:number`; `p :Pos` accepts the bare tag) | open |
 | #6 | The type of an event: where its payload is declared | open |
 | #7 | The type of a task: result, fields of `pub` before they are set, labels | open |
@@ -93,6 +93,13 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
   fields are `:?`; the shape of a constructor declares nothing. Checking
   comes with declared records. Pallene refuses a constructor with no type;
   the difference is the one of D1 to D3 (code with no types is accepted).
+
+- E11. A record is declared as `type :Pos = [x :number, y :number]` (the
+  author: "1"), not `data :Pos = ...` nor `:Pos = ...`. With it,
+  `val p = :Pos [x=10, y=20]` then `p.z` is a compile error. `type(v)`, the
+  function, stays, with parentheses. Decides the first half of `#4`. As
+  Pallene in content (a nominal record, declared at the top), not in
+  spelling (`record Point ... end`).
 
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
