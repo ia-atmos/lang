@@ -45,6 +45,10 @@ after them, reopened.
   Erro de compilação"). An integer literal declares `:number.integer`; who
   wants both writes `var x :number = 10`, who wants a float `var x = 10.0`.
 
+- E3. `var x = nil` then `set x = 10`: a compile error (the author: "1").
+  `nil` gives no type: one writes `var x :number.integer? = nil`. Not the
+  type of the first assignment, and not a silent `any`.
+
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
 
