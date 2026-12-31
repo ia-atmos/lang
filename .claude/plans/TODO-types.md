@@ -1,0 +1,28 @@
+# TODO of the session `atmos-types`
+
+A type system for Atmos: optional or gradual in general, mandatory for
+microcontrollers (with `atmos-mcu`). Opened 2026-12-31 at the author's
+request. Material: `261231-types.md`.
+
+## Index
+
+| # | Title | State |
+|---|---|---|
+| #1 | What a type means at run time, at the border with untyped code | asked to the author (2026-12-31); recommended #1b |
+| #2 | The base: Pallene for the semantics, Teal for the type language | recommended; waits for #1 |
+| #3 | `nil`: explicit (`T?`) or in every type, as in Teal | open; recommended explicit |
+| #4 | How a record is declared, and whether a constructor with no tag fits it | open |
+| #5 | The match of a clause is looser than a type (`x :number` accepts the tag `:number`; `p :Pos` accepts the bare tag) | open |
+| #6 | The type of an event: where its payload is declared | open |
+| #7 | The type of a task: result, fields of `pub` before they are set, labels | open |
+| #8 | The strict build: what it refuses, the libraries, small integers in fields | waits for `atmos-mcu` |
+| #9 | A type error with no `any` involved: an error or a warning on the desktop | open |
+
+## #1. The border
+
+- `#1a` optional: types are checked by the compiler and erased; no cost, no
+  guarantee, no speed, no layout. As TypeScript and Teal.
+- `#1b` (recommended) gradual and shallow: the tag of the value is tested
+  where it enters typed code, a field when it is read. As Pallene.
+- `#1c` gradual and deep: the whole value is checked at the border, with
+  wrappers for what is mutable. As the default of Typed Racket.
