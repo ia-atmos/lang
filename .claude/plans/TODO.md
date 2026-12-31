@@ -315,6 +315,8 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 
 | Session | Id | Topic |
 |---|---|---|
+| `atmos-mcu` | session_011eECoeSvKrrGjvcX4aHg75 | Atmos on microcontrollers, long term an Arduino; first target the blink of three trails of Céu (created 2026-12-31 by `atmos`, the author: "Quero criar uma nova sessão atmos-mcu"; "Discutiremos nas sessões específicas") |
+| `atmos-types` | session_011eECofNB6fXb24wcLYgszw | optional or gradual types, mandatory for microcontrollers; which language to base them on (created 2026-12-31 by `atmos`, same message) |
 | `atmos-values` | session_011eECoiNsbTmVa2LcifXU5Z | the internal representation of static and dynamic values (opened 2026-12-18 by `atmos-native`, at the author's request) |
 | `atmos-pool` (2) | session_011eECofdd322EgMuPXuEpRF | order of the tasks of a pool: fixed slots, moving a task (created 2026-12-21 by `atmos` on the author's suggestion via ray-lessmilk; plan 261221-pool-order.md) |
 | `atmos-concat` | session_011eECofA1ce3TctUzDZVysJ | study of `++`, `++=`, `<++`, `++>` (TODO-concat.md); all decided by the author; implementation with `atmos-lang`. ARCHIVED 2026-12-22 at his request |
