@@ -49,6 +49,11 @@ after them, reopened.
   `nil` gives no type: one writes `var x :number.integer? = nil`. Not the
   type of the first assignment, and not a silent `any`.
 
+- E4. The type that accepts anything is written `:?`, by an explicit
+  annotation, as in `var x :? = nil` (the author: "2 `:?`"), not `:any`,
+  which Atmos already uses in `par :any` and `await :any ts`. It goes with
+  `:T?`, "T or nil". Up to here optional and gradual typing are the same.
+
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
 
