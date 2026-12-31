@@ -112,6 +112,10 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
   written. Differs from Pallene, where every field is initialized, one of
   type `any` included (D6).
 
+- E14. `set p.z = 30` on a `:Pos` with no `z`: a compile error (the
+  author: "1 Erro de compilação, só os campos declarados"). A record is
+  closed, for reads (E11) and writes. As Pallene.
+
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
 
