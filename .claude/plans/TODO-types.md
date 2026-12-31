@@ -88,6 +88,12 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
 
+Review of the differences from Pallene, one by one (the author,
+2026-12-31):
+
+- D1 (E6), a parameter with no annotation is `:?`, where Pallene requires
+  the annotation: kept (his "Mantém, parâmetro sem anotação é `:?`").
+
 Each next example comes with the recommendation of the session and with
 what he chose in the first round (his request, 2026-12-31).
 
