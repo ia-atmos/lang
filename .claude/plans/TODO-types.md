@@ -40,7 +40,7 @@ simplest up.
 - E2. `var x = 10` then `set x = x / 4`: a compile error (the author: "1").
   An integer literal declares `:number.integer`; who wants both writes
   `var x :number = 10`, and who wants a float writes `var x = 10.0`.
-- E3. `var x = nil` then `set x = 10`: works, `x` accepts anything, `any`
-  (the author: "3"). So `any` is born where there is no annotation and no
-  value to infer from. The session would have chosen an error asking for
-  `T?`, and accepts his choice since the strict build refuses any `any`.
+- E3. `var x = nil` then `set x = 10`: a compile error, `nil` gives no type;
+  one writes `var x :number.integer? = nil` (the author, 2026-12-31: first
+  "3", `any`; then, after the opinion of the session, "Sim, E3 passa a ser
+  erro"). So a local variable never becomes `any` in silence.
