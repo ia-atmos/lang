@@ -44,3 +44,7 @@ simplest up.
   one writes `var x :number.integer? = nil` (the author, 2026-12-31: first
   "3", `any`; then, after the opinion of the session, "Sim, E3 passa a ser
   erro"). So a local variable never becomes `any` in silence.
+- E3b. The type that accepts anything is written `:?`, as in
+  `var x :? = nil` (the author, 2026-12-31: "2"), not `:any`, which Atmos
+  already uses in `par :any` and `await :any ts`. It goes with `:T?`, "T or
+  nil". Up to here optional and gradual typing behave the same.
