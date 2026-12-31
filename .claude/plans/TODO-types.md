@@ -106,6 +106,12 @@ no annotation is accepted as `:?` (as TypeScript, Luau, Typed Lua).
   declared field is given in the constructor, since a typed place never
   holds `nil`. As Pallene.
 
+- E13. `type :Thing = [hp :number, target :?]`, then `:Thing [hp=100]`:
+  works, and `t.target` is `nil` (the author: "1 Funciona, campo `:?` pode
+  ser omitido"). The reading of E3: where only `nil` fits, nothing is
+  written. Differs from Pallene, where every field is initialized, one of
+  type `any` included (D6).
+
 The session says, at each example, where the choice leaves Pallene (his
 request, 2026-12-31: "Diga quando ficamos diferentes de pallene").
 
