@@ -41,6 +41,13 @@ after them, reopened.
   Erro de compilação"). A `var` with no annotation takes the type of its
   initial value.
 
+- E2. `var x = 10` then `set x = x / 4`: a compile error (the author: "1
+  Erro de compilação"). An integer literal declares `:number.integer`; who
+  wants both writes `var x :number = 10`, who wants a float `var x = 10.0`.
+
+Each next example comes with the recommendation of the session and with
+what he chose in the first round (his request, 2026-12-31).
+
 ## Built by examples: first round (reopened)
 
 The author, 2026-12-31: "vamos construir através de exemplos", from the
