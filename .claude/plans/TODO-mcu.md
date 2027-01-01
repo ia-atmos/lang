@@ -4,6 +4,13 @@ Atmos on microcontrollers, long term the classic Arduino. Opened 2026-12-31
 at the author's request. Material: `261231-mcu.md`; measurements on the
 branch `mcu`.
 
+## Moved (2027-01-01)
+
+The author, in `atmos-mcu`: "estou trabalhando em um novo projeto ai-ceu.
+essa parte vai pra la. peca pra arquivar aqui". The topic goes to the
+project `ai-ceu`; this session is to be archived. `#1` was not decided
+here. The study (`261231-mcu.md`) and the branch `mcu` stay as material.
+
 ## Index
 
 | # | Title | State |
