@@ -315,7 +315,7 @@ To message a session with `send_message` (archived: `atmos-args`, `atmos-tag`, `
 
 | Session | Id | Topic |
 |---|---|---|
-| `atmos-mcu` | session_011eECoeSvKrrGjvcX4aHg75 | Atmos on microcontrollers, long term an Arduino; first target the blink of three trails of Céu (created 2026-12-31 by `atmos`, the author: "Quero criar uma nova sessão atmos-mcu"; "Discutiremos nas sessões específicas") |
+| `atmos-mcu` | session_011eECoeSvKrrGjvcX4aHg75 | Atmos on microcontrollers, long term an Arduino; first target the blink of three trails of Céu (created 2026-12-31 by `atmos`, the author: "Quero criar uma nova sessão atmos-mcu"; "Discutiremos nas sessões específicas"). ARCHIVED 2027-01-01 at his request: the topic moved to his project `ai-ceu` |
 | `atmos-types` | session_011eECofNB6fXb24wcLYgszw | optional or gradual types, mandatory for microcontrollers; which language to base them on (created 2026-12-31 by `atmos`, same message) |
 | `ceu` | session_011eECoig1yk7a2vo1FryryT | a static mix of Atmos and the original Céu (created 2026-12-31 by `atmos`, the author: "Iremos fazer um mix estático entre Atmos e o Céu original"; he gives the first instructions there). ARCHIVED 2027-01-01 at his request, with no work started: the topic goes on in a project of its own ("criei um projeto novo para esse") |
 | `atmos-struct` | session_011eECoezwuTKUayB6aGYRaJ | structs as the way to remove reference counting; tied to `atmos-pin` and `atmos-mcu` (created 2026-12-31 by `atmos-types` at the author's request there) |
