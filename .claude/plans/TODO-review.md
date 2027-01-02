@@ -151,6 +151,9 @@ Candidates elsewhere (atmos-review, 2026-12-15): `+=` in birds-10/11, storm
 car/rain, rocks ts (2 left); `math.clamp` in storm rain/light; `until` for
 `watching true -> filter` in birds-05..11. Sent to the session uerj-env-pico
 (the author, 2026-12-15). env-web resync: reminder set for 2026-12-16 09:00.
+Checked 2027-01-02: already done. env-web ab30e0d pins env-pico 9dd36386, its
+main; sync.py and gen.py give the same rocks 1-9; guides/birds.md agrees with
+birds 8-11 (only step 9 does not say that `::dead::` is now `::fall::`).
 
 Style (the author, #15): `print` with no parentheses when it can (one literal
 argument), as `print "Bye!"`; to apply in the manual (23 `print("...")`).
